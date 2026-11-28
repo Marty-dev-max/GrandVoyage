@@ -1852,17 +1852,19 @@ handlers.MobAlert = function(d)
 	t.AnchorPoint = Vector2.new(0.5, 1)
 	t.Position = UDim2.fromScale(0.5, 1)
 	t.Size = UDim2.fromScale(1, 1)
-	t.Text = "!"
+	-- remake R6: "?" = heard something and turns to look (MobBrain suspect), white-blue instead of the gold "!"
+	local query = d.text == "?"
+	t.Text = query and "?" or "!"
 	t.TextScaled = true
 	t.FontFace = Font.fromEnum(Enum.Font.Arcade)
 	t.TextColor3 = Color3.fromRGB(255, 226, 60)
 	t.Parent = bb
 	local st = Instance.new("UIStroke")
 	st.Thickness = 4
-	st.Color = Color3.fromRGB(70, 30, 10)
+	st.Color = query and Color3.fromRGB(20, 40, 70) or Color3.fromRGB(70, 30, 10)
 	st.Parent = t
 	local g = Instance.new("UIGradient")
-	g.Color = ColorSequence.new(Color3.fromRGB(255, 255, 200), Color3.fromRGB(255, 150, 40))
+	g.Color = query and ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(140, 200, 255)) or ColorSequence.new(Color3.fromRGB(255, 255, 200), Color3.fromRGB(255, 150, 40))
 	g.Rotation = 90
 	g.Parent = t
 	local sc = Instance.new("UIScale")
@@ -2285,6 +2287,9 @@ local fxSounds = {
 	MobAlert = function(d)
 		local m = d.model
 		local p = typeof(m) == "Instance" and m.PrimaryPart
+		if d.text == "?" then
+			return "BlkTalk", p and p.Position or nil, 0.8 -- a soft blip, not the startled gasp
+		end
 		return "MobAlert", p and p.Position or nil
 	end,
 }

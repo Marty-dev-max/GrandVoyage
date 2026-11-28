@@ -457,10 +457,13 @@ local function hitTarget(attacker, target, mult, magic, opts)
 		else
 			mob.splitKill = nil
 		end
+		-- remake R6: a humanoid holding its guard takes a front blow at Block.Mult (heavy hits break the guard)
+		local guarded
+		dmg, guarded = R.MonsterService.Guard(mob, attacker, dmg, (opts.knockPower or 0) >= 2)
 		R.MonsterService.Damage(mob, dmg, attacker, isCrit, opts.element, match)
 		R.PetService.OnOwnerHit(attacker, mob)
 		-- knockback on the hits that should feel heavy (combo finisher, Heavy Attack, strong skills; crits a little)
-		local knock = opts.knock or (isCrit and 2.5 or nil)
+		local knock = not guarded and (opts.knock or (isCrit and 2.5 or nil))
 		if knock and not mob.dead then
 			local aroot = R.PlayerService.Root(attacker)
 			if aroot then

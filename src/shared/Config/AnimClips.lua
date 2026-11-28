@@ -666,6 +666,14 @@ C.Guard_Block = { rig = "R15", loop = true, priority = "Action", length = 0.8, k
 	{ t = 0.4, pose = with(BLOCK, { UpperTorso = { -12, 0, 0 }, RightUpperArm = { 80, 0, -32 }, LeftUpperArm = { 86, 0, 30 } }) },
 	{ t = 0.8, pose = BLOCK },
 } }
+-- remake R6: a humanoid monster that gave up (MobBrain.Surrender): hands up, head down, a little sway
+local YIELD = { RightUpperArm = { 160, 0, 22 }, RightLowerArm = { 40, 0, 0 }, LeftUpperArm = { 160, 0, -22 }, LeftLowerArm = { 40, 0, 0 },
+	UpperTorso = { -4, 0, 0 }, Head = { -18, 0, 0 } }
+C.Mob_Yield = { rig = "R15", loop = true, priority = "Action", length = 1.6, keys = {
+	{ t = 0, pose = YIELD },
+	{ t = 0.8, pose = with(YIELD, { RightUpperArm = { 166, 0, 18 }, LeftUpperArm = { 166, 0, -18 }, Head = { -22, 4, 0 } }) },
+	{ t = 1.6, pose = YIELD },
+} }
 -- ===== remake R1 parkour (Controllers/Parkour): climb, hang, mantle, vault, wall run, wall jump / flip, slide, roll =====
 -- Whole-body flips and rolls turn LowerTorso (the root joint) in 90 degree steps so every key-to-key blend takes the
 -- intended way round: +rx = head goes back (back flip), -rx = head goes forward (forward roll).

@@ -13,6 +13,7 @@ local Net = require(Shared.Modules.Net)
 local Anim = require(Shared.Modules.Anim)
 local SerpentChain = require(Shared.Modules.SerpentChain)
 local ModelFactory = require(script.Parent.Parent.World.ModelFactory)
+local Brain = require(script.Parent.MobBrain) -- remake R6: senses, allies, guard, morale
 
 local MS = {}
 local R
@@ -23,6 +24,7 @@ local folder
 
 function MS.Init(registry)
 	R = registry
+	Brain.Init(registry, MS, mobs)
 	folder = Instance.new("Folder")
 	folder.Name = "Monsters"
 	folder.Parent = workspace
@@ -292,6 +294,7 @@ function MS.Spawn(monsterId, position, opts)
 			mob.walkW = 0
 		end)
 	end
+	Brain.Setup(mob)
 	mobs[mob.uid] = mob
 	byModel[model] = mob
 	-- v0.25.1: clients near by see it assemble out of blocks (MobSpawn FX)
@@ -375,11 +378,23 @@ local function rollDrops(player, def, mult, pos)
 end
 MS.RollDrops = rollDrops
 
-local function die(mob, killer)
-	if mob.dead then
-		return
+local function respawnLater(mob)
+	local def = mob.def
+	if mob.zone and not mob.opts.noRespawn then
+		task.delay(def.respawn, function()
+			local z = mob.zone
+			local a = math.random() * math.pi * 2
+			local r = math.random() * z.radius
+			local pos = groundAt(z.center.X + math.cos(a) * r, z.center.Z + math.sin(a) * r)
+			MS.Spawn(def.id, pos, mob.opts)
+		end)
 	end
-	mob.dead = true
+end
+
+-- EXP (shared by damage), quest kill events, the Index and the loot. o (remake R6 surrender): { to = the player
+-- who gets the loot (a robbed monster), noDrops = true (a spared one: EXP only) }. Returns the top damager.
+local function rewards(mob, o)
+	o = o or {}
 	local def = mob.def
 	local rewardSrc = rewardSrcOf(def) -- remake R2: Origin perks (boss / monster, humanoid or not)
 	-- EXP is shared by damage contribution
@@ -401,7 +416,9 @@ local function die(mob, killer)
 		end
 	end
 	if top then
-		rollDrops(top, def, 1, mob.root and mob.root.Position)
+		if not o.noDrops then
+			rollDrops(o.to or top, def, 1, mob.root and mob.root.Position)
+		end
 		if def.isBoss then
 			Net.PushAll("Announce", { text = "👑 MVP! " .. top.DisplayName .. " defeated " .. def.name .. "!", kind = "mvp" })
 			R.PlayerService.GiveExp(top, def.exp * 0.3, def.jobExp * 0.3, mob.root.Position, rewardSrc)
@@ -420,6 +437,20 @@ local function die(mob, killer)
 			R.QuestService.Event(top, "Boss", def.id)
 		end
 	end
+	return top
+end
+
+local function die(mob, killer)
+	if mob.dead then
+		return
+	end
+	mob.dead = true
+	local def = mob.def
+	if mob.state == "surrender" and killer then
+		Brain.Deed(killer, "ruthless") -- cut down after it gave up (remake R6: faction memory reads these later)
+	end
+	local top = rewards(mob)
+	pcall(Brain.OnDeath, mob, top or killer)
 	Net.FX("MobDeath", { pos = mob.root.Position, color = def.style.color, boss = def.isBoss, model = mob.model, split = mob.splitKill, splitDir = mob.splitDir }, mob.root.Position, 300)
 	if mob.opts.onDeath then
 		task.spawn(mob.opts.onDeath, mob, top)
@@ -452,16 +483,37 @@ local function die(mob, killer)
 	task.delay(def.isBoss and 3.6 or 2.6, function()
 		model:Destroy()
 	end)
-	if mob.zone and not mob.opts.noRespawn then
-		task.delay(def.respawn, function()
-			local z = mob.zone
-			local a = math.random() * math.pi * 2
-			local r = math.random() * z.radius
-			local pos = groundAt(z.center.X + math.cos(a) * r, z.center.Z + math.sin(a) * r)
-			MS.Spawn(def.id, pos, mob.opts)
-		end)
-	end
+	respawnLater(mob)
 end
+
+-- remake R6: a monster that ran off (spared, gave up and left) is gone in a puff and comes back after its respawn time
+function MS.Vanish(mob)
+	if mob.dead then
+		return
+	end
+	mob.dead = true
+	if mob.root then
+		Net.FX("MobDeath", { pos = mob.root.Position, color = mob.def.style.color }, mob.root.Position, 300)
+	end
+	mobs[mob.uid] = nil
+	byModel[mob.model] = nil
+	mob.model:Destroy()
+	respawnLater(mob)
+end
+
+-- remake R6 surrender: the player who answered the prompt robs it (EXP + the loot, to them) or spares it (EXP only);
+-- what it still had left of its HP counts as their damage, then it runs off (MobBrain.Leave -> MS.Vanish)
+function MS.Yield(mob, player, rob)
+	if mob.dead or mob.state ~= "surrender" then
+		return false
+	end
+	mob.damageBy[player] = (mob.damageBy[player] or 0) + math.max(0, mob.hp)
+	Brain.Leave(mob, player, rob) -- state "leave" first: no second answer
+	rewards(mob, rob and { to = player } or { noDrops = true })
+	Brain.Deed(player, rob and "robbed" or "spared")
+	return true
+end
+MS.Guard = Brain.Guard
 
 -- Attacked (hit or miss) while not fighting anyone: the monster startles ("!" pops over its head with a gasp, MobAlert FX),
 -- snaps around to face the attacker and charges in at double speed for a moment, then fights as usual (owner, v0.22.3).
@@ -473,7 +525,11 @@ function MS.Provoke(mob, player)
 	if mob.opts.canDamage and not mob.opts.canDamage(player) then
 		return
 	end
+	if Brain.Busy(mob) then
+		return -- surrendering / fleeing / leaving: hits do not turn it back into a fighter
+	end
 	mob.target = player
+	pcall(Brain.OnProvoke, mob, player)
 	if mob.sea then
 		return -- the sea serpent wakes and moves on its own (seaStep)
 	end
@@ -520,6 +576,7 @@ function MS.Damage(mob, amount, player, crit, kind, match)
 		end
 		R.KnockdownService.OnMobHit(mob, player)
 		MS.Provoke(mob, player)
+		pcall(Brain.Noise, mob, player) -- monsters of other groups near by hear the fight
 	end
 	Net.FX("Damage", { pos = mob.root.Position + Vector3.new(0, 3, 0), amount = amount, crit = crit, kind = kind, match = match, src = player and player.UserId or 0, model = mob.model }, mob.root.Position, 250)
 	if mob.walkTrack and os.clock() - (mob.hitAnimAt or 0) > 0.35 then
@@ -664,6 +721,8 @@ local function cowedBy(mob, pl)
 	mob.power = mob.power or Formulas.MonsterPower(mob.def)
 	return mob.power < (pl:GetAttribute("Power") or 0) * TokiCfg.Conqueror.Calm
 end
+MS.ValidTarget = validTarget
+MS.CowedBy = cowedBy
 -- v0.25.77: dazed for `seconds` (Smoke Pellet): stands still, "DAZED"
 function MS.Stun(mob, seconds)
 	if mob.dead or not mob.root then
@@ -1336,10 +1395,22 @@ local function step(mob, now)
 			mob.walkTrack:AdjustSpeed(math.clamp(speed / (mob.walkRate or 8), 0.6, 2))
 		end
 	end
+	-- remake R6: surrendering / fleeing / leaving monsters only do that
+	if Brain.Busy(mob) then
+		Brain.BusyStep(mob, now)
+		return
+	end
 	local ok, troot = validTarget(mob, mob.target)
 	if not ok then
 		mob.target = nil
-		if def.aggro then
+		if Brain.Uses(mob) then
+			-- remake R6: sight cone + line of sight, hearing, a "?" look before the charge (MobBrain.Sense)
+			local seen = Brain.Sense(mob, now)
+			if seen then
+				MS.Provoke(mob, seen)
+				ok, troot = validTarget(mob, mob.target)
+			end
+		elseif def.aggro then
 			mob.target = findAggroTarget(mob)
 			ok, troot = validTarget(mob, mob.target)
 		end
@@ -1361,6 +1432,9 @@ local function step(mob, now)
 			serpentStep(mob, troot, now)
 			return
 		end
+	end
+	if ok and troot and Brain.Fight(mob, troot, now) then
+		return -- remake R6: breaking (surrender / flee), running to an ally, stepping back or holding a guard
 	end
 	if ok and troot then
 		-- measured to the monster's body, so huge bosses can bite players standing at their feet
@@ -1393,6 +1467,7 @@ local function step(mob, now)
 						R.CombatService.MonsterHit(mob, target, 1)
 					end
 				end)
+				pcall(Brain.AfterSwing, mob, troot, now) -- remake R6: humanoids step back or raise a guard
 			end
 		end
 		if def.isBoss and now >= mob.nextSpecial then
@@ -1408,6 +1483,10 @@ local function step(mob, now)
 			mob.hp = math.min(mob.maxHp, mob.hp + mob.maxHp * 0.05)
 			mob.damageBy = {}
 			updateBar(mob)
+		end
+		Brain.Calm(mob, now) -- morale comes back, the low-HP retreat may happen again once healed
+		if mob.state == "suspect" then
+			return -- turned toward a noise, looking (MobBrain.Sense)
 		end
 		if mob.hum and now >= mob.nextWander then
 			mob.nextWander = now + 4 + math.random() * 5
@@ -1449,6 +1528,21 @@ function MS.SpawnIslandMobs()
 end
 
 function MS.Start()
+	-- remake R6: the answer to a surrendered monster's prompt (MobBrain puts the prompt on it)
+	Net.Handle("YieldChoice", function(player, data)
+		if type(data) ~= "table" or type(data.uid) ~= "number" then
+			return false
+		end
+		local mob = mobs[data.uid]
+		local root = R.PlayerService.Root(player)
+		if not mob or mob.dead or mob.state ~= "surrender" or not root or not mob.root then
+			return false, "It already left"
+		end
+		if (root.Position - mob.root.Position).Magnitude > GameConfig.MobAI.Surrender.Reach then
+			return false, "Too far"
+		end
+		return MS.Yield(mob, player, data.rob == true)
+	end, 0.5)
 	MS.SpawnIslandMobs()
 	task.spawn(function()
 		while true do

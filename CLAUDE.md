@@ -1547,6 +1547,21 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    High 880 / Ultra 1000 studs from the island edge, SCENERY tags now include Decor + Foam, far stand-ins off
    (IMPOSTORS = false); GameConfig.ViewFog { Density 0.3 floor: 0.45 already made a light band, Offset 0, MaxHaze 1.2 } in Atmos. Testing an
    Atmosphere override from execute_luau: Atmos writes it in RenderStepped every 0.1 s, so override in Heartbeat.
+   0.1.34-remake = R6 L1 (docs/Plan-LivingWorld.md; R6 order L1 AI states + morale / L2 faction memory / L3 factions
+   clash / L4 sea morale): `Services/MobBrain.lua` (plain module, MonsterService.Init passes R, MS, mobs; not in the
+   service order). mob.state idle / suspect / fight / retreat / flee / surrender / leave (model attr AIState), mob.morale.
+   B.Uses = field monsters only (no boss, sea, serpent, crew = opts.model, static); canBreak also excludes minis + opts.onDeath
+   (dungeon / guild war). Sense: sight cone SightHalf x aggroRadius x SightMult + LOS ray (Include World), all round
+   aggroRadius x Near; hearing = players faster than HearSpeed within HearRadius + MS.Damage -> B.Noise (other groups) ->
+   suspect (MobAlert FX text "?", BlkTalk blip). OnProvoke calls aggro allies (same zone or same id) within CallRadius +
+   Power ratio morale hit. Fight: morale 0 -> surrender (humanoid / fishman shape: Mob_Yield clip, WhiteFlag model welded
+   to the root, YieldPrompt -> push Prompt kind Surrender -> UI.Confirm ROB / SPARE -> `YieldChoice` {uid, rob} -> MS.Yield:
+   remaining HP credited to the chooser, rewards(mob, {to} | {noDrops}), Brain.Leave -> MS.Vanish (puff, respawnLater))
+   or flee (beasts, awayStep avoids water). Retreat to an ally under RetreatHp; AfterSwing = BackOff or Block
+   (Guard_Block clip; MS.Guard = B.Guard in CombatService.hitTarget before MS.Damage: front x Block.Mult, posture,
+   knockPower >= 2 or full posture = GUARD BREAK + knockUntil; a blocked hit has no knockback). die() = rewards() +
+   Brain.OnDeath (AllyDied / LeaderDied morale, allies turn on the killer) + respawnLater(). p.deeds { spared, robbed,
+   ruthless } for L2. Mob_Yield / Guard_Block NOT uploaded (Studio only).
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

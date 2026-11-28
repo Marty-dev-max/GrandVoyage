@@ -4,16 +4,16 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.33-remake",
+	Version = "0.1.34-remake",
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
 	UpdateNotes = {
+		"SMARTER MONSTERS: they see ahead and hear you run, call their friends, raise a guard, and when their nerve breaks humans surrender (rob or spare them) and beasts flee",
 		"THE SEA is one deep blue out to the horizon, and the view is shorter: far islands stay hidden until you sail closer",
 		"DEEP SEA: darker open ocean with fine ripples, mist drifting along the Crimson Wall, and red rocks in the rapids of Backflow Peak (they hole your hull)",
 		"THE CRIMSON WALL now towers over the sea: columns of red rock wrapped in clouds, and the water climbs Backflow Peak through a canyon",
 		"NEW WORLD MAP: the Azure East is one corner of a much bigger world, walled in by the Crimson Wall, with Backflow Peak to the south-west",
 		"TRADERS on every home island swap monster loot for supplies, Steel Ore, a Sea Egg or the gang boss's own hat",
-		"GANG BOSSES on every home island (Lv 5): Squall, Nibbs, Grimbolt and Old Mott drop a hat or charm of their own",
 	},
 	DataStoreName = "GV_Player_r1",
 	GuildStoreName = "GV_Guild_r1",
@@ -181,6 +181,24 @@ local GameConfig = {
 		BreakStun = 1.2 },
 	-- Dash i-frames: blows that land within IFrames (+ Grace for ping) of a dash miss ("DODGE")
 	Dodge = { IFrames = 0.15, Grace = 0.12 },
+	-- remake R6 L1 (docs/Plan-LivingWorld.md): monster AI states + morale (MonsterService + MobBrain).
+	-- Sight = a cone in front (SightHalf degrees each side, aggroRadius x SightMult, needs a clear line); all round
+	-- they only notice you within aggroRadius x Near. Sprinting players (> HearSpeed) and fights within HearRadius
+	-- are heard: the monster turns and looks ("?") for SuspectTime, aggressive ones then charge if they can see you.
+	-- A hit or a cry for help brings allies of the same group within CallRadius. Under RetreatHp a monster runs to an
+	-- ally for RetreatTime, then fights on. Humanoids raise a guard now and then (Block: front hits x Mult, posture
+	-- fills, full = GUARD BREAK; heavy hits break it at once) and step back after a swing (BackOff).
+	-- Morale drops when allies / the group's elite die, at low HP and against a much stronger player (Power ratio);
+	-- at 0 humanoids SURRENDER (hands up: the player may ROB = full loot or SPARE = EXP only) and beasts FLEE.
+	-- Bosses, elites, ship crew and sea monsters never break.
+	MobAI = {
+		SightHalf = 65, SightMult = 1.5, Near = 0.5, HearRadius = 32, HearSpeed = 21, SuspectTime = 1.3, LookEvery = 6,
+		CallRadius = 45, RetreatHp = 0.3, RetreatTime = 4, BackOffChance = 0.35, BackOffDist = 7,
+		Block = { Chance = 0.3, Time = 1.2, Mult = 0.3, PostureMax = 60, PostureHit = 22, BreakStun = 1.4, Cooldown = 4 }, -- PostureHit: flat posture per blocked blow (3 quick blows break it)
+		Morale = { Start = 100, AllyDied = 30, LeaderDied = 70, LowHp = 25, Outclassed = 30, OutclassRatio = 2.2, Recover = 5, LeaderRadius = 150 },
+		Surrender = { Time = 40, Reach = 14 },
+		Flee = { Time = 6, Speed = 1.5 },
+	},
 	-- Fall damage (owner: a very high fall knocks you down, it never kills outright): drops above Safe studs cost
 	-- PerStud x max HP per stud (capped at Max); DownAt or more = knocked down. Bounce (rubber) users take none.
 	Fall = { Safe = 24, PerStud = 0.011, Max = 0.9, DownAt = 110, FallVel = 6 },

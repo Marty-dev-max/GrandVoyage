@@ -378,6 +378,14 @@ local handlers = {
 		end
 	end,
 	Prompt = function(d) -- v0.25.118 (owner): no bell on party / duel / crew invites
+		if d.kind == "Surrender" then -- remake R6: a monster gave up (MobBrain): rob it or let it go
+			UI.Confirm(d.text, function()
+				Net.Request("YieldChoice", { uid = d.uid, rob = true })
+			end, function()
+				Net.Request("YieldChoice", { uid = d.uid, rob = false })
+			end, "ROB", "SPARE")
+			return
+		end
 		local answer = d.kind == "Duel" and "DuelRespond" or (d.kind == "CrewInvite" and "CrewRespond" or "PartyRespond")
 		UI.Confirm(d.text, function()
 			Net.Request(answer, { accept = true })

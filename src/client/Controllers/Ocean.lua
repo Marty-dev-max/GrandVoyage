@@ -34,10 +34,18 @@ local function dress(part, low)
 	-- 0.1.32 (owner: the open sea should read as DEEP ocean, reference = dark water with fine wind ripples): the open
 	-- "Water" parts get two slow crossing layers of the deep-sea ripple map + a faint glitter instead of the bright
 	-- tropical crest / foam layers (those stay on the calm Doldrums water)
-	if not calm and Tex.deepsea_color then
-		table.insert(layers, { tex = texture(part, Tex.deepsea_color, 90, 0.6, Color3.fromRGB(96, 136, 186), 1), du = 2.2, dv = 0.9 })
+	-- 0.1.33: the Doldrums too (owner: no light-blue anywhere), calmer = fainter and slower
+	-- 0.1.33 (tested in Play): with the voxel sea on, the flat sea is only seen far away, where these scrolling layers
+	-- blur at grazing angles into a bright cyan band over the horizon (the "light-blue stripe"): no layers then,
+	-- the GV_DeepSea material alone (VoxelSea recolors those parts). Low quality (no voxel sea) keeps them.
+	if not low then
+		return
+	end
+	if Tex.deepsea_color then
+		local k = calm and 0.5 or 1
+		table.insert(layers, { tex = texture(part, Tex.deepsea_color, 90, calm and 0.8 or 0.6, Color3.fromRGB(96, 136, 186), 1), du = 2.2 * k, dv = 0.9 * k })
 		if not low then
-			table.insert(layers, { tex = texture(part, Tex.deepsea_color, 57, 0.72, Color3.fromRGB(120, 160, 205), 2), du = -1.5, dv = 2.0 })
+			table.insert(layers, { tex = texture(part, Tex.deepsea_color, 57, calm and 0.86 or 0.72, Color3.fromRGB(120, 160, 205), 2), du = -1.5 * k, dv = 2.0 * k })
 		end
 		table.insert(layers, { tex = texture(part, Tex.glitter, 38, 0.8, Color3.fromRGB(210, 230, 250), 4), du = 1.2, dv = -0.8, flicker = math.random() * 10, base = 0.72 })
 		return

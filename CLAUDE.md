@@ -1539,6 +1539,14 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    scripts cannot create MaterialVariants at runtime = Plugin capability) on every VoxelSea block + the flat Water;
    VoxelSea RAMP navy; Ocean.lua gives open "Water" two slow deepsea_color layers + faint glitter (CalmWater keeps
    the old layers). gen_materials.py --project keeps GV_DeepSea. WORLD_VERSION 53.
+   0.1.33-remake (owner: one deep blue sea, no light-blue band; see less while sailing): the band was Ocean.lua's
+   scrolling Texture layers on the far flat sea (they blur into bright cyan at grazing angles): with the voxel sea on
+   (not Low) the flat Water / CalmWater get NO texture layers, only GV_DeepSea (VoxelSea recolors CalmWater too,
+   CALM_FLAT). VoxelSea RAMP centred on FLAT (troughs darker, crests only a little lighter). Atmosphere color hardly
+   moves the horizon (the haze takes the sky's color), so the view cut is WorldCull: CULL Low 650 / Medium 760 /
+   High 880 / Ultra 1000 studs from the island edge, SCENERY tags now include Decor + Foam, far stand-ins off
+   (IMPOSTORS = false); GameConfig.ViewFog { Density 0.3 floor: 0.45 already made a light band, Offset 0, MaxHaze 1.2 } in Atmos. Testing an
+   Atmosphere override from execute_luau: Atmos writes it in RenderStepped every 0.1 s, so override in Heartbeat.
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

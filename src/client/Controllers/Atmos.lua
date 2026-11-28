@@ -292,6 +292,16 @@ function Atmos.Start()
 			atm.Density = lerp(L.dens, CALM.dens, calmK)
 			atm.Haze = lerp(L.haze, CALM.haze, calmK)
 			atm.Glare = L.glare
+			-- 0.1.33 (owner: you saw the whole map from the sea): a view-distance floor, things fade out a few hundred
+			-- studs away (about the voxel sea's reach), so sailing reveals islands as you come close
+			local f = GameConfig.ViewFog
+			if f then
+				atm.Density = math.max(atm.Density, f.Density)
+				atm.Offset = f.Offset
+				-- (tested: a darker Atmosphere color hardly changes the horizon, the haze takes the sky's color, so a
+				-- thicker floor only washed the far sea light blue: the real cut is WorldCull's island distance)
+				atm.Haze = math.min(atm.Haze, f.MaxHaze)
+			end
 		end
 		if stormK > 0.01 or flashK > 0.01 then
 			local s = stormK * 0.85

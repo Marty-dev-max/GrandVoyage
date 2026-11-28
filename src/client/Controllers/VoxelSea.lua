@@ -24,16 +24,18 @@ local DROP = Waves.Amp + 0.4 -- how far the flat sea is lowered under the trough
 local SIZES = { Medium = { 36, 36 }, High = { 48, 48 }, Ultra = { 56, 56 } }
 
 -- height ramp (n = height / amplitude, -1..1): deep teal -> turquoise -> pale -> white crest
--- 0.1.32 (owner: the open sea must read as DEEP ocean): navy troughs, steel-blue crests, only the very tops pale
+-- 0.1.33 (owner: the whole sea one deep blue like the far flat sea, no light-blue: the lighter block patch read as a
+-- separate band): the ramp is centred on FLAT, troughs a little darker, crests only a little lighter
 local RAMP = {
-	{ -1.0, Color3.fromRGB(8, 32, 68) },
-	{ -0.35, Color3.fromRGB(14, 52, 100) },
-	{ 0.15, Color3.fromRGB(24, 78, 132) },
-	{ 0.5, Color3.fromRGB(44, 110, 164) },
-	{ 0.78, Color3.fromRGB(108, 160, 204) },
-	{ 1.0, Color3.fromRGB(196, 222, 242) },
+	{ -1.0, Color3.fromRGB(6, 30, 62) },
+	{ -0.35, Color3.fromRGB(9, 42, 84) },
+	{ 0.15, Color3.fromRGB(12, 54, 102) },
+	{ 0.5, Color3.fromRGB(18, 66, 118) },
+	{ 0.8, Color3.fromRGB(28, 82, 136) },
+	{ 1.0, Color3.fromRGB(46, 104, 158) },
 }
 local FLAT = Color3.fromRGB(12, 54, 102) -- v0.25.149 (owner): the far, unloaded sea is DEEP blue (mysterious open ocean); the coarse rim fades into it
+local CALM_FLAT = Color3.fromRGB(9, 44, 86)
 local BANDS = 14
 local FADES = 4 -- color steps from the ramp into FLAT at the coarse rim
 local palette = {} -- [fade][band][variant] = Color3
@@ -90,8 +92,8 @@ local function recolorFlatSea(ocean)
 			if p.Name == "Water" or p.Name == "CalmWater" then
 				table.insert(flatParts, p)
 			end
-			if p.Name == "Water" then
-				p.Color = FLAT
+			if p.Name == "Water" or p.Name == "CalmWater" then -- 0.1.33: the Doldrums deep too (a shade darker, glassy)
+				p.Color = p.Name == "CalmWater" and CALM_FLAT or FLAT
 				p.Material = Enum.Material.SmoothPlastic
 				p.MaterialVariant = VoxelSea.DeepSeaVariant() or ""
 				p.Transparency = 0

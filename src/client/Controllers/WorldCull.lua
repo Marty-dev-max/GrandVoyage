@@ -15,13 +15,18 @@ local Outline = require(ReplicatedStorage.Shared.Modules.IslandOutline)
 
 local WC = {}
 local BATCH = 500 -- parts moved per frame
-local CULL = { Low = 1150, Medium = 1500, High = 2100, Ultra = 2700 }
+-- 0.1.33 (owner: from the sea you saw everything in the map, the view should reach about as far as the voxel sea):
+-- islands unload a lot closer (distance to the island's edge), inside GameConfig.ViewFog where they are already faint
+local CULL = { Low = 650, Medium = 760, High = 880, Ultra = 1000 }
+local IMPOSTORS = false -- 0.1.33: no far stand-ins any more (an island past the cull distance is simply out of sight)
 local zones = {} -- { model, center, radius, hidden = bool, stash = { {part, parent} }, busy }
 WC.Stats = { hidden = 0 }
 
 -- v0.25.50 (owner: phones felt like the whole sea up to the Red Line was drawn): pure scenery tags may be culled too
 -- (trees, bushes, boulders, cliff slabs, decor props were all kept before, so far islands stayed mostly visible)
-local SCENERY = { EnvProp = true, EnvPart = true } -- (Decor stays: Settings hides/restores it per preset)
+-- 0.1.33: Decor + Foam (shore surf) too: they were the white specks of far islands left on the horizon
+-- (Settings still hides Decor per preset; a part it already hid is not in the island any more, so nothing clashes)
+local SCENERY = { EnvProp = true, EnvPart = true, Decor = true, Foam = true }
 -- big models spread over the whole sea are cut into square chunks that hide one by one
 -- W1: not "RedLine": the walls + Backflow Peak are the world's edge (seen from far) and their parts are up to 2000
 -- studs long, so a chunk by part centre hid a wall whose face was right next to you
@@ -192,7 +197,10 @@ function WC.Start()
 		if m and m:IsA("Model") then
 			local ok, cf, size = pcall(m.GetBoundingBox, m)
 			if ok then
-				local okF, far = pcall(impostor, isl)
+				local okF, far = false, nil
+				if IMPOSTORS then
+					okF, far = pcall(impostor, isl)
+				end
 				table.insert(zones, { model = m, center = Vector3.new(cf.Position.X, 0, cf.Position.Z), radius = math.max(size.X, size.Z) / 2, hidden = false, far = okF and far or nil })
 			end
 		end

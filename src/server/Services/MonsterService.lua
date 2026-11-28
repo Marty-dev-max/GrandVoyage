@@ -447,10 +447,13 @@ local function die(mob, killer)
 	mob.dead = true
 	local def = mob.def
 	if mob.state == "surrender" and killer then
-		Brain.Deed(killer, "ruthless") -- cut down after it gave up (remake R6: faction memory reads these later)
+		Brain.Deed(killer, "ruthless", def) -- cut down after it gave up (remake R6: faction memory reads these later)
 	end
 	local top = rewards(mob)
 	pcall(Brain.OnDeath, mob, top or killer)
+	if top and not mob.opts.model then
+		pcall(R.RepService.OnKill, top, def) -- remake R6 L2: the faction remembers (ship crew count with the ship)
+	end
 	Net.FX("MobDeath", { pos = mob.root.Position, color = def.style.color, boss = def.isBoss, model = mob.model, split = mob.splitKill, splitDir = mob.splitDir }, mob.root.Position, 300)
 	if mob.opts.onDeath then
 		task.spawn(mob.opts.onDeath, mob, top)
@@ -510,7 +513,7 @@ function MS.Yield(mob, player, rob)
 	mob.damageBy[player] = (mob.damageBy[player] or 0) + math.max(0, mob.hp)
 	Brain.Leave(mob, player, rob) -- state "leave" first: no second answer
 	rewards(mob, rob and { to = player } or { noDrops = true })
-	Brain.Deed(player, rob and "robbed" or "spared")
+	Brain.Deed(player, rob and "robbed" or "spared", mob.def)
 	return true
 end
 MS.Guard = Brain.Guard
@@ -713,7 +716,17 @@ end
 -- v0.25.70 Conqueror Toki: monsters far weaker than you (by Power) do not dare to start a fight
 local TokiCfg = require(Shared.Config.Toki)
 local Formulas = require(Shared.Modules.Formulas)
+-- remake R6 L2: this monster's faction's view of the player (-2 Hated .. 2 Honored, RepService / Config/Factions)
+local FactionsCfg = require(Shared.Config.Factions)
+local function repTier(mob, pl)
+	local f = FactionsCfg.Of[mob.def.id]
+	return f and (pl:GetAttribute("RepTier_" .. f) or 0) or 0
+end
+MS.RepTier = repTier
 local function cowedBy(mob, pl)
+	if not mob.def.isBoss and repTier(mob, pl) >= 1 then
+		return true -- Friendly: its fighters never start a fight with you
+	end
 	local t = pl:GetAttribute("Toki")
 	if not t or not string.find(t, "Conqueror", 1, true) or mob.def.isBoss then
 		return false

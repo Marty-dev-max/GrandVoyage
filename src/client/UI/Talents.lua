@@ -1,10 +1,12 @@
 -- Talents UI (remake R3): the Talents window (T) with tabs TALENTS (cards you hold + the waiting pick) and MASTERY
--- (the 5 Field Mastery tracks, their perks and how to train them), and the pick screen (3 cards, keep 1).
+-- (the 5 Field Mastery tracks, their perks and how to train them), STANDING (remake R6 L2: what the Marines, the
+-- pirates and the townsfolk think of you, RepService "RepState"), and the pick screen (3 cards, keep 1).
 -- Server: TalentService (TalentState / TalentPick, push "Talents"), MasteryService.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local TalentsCfg = require(Shared.Config.Talents)
 local MasteryCfg = require(Shared.Config.Mastery)
+local Factions = require(Shared.Config.Factions)
 local Rarity = require(Shared.Modules.Rarity)
 local Net = require(Shared.Modules.Net)
 local UI = require(script.Parent.UIKit)
@@ -183,6 +185,47 @@ local function renderMastery(body, st)
 	end
 end
 
+local function renderStanding(body)
+	local res = Net.Request("RepState")
+	local st = res.ok and res.data
+	if not st or not body.Parent then
+		return
+	end
+	local sc = UI.Scroll(body, UDim2.new(1, 0, 1, 0))
+	UI.List(sc, nil, 10)
+	New("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 10), Parent = sc })
+	UI.Text(sc, "They remember what you do: who you fight, who you spare, who you rob.", 15, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 22), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 0 })
+	for i, e in ipairs(st.list or {}) do
+		local info = Factions.Info[e.id]
+		local tier = Factions.TierById[e.tier] or Factions.TierById[0]
+		local row = New("Frame", { BackgroundColor3 = T.PanelDeep, Size = UDim2.new(1, 0, 0, 118), LayoutOrder = i, Parent = sc })
+		UI.Corner(row, 10)
+		UI.Stroke(row, info.color:Lerp(T.Edge, 0.4), 2)
+		UI.Icon(row, info.icon, 60, { Position = UDim2.fromOffset(14, 16) })
+		UI.Text(row, string.upper(info.name), 18, info.color, "Display", { Position = UDim2.fromOffset(90, 12), Size = UDim2.fromOffset(360, 24), TextXAlignment = Enum.TextXAlignment.Left })
+		UI.Text(row, string.upper(tier.id), 18, tier.color, "Display", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 12), Size = UDim2.fromOffset(200, 24), TextXAlignment = Enum.TextXAlignment.Right })
+		-- bar from -100 (left) to 100 (right), filled from the middle
+		local back = New("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, Position = UDim2.fromOffset(90, 44), Size = UDim2.new(1, -106, 0, 18), Parent = row })
+		UI.Stroke(back, T.Edge, 1)
+		local k = math.clamp(e.score / Factions.Max, -1, 1)
+		New("Frame", { BackgroundColor3 = tier.color, BorderSizePixel = 0, AnchorPoint = Vector2.new(k < 0 and 1 or 0, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(math.abs(k) / 2, 1), Parent = back })
+		for _, t in ipairs(Factions.Tiers) do
+			if t.at > -1000 then
+				local x = 0.5 + (t.at + (t.at < 0 and -1 or 0)) / Factions.Max / 2
+				New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.6, BorderSizePixel = 0, Position = UDim2.new(x, -1, 0, 0), Size = UDim2.new(0, 2, 1, 0), Parent = back })
+			end
+		end
+		New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Position = UDim2.new(0.5, -1, 0, -3), Size = UDim2.new(0, 2, 1, 6), Parent = back })
+		UI.Text(back, tostring(e.score), 12, T.Text, "Number", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
+		local effect = (e.id == "Town" and Factions.TownEffects or Factions.Effects)[e.tier] or ""
+		local why = e.score ~= e.raw and ("  (deeds " .. e.raw .. ", your side / bounty " .. (e.score - e.raw >= 0 and "+" or "") .. (e.score - e.raw) .. ")") or ""
+		UI.Text(row, effect .. why, 13, e.tier >= 1 and T.Green or (e.tier <= -1 and T.Orange or T.TextSoft), "Semi", { Position = UDim2.fromOffset(90, 70), Size = UDim2.new(1, -106, 0, 40), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true })
+	end
+	local d = st.deeds or {}
+	UI.Text(sc, "Spared " .. (d.spared or 0) .. "   Robbed " .. (d.robbed or 0) .. "   Cut down after they gave up " .. (d.ruthless or 0), 14, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 22), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 10 })
+	UI.Text(sc, "Bad standing fades slowly while you play.", 13, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 11 })
+end
+
 function TL.Open()
 	local st = fetch()
 	local win = UI.Window("Talents", "Talents", UDim2.fromOffset(1000, 620), T.Purple, "skills")
@@ -194,13 +237,15 @@ function TL.Open()
 			UI.Text(body, "Loading...", 16, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 30) })
 			return
 		end
-		UI.TabBar(body, { { "Talents", "🃏", "Talents" }, { "Mastery", "🔨", "Mastery" } }, tab, function(t)
+		UI.TabBar(body, { { "Talents", "🃏", "Talents" }, { "Mastery", "🔨", "Mastery" }, { "Standing", "🏴", "Standing" } }, tab, function(t)
 			tab = t
 			render()
 		end)
 		local inner = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 1, -52), Parent = body })
 		if tab == "Mastery" then
 			renderMastery(inner, st)
+		elseif tab == "Standing" then
+			task.spawn(renderStanding, inner)
 		else
 			renderTalents(inner, st)
 		end

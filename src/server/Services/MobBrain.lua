@@ -13,6 +13,8 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Formulas = require(ReplicatedStorage.Shared.Modules.Formulas)
 local Net = require(ReplicatedStorage.Shared.Modules.Net)
 local Anim = require(ReplicatedStorage.Shared.Modules.Anim)
+local Factions = require(ReplicatedStorage.Shared.Config.Factions)
+local wantsFight, spotted, greet -- L2, defined below
 
 local B = {}
 local A = GameConfig.MobAI
@@ -96,12 +98,13 @@ local function allies(mob, radius)
 end
 
 -- profile counters for later (L2 faction memory): spared, robbed, ruthless (cut down after it gave up)
-function B.Deed(player, kind)
+function B.Deed(player, kind, def)
 	local p = R.PlayerService.Profile(player)
 	if p then
 		p.deeds = p.deeds or {}
 		p.deeds[kind] = (p.deeds[kind] or 0) + 1
 	end
+	pcall(R.RepService.OnDeed, player, kind, def) -- L2 faction memory
 end
 
 -- ===== senses =====
@@ -119,9 +122,9 @@ local function clearLine(mob, root)
 	return hit == nil or hit.Distance > (to - from).Magnitude - 2
 end
 
-local function sightOf(mob)
+local function sightOf(mob, mult)
 	local base = mob.def.aggroRadius or 26
-	return base * A.SightMult, base * A.Near
+	return base * A.SightMult * (mult or 1), base * A.Near
 end
 
 local function inCone(mob, root)
@@ -133,8 +136,9 @@ local function inCone(mob, root)
 	return off.Unit:Dot(look.Unit) >= math.cos(math.rad(A.SightHalf))
 end
 
+-- L2: a hostile faction spots you from farther (Factions.SightMult by RepTier)
 local function sees(mob, pl, root)
-	local sight, near = sightOf(mob)
+	local sight, near = sightOf(mob, Factions.SightMult[MS.RepTier(mob, pl)])
 	local d = flat(root.Position - mob.root.Position).Magnitude
 	if d <= near then
 		return true, d
@@ -159,6 +163,38 @@ local function suspect(mob, pl, at, now)
 	end
 end
 
+-- L2 faction memory: aggressive monsters fight, and so does any faction monster that holds a grudge (Hostile-)
+function wantsFight(mob, pl)
+	if MS.CowedBy(mob, pl) then
+		return false
+	end
+	return mob.def.aggro or MS.RepTier(mob, pl) <= -1
+end
+
+-- a grudge: "IT'S YOU!" the first time it spots you
+function spotted(mob, pl)
+	if MS.RepTier(mob, pl) <= -1 and mob.grudgeSaid ~= pl then
+		mob.grudgeSaid = pl
+		say(mob, "IT'S YOU!")
+	end
+end
+
+-- Friendly+: a monster of your friends' faction that sees you says hello now and then
+function greet(mob, now)
+	if not Factions.Of[mob.def.id] or now - (mob.greetedAt or -999) < Factions.GreetEvery then
+		return
+	end
+	for _, pl in ipairs(Players:GetPlayers()) do
+		local ok, root = MS.ValidTarget(mob, pl)
+		if ok and MS.RepTier(mob, pl) >= 1 and flat(root.Position - mob.root.Position).Magnitude <= (mob.def.aggroRadius or 26) and inCone(mob, root) then
+			mob.greetedAt = now
+			face(mob, root.Position)
+			say(mob, MS.RepTier(mob, pl) >= 2 and "AN HONOR!" or "AHOY!")
+			return
+		end
+	end
+end
+
 -- idle / suspect: returns a player to fight (aggressive monsters that saw someone), else nil
 function B.Sense(mob, now)
 	local def = mob.def
@@ -170,7 +206,8 @@ function B.Sense(mob, now)
 		local ok, root = MS.ValidTarget(mob, pl)
 		if ok then
 			face(mob, root.Position)
-			if def.aggro and not MS.CowedBy(mob, pl) and sees(mob, pl, root) then
+			if wantsFight(mob, pl) and sees(mob, pl, root) then
+				spotted(mob, pl)
 				return pl
 			end
 		end
@@ -185,7 +222,7 @@ function B.Sense(mob, now)
 		local ok, root = MS.ValidTarget(mob, pl)
 		if ok and not MS.CowedBy(mob, pl) then
 			local d = flat(root.Position - mob.root.Position).Magnitude
-			if def.aggro and d < (bestD or math.huge) and sees(mob, pl, root) then
+			if wantsFight(mob, pl) and d < (bestD or math.huge) and sees(mob, pl, root) then
 				best, bestD = pl, d
 			elseif d <= A.HearRadius and d < (heardD or math.huge) then
 				local v = root.AssemblyLinearVelocity
@@ -196,8 +233,10 @@ function B.Sense(mob, now)
 		end
 	end
 	if best then
+		spotted(mob, best)
 		return best
 	end
+	greet(mob, now)
 	if heard then
 		local root = R.PlayerService.Root(heard)
 		if root then

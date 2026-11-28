@@ -346,6 +346,16 @@ function GW.Start()
 			p.mastery[field] = { lv = math.clamp(tonumber(lv), 1, 50), xp = tonumber(xp) or 0 }
 			R.PlayerService.Recompute(player)
 			R.PlayerService.MarkDirty(player)
+		elseif data.cmd == "rep" then -- remake R6 L2 tests: "Marine:-40" sets that raw standing (Marine / Pirate / Town)
+			local id, n = tostring(data.value or ""):match("^(%a+):(%-?%d+)$")
+			local p = R.DataService.Get(player)
+			if not id or not p or not table.find({ "Marine", "Pirate", "Town" }, id) then
+				return false, "use Faction:Score, e.g. Marine:-40"
+			end
+			p.rep = p.rep or {}
+			p.rep[id] = math.clamp(tonumber(n), -100, 100)
+			R.RepService.Refresh(player, true)
+			R.PlayerService.MarkDirty(player)
 		elseif data.cmd == "prologue" then -- remake R5 tests: "<OriginId>" starts that prologue, "off" ends it,
 			-- "talk" / "kill" do the current step's Talk / Kill goal (main quest step is never touched)
 			local p = R.DataService.Get(player)

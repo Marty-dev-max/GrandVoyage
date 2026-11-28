@@ -1562,6 +1562,16 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    knockPower >= 2 or full posture = GUARD BREAK + knockUntil; a blocked hit has no knockback). die() = rewards() +
    Brain.OnDeath (AllyDied / LeaderDied morale, allies turn on the killer) + respawnLater(). p.deeds { spared, robbed,
    ruthless } for L2. Mob_Yield / Guard_Block NOT uploaded (Studio only).
+   0.1.35-remake = R6 L2 faction memory: `Config/Factions` (Order Marine / Pirate / Town, Tiers Honored 60 / Friendly 25
+   / Neutral / Hostile -25 / Hated -60 as tier 2..-2, Gain table, `Of[monsterId]` = faction, ShopMult, SightMult,
+   JoinBonus 40 for your own p.faction, Marines -1 per BountyPer 2500 bounty up to 40) + `Services/RepService` (p.rep
+   raw -100..100; Score adds side + bounty; Refresh sets player attrs RepTier_<id> + ShopMult and toasts tier changes;
+   OnKill from MonsterService die (top damager, not ship crew), OnDeed from MobBrain.Deed(player, kind, def), OnShipSunk
+   from PvPService; a 10 s loop re-reads faction/bounty and forgives -1 per ForgiveEvery 300 s; Net "RepState").
+   MonsterService `MS.RepTier(mob, pl)`; cowedBy = Friendly+ (not bosses) so they never START a fight; MobBrain
+   wantsFight = def.aggro or Hostile-, sees() x SightMult, spotted "IT'S YOU!", greet "AHOY!" (GreetEvery 60 s).
+   ShopBuy charges RepService.Price; Panels.Shop multiplies by the ShopMult attribute + a toast. Talents window tab
+   "Standing" (bars -100..100, tier, effect, deeds). Admin cmd `rep` "Marine:-40".
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

@@ -520,7 +520,8 @@ local function setup()
 		if not def.stack then
 			qty = 1
 		end
-		if not R.PlayerService.AddBeli(player, -def.price * qty) then
+		-- remake R6 L2: the townsfolk's view of you sets the price (Config/Factions ShopMult)
+		if not R.PlayerService.AddBeli(player, -R.RepService.Price(player, def.price) * qty) then
 			return false, "Not enough Doubloons"
 		end
 		Inv.AddItem(player, def.id, qty)

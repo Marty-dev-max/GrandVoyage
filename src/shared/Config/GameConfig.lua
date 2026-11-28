@@ -4,16 +4,16 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.34-remake",
+	Version = "0.1.35-remake",
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
 	UpdateNotes = {
+		"FACTIONS REMEMBER YOU: Marines, pirates and townsfolk keep score of who you fight, spare or rob. Friends leave you alone, enemies attack on sight, and the townsfolk set your shop prices (Talents > Standing)",
 		"SMARTER MONSTERS: they see ahead and hear you run, call their friends, raise a guard, and when their nerve breaks humans surrender (rob or spare them) and beasts flee",
 		"THE SEA is one deep blue out to the horizon, and the view is shorter: far islands stay hidden until you sail closer",
 		"DEEP SEA: darker open ocean with fine ripples, mist drifting along the Crimson Wall, and red rocks in the rapids of Backflow Peak (they hole your hull)",
 		"THE CRIMSON WALL now towers over the sea: columns of red rock wrapped in clouds, and the water climbs Backflow Peak through a canyon",
 		"NEW WORLD MAP: the Azure East is one corner of a much bigger world, walled in by the Crimson Wall, with Backflow Peak to the south-west",
-		"TRADERS on every home island swap monster loot for supplies, Steel Ore, a Sea Egg or the gang boss's own hat",
 	},
 	DataStoreName = "GV_Player_r1",
 	GuildStoreName = "GV_Guild_r1",

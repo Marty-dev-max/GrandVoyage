@@ -22,6 +22,7 @@ local order = {
 	"MonsterService",
 	"PartyService",
 	"PvPService",
+	"RepService",
 	"BossService",
 	"DungeonService",
 	"GuildService",

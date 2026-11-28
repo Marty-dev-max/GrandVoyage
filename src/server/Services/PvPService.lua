@@ -120,6 +120,7 @@ function PvP.OnShipSunk(player, npcDef)
 	if not p or not npcDef then
 		return
 	end
+	pcall(R.RepService.OnShipSunk, player, npcDef) -- remake R6 L2
 	if p.faction == "Pirate" and npcDef.faction == "Marine" then
 		p.bounty += npcDef.tier * 30000
 	elseif p.faction == "Marine" and npcDef.faction == "Pirate" then

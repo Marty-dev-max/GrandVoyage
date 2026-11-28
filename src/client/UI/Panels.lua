@@ -2068,6 +2068,16 @@ function Panels.Shop()
 		return x.def
 	end)
 	local buys = {} -- { button, cost }
+	-- remake R6 L2: the townsfolk's view of you sets the price (server RepService.Price, attribute ShopMult)
+	local pm = game:GetService("Players").LocalPlayer:GetAttribute("ShopMult") or 1
+	local function unit(def)
+		return math.max(1, math.ceil((def.price or 0) * pm))
+	end
+	if pm < 1 then
+		UI.Toast("The townsfolk like you: " .. math.floor((1 - pm) * 100 + 0.5) .. "% off", "good")
+	elseif pm > 1 then
+		UI.Toast("The shopkeeper eyes you warily: prices +" .. math.floor((pm - 1) * 100 + 0.5) .. "%", "bad")
+	end
 	-- v0.25.123 (owner): the blade merchant shows one random blade for a fee; BUY or PASS without knowing its tier
 	local fee = GameConfig.BladeRoll.Fee
 	local _, _, lookBtns = shopCard(grid, { def = { id = "MysteryBlade", name = "Mystery Blade", kind = "Weapon", weaponType = "Sword", grade = "Keen", rarity = "Common", desc = "Pay to see one blade from the merchant's chest. Most are plain good steel, a few are famous. Can you tell which?" }, order = 0, price = COIN .. " " .. UI.Format(fee), buttons = { { "LOOK", T.Gold, function()
@@ -2089,10 +2099,10 @@ function Panels.Shop()
 				req("ShopBuy", { id = id, qty = q2 }, "Purchase")
 			end })
 		end
-		local _, _, btns = shopCard(grid, { def = def, order = order, qty = q1 > 1 and q1 or nil, price = COIN .. " " .. UI.Format(def.price * q1), buttons = buttons }) -- ammo: BUY = one handful (badge xN)
-		table.insert(buys, { btns[1], def.price * q1 })
+		local _, _, btns = shopCard(grid, { def = def, order = order, qty = q1 > 1 and q1 or nil, price = COIN .. " " .. UI.Format(unit(def) * q1), buttons = buttons }) -- ammo: BUY = one handful (badge xN)
+		table.insert(buys, { btns[1], unit(def) * q1 })
 		if btns[2] then
-			table.insert(buys, { btns[2], def.price * q2 })
+			table.insert(buys, { btns[2], unit(def) * q2 })
 		end
 	end
 	-- v0.25.43 (owner): buy buttons are green when you can afford them, red when you can't
@@ -3589,6 +3599,9 @@ function Panels.Settings(args)
 			-- remake M6 tests: weather spawns where the server sees your ship (or you); Navigator levels change the save
 			devGrid("Sea Weather", "⛈", T.Purple, { { "Storm Here", "storm", "storm" }, { "Whirlpool Ahead", "storm", "whirl" }, { "Clear Test Weather", "storm", "clear" },
 				{ "Navigator Lv30", "field", "Navigator:30" }, { "Navigator Lv50", "field", "Navigator:50" }, { "Navigator Lv3 (back)", "field", "Navigator:3:24" } })
+			-- remake R6 L2: faction standing (raw score; Talents > Standing shows the result)
+			devGrid("Standing", "⚓", T.Blue or T.Purple, { { "Marines Hated", "rep", "Marine:-70" }, { "Marines Friendly", "rep", "Marine:40" }, { "Pirates Hostile", "rep", "Pirate:-40" },
+				{ "Pirates Friendly", "rep", "Pirate:40" }, { "Town Hated", "rep", "Town:-70" }, { "Town Honored", "rep", "Town:70" }, { "Marine 0", "rep", "Marine:0" }, { "Pirate 0", "rep", "Pirate:0" }, { "Town 0", "rep", "Town:0" } })
 			devGrid("Pets & World", "🐾", T.Green, { { "Eggs + Bait", "eggs" }, { "Pet +15 Lv", "petlevel" }, { "Reset Chests", "chestreset" }, { "Model Gallery", "models" }, { "Guild War", "gw_start" }, { "End War", "gw_end" } })
 			-- time of day preview (client only)
 			UI.Section(list, "🌅", "Time of Day", T.Gold)

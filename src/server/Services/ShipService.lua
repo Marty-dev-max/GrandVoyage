@@ -1860,6 +1860,24 @@ local function calmBeltTick(ship)
 end
 
 -- ===== physics step =====
+-- 0.1.32: ShipHazard rocks (WorldBuilder Backflow Peak), read once the world is built: { pos, r }
+local hazards
+local function hazardList()
+	if not hazards then
+		local list = {}
+		for _, p in ipairs(CollectionService:GetTagged("ShipHazard")) do
+			if p:IsA("BasePart") then
+				table.insert(list, { pos = p.Position, r = p:GetAttribute("Radius") or p.Size.X / 2 })
+			end
+		end
+		if #list == 0 then
+			return list -- the world may not be built yet: look again next step
+		end
+		hazards = list
+	end
+	return hazards
+end
+
 local function stepShip(ship, dt, now)
 	local pos = ship.root.Position
 	local zone, wind = SeaZones.Get(pos)
@@ -2058,6 +2076,29 @@ local function stepShip(ship, dt, now)
 				toast(ship.owner, "Backflow Peak: reach Lv." .. GameConfig.GrandLineLevel .. " to climb to the Grand Current", "bad", "redline")
 			elseif not GameConfig.GrandLineOpen then
 				toast(ship.owner, "🌊 The Grand Current opens in the next update! Ready your ship.", "info", "redline")
+			end
+		end
+	end
+	-- 0.1.32 (owner): red rocks in Backflow Peak's canyon and off its mouth (WorldBuilder, tag ShipHazard): a hull that
+	-- runs onto one is stopped, pushed off and holed (damage grows with speed, once per 1.5 s)
+	for _, rk in ipairs(hazardList()) do
+		local off = Vector3.new(pos.X - rk.pos.X, 0, pos.Z - rk.pos.Z)
+		local reach = rk.r + (ship.radius or 10) * 0.55
+		if off.Magnitude < reach and math.abs(pos.Y - rk.pos.Y) < 60 then
+			local n = off.Magnitude > 0.1 and off.Unit or -bow
+			block(n)
+			vel += n * 6
+			if now >= (ship.rockAt or 0) then
+				ship.rockAt = now + 1.5
+				local hit = math.max(ship.speed, 4)
+				ship.speed *= 0.3
+				if not ship.npc then
+					Ship.DamageShip(ship, ship.maxHp * (0.03 + 0.004 * hit))
+					Ship.Smash(ship, pos - n * (ship.radius or 10) * 0.5, 2)
+					if ship.owner then
+						toast(ship.owner, "Rocks! The hull is holed: steer clear of the red stones", "bad", "rock")
+					end
+				end
 			end
 		end
 	end

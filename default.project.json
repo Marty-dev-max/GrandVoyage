@@ -57,6 +57,16 @@
         "WoodPlanksName": "GV_WoodPlanks",
         "CobblestoneName": "GV_Cobblestone"
       },
+      "GV_DeepSea": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "SmoothPlastic",
+          "MaterialPattern": "Organic",
+          "StudsPerTile": 60,
+          "ColorMap": "rbxassetid://91566884107639",
+          "NormalMap": ""
+        }
+      },
       "GV_Grass": {
         "$className": "MaterialVariant",
         "$properties": {

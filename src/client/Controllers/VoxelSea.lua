@@ -24,13 +24,14 @@ local DROP = Waves.Amp + 0.4 -- how far the flat sea is lowered under the trough
 local SIZES = { Medium = { 36, 36 }, High = { 48, 48 }, Ultra = { 56, 56 } }
 
 -- height ramp (n = height / amplitude, -1..1): deep teal -> turquoise -> pale -> white crest
+-- 0.1.32 (owner: the open sea must read as DEEP ocean): navy troughs, steel-blue crests, only the very tops pale
 local RAMP = {
-	{ -1.0, Color3.fromRGB(12, 70, 98) },
-	{ -0.35, Color3.fromRGB(22, 122, 156) },
-	{ 0.15, Color3.fromRGB(36, 166, 194) },
-	{ 0.5, Color3.fromRGB(104, 210, 220) },
-	{ 0.72, Color3.fromRGB(212, 243, 245) },
-	{ 1.0, Color3.fromRGB(250, 255, 255) },
+	{ -1.0, Color3.fromRGB(8, 32, 68) },
+	{ -0.35, Color3.fromRGB(14, 52, 100) },
+	{ 0.15, Color3.fromRGB(24, 78, 132) },
+	{ 0.5, Color3.fromRGB(44, 110, 164) },
+	{ 0.78, Color3.fromRGB(108, 160, 204) },
+	{ 1.0, Color3.fromRGB(196, 222, 242) },
 }
 local FLAT = Color3.fromRGB(12, 54, 102) -- v0.25.149 (owner): the far, unloaded sea is DEEP blue (mysterious open ocean); the coarse rim fades into it
 local BANDS = 14
@@ -92,6 +93,7 @@ local function recolorFlatSea(ocean)
 			if p.Name == "Water" then
 				p.Color = FLAT
 				p.Material = Enum.Material.SmoothPlastic
+				p.MaterialVariant = VoxelSea.DeepSeaVariant() or ""
 				p.Transparency = 0
 				p.Reflectance = 0
 			end
@@ -110,6 +112,7 @@ local function newTier(n, cell, step, depth, fadeRim, fine)
 		p.CanTouch = false
 		p.CastShadow = false
 		p.Material = Enum.Material.SmoothPlastic
+		p.MaterialVariant = VoxelSea.DeepSeaVariant() or ""
 		p.Size = Vector3.new(cell, depth, cell)
 		p.CFrame = CFrame.new(0, -200, 0)
 		p.Parent = folder
@@ -325,6 +328,17 @@ function VoxelSea.Drawn(id)
 	return nil
 end
 
+-- 0.1.32 (owner reference: open deep ocean with fine wind ripples): MaterialVariant GV_DeepSea (default.project.json
+-- MaterialService, maps from tools/gen_deepsea.py; scripts cannot create variants at runtime) worn by every sea block
+-- and the flat sea; Part.Color (the navy ramp) tints it. nil when the place has no such variant.
+local DEEP = "GV_DeepSea"
+function VoxelSea.DeepSeaVariant()
+	if game:GetService("MaterialService"):FindFirstChild(DEEP) then
+		return DEEP
+	end
+	return nil
+end
+
 function VoxelSea.Start()
 	task.spawn(function()
 		local world = workspace:WaitForChild("World", 60)
@@ -337,6 +351,7 @@ function VoxelSea.Start()
 		if not sz then
 			return -- Low: keep the flat textured sea
 		end
+		VoxelSea.DeepSeaVariant()
 		recolorFlatSea(ocean)
 		VoxelSea.On = true
 		readWeather()

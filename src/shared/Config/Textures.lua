@@ -27,6 +27,7 @@ return {
 	px_sparkle = "rbxassetid://86839459717563",
 	px_square = "rbxassetid://86688027663942",
 	ring = "rbxassetid://82570570668357",
+	mist_blob = "rbxassetid://96711828419652", -- tools/gen_mist.py (Controllers/Backflow wall mist)
 	slash = "rbxassetid://83498327919546",
 	smoke = "rbxassetid://135113423743602",
 	sparkle = "rbxassetid://121346578428852",

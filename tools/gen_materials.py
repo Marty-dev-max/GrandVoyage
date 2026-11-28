@@ -327,6 +327,11 @@ def write_project():
         # base material override: every Part with this Material uses the variant (no world code changes).
         # Not for Grass: island ground is Terrain grass now, and Terrain only draws its swaying grass blades on the plain material.
         ms["$properties"][base + "Name"] = vname
+    # 0.1.32: keep the deep-sea variant (tools/gen_deepsea.py, worn by name only: VoxelSea / flat sea parts).
+    # Scripts cannot create MaterialVariants at runtime (Plugin capability), so it must live in the project.
+    old = pj["tree"].get("MaterialService", {})
+    if "GV_DeepSea" in old:
+        ms["GV_DeepSea"] = old["GV_DeepSea"]
     pj["tree"]["MaterialService"] = ms
     json.dump(pj, open(pj_path, "w"), indent=2)
     print("project: MaterialService with", len(VARIANTS), "variants")

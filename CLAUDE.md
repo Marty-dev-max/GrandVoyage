@@ -1527,6 +1527,18 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    WB.RemoveStaleMaps also removes loose RedLine / Forts / Islets / SeaFloor models (main-era wall sat at the
    workspace root). WORLD_VERSION 52. Shots: night until server phase 0..0.7 (Atmos.Clock); the Dev Time of Day
    buttons are client-only (execute_luau's copy of Atmos does nothing).
+   0.1.32-remake (owner): no gate / sign at the Peak mouth. Wall mist: WorldBuilder `puff` = invisible anchor part
+   "Mist" (tag WallMist, attr Seed); `Controllers/Backflow` dresses each with 2-6 BillboardGuis of Textures.mist_blob
+   (tools/gen_mist.py) drifting along the wall at 5 Hz (ParticleEmitters far from the camera never showed). Falls =
+   rows of level water cells (ROW 24 x COLW 20, "Falls") climbing the canyon, column streak shades, white lips +
+   wakes on the summit side of rocks; the ReverseWater ramp part stays invisible as the reference Backflow runs 110
+   foam streaks up (BulkMoveTo, within 4200 studs). Rocks: 12 in the canyon + 7 in the sea off the mouth, main block
+   tagged ShipHazard (attr Radius) -> ShipService hazardList / stepShip: pushed off, DamageShip maxHp x (0.03 +
+   0.004 x speed) + Smash once per 1.5 s (player ships). DEEP SEA: MaterialVariant GV_DeepSea (default.project.json
+   MaterialService, Organic, 60 studs, color map from tools/gen_deepsea.py, no normal map: it read as fish scales;
+   scripts cannot create MaterialVariants at runtime = Plugin capability) on every VoxelSea block + the flat Water;
+   VoxelSea RAMP navy; Ocean.lua gives open "Water" two slow deepsea_color layers + faint glitter (CalmWater keeps
+   the old layers). gen_materials.py --project keeps GV_DeepSea. WORLD_VERSION 53.
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

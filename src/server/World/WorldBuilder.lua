@@ -1109,28 +1109,16 @@ local function buildRedLine(world)
 		end
 	end
 
-	-- clouds: voxel puffs = a heaped clump of blocks (wide flat belly, rounder bumps on top, a blue-grey underside),
-	-- long along `along3` (owner v2 review: thin single slabs read as floating planks)
+	-- mist (owner 0.1.32: no cloud blocks, soft drifting fog as an effect): an invisible anchor part named "Mist"
+	-- (tag WallMist) along `along3`; Controllers/Backflow dresses each one with soft camera-facing mist sprites
+	-- (BillboardGuis render at any distance, ParticleEmitters far from the camera did not show)
 	local CLOUD = Color3.fromRGB(250, 252, 255)
-	local BELLY = Color3.fromRGB(206, 220, 240)
 	local function puff(c, along3, l)
-		local out3 = along3:Cross(Vector3.yAxis)
-		local opts = function()
-			return { material = M.SmoothPlastic, transparency = rand:NextNumber(0.03, 0.12), collide = false, shadow = false }
-		end
-		-- the belly: one long flat block
-		local bd = rand:NextNumber(160, 260)
-		block(Vector3.new(l, rand:NextNumber(40, 60), bd), CFrame.fromMatrix(c - Vector3.new(0, 30, 0), along3, Vector3.yAxis), BELLY, opts())
-		-- heaps on top, bigger toward the middle
-		for _ = 1, rand:NextInteger(6, 10) do
-			local t = rand:NextNumber(-0.42, 0.42)
-			local k = 1 - math.abs(t) * 1.3
-			local sx = l * rand:NextNumber(0.18, 0.36)
-			local sy = rand:NextNumber(60, 150) * k + 30
-			local sz = bd * rand:NextNumber(0.55, 0.9)
-			local p = c + along3 * (t * l) + Vector3.new(0, sy / 2 - 20 + rand:NextNumber(0, 20), 0) + out3 * rand:NextNumber(-40, 40)
-			block(Vector3.new(sx, sy, sz), CFrame.fromMatrix(p, along3, Vector3.yAxis), CLOUD, opts())
-		end
+		local p = block(Vector3.new(l, 110, 220), CFrame.fromMatrix(c, along3, Vector3.yAxis), CLOUD, { material = M.SmoothPlastic, transparency = 1, collide = false, shadow = false, name = "Mist" })
+		p.CanQuery = false
+		p.CanTouch = false
+		p:SetAttribute("Seed", rand:NextInteger(1, 1e6))
+		CollectionService:AddTag(p, "WallMist")
 	end
 	-- cloud bands hugging a face at one height, gaps between the puffs
 	local function cloudBand(a, b, out, y, off)
@@ -1140,12 +1128,12 @@ local function buildRedLine(world)
 		local along3 = Vector3.new(along.X, 0, along.Y)
 		local s = rand:NextNumber(0, 300)
 		while s < len do
-			local l = math.min(rand:NextNumber(380, 900), len - s)
+			local l = math.min(rand:NextNumber(400, 900), len - s)
 			if l > 160 then
 				local mid = a + along * (s + l / 2)
 				puff(Vector3.new(mid.X, y + rand:NextNumber(-70, 70), mid.Y) + out3 * (off + rand:NextNumber(100, 180)), along3, l)
 			end
-			s += l + rand:NextNumber(60, 320)
+			s += l + rand:NextNumber(0, 160) -- nearly unbroken: a band of mist along the whole wall
 		end
 	end
 
@@ -1215,6 +1203,9 @@ local function buildRedLine(world)
 					if not canyon and top > 400 then
 						local cut = top * rand:NextNumber(0.45, 0.7)
 						block(Vector3.new(CELL, cut - y0, CELL), CFrame.fromMatrix(center + Vector3.new(0, (y0 + cut) / 2, 0), v3, Vector3.yAxis), rock(math.clamp(base * 0.5 + rand:NextNumber(-0.1, 0.1), 0, 1)))
+						-- a dark jutting ledge at the break (matches the wall's jointed drums)
+						local lh = rand:NextNumber(6, 12)
+						block(Vector3.new(CELL + 10, lh, CELL + 10), CFrame.fromMatrix(center + Vector3.new(0, cut - lh / 2, 0), v3, Vector3.yAxis), LEDGE:Lerp(c, rand:NextNumber(0, 0.3)))
 						y0 = cut
 					end
 					block(Vector3.new(CELL, top - y0, CELL), CFrame.fromMatrix(center + Vector3.new(0, (y0 + top) / 2, 0), v3, Vector3.yAxis), c)
@@ -1231,37 +1222,111 @@ local function buildRedLine(world)
 	local b3 = Vector3.new(top2.X, waterY(r1), top2.Y)
 	local len = (b3 - a3).Magnitude
 	local rampCf = CFrame.lookAt((a3 + b3) / 2, b3)
-	local water = block(Vector3.new(rl.canalWidth, 3, len), rampCf, Color3.fromRGB(110, 215, 255), { material = M.Glass, transparency = 0.15, collide = false, name = "ReverseWater" })
+	-- the ramp itself stays as an invisible reference part (tag ReverseWater): Controllers/Backflow reads its CFrame +
+	-- size to run the foam streaks up the falls; the climb (next update) will ride it too
+	local water = block(Vector3.new(rl.canalWidth, 3, len), rampCf, Color3.fromRGB(110, 215, 255), { material = M.SmoothPlastic, transparency = 1, collide = false, shadow = false, name = "ReverseWater" })
+	water.CanQuery = false
 	CollectionService:AddTag(water, "ReverseWater")
-	block(Vector3.new(rl.canalWidth, 3, r1 * 2), CFrame.fromMatrix(Vector3.new(pk.X, waterY(r1), pk.Y), v3, Vector3.yAxis), Color3.fromRGB(110, 215, 255), { material = M.Glass, transparency = 0.15, collide = false, name = "ReverseWater" })
-	for i = 0, 13 do -- white rapids up the ramp
-		local foamPart = block(Vector3.new(rl.canalWidth - 8, 3.4, 18), rampCf * CFrame.new(0, 0.4, len / 2 - (i + 0.5) * len / 14), Color3.fromRGB(240, 252, 255), { material = M.Neon, transparency = 0.45, collide = false, shadow = false, name = "Foam" })
+	-- 0.1.32 (owner ref: a voxel waterfall of stepped white / light-blue blocks, but flowing UP): rows of level water
+	-- cells climbing the canyon like stairs, shades in streaks along the flow, white foam at step lips + behind rocks
+	local WATER = { Color3.fromRGB(24, 104, 172), Color3.fromRGB(38, 136, 204), Color3.fromRGB(70, 172, 228), Color3.fromRGB(132, 210, 242), Color3.fromRGB(196, 236, 250), Color3.fromRGB(240, 250, 255) }
+	local ROW, COLW = 24, 20
+	local cols = math.floor(rl.canalWidth / COLW)
+	local streak = {} -- per column: a base shade the column keeps (streaks along the flow)
+	for ci = 1, cols do
+		streak[ci] = rand:NextNumber(0, 1)
+	end
+	-- rocks first (the foam behind them is drawn into the rows): { u, v, r }
+	local rocks = {}
+	for _ = 1, 12 do
+		local u = rand:NextNumber(r1 + 160, r0 - 120)
+		local v = rand:NextNumber(-1, 1) * (rl.canalWidth / 2 - 26)
+		table.insert(rocks, { u = u, v = v, r = rand:NextNumber(16, 26), y = waterY(u) })
+	end
+	for _ = 1, 7 do -- out in the sea before the mouth: the first thing a careless helmsman hits
+		local u = r0 + rand:NextNumber(60, 460)
+		local v = rand:NextNumber(-1, 1) * rl.canalWidth * 0.9
+		table.insert(rocks, { u = u, v = v, r = rand:NextNumber(18, 30), y = 0 })
+	end
+	local function foamNear(u, v)
+		for _, rk in ipairs(rocks) do
+			-- water flows UP the canyon (toward smaller u): the white wake trails on the summit side of a rock
+			local du, dv = rk.u - u, math.abs(v - rk.v)
+			if du > -rk.r * 0.6 and du < rk.r * 3.2 and dv < rk.r * (1.1 + du / (rk.r * 4)) then
+				return true
+			end
+		end
+		return false
+	end
+	local rise = (CLIMB) / (r0 - r1) * ROW
+	local row = 0
+	local u = r0
+	while u > r1 - ROW do
+		row += 1
+		local lip = rand:NextNumber() < 0.18 -- a whole white step now and then (a cascade lip)
+		for ci = 1, cols do
+			local v = (ci - 0.5) * COLW - rl.canalWidth / 2
+			local top = waterY(u) + rand:NextNumber(-1.5, 2.5)
+			local k = math.clamp(streak[ci] + rand:NextNumber(-0.22, 0.22) + math.sin(row * 0.37 + ci) * 0.08, 0, 0.999)
+			local col = WATER[1 + math.floor(k * 4)]
+			if lip and rand:NextNumber() < 0.75 or foamNear(u, v) or rand:NextNumber() < 0.05 then
+				col = WATER[5 + (rand:NextNumber() < 0.6 and 1 or 0)]
+			end
+			local h = rise + 8
+			local center = pk.X * Vector3.xAxis + pk.Y * Vector3.zAxis + u3 * u + v3 * v + Vector3.new(0, top - h / 2, 0)
+			block(Vector3.new(COLW, h, ROW), CFrame.fromMatrix(center, v3, Vector3.yAxis), col, { material = M.SmoothPlastic, collide = false, shadow = false, name = "Falls" })
+		end
+		u -= ROW
+	end
+	-- the summit pass: flat calm water
+	block(Vector3.new(rl.canalWidth, 6, r1 * 2), CFrame.fromMatrix(Vector3.new(pk.X, waterY(r1) - 3, pk.Y), v3, Vector3.yAxis), WATER[2], { material = M.SmoothPlastic, collide = false, name = "Falls" })
+	-- the rocks: red boulder clusters, the main block tagged ShipHazard (ShipService: ships that hit them take damage)
+	for _, rk in ipairs(rocks) do
+		local c3 = pk.X * Vector3.xAxis + pk.Y * Vector3.zAxis + u3 * rk.u + v3 * rk.v
+		local hgt = rk.r * rand:NextNumber(1.3, 2)
+		local main = block(Vector3.new(rk.r * 2, hgt, rk.r * 1.8), CFrame.new(c3 + Vector3.new(0, rk.y - 8 + hgt / 2, 0)) * CFrame.Angles(0, rand:NextNumber(0, math.pi), 0), rock(rand:NextNumber(0.05, 0.45)), { name = "CanyonRock" })
+		main:SetAttribute("Radius", rk.r)
+		CollectionService:AddTag(main, "ShipHazard")
+		for _ = 1, rand:NextInteger(1, 2) do
+			local sz = rk.r * rand:NextNumber(0.7, 1.1)
+			local off = Vector3.new(rand:NextNumber(-1, 1) * rk.r, 0, rand:NextNumber(-1, 1) * rk.r)
+			block(Vector3.new(sz, sz * rand:NextNumber(0.9, 1.4), sz), CFrame.new(c3 + off + Vector3.new(0, rk.y - 6 + sz / 2, 0)) * CFrame.Angles(0, rand:NextNumber(0, math.pi), 0), rock(rand:NextNumber(0.1, 0.6)))
+		end
+		-- spray thrown up where the water breaks on it
 		local pe = Instance.new("ParticleEmitter")
 		pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
-		pe.Color = ColorSequence.new(Color3.fromRGB(230, 250, 255))
-		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 10), NumberSequenceKeypoint.new(1, 26) })
-		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
-		pe.Lifetime = NumberRange.new(1.5, 2.5)
-		pe.Rate = 14
-		pe.Speed = NumberRange.new(40, 70)
+		pe.Color = ColorSequence.new(Color3.fromRGB(235, 250, 255))
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 8), NumberSequenceKeypoint.new(1, 30) })
+		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
+		pe.Lifetime = NumberRange.new(1.2, 2.2)
+		pe.Rate = 10
+		pe.Speed = NumberRange.new(18, 40)
+		pe.SpreadAngle = Vector2.new(50, 50)
 		pe.EmissionDirection = Enum.NormalId.Top
-		pe.Acceleration = Vector3.new(0, 60, 0)
-		pe.Parent = foamPart
+		pe.Acceleration = -u3 * 40 + Vector3.new(0, -10, 0)
+		pe.Parent = main
 	end
-	-- spray where the sea meets the canyon, then the entrance arch facing the sea (visible from afar)
+	-- where the sea meets the canyon: a churning white skirt of blocks + spray (no gate, no sign: owner 0.1.32)
 	local mouth3 = Vector3.new(WS.Mouth.X, 0, WS.Mouth.Y)
-	block(Vector3.new(rl.canalWidth * 2.2, 1, rl.canalWidth * 1.4), CFrame.fromMatrix(mouth3 + u3 * 80 + Vector3.new(0, 0.3, 0), v3, Vector3.yAxis), Color3.fromRGB(170, 235, 255), { material = M.Neon, transparency = 0.55, collide = false, shadow = false })
-	local gate = mouth3 + u3 * 160
-	local half = rl.canalWidth / 2
-	for _, s in ipairs({ -1, 1 }) do
-		local post = gate + v3 * s * (half + 24)
-		block(Vector3.new(26, 170, 26), CFrame.new(post + Vector3.new(0, 85, 0)), Color3.fromRGB(250, 240, 220), { material = M.Marble })
-		block(Vector3.new(36, 36, 36), CFrame.new(post + Vector3.new(0, 188, 0)), Color3.fromRGB(255, 210, 80), { material = M.SmoothPlastic })
+	for _ = 1, 26 do
+		local p = mouth3 + u3 * rand:NextNumber(-40, 160) + v3 * rand:NextNumber(-1, 1) * rl.canalWidth * 0.7
+		block(Vector3.new(rand:NextNumber(14, 30), rand:NextNumber(1, 3), rand:NextNumber(14, 30)), CFrame.fromMatrix(p + Vector3.new(0, 0.6, 0), v3, Vector3.yAxis), WATER[5 + rand:NextInteger(0, 1)], { material = M.SmoothPlastic, collide = false, shadow = false, name = "Falls" })
 	end
-	block(Vector3.new(rl.canalWidth + 90, 28, 28), CFrame.fromMatrix(gate + Vector3.new(0, 170, 0), v3, Vector3.yAxis), Color3.fromRGB(250, 240, 220), { material = M.Marble })
-	local signPos = gate + u3 * 14.5 + Vector3.new(0, 170, 0)
-	local s = sign(string.upper(rl.peakName) .. "  •  " .. string.upper(rl.nextSea) .. "  (Lv." .. GameConfig.GrandLineLevel .. ")", CFrame.lookAt(signPos, signPos + u3), Vector2.new(rl.canalWidth + 60, 22), Color3.fromRGB(255, 230, 120), Color3.fromRGB(150, 40, 40))
-	s.Parent = f
+	local sprayPart = block(Vector3.new(rl.canalWidth, 4, 80), CFrame.fromMatrix(mouth3 + u3 * 40 + Vector3.new(0, 2, 0), v3, Vector3.yAxis), CLOUD, { material = M.SmoothPlastic, transparency = 1, collide = false, shadow = false })
+	sprayPart.CanQuery = false
+	local spray = Instance.new("ParticleEmitter")
+	spray.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	spray.Shape = Enum.ParticleEmitterShape.Box
+	spray.Color = ColorSequence.new(Color3.fromRGB(235, 250, 255))
+	spray.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 20), NumberSequenceKeypoint.new(1, 70) })
+	spray.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1) })
+	spray.Lifetime = NumberRange.new(2, 3.5)
+	spray.Rate = 18
+	spray.Speed = NumberRange.new(20, 50)
+	spray.SpreadAngle = Vector2.new(40, 40)
+	spray.EmissionDirection = Enum.NormalId.Top
+	spray.Acceleration = -u3 * 30
+	spray.Parent = sprayPart
 	-- cloud rings around the mountain at two heights (just outside its slope there) and a cap over the summit
 	for _, y in ipairs({ PEAK * 0.3, PEAK * 0.55 }) do
 		local r = R
@@ -1326,7 +1391,7 @@ end
 -- away and rebuilt from code at server start (so the owner's published place updates through Rojo too).
 -- Hand-built content made in Studio goes in workspace.Handmade (never touched by rebuilds). Kit props placed there
 -- (tagged EnvProp/EnvPart) are dressed with the stylized meshes like the generated ones.
-WB.WORLD_VERSION = 52 -- v52 (0.1.31-remake): Crimson Wall v2 = columnar red cliffs + cloud bands, Backflow Peak = a mountain of columns cut by the canyon the water climbs; v51 (0.1.30-remake, W1): the world is four seas around a cross: the Azure East is its north-east quarter (islands moved, walls on three sides, Backflow Peak in the south-west corner); v50 (0.1.29-remake): a Trader NPC on each Origin home island; v49 (0.1.26-remake, R5): four Origin home islands west of Daybreak (World/OriginIslands); v48 (0.1.24-remake, R5): islands built x GameConfig.WorldScale (1.5) around their center, people-size props keep their size; v47 (0.1.10-remake): no Job Master NPC (spots stay reserved); v46 (v0.25.150): no shipyard platform, the slips float (boardwalk only); v45 (v0.25.149): Courier Gull Post at every harbor, Marine Registrar by the Conch Bay stairs; v44 (v0.25.148): roof ridges sit on the stepped roof (no floating beam); v43 (v0.25.147): voxel stadium big top + the Confetti Crew occupying Marmalade; v42 (v0.25.146): Big Top for Captain Confetti, Epilogue execution platform; v41 (v0.25.143): a look of their own for every island quest giver; v40 (v0.25.142): one Tavern Keeper on Daybreak (inside the tavern); v39 (v0.25.141): tavern awning above the doorway; v38 (v0.25.140): enterable Daybreak tavern / smithy / store with their NPC inside; v37 (v0.25.134): organic voxel island outlines (IslandShape); v36 v36 (v0.25.133): Epilogue Town hand-laid; v35 v35 (v0.25.132): Mikan Isles hand-laid; v34 (v0.25.131): Barracuda Bistro hand-laid (World/Barracuda); v33 (v0.25.130): Honeyslope hand-laid (World/Honeyslope); v32 (v0.25.129): the Brig (jail cell) at the Conch Bay garrison; v31 (v0.25.120): Power board is a map piece in front of the west house; v30 (v0.25.119): Bounty Board moved to the west street house; v29 (v0.25.118): Job Master walk-in ring + new look; v28 (v0.25.115): DeFlicker stacks faces within 0.035 (grass under the plaza paving); v27 (v0.25.113): no Bay Serpent buoys/sign, wooden shipyard plots, voxel barrels/crates/chests; v26 (v0.25.112): DeFlicker pass, hill caps one step apart per lobe; v25 (v0.25.109): no island name signs at the docks; v24 (v0.25.108): Marine Registrar in Conch Bay, no Guild Registrar; v23 (v0.25.107): Tavern Keeper beside the Shipwright; v22 (v0.25.27): shipyards snap to the island side nearest the next island; v21 (v0.25.25): shipyards face the next island, circus ship offshore; v20 (v0.25.24): Marmalade Town hand-laid (World/Marmalade); v19 (v0.25.23): Conch Bay street spawns keep their houses; v18 (v0.25.22): Conch Bay terraced (quay, two terraces, garrison plateau, tapered towers); v17 (v0.25.21): islands turned to face the previous one, Conch Bay stairs; v16 (v0.25.20): Daybreak spawn by Rowan, Conch Bay hand-laid (World/ConchBay); v15 (v0.25.11): islands spread north/south, wider sea, islets; v14 (v0.25.6): Daybreak spawn by the campfire; v13: voxel NPCs; v12: Voxelize pass
+WB.WORLD_VERSION = 53 -- v53 (0.1.32-remake): Crimson Wall mist (no cloud blocks), voxel falls flowing UP the canyon + ShipHazard rocks, no gate/sign at the mouth; v52 (0.1.31-remake): Crimson Wall v2 = columnar red cliffs + cloud bands, Backflow Peak = a mountain of columns cut by the canyon the water climbs; v51 (0.1.30-remake, W1): the world is four seas around a cross: the Azure East is its north-east quarter (islands moved, walls on three sides, Backflow Peak in the south-west corner); v50 (0.1.29-remake): a Trader NPC on each Origin home island; v49 (0.1.26-remake, R5): four Origin home islands west of Daybreak (World/OriginIslands); v48 (0.1.24-remake, R5): islands built x GameConfig.WorldScale (1.5) around their center, people-size props keep their size; v47 (0.1.10-remake): no Job Master NPC (spots stay reserved); v46 (v0.25.150): no shipyard platform, the slips float (boardwalk only); v45 (v0.25.149): Courier Gull Post at every harbor, Marine Registrar by the Conch Bay stairs; v44 (v0.25.148): roof ridges sit on the stepped roof (no floating beam); v43 (v0.25.147): voxel stadium big top + the Confetti Crew occupying Marmalade; v42 (v0.25.146): Big Top for Captain Confetti, Epilogue execution platform; v41 (v0.25.143): a look of their own for every island quest giver; v40 (v0.25.142): one Tavern Keeper on Daybreak (inside the tavern); v39 (v0.25.141): tavern awning above the doorway; v38 (v0.25.140): enterable Daybreak tavern / smithy / store with their NPC inside; v37 (v0.25.134): organic voxel island outlines (IslandShape); v36 v36 (v0.25.133): Epilogue Town hand-laid; v35 v35 (v0.25.132): Mikan Isles hand-laid; v34 (v0.25.131): Barracuda Bistro hand-laid (World/Barracuda); v33 (v0.25.130): Honeyslope hand-laid (World/Honeyslope); v32 (v0.25.129): the Brig (jail cell) at the Conch Bay garrison; v31 (v0.25.120): Power board is a map piece in front of the west house; v30 (v0.25.119): Bounty Board moved to the west street house; v29 (v0.25.118): Job Master walk-in ring + new look; v28 (v0.25.115): DeFlicker stacks faces within 0.035 (grass under the plaza paving); v27 (v0.25.113): no Bay Serpent buoys/sign, wooden shipyard plots, voxel barrels/crates/chests; v26 (v0.25.112): DeFlicker pass, hill caps one step apart per lobe; v25 (v0.25.109): no island name signs at the docks; v24 (v0.25.108): Marine Registrar in Conch Bay, no Guild Registrar; v23 (v0.25.107): Tavern Keeper beside the Shipwright; v22 (v0.25.27): shipyards snap to the island side nearest the next island; v21 (v0.25.25): shipyards face the next island, circus ship offshore; v20 (v0.25.24): Marmalade Town hand-laid (World/Marmalade); v19 (v0.25.23): Conch Bay street spawns keep their houses; v18 (v0.25.22): Conch Bay terraced (quay, two terraces, garrison plateau, tapered towers); v17 (v0.25.21): islands turned to face the previous one, Conch Bay stairs; v16 (v0.25.20): Daybreak spawn by Rowan, Conch Bay hand-laid (World/ConchBay); v15 (v0.25.11): islands spread north/south, wider sea, islets; v14 (v0.25.6): Daybreak spawn by the campfire; v13: voxel NPCs; v12: Voxelize pass
 
 -- Old copies of the map can hide anywhere in Workspace: a renamed or regrouped World, an island dragged into
 -- Handmade, single NPCs / chests / docks pasted from an old bake. They draw on top of the new islands and register

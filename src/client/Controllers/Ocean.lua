@@ -31,6 +31,17 @@ end
 
 local function dress(part, low)
 	local calm = part.Name == "CalmWater"
+	-- 0.1.32 (owner: the open sea should read as DEEP ocean, reference = dark water with fine wind ripples): the open
+	-- "Water" parts get two slow crossing layers of the deep-sea ripple map + a faint glitter instead of the bright
+	-- tropical crest / foam layers (those stay on the calm Doldrums water)
+	if not calm and Tex.deepsea_color then
+		table.insert(layers, { tex = texture(part, Tex.deepsea_color, 90, 0.6, Color3.fromRGB(96, 136, 186), 1), du = 2.2, dv = 0.9 })
+		if not low then
+			table.insert(layers, { tex = texture(part, Tex.deepsea_color, 57, 0.72, Color3.fromRGB(120, 160, 205), 2), du = -1.5, dv = 2.0 })
+		end
+		table.insert(layers, { tex = texture(part, Tex.glitter, 38, 0.8, Color3.fromRGB(210, 230, 250), 4), du = 1.2, dv = -0.8, flicker = math.random() * 10, base = 0.72 })
+		return
+	end
 	-- crest lines: two layers crossing at different speeds/scales
 	table.insert(layers, { tex = texture(part, Tex.waves, 70, calm and 0.55 or 0.3, Color3.fromRGB(220, 250, 255), 1), du = 3.2, dv = 1.4 })
 	if not low then
@@ -107,7 +118,8 @@ function Ocean.Start()
 				tex.OffsetStudsV = (tex.OffsetStudsV + l.dv * step) % tex.StudsPerTileV
 				if l.flicker then
 					-- shimmer: sparkles fade in and out like light catching the waves
-					tex.Transparency = 0.45 + 0.45 * (0.5 + 0.5 * math.sin(t * 2.3 + l.flicker)) ^ 2
+					local b = l.base or 0.45
+					tex.Transparency = b + (1 - b) * 0.9 * (0.5 + 0.5 * math.sin(t * 2.3 + l.flicker)) ^ 2
 				end
 			end
 			for _, r in ipairs(rings) do

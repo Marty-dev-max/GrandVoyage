@@ -1,7 +1,8 @@
 @echo off
 REM Double-click to start the Rojo server, then press Connect in Studio's Rojo plugin.
 REM Keep this window OPEN while you work in Studio: closing it disconnects Rojo.
-REM No install needed: the first time it downloads rojo.exe (7.4.4, same as the Studio plugin) into tools\bin.
+REM No install needed: the first time it downloads rojo.exe (7.4.4, same as the Studio plugin) into tools\bin,
+REM and it reinstalls the Rojo Studio plugin whenever Studio no longer has it.
 cd /d "%~dp0"
 set ROJO=rojo
 where rojo >nul 2>nul
@@ -19,6 +20,12 @@ if not exist "%ROJO%" (
 )
 echo Rojo downloaded.
 :run
+REM Studio plugin: put it back when Studio lost it (Studio reads %LOCALAPPDATA%\Roblox\Plugins).
+if not exist "%LOCALAPPDATA%\Roblox\Plugins\RojoManagedPlugin.rbxm" (
+  echo The Rojo plugin is missing from Roblox Studio. Installing it now...
+  "%ROJO%" plugin install
+  echo Done. Close Roblox Studio completely, open it again, and the Rojo button is back in the Plugins tab.
+)
 echo.
 echo Starting Rojo... when it says "Rojo server listening", go to Studio and press Connect in the Rojo plugin.
 echo Keep this window open.

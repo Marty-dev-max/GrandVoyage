@@ -2958,6 +2958,50 @@ end
 
 -- ===================== HOME-ISLAND TRADER (R5 0.1.28, Config/IslandTrades) =====================
 local IslandTrades = require(Shared.Config.IslandTrades)
+-- R3 Station Assignment (0.1.51-remake): the captain gives each player aboard one post (ShipService "Stations")
+local STATION_SHORT = { Navigator = "NAV", Gunner = "GUNS", Shipwright = "CARP", Cook = "COOK" }
+local STATION_COLOR = { Navigator = T.Ocean, Gunner = T.Red, Shipwright = T.Green, Cook = T.Orange }
+function Panels.Stations()
+	local ST = MasteryCfg.Stations
+	local win = UI.Window("Stations", "Ship Stations", UDim2.fromOffset(660, 520), T.Ocean, "⚓")
+	local body = win.body
+	local function render(roster)
+		clear(body)
+		UI.List(body, nil, 8)
+		UI.Text(body, "Give each crewmate aboard one post. A post helps the whole ship by that player's Mastery level and trains it while you sail.", 14, T.TextSoft, "Semi",
+			{ Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 1 })
+		local scroll = UI.Scroll(body, UDim2.new(1, 0, 1, -52))
+		scroll.LayoutOrder = 2
+		UI.List(scroll, nil, 6)
+		for i, m in ipairs(roster or {}) do
+			local row = New("Frame", { BackgroundColor3 = T.PanelDeep, Size = UDim2.new(1, -12, 0, 92), LayoutOrder = i, Parent = scroll })
+			UI.Corner(row, 8)
+			local tag = (m.captain and "  (captain)" or "") .. (m.aboard and "" or "  - not aboard")
+			UI.Text(row, m.name .. tag, 17, m.aboard and T.Text or T.TextSoft, "Display", { Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 0, 22), TextWrapped = false })
+			local effect = m.field ~= "" and (ST[m.field].name .. ": " .. MasteryCfg.StationText(m.field, m.lv[m.field])) or "No post"
+			UI.Text(row, effect, 13, m.field ~= "" and T.Gold or T.TextSoft, "Semi", { Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -20, 0, 18), TextWrapped = false })
+			local btns = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 52), Size = UDim2.new(1, -20, 0, 34), Parent = row })
+			UI.List(btns, Enum.FillDirection.Horizontal, 6)
+			for k, field in ipairs(ST.Order) do
+				local on = m.field == field
+				local _, h = UI.Button(btns, STATION_SHORT[field] .. " Lv" .. (m.lv[field] or 1), on and T.Gold or STATION_COLOR[field], UDim2.fromOffset(140, 32), function()
+					local res = req("Stations", { op = "set", id = m.id, field = on and "" or field })
+					if res.ok and res.data then
+						render(res.data.roster)
+					end
+				end)
+				h.LayoutOrder = k
+			end
+		end
+	end
+	task.spawn(function()
+		local res = req("Stations", { op = "list" })
+		if res.ok and res.data and body.Parent then
+			render(res.data.roster)
+		end
+	end)
+end
+
 function Panels.Trader(args)
 	local island = args and args.island
 	local tr = island and IslandTrades.ByIsland[island]

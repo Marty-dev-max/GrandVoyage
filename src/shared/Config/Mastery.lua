@@ -123,6 +123,31 @@ M.Gain = {
 	ReloadGood = 2, -- ... in the yellow
 }
 
+-- R3 Station Assignment (0.1.51-remake, Plan-Remake sec 4.4): the captain gives each player aboard (party members
+-- and the captain) one post. A post helps the WHOLE ship while its holder stands aboard alive, scaled by that
+-- player's Mastery level in the post's field, and trains that field while the ship sails (ShipService stationTick).
+M.Stations = {
+	Order = { "Navigator", "Gunner", "Shipwright", "Cook" },
+	Navigator = { name = "Navigator", text = "Top speed +%d%%", pct = true, base = 0.05, per = 0.002 }, -- +15% at Lv 50
+	Gunner = { name = "Master Gunner", text = "Reload -%d%%", pct = true, base = 0.05, per = 0.003 }, -- -20% at Lv 50
+	Shipwright = { name = "Carpenter", text = "Patches the hull %.2f%%/s", pct = false, base = 0.1, per = 0.004 }, -- 0.3%/s
+	Cook = { name = "Ship's Cook", text = "Morale +%.2f/s", pct = false, base = 0.05, per = 0.004 }, -- +0.25/s
+	XpPerSec = 0.5, -- Mastery XP per second at your post while the ship moves at MinSpeed or faster
+	MinSpeed = 6,
+}
+
+-- what a post does at a Mastery level (Navigator / Gunner as a share, Shipwright = % of max hull HP per s, Cook = morale/s)
+function M.StationPower(field, lv)
+	local st = M.Stations[field]
+	return st and (st.base + st.per * math.clamp(lv or 1, 1, M.Max)) or 0
+end
+
+function M.StationText(field, lv)
+	local st = M.Stations[field]
+	local v = M.StationPower(field, lv)
+	return st and string.format(st.text, st.pct and math.floor(v * 100 + 0.5) or v) or ""
+end
+
 -- XP for the next level
 function M.ToNext(level)
 	return math.floor(30 + level * 18 + level * level * 0.6)

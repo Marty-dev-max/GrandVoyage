@@ -206,6 +206,11 @@ local function buildHud()
 		castFromCard(HARDTURN)
 	end)
 	turnH.LayoutOrder = 2
+	-- R3 Station Assignment (0.1.51): posts for the players aboard
+	local _, stationH = UI.Button(f, "STATIONS", T.Ocean, UDim2.new(1, 0, 0, 30), function()
+		require(script.Parent.Parent.UI.Panels).Open("Stations")
+	end)
+	stationH.LayoutOrder = 10
 	hud = { frame = f, windArrow = windArrow, row4 = row4, repairB = repairB, repairH = repairH, turnB = turnB, turnH = turnH, name = name, hp = hp, zone = zone, zoneText = zoneText, speedT = speedT, windT = windT, sailT = sailT, gunT = gunT, reload = reload,
 		specialB = specialB, specialH = specialH, kegB = kegB, kegH = kegH, lightB = lightB, zones = zones,
 		row3 = row3, shotB = shotB, shotH = shotH, broadB = broadB, broadH = broadH }

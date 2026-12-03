@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Modules.Net)
 local GameConfig = require(Shared.Config.GameConfig)
+local MasteryCfg = require(Shared.Config.Mastery)
 local UI = require(script.Parent.Parent.UI.UIKit)
 
 local SM = {}
@@ -64,7 +65,7 @@ local function build()
 	f.Size = UDim2.fromOffset(200, 34)
 	f.BackgroundTransparency = 1
 	f.Parent = gui
-	label = UI.Text(f, "MORALE", 12, Color3.new(1, 1, 1), "Display", { Size = UDim2.new(1, 0, 0, 14), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.3 })
+	label = UI.Text(f, "MORALE", 12, Color3.new(1, 1, 1), "Display", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(2, 0, 0, 14), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.3 })
 	local back = Instance.new("Frame")
 	back.Position = UDim2.fromOffset(0, 18)
 	back.Size = UDim2.new(1, 0, 0, 10)
@@ -213,6 +214,12 @@ local function tick()
 	bar.Size = UDim2.fromScale(math.max(k, 0.02), 1)
 	bar.BackgroundColor3 = m < CFG.BrokenAt and Color3.fromRGB(230, 60, 60) or m < CFG.ShakenAt and Color3.fromRGB(240, 150, 60) or m < 60 and Color3.fromRGB(240, 210, 80) or Color3.fromRGB(110, 220, 130)
 	label.Text = m < CFG.BrokenAt and "MORALE: BROKEN" or m < CFG.ShakenAt and "MORALE: SHAKEN" or "MORALE"
+	-- R3 Station Assignment: your post on this ship, if the captain gave you one
+	local post = string.match(";" .. (ship:GetAttribute("Stations") or ""), ";" .. player.UserId .. ":(%a+)")
+	if post then
+		local st = MasteryCfg.Stations[post]
+		label.Text ..= "  •  POST: " .. string.upper(st and st.name or post)
+	end
 	local shaken = m < CFG.ShakenAt
 	cc.Enabled = shaken
 	if shaken then

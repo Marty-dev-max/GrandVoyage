@@ -1714,6 +1714,15 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    d.atk vs crew DEF. RS.Standing(player, list) = recruits not Down -> ShipService addRecruits (knocked-out sailors
    get no post until the next launch). Crew do not fight back against players yet; the prompt shows to everyone (the
    server refuses outsiders).
+   0.1.51-remake = R3 STATION ASSIGNMENT: MasteryCfg.Stations (Order Navigator / Gunner / Shipwright / Cook, base + per x
+   Mastery lv: StationPower / StationText, XpPerSec 0.5 above MinSpeed 6). ShipService ship.stations[userId] = field
+   (Launch sets {}), Net "Stations" { op list | set, id, field ("" = clear) }: captain only, target = captain or same
+   party and aboard, one holder per post, returns { roster }; stationTick (slowTick, 1 s): holder alive + aboard ->
+   ship.stationSpeed (stepShip maxSpeed x) / stationReload (volley readyAt x, floor 0.5) / Ship.Patch maxHp x v% /
+   morale + v; Mastery XP while sailing (not test ships); a holder who left the party loses the post. Ship attr
+   "Stations" "uid:Field;..." -> SeaMorale label "POST: <name>". Client: Sailing card button STATIONS ->
+   Panels.Stations (rows per roster member, 4 post buttons with the member's Mastery lv, gold = held, click again =
+   clear). Recruits keep their own professions (not posts).
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

@@ -762,7 +762,7 @@ local function volley(ship, target, count, damageMult, player, spread, fixedDama
 		local lane = player and Vector3.new(item.pos.X - center.X, 0, item.pos.Z - center.Z) or Vector3.zero
 		task.delay((i - 1) * 0.09, fireBall, item.pos, target + lane + err, fixedDamage or item.c.damage * damageMult, item.c.range, ship, player, item.c, o.shot)
 		if player then
-			item.c.readyAt = now + cfg.ReloadTime * (ship.reloadMult or 1) * (item.c.reload or 1)
+			item.c.readyAt = now + cfg.ReloadTime * (ship.reloadMult or 1) * (ship.stationReload or 1) * (item.c.reload or 1)
 		end
 		fired += 1
 		table.insert(firedGuns, item.c)
@@ -826,6 +826,7 @@ function Ship.Launch(player, slot, at, testDesign)
 		end
 		ship.model:SetAttribute("Morale", ship.morale)
 	end
+	ship.stations = {} -- R3 Station Assignment: userId -> field (stationTick)
 	ship.maxHp = stats.hp
 	ship.hp = stats.hp
 	ship.model:SetAttribute("OwnerId", player.UserId)
@@ -1307,9 +1308,103 @@ local function moraleTick(ship, now)
 	end
 end
 
+-- ===== R3 Station Assignment (0.1.51-remake, MasteryCfg.Stations) =====
+-- ship.stations[userId] = field. A post counts while its holder is the captain or in the captain's party, alive and
+-- standing aboard; it helps the whole ship by the holder's Mastery level and trains that field while the ship sails.
+local ST = MasteryCfg.Stations
+
+local function stationHolder(ship, uid)
+	local pl = Players:GetPlayerByUserId(uid)
+	if not pl or not (pl == ship.owner or R.PartyService.Same(ship.owner, pl)) then
+		return nil, true -- gone or left the party: the post is freed
+	end
+	local hum = R.PlayerService.Humanoid(pl)
+	if not hum or hum.Health <= 0 or R.KnockdownService.IsDowned(pl) or shipUnder(pl) ~= ship then
+		return nil
+	end
+	return pl
+end
+
+local function stationAttr(ship)
+	local parts = {}
+	for uid, field in pairs(ship.stations) do
+		table.insert(parts, uid .. ":" .. field)
+	end
+	ship.model:SetAttribute("Stations", table.concat(parts, ";"))
+end
+
+local function stationTick(ship)
+	if ship.npc or not ship.stations then
+		return
+	end
+	local speed, reload, patch, cheer = 1, 1, 0, 0
+	local changed = false
+	local sailing = (ship.speed or 0) >= ST.MinSpeed
+	for uid, field in pairs(ship.stations) do
+		local pl, gone = stationHolder(ship, uid)
+		if gone then
+			ship.stations[uid] = nil
+			changed = true
+		elseif pl then
+			local lv = R.MasteryService.Level(R.PlayerService.Profile(pl), field)
+			local v = MasteryCfg.StationPower(field, lv)
+			if field == "Navigator" then
+				speed += v
+			elseif field == "Gunner" then
+				reload -= v
+			elseif field == "Shipwright" then
+				patch += v / 100
+			elseif field == "Cook" then
+				cheer += v
+			end
+			if sailing and not ship.test then
+				R.MasteryService.Add(pl, field, ST.XpPerSec)
+			end
+		end
+	end
+	ship.stationSpeed, ship.stationReload = speed, math.max(0.5, reload)
+	if patch > 0 and ship.hp and ship.hp < ship.maxHp and not ship.test then
+		Ship.Patch(ship, ship.maxHp * patch)
+	end
+	if cheer > 0 and ship.morale then
+		ship.morale = math.min(100, ship.morale + cheer)
+		ship.model:SetAttribute("Morale", math.floor(ship.morale))
+	end
+	if changed then
+		stationAttr(ship)
+	end
+end
+
+-- the people who can hold a post on this ship: the captain and party members aboard, plus anyone already posted
+local function stationRoster(ship)
+	local out, seen = {}, {}
+	local function add(pl)
+		if pl and not seen[pl] then
+			seen[pl] = true
+			local p = R.PlayerService.Profile(pl)
+			local lv = {}
+			for _, f in ipairs(ST.Order) do
+				lv[f] = R.MasteryService.Level(p, f)
+			end
+			table.insert(out, { id = pl.UserId, name = pl.DisplayName, field = ship.stations[pl.UserId] or "", lv = lv, captain = pl == ship.owner, aboard = shipUnder(pl) == ship })
+		end
+	end
+	add(ship.owner)
+	for _, pl in ipairs(aboardList(ship)) do
+		if R.PartyService.Same(ship.owner, pl) then
+			add(pl)
+		end
+	end
+	for uid in pairs(ship.stations) do
+		add(Players:GetPlayerByUserId(uid))
+	end
+	return out
+end
+
 local function slowTick(ship, now)
 	weatherShip(ship)
 	moraleTick(ship, now)
+	stationTick(ship)
 	local f = ship.flood or 0
 	if f < 0.5 then
 		ship.flood = 0
@@ -2005,6 +2100,7 @@ local function stepShip(ship, dt, now)
 		ship.curDir, ship.curK = cdir, ck
 		ship.curAlong = cdir and ck * cdir:Dot(bow) or 0
 		maxSpeed *= 1 + Currents.Boost * ship.curAlong
+		maxSpeed *= ship.stationSpeed or 1 -- R3: a Navigator at their post
 		-- 0.1.47 (owner): the captain leaving the helm lets go of the wheel only; the sails stay as they were
 		local hum = R.PlayerService.Humanoid(ship.owner)
 		if not ship.seat or not hum or ship.seat.Occupant ~= hum then
@@ -2548,6 +2644,40 @@ function Ship.Start()
 	end, 0.6)
 
 	-- v0.25.155 (#33): lamps on your ship: "auto" (lit at night), "on", "off" for everyone who sees it
+	-- R3 Station Assignment: { op = "list" } / { op = "set", id = userId, field = "Gunner" | "" } (captain only)
+	Net.Handle("Stations", function(player, data)
+		local ship = Ship.GetShipOf(player)
+		if type(data) ~= "table" or not ship or not ship.stations then
+			return false, "Call your ship first (Ship in a Bottle)"
+		end
+		if data.op == "set" then
+			local uid, field = tonumber(data.id), data.field
+			if field ~= "" and not ST[field] then
+				return false
+			end
+			local target = uid and Players:GetPlayerByUserId(uid)
+			if not target or not (target == player or R.PartyService.Same(player, target)) then
+				return false, "Only you and your party can take a post"
+			end
+			if field ~= "" and shipUnder(target) ~= ship then
+				return false, target.DisplayName .. " must be aboard to take a post"
+			end
+			if field ~= "" then
+				for other, f in pairs(ship.stations) do
+					if f == field and other ~= uid then
+						ship.stations[other] = nil -- one holder per post
+					end
+				end
+			end
+			ship.stations[uid] = field ~= "" and field or nil
+			stationAttr(ship)
+			if field ~= "" and target ~= player then
+				R.PlayerService.Notify(target, "Captain " .. player.DisplayName .. " made you the ship's " .. ST[field].name .. "!", "good")
+			end
+		end
+		return true, nil, { roster = stationRoster(ship) }
+	end, 0.2)
+
 	Net.Handle("ShipLights", function(player, data)
 		local ship = Ship.GetShipOf(player)
 		local mode = type(data) == "table" and data.mode

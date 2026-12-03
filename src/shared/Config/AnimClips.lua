@@ -956,4 +956,25 @@ C.Loco_LandHard = { rig = "R15", priority = "Action", length = 0.75, keys = {
 	{ t = 0, pose = SLAM }, { t = 0.3, pose = SLAM }, { t = 0.75, pose = {} },
 } }
 
+-- ===== Kimodo clips (tools/kimodo_to_clip.py --out src/shared/Config/AnimClips.lua writes marked blocks here) =====
+
+-- 0.1.45: clips kimodo-gen.bat converted on the owner's PC live in AnimClipsLocal.lua (gitignored). In Studio only
+-- they replace the clips of the same name as a preview (`preview` = built at runtime, never the uploaded id);
+-- a published place ignores them (KeyframeSequenceProvider ids do not play live).
+local okStudio, isStudio = pcall(function()
+	return game:GetService("RunService"):IsStudio()
+end)
+local localMod = okStudio and isStudio and script.Parent:FindFirstChild("AnimClipsLocal")
+if localMod then
+	local ok, extra = pcall(require, localMod)
+	if ok and type(extra) == "table" then
+		for name, clip in pairs(extra) do
+			clip.preview = true
+			C[name] = clip
+		end
+	else
+		warn("[AnimClips] AnimClipsLocal did not load: " .. tostring(extra))
+	end
+end
+
 return C

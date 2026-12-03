@@ -41,7 +41,9 @@ local function animation(name, forceLocal)
 	if not forceLocal and animations[name] then
 		return animations[name]
 	end
-	local id = (not forceLocal and Ids[name]) and ("rbxassetid://" .. Ids[name]) or registered(name)
+	local clip = Clips[name]
+	local useId = not forceLocal and Ids[name] and not (clip and clip.preview) -- Kimodo previews: the new keys, not the old upload
+	local id = useId and ("rbxassetid://" .. Ids[name]) or registered(name)
 	if not id then
 		return nil
 	end

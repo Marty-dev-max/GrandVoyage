@@ -3636,6 +3636,25 @@ function Panels.Settings(args)
 					task.delay(0.1, refresh)
 				end)
 			end
+			-- 0.1.45: Kimodo previews made on this PC (kimodo-gen.bat -> AnimClipsLocal.lua), one button each
+			local prev = {}
+			for name, clip in pairs(require(game:GetService("ReplicatedStorage").Shared.Modules.Anim).Clips) do
+				if clip.preview then
+					table.insert(prev, name)
+				end
+			end
+			table.sort(prev)
+			if #prev > 0 then
+				UI.Section(list, "🎬", "Kimodo Previews", T.Purple)
+				local pgrid = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, math.ceil(#prev / 3) * 54), Parent = list })
+				New("UIGridLayout", { CellSize = UDim2.fromOffset(176, 46), CellPadding = UDim2.fromOffset(8, 8), Parent = pgrid })
+				for _, name in ipairs(prev) do
+					UI.Button(pgrid, name, T.Purple, nil, function()
+						CharAnim.Play(game:GetService("Players").LocalPlayer.Character, name)
+						task.delay(0.1, refresh)
+					end)
+				end
+			end
 		end
 	end
 	sidebar()

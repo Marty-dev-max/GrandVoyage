@@ -1649,6 +1649,15 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    anchored and moved, Parkour_Climb on R15Mob; bosses / radius > 3 / def.noClimb never), MobAI.ChaseMult 1.3 while
    chasing. Uploads work through the session proxy with a dummy key (apis.roblox.com): all 102 clips have ids now.
    GameConfig.AutoBattle is ONE table again (`Enabled = false`; a second `AutoBattle = false` key had replaced it).
+   0.1.45-remake (owner: use Kimodo, the PC has an RTX): docs/Kimodo.md. `kimodo-setup.bat` (uv + Python 3.11 + torch
+   cu128 + Kimodo in %LOCALAPPDATA%\GV-kimodo, SKIP_MOTION_CORRECTION_IN_SETUP=1, HF login for the gated Llama 3 text
+   encoder) and `kimodo-gen.bat <Name> "<prompt>" [s] [opts]` (TEXT_ENCODER_DEVICE=cpu under 16 GB VRAM, --no-postprocess)
+   -> kimodo-out/<Name>.npz (SOMA 77, 30 Hz) -> `tools/kimodo_to_clip.py` (bone W = G Q^-1 retarget, Linear keys thinned
+   to --tol, --speed / --amp / --strike auto / --upper / --root; self-check tools/test_kimodo_to_clip.py) -> marked block
+   in src/shared/Config/AnimClipsLocal.lua (gitignored). AnimClips merges it in Studio only with `preview = true`; Anim
+   builds previews at runtime (never the old uploaded id); Dev > Animation Check > Kimodo Previews buttons. AnimBuild
+   reads `clip.ease` (default Cubic). Keepers come back as npz + args.json: convert with --out AnimClips.lua, then
+   build_anims + upload. Kimodo never ran here (no GPU): first real output may need --face or axis fixes.
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

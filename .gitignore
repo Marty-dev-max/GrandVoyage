@@ -19,3 +19,7 @@ graphify-out/*
 graphify-out/cache/*
 !graphify-out/cache/semantic/
 !graphify-out/.graphify_labels.json
+
+# Kimodo (kimodo-gen.bat): motions made on the owner's PC + their Studio-only preview clips
+kimodo-out/
+src/shared/Config/AnimClipsLocal.lua

@@ -45,7 +45,7 @@ function AnimBuild.Build(name, clip, env)
 			local p = Instance.new("Pose")
 			p.Name = part
 			p.Weight = 0 -- container only, unless it is animated (below)
-			p.EasingStyle = Enum.PoseEasingStyle.Cubic
+			p.EasingStyle = Enum.PoseEasingStyle[clip.ease or "Cubic"] -- Kimodo mocap clips use "Linear" (dense keys)
 			p.EasingDirection = Enum.PoseEasingDirection.InOut
 			poses[part] = p
 			local parent = parentOf(clip.rig, part)

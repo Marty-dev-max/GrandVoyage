@@ -475,6 +475,13 @@ function GW.Start()
 			if not R.ShipService.AdminWeather(player, what) then
 				return false, "no ship / character"
 			end
+		elseif data.cmd == "bounty" then -- R4 tests: set your own bounty (2-player Studio test: one posts, one hunts)
+			local p = R.DataService.Get(player)
+			if p then
+				p.bounty = math.clamp(math.floor(tonumber(data.value) or 0), 0, 1e9)
+				player:SetAttribute("Bounty", p.bounty)
+				R.PlayerService.MarkDirty(player)
+			end
 		elseif data.cmd == "seaevent" then -- R4: "convoy" | "salvage" starts one near you now, "end" stops it
 			local what = tostring(data.value or "")
 			if what == "end" then

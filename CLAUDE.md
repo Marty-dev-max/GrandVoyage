@@ -1748,6 +1748,17 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    in workspace.SeaEventSalvage bobbing on Waves.Height (5 Hz), scooped by your ship (IsAboard, hull radius + pickShip)
    or a swimmer within pickSwim (not above SeaLevel + 6), one crate[tier] reward each, + 1-2 guard ships. Admin
    `seaevent` convoy | salvage | end (Dev tab Sea Events).
+   0.1.54-remake = R4 BOUNTY HUNTING: `Config/Bounties` (MinBounty 20000, Expire 1800, Shield 1200, PairCooldown 3600,
+   RewardShare 0.08 / RewardMin, ExpPerLevel 300, Collect 0.2, MarineMerit 5) + `Services/BountyService` (after
+   SeaEventService): Net BountyList -> { list (online players with bounty >= Min, not your party / crew: name, level,
+   bounty, faction, near = island name, hunting, shield, cooldown), mine, min }, BountyTake { userId } (one notice per
+   hunter, in memory, expires), BountyDrop. Hunter attrs HuntTarget (UserId) + HuntPos (target root every PosEvery s) ->
+   client `Controllers/BountyHunt` (AlwaysOnTop tag WANTED name + distance on a local anchor, red outline Highlight on
+   the target character when loaded). Takedown = CombatService.DamagePlayer's knockdown branch with info.killer ->
+   `BountyService.OnDowned(victim, killer)`: reward beli + EXP (+ Marine merit), victim bounty x (1 - Collect),
+   p.bountyClaims[targetUserId] = os.time (pruned), shield[target] in memory, other hunters of that target lose the
+   notice, Announce, QuestService Event "Bounty". Panels.BossBoard list starts with a WANTED section (TAKE / DROP /
+   cooldown timer). Admin `bounty` N sets your own bounty (Dev tab Sea Events: My Bounty 50k / 0). Needs 2 players.
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

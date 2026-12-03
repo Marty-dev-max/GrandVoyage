@@ -2774,9 +2774,50 @@ function Panels.BossBoard()
 	posterText(string.upper(player.DisplayName), 24, "Display")
 	posterText(p.faction == "Marine" and ("Merit " .. UI.Format(player:GetAttribute("Merit") or 0)) or (COIN .. " " .. UI.Format(p.bounty)), 28, "Number")
 	posterText((p.faction == "None" and "Civilian" or p.faction) .. (player:GetAttribute("GuildName") and ("  •  " .. player:GetAttribute("GuildName")) or ""), 15, "Bold")
-	local function render()
+	local wanted -- R4: BountyList answer { list, mine, min }
+	local render
+	local function loadWanted(res)
+		res = res or Net.Request("BountyList")
+		if res and res.ok and res.data then
+			wanted = res.data
+			if render then
+				render()
+			end
+		end
+	end
+	local function wantedSection()
+		UI.Section(list, "🎯", "Wanted", T.Gold, wanted and ("from " .. COIN .. " " .. UI.Format(wanted.min)) or "...")
+		if not wanted then
+			return
+		end
+		if #wanted.list == 0 then
+			UI.Text(list, "No wanted pirates on this server right now.", 15, T.TextSoft, "Semi", { Size = UDim2.new(1, -12, 0, 22) })
+		end
+		for _, w in ipairs(wanted.list) do
+			local card = UI.Card(list, UDim2.new(1, -12, 0, 70), w.hunting and Color3.fromRGB(120, 40, 30) or nil)
+			UI.Pad(card, 8)
+			UI.Text(card, w.name .. "  Lv." .. w.level, 19, w.faction == "Marine" and T.Marine or T.Pirate, "Display", { Size = UDim2.new(0.62, 0, 0, 22) })
+			UI.Text(card, COIN .. " " .. UI.Format(w.bounty) .. "  •  last seen: " .. w.near, 14, T.Gold, "Semi", { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(0.62, 0, 0, 30) })
+			local label, color, fn = "TAKE", T.Gold, function()
+				loadWanted(req("BountyTake", { userId = w.userId }, "BlkClick"))
+			end
+			if w.hunting then
+				label, color, fn = "DROP", T.Red, function()
+					loadWanted(req("BountyDrop", {}))
+				end
+			elseif w.shield > 0 or w.cooldown > 0 then
+				local s = math.max(w.shield, w.cooldown)
+				label, color, fn = string.format("%d:%02d", s // 60, s % 60), T.TextSoft, nil
+			end
+			local _, h = UI.Button(card, label, color, UDim2.new(0.34, 0, 0, 40), fn)
+			h.Position = UDim2.new(0.66, 0, 0, 4)
+		end
+	end
+	task.spawn(loadWanted)
+	render = function()
 		clear(list)
 		UI.List(list, nil, 6)
+		wantedSection()
 		UI.Section(list, "👑", "MVP Bosses", T.Red)
 		local board = State.bossBoard
 		if board then
@@ -3644,7 +3685,8 @@ function Panels.Settings(args)
 			devGrid("Sea Weather", "⛈", T.Purple, { { "Storm Here", "storm", "storm" }, { "Whirlpool Ahead", "storm", "whirl" }, { "Clear Test Weather", "storm", "clear" },
 				{ "Navigator Lv30", "field", "Navigator:30" }, { "Navigator Lv50", "field", "Navigator:50" }, { "Navigator Lv3 (back)", "field", "Navigator:3:24" } })
 			-- R4 sea events (start one on the stretch with the most players, i.e. yours when testing alone)
-			devGrid("Sea Events", "⚓", T.Gold, { { "Convoy Raid", "seaevent", "convoy" }, { "Wreck Salvage", "seaevent", "salvage" }, { "End Event", "seaevent", "end" } })
+			devGrid("Sea Events", "⚓", T.Gold, { { "Convoy Raid", "seaevent", "convoy" }, { "Wreck Salvage", "seaevent", "salvage" }, { "End Event", "seaevent", "end" },
+				{ "My Bounty 50k", "bounty", "50000" }, { "My Bounty 0", "bounty", "0" } })
 			-- remake R6 L2: faction standing (raw score; Talents > Standing shows the result)
 			devGrid("Standing", "⚓", T.Blue or T.Purple, { { "Marines Hated", "rep", "Marine:-70" }, { "Marines Friendly", "rep", "Marine:40" }, { "Pirates Hostile", "rep", "Pirate:-40" },
 				{ "Pirates Friendly", "rep", "Pirate:40" }, { "Town Hated", "rep", "Town:-70" }, { "Town Honored", "rep", "Town:70" }, { "Marine 0", "rep", "Marine:0" }, { "Pirate 0", "rep", "Pirate:0" }, { "Town 0", "rep", "Town:0" } })

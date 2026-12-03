@@ -144,6 +144,9 @@ function Combat.DamagePlayer(player, amount, info)
 	if hum.Health - amount <= 0 and (cuff or not (info and info.killer)) and GameConfig.Knockdown.Enabled then
 		Net.FX("Damage", { pos = root.Position + Vector3.new(0, 3, 0), amount = amount, crit = info and info.crit, toPlayer = true, char = player.Character }, root.Position, 200)
 		R.KnockdownService.Down(player)
+		if info and info.killer then
+			pcall(R.BountyService.OnDowned, player, info.killer) -- R4: a hunter's takedown collects the notice
+		end
 		return
 	end
 	hum.Health = math.max(0, hum.Health - amount)

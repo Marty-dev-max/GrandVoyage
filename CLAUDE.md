@@ -1186,6 +1186,17 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
     tools/vterrain_preview.luau -> tools/vterrain_render.py; .rbxm: tools/vterrain_bake.luau. Not checked in Studio yet.
     tools/test.luau already stops at line 85 on remake (starter ship v2 has no `parts`), not from this change.
 
+  * 0.1.37-remake (owner: monsters stuck on walls; recast-navigation skill): `Services/MobNav` (plain module, MonsterService.Init
+    -> Nav.Init(mobs)): `Nav.Go(mob, goal, now, chase)` every AI step instead of hum:MoveTo = knee-height Spherecast
+    shortcut against scenery only (World / Handmade / VoxelTerrainTest; clear = walk straight + separation offset), else a
+    PathfindingService path for the mob's size (radius/height from its bounding box, capped MaxRadius 4; Water cost
+    huge; computed in task.spawn, MaxInflight 6), waypoints followed + Jump, re-plan when the goal moved > 1/4 of the
+    way or every Repath s while chasing; stuck (< StuckDist in StuckTime) = jump + re-plan, then a SideStep, FailAfter
+    = "fail". `Nav.Halt` = stand still. Wander picks `Nav.GroundPoint` (flat ground, not water, not > WanderClimb above)
+    into mob.wanderGoal (followed each step, also the way home after a flee); chase, retreat, flee, leave go through
+    Nav.Go. Model attr `Nav` = direct/path/wait/nopath/side/stuck. Dev tab Monster Paths (Admin `navdebug` on|off =
+    neon dots). GameConfig.MobAI.Nav. Checked offline in Lune with a mock wall; not in Studio yet.
+
 ## Decisions already made with the owner
 
 - **Cursed Fruits (all 6 in the first sea)**, original names in the form "<Word> <Word> no Mi" (owner's choice), a separate power layer (not a class):

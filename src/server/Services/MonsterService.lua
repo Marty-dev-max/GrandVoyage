@@ -14,6 +14,7 @@ local Anim = require(Shared.Modules.Anim)
 local SerpentChain = require(Shared.Modules.SerpentChain)
 local ModelFactory = require(script.Parent.Parent.World.ModelFactory)
 local Brain = require(script.Parent.MobBrain) -- remake R6: senses, allies, guard, morale
+local Nav = require(script.Parent.MobNav) -- remake: shortcut / path / stuck / separation (recast-navigation skill)
 
 local MS = {}
 local R
@@ -25,6 +26,7 @@ local folder
 function MS.Init(registry)
 	R = registry
 	Brain.Init(registry, MS, mobs)
+	Nav.Init(mobs)
 	folder = Instance.new("Folder")
 	folder.Name = "Monsters"
 	folder.Parent = workspace
@@ -1454,13 +1456,12 @@ local function step(mob, now)
 		local dist = Reach.Gap(troot.Position, mob.model)
 		local reach = def.attackRange
 		if dist > reach then
-			if mob.hum and now - mob.lastMove > 0.35 then
-				mob.lastMove = now
-				mob.hum:MoveTo(troot.Position)
+			if mob.hum then
+				Nav.Go(mob, troot.Position, now, true)
 			end
 		else
 			if mob.hum then
-				mob.hum:MoveTo(mob.root.Position)
+				Nav.Halt(mob)
 			end
 			local look = Vector3.new(troot.Position.X, mob.root.Position.Y, troot.Position.Z)
 			if (look - mob.root.Position).Magnitude > 0.5 then
@@ -1501,16 +1502,18 @@ local function step(mob, now)
 		if mob.state == "suspect" then
 			return -- turned toward a noise, looking (MobBrain.Sense)
 		end
+		-- the walk goes through MobNav (around walls / houses, stuck = give up and pick another spot)
+		if mob.hum and mob.wanderGoal and Nav.Go(mob, mob.wanderGoal, now) ~= "moving" then
+			mob.wanderGoal = nil
+		end
 		if mob.hum and now >= mob.nextWander then
 			mob.nextWander = now + 4 + math.random() * 5
 			local center = mob.zone and mob.zone.center or mob.home
 			local radius = mob.zone and mob.zone.radius or 10
 			if (mob.root.Position - center).Magnitude > radius + 15 then
-				mob.hum:MoveTo(mob.home)
+				mob.wanderGoal = mob.home
 			else
-				local a = math.random() * math.pi * 2
-				local r = math.random() * radius
-				mob.hum:MoveTo(Vector3.new(center.X + math.cos(a) * r, mob.root.Position.Y, center.Z + math.sin(a) * r))
+				mob.wanderGoal = Nav.GroundPoint(center, radius, mob.root.Position.Y)
 			end
 		end
 	end

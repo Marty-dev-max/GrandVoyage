@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.36-remake",
+	Version = "0.1.37-remake",
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
 	UpdateNotes = {
@@ -198,6 +198,16 @@ local GameConfig = {
 		Morale = { Start = 100, AllyDied = 30, LeaderDied = 70, LowHp = 25, Outclassed = 30, OutclassRatio = 2.2, Recover = 5, LeaderRadius = 150 },
 		Surrender = { Time = 40, Reach = 14 },
 		Flee = { Time = 6, Speed = 1.5 },
+		-- MobNav (Recast/Detour ideas, .claude/skills/recast-navigation): straight line when a knee-height sphere cast is
+		-- clear, else a PathfindingService path for the mob's size; stuck (< StuckDist in StuckTime) = jump + re-plan,
+		-- then a SideStep, FailAfter times = give up (new wander spot). Sep x radius = crowd separation.
+		Nav = {
+			Arrive = 2.5, Reached = 2.2, Spacing = 4, MaxRadius = 4, MaxHeight = 14, MaxInflight = 6, NoPathWait = 2,
+			DirectEvery = 0.3, CastMax = 2.5, KneeLift = 0.6, StepUp = 3, Repath = 1.5, RepathMove = 0.25,
+			StuckTime = 1, StuckDist = 0.8, SideStep = 6, FailAfter = 4,
+			Sep = 2.2, SepWeight = 1.2, Neighbors = 6,
+			WanderUp = 8, WanderClimb = 4, DebugLife = 4,
+		},
 	},
 	-- Fall damage (owner: a very high fall knocks you down, it never kills outright): drops above Safe studs cost
 	-- PerStud x max HP per stud (capped at Max); DownAt or more = knocked down. Bounce (rubber) users take none.

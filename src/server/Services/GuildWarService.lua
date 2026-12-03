@@ -400,6 +400,10 @@ function GW.Start()
 			end
 			local dmg = math.clamp(math.floor(tonumber(data.value) or 300), 1, math.max(1, math.floor(ship.hp) - 1))
 			R.ShipService.DamageShip(ship, dmg)
+		elseif data.cmd == "navdebug" then -- remake: MobNav paths drawn as neon dots (blue walk, orange jump) + model attr Nav
+			local Nav = require(script.Parent.MobNav)
+			Nav.SetDebug(tostring(data.value) == "on")
+			return true
 		elseif data.cmd == "vterrain" then -- remake: Veloren-style voxel island test (World/VoxelIsland): "seed[:radius]" | "random" | "clear"
 			local old = workspace:FindFirstChild("VoxelTerrainTest")
 			if old then

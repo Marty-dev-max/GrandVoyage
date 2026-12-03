@@ -14,6 +14,7 @@ local Formulas = require(ReplicatedStorage.Shared.Modules.Formulas)
 local Net = require(ReplicatedStorage.Shared.Modules.Net)
 local Anim = require(ReplicatedStorage.Shared.Modules.Anim)
 local Factions = require(ReplicatedStorage.Shared.Config.Factions)
+local Nav = require(script.Parent.MobNav)
 local wantsFight, spotted, greet -- L2, defined below
 
 local B = {}
@@ -386,11 +387,8 @@ function B.Fight(mob, troot, now)
 	if mob.state == "retreat" then
 		local to = mob.retreatTo
 		if now < mob.retreatUntil and to and not to.dead and to.root and (to.root.Position - mob.root.Position).Magnitude > 8 then
-			if now - (mob.lastMove or 0) > 0.35 then
-				mob.lastMove = now
-				mob.hum.WalkSpeed = mob.def.moveSpeed * 1.25
-				mob.hum:MoveTo(to.root.Position)
-			end
+			mob.hum.WalkSpeed = mob.def.moveSpeed * 1.25
+			Nav.Go(mob, to.root.Position, now, true)
 			return true
 		end
 		mob.hum.WalkSpeed = mob.def.moveSpeed
@@ -600,22 +598,24 @@ function B.BusyStep(mob, now)
 			setState(mob, "idle")
 			mob.morale = MO.Start * 0.6
 			mob.hum.WalkSpeed = mob.def.moveSpeed
-			mob.hum:MoveTo(mob.home)
+			mob.wanderGoal = mob.home -- MonsterService walks it home through MobNav
 			return
 		end
-		if now - (mob.lastMove or 0) > 0.6 then
+		if now - (mob.lastMove or 0) > 0.6 or not mob.fleeTo then
 			mob.lastMove = now
-			mob.hum:MoveTo(awayStep(mob, mob.fleeFrom, 18))
+			mob.fleeTo = awayStep(mob, mob.fleeFrom, 18)
 		end
+		Nav.Go(mob, mob.fleeTo, now, true)
 	elseif mob.state == "leave" then
 		if now >= (mob.leaveUntil or 0) then
 			MS.Vanish(mob)
 			return
 		end
-		if now - (mob.lastMove or 0) > 0.6 then
+		if now - (mob.lastMove or 0) > 0.6 or not mob.fleeTo then
 			mob.lastMove = now
-			mob.hum:MoveTo(awayStep(mob, mob.fleeFrom, 18))
+			mob.fleeTo = awayStep(mob, mob.fleeFrom, 18)
 		end
+		Nav.Go(mob, mob.fleeTo, now, true)
 	end
 end
 

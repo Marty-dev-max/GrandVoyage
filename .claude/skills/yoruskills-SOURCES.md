@@ -1,0 +1,18 @@
+# Sources and licenses
+
+This collection contains 18 individually packaged skills. Links below identify the upstream revisions used. Each third-party folder includes its license. Local adaptations remain subject to the applicable upstream terms.
+
+| Included folders | Pinned upstream source | License and packaging |
+| --- | --- | --- |
+| `uv-guided-texturing` | Yoru’s own local skill | The instructions, agent metadata, and two UV scripts are copied from the updated local version. No third-party license is assigned to this skill here. |
+| `blender-image-to-3d` | [Majid Manzarpour, blender-game-skills](https://github.com/majidmanzarpour/blender-game-skills/tree/f0ef29385a03de139957e6f700b801cdc00b7e29/skills/blender-image-to-3d) | MIT |
+| `blender-character-workflow` | [Bars, blender-agent-studio](https://github.com/ifBars/blender-agent-studio/tree/18330d1556e43278c125a22c6496e7e841d980d8/plugins/blender-agent-studio/skills/blender-character-workflow) | MIT |
+| `3d-generalist`, `model-characters`, `sculpt-models`, `use-3d-software` | [CodePawl, creator-generalist](https://github.com/codepawl/creator-generalist/tree/b8babcfd0c67fe0beeded722b6391863d14d9e8e/plugins/3d-generalist/skills) | MIT |
+| `scenario-zbrush-character-creature`, `scenario-zbrush-expert`, `scenario-zbrush-sculpting`, `scenario-zbrush-retopology-export`, `scenario-zbrush-paint-render` | [Scenario Inc., Scenario Agent Skills](https://github.com/scenario-labs/skills/tree/3c4d18cd0be2e5280a5accebfeef9ddc98b9a15b/skills/dcc/zbrush) | MIT |
+| `environment-artist` | [arjun988, blender-skills](https://github.com/arjun988/blender-skills/tree/904f095d8f36a6e72adaebb08d07f884a074743d/.claude/skills/environment-artist) | MIT. Shared references are packaged in the skill for offline use. |
+| `vehicle` | [duolahypercho, zstack](https://github.com/duolahypercho/zstack/tree/74f7786e9931b9ced858a0e2df880f23e4c2430e/skills/vehicle) | MIT. Project-specific modeling operations run as Python when replayed. Use a separate working scene and review any operations received from someone else. |
+| `reference-modeling`, `game-asset-modeling` | [Colin Urban, claude-modeling-skills](https://github.com/colinurbs/claude-modeling-skills/tree/cbdac4f0d607a36f71642355de2bd2e8278e65e8/skills) | MIT. The review HDR has its own CC0 source notice. The game skill includes Windows support and a restricted local review server. Each folder has an `UPSTREAM.md`. |
+| `lowpoly-tree-generation` | [tsuseki, Agentic VRChat World Development Kit](https://github.com/tsuseki/Agentic-VRChat-World-Development-Kit/tree/94d05add1fdc6866c87a63d9b14a976f10d2ce19/skills/lowpoly-tree-generation) | The kit uses PolyForm Noncommercial 1.0.0 for software and CC BY-NC-SA 4.0 for documentation, with an exception for commercial use of generated outputs. Adaptations include data-only configuration handling and changes to scratch-directory and image-helper behavior. [Terms and output exception](skills/lowpoly-tree-generation/LICENSE.md) · [Adaptation notes](skills/lowpoly-tree-generation/UPSTREAM.md) |
+| `capybala-object-anatomy` | [Capybala, bpy skill anatomy library](https://github.com/capybala18/capybala-bpy-skill/tree/adf82478d3766da94ecdc6c01dabcca82cb4cc4d/assets/anatomy) | MIT. This edition packages the anatomy reference sheets and proportion helper with a Codex entry point. |
+
+Modeling and rendering tools run when you invoke them. Some upstream workflows can download assets or dependencies. Check the individual license before reusing any assets you fetch, and use reviewed project scripts when a modeling tool accepts Python input.

@@ -1658,6 +1658,11 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    builds previews at runtime (never the old uploaded id); Dev > Animation Check > Kimodo Previews buttons. AnimBuild
    reads `clip.ease` (default Cubic). Keepers come back as npz + args.json: convert with --out AnimClips.lua, then
    build_anims + upload. Kimodo never ran here (no GPU): first real output may need --face or axis fixes.
+   0.1.46-remake (owner: walk too fast, sprint lean only at the start): the default R15 Animate blends walk/run by
+   speed/16, so every normal move (BaseSpeed 17+) played its RUN slot. Both Animate slots = Loco_Walk (1.8 s cycle,
+   0.9 s a step); the sprint = Locomotion plays Loco_Run (lean -32) itself at Movement priority (track.Priority set at
+   runtime), weight = sprint blend, AdjustSpeed(speed / 16) = the old tempo; Loco_SprintLean unused; turn leans x
+   (1 - 0.6 sprint) so they do not water down the lean. docs/Kimodo.md has bamboo staff (Baton_*) prompts.
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

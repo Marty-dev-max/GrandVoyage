@@ -888,13 +888,15 @@ local function gait(len, s)
 		{ t = len, pose = gaitPose(1, s) },
 	}
 end
-C.Loco_Walk = { rig = "R15", loop = true, priority = "Core", length = 1.0, keys = gait(1.0, {
-	leg = 26, back = 18, knee = 42, plant = 6, push = 18, arm = 22, armOut = 6, elbow = 12, elbowSwing = 10,
-	lean = -4, twist = 7, bob = 0.12,
+-- 0.1.46 (owner: "1 2 3 4, almost a second a step"): Animate plays this for normal moving (its walk AND run slots),
+-- 0.9 s a step at speed 16; the run below is only the sprint (Controllers/Locomotion plays it over this)
+C.Loco_Walk = { rig = "R15", loop = true, priority = "Core", length = 1.8, keys = gait(1.8, {
+	leg = 24, back = 16, knee = 38, plant = 5, push = 16, arm = 18, armOut = 6, elbow = 12, elbowSwing = 8,
+	lean = -3, twist = 6, bob = 0.1,
 }) }
 C.Loco_Run = { rig = "R15", loop = true, priority = "Core", length = 0.72, keys = gait(0.72, {
 	leg = 50, back = 34, knee = 100, plant = 22, push = 46, arm = 52, armOut = 8, elbow = 80, elbowSwing = 18,
-	lean = -14, twist = 12, bob = 0.32,
+	lean = -32, twist = 12, bob = 0.32, -- 0.1.46: the sprint leans hard for as long as it lasts (owner)
 }) }
 local function breathe(k)
 	return {

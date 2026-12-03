@@ -2,7 +2,7 @@
 -- docs/Plan-Movement-Combat-v3.md M1 / M2 / M7 + sec 4). Our own movement set replaces the avatar pack in the
 -- character's Animate script (idle / walk / run / jump / fall: AnimClips Loco_*), so every character moves the same
 -- voxel way and the tracks replicate like any other animation. On top, on the LOCAL character only:
---   * sprinting (Controllers/Sprint) = Loco_SprintLean (lean into the run) + a Loco_SprintStart burst + dust kick
+--   * sprinting (Controllers/Sprint) = Loco_Run (leaning, Movement priority) over the walk + Loco_SprintStart burst + dust
 --   * turning while moving = Loco_LeanL / Loco_LeanR, weight by turn rate x speed (smoothed)
 --   * landing = Loco_Land, or Loco_LandHard from a big fall (Parkour plays its own roll)
 -- Real Animation assets through the Animator only (never hand-posed joints, CLAUDE.md).
@@ -17,7 +17,9 @@ local player = Players.LocalPlayer
 -- Animate script slot -> our clip
 local SLOTS = {
 	{ "idle", "Animation1", "Loco_Idle" }, { "idle", "Animation2", "Loco_Idle" },
-	{ "walk", "WalkAnim", "Loco_Walk" }, { "run", "RunAnim", "Loco_Run" },
+	-- Animate's "run" slot plays from speed 16 up (every normal move here), so it gets the walk too;
+	-- the sprint run is ours (Heartbeat below, Movement priority, weight follows the sprint)
+	{ "walk", "WalkAnim", "Loco_Walk" }, { "run", "RunAnim", "Loco_Walk" },
 	{ "jump", "JumpAnim", "Loco_Jump" }, { "fall", "FallAnim", "Loco_Fall" },
 }
 local LAND_SOFT, LAND_HARD = 28, 62 -- studs/s downward at touchdown
@@ -61,6 +63,7 @@ function Locomotion.Start()
 			if not tr then
 				return nil
 			end
+			tr.Priority = Enum.AnimationPriority.Movement -- over Animate's Core walk (Loco_Run is Core as an asset)
 			t = { hum = h, tr = tr }
 			tracks[name] = t
 		end
@@ -115,9 +118,16 @@ function Locomotion.Start()
 		local tl = math.clamp(turn / 4, -1, 1) * moveK * 0.9
 		st.leanL += (math.max(0, tl) - st.leanL) * k
 		st.leanR += (math.max(0, -tl) - st.leanR) * k
-		weight(h, "Loco_SprintLean", st.lean)
-		weight(h, "Loco_LeanL", st.leanL)
-		weight(h, "Loco_LeanR", st.leanR)
+		-- the sprint: our run (leaning hard) over the walk, at the tempo Animate gave it before (speed / 16)
+		weight(h, "Loco_Run", st.lean)
+		local run = tracks.Loco_Run
+		if run and run.tr.IsPlaying then
+			run.tr:AdjustSpeed(math.max(0.6, speed / 16))
+		end
+		-- turn leans share the Movement layer: keep them small while sprinting so the forward lean stays
+		local tk = 1 - 0.6 * st.lean
+		weight(h, "Loco_LeanL", st.leanL * tk)
+		weight(h, "Loco_LeanR", st.leanR * tk)
 
 		-- landing by height (fall speed at touchdown)
 		if not onGround and not busy then

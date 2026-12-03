@@ -48,5 +48,12 @@ Describe one action from start to finish, neutral stance at both ends; 1-2 s.
 | Hammer_Sweep | A person swings a heavy two-handed hammer horizontally from right to left. |
 | Hammer_Smash | A person lifts a heavy two-handed hammer overhead and smashes it down onto the ground. |
 | Sling_Shoot | A person raises a musket to the shoulder, aims, fires with recoil, and lowers it. |
+| Baton_Stance | A fighter holds a bamboo staff with both hands in a ready stance, shifting weight gently. (`--loop --priority Idle`) |
+| Baton_Smash1 | A fighter holding a bamboo staff with both hands chops it diagonally down from over the right shoulder. |
+| Baton_Swing2 | A fighter swings a bamboo staff flat from right to left with both hands. |
+| Baton_Rise3 | A fighter sweeps a bamboo staff from low to high in a rising swing with both hands. |
+| Baton_Slam4 | A fighter raises a bamboo staff high overhead with both hands and slams it down hard onto the ground. |
+| Baton_Twirl | A fighter spins a bamboo staff quickly in front of the body, striking several times. |
+| Baton_Vault | A fighter plants a bamboo staff on the ground and vaults forward over it, landing on both feet. (`--root keep`) |
 | Med_Toss | A person tosses a small pouch forward underhand with the right hand. |
 | Loco_Run | A person runs forward at a steady jog. (use `--loop --root inplace`, trim to one stride with --start/--end) |

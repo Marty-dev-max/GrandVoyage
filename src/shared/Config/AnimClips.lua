@@ -178,6 +178,58 @@ C.Sword_Thrust = { rig = "R15", priority = "Action", strike = 0.17, keys = {
 	{ t = 0.42, pose = EN_GARDE },
 } }
 
+-- ===== remake 0.1.56 Dual Katana (DualSword): a blade in each hand. Right cut -> left cut -> right cut -> X finisher =====
+-- mirror(pose): the same move done by the other side (Right <-> Left, turn / roll / sideways offset flipped)
+local function mirror(pose)
+	local out = {}
+	for part, v in pairs(pose) do
+		local other = part:sub(1, 5) == "Right" and ("Left" .. part:sub(6)) or (part:sub(1, 4) == "Left" and ("Right" .. part:sub(5)) or part)
+		local m = { v[1], -(v[2] or 0), -(v[3] or 0) }
+		if v[4] then
+			m[4], m[5], m[6] = -v[4], v[5], v[6]
+		end
+		out[other] = m
+	end
+	return out
+end
+local TWIN = {
+	RightUpperArm = { 35, 0, 20 }, RightLowerArm = { 55, 0, 0 }, LeftUpperArm = { 35, 0, -20 }, LeftLowerArm = { 55, 0, 0 },
+	UpperTorso = { -6, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -0.2, 0 },
+	RightUpperLeg = { 14, 0, 0 }, RightLowerLeg = { -20, 0, 0 }, LeftUpperLeg = { -4, 0, 0 }, LeftLowerLeg = { -16, 0, 0 },
+}
+local TWIN_WIND_R = with(TWIN, { RightUpperArm = { 150, 0, 40 }, RightLowerArm = { 30, 0, 0 }, UpperTorso = { 6, -25, 0 } })
+local TWIN_CUT_R = with(TWIN, { RightUpperArm = { 50, 0, -40 }, RightLowerArm = { 5, 0, 0 }, UpperTorso = { -14, 35, 0 }, LowerTorso = { 0, 12, 0, 0, -0.25, -0.2 } })
+local TWIN_WIND_L, TWIN_CUT_L = mirror(TWIN_WIND_R), mirror(TWIN_CUT_R)
+C.Dual_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.3, keys = {
+	{ t = 0, pose = TWIN },
+	{ t = 0.65, pose = with(TWIN, { RightUpperArm = { 38, 0, 20 }, LeftUpperArm = { 38, 0, -20 }, UpperTorso = { -8, 0, 0 } }) },
+	{ t = 1.3, pose = TWIN },
+} }
+C.Dual_SlashR = { rig = "R15", priority = "Action", strike = 0.13, keys = {
+	{ t = 0, pose = TWIN }, { t = 0.07, pose = TWIN_WIND_R }, { t = 0.13, pose = TWIN_CUT_R }, { t = 0.32, pose = TWIN },
+} }
+C.Dual_SlashL = { rig = "R15", priority = "Action", strike = 0.13, keys = {
+	{ t = 0, pose = TWIN }, { t = 0.07, pose = TWIN_WIND_L }, { t = 0.13, pose = TWIN_CUT_L }, { t = 0.32, pose = TWIN },
+} }
+-- both blades raised crossed, then cut down and out at once: an X
+C.Dual_Cross = { rig = "R15", priority = "Action", strike = 0.18, keys = {
+	{ t = 0, pose = TWIN },
+	{ t = 0.1, pose = { RightUpperArm = { 160, 0, -25 }, RightLowerArm = { 35, 0, 0 }, LeftUpperArm = { 160, 0, 25 }, LeftLowerArm = { 35, 0, 0 }, UpperTorso = { 10, 0, 0 },
+		LowerTorso = { 0, 0, 0, 0, 0.1, 0 } } },
+	{ t = 0.18, pose = { RightUpperArm = { 55, 0, 45 }, RightLowerArm = { 5, 0, 0 }, LeftUpperArm = { 55, 0, -45 }, LeftLowerArm = { 5, 0, 0 }, UpperTorso = { -20, 0, 0 },
+		LowerTorso = { 0, 0, 0, 0, -0.35, -0.5 }, RightUpperLeg = { 35, 0, 0 }, RightLowerLeg = { -30, 0, 0 }, LeftUpperLeg = { -20, 0, 0 } } },
+	{ t = 0.46, pose = TWIN },
+} }
+-- Twin Rush: four cuts, right / left / right / left, 0.11 s apart (the skill's hitEvery)
+C.Dual_Flurry = { rig = "R15", priority = "Action", strike = 0.12, keys = {
+	{ t = 0, pose = TWIN },
+	{ t = 0.06, pose = TWIN_WIND_R }, { t = 0.12, pose = TWIN_CUT_R },
+	{ t = 0.175, pose = TWIN_WIND_L }, { t = 0.23, pose = TWIN_CUT_L },
+	{ t = 0.285, pose = TWIN_WIND_R }, { t = 0.34, pose = TWIN_CUT_R },
+	{ t = 0.395, pose = TWIN_WIND_L }, { t = 0.45, pose = TWIN_CUT_L },
+	{ t = 0.62, pose = TWIN },
+} }
+
 -- ===== Shipwright (Hammer): hammer on the shoulder, overhead smash -> sweep =====
 local SHOULDER = { RightUpperArm = { 55, 0, 25 }, RightLowerArm = { 125, 0, 0 }, UpperTorso = { 2, 8, 0 } }
 C.Hammer_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.6, keys = {
@@ -838,6 +890,7 @@ C.Weapons = {
 	Fists = { combo = { "Brawler_Jab", "Brawler_Cross", "Brawler_Jab", "Brawler_Hook" }, Melee = "Brawler_Uppercut", AoE = "Skill_GroundPunch" },
 	Shoes = { combo = { "Cook_FrontKick", "Cook_SideKick", "Cook_BackKick", "Cook_AxeKick" }, stance = "Cook_Stance", Melee = "Cook_FlyingKick", AoE = "Skill_Spin" },
 	Sword = { combo = { "Sword_Slash", "Sword_Backhand", "Sword_Slash", "Sword_Thrust" }, stance = "Sword_Stance", Melee = "Sword_Thrust", AoE = "Skill_Spin" },
+	DualSword = { combo = { "Dual_SlashR", "Dual_SlashL", "Dual_SlashR", "Dual_Cross" }, stance = "Dual_Stance", Melee = "Dual_Flurry", AoE = "Skill_Spin", Ranged = "Dual_Cross", Dash = "Dual_Cross" },
 	Hammer = { combo = { "Hammer_Sweep", "Hammer_Sweep", "Hammer_Sweep", "Hammer_Smash" }, stance = "Hammer_Stance", Melee = "Hammer_Smash", AoE = "Hammer_Smash" },
 	Slingshot = { combo = { "Sling_Shoot", "Sling_Shoot", "Sling_Shoot", "Sling_Shoot" }, stance = "Sling_Stance", Ranged = "Sling_Shoot", Melee = "Sling_Shoot" },
 	StormBaton = { combo = { "Baton_Smash1", "Baton_Swing2", "Baton_Rise3", "Baton_Slam4" }, stance = "Baton_Stance", Ranged = "Baton_Smash1", Melee = "Baton_Smash1" },

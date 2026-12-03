@@ -1767,6 +1767,17 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    third tab "Enchant" (renderEnchant: line rows, tap = KEEP, costRow, ENCHANT -> req) + describe() purple lines. TideRune
    (Items mats, General Store, pixel icon tide_rune) drops: every GearSets boss 60% x1-3 (Monsters GearSets block),
    SeaEvents Convoy reward + Salvage crates. MarketService stall listing sends `ench` (escrow moves the whole entry).
+   0.1.56-remake = R1 DUAL KATANA (Plan-Movement-Combat-v3 C5): weaponType "DualSword" (Items WeaponLines label "Dual
+   Katana", DUAL_LINE_BLADES = BladeModel spec per grade, greens DualSword_Spray / DualSword_Ember with their own `blade`,
+   DualSword_Plain in the General Store, Origins WeaponOrder "DualKatana"). Arts = Classes `DualBlade` "Twin Blades"
+   (tier 1, weapons { "DualSword" } -> PlayerService WEAPON_CLASS; skills TwinRush / CrossWind / WhirlingPair / ShadowStep,
+   gen_skill_icons tile DualBlade). AnimClips Dual_Stance / SlashR / SlashL (mirror() of the right cut) / Cross (X
+   finisher) / Flurry (uploaded); Weapons.DualSword combo R, L, R, X. WeaponService DRAWN = Sword + SwordL in each hand +
+   Scabbard / ScabbardR, HOLSTERED = SwordSheathed + SwordSheathedR (BLADE_MODE aliases). WeaponInfo Range 9, M1 quick 0.44,
+   CLEAVE 0.7, DamageTypes Slash, VFX weaponFX.DualSword (alternating crescents, X finisher), SwingTrails heldWeapon picks
+   the blade nearest the striking hand (either hand, scabbards skipped), UIKit CharacterView holds both, icons
+   w_DualSword_<Grade> + dual_swords (gen_pixel_icons w_dual). Titles Job_DualBlade. TideRune shows as "Enchanting
+   Stone", icon redrawn from the owner's reference (slab + inner glow line + diamond + crystal spikes).
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

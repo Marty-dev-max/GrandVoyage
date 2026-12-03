@@ -56,6 +56,24 @@ local Classes = {
 			{ id = "IronBody", name = "Iron Body", kind = "Buff", sp = 25, cd = 30, duration = 15, buff = { def = 0.35 }, maxLevel = 5, fx = "AuraGreen", desc = "Harden your body: DEF up." },
 		},
 	},
+	-- remake R1 (0.1.56, Plan-Movement-Combat-v3 C5): Dual Katana = its own weapon type with its own arts
+	DualBlade = {
+		name = "Twin Blades",
+		desc = "Two katanas: fast alternating cuts, light on its feet.",
+		tier = 1,
+		hpMod = 1.15,
+		spMod = 0.9,
+		weapons = { "DualSword" },
+		color = Color3.fromRGB(60, 205, 175),
+		mtype = "AGI", role = "Twin Edge", build = { WPN = 5, END = 3, VIT = 2 },
+		icon = "⚔️",
+		skills = {
+			{ id = "TwinRush", name = "Twin Rush", anim = "Dual_Flurry", kind = "Melee", sp = 10, cd = 3, range = 9, mult = 0.7, hits = 4, hitEvery = 0.11, maxLevel = 10, fx = "CrossSlash", desc = "Four quick cuts, left and right." },
+			{ id = "CrossWind", name = "Cross Wind", anim = "Dual_Cross", kind = "Ranged", sp = 15, cd = 6, range = 36, mult = 1.8, line = 6, pierce = true, maxLevel = 10, fx = "WaveSlash", desc = "Cross both blades and send an X-shaped wave through everyone in its path." },
+			{ id = "WhirlingPair", name = "Whirling Pair", anim = "Skill_Spin", kind = "AoE", sp = 18, cd = 8, range = 0, radius = 12, mult = 0.75, ticks = 3, tickEvery = 0.22, maxLevel = 10, fx = "Tornado", desc = "Spin with both blades out: three cuts on everything around you." },
+			{ id = "ShadowStep", name = "Shadow Step", anim = "Dual_Cross", kind = "Dash", sp = 12, cd = 5, range = 18, mult = 1.5, maxLevel = 10, fx = "Burst", desc = "Dash through the enemy line, cutting as you pass." },
+		},
+	},
 	Sniper = {
 		name = "Sharpshooter",
 		desc = "Long-range crits. Born to man the cannons.",

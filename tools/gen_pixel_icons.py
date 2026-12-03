@@ -1254,9 +1254,26 @@ def musket_ball(s):
     lead_ball(s, 16, 16, 10)
 
 
+# remake 0.1.56: Dual Katana = two katanas crossed (one leans each way), colors per grade
+def w_dual(g):
+    cols = [((200, 160, 110), (235, 205, 160), WOOD_D, (170, 130, 80)),
+            (STEEL, WHITE, (47, 111, 106), (127, 209, 185)),
+            ((156, 200, 232), WHITE, (30, 92, 138), (14, 47, 77)),
+            ((213, 220, 245), WHITE, GOLD, (58, 45, 99)),
+            ((90, 90, 136), YEL, GOLD, (30, 30, 42))][g - 1]
+
+    def draw(s):
+        katana(s, *cols, 3, 3, 6, 27, 26, 6)
+        katana(s, *cols, 3, 3, 26, 27, 6, 6)
+        if g == 5:
+            bolt(s, 16, 9, 0.3, YEL)
+        tier_fx(s, g)
+    return draw
+
+
 WEAPON_GRADE_ICONS = {}
 for _wt, _fn in (('Sword', w_sword), ('Slingshot', w_sling), ('Shoes', w_leg), ('Knuckles', w_fist),
-                 ('StormBaton', w_baton), ('MedKit', w_pouch), ('Hammer', w_hammer)):
+                 ('StormBaton', w_baton), ('MedKit', w_pouch), ('Hammer', w_hammer), ('DualSword', w_dual)):
     for _i, _g in enumerate(GRADES):
         WEAPON_GRADE_ICONS['w_%s_%s' % (_wt, _g)] = _fn(_i + 1)
 
@@ -1311,6 +1328,7 @@ ICONS = {
     'ingot': ingot, 'gunpowder': powder_keg, 'scale': scale_icon, 'compass': compass, 'poster': poster,
 }
 ICONS.update(WEAPON_GRADE_ICONS)
+ICONS['dual_swords'] = w_dual(2)
 ICONS.update({'musket_ball': musket_ball, 'acc_SailorVest': sailor_vest, 'wood_gold': logs_gold, 'shard_pure': crystal_pure, 'badge': marine_badge})
 
 
@@ -1445,16 +1463,32 @@ def bottle_empty(s):
 ICONS.update({'ship_bottle': ship_bottle, 'bottle_empty': bottle_empty})
 
 
-# 0.1.55-remake: Tide Rune (enchant material) = a rounded slate stone with a glowing teal wave rune
+# 0.1.55-remake: Tide Rune (enchant material). 0.1.56 (owner reference): a rough slab of blue stone with a glowing cyan
+# line just inside its rim and a glowing four-point diamond in the middle, crystal spikes bursting out behind it
 def tide_rune(s):
-    slate, dark, glow = (92, 104, 128), (64, 72, 92), (90, 230, 220)
-    s.poly([(7, 10), (12, 5), (21, 5), (26, 10), (27, 21), (22, 27), (11, 27), (6, 21)], slate)
-    s.poly([(27, 21), (22, 27), (11, 27), (14, 23), (24, 21)], dark)
-    s.line([(9, 9), (14, 6)], (140, 152, 176), 1, True)  # top rim light
-    s.line([(10, 17), (13, 14), (16, 17), (19, 14), (22, 17)], glow, 1, True)  # wave
-    s.line([(16, 9), (16, 22)], glow, 1, True)  # stem
-    s.line([(13, 21), (19, 21)], glow, 1, True)
-    sparkle(s, 25, 7, glow, 1)
+    spike, spike_d = (120, 225, 255), (70, 175, 235)
+    rim, face, face_d = (54, 72, 120), (78, 112, 176), (62, 90, 150)
+    glow, core = (90, 225, 255), (210, 250, 255)
+    for pts, c in (([(16, 0), (19, 8), (13, 8)], spike), ([(30, 4), (24, 12), (21, 8)], spike_d),
+                   ([(31, 22), (24, 21), (25, 16)], spike), ([(2, 6), (10, 9), (8, 13)], spike_d),
+                   ([(0, 20), (8, 17), (8, 22)], spike), ([(20, 31), (19, 24), (24, 26)], spike_d)):
+        s.poly(pts, c)
+    # the slab: flat-ish top with a notch, rounded bottom, leaning a little to the right
+    slab = [(8, 7), (14, 6), (16, 8), (19, 6), (25, 8), (24, 20), (21, 26), (15, 29), (9, 26), (7, 19)]
+    s.poly(slab, rim)
+    s.poly([(10, 9), (14, 8), (16, 10), (19, 8), (23, 10), (22, 19), (20, 24), (15, 27), (10, 24), (9, 18)], face)
+    s.poly([(22, 19), (20, 24), (15, 27), (17, 22)], face_d)
+    # glowing line just inside the rim
+    s.line([(10, 10), (14, 9), (16, 11), (19, 9), (22, 11), (21, 19), (19, 23), (15, 26), (11, 23), (10, 18), (10, 10)], glow, 1, True)
+    # four-point diamond in the middle + a soft halo
+    s.poly([(16, 11), (20, 17), (16, 23), (12, 17)], (60, 180, 235))
+    s.poly([(16, 13), (19, 17), (16, 21), (13, 17)], glow)
+    s.poly([(16, 15), (17, 17), (16, 19), (15, 17)], core)
+    s.line([(12, 12), (13, 14)], (110, 150, 210), 1, True)  # cracks
+    s.line([(20, 21), (21, 23)], (110, 150, 210), 1, True)
+    sparkle(s, 27, 27, core, 1)
+    sparkle(s, 4, 27, glow, 1)
+    s.px(28, 14, core, True)
 
 
 ICONS.update({'tide_rune': tide_rune})

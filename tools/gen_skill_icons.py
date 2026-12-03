@@ -19,7 +19,7 @@ TILE = {
     'Common': (120, 128, 150), 'Brawler': (214, 92, 52), 'Swordsman': (70, 110, 190), 'Sniper': (70, 150, 80),
     'Cook': (220, 160, 50), 'Navigator': (60, 160, 220), 'Doctor': (220, 100, 160), 'Shipwright': (150, 100, 60),
     'Bounce': (230, 90, 120), 'Blaze': (235, 110, 30), 'Haze': (130, 120, 160), 'Ward': (60, 190, 210),
-    'Split': (150, 80, 190), 'Slick': (150, 190, 50),
+    'Split': (150, 80, 190), 'Slick': (150, 190, 50), 'DualBlade': (40, 150, 130),
 }
 
 # palette
@@ -393,6 +393,11 @@ SKILLS = {
     'GroundPound': R('Brawler', lambda s: (fist(s, 16, 11, 0.9), cracks(s, 26), star(s, 16, 24, 7, 3, 6, YEL, fx=True))),
     'IronFist': R('Brawler', lambda s: (flame(s, 16, 17, 10, 1.2), fist(s, 16, 19, 0.85, glove=(175, 185, 205)), sparkle(s, 9, 15, WHITE, 1))),
     # Swordsman
+    # remake 0.1.56 Dual Katana arts
+    'TwinRush': R('DualBlade', lambda s: (sword(s, 5, 27, 19, 13), sword(s, 27, 27, 13, 13), speed_lines(s, 18, 4, 29, 4, 3, CYAN), sparkle(s, 16, 8, WHITE, 1))),
+    'CrossWind': R('DualBlade', lambda s: (s.line([(5, 5), (27, 27)], CYAN, 2, True), s.line([(27, 5), (5, 27)], CYAN, 2, True), s.arc(16, 16, 11, 200, 340, WHITE, 1, True), s.arc(16, 16, 11, 20, 160, WHITE, 1, True))),
+    'WhirlingPair': R('DualBlade', lambda s: (tornado(s, 16, 5, 27, (180, 245, 230)), sword(s, 4, 22, 14, 14), sword(s, 28, 22, 18, 14))),
+    'ShadowStep': R('DualBlade', lambda s: (speed_lines(s, 3, 10, 14, 10, 4, (120, 200, 190)), sword(s, 14, 26, 28, 8), sword(s, 18, 28, 30, 14))),
     'OniSlash': R('Swordsman', lambda s: (sword(s, 6, 26, 26, 6), sword(s, 26, 26, 6, 6), s.line([(3, 29), (29, 3)], RED, 1, True), s.line([(29, 29), (3, 3)], RED, 1, True))),
     'TornadoCut': R('Swordsman', lambda s: (tornado(s, 16, 5, 27, (200, 230, 255)), sword(s, 8, 26, 22, 12))),
     'FlyingSlash': R('Swordsman', lambda s: (wave_slash(s), sword(s, 4, 29, 13, 20))),

@@ -24,6 +24,9 @@ local rad = math.rad
 -- in the hands. Hands: -Y runs down to the fingers, -Z is forward. The cutlass tilts down a little like a real grip.
 local DRAWN = {
 	Sword = { { "RightHand", "Sword", CFrame.new(0, -0.15, 0) * A(rad(-35), 0, 0) }, { "LowerTorso", "Scabbard", CFrame.new(-1.1, -0.3, 0.35) * A(rad(-143), 0, 0) } },
+	-- remake 0.1.56: Dual Katana = a blade in each hand, both scabbards stay on the hips
+	DualSword = { { "RightHand", "Sword", CFrame.new(0, -0.15, 0) * A(rad(-35), 0, 0) }, { "LeftHand", "SwordL", CFrame.new(0, -0.15, 0) * A(rad(-35), 0, 0) },
+		{ "LowerTorso", "Scabbard", CFrame.new(-1.1, -0.3, 0.35) * A(rad(-143), 0, 0) }, { "LowerTorso", "ScabbardR", CFrame.new(1.1, -0.3, 0.35) * A(rad(-143), 0, 0) } },
 	Hammer = { { "RightHand", "Hammer", CFrame.new(0, -0.15, 0) } },
 	StormBaton = { { "RightHand", "StormBaton", CFrame.new(0, -0.15, 0) } },
 	Slingshot = { { "LeftHand", "Slingshot", CFrame.new(0, -0.15, 0) } },
@@ -35,6 +38,7 @@ local DRAWN = {
 -- at rest (LowerTorso: x = right, -z = front; UpperTorso back = +z)
 local HOLSTERED = {
 	Sword = { { "LowerTorso", "SwordSheathed", CFrame.new(-1.1, -0.3, 0.35) * A(rad(-143), 0, 0) } },
+	DualSword = { { "LowerTorso", "SwordSheathed", CFrame.new(-1.1, -0.3, 0.35) * A(rad(-143), 0, 0) }, { "LowerTorso", "SwordSheathedR", CFrame.new(1.1, -0.3, 0.35) * A(rad(-143), 0, 0) } },
 	-- hammer on the back: head down toward the ground, handle up by the right shoulder (where the right hand grabs it)
 	Hammer = { { "UpperTorso", "Hammer", CFrame.new(0.55, 0.75, 0.7) * A(0, 0, rad(-20)) * A(rad(-90), 0, 0) * A(0, 0, rad(90)) } },
 	StormBaton = { { "LowerTorso", "StormBatonPack", CFrame.new(1.12, -0.35, 0.05) * A(rad(-90), 0, 0) } },
@@ -82,7 +86,7 @@ local function weld(model, limb)
 end
 
 -- v0.25.104: swords are block models built from the equipped item's `blade` spec (every blade its own look)
-local BLADE_MODE = { Sword = "drawn", SwordSheathed = "sheathed", Scabbard = "scabbard" }
+local BLADE_MODE = { Sword = "drawn", SwordSheathed = "sheathed", Scabbard = "scabbard", SwordL = "drawn", SwordSheathedR = "sheathed", ScabbardR = "scabbard" }
 
 local function mount(char, list, tag, spec)
 	for _, m in ipairs(list or {}) do

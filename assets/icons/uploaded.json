@@ -299,6 +299,10 @@
   "id": "119597072638138",
   "sha1": "13773250e51ecea3f9088f3c12367b54e87dacd4"
  },
+ "dual_swords": {
+  "id": "115593537928382",
+  "sha1": "fb490d1e7ba16d8bac199a2a849ee6b633bd9d17"
+ },
  "egg": {
   "id": "120604240312908",
   "sha1": "d5f6a75c39febe684142372f0eaeef0991529c5a"
@@ -660,8 +664,8 @@
   "sha1": "8eaef9ecb51763cd333096583816803a3307c581"
  },
  "tide_rune": {
-  "id": "115745021074702",
-  "sha1": "a7b4b3d87302a3d8cd27cafcee115599d0075e8f"
+  "id": "111043641145128",
+  "sha1": "5210334795dd4b02cefa65d9ca1a930474356e26"
  },
  "tigerpelt": {
   "id": "132053538317523",
@@ -678,6 +682,26 @@
  "toki_obs": {
   "id": "130709084145139",
   "sha1": "37dfe6b286edcc8ef7a1ca01ad19a3289e4d55b2"
+ },
+ "w_DualSword_Grand": {
+  "id": "118782944925331",
+  "sha1": "c5cd92a24ee7aab7e3958f664751f34e8884e804"
+ },
+ "w_DualSword_Keen": {
+  "id": "84986210700897",
+  "sha1": "fb490d1e7ba16d8bac199a2a849ee6b633bd9d17"
+ },
+ "w_DualSword_Master": {
+  "id": "102299779688029",
+  "sha1": "5da20c50b09c02e0e7374fc70f4b776f6c2c32f2"
+ },
+ "w_DualSword_Plain": {
+  "id": "82014065808979",
+  "sha1": "93c190438fd65bca49758ec5f050f348806ad49f"
+ },
+ "w_DualSword_Supreme": {
+  "id": "104229788101037",
+  "sha1": "a029552ca7f74346e89e3d5fb65db58830c76ae3"
  },
  "w_Hammer_Grand": {
   "id": "126758399383196",

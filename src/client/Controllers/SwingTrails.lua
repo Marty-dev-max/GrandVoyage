@@ -25,7 +25,7 @@ end
 -- color by the clip's family (prefix before "_")
 local COLORS = {
 	Brawler = Color3.fromRGB(255, 170, 110), Fists = Color3.fromRGB(255, 190, 140), Cook = Color3.fromRGB(255, 200, 90),
-	Sword = Color3.fromRGB(170, 220, 255), Hammer = Color3.fromRGB(255, 210, 120), Baton = Color3.fromRGB(200, 150, 255),
+	Sword = Color3.fromRGB(170, 220, 255), Dual = Color3.fromRGB(140, 255, 220), Hammer = Color3.fromRGB(255, 210, 120), Baton = Color3.fromRGB(200, 150, 255),
 	Doctor = Color3.fromRGB(255, 130, 200), Bounce = Color3.fromRGB(255, 120, 120), Blaze = Color3.fromRGB(255, 130, 50),
 	Haze = Color3.fromRGB(220, 220, 230), Shield = Color3.fromRGB(140, 230, 255), Split = Color3.fromRGB(200, 170, 255),
 	Slick = Color3.fromRGB(120, 200, 120), Heavy = Color3.fromRGB(255, 235, 200),
@@ -105,23 +105,24 @@ local function trail(a0, a1, color, life, transp, faceCam, width)
 	return t
 end
 
--- the weapon model held in that hand (WeaponService mounts GVWeapon_<type> drawn in the right hand)
+-- the weapon model held in that hand (WeaponService mounts GVWeapon_<name> drawn in the hands; Dual Katana = one per hand)
 local function heldWeapon(char, limb)
-	if limb ~= "RightHand" then
+	local hand = (limb == "RightHand" or limb == "LeftHand") and char:FindFirstChild(limb)
+	if not hand then
 		return nil
 	end
+	local best, bestCf, bestSize, bestD
 	for _, c in ipairs(char:GetChildren()) do
-		if c:IsA("Model") and c:GetAttribute("GVWeapon") and c.Name:find("^GVWeapon_") then
-			local hand = char:FindFirstChild("RightHand")
-			if hand then
-				local ok, cf, size = pcall(c.GetBoundingBox, c)
-				if ok and (cf.Position - hand.Position).Magnitude < size.Magnitude then
-					return c, cf, size
-				end
+		local name = c:GetAttribute("GVWeapon")
+		if c:IsA("Model") and name and not tostring(name):find("Scabbard") and not tostring(name):find("Sheathed") then
+			local ok, cf, size = pcall(c.GetBoundingBox, c)
+			local d = ok and (cf.Position - hand.Position).Magnitude
+			if d and d < size.Magnitude and (not bestD or d < bestD) then
+				best, bestCf, bestSize, bestD = c, cf, size, d
 			end
 		end
 	end
-	return nil
+	return best, bestCf, bestSize
 end
 
 local function onTrack(char, track)

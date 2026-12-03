@@ -17,6 +17,7 @@ T.Weak, T.Resist = 1.3, 0.7
 T.Weapon = {
 	Fists = "Blunt", Knuckles = "Blunt", Shoes = "Blunt", Hammer = "Blunt", StormBaton = "Blunt",
 	Sword = "Slash",
+	DualSword = "Slash",
 	Slingshot = "Pierce",
 	MedKit = "Element",
 }

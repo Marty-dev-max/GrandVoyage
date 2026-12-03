@@ -254,6 +254,7 @@ end
 local CLASS_FX = {
 	Brawler = { icons = { "knuckles", "flame" } },
 	Swordsman = { icons = { "sword" } },
+	DualBlade = { icons = { "dual_swords" } },
 	Sniper = { icons = { "slingshot" } },
 	Cook = { icons = { "meat", "flame" } },
 	Navigator = { icons = { "pt_cloud", "compass" }, bubble = true },

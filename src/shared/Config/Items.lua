@@ -30,6 +30,8 @@ local WeaponLines = {
 	MedKit = { magic = true, label = "Powder Pouch", names = { "Herb Pouch", "Field Powders", "Surgeon's Dust", "Miracle Powder", "Panacea Pouch" } },
 	Knuckles = { magic = false, label = "Fist Style", names = { "Street Fists", "Iron Fists", "Sharktooth Fists", "Thunderclap Fists", "Titan Fists" } },
 	Hammer = { magic = false, label = "Hammer", names = { "Wooden Mallet", "Shipwright Hammer", "Keel Breaker", "Galley Maul", "Dockyard Titan" } },
+	-- remake 0.1.56: two katanas, one in each hand (both built from the same `blade` spec)
+	DualSword = { magic = false, label = "Dual Katana", names = { "Driftwood Twins", "Gullwing Pair", "Riptide Twins", "Crescent Pair", "Tempest Fangs" } },
 }
 local gradeLevels = { 1, 15, 30, 50, 75 }
 local gradeAtk = { 14, 32, 55, 85, 125 }
@@ -71,6 +73,16 @@ local SWORD_LINE_BLADES = {
 }
 for gid, spec in pairs(SWORD_LINE_BLADES) do
 	Items["Sword_" .. gid].blade = spec
+end
+local DUAL_LINE_BLADES = {
+	Plain = SWORD_LINE_BLADES.Plain,
+	Keen = { form = "Katana", hilt = "round", blade = "C9D3E0", edge = "F4F8FF", guard = "2F6F6A", wrap = "7FD1B9", wrap2 = "3E8C7A", pommel = "D9A441", scabbard = "2B4A47" },
+	Master = { form = "Katana", shape = "slim", hilt = "oval", blade = "9CC8E8", edge = "CFF6FF", guard = "1E5C8A", wrap = "0E2F4D", wrap2 = "6FD3FF", pommel = "6FD3FF", scabbard = "0B2236" },
+	Grand = { form = "Katana", shape = "long", hilt = "flower", blade = "D5DCF5", edge = "FFFFFF", guard = "6A5AA8", wrap = "3A2D63", wrap2 = "9A7FD8", pommel = "C9C9E8", scabbard = "2A2045", glow = true },
+	Supreme = { form = "Katana", shape = "deep", hilt = "square", blade = "5A5A88", edge = "FFE36B", guard = "D9A441", wrap = "1E1E2A", wrap2 = "FFD34D", pommel = "FFD34D", scabbard = "14141E", glow = true },
+}
+for gid, spec in pairs(DUAL_LINE_BLADES) do
+	Items["DualSword_" .. gid].blade = spec
 end
 local BLADE_TIERS = {
 	Fathom = { rarity = "Uncommon", grade = "Keen", ledger = "Forty Fathoms", atk = 30, req = 10, slots = 1, price = 3500, lean = 2 },
@@ -142,6 +154,8 @@ local GREENS = {
 	{ "MedKit_Salt", "Saltpetre Pouch", "MedKit", "WPN", "WIL" },
 	{ "Hammer_Rivet", "Rivet Hammer", "Hammer", "WPN", "VIT" },
 	{ "Hammer_Keel", "Keelpin Maul", "Hammer", "VIT", "WPN" },
+	{ "DualSword_Spray", "Seaspray Twins", "DualSword", "WPN", "END" },
+	{ "DualSword_Ember", "Ember Twins", "DualSword", "WPN", "VIT" },
 }
 local GreenIds = {}
 for _, g in ipairs(GREENS) do
@@ -165,6 +179,9 @@ for _, g in ipairs(GREENS) do
 	})
 	table.insert(GreenIds, g[1])
 end
+-- the green Dual Katana pairs are block blades too (BladeModel)
+Items.DualSword_Spray.blade = { form = "Katana", hilt = "round", blade = "C8D6DC", edge = "F0FAFF", guard = "2F6F6A", wrap = "7FD1B9", wrap2 = "3E8C7A", pommel = "C9A441", scabbard = "2B4A47" }
+Items.DualSword_Ember.blade = { form = "Katana", shape = "broad", hilt = "flower", blade = "D2CFC4", guard = "B8862B", wrap = "F08A24", wrap2 = "A3521A", pommel = "FFD34D", scabbard = "5A3416" }
 
 -- ===== Armor / headgear / accessories =====
 add("SailorVest", { name = "Sailor Vest", kind = "Armor", slot = "armor", def = 6, reqLevel = 1, slots = 1, price = 400, refinable = true, rarity = "Common" })
@@ -265,7 +282,7 @@ local mats = {
 	{ "RustyShackle", "Rusty Shackle", 14, "Common", "From the wrecked prison hulk." },
 	{ "RelicShard", "Relic Shard", 20, "Common", "Carved stone from the Inkwell ruins. Scholars pay for these." },
 	-- R4 0.1.55: Blacksmith enchants (Config/Enchants)
-	{ "TideRune", "Tide Rune", 1200, "Rare", "A sea-worn stone that hums. A Blacksmith uses it to enchant gear." },
+	{ "TideRune", "Enchanting Stone", 1200, "Rare", "A sea-worn stone with a glowing heart. A Blacksmith uses it to enchant gear." },
 }
 for _, m in ipairs(mats) do
 	add(m[1], { name = m[2], kind = "Material", price = m[3], stack = true, rarity = m[4], desc = m[5] })
@@ -358,7 +375,7 @@ local Shop = {
 	"MeatOnBone", "RoastShank", "BigFeast", "TangerineJuice", "SeaGrog", "CaptainsKeg", "Bandage", "PatchPlanks", "RepairKit", "RawMeat", "FreshFish", "Tangerine", "Spice", "Gunpowder", "SeaBait", "TideRune", "SteelOre", "Wood", "SailCloth",
 	"SailorVest", "Bandana", "CompassCharm", "SeastoneBracer", "BeardDark", "BeardBrown", "ClownWig",
 	"Ammo_Musket",
-	"Knuckles_Plain", "Sword_Plain", "Slingshot_Plain", "Shoes_Plain", "StormBaton_Plain", "MedKit_Plain", "Hammer_Plain",
+	"Knuckles_Plain", "Sword_Plain", "DualSword_Plain", "Slingshot_Plain", "Shoes_Plain", "StormBaton_Plain", "MedKit_Plain", "Hammer_Plain",
 }
 
 return {

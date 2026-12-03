@@ -24,7 +24,7 @@ local AmmoCfg = require(Shared.Config.Ammo)
 local CHARGE_BONUS = 0.6 -- full charge = x1.6 damage (client Combat CHARGE_TIME = 1.2 s)
 local SHOT_FLIGHT = { Slingshot = 0.18, MedKit = 0.2 }
 -- v0.25.77 melee cleave: share of the hit the others in the arc take (heavy weapons sweep harder), and how many
-local CLEAVE = { Fists = 0.6, Knuckles = 0.6, Shoes = 0.7, Sword = 0.75, Hammer = 0.85, StormBaton = 0.7 }
+local CLEAVE = { Fists = 0.6, Knuckles = 0.6, Shoes = 0.7, Sword = 0.75, DualSword = 0.7, Hammer = 0.85, StormBaton = 0.7 }
 local CLEAVE_MAX = 4 -- (v0.25.51: the Navigator's baton is melee now)
 local combos = {} -- player -> { n, last }
 local WeaponInfo = require(Shared.Modules.WeaponInfo)

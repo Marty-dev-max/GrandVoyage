@@ -1045,6 +1045,21 @@ local weaponFX = {
 			VFX.SliceLine(at, dir, steel)
 		end
 	end,
+	-- remake 0.1.56 Dual Katana: odd hits cut from the right, even from the left; the finisher is an X of two cuts
+	DualSword = function(d, n)
+		local cf = CFrame.lookAt(d.from, d.to) * CFrame.new(0, 0, -3)
+		local at, dir = hitPoint(d)
+		local steel = Color3.fromRGB(170, 255, 230)
+		if isFin("DualSword", n) then
+			VFX.Slash(cf * CFrame.Angles(0, 0, math.pi * 0.25), steel, 8.5)
+			VFX.Slash(cf * CFrame.Angles(0, 0, -math.pi * 0.25), steel, 8.5)
+			VFX.Impact(at, steel, 5)
+			VFX.SliceLine(at, dir, steel)
+		else
+			VFX.Slash(n % 2 == 0 and cf * CFrame.Angles(0, 0, math.pi * 0.85) or cf, Color3.fromRGB(160, 245, 225), 6.5)
+			VFX.SliceLine(at, dir, steel)
+		end
+	end,
 	Hammer = function(d, n)
 		local at, dir = hitPoint(d)
 		local fin = isFin("Hammer", n) or n == 1
@@ -1176,7 +1191,7 @@ weaponFX.Fists = function(d, n)
 	local at, dir = hitPoint(d)
 	VFX.ImpactSplit(at, dir, Color3.fromRGB(255, 220, 190), n == 2 and 3.2 or 2.6)
 end
-local MELEE = { Sword = true, Hammer = true, Knuckles = true, Shoes = true, Fists = true }
+local MELEE = { Sword = true, DualSword = true, Hammer = true, Knuckles = true, Shoes = true, Fists = true }
 
 -- ===== event handler =====
 local handlers = {}
@@ -1294,7 +1309,7 @@ handlers.BasicAttack = function(d)
 	-- heavy blows wind up: energy pours into the hand before the finisher lands
 	if isFin(weapon, n) and typeof(d.char) == "Instance" and strike > 0.08 then
 		local hand = d.char:FindFirstChild(weapon == "Shoes" and "RightFoot" or "RightHand")
-		VFX.Charge(hand, ({ Knuckles = Color3.fromRGB(255, 150, 90), Shoes = Color3.fromRGB(255, 190, 90), Sword = Color3.fromRGB(180, 225, 255), Hammer = Color3.fromRGB(255, 210, 120) })[weapon] or Color3.new(1, 1, 1), strike)
+		VFX.Charge(hand, ({ Knuckles = Color3.fromRGB(255, 150, 90), Shoes = Color3.fromRGB(255, 190, 90), Sword = Color3.fromRGB(180, 225, 255), DualSword = Color3.fromRGB(150, 255, 225), Hammer = Color3.fromRGB(255, 210, 120) })[weapon] or Color3.new(1, 1, 1), strike)
 		Audio.Play("ChargeUp", { pos = d.from, volume = 0.8 })
 	end
 	if MELEE[weapon] then
@@ -2190,7 +2205,7 @@ local fxSounds = {
 			return "PunchHit", d.pos, 0.8
 		end
 		local w = d.src and VFX.lastWeapon[d.src]
-		local snd = ({ Fists = "PunchHit", Knuckles = "PunchHit", Shoes = "PunchHit", Hammer = "PunchHeavy", Sword = "SliceHit", Slingshot = "ShotHit", StormBaton = "PunchHit", MedKit = "PowderPoof" })[w or ""]
+		local snd = ({ Fists = "PunchHit", Knuckles = "PunchHit", Shoes = "PunchHit", Hammer = "PunchHeavy", Sword = "SliceHit", DualSword = "SliceHit", Slingshot = "ShotHit", StormBaton = "PunchHit", MedKit = "PowderPoof" })[w or ""]
 		if d.kind == "pet" or d.kind == "cannon" then
 			snd = d.kind == "cannon" and "PunchHeavy" or "Hit"
 		end
@@ -2200,7 +2215,7 @@ local fxSounds = {
 		-- v0.25.16 (owner: hits felt thin): a low thump under every hit, a bright crack on top of crits
 		Audio.Play("ImpactThump", { pos = d.pos, pitch = 0.9 + math.random() * 0.2, volume = d.crit and 1 or 0.7 })
 		-- v0.25.77: a real cut for blades, a heavy sledge thud for the hammer
-		if w == "Sword" then
+		if w == "Sword" or w == "DualSword" then
 			Audio.Play("SliceCut", { pos = d.pos, pitch = 0.95 + math.random() * 0.15 })
 		elseif w == "Hammer" then
 			Audio.Play("HammerThud", { pos = d.pos, pitch = 0.85 + math.random() * 0.1, volume = d.crit and 1 or 0.85 })
@@ -2215,7 +2230,7 @@ local fxSounds = {
 		if d.weapon == "Slingshot" then
 			return nil -- the musket's bang plays on the shot frame (weaponFX.Slingshot)
 		end
-		local blade = d.weapon == "Sword" or d.weapon == "Hammer"
+		local blade = d.weapon == "Sword" or d.weapon == "DualSword" or d.weapon == "Hammer"
 		return blade and "Slash" or "Whoosh", d.from, blade and 1 or 1.25
 	end,
 	Skill = function(d)

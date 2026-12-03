@@ -756,6 +756,7 @@ local function setup()
 		R.WeaponService.Draw(player, wType)
 		local n, _, speed = comboStep(player, wType)
 		Net.FX("BasicAttack", { from = root.Position, to = root.Position + dir * (WeaponRange[wType] or 8), weapon = wType, char = player.Character, combo = n, speed = speed, miss = true }, root.Position, 250)
+		R.RecruitService.HitInArc(player, root.Position, dir, WeaponRange[wType] or 8, d.atk) -- 0.1.50 open PvP: other crews' sailors
 		return true
 	end, 0.15)
 
@@ -1403,6 +1404,10 @@ local function setup()
 				if skill.cleanse then
 					Combat.Cleanse(m)
 				end
+			end
+			local myRoot = R.PlayerService.Root(player)
+			if myRoot then -- 0.1.50: the crews following you and your party get the same share
+				R.RecruitService.HealCrew(player, myRoot.Position, skill.radius or 30, skill.pct or 0.25)
 			end
 		elseif kind == "Buff" or kind == "PartyBuff" then
 			local stats = {}

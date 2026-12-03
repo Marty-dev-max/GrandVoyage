@@ -816,7 +816,7 @@ function Ship.Launch(player, slot, at, testDesign)
 	end
 	ship.model:SetAttribute("Spyglass", stats.spyglass == true)
 	ship.model:SetAttribute("Specials", #ship.specials)
-	pcall(addRecruits, ship, p.recruits)
+	pcall(addRecruits, ship, R.RecruitService.Standing(player, p.recruits)) -- 0.1.50: knocked-out sailors stay below
 	if not testDesign then -- R6 L4 sea morale: a fresh ship sets out in good spirits
 		ship.morale = GameConfig.SeaMorale.Start
 		ship.crewN, ship.cooks = 0, 0

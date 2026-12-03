@@ -323,11 +323,16 @@ local function setup()
 				best = player
 			end
 			if not best then
-				return false, "Nobody near you is hurt"
+				-- 0.1.50: no hurt player near you: patch up the most hurt sailor of your crew / party instead
+				if not (myRoot and R.RecruitService.HealCrew(player, myRoot.Position, 20, def.allyHeal, true) > 0) then
+					return false, "Nobody near you is hurt"
+				end
 			end
-			local bh = R.PlayerService.Humanoid(best)
-			R.CombatService.HealPlayer(best, bh.MaxHealth * def.allyHeal, player)
-			if best ~= player then
+			local bh = best and R.PlayerService.Humanoid(best)
+			if bh then
+				R.CombatService.HealPlayer(best, bh.MaxHealth * def.allyHeal, player)
+			end
+			if best and best ~= player then
 				R.PlayerService.Notify(best, player.DisplayName .. " patched you up!", "good")
 			end
 		end

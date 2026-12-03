@@ -1703,8 +1703,17 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    PathfindingService path (task.spawn, re-plan Crew.Repath s / goal moved 6); position = ground under the NEXT step.
    Helm exit (Sailing watchHelmExit) only takes a deck spot: normal up, at the seat's foot height (-2.5..+1.2, rail tops
    are higher), empty 1.6x4.6 box above, candidates (8 dirs x 3.5 / 5) sorted toward the ship's middle. rbx.yml knows
-   OverlapParams now. upload_images.py through the proxy also re-uploaded 18 icons whose PNGs had changed since their
-   last upload (Icons.lua ids refreshed).
+   OverlapParams now. upload_images.py through the proxy also re-uploaded the icons whose PNGs had changed since their
+   last upload (158 Icons.lua ids refreshed).
+   0.1.50-remake (crew, cont.): RecruitService follower prompt "CrewRevivePrompt" (hold Crew.ReviveHold, enabled only
+   while the sailor is Down; RS.ReviveCrew: captain or a party member within 14 studs of f.pos, stands at Crew.ReviveHp
+   + helper d.reviveHp, Doctor XP Crew.ReviveXP; a knocked-out model is PivotTo'd to f.pos on the server so the prompt
+   is where it lies). RS.HealCrew(healer, pos, radius, frac, one) heals standing followers of the healer's party
+   (Bandage: hurt players first, else the most hurt sailor; PartyHeal skills: pct or 0.25; Doctor XP Crew.HealXP each).
+   RS.HitInArc from CombatService "Swing" (manual swing at the air): other captains' sailors in front, PvP.CanFight,
+   d.atk vs crew DEF. RS.Standing(player, list) = recruits not Down -> ShipService addRecruits (knocked-out sailors
+   get no post until the next launch). Crew do not fight back against players yet; the prompt shows to everyone (the
+   server refuses outsiders).
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

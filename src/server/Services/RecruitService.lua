@@ -215,7 +215,11 @@ local function paintHp(f, v)
 		f.bar.Size = UDim2.fromScale(math.clamp(v.hp / v.max, 0, 1), 1)
 		f.bar.BackgroundColor3 = v.hp / v.max < 0.3 and Color3.fromRGB(230, 70, 60) or Color3.fromRGB(90, 220, 110)
 	end
-	f.model:SetAttribute("Down", os.clock() < v.downUntil or nil)
+	local down = os.clock() < v.downUntil
+	f.model:SetAttribute("Down", down or nil)
+	if f.prompt then
+		f.prompt.Enabled = down
+	end
 end
 
 local function spawnFollower(player, r, pos)
@@ -257,6 +261,20 @@ local function spawnFollower(player, r, pos)
 	m.Parent = followFolder
 	CollectionService:AddTag(m, "CrewFollower")
 	local f = { model = m, pos = pos, r = r, nextHit = 0, bar = bar }
+	-- 0.1.50: a knocked-out sailor can be helped up by the captain or a party member (hold E)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "CrewRevivePrompt"
+	prompt.ActionText = "Help up"
+	prompt.ObjectText = r.name
+	prompt.HoldDuration = CREW.ReviveHold
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Enabled = false
+	prompt.Parent = m.PrimaryPart
+	f.prompt = prompt
+	prompt.Triggered:Connect(function(helper)
+		RS.ReviveCrew(helper, player, r.seed)
+	end)
 	paintHp(f, vitalOf(player, r))
 	return f
 end
@@ -365,9 +383,113 @@ local function hurtCrew(player, f, v, dmg)
 	Net.FX("CrewHurt", { model = f.model, amount = dmg }, f.pos, 150)
 	if v.hp <= 0 then
 		v.downUntil = os.clock() + CREW.DownTime
-		R.PlayerService.Notify(player, f.r.name .. " is knocked out! Back on their feet in " .. CREW.DownTime .. " s", "bad")
+		f.path = nil
+		f.model:PivotTo(CFrame.new(f.pos + Vector3.new(0, f.model:GetAttribute("FootDrop") or 0, 0)))
+		R.PlayerService.Notify(player, f.r.name .. " is knocked out! Help them up (hold E) or wait " .. CREW.DownTime .. " s", "bad")
 	end
 	paintHp(f, v)
+end
+
+-- ===== 0.1.50: help up, heal, PvP, ship posts =====
+local function sameSide(a, b)
+	return a == b or R.PartyService.Same(a, b)
+end
+
+-- helper holds the prompt on owner's knocked-out sailor
+function RS.ReviveCrew(helper, owner, seed)
+	local f = followers[owner] and followers[owner][seed]
+	local v = vitals[owner] and vitals[owner][seed]
+	local hr = R.PlayerService.Root(helper)
+	local hh = R.PlayerService.Humanoid(helper)
+	if not (f and v and hr and hh) or hh.Health <= 0 or R.KnockdownService.IsDowned(helper) then
+		return false
+	end
+	if os.clock() >= v.downUntil or not sameSide(helper, owner) then
+		return false
+	end
+	if (hr.Position - f.pos).Magnitude > 14 then
+		return false
+	end
+	local hd = R.PlayerService.Derived(helper)
+	v.downUntil = 0
+	v.hp = math.floor(v.max * math.min(1, CREW.ReviveHp + (hd and hd.reviveHp or 0)))
+	v.lastFight = os.clock()
+	paintHp(f, v)
+	Net.FX("Miss", { pos = f.pos + Vector3.new(0, 4, 0), text = "BACK UP!" }, f.pos, 200)
+	R.MasteryService.Add(helper, "Doctor", CREW.ReviveXP)
+	if helper ~= owner then
+		R.PlayerService.Notify(owner, helper.DisplayName .. " helped " .. f.r.name .. " back up", "good")
+	end
+	return true
+end
+
+-- heal the standing sailors of `healer` and their party within `radius` of `pos` by `frac` of max HP;
+-- one = only the most hurt one (a Bandage). Returns how many were healed.
+function RS.HealCrew(healer, pos, radius, frac, one)
+	local list = {}
+	for _, m in ipairs(R.PartyService.Members(healer)) do
+		for _, f in pairs(followers[m] or {}) do
+			local v = vitals[m] and vitals[m][f.r.seed]
+			if v and os.clock() >= v.downUntil and v.hp < v.max - 0.5 and (f.pos - pos).Magnitude <= radius then
+				table.insert(list, { f = f, v = v })
+			end
+		end
+	end
+	if one and #list > 1 then
+		table.sort(list, function(a, b)
+			return a.v.hp / a.v.max < b.v.hp / b.v.max
+		end)
+		list = { list[1] }
+	end
+	for _, e in ipairs(list) do
+		local add = math.floor(e.v.max * frac)
+		e.v.hp = math.min(e.v.max, e.v.hp + add)
+		paintHp(e.f, e.v)
+		Net.FX("Heal", { pos = e.f.pos + Vector3.new(0, 4, 0), amount = add }, e.f.pos, 200)
+	end
+	if #list > 0 then
+		R.MasteryService.Add(healer, "Doctor", CREW.HealXP * #list)
+	end
+	return #list
+end
+
+-- open-world PvP (0.1.50): a swing that hits nobody else can still hit another captain's sailors in front of you
+function RS.HitInArc(attacker, from, dir, range, atk)
+	local hits = 0
+	for owner, mine in pairs(followers) do
+		if owner ~= attacker and owner.Parent and R.PvPService.CanFight(attacker, owner) then
+			for _, f in pairs(mine) do
+				local v = vitals[owner] and vitals[owner][f.r.seed]
+				local to = f.pos - from
+				local flat = Vector3.new(to.X, 0, to.Z)
+				if v and os.clock() >= v.downUntil and flat.Magnitude <= range + 1.5 and math.abs(to.Y) < 6
+					and (flat.Magnitude < 1 or flat.Unit:Dot(dir) > 0.35) then
+					hits += 1
+					local lvl = owner:GetAttribute("Level") or 1
+					local dmg = Formulas.Damage(atk, CREW.DefBase + lvl * CREW.DefPerLevel, 1, 5)
+					task.delay(0.2, function()
+						if f.model.Parent then
+							hurtCrew(owner, f, v, dmg)
+							Net.FX("Damage", { pos = f.pos + Vector3.new(0, 4, 0), amount = dmg, src = attacker.UserId }, f.pos, 200)
+						end
+					end)
+				end
+			end
+		end
+	end
+	return hits
+end
+
+-- the sailors standing at ship posts: knocked-out ones stay below deck until they are back up
+function RS.Standing(player, list)
+	local out = {}
+	for _, r in ipairs(list or {}) do
+		local v = vitals[player] and vitals[player][r.seed]
+		if not (v and os.clock() < v.downUntil) then
+			table.insert(out, r)
+		end
+	end
+	return out
 end
 
 local function mobStrikes(player, f, v, foe, now)

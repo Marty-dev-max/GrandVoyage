@@ -212,6 +212,15 @@ add("TamerWhip", { name = "Tamer's Coiled Whip", desc = "Beast Tamer Bristle's w
 add("BeardDark", { name = "Bandit Beard", kind = "Accessory", slot = "accessory", WPN = 2, reqLevel = 8, slots = 0, price = 1200, rarity = "Uncommon" })
 add("BeardBrown", { name = "Sea Dog Beard", kind = "Accessory", slot = "accessory", VIT = 3, reqLevel = 20, slots = 1, price = 6000, rarity = "Uncommon" })
 add("BeardGrey", { name = "Commodore's Beard", kind = "Accessory", slot = "accessory", VIT = 4, WIL = 3, reqLevel = 65, slots = 1, price = 90000, rarity = "Epic" })
+-- R4 boss gear sets (0.1.52-remake, Config/GearSets): the pieces that did not exist yet
+add("SerpentHood", { name = "Tidecaller Hood", desc = "Bay Serpent set.", kind = "Headgear", slot = "headgear", def = 4, END = 2, reqLevel = 10, slots = 1, price = 3000, refinable = true, rarity = "Rare" })
+add("SerpentVest", { name = "Tidecaller Scale Vest", desc = "Bay Serpent set.", kind = "Armor", slot = "armor", def = 8, VIT = 2, reqLevel = 10, slots = 1, price = 3000, refinable = true, rarity = "Rare" })
+add("SerpentFangCharm", { name = "Serpent Fang Charm", desc = "Bay Serpent set.", kind = "Accessory", slot = "accessory", WPN = 2, END = 1, reqLevel = 10, slots = 1, price = 3000, rarity = "Rare" })
+add("ConfettiJacket", { name = "Big Top Jacket", desc = "Captain Confetti set.", kind = "Armor", slot = "armor", def = 20, WIL = 3, reqLevel = 30, slots = 1, price = 26000, refinable = true, rarity = "Epic" })
+add("StalkerGarb", { name = "Nightstalker Garb", desc = "Silent Claw set.", kind = "Armor", slot = "armor", def = 26, END = 4, reqLevel = 40, slots = 1, price = 45000, refinable = true, rarity = "Epic" })
+add("SawfinHelm", { name = "Sawfin Helm", desc = "Sawtooth Overlord set.", kind = "Headgear", slot = "headgear", def = 12, WPN = 5, reqLevel = 60, slots = 1, price = 130000, refinable = true, rarity = "Legendary" })
+add("MistTricorn", { name = "Mistborne Tricorn", desc = "Mist Commodore set.", kind = "Headgear", slot = "headgear", def = 14, WIL = 6, WPN = 4, reqLevel = 70, slots = 1, price = 160000, refinable = true, rarity = "Legendary" })
+add("MistGreatcoat", { name = "Mistborne Greatcoat", desc = "Mist Commodore set.", kind = "Armor", slot = "armor", def = 44, mdef = 10, VIT = 6, reqLevel = 70, slots = 1, price = 170000, refinable = true, rarity = "Legendary" })
 
 -- ===== Consumables =====
 add("MeatOnBone", { name = "Meat on the Bone", desc = "Restores 20% HP.", kind = "Consumable", heal = 0.2, price = 80, stack = true, cd = 1.5, rarity = "Common" })

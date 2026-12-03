@@ -395,6 +395,19 @@ end
 
 -- EXP (shared by damage), quest kill events, the Index and the loot. o (remake R6 surrender): { to = the player
 -- who gets the loot (a robbed monster), noDrops = true (a spared one: EXP only) }. Returns the top damager.
+-- R4 boss farm: a Boss Seal of this boss for everyone who earned its loot (Config/GearSets: SealCost buys a piece)
+local GearSets = require(Shared.Config.GearSets)
+local function sealFor(pl, def)
+	local set = GearSets.ByBoss[def.id]
+	local p = set and R.PlayerService.Profile(pl)
+	if p then
+		p.bossSeals = p.bossSeals or {}
+		p.bossSeals[def.id] = (p.bossSeals[def.id] or 0) + 1
+		R.PlayerService.MarkDirty(pl)
+		R.PlayerService.Notify(pl, string.format("+1 %s Seal (%d / %d for a %s piece)", def.name, p.bossSeals[def.id], GearSets.SealCost, set.name), "good")
+	end
+end
+
 local function rewards(mob, o)
 	o = o or {}
 	local def = mob.def
@@ -419,17 +432,22 @@ local function rewards(mob, o)
 	end
 	if top then
 		if not o.noDrops then
-			rollDrops(o.to or top, def, 1, mob.root and mob.root.Position)
+			if def.isBoss and not o.to then
+				-- R4 boss farm: PERSONAL loot. Everyone with GearSets.MinShare of its HP rolls the whole table (set
+				-- pieces included) and gets a Boss Seal; the MVP rolls x MvpDropMult
+				for pl, dmg in pairs(mob.damageBy) do
+					if pl.Parent and (pl == top or dmg / mob.maxHp >= GearSets.MinShare) then
+						rollDrops(pl, def, pl == top and GearSets.MvpDropMult or 1, mob.root and mob.root.Position)
+						sealFor(pl, def)
+					end
+				end
+			else
+				rollDrops(o.to or top, def, 1, mob.root and mob.root.Position)
+			end
 		end
 		if def.isBoss then
 			Net.PushAll("Announce", { text = "👑 MVP! " .. top.DisplayName .. " defeated " .. def.name .. "!", kind = "mvp" })
 			R.PlayerService.GiveExp(top, def.exp * 0.3, def.jobExp * 0.3, mob.root.Position, rewardSrc)
-			for pl, dmg in pairs(mob.damageBy) do
-				if pl ~= top and pl.Parent and dmg / mob.maxHp >= 0.05 then
-					R.PlayerService.AddBeli(pl, math.floor((def.beli and def.beli[1] or 0) * 0.3))
-					R.PlayerService.Notify(pl, "Boss participation reward: Doubloons", "good")
-				end
-			end
 		end
 		R.PvPService.OnMobKilled(top, def)
 		R.FruitService.OnKill(top)

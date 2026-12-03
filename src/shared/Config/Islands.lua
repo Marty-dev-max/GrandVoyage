@@ -56,7 +56,7 @@ local Islands = {
 			{ offset = Vector2.new(-52, -2), radius = 10, monster = "MarineRifleman", count = 5 },
 		},
 		minis = { { offset = Vector2.new(0, 79), radius = 4, monster = "SpoiledEnsign" } }, -- terrace-2 street between the wolves
-		boss = { id = "AxeCaptain", offset = Vector2.new(24, 0), respawn = 25 * 60 },
+		boss = { id = "AxeCaptain", offset = Vector2.new(24, 0), respawn = 8 * 60 },
 	},
 	{
 		id = "Marmalade",
@@ -77,7 +77,7 @@ local Islands = {
 			{ offset = Vector2.new(0, -192), radius = 20, monster = "CircusLion", count = 4 },
 		},
 		minis = { { offset = Vector2.new(30, 8), radius = 5, monster = "BeastTamer" } }, -- by the east lion cage (Marmalade townStory)
-		boss = { id = "CaptainConfetti", offset = Vector2.new(0, -40), respawn = 30 * 60, indoorY = 20 }, -- v0.25.146: inside the Big Top (v0.25.147 bigger, centre z -40)
+		boss = { id = "CaptainConfetti", offset = Vector2.new(0, -40), respawn = 9 * 60, indoorY = 20 }, -- v0.25.146: inside the Big Top (v0.25.147 bigger, centre z -40)
 		dungeon = "CircusTent",
 	},
 	{
@@ -96,7 +96,7 @@ local Islands = {
 			{ offset = Vector2.new(125, 125), radius = 38, monster = "HypnoThug", count = 5 },
 			{ offset = Vector2.new(-120, -150), radius = 36, monster = "ClawCat", count = 4 }, -- v0.25.130: off the manor hill
 		},
-		boss = { id = "SilentClaw", offset = Vector2.new(145, -120), respawn = 35 * 60 },
+		boss = { id = "SilentClaw", offset = Vector2.new(145, -120), respawn = 10 * 60 },
 	},
 	{
 		id = "Barracuda",
@@ -115,7 +115,7 @@ local Islands = {
 			{ offset = Vector2.new(84, 70), radius = 30, monster = "StarvedPirate", count = 5 },
 			{ offset = Vector2.new(0, -100), radius = 30, monster = "ArmoredGunner", count = 4 },
 		},
-		boss = { id = "ArmadaAdmiral", offset = Vector2.new(0, 285), respawn = 40 * 60, atSea = true },
+		boss = { id = "ArmadaAdmiral", offset = Vector2.new(0, 285), respawn = 12 * 60, atSea = true },
 	},
 	{
 		id = "Mikan",
@@ -133,7 +133,7 @@ local Islands = {
 			{ offset = Vector2.new(135, 120), radius = 44, monster = "SawfolkRaider", count = 5 },
 			{ offset = Vector2.new(-90, -120), radius = 40, monster = "OctofolkBrute", count = 4 },
 		},
-		boss = { id = "SawtoothOverlord", offset = Vector2.new(20, -140), respawn = 45 * 60 }, -- the palace courtyard
+		boss = { id = "SawtoothOverlord", offset = Vector2.new(20, -140), respawn = 13 * 60 }, -- the palace courtyard
 		dungeon = "SawtoothDepths",
 	},
 	{
@@ -153,7 +153,7 @@ local Islands = {
 			{ offset = Vector2.new(160, 150), radius = 42, monster = "MarineElite", count = 5 },
 			{ offset = Vector2.new(170, -160), radius = 42, monster = "MistSoldier", count = 4 },
 		},
-		boss = { id = "MistCommodore", offset = Vector2.new(0, -215), respawn = 60 * 60 },
+		boss = { id = "MistCommodore", offset = Vector2.new(0, -215), respawn = 15 * 60 },
 	},
 	-- ===== R5 (owner, 28 Nov 2026): ORIGIN home islands =====
 	-- Small Lv 1-5 islands east of Daybreak (W1: by the east edge), one per Origin (Config/Origins `island`): a new character starts on its

@@ -616,6 +616,28 @@ local function setup()
 		R.PlayerService.AddBeli(player, get.beli)
 		return true, "Traded for " .. get.beli .. " Doubloons"
 	end, 0.3)
+	-- R4 boss farm: GearSets.SealCost Boss Seals of a set boss -> one chosen piece of its set (anywhere)
+	local GearSets = require(ReplicatedStorage.Shared.Config.GearSets)
+	Net.Handle("SealTrade", function(player, data)
+		local set = type(data) == "table" and GearSets.ById[data.set]
+		if not set or not table.find(set.pieces, data.item) then
+			return false
+		end
+		local p = profile(player)
+		local have = p.bossSeals and p.bossSeals[set.boss] or 0
+		if have < GearSets.SealCost then
+			return false, string.format("Need %d seals (you have %d)", GearSets.SealCost, have)
+		end
+		if #p.inventory >= GameConfig.InventorySlots then
+			return false, "Inventory full"
+		end
+		if not Inv.AddItem(player, data.item, 1) then
+			return false, "Inventory full"
+		end
+		p.bossSeals[set.boss] = have - GearSets.SealCost
+		R.PlayerService.MarkDirty(player)
+		return true, "Traded seals for " .. ItemDB.Get(data.item).name
+	end, 0.3)
 	game:GetService("Players").PlayerRemoving:Connect(function(pl)
 		offers[pl] = nil
 	end)

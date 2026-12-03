@@ -122,6 +122,73 @@ A.CapeCrimson = cape(C(150, 30, 40))
 A.CapeSlate = cape(C(90, 90, 110))
 A.CapeGold = cape(C(240, 190, 60))
 
+-- ===== R4 boss gear sets (0.1.52-remake, Config/GearSets): the new pieces =====
+local ZERO = Vector3.zero
+local function vest(c, trim, band)
+	return {
+		{ "UpperTorso", V(1.07, 1.03, 1.09), ZERO, c }, { "UpperTorso", V(1.08, 0.12, 1.1), V(0, 0.46, 0), trim },
+		{ "UpperTorso", V(1.08, 0.1, 1.1), V(0, -0.44, 0), band or trim }, { "UpperTorso", V(0.14, 0.9, 0.06), V(0, 0, -0.55), trim },
+	}
+end
+local function coat(c, trim, tail)
+	return {
+		{ "UpperTorso", V(1.08, 1.04, 1.1), ZERO, c }, { "UpperTorso", V(0.1, 1.05, 0.06), V(-0.12, 0, -0.54), trim },
+		{ "UpperTorso", V(0.1, 1.05, 0.06), V(0.12, 0, -0.54), trim }, { "UpperTorso", V(0.32, 0.1, 0.42), V(0.42, 0.52, 0), trim },
+		{ "UpperTorso", V(0.32, 0.1, 0.42), V(-0.42, 0.52, 0), trim }, { "LowerTorso", V(1.0, 2.6, 0.12), V(0, -0.9, 0.55), tail or c },
+	}
+end
+local function plus(list, more)
+	for _, b in ipairs(more) do
+		table.insert(list, b)
+	end
+	return list
+end
+local TEAL, TEAL_D, FIN = C(60, 160, 150), C(36, 110, 104), C(140, 230, 210)
+-- Tidecaller (Bay Serpent): a scaled serpent hood with a fin crest and glowing eyes, a scale vest, a fang on a cord
+A.SerpentHood = {
+	{ "Head", V(1.3, 0.5, 1.32), V(0, 0.5, 0.04), TEAL }, { "Head", V(0.14, 0.7, 1.1), V(-0.66, 0.05, 0.08), TEAL_D },
+	{ "Head", V(0.14, 0.7, 1.1), V(0.66, 0.05, 0.08), TEAL_D }, { "Head", V(0.12, 0.5, 0.9), V(0, 0.86, 0.15), FIN },
+	{ "Head", V(1.3, 0.12, 0.2), V(0, 0.36, -0.6), TEAL_D }, { "Head", V(0.12, 0.1, 0.05), V(-0.3, 0.62, -0.67), C(255, 230, 90), M.Neon },
+	{ "Head", V(0.12, 0.1, 0.05), V(0.3, 0.62, -0.67), C(255, 230, 90), M.Neon },
+}
+A.SerpentVest = plus(vest(TEAL, FIN, TEAL_D), {
+	{ "UpperTorso", V(0.2, 0.14, 0.05), V(-0.3, 0.2, -0.56), TEAL_D }, { "UpperTorso", V(0.2, 0.14, 0.05), V(0.3, 0.2, -0.56), TEAL_D },
+	{ "UpperTorso", V(0.2, 0.14, 0.05), V(-0.3, -0.15, -0.56), TEAL_D }, { "UpperTorso", V(0.2, 0.14, 0.05), V(0.3, -0.15, -0.56), TEAL_D },
+})
+A.SerpentFangCharm = {
+	{ "UpperTorso", V(0.7, 0.06, 0.06), V(0, 0.42, -0.56), C(70, 50, 36) }, { "UpperTorso", V(0.16, 0.34, 0.08), V(0, 0.2, -0.57), C(250, 246, 230) },
+	{ "UpperTorso", V(0.12, 0.12, 0.08), V(0, 0.4, -0.58), TEAL, M.Neon },
+}
+-- Big Top (Captain Confetti): a purple show jacket with gold trim and confetti dots
+A.ConfettiJacket = plus(coat(C(130, 50, 210), C(255, 205, 70), C(110, 40, 180)), {
+	{ "UpperTorso", V(0.14, 0.14, 0.05), V(-0.32, 0.15, -0.56), C(255, 230, 80) }, { "UpperTorso", V(0.14, 0.14, 0.05), V(0.33, -0.2, -0.56), C(90, 220, 240) },
+	{ "UpperTorso", V(0.14, 0.14, 0.05), V(-0.28, -0.3, -0.56), C(255, 110, 170) }, { "UpperTorso", V(0.14, 0.14, 0.05), V(0.3, 0.3, -0.56), C(120, 240, 120) },
+})
+-- Nightstalker (Silent Claw): a dark garb with a red sash across the chest
+A.StalkerGarb = plus(vest(C(36, 30, 46), C(70, 60, 90), C(24, 20, 32)), {
+	{ "UpperTorso", V(0.32, 0.14, 0.06), V(-0.32, 0.3, -0.57), C(190, 40, 50) }, { "UpperTorso", V(0.32, 0.14, 0.06), V(0, 0.08, -0.57), C(190, 40, 50) },
+	{ "UpperTorso", V(0.32, 0.14, 0.06), V(0.32, -0.14, -0.57), C(190, 40, 50) },
+})
+-- Sawtooth (Sawtooth Overlord): a blue steel helm with a saw fin on top and a row of teeth at the brow
+local SAW = C(70, 100, 170)
+A.SawfinHelm = {
+	{ "Head", V(1.16, 0.46, 1.16), V(0, 0.44, 0), SAW, M.Metal }, { "Head", V(1.2, 0.1, 1.2), V(0, 0.24, 0), C(50, 70, 120), M.Metal },
+	{ "Head", V(0.12, 0.3, 0.3), V(0, 0.8, -0.3), C(190, 200, 220), M.Metal }, { "Head", V(0.12, 0.42, 0.3), V(0, 0.86, 0), C(190, 200, 220), M.Metal },
+	{ "Head", V(0.12, 0.34, 0.3), V(0, 0.82, 0.3), C(190, 200, 220), M.Metal }, { "Head", V(0.9, 0.1, 0.06), V(0, 0.16, -0.6), C(245, 242, 230) },
+}
+-- Mistborne (Mist Commodore): a slate tricorn with a silver edge and a white plume, a pale greatcoat
+local SLATE = C(80, 86, 104)
+A.MistTricorn = {
+	{ "Head", V(1.7, 0.1, 1.5), V(0, 0.6, 0.05), SLATE }, { "Head", V(1.0, 0.36, 1.0), V(0, 0.82, 0.05), SLATE },
+	{ "Head", V(0.12, 0.3, 1.2), V(-0.86, 0.72, 0.05), SLATE }, { "Head", V(0.12, 0.3, 1.2), V(0.86, 0.72, 0.05), SLATE },
+	{ "Head", V(1.4, 0.3, 0.12), V(0, 0.72, 0.76), SLATE }, { "Head", V(1.72, 0.06, 1.52), V(0, 0.66, 0.05), C(210, 215, 230), M.Metal },
+	{ "Head", V(0.12, 0.5, 0.5), V(0.4, 1.06, 0.1), C(250, 250, 252) },
+}
+A.MistGreatcoat = plus(coat(C(225, 228, 238), C(110, 120, 150), C(200, 205, 220)), {
+	{ "UpperTorso", V(0.1, 0.1, 0.05), V(-0.26, 0.2, -0.56), C(200, 205, 220), M.Metal }, { "UpperTorso", V(0.1, 0.1, 0.05), V(0.26, 0.2, -0.56), C(200, 205, 220), M.Metal },
+	{ "UpperTorso", V(0.1, 0.1, 0.05), V(-0.26, -0.15, -0.56), C(200, 205, 220), M.Metal }, { "UpperTorso", V(0.1, 0.1, 0.05), V(0.26, -0.15, -0.56), C(200, 205, 220), M.Metal },
+})
+
 -- ===== weapons in hand (monsters only for now; players draw their own weapons) =====
 local STEEL, WOOD, DARK, GOLD = C(200, 206, 218), C(120, 82, 50), C(50, 52, 60), C(255, 200, 60)
 A.HeldClub = { { "RightHand", V(0.3, 0.9, 2.4), V(0, 0, -1.2), WOOD }, { "RightHand", V(0.6, 2.2, 1.1), V(0, 0, -2.7), WOOD:Lerp(Color3.new(0, 0, 0), 0.15) } }

@@ -13,6 +13,7 @@ local Islands = require(Shared.Config.Islands)
 local Dungeons = require(Shared.Config.Dungeons)
 local ItemDB = require(Shared.Modules.ItemDB)
 local Formulas = require(Shared.Modules.Formulas)
+local GearSets = require(Shared.Config.GearSets) -- R4 boss gear sets
 local ShipStats = require(Shared.Modules.ShipStats)
 local ShipModel = require(Shared.Modules.ShipModel)
 local ShipPresets = require(Shared.Config.ShipPresets)
@@ -126,6 +127,12 @@ local function describe(entry, def)
 	end
 	if def.desc then
 		table.insert(lines, def.desc)
+	end
+	local set = GearSets.OfItem[def.id]
+	if set then
+		table.insert(lines, string.format('<font color="#%s"><b>%s</b></font>  (Index > Sets)', set.color:ToHex(), string.upper(set.name)))
+		table.insert(lines, "2 pieces: " .. GearSets.Text(set.bonus[2]))
+		table.insert(lines, "3 pieces: " .. GearSets.Text(set.bonus[3]))
 	end
 	if def.slots and def.slots > 0 then
 		local cards = {}
@@ -4999,7 +5006,7 @@ function Panels.Index()
 		for _, e in ipairs(p.inventory or {}) do
 			have[e.id] = true -- blades owned before the Index existed
 		end
-		UI.TabBar(body, { { "Blades", "⚔️", "Blades" }, { "Monsters", "💀", "Monsters" }, { "Bosses", "👑", "Bosses" } }, indexTab, function(t)
+		UI.TabBar(body, { { "Sets", "🛡️", "Sets" }, { "Blades", "⚔️", "Blades" }, { "Monsters", "💀", "Monsters" }, { "Bosses", "👑", "Bosses" } }, indexTab, function(t)
 			indexTab = t
 			render()
 		end)
@@ -5032,7 +5039,68 @@ function Panels.Index()
 		local function line(c, y, text, size, color, kind)
 			return UI.Text(c, text, size, color, kind or "Semi", { Position = UDim2.fromOffset(6, y), Size = UDim2.new(1, -12, 0, size + 6), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 })
 		end
-		if indexTab == "Blades" then
+		if indexTab == "Sets" then
+			-- R4 boss farm: each boss's 3-piece set, what you own / wear, the set bonus, and the seal trade
+			local worn = {}
+			for _, uid in pairs(p.equipment or {}) do
+				for _, e in ipairs(p.inventory or {}) do
+					if e.uid == uid then
+						worn[e.id] = true
+					end
+				end
+			end
+			local seals = p.bossSeals or {}
+			for _, set in ipairs(GearSets.List) do
+				local boss = MonstersCfg[set.boss]
+				local nWorn, nOwn = 0, 0
+				for _, id in ipairs(set.pieces) do
+					nWorn += worn[id] and 1 or 0
+					nOwn += have[id] and 1 or 0
+				end
+				local sealN = seals[set.boss] or 0
+				local grid = section(set.name, "Lv." .. set.level .. "  •  " .. (boss and boss.name or set.boss) .. "  •  " .. math.floor(set.chance * 100) .. "% each  •  Seals " .. sealN .. " / " .. GearSets.SealCost,
+					nOwn .. " / 3")
+				for i, id in ipairs(set.pieces) do
+					local def = ItemDB.Get(id)
+					local got = have[id]
+					local c = cell(grid, i, def.rarity, got)
+					if not UI.AccessoryView(c, id, 92, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), ZIndex = 4 }) then
+						UI.Icon(c, UI.ItemIconName(def), 80, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), ZIndex = 4 })
+					end
+					local nm = line(c, 96, def.name, 13, T.Text)
+					UI.RarityText(nm, def.rarity)
+					line(c, 116, def.kind .. "  Lv." .. (def.reqLevel or 1), 12, T.TextSoft)
+					line(c, 134, worn[id] and "WEARING" or (got and "OWNED" or "NOT OWNED"), 12, worn[id] and T.Gold or (got and T.Green or T.TextSoft), "Display")
+					local can = sealN >= GearSets.SealCost
+					local _, h = UI.Button(c, GearSets.SealCost .. " SEALS", can and T.Green or T.PanelDeep, UDim2.new(1, -16, 0, 30), function()
+						if not can then
+							UI.Toast("Defeat " .. (boss and boss.name or set.boss) .. " for Boss Seals (" .. sealN .. " / " .. GearSets.SealCost .. ")", "bad")
+							return
+						end
+						local res = req("SealTrade", { set = set.id, item = id }, "Purchase")
+						if res.ok then
+							task.delay(0.3, render)
+						end
+					end)
+					h.AnchorPoint = Vector2.new(0.5, 1)
+					h.Position = UDim2.new(0.5, 0, 1, -6)
+					h.ZIndex = 5
+				end
+				-- the bonus card: lit by how many pieces you wear
+				local c = cell(grid, 4, nWorn >= 2 and "Epic" or "Common", nWorn >= 2)
+				line(c, 8, "SET BONUS", 14, T.Gold, "Display")
+				line(c, 28, "Wearing " .. nWorn .. " / 3", 12, nWorn > 0 and T.Green or T.TextSoft)
+				for k, need in ipairs({ 2, 3 }) do
+					local on = nWorn >= need
+					local t = line(c, 30 + k * 46 - 26, need .. " pieces:", 12, on and T.Gold or T.TextSoft, "Display")
+					t.TextXAlignment = Enum.TextXAlignment.Left
+					local b = line(c, 30 + k * 46 - 10, GearSets.Text(set.bonus[need]), 11, on and T.Text or T.TextSoft)
+					b.TextXAlignment = Enum.TextXAlignment.Left
+					b.TextWrapped = true
+					b.Size = UDim2.new(1, -12, 0, 32)
+				end
+			end
+		elseif indexTab == "Blades" then
 			for _, tier in ipairs(BLADE_LEDGER) do
 				local ids = ItemDB.Blades[tier[1]] or {}
 				local n = 0

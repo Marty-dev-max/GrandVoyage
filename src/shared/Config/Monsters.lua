@@ -271,4 +271,24 @@ for id, def in pairs(M) do
 	end
 end
 
+-- R4 boss gear sets (0.1.52-remake): each set boss drops its 3 pieces at the set's chance (Config/GearSets);
+-- an older entry for the same item is replaced, so a piece has one chance in one place
+do
+	local GearSets = require(script.Parent.GearSets)
+	for _, set in ipairs(GearSets.List) do
+		local def = M[set.boss]
+		assert(def, "GearSets: no boss " .. set.boss)
+		local keep = {}
+		for _, d in ipairs(def.drops or {}) do
+			if not GearSets.OfItem[d[1]] then
+				table.insert(keep, d)
+			end
+		end
+		for _, id in ipairs(set.pieces) do
+			table.insert(keep, { id, set.chance, 1, 1 })
+		end
+		def.drops = keep
+	end
+end
+
 return M

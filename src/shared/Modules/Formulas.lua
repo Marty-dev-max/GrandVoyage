@@ -8,6 +8,7 @@ local PetsCfg = require(Shared.Config.Pets)
 local LooksCfg = require(Shared.Config.Looks)
 local MasteryCfg = require(Shared.Config.Mastery)
 local TalentsCfg = require(Shared.Config.Talents)
+local GearSetsCfg = require(Shared.Config.GearSets)
 local ItemDB = require(Shared.Modules.ItemDB)
 
 local F = {}
@@ -125,6 +126,18 @@ function F.EquipBonus(profile)
 	return b
 end
 
+-- R4 boss gear sets: the item ids you wear (GearSets.Bonus / Worn read them)
+function F.WornIds(profile)
+	local ids = {}
+	for _, uid in pairs(profile.equipment or {}) do
+		local entry = F.FindItem(profile, uid)
+		if entry then
+			table.insert(ids, entry.id)
+		end
+	end
+	return ids
+end
+
 -- v0.25.70 Toki attribute bonus: { STR = 3, ... } (Config/Toki Bonus; advanced forms = sea 3)
 function F.TokiStats(profile)
 	local out = {}
@@ -199,6 +212,7 @@ function F.StatSources(profile)
 		end
 	end
 	local toki = F.TokiStats(profile)
+	local setB = GearSetsCfg.Bonus(F.WornIds(profile))
 	local fruitDef = profile.fruit and FruitsCfg.ById[profile.fruit.id]
 	local fruit = profile.fruit and FruitsCfg.StatsFor(profile.fruit.id, profile.fruit.mastery) or {}
 	local race = F.RaceStats(profile)
@@ -207,6 +221,7 @@ function F.StatSources(profile)
 		add(k, raceDef and ("Race: " .. raceDef.name) or "Race", race[k])
 		add(k, "Gear", gear[k])
 		add(k, "Cards", cards[k])
+		add(k, "Set bonus", setB[k])
 		add(k, fruitDef and (fruitDef.name .. " (Mastery " .. (profile.fruit.mastery or 0) .. ")") or "Fruit", fruit[k])
 		add(k, "Toki", toki[k])
 	end
@@ -240,6 +255,10 @@ function F.Compute(profile, buffs)
 		b[k] = (b[k] or 0) + v
 	end
 	for k, v in pairs(TalentsCfg.Bonus(profile)) do
+		b[k] = (b[k] or 0) + v
+	end
+	-- R4 boss gear sets: 2 / 3 pieces of one set (Config/GearSets)
+	for k, v in pairs(GearSetsCfg.Bonus(F.WornIds(profile))) do
 		b[k] = (b[k] or 0) + v
 	end
 	-- Toki (v0.25.70): Conqueror = every attribute; Armament / Observation = their two

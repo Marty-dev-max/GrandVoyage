@@ -1723,6 +1723,17 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    "Stations" "uid:Field;..." -> SeaMorale label "POST: <name>". Client: Sailing card button STATIONS ->
    Panels.Stations (rows per roster member, 4 post buttons with the member's Mastery lv, gold = held, click again =
    clear). Recruits keep their own professions (not posts).
+   0.1.52-remake = R4 BOSS FARM (owner: farm accessory SETS by level, the GPO-style loop; names our own). `Config/GearSets`
+   (S.List: 7 sets, one per big boss, pieces = { headgear, armor, accessory }, level, chance, bonus[2] / bonus[3] with
+   Formulas.Compute keys; S.OfItem / ByBoss / ById, S.Bonus(ids), S.Text(bonus)). Formulas.WornIds + Compute add the set
+   bonus (StatSources "Set bonus"). Monsters.lua appends each set's pieces to its boss's drops (old duplicate entries
+   dropped). MonsterService rewards: boss kills (not a Yield) roll drops PER PLAYER for every participant with damage
+   >= MinShare 0.05 x maxHp (top damager x MvpDropMult 1.25) + `sealFor` = p.bossSeals[bossId] += 1 (profile push
+   bossSeals); the old 30% participation beli is gone. InventoryService `SealTrade` { set, item } = SealCost 10 seals ->
+   that piece. Panels.Index first tab "Sets" (per set: pieces with WEARING / OWNED, 10 SEALS button, SET BONUS cell),
+   item tooltips name the set + bonuses. Islands boss respawns 8-15 min (Bay Serpent stays 3). New items SerpentHood /
+   SerpentVest / SerpentFangCharm / ConfettiJacket / StalkerGarb / SawfinHelm / MistTricorn / MistGreatcoat (Accessories
+   vest() / coat() helpers) + acc_ icons (gen_acc_icons.py; keep only the new PNGs, `git checkout -- assets/` for the rest).
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

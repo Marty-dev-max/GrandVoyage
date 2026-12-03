@@ -51,6 +51,10 @@
   "id": "135064338948074",
   "sha1": "9ce8458a875a33f85e95c560932736fce4b5d410"
  },
+ "acc_ChiefFurMantle": {
+  "id": "102294290427433",
+  "sha1": "6ea33388c435724672e10c18f1773f1467b1ba39"
+ },
  "acc_ClownNose": {
   "id": "91600451174616",
   "sha1": "76f8d2b6dbbc874a82397cd2bddc3ab0e4c74113"
@@ -62,6 +66,10 @@
  "acc_CompassCharm": {
   "id": "92823384250856",
   "sha1": "3ffa8c5c4ad1b46f7aa73c3ebae1065beb689d5f"
+ },
+ "acc_ConfettiJacket": {
+  "id": "72511336917004",
+  "sha1": "ed5634c8bdfaaa095452434fef1cbf4f23a890ae"
  },
  "acc_ConfettiWig": {
   "id": "74240836697567",
@@ -95,6 +103,18 @@
   "id": "96461448946092",
   "sha1": "2981e9b66e1db6187c0dd14255c1dca9bef90e5b"
  },
+ "acc_MistGreatcoat": {
+  "id": "73635222945769",
+  "sha1": "4edb123e9cb7578a84ce7fe08da26471049454cd"
+ },
+ "acc_MistTricorn": {
+  "id": "99270998254674",
+  "sha1": "2da8bc47e06e32f2c04d3f4693242b9bdac660ba"
+ },
+ "acc_PamperedShades": {
+  "id": "103478317696491",
+  "sha1": "35d8a43397e1fb2bbe971944f3957013258a2c1a"
+ },
  "acc_RingmasterHat": {
   "id": "124382973291158",
   "sha1": "30b8cde7b9bdaa582e8e990fdb3a152352a5c2af"
@@ -102,6 +122,10 @@
  "acc_SailorVest": {
   "id": "80703950282538",
   "sha1": "6bbe3848da77d9f295fb5516b10490751682150e"
+ },
+ "acc_SawfinHelm": {
+  "id": "100951461126459",
+  "sha1": "0bb2c39a91e4b98546af25576555bc73b55adb4d"
  },
  "acc_SeastoneBracer": {
   "id": "79751545336110",
@@ -111,6 +135,18 @@
   "id": "81927986915012",
   "sha1": "0af782f81aa2d03ecef3170684aebd3e5801046a"
  },
+ "acc_SerpentFangCharm": {
+  "id": "84069302748680",
+  "sha1": "3db15115a9b3672d06e4da6f82297076f7582cba"
+ },
+ "acc_SerpentHood": {
+  "id": "74356068778561",
+  "sha1": "723a7ebbc30f8be04b35d60eee4c2e98bc0f4b71"
+ },
+ "acc_SerpentVest": {
+  "id": "130176345462013",
+  "sha1": "a2de10937865797ef644d8d2ed5b52c962b37782"
+ },
  "acc_SharkToothNecklace": {
   "id": "75990154376775",
   "sha1": "7e572e08843bf7fa217f7de0f4035f9a1b04d221"
@@ -119,9 +155,17 @@
   "id": "140703152710144",
   "sha1": "a810971e7b59b981964f66626a77abd8a7e023ab"
  },
+ "acc_StalkerGarb": {
+  "id": "125062906386075",
+  "sha1": "deda6be7cefc4a22c4af6017efd3daf5d31f2344"
+ },
  "acc_SunHat": {
   "id": "88720607026868",
   "sha1": "61a5bc23dcb0be8a8f301bfc74ff4e049ffd8867"
+ },
+ "acc_TamerWhip": {
+  "id": "127947903023175",
+  "sha1": "b4bc144ce88576970989b24c91b54c80d5b7a841"
  },
  "acc_TangerinePin": {
   "id": "114908874591569",

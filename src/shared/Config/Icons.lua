@@ -165,6 +165,7 @@ return {
 	stall = "rbxassetid://130490699165138",
 	stats = "rbxassetid://130586972412915",
 	sword = "rbxassetid://139690158198555",
+	tide_rune = "rbxassetid://115745021074702",
 	tigerpelt = "rbxassetid://132053538317523",
 	toki_arm = "rbxassetid://70871200401133",
 	toki_conq = "rbxassetid://128953519674786",

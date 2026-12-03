@@ -4,6 +4,7 @@ local Shared = ReplicatedStorage.Shared
 local GameConfig = require(Shared.Config.GameConfig)
 local Classes = require(Shared.Config.Classes).Classes
 local MasteryCfg = require(Shared.Config.Mastery)
+local Enchants = require(Shared.Config.Enchants)
 local ItemDB = require(Shared.Modules.ItemDB)
 local Formulas = require(Shared.Modules.Formulas)
 local Net = require(Shared.Modules.Net)
@@ -414,6 +415,32 @@ local function setup()
 		R.PlayerService.Recompute(player)
 		return true, "Card socketed!"
 	end, 0.3)
+
+	-- R4 0.1.55: re-roll an item's enchant lines (Config/Enchants); data.keep = index of a line to keep (x LockMult cost)
+	Net.Handle("Enchant", function(player, data)
+		local p = profile(player)
+		local entry = type(data) == "table" and Formulas.FindItem(p, data.uid)
+		local def = entry and ItemDB.ForEntry(entry)
+		if not def or not Enchants.Can(def) then
+			return false, "This can't be enchanted"
+		end
+		if not R.WorldBuilder.NearNPC(player, "Blacksmith") then
+			return false, "Stand near a Blacksmith"
+		end
+		local keep = entry.ench and entry.ench[tonumber(data.keep) or 0]
+		local ok, msg = Inv.Pay(player, Enchants.CostOf(def, keep ~= nil))
+		if not ok then
+			return false, msg
+		end
+		entry.ench = Enchants.Roll(def, Random.new(), keep)
+		R.PlayerService.Recompute(player)
+		R.PlayerService.MarkDirty(player)
+		local root = R.PlayerService.Root(player)
+		if root then
+			Net.FX("RefineSuccess", { pos = root.Position }, root.Position, 200)
+		end
+		return { ok = true, msg = "Enchanted!", data = { ench = entry.ench } }
+	end, 0.4)
 
 	Net.Handle("Refine", function(player, data)
 		local p = profile(player)

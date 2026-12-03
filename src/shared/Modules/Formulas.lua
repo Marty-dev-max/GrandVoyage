@@ -121,6 +121,9 @@ function F.EquipBonus(profile)
 					end
 				end
 			end
+			for _, l in ipairs(entry.ench or {}) do -- R4 enchant lines (Config/Enchants)
+				b[l.k] = (b[l.k] or 0) + l.v
+			end
 		end
 	end
 	return b
@@ -193,7 +196,7 @@ function F.StatSources(profile)
 			table.insert(out[stat], { label, v })
 		end
 	end
-	local gear, cards = {}, {}
+	local gear, cards, ench = {}, {}, {}
 	for _, uid in pairs(profile.equipment or {}) do
 		local entry = F.FindItem(profile, uid)
 		local def = entry and ItemDB.ForEntry(entry)
@@ -209,6 +212,9 @@ function F.StatSources(profile)
 					cards[k] = (cards[k] or 0) + (cb[k] or 0)
 				end
 			end
+			for _, l in ipairs(entry.ench or {}) do
+				ench[l.k] = (ench[l.k] or 0) + l.v
+			end
 		end
 	end
 	local toki = F.TokiStats(profile)
@@ -221,6 +227,7 @@ function F.StatSources(profile)
 		add(k, raceDef and ("Race: " .. raceDef.name) or "Race", race[k])
 		add(k, "Gear", gear[k])
 		add(k, "Cards", cards[k])
+		add(k, "Enchants", ench[k])
 		add(k, "Set bonus", setB[k])
 		add(k, fruitDef and (fruitDef.name .. " (Mastery " .. (profile.fruit.mastery or 0) .. ")") or "Fruit", fruit[k])
 		add(k, "Toki", toki[k])

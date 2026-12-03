@@ -1759,6 +1759,14 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    p.bountyClaims[targetUserId] = os.time (pruned), shield[target] in memory, other hunters of that target lose the
    notice, Announce, QuestService Event "Bounty". Panels.BossBoard list starts with a WANTED section (TAKE / DROP /
    cooldown timer). Admin `bounty` N sets your own bounty (Dev tab Sea Events: My Bounty 50k / 0). Needs 2 players.
+   0.1.55-remake = R4 GEAR & ENCHANTS: `Config/Enchants` (Material TideRune, Lines by rarity 1/1/2/2/3/3/3, RarityK value
+   scale, Cost {runes, beli} by rarity, LockMult 2, Pools Weapon / Armor (Armor + Headgear) / Accessory of { k, lo, hi, w,
+   flat } with the Formulas.Compute bonus keys; Can (not stack) / Roll(def, rng, keep) / Quality / Text, assert self-check).
+   Saved as entry.ench = { { k, v } }: Formulas.EquipBonus adds every line to b, StatSources lists "Enchants". Server
+   InventoryService "Enchant" { uid, keep } (NearNPC Blacksmith, Inv.Pay CostOf, re-rolls with the kept line). Panels.Refine
+   third tab "Enchant" (renderEnchant: line rows, tap = KEEP, costRow, ENCHANT -> req) + describe() purple lines. TideRune
+   (Items mats, General Store, pixel icon tide_rune) drops: every GearSets boss 60% x1-3 (Monsters GearSets block),
+   SeaEvents Convoy reward + Salvage crates. MarketService stall listing sends `ench` (escrow moves the whole entry).
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

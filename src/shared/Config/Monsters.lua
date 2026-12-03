@@ -287,6 +287,7 @@ do
 		for _, id in ipairs(set.pieces) do
 			table.insert(keep, { id, set.chance, 1, 1 })
 		end
+		table.insert(keep, { "TideRune", 0.6, 1, 3 }) -- R4 0.1.55: enchant runes (Config/Enchants)
 		def.drops = keep
 	end
 end

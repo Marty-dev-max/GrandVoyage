@@ -264,6 +264,8 @@ local mats = {
 	{ "CutPurse", "Cut Purse", 45, "Common", "Somebody's coins, lifted on the wharf. Sell it." },
 	{ "RustyShackle", "Rusty Shackle", 14, "Common", "From the wrecked prison hulk." },
 	{ "RelicShard", "Relic Shard", 20, "Common", "Carved stone from the Inkwell ruins. Scholars pay for these." },
+	-- R4 0.1.55: Blacksmith enchants (Config/Enchants)
+	{ "TideRune", "Tide Rune", 1200, "Rare", "A sea-worn stone that hums. A Blacksmith uses it to enchant gear." },
 }
 for _, m in ipairs(mats) do
 	add(m[1], { name = m[2], kind = "Material", price = m[3], stack = true, rarity = m[4], desc = m[5] })
@@ -353,7 +355,7 @@ end
 
 -- General store stock
 local Shop = {
-	"MeatOnBone", "RoastShank", "BigFeast", "TangerineJuice", "SeaGrog", "CaptainsKeg", "Bandage", "PatchPlanks", "RepairKit", "RawMeat", "FreshFish", "Tangerine", "Spice", "Gunpowder", "SeaBait", "SteelOre", "Wood", "SailCloth",
+	"MeatOnBone", "RoastShank", "BigFeast", "TangerineJuice", "SeaGrog", "CaptainsKeg", "Bandage", "PatchPlanks", "RepairKit", "RawMeat", "FreshFish", "Tangerine", "Spice", "Gunpowder", "SeaBait", "TideRune", "SteelOre", "Wood", "SailCloth",
 	"SailorVest", "Bandana", "CompassCharm", "SeastoneBracer", "BeardDark", "BeardBrown", "ClownWig",
 	"Ammo_Musket",
 	"Knuckles_Plain", "Sword_Plain", "Slingshot_Plain", "Shoes_Plain", "StormBaton_Plain", "MedKit_Plain", "Hammer_Plain",

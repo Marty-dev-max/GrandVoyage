@@ -14,6 +14,7 @@ local Dungeons = require(Shared.Config.Dungeons)
 local ItemDB = require(Shared.Modules.ItemDB)
 local Formulas = require(Shared.Modules.Formulas)
 local GearSets = require(Shared.Config.GearSets) -- R4 boss gear sets
+local Enchants = require(Shared.Config.Enchants) -- R4 0.1.55 enchant lines
 local ShipStats = require(Shared.Modules.ShipStats)
 local ShipModel = require(Shared.Modules.ShipModel)
 local ShipPresets = require(Shared.Config.ShipPresets)
@@ -141,6 +142,9 @@ local function describe(entry, def)
 			table.insert(cards, cd and cd.name or c)
 		end
 		table.insert(lines, "Card slots " .. #(entry.cards or {}) .. "/" .. def.slots .. (#cards > 0 and (": " .. table.concat(cards, ", ")) or ""))
+	end
+	for _, l in ipairs(entry.ench or {}) do
+		table.insert(lines, '<font color="#C79BFF">' .. Enchants.Text(l) .. "</font>")
 	end
 	table.insert(lines, "Value " .. COIN .. " " .. UI.Format(def.price or 0))
 	return table.concat(lines, "\n")
@@ -1607,7 +1611,8 @@ function Panels.Refine(opts)
 	-- Double-clicking gear with card slots in the Bag opens straight on Insert Card.
 	opts = opts or {}
 	local win = UI.Window("Refine", "Blacksmith", UDim2.fromOffset(1100, 620), T.Orange, "🔨", { fullscreen = true })
-	local tab = (opts.tab == "Cards") and "Cards" or "Forge"
+	local tab = (opts.tab == "Cards" or opts.tab == "Enchant") and opts.tab or "Forge"
+	local lockLine -- Enchant tab: index of the line to keep on the next roll
 	local selected = opts.uid
 	local useGuard = false
 	local equippedOnly = false
@@ -1882,6 +1887,65 @@ function Panels.Refine(opts)
 		end
 	end
 
+	-- R4 0.1.55 Enchant: re-roll the item's bonus lines (Config/Enchants); tap a line to keep it (costs LockMult x)
+	local function renderEnchant(_, e, def, col)
+		showcase(col, def, 100, 190)
+		centerText(col, ItemDB.DisplayName(e), 24, T.Text, "Display", 202, 540, 28)
+		local lines = e.ench or {}
+		if lockLine and not lines[lockLine] then
+			lockLine = nil
+		end
+		centerText(col, Enchants.LineCount(def) .. " line" .. (Enchants.LineCount(def) > 1 and "s" or "") .. " for " .. string.upper(def.rarity or "Common") .. "  •  tap a line to keep it", 14, T.TextSoft, "Bold", 236, 540, 18)
+		for i = 1, Enchants.LineCount(def) do
+			local l = lines[i]
+			local q = l and Enchants.Quality(def, l) or 0
+			local c = not l and T.TextSoft or (q >= 0.85 and T.Gold or (q >= 0.5 and T.Green or T.Text))
+			local b = New("TextButton", { Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 262 + (i - 1) * 48), Size = UDim2.fromOffset(420, 42), BackgroundColor3 = T.Panel, Parent = col })
+			UI.Corner(b, 10)
+			UI.Stroke(b, lockLine == i and T.Gold or T.Edge, lockLine == i and 4 or 2)
+			UI.Text(b, (lockLine == i and "KEEP  " or "") .. (l and Enchants.Text(l) or "(empty)"), 17, c, "Bold", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center })
+			if l then
+				UI.Tactile(b)
+				b.Activated:Connect(function()
+					lockLine = (lockLine == i) and nil or i
+					render()
+				end)
+			end
+		end
+		local cost = Enchants.CostOf(def, lockLine ~= nil)
+		local payOk = costRow(col, 412, cost)
+		local _, h = UI.Button(col, "✨ ENCHANT", payOk and T.Purple or T.Grey, UDim2.fromOffset(280, 60), function()
+			if busy then
+				return
+			end
+			if not payOk then
+				UI.Toast("Not enough materials", "bad")
+				return
+			end
+			local go = function()
+				busy = true
+				local res = req("Enchant", { uid = e.uid, keep = lockLine })
+				busy = false
+				if res.ok then
+					Audio.Play("AnvilClang", { pitch = 1.2 })
+					local out = {}
+					for _, l in ipairs(res.data and res.data.ench or {}) do
+						table.insert(out, Enchants.Text(l))
+					end
+					UI.Banner("Enchanted!", table.concat(out, "  "), T.Purple)
+				end
+				render()
+			end
+			if #lines > 0 then
+				UI.Confirm("Re-roll the enchant lines of " .. ItemDB.DisplayName(e) .. "?" .. (lockLine and "\nThe KEEP line stays." or "\nEvery line changes."), go, nil, "Enchant", "Cancel")
+			else
+				go()
+			end
+		end)
+		h.AnchorPoint = Vector2.new(0.5, 1)
+		h.Position = UDim2.new(0.5, 0, 1, -10)
+	end
+
 	local listScroll
 	render = function()
 		local keepY = listScroll and listScroll.CanvasPosition.Y or 0
@@ -1894,10 +1958,11 @@ function Panels.Refine(opts)
 		end
 		-- sidebar
 		UI.List(side, nil, 10)
-		for i, it in ipairs({ { "Forge", "🔨", "Forge" }, { "Cards", "🃏", "Insert Card" } }) do
+		for i, it in ipairs({ { "Forge", "🔨", "Forge" }, { "Cards", "🃏", "Insert Card" }, { "Enchant", "✨", "Enchant" } }) do
 			local _, h = UI.Button(side, it[2] .. " " .. it[3], tab == it[1] and T.Orange or T.Grey, UDim2.new(1, -6, 0, 50), function()
 				tab = it[1]
 				pickingSlot = nil
+				lockLine = nil
 				render()
 			end)
 			h.LayoutOrder = i
@@ -1919,7 +1984,7 @@ function Panels.Refine(opts)
 		local first
 		for _, e in ipairs(p.inventory) do
 			local def = ItemDB.ForEntry(e)
-			local fits = def and ((tab == "Forge" and def.refinable) or (tab == "Cards" and def.slots and def.slots > 0))
+			local fits = def and ((tab == "Forge" and def.refinable) or (tab == "Cards" and def.slots and def.slots > 0) or (tab == "Enchant" and Enchants.Can(def)))
 			if fits and (not equippedOnly or equippedUid(e.uid)) then
 				first = first or e.uid
 				local isSel = selected == e.uid
@@ -1946,12 +2011,13 @@ function Panels.Refine(opts)
 				b.Activated:Connect(function()
 					selected = e.uid
 					pickingSlot = nil
+					lockLine = nil
 					render()
 				end)
 			end
 		end
 		if not first then
-			UI.Text(list, tab == "Forge" and "Nothing to forge: weapons and armor can be forged." or "No gear with card slots yet.", 15, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 50) })
+			UI.Text(list, tab == "Forge" and "Nothing to forge: weapons and armor can be forged." or (tab == "Enchant" and "No gear to enchant: weapons, armor, headgear and accessories can be." or "No gear with card slots yet."), 15, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 50) })
 		end
 		local e = selected and Formulas.FindItem(p, selected)
 		if not e and first then
@@ -1977,6 +2043,8 @@ function Panels.Refine(opts)
 		pcall(fitCol)
 		if tab == "Forge" then
 			renderForge(p, e, def, col)
+		elseif tab == "Enchant" then
+			renderEnchant(p, e, def, col)
 		else
 			renderCards(p, e, def, col)
 		end

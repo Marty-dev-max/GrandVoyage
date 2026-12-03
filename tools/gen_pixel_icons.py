@@ -1445,6 +1445,21 @@ def bottle_empty(s):
 ICONS.update({'ship_bottle': ship_bottle, 'bottle_empty': bottle_empty})
 
 
+# 0.1.55-remake: Tide Rune (enchant material) = a rounded slate stone with a glowing teal wave rune
+def tide_rune(s):
+    slate, dark, glow = (92, 104, 128), (64, 72, 92), (90, 230, 220)
+    s.poly([(7, 10), (12, 5), (21, 5), (26, 10), (27, 21), (22, 27), (11, 27), (6, 21)], slate)
+    s.poly([(27, 21), (22, 27), (11, 27), (14, 23), (24, 21)], dark)
+    s.line([(9, 9), (14, 6)], (140, 152, 176), 1, True)  # top rim light
+    s.line([(10, 17), (13, 14), (16, 17), (19, 14), (22, 17)], glow, 1, True)  # wave
+    s.line([(16, 9), (16, 22)], glow, 1, True)  # stem
+    s.line([(13, 21), (19, 21)], glow, 1, True)
+    sparkle(s, 25, 7, glow, 1)
+
+
+ICONS.update({'tide_rune': tide_rune})
+
+
 def render(name):
     spr = Spr()
     ICONS[name](spr)

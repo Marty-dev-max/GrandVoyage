@@ -152,7 +152,7 @@ function L.Mesa(ctx, x, z, r, h, stairs, top)
 	local base = ctx.at(x, z)
 	local topY = Kit.Mesa(base, r, h, ctx.pal.grass, ctx.pal.rock or ROCK, ctx.pal.accent)
 	table.insert(ctx.mesas, { x = x, z = z, r = r, top = topY })
-	for _, a in ipairs(stairs or {}) do
+	for _, a in ipairs(Kit.Terrain and {} or stairs or {}) do -- voxel terrain: the hill's slope is the way up
 		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
 		local run = math.ceil((topY - base.Y) / 1.25) * 2.3
 		local foot = Vector3.new(ctx.c.X + x, base.Y, z) + dir * (r + 1 + run)

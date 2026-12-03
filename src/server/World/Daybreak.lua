@@ -475,7 +475,7 @@ end
 -- grass, its sides are rock (a slightly wider rock wedge under it + cliff slabs along both sides that shrink toward
 -- the foot), and bushes sit at the bottom corners.
 local RAMP_SLOPE = math.rad(27)
-local function grassRamp(ctx, x, z, r, topY, a, width)
+local function rawGrassRamp(ctx, x, z, r, topY, a, width)
 	width = width or 14
 	local dir = Vector3.new(math.cos(a), 0, math.sin(a))
 	local g = ctx.g
@@ -514,6 +514,14 @@ local function grassRamp(ctx, x, z, r, topY, a, width)
 		ctx.reserve(p.X, p.Z, width / 2 + 3)
 	end
 	return run
+end
+
+-- voxel terrain islands (World/VoxelBase): the hill's own slope replaces the ramp (same rng draws, nothing kept)
+local function grassRamp(...)
+	if Kit.Terrain then
+		return Kit.Scratch(rawGrassRamp, ...)
+	end
+	return rawGrassRamp(...)
 end
 
 local function lighthouse(ctx)
@@ -574,7 +582,7 @@ end
 
 -- soften a hill's foot: grassy mounds and bushes that hide the sharp edge where the cliff meets the ground, plus a
 -- few extra rock outcrops so the cliff ring is not a perfect cylinder (v0.22.9 concept review)
-local function blendHill(ctx, x, z, r, stairs)
+local function rawBlendHill(ctx, x, z, r, stairs)
 	local n = math.floor(2 * math.pi * r / 8)
 	for i = 0, n - 1 do
 		local a = i / n * math.pi * 2 + rng:NextNumber(-0.08, 0.08)
@@ -610,6 +618,13 @@ local function blendHill(ctx, x, z, r, stairs)
 			end
 		end
 	end
+end
+
+local function blendHill(...)
+	if Kit.Terrain then
+		return Kit.Scratch(rawBlendHill, ...)
+	end
+	return rawBlendHill(...)
 end
 
 local function hills(ctx)
@@ -802,9 +817,12 @@ local function base(ctx)
 	-- shallow turquoise lagoon all around, sand shelf below (v0.22.9: deeper and darker; the pale one read as white
 	-- water between the docks under the glassy sea surface)
 	-- v0.25.134 (owner): organic voxel outline instead of discs (World/IslandShape)
-	require(script.Parent.IslandShape).Build(ctx.island, c, r, Kit.parent, pal)
+	-- 0.1.39-remake: with voxel terrain (World/VoxelBase) the ground + jungle floor come from the generator
+	if not Kit.Terrain then
+		require(script.Parent.IslandShape).Build(ctx.island, c, r, Kit.parent, pal)
+	end
 	-- jungle floor: deeper green over the west half (thin, walk-through; plants still grow on it)
-	for _, j in ipairs({ { -150, 0, 95 }, { -110, 130, 70 }, { -110, -135, 70 }, { -60, 0, 50 } }) do
+	for _, j in ipairs(Kit.Terrain and {} or { { -150, 0, 95 }, { -110, 130, 70 }, { -110, -135, 70 }, { -60, 0, 50 } }) do
 		Cyl(0.25, j[3] * 2, Color3.fromRGB(92, 176, 72), Vector3.new(c.X + j[1], 7.56, j[2]), { material = M.Grass, collide = false, shadow = false })
 	end
 	-- rocky shore: a ring of cliff slabs (-> stylized rock meshes) except along the harbor

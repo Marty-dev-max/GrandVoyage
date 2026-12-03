@@ -6,6 +6,22 @@ local CollectionService = game:GetService("CollectionService")
 
 local Kit = {}
 Kit.parent = nil
+-- set by World/VoxelBase while an island gets voxel terrain: { island, mesas } (Kit.Mesa records hills instead)
+Kit.Terrain = nil
+
+-- run fn with its parts built into a throwaway model (keeps fn's rng draws, keeps none of its parts)
+function Kit.Scratch(fn, ...)
+	local prev = Kit.parent
+	local scratch = Instance.new("Model")
+	Kit.parent = scratch
+	local res = table.pack(pcall(fn, ...))
+	Kit.parent = prev
+	scratch:Destroy()
+	if not res[1] then
+		error(res[2], 0)
+	end
+	return table.unpack(res, 2, res.n)
+end
 -- Kit.rng is a thin proxy so one island can be built with its own stream (Kit.WithRng) without shifting the
 -- random layout of every island built after it.
 local rngInner = Random.new(1234)
@@ -907,7 +923,18 @@ end
 
 -- A mesa: organic rock body + strata + grass cap with overhang + accent rim + draping grass + rocks at its foot.
 -- base = ground point under the center, h = height above base. Returns top Y.
+local mesaBuild
 function Kit.Mesa(base, radius, h, grass, rock, rim, opts)
+	if Kit.Terrain then
+		-- voxel terrain island: same rng draws, nothing kept; the hill is made by the terrain (World/VoxelBase)
+		local top = Kit.Scratch(mesaBuild, base, radius, h, grass, rock, rim, opts)
+		local snapped = 7.5 + math.floor((top - 7.5) / (4 / 3) + 0.5) * (4 / 3) -- VoxelBase.Snap (Kit cannot require it)
+		table.insert(Kit.Terrain.mesas, { x = base.X, z = base.Z, r = radius, top = snapped })
+		return snapped
+	end
+	return mesaBuild(base, radius, h, grass, rock, rim, opts)
+end
+function mesaBuild(base, radius, h, grass, rock, rim, opts)
 	opts = opts or {}
 	local top = base.Y + h
 	local dark = rock:Lerp(Color3.new(0, 0, 0), 0.22)

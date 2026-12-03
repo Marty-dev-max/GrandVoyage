@@ -185,6 +185,9 @@ VT.Defaults = {
 	ranges = nil, -- { { points = {{x, z}, ...}, width = studs, height = 0..1 } }; nil = made from the seed
 	nRanges = 2,
 	pads = nil, -- { { x, z, r, h, blend } } flat ground for towns / docks (h = studs above the sea)
+	padAt = nil, -- function(x, z) -> y, dist, blend: flat ground from a field (World/VoxelBase: under the island's buildings)
+	padGrass = false, -- pads drawn as plain grass (true) or the pale town-ground colour
+	shape = nil, -- function(x, z) -> s (> 0 = land, ~0.3 inland): replaces the warped radial coast (island outline)
 	temp = 0.6, -- 0 cold .. 1 hot at sea level
 	sharp = 1.7, -- height curve after erosion (> 1 = flat lowlands + steep ranges)
 	lapse = 0.55, -- temperature lost from the sea to the highest peak (Veloren: temp falls with altitude)
@@ -260,6 +263,9 @@ function VT.Generate(opts)
 
 	-- shape: warped distance from the centre; > 0 = land
 	local function shapeAt(x, z)
+		if o.shape then
+			return o.shape(x, z)
+		end
 		local d = math.sqrt(x * x + z * z) / R
 		local w = fbm(nShape, x / R * 1.6 + 11.3, z / R * 1.6 - 4.7, 4, 2, 0.5)
 		return 1 - d + w * 0.32
@@ -617,6 +623,19 @@ function VT.Generate(opts)
 				wet[idx] = 1
 			end
 			-- flat pads for towns / docks
+			if o.padAt then
+				local py, pd, pb = o.padAt(x, z)
+				if py and pd < pb then
+					local k = smooth(0, pb, pd)
+					y = lerp(py, y, k)
+					if pd <= 0 then
+						PAD[idx] = true
+						waterY = nil
+					elseif waterY and waterY < y + 0.5 then
+						waterY = nil -- a river running into raised ground ends there
+					end
+				end
+			end
 			for _, p in ipairs(pads) do
 				local d = math.sqrt((x - p.x) ^ 2 + (z - p.z) ^ 2)
 				local blend = p.blend or 30
@@ -675,7 +694,7 @@ function VT.Generate(opts)
 			local humid = o.humid + fbm(nHumid, x / 220, z / 220, 4, 2, 0.5) * 0.3 + wet[idx] * 0.3
 			local kind
 			if PAD[idx] then
-				kind = K.Pad
+				kind = o.padGrass and K.Grass or K.Pad
 			elseif WATER[idx] then
 				kind = K.Water
 			elseif (y <= 2 or y <= 6 and COAST[idx] < 0.45) and drop <= 2 then
@@ -712,7 +731,7 @@ function VT.Generate(opts)
 				local idx = j * N + i + 1
 				local kind = KIND[idx]
 				local hq = H[idx]
-				local flat = true
+				local flat = not PAD[idx] -- nothing grows on town ground
 				for d = 1, 8 do
 					if math.abs(hAt(i + DI[d], j + DJ[d]) - hq) > 1 then
 						flat = false
@@ -732,7 +751,7 @@ function VT.Generate(opts)
 				elseif kind == K.Sand and flat and y >= 2 and y < 12 and temp > 0.45 and roll < 0.12 * o.trees then
 					at.kind = "Palm"
 					table.insert(props, at)
-				elseif kind == K.Grass and roll > 0.93 then
+				elseif kind == K.Grass and roll > 0.93 and not PAD[idx] then
 					at.kind = "Bush"
 					table.insert(props, at)
 				elseif kind == K.Rock and roll > 0.9 and flat then

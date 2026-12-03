@@ -22,7 +22,23 @@ local place = roblox.deserializePlace(fs.readFile(placePath))
 local RS = place:GetService("ReplicatedStorage")
 local SSS = place:GetService("ServerScriptService")
 local ws = place:GetService("Workspace")
-local collection = { AddTag = function(_, inst, tag) inst:AddTag(tag) end }
+local tagged = {} -- tag -> instances (Lune has no CollectionService: placeIsland needs GetTagged)
+local collection = {
+	AddTag = function(_, inst, tag)
+		inst:AddTag(tag)
+		tagged[tag] = tagged[tag] or {}
+		table.insert(tagged[tag], inst)
+	end,
+	HasTag = function(_, inst, tag) return inst:HasTag(tag) end,
+	GetTagged = function(_, tag)
+		local out = {}
+		for _, inst in ipairs(tagged[tag] or {}) do
+			local ok, par = pcall(function() return inst.Parent end) -- destroyed instances throw in Lune
+			if ok and par then table.insert(out, inst) end
+		end
+		return out
+	end,
+}
 local gameProxy = setmetatable({}, { __index = function(_, k)
 	if k == "GetService" then
 		return function(_, name)

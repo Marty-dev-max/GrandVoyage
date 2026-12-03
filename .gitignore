@@ -12,3 +12,4 @@ node_modules/
 
 # rojo.exe downloaded by serve.bat
 tools/bin/
+graphify-out/

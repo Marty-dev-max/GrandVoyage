@@ -1609,9 +1609,11 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
-graphify-out/ is gitignored (32 MB, rebuilt in ~9 s): the cloud environment's setup script installs the CLI
-(`uv tool install graphifyy`) and runs `graphify update .`; on a PC without the CLI the hooks in .claude/settings.json
-do nothing. The same setup script installs the 4 plugins named in .claude/settings.json (cloud sessions do not add
+Scope = src/ + docs/ (.graphifyignore). graphify-out/ is gitignored except the docs' semantic cache
+(graphify-out/cache/semantic, the costly LLM reads) and .graphify_labels.json (community names): the cloud setup script
+installs the CLI (`uv tool install graphifyy`) and runs `tools/graphify_rebuild.py` (no LLM: AST for code + cached
+docs, ~2 s). After editing docs run `/graphify . --update` in Claude Code and commit the new cache files. On a PC
+without the CLI the hooks in .claude/settings.json do nothing. The same setup script installs the 4 plugins named in .claude/settings.json (cloud sessions do not add
 third-party marketplaces by themselves).
 
 Rules:

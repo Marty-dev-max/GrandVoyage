@@ -184,11 +184,22 @@ local function show(z, now, at)
 end
 
 function WC.Start()
-	local world = workspace:WaitForChild("World", 60)
+	local world = workspace:WaitForChild("World", 600)
 	if not world then
 		return
 	end
 	task.wait(4) -- let the map finish streaming in / being dressed
+	-- 0.1.42-remake: the finished world arrives in one piece but a big one: wait (up to 30 s) until every island is here
+	for _ = 1, 60 do
+		local all = true
+		for _, isl in ipairs(Islands.List) do
+			all = all and world:FindFirstChild(isl.id) ~= nil
+		end
+		if all then
+			break
+		end
+		task.wait(0.5)
+	end
 	impostorFolder = Instance.new("Folder")
 	impostorFolder.Name = "FarIslands"
 	impostorFolder.Parent = workspace

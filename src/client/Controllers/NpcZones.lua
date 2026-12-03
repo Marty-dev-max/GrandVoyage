@@ -33,7 +33,7 @@ local function build(m)
 		return
 	end
 	local center = root.Position - Vector3.new(0, 2.6 - 1.0, 0) -- feet + a hair above the NPC's glow disc
-	local z = { model = m, role = role, center = center, parts = {}, inside = false }
+	local z = { model = m, role = role, center = center, root = root, rootAt = root.Position, parts = {}, inside = false }
 	for i = 1, BLOCKS do
 		local p = Instance.new("Part")
 		p.Name = "ZoneBlock"
@@ -60,7 +60,7 @@ local function build(m)
 		local cfs = {}
 		for i = 1, BLOCKS do
 			local a = (i / BLOCKS) * math.pi * 2 + t * 0.35
-			local pos = center + Vector3.new(math.cos(a) * RADIUS, 0.04 * math.sin(t * 2 + i), math.sin(a) * RADIUS)
+			local pos = z.center + Vector3.new(math.cos(a) * RADIUS, 0.04 * math.sin(t * 2 + i), math.sin(a) * RADIUS)
 			cfs[i] = CFrame.new(pos) * CFrame.Angles(0, -a, 0)
 		end
 		workspace:BulkMoveTo(z.parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
@@ -101,6 +101,13 @@ function NpcZones.Start()
 			local root = char and char:FindFirstChild("HumanoidRootPart")
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
 			for _, z in ipairs(zones) do
+				-- 0.1.42-remake: follow the NPC if the server moves it (a map placed after we saw it)
+				if (z.root.Position - z.rootAt).Magnitude > 0.5 then
+					z.rootAt = z.root.Position
+					z.center = z.rootAt - Vector3.new(0, 2.6 - 1.0, 0)
+					z.glow.CFrame = CFrame.new(z.center - Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+					z.place(t)
+				end
 				if cam and (cam.CFrame.Position - z.center).Magnitude < ANIM_RANGE then
 					z.place(t)
 					z.glow.Transparency = 0.86 + 0.06 * math.sin(t * 2.4)

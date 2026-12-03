@@ -343,7 +343,7 @@ end
 
 function VoxelSea.Start()
 	task.spawn(function()
-		local world = workspace:WaitForChild("World", 60)
+		local world = workspace:WaitForChild("World", 600)
 		local ocean = world and world:WaitForChild("Ocean", 60)
 		if not ocean then
 			return

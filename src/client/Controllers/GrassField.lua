@@ -18,7 +18,7 @@ local treeBase = {} -- part -> { cf, rel = foot:Inverse() * cf, foot, phase, amp
 
 function GrassField.Start()
 	task.spawn(function()
-		local world = workspace:WaitForChild("World", 120)
+		local world = workspace:WaitForChild("World", 600)
 		if not world then
 			return
 		end

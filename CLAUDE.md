@@ -1622,6 +1622,11 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    building (raw spot, before placeIsland's move + x1.5; the terrain build yields) kept BulkMoving the blocks back to
    the raw spot. NpcLife now rebuilds the state when the root moves and retries while any block is > 12 studs from
    the root. Any client cache of world-part poses must survive the server moving them.
+   0.1.42-remake (owner: shop-ring NPCs could not be talked to; island 2 showed only its buildings): same cause, the
+   yielding terrain build let clients join mid-build and cache raw spots (NpcZones ring centres, WorldCull zone
+   centres from GetBoundingBox). WB.Build now builds World UNPARENTED and parents it to workspace at the very end
+   (the build makes no workspace queries; Greenery / MobZones raycast later). Client World waits are 600 s, WorldCull
+   waits until every Islands.List id has arrived, NpcZones follows a moved NPC root.
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

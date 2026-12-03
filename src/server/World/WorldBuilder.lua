@@ -1540,7 +1540,9 @@ function WB.Build()
 	local world = Instance.new("Model")
 	world.Name = "World"
 	world:SetAttribute("WorldVersion", WB.WORLD_VERSION)
-	world.Parent = workspace
+	-- 0.1.42-remake: built OUT of the workspace and parented only when finished. The voxel terrain yields (task.wait),
+	-- so clients joined mid-build and cached islands / NPCs at their raw spot before placeIsland moved + scaled them
+	-- (WorldCull hid island ground by a stale centre, NpcZones rings stood where the shop NPCs no longer were).
 	Kit.parent = world
 	buildOcean(world)
 	buildSeaFloor(world)
@@ -1565,6 +1567,7 @@ function WB.Build()
 		warn("[WorldBuilder] Crimson Wall failed:", rlErr)
 	end
 	setupLighting()
+	world.Parent = workspace
 	WB.RemoveStaleMaps(world)
 	return world
 end

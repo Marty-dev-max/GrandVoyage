@@ -15,6 +15,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local VoxelChar = require(ReplicatedStorage.Shared.Modules.VoxelChar)
 local ModelFactory = require(script.Parent.Parent.World.ModelFactory)
 local Formulas = require(ReplicatedStorage.Shared.Modules.Formulas)
+local Reach = require(ReplicatedStorage.Shared.Modules.Reach)
 
 local RS = {}
 local R
@@ -168,7 +169,178 @@ local function crewTick()
 	end
 end
 
+-- ===== Crew that follows you (0.1.47, owner) =====
+-- On land your first Crew.Follow recruits walk behind you (formation spots) and fight the monsters that fight you
+-- (their blows count as yours: MS.Damage with you as the attacker). Aboard your own ship they are at their posts
+-- (ShipService.addRecruits), so the land followers go; swim far out and they wait, then catch up on the next shore.
+-- The server only keeps a logical spot: model attribute "At" (+ "Face"); Controllers/RecruitLife walks the models to
+-- it on every client (anchored models, never moved here after spawning). Followers take no damage (shortcut: they are
+-- not monsters' targets; give them HP when crews can be lost).
+local CREW = GameConfig.Crew
+local FORM = { Vector3.new(-3.5, 0, 4), Vector3.new(3.5, 0, 4), Vector3.new(-6, 0, 8.5), Vector3.new(6, 0, 8.5) }
+local followFolder
+local followers = {} -- player -> { [seed] = { model, pos, r, nextHit } }
+
+local function dropFollowers(player)
+	for _, f in pairs(followers[player] or {}) do
+		f.model:Destroy()
+	end
+	followers[player] = nil
+end
+
+local function spawnFollower(player, r, pos)
+	local m = VoxelChar.Preview(Recruits.Look(r), r.race, r.variant, nil, { lite = true })
+	m.Name = r.name
+	m.PrimaryPart.Name = "HumanoidRootPart"
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d:SetAttribute("NoVoxel", true)
+		end
+	end
+	local bbCF, bbSize = m:GetBoundingBox()
+	local footDrop = m.PrimaryPart.Position.Y - (bbCF.Position.Y - bbSize.Y / 2)
+	m:PivotTo(CFrame.new(pos + Vector3.new(0, footDrop, 0)))
+	m:SetAttribute("Owner", player.UserId)
+	m:SetAttribute("FootDrop", footDrop)
+	m:SetAttribute("At", pos)
+	local prof = Recruits.Professions[r.prof]
+	local bb = ModelFactory.Billboard(m.PrimaryPart, r.name, prof.icon .. " " .. prof.name, Recruits.Tier(r).color, 5.2)
+	bb.Size = UDim2.new(6, 0, 1.6, 0)
+	bb.MaxDistance = 45
+	m.Parent = followFolder
+	CollectionService:AddTag(m, "CrewFollower")
+	return { model = m, pos = pos, r = r, nextHit = 0 }
+end
+
+local function groundUnder(pos, ignore)
+	groundParams.FilterDescendantsInstances = ignore
+	local hit = workspace:Raycast(pos + Vector3.new(0, 6, 0), Vector3.new(0, -16, 0), groundParams)
+	if hit and hit.Material ~= Enum.Material.Water and hit.Position.Y > (GameConfig.SeaLevel or 0) + 0.5 then
+		return hit.Position
+	end
+	return nil
+end
+
+-- the monster this sailor should hit: nearest one fighting its captain, close to the captain
+local function crewFoe(player, from, center)
+	local best, bestD = nil, math.huge
+	for _, mob in ipairs(R.MonsterService.InRadius(center, CREW.FightRadius)) do
+		if mob.target == player and mob.root and not mob.dead then
+			local d = (mob.root.Position - from).Magnitude
+			if d < bestD then
+				best, bestD = mob, d
+			end
+		end
+	end
+	return best
+end
+
+local function followTick(dt)
+	local ignore = { followFolder }
+	for _, pl in ipairs(Players:GetPlayers()) do
+		if pl.Character then
+			table.insert(ignore, pl.Character)
+		end
+	end
+	local mons = workspace:FindFirstChild("Monsters")
+	if mons then
+		table.insert(ignore, mons)
+	end
+	for player in pairs(followers) do
+		if not player.Parent then
+			dropFollowers(player)
+		end
+	end
+	for _, player in ipairs(Players:GetPlayers()) do
+		local p = R.DataService.Get(player)
+		local root = R.PlayerService.Root(player)
+		local hum = R.PlayerService.Humanoid(player)
+		local ship = R.ShipService.GetShipOf(player)
+		local list = p and p.recruits or {}
+		local onLand = root and hum and hum.Health > 0 and not (ship and R.ShipService.IsAboard(player, ship))
+		if not onLand or #list == 0 then
+			dropFollowers(player)
+		else
+			local mine = followers[player] or {}
+			followers[player] = mine
+			local keep = {}
+			for i = 1, math.min(#list, CREW.Follow) do
+				local r = list[i]
+				keep[r.seed] = true
+				local f = mine[r.seed]
+				local spotWant = (root.CFrame * CFrame.new(FORM[i])).Position
+				local foe = crewFoe(player, f and f.pos or spotWant, root.Position)
+				local goal = foe and foe.root.Position or spotWant
+				local ground = groundUnder(goal, ignore)
+				if not f then
+					local at = groundUnder(spotWant, ignore)
+					if at then
+						mine[r.seed] = spawnFollower(player, r, at)
+					end
+				elseif ground then
+					local d = ground - f.pos
+					local flat = Vector3.new(d.X, 0, d.Z)
+					if flat.Magnitude > CREW.Leash then
+						f.pos = ground -- left far behind (fast travel, a jump down a cliff): catch up at once
+					else
+						local stop = foe and CREW.Reach or 0.5
+						local move = math.max(0, flat.Magnitude - stop)
+						local speed = CREW.Speed * (flat.Magnitude > 20 and 1.6 or 1)
+						if move > 0 then
+							f.pos += flat.Unit * math.min(move, speed * dt)
+							f.pos = Vector3.new(f.pos.X, ground.Y, f.pos.Z)
+						end
+					end
+					f.model:SetAttribute("At", f.pos)
+					if foe then
+						f.model:SetAttribute("Face", foe.root.Position)
+						local now = os.clock()
+						if now >= f.nextHit and Reach.Gap(f.pos, foe.model) <= CREW.Reach + 1 then
+							f.nextHit = now + CREW.AttackEvery
+							local lvl = player:GetAttribute("Level") or 1
+							local atk = (CREW.AtkBase + lvl * CREW.AtkPerLevel) * (1 + (r.stars or 1) * CREW.StarK) * ((r.skill or 100) / 100)
+							Net.FX("CrewSwing", { model = f.model }, f.pos, 150)
+							task.delay(0.25, function()
+								if not foe.dead then
+									R.MonsterService.Damage(foe, (Formulas.Damage(atk, foe.def.def or 0, 1, 5)), player, false)
+								end
+							end)
+						end
+					else
+						f.model:SetAttribute("Face", nil)
+					end
+				end
+			end
+			for seed, f in pairs(mine) do
+				if not keep[seed] then
+					f.model:Destroy()
+					mine[seed] = nil
+				end
+			end
+		end
+	end
+end
+
 function RS.Start()
+	followFolder = Instance.new("Folder")
+	followFolder.Name = "CrewFollowers"
+	followFolder.Parent = workspace
+	task.spawn(function()
+		local last = os.clock()
+		while true do
+			task.wait(0.2)
+			local now = os.clock()
+			local ok, err = pcall(followTick, math.min(now - last, 0.5))
+			last = now
+			if not ok then
+				warn("[RecruitService] follow:", err)
+			end
+		end
+	end)
 	local folder = Instance.new("Folder")
 	folder.Name = "Recruits"
 	folder.Parent = workspace

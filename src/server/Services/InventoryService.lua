@@ -517,6 +517,9 @@ local function setup()
 		if not R.WorldBuilder.NearNPC(player, "Shop") then
 			return false, "Stand near a shop"
 		end
+		if (player:GetAttribute("RepTier_Town") or 0) <= -2 then
+			return false, "The shopkeeper won't serve you (Townsfolk: Hated)"
+		end
 		if not def.stack then
 			qty = 1
 		end

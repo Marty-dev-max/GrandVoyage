@@ -1,11 +1,14 @@
 -- RecruitLife (v0.25.142, owner): the sailors looking for a ship (RecruitService, tag "Recruit") stroll around their
 -- spot in the tavern: walk to a random point (legs and arms swing), stand a few seconds, walk again. When you come
 -- close they stop and turn to you (press E to talk). Everything is local: the server keeps them anchored at home.
+-- 0.1.47: crew that FOLLOW their captain (tag "CrewFollower", RecruitService followTick) use the same walk: they go to
+-- the model's "At" attribute (the server's spot for them), face "Face" while fighting, punch on the "CrewSwing" FX.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Recruits = require(ReplicatedStorage.Shared.Config.Recruits)
+local Net = require(ReplicatedStorage.Shared.Modules.Net)
 
 local RecruitLife = {}
 
@@ -16,14 +19,15 @@ local states = {}
 
 local function build(model)
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
-	local home = model:GetAttribute("Home")
+	local home = model:GetAttribute("Home") or model:GetAttribute("At")
 	if not root or typeof(home) ~= "Vector3" then
 		return nil
 	end
 	local cf = root.CFrame
 	local _, yaw = cf:ToEulerAnglesYXZ()
 	local st = { model = model, root = root, parts = {}, rel = {}, kind = {}, side = {}, pos = cf.Position, yaw = yaw,
-		home = Vector3.new(home.X, cf.Position.Y, home.Z), waitUntil = os.clock() + math.random() * 3, phase = 0 }
+		home = Vector3.new(home.X, cf.Position.Y, home.Z), waitUntil = os.clock() + math.random() * 3, phase = 0,
+		follow = CollectionService:HasTag(model, "CrewFollower"), swingAt = 0 }
 	for _, d in ipairs(model:GetDescendants()) do
 		if d:IsA("BasePart") then
 			local rel = cf:ToObjectSpace(d.CFrame)
@@ -49,13 +53,35 @@ local function step(st, dt, me)
 	local now = os.clock()
 	local moving = false
 	local near = me and (Vector2.new(me.X - st.pos.X, me.Z - st.pos.Z).Magnitude < 8)
-	if near then
+	if st.follow then
+		near = false
+		local at = st.model:GetAttribute("At")
+		if typeof(at) == "Vector3" then
+			local goal = at + Vector3.new(0, st.model:GetAttribute("FootDrop") or 0, 0)
+			local d = goal - st.pos
+			if d.Magnitude > 30 then
+				st.pos = goal -- far behind (a catch-up jump on the server): no long slide
+			elseif Vector3.new(d.X, 0, d.Z).Magnitude > 0.3 then
+				moving = true
+				local stepLen = math.min(d.Magnitude, math.max(SPEED, d.Magnitude * 4) * dt)
+				st.pos += d.Unit * stepLen
+				local want = math.atan2(-d.X, -d.Z)
+				st.yaw += math.atan2(math.sin(want - st.yaw), math.cos(want - st.yaw)) * math.min(1, dt * 8)
+			end
+			local face = st.model:GetAttribute("Face")
+			if typeof(face) == "Vector3" and not moving then
+				local f = face - st.pos
+				local want = math.atan2(-f.X, -f.Z)
+				st.yaw += math.atan2(math.sin(want - st.yaw), math.cos(want - st.yaw)) * math.min(1, dt * 8)
+			end
+		end
+	elseif near then
 		-- stop and look at the player walking up to talk
 		local d = me - st.pos
 		local want = math.atan2(-d.X, -d.Z)
 		st.yaw += math.atan2(math.sin(want - st.yaw), math.cos(want - st.yaw)) * math.min(1, dt * 6)
 		st.target = nil
-	elseif now >= st.waitUntil then
+	elseif not st.follow and now >= st.waitUntil then
 		if not st.target then
 			local a, r = math.random() * math.pi * 2, math.random() * Recruits.WanderRadius
 			st.target = st.home + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
@@ -77,6 +103,7 @@ local function step(st, dt, me)
 	local swing = math.sin(st.phase) * (moving and 0.55 or 0)
 	local bob = moving and math.abs(math.cos(st.phase)) * 0.12 or math.sin(now * 2 + st.home.X) * 0.03
 	local rootCF = CFrame.new(st.pos + Vector3.new(0, bob, 0)) * CFrame.Angles(0, st.yaw, 0)
+	local punch = math.clamp(1 - math.abs((now - st.swingAt) / 0.18 - 1), 0, 1) -- 0 -> 1 -> 0 over 0.36 s
 	local cfs = table.create(#st.parts)
 	for i, rel in ipairs(st.rel) do
 		local k, side = st.kind[i], st.side[i]
@@ -85,7 +112,11 @@ local function step(st, dt, me)
 			cfs[i] = rootCF * pivot * CFrame.Angles(swing * side, 0, 0) * pivot:Inverse() * rel
 		elseif k == "arm" then
 			local pivot = CFrame.new(side * 1.5, SHOULDER_Y, 0)
-			cfs[i] = rootCF * pivot * CFrame.Angles(-swing * side * 0.8, 0, 0) * pivot:Inverse() * rel
+			local a = -swing * side * 0.8
+			if side > 0 and punch > 0 then
+				a = -1.5 * punch -- right arm thrown forward (CrewSwing)
+			end
+			cfs[i] = rootCF * pivot * CFrame.Angles(a, 0, 0) * pivot:Inverse() * rel
 		else
 			cfs[i] = rootCF * rel
 		end
@@ -97,6 +128,14 @@ function RecruitLife.Start()
 	CollectionService:GetInstanceRemovedSignal("Recruit"):Connect(function(m)
 		states[m] = nil
 	end)
+	CollectionService:GetInstanceRemovedSignal("CrewFollower"):Connect(function(m)
+		states[m] = nil
+	end)
+	Net.OnFX(function(kind, d)
+		if kind == "CrewSwing" and type(d) == "table" and d.model and states[d.model] then
+			states[d.model].swingAt = os.clock()
+		end
+	end)
 	RunService.RenderStepped:Connect(function(dt)
 		local cam = workspace.CurrentCamera
 		if not cam then
@@ -105,7 +144,11 @@ function RecruitLife.Start()
 		local char = Players.LocalPlayer.Character
 		local me = char and char:FindFirstChild("HumanoidRootPart")
 		me = me and me.Position
-		for _, m in ipairs(CollectionService:GetTagged("Recruit")) do
+		local list = CollectionService:GetTagged("Recruit")
+		for _, m in ipairs(CollectionService:GetTagged("CrewFollower")) do
+			table.insert(list, m)
+		end
+		for _, m in ipairs(list) do
 			local st = states[m]
 			if st == nil then
 				st = build(m) or false

@@ -69,3 +69,22 @@ Built in three versions (each pushed on its own):
   decor set (35).
 - **Phase 3 (DONE v0.25.155, 27 Nov) = at sea**: harpoon gun + fire-pot thrower (29), powder kegs (30), crow's nest range readout (31), bilge
   pumps (32), working lanterns + searchlight (33), gun ports that close when heeling (34), TEST SAIL with wind / time controls (21), Easy / Full ship physics setting (23).
+
+## Owner ideas, 3 Dec 2026 (noted, not built yet): disabled ships, cargo barrels, looting
+
+1. **Disabled, not only sunk.** Every hit slows a ship more as its HP drops; at a low threshold it can no longer move
+   (dead in the water). Then the attacker chooses:
+   - **ROB**: take its cargo (barrels / goods) and leave it drifting.
+   - **RELEASE**: let it go (reputation, like SPARE on land: docs/Plan-LivingWorld.md L2).
+   - **CLAIM**: for a pirate ship: our flag goes up on that ship, it becomes ours / sails with us. Feel = "taking the
+     waters", controlling a stretch of sea (ties to R6 L3 faction clashes and Sea Events in R4).
+2. **Wrecks drop barrels.** A ship that breaks apart spills floating barrels. Pick them up by firing the **harpoon**
+   (reel them in) or by **throwing a harpoon by hand** from the deck.
+3. **Storage = barrels / crates with slots.** Cargo lives in containers on the ship (each barrel has item slots), so a
+   ship carries goods that can be stolen. Loot-run feel (like the "rob" games): lots of goods to steal, carry and sell
+   in port. When a ship breaks, its barrels float on the water for anyone to grab.
+4. **Hide in a barrel.** A player can climb into a barrel (a hiding spot); when the ship breaks, the barrel floats with
+   them inside.
+
+Open questions for later: how many barrels per ship size, does a claimed ship count against your ship slots, how long
+floating barrels last, and whether other players can open your barrels at sea (PvP rules, Open PvP 0.1.44).

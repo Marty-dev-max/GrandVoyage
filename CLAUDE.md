@@ -1663,6 +1663,21 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    0.9 s a step); the sprint = Locomotion plays Loco_Run (lean -32) itself at Movement priority (track.Priority set at
    runtime), weight = sprint blend, AdjustSpeed(speed / 16) = the old tempo; Loco_SprintLean unused; turn leans x
    (1 - 0.6 sprint) so they do not water down the lean. docs/Kimodo.md has bamboo staff (Baton_*) prompts.
+   0.1.47-remake: Footsteps = per-foot contact (LeftFoot/RightFoot height in root space: armed ARM above its lowest
+   point, falling faster than DESC, the step when the fall slows below SLOW = heel strike; no feet / swimming = old
+   timer). R6 L3: MobBrain.FoeStep (mob.foe = another monster: Marine vs Pirate spotted within Clash.SpotRadius with
+   line of sight, whoever hit it, or `assist` from OnProvoke = Friendly+ faction monsters within AssistRadius go for
+   the enemy-faction monster fighting you), MS.Swing (shared swing clip + FX + strike delay), MS.MobHit (mob -> mob
+   damage, no player credit). Factions.Enemy. ShipService hostile(owner, npc) = RepTier_<npc faction> < 1. Town Hated
+   = WorldBuilder talkTo refuses Shop / Blacksmith / Tavern + ShopBuy refuses. CREW FOLLOW (RecruitService
+   followTick, GameConfig.Crew): first Crew.Follow recruits are anchored VoxelChar previews in workspace.CrewFollowers
+   (tag CrewFollower, attrs Owner / At / Face / FootDrop); the server only moves the logical spot (At) and hits the
+   nearest monster whose target is the captain (MS.Damage credited to the captain, FX CrewSwing); RecruitLife walks
+   them to At on every client. Aboard your own ship (Ship.IsAboard) they are removed (ship posts show them). Helm:
+   leaving the seat keeps the throttle (sails stay set), steer 0; client Sailing watchHelmExit puts you on the deck
+   beside the HelmSeat (first spot with the ship under it) with the seat's velocity. Owner's sea-loot ideas (disable
+   -> rob / release / claim, floating barrels + harpoon pickup, barrel storage, hide in barrels) noted at the end of
+   docs/Plan-Ships-v2.md, not built.
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

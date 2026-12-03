@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.46-remake",
+	Version = "0.1.47-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -198,6 +198,11 @@ local GameConfig = {
 	-- Morale drops when allies / the group's elite die, at low HP and against a much stronger player (Power ratio);
 	-- at 0 humanoids SURRENDER (hands up: the player may ROB = full loot or SPARE = EXP only) and beasts FLEE.
 	-- Bosses, elites, ship crew and sea monsters never break.
+	-- 0.1.47 (owner): recruits follow you on land and fight what fights you (RecruitService followTick). Follow = how
+	-- many walk with you, Speed studs/s (x1.6 when > 20 behind), Leash = farther than this = they catch up at once,
+	-- FightRadius around you, Reach, one blow every AttackEvery s for (AtkBase + level x AtkPerLevel) x (1 + stars x
+	-- StarK) x skill/100.
+	Crew = { Follow = 4, Speed = 21, Leash = 70, FightRadius = 32, Reach = 4, AttackEvery = 1.3, AtkBase = 6, AtkPerLevel = 1.2, StarK = 0.15 },
 	MobAI = {
 		SightHalf = 65, SightMult = 1.5, Near = 0.5, HearRadius = 32, HearSpeed = 21, SuspectTime = 1.3, LookEvery = 6,
 		CallRadius = 45, RetreatHp = 0.3, RetreatTime = 4, BackOffChance = 0.35, BackOffDist = 7,
@@ -210,6 +215,10 @@ local GameConfig = {
 		Flee = { Time = 6, Speed = 1.5 },
 		-- 0.1.44 (owner: monsters felt slow): chasing a target runs at moveSpeed x ChaseMult (wandering stays calm)
 		ChaseMult = 1.3,
+		-- R6 L3 (0.1.47): Marine and Pirate monsters fight each other on sight (SpotRadius, line of sight, scan every
+		-- ScanEvery s); a faction that likes you (Friendly+) sends its fighters within AssistRadius against the enemy
+		-- faction monster you fight. Leash = how far from home a monster chases a monster foe.
+		Clash = { SpotRadius = 30, ScanEvery = 1.2, AssistRadius = 70, Leash = 110 },
 		-- MobNav (Recast/Detour ideas, .claude/skills/recast-navigation): straight line when a knee-height sphere cast is
 		-- clear, else a PathfindingService path for the mob's size; stuck (< StuckDist in StuckTime) = jump + re-plan,
 		-- then a SideStep, FailAfter times = give up (new wander spot). Sep x radius = crowd separation.

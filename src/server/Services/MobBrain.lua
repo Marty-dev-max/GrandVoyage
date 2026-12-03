@@ -15,6 +15,7 @@ local Net = require(ReplicatedStorage.Shared.Modules.Net)
 local Anim = require(ReplicatedStorage.Shared.Modules.Anim)
 local Factions = require(ReplicatedStorage.Shared.Config.Factions)
 local Nav = require(script.Parent.MobNav)
+local Reach = require(ReplicatedStorage.Shared.Modules.Reach)
 local wantsFight, spotted, greet -- L2, defined below
 
 local B = {}
@@ -308,7 +309,96 @@ local function lower(mob, amount)
 	mob.morale = math.max(0, (mob.morale or MO.Start) - amount)
 end
 
+-- ===== L3 factions clash (0.1.47, docs/Plan-LivingWorld.md) =====
+-- mob.foe = another monster it fights: an enemy-faction monster it spotted (Clash.SpotRadius, line of sight), one that
+-- hit it, or the one attacking a player its own faction likes (Friendly+: they come to help, "WE'VE GOT YOU!").
+local CL = A.Clash
+local function factionOf(mob)
+	return Factions.Of[mob.def.id]
+end
+local function foeOk(mob)
+	local f = mob.foe
+	return f ~= nil and not f.dead and f.root ~= nil and f.root.Parent ~= nil and not BUSY[f.state]
+		and (f.root.Position - mob.home).Magnitude <= CL.Leash
+end
+local function free(o)
+	return o.target == nil and not foeOk(o) and not o.dead and o.root ~= nil and uses(o) and not BUSY[o.state]
+end
+
+-- `mob` started fighting `player`: the monsters of the faction that opposes mob's and likes the player join in
+local function assist(mob, player)
+	local f = factionOf(mob)
+	local friend = f and Factions.Enemy[f]
+	if not friend or not mob.root or (player:GetAttribute("RepTier_" .. friend) or 0) < 1 then
+		return
+	end
+	local p, shouted = mob.root.Position, false
+	for _, o in pairs(mobs) do
+		if factionOf(o) == friend and free(o) and (o.root.Position - p).Magnitude <= CL.AssistRadius then
+			o.foe = mob
+			if not shouted then
+				shouted = true
+				say(o, "WE'VE GOT YOU!")
+			end
+		end
+	end
+end
+
+local function spotFoe(mob)
+	local f = factionOf(mob)
+	local enemy = f and Factions.Enemy[f]
+	if not enemy then
+		return nil
+	end
+	local best, bestD = nil, CL.SpotRadius
+	for _, o in pairs(mobs) do
+		if o ~= mob and factionOf(o) == enemy and not o.dead and o.root and not BUSY[o.state] then
+			local d = (o.root.Position - mob.root.Position).Magnitude
+			if d < bestD and clearLine(mob, o.root) then
+				best, bestD = o, d
+			end
+		end
+	end
+	return best
+end
+
+-- MonsterService.step asks this when the monster has no player to fight: true = it is fighting a monster this step
+function B.FoeStep(mob, now)
+	if not uses(mob) or BUSY[mob.state] then
+		return false
+	end
+	if not foeOk(mob) then
+		mob.foe = nil
+		if now < (mob.clashScan or 0) then
+			return false
+		end
+		mob.clashScan = now + CL.ScanEvery
+		mob.foe = spotFoe(mob)
+		if not mob.foe then
+			return false
+		end
+		Net.FX("MobAlert", { model = mob.model }, mob.root.Position, 250)
+	end
+	setState(mob, "fight")
+	local f = mob.foe
+	if Reach.Gap(mob.root.Position, f.model) > mob.def.attackRange then
+		mob.hum.WalkSpeed = mob.def.moveSpeed * A.ChaseMult
+		Nav.Go(mob, f.root.Position, now, true)
+	else
+		Nav.Halt(mob)
+		face(mob, f.root.Position)
+		if now - mob.lastAttack >= mob.def.attackSpeed then
+			mob.lastAttack = now
+			MS.Swing(mob, f.root.Position, function()
+				MS.MobHit(mob, f)
+			end)
+		end
+	end
+	return true
+end
+
 function B.OnProvoke(mob, player)
+	pcall(assist, mob, player)
 	if not uses(mob) then
 		return
 	end

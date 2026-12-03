@@ -3,7 +3,7 @@
 -- Tiers: Hated / Hostile / Neutral / Friendly / Honored (tier number -2..2, player attribute RepTier_<id>).
 --   Friendly+ : that faction's monsters never start a fight with you and greet you ("AHOY!")
 --   Hostile-  : they spot you from farther and attack even if they are normally passive ("IT'S YOU!")
---   Town      : shop prices (ShopMult), Hated = the townsfolk barely serve you
+--   Town      : shop prices (ShopMult), Hated = shops, smiths and taverns refuse you (WorldBuilder talkTo, L3)
 -- Server: Services/RepService. Edit the numbers and the monster lists here only.
 local F = {}
 
@@ -41,10 +41,11 @@ F.TownEffects = {
 	[1] = "Shops sell to you 7% cheaper.",
 	[0] = "Normal shop prices.",
 	[-1] = "Shopkeepers charge you 25% more.",
-	[-2] = "Shopkeepers barely serve you: 60% more.",
+	[-2] = "Shops, smiths and taverns will not serve you at all.",
 }
 F.ShopMult = { [2] = 0.85, [1] = 0.93, [0] = 1, [-1] = 1.25, [-2] = 1.6 }
 F.SightMult = { [-1] = 1.35, [-2] = 1.7 } -- hostile tiers: how much farther their fighters see you
+F.Enemy = { Marine = "Pirate", Pirate = "Marine" } -- R6 L3: their monsters fight each other, NPC ships too
 F.GreetEvery = 60 -- seconds between "AHOY!" greetings from the same monster
 
 -- what each deed is worth (L1 records spared / robbed / ruthless; kills + sunk ships come from MonsterService / PvP)

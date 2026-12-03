@@ -1404,6 +1404,32 @@ local function syncTarget(mob)
 	end
 end
 
+-- one attack: swing clip + MobAttack FX, `onStrike` runs on the clip's strike frame (if the monster still lives)
+function MS.Swing(mob, toPos, onStrike)
+	local ranged = mob.def.attackRange > 15
+	Net.FX("MobAttack", { model = mob.model, to = toPos, ranged = ranged, from = mob.root.Position }, mob.root.Position, 200)
+	local clip = mob.attackClip or "Mon_Attack"
+	if mob.walkTrack then
+		Anim.Play(mob.hum, clip, { fade = 0.05 })
+	end
+	task.delay(ranged and 0.3 or Anim.Strike(clip), function()
+		if not mob.dead then
+			onStrike()
+		end
+	end)
+end
+
+-- remake R6 L3: a monster hits another monster (factions clash, MobBrain.FoeStep); the victim fights back if free
+function MS.MobHit(att, victim)
+	if victim.dead or not victim.root then
+		return
+	end
+	MS.Damage(victim, (Formulas.Damage(att.def.atk, victim.def.def or 0, 1, 0)), nil, false)
+	if not victim.dead and victim.target == nil and victim.foe == nil and Brain.Uses(victim) and not Brain.Busy(victim) then
+		victim.foe = att
+	end
+end
+
 local function step(mob, now)
 	if mob.dead or not mob.root or not mob.root.Parent or mob.def.static or mob.opts.static then
 		return
@@ -1432,6 +1458,9 @@ local function step(mob, now)
 	local ok, troot = validTarget(mob, mob.target)
 	if not ok then
 		mob.target = nil
+		if Brain.FoeStep(mob, now) then
+			return -- remake R6 L3: fighting a monster of an enemy faction (or helping a friendly player)
+		end
 		if Brain.Uses(mob) then
 			-- remake R6: sight cone + line of sight, hearing, a "?" look before the charge (MobBrain.Sense)
 			local seen = Brain.Sense(mob, now)
@@ -1488,15 +1517,9 @@ local function step(mob, now)
 			end
 			if now - mob.lastAttack >= def.attackSpeed then
 				mob.lastAttack = now
-				Net.FX("MobAttack", { model = mob.model, to = troot.Position, ranged = def.attackRange > 15, from = mob.root.Position }, mob.root.Position, 200)
-				local clip = mob.attackClip or "Mon_Attack"
-				if mob.walkTrack then
-					Anim.Play(mob.hum, clip, { fade = 0.05 })
-				end
 				local target = mob.target
-				-- the hit lands on the attack clip's strike frame
-				task.delay(def.attackRange > 15 and 0.3 or Anim.Strike(clip), function()
-					if not mob.dead and target then
+				MS.Swing(mob, troot.Position, function()
+					if target then
 						R.CombatService.MonsterHit(mob, target, 1)
 					end
 				end)

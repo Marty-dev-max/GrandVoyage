@@ -352,11 +352,13 @@ local function hostile(a, b)
 	if a.owner and b.owner then
 		return R.PvPService.ShipsHostile(a.owner, b.owner)
 	end
+	-- R6 L3 (0.1.47): an NPC ship whose faction likes you (Friendly+, RepService) leaves you alone and fights its
+	-- enemies around you; Neutral or worse = fair game both ways (a Marine player starts Friendly with the Marines)
 	if a.owner and b.npc then
-		return not (a.owner:GetAttribute("Faction") == "Marine" and b.npc.faction == "Marine")
+		return (a.owner:GetAttribute("RepTier_" .. b.npc.faction) or 0) < 1
 	end
 	if a.npc and b.owner then
-		return not (b.owner:GetAttribute("Faction") == "Marine" and a.npc.faction == "Marine")
+		return (b.owner:GetAttribute("RepTier_" .. a.npc.faction) or 0) < 1
 	end
 	if a.npc and b.npc then
 		return a.npc.faction ~= b.npc.faction
@@ -1917,10 +1919,9 @@ local function stepShip(ship, dt, now)
 		ship.curDir, ship.curK = cdir, ck
 		ship.curAlong = cdir and ck * cdir:Dot(bow) or 0
 		maxSpeed *= 1 + Currents.Boost * ship.curAlong
-		-- The captain must be seated at the helm
+		-- 0.1.47 (owner): the captain leaving the helm lets go of the wheel only; the sails stay as they were
 		local hum = R.PlayerService.Humanoid(ship.owner)
 		if not ship.seat or not hum or ship.seat.Occupant ~= hum then
-			ship.throttle = 0
 			ship.steer = 0
 		end
 	end

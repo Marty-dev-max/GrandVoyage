@@ -834,7 +834,54 @@ local function updateShipLooks()
 	end
 end
 
+-- 0.1.47 (owner): getting up from the helm leaves you standing on the deck beside it, moving with the ship
+-- (the seat's jump-off flung you overboard on a ship under sail)
+local function watchHelmExit(char)
+	local hum = char:WaitForChild("Humanoid", 10)
+	local lastSeat
+	if not hum then
+		return
+	end
+	hum.Seated:Connect(function(active, seatPart)
+		if active then
+			lastSeat = seatPart
+			return
+		end
+		local seat = lastSeat
+		lastSeat = nil
+		if not seat or seat.Name ~= "HelmSeat" or not seat.Parent then
+			return
+		end
+		task.defer(function()
+			local r = char:FindFirstChild("HumanoidRootPart")
+			if not r or hum.SeatPart then
+				return
+			end
+			-- beside the seat (on it, the seat would take you back at once): the first spot with the ship's deck under it
+			local ship = seat:FindFirstAncestor("Ship_" .. player.UserId) or seat:FindFirstAncestorWhichIsA("Model")
+			local rp = RaycastParams.new()
+			rp.FilterType = Enum.RaycastFilterType.Include
+			rp.FilterDescendantsInstances = { ship }
+			local spot = seat.CFrame * CFrame.new(0, 2.6, 0)
+			for _, o in ipairs({ Vector3.new(3.5, 0, 0), Vector3.new(-3.5, 0, 0), Vector3.new(0, 0, 3.5), Vector3.new(0, 0, -3.5) }) do
+				local at = seat.CFrame * CFrame.new(o)
+				local hit = workspace:Raycast(at.Position + Vector3.new(0, 4, 0), Vector3.new(0, -8, 0), rp)
+				if hit and hit.Instance ~= seat then
+					spot = CFrame.new(hit.Position + Vector3.new(0, 3, 0)) * seat.CFrame.Rotation
+					break
+				end
+			end
+			r.CFrame = spot
+			r.AssemblyLinearVelocity = seat.AssemblyLinearVelocity
+		end)
+	end)
+end
+
 function Sailing.Start()
+	if player.Character then
+		task.spawn(watchHelmExit, player.Character)
+	end
+	player.CharacterAdded:Connect(watchHelmExit)
 	buildHud()
 	buildTestHud()
 	task.spawn(function()

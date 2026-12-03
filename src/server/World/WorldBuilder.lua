@@ -1572,11 +1572,17 @@ function WB.Build()
 	return world
 end
 
+local REFUSE = { Shop = true, Blacksmith = true, Tavern = true }
 local function talkTo(player, entry)
 	local Net = require(Shared.Modules.Net)
 	-- quest NPCs (and quest steps that say "talk to X") get first say
 	if R and R.QuestService then
 		R.QuestService.OnTalk(player, entry.role, entry.island)
+	end
+	-- R6 L3 (0.1.47): Hated by the townsfolk = shopkeepers will not serve you at all (Hostile only pays more)
+	if REFUSE[entry.role] and (player:GetAttribute("RepTier_Town") or 0) <= -2 then
+		Net.Push(player, "Toast", { text = "\"We don't serve your kind here. Out, before I call the guards!\"", kind = "bad" })
+		return
 	end
 	if entry.role ~= "Guide" then
 		Net.Push(player, "OpenUI", { panel = entry.role, island = entry.island, dungeonId = entry.model:GetAttribute("DungeonId") })

@@ -54,7 +54,7 @@ F.Gain = {
 	Spare = { Town = 3, Own = 2 }, -- Own = the faction of the monster you spared
 	Rob = { Town = -2, Own = -1 },
 	Ruthless = { Town = -8, Own = -5 }, -- cut down a monster that had surrendered
-	Ship = { Marine = { Marine = -6, Pirate = 3 }, Pirate = { Pirate = -5, Marine = 3, Town = 2 } },
+	Ship = { Marine = { Marine = -6, Pirate = 3 }, Pirate = { Pirate = -5, Marine = 3, Town = 2 }, Town = { Town = -10, Marine = -3, Pirate = 2 } }, -- Town = a robbed merchant (Sea Events)
 }
 
 -- monster id -> faction (beasts, sea monsters and mercenaries belong to nobody)

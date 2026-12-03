@@ -1734,6 +1734,20 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    item tooltips name the set + bonuses. Islands boss respawns 8-15 min (Bay Serpent stays 3). New items SerpentHood /
    SerpentVest / SerpentFangCharm / ConfettiJacket / StalkerGarb / SawfinHelm / MistTricorn / MistGreatcoat (Accessories
    vest() / coat() helpers) + acc_ icons (gen_acc_icons.py; keep only the new PNGs, `git checkout -- assets/` for the rest).
+   0.1.53-remake = R4 SEA EVENTS: `Config/SeaEvents` (FirstAfter 150, Every 540 after an end, Duration 600, Kinds
+   Convoy / Salvage, per-tier rewards) + `Services/SeaEventService` (after RecruitService): one event at a time at
+   `ShipService.EventSpot()` (segmentPoint of the route stretch with the most players within 2600, tier from its
+   SegmentTierWeights); workspace attr "SeaEvent" = "id|kind|name|x|z|endsAt|note" -> client `Controllers/SeaEvents`
+   (neon beacon column + AlwaysOnTop tag: name, distance, time left, note; UI.Banner on a new id). `Ship.SpawnEventShip(defId,
+   pos, ev, leash)` = spawnNPC with no segment (spawner ignores it), ship.anchor/leash waypoints, `ev.onSink(ship, top)`
+   from sink(); `Ship.Despawn` / `Ship.Alive`. CONVOY: NPCShips Merchant1-3 (faction Town, passive = never targets or
+   fires, noCrew, mast SmallMast, SailColor attr) + Pirate raiders whose target = the merchant; ShipService hostile():
+   Town ships fight only Pirates; last raider sunk with the merchant afloat -> every player in any raider's damageBy
+   gets SeaEvents.Convoy.reward[tier] (MonsterService.RollDrops + GiveExp) + `RepService.Add` rep; robbing = the normal
+   NPC sink reward + Factions.Gain.Ship.Town + PvP.OnShipSunk bounty tier x 15000. SALVAGE: WoodPlanks crates/barrels
+   in workspace.SeaEventSalvage bobbing on Waves.Height (5 Hz), scooped by your ship (IsAboard, hull radius + pickShip)
+   or a swimmer within pickSwim (not above SeaLevel + 6), one crate[tier] reward each, + 1-2 guard ships. Admin
+   `seaevent` convoy | salvage | end (Dev tab Sea Events).
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

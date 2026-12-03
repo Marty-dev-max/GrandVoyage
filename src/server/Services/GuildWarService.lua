@@ -475,6 +475,15 @@ function GW.Start()
 			if not R.ShipService.AdminWeather(player, what) then
 				return false, "no ship / character"
 			end
+		elseif data.cmd == "seaevent" then -- R4: "convoy" | "salvage" starts one near you now, "end" stops it
+			local what = tostring(data.value or "")
+			if what == "end" then
+				R.SeaEventService.End()
+			elseif what == "convoy" or what == "salvage" then
+				R.SeaEventService.Begin(what == "convoy" and "Convoy" or "Salvage")
+			else
+				return false, "convoy | salvage | end"
+			end
 		elseif data.cmd == "crew" then -- remake: deckhand count for ship tests (re-summon the ship after)
 			local p = R.DataService.Get(player)
 			if p then

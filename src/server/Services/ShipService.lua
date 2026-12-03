@@ -361,6 +361,9 @@ local function hostile(a, b)
 		return (b.owner:GetAttribute("RepTier_" .. a.npc.faction) or 0) < 1
 	end
 	if a.npc and b.npc then
+		if a.npc.faction == "Town" or b.npc.faction == "Town" then
+			return a.npc.faction == "Pirate" or b.npc.faction == "Pirate" -- merchants: only pirates prey on them
+		end
 		return a.npc.faction ~= b.npc.faction
 	end
 	return false
@@ -586,6 +589,12 @@ sink = function(ship)
 		-- v0.25.53 (owner): no warp back to the island; you stay in the water and can call the ship again on the spot
 		for _, pl in ipairs(playersOn(ship)) do
 			R.PlayerService.Notify(pl, pl == owner and "Your ship sank! Uncork it again: Ship in a Bottle (BASIC set)" or "The ship sank!", "bad")
+		end
+	end
+	if ship.event and ship.event.onSink then
+		local okEv, evErr = pcall(ship.event.onSink, ship, top)
+		if not okEv then
+			warn("[ShipService] sea event sink:", evErr)
 		end
 	end
 	ship.lv.VectorVelocity = Vector3.new(0, -4, 0)
@@ -1475,7 +1484,7 @@ local function npcDesign(def)
 	if def.tier >= 2 then
 		table.insert(parts, { id = "CrewCabin", x = math.floor(W / 2) - 1, y = 1, z = 2, r = 0 })
 	end
-	local mastId = def.faction == "Pirate" and "JollySail" or "MarineSail"
+	local mastId = def.mast or (def.faction == "Pirate" and "JollySail" or "MarineSail")
 	if def.tier == 1 then
 		mastId = "SmallMast"
 	end
@@ -1500,6 +1509,8 @@ local function npcColor(def)
 		end
 		if def.faction == "Marine" then
 			return p.y == 0 and Color3.fromRGB(245, 245, 250) or Color3.fromRGB(70, 120, 220)
+		elseif def.faction == "Town" then
+			return p.y == 0 and Color3.fromRGB(150, 105, 62) or Color3.fromRGB(60, 120, 90)
 		end
 		return Color3.fromRGB(110, 75, 50)
 	end
@@ -1728,18 +1739,23 @@ local function spawnNPC(defId, pos, segment)
 	local def = NPCShips.Ships[defId]
 	local design = npcDesign(def)
 	local yaw = math.random() * math.pi * 2
-	local ship = buildShip(design, CFrame.new(pos.X, GameConfig.SeaLevel - G * 0.5, pos.Z) * CFrame.Angles(0, yaw, 0), { name = "NPC_" .. defId, colorFn = npcColor(def), hullStyle = HULL_STYLES[def.faction] })
+	local ship = buildShip(design, CFrame.new(pos.X, GameConfig.SeaLevel - G * 0.5, pos.Z) * CFrame.Angles(0, yaw, 0), { name = "NPC_" .. defId, colorFn = npcColor(def), hullStyle = HULL_STYLES[def.faction] or HULL_STYLES.None })
 	ship.npc = def
 	ship.segment = segment
 	ship.maxHp = def.hp
 	ship.hp = def.hp
 	ship.stats = { cannonsManned = def.cannons, crew = def.cannons }
 	ship.model:SetAttribute("NPC", true)
-	local okCrew, crewErr = pcall(addCrew, ship, def)
-	if not okCrew then
-		warn("[ShipService] NPC crew failed:", crewErr)
+	if not def.noCrew then
+		local okCrew, crewErr = pcall(addCrew, ship, def)
+		if not okCrew then
+			warn("[ShipService] NPC crew failed:", crewErr)
+		end
 	end
 	ship.model:SetAttribute("Faction", def.faction)
+	if def.sailColor then
+		ship.model:SetAttribute("SailColor", def.sailColor)
+	end
 	ship.model:SetAttribute("Tier", def.tier)
 	local bb = Instance.new("BillboardGui")
 	bb.Size = UDim2.fromOffset(260, 46)
@@ -1752,7 +1768,7 @@ local function spawnNPC(defId, pos, segment)
 	t.Font = Enum.Font.Arcade
 	t.TextScaled = true
 	t.TextStrokeTransparency = 0.3
-	t.TextColor3 = def.faction == "Marine" and Color3.fromRGB(150, 200, 255) or Color3.fromRGB(255, 110, 110)
+	t.TextColor3 = def.faction == "Marine" and Color3.fromRGB(150, 200, 255) or def.faction == "Town" and Color3.fromRGB(255, 215, 110) or Color3.fromRGB(255, 110, 110)
 	t.Text = string.rep("★", def.tier) .. " " .. def.name .. " Lv." .. def.level
 	t.Parent = bb
 	setAttrs(ship)
@@ -1831,6 +1847,45 @@ local function npcSpawner()
 	end
 end
 
+-- ===== R4 Sea Events (Services/SeaEventService) =====
+-- a spot on the sea near players: the route stretch with the most players close to it (else the first one).
+-- Returns pos (Vector3 at y 0), the stretch, and a ship tier picked from that stretch's weights.
+function Ship.EventSpot()
+	local best, bestN = 1, 0
+	for seg = 1, #Islands.Route do
+		local a, b = segmentEnds(seg)
+		local n = 0
+		for _, pl in ipairs(Players:GetPlayers()) do
+			local root = R.PlayerService.Root(pl)
+			if root and WorldShape.SegDist(Vector2.new(root.Position.X, root.Position.Z), a, b) < 2600 then
+				n += 1
+			end
+		end
+		if n > bestN then
+			best, bestN = seg, n
+		end
+	end
+	return segmentPoint(best), best, pickTier(NPCShips.SegmentTierWeights[best] or { 1 })
+end
+
+-- an NPC ship that belongs to an event: not counted by the segment spawner, wanders within `leash` of `anchor`,
+-- ev.onSink(ship, topDamager) runs when it sinks
+function Ship.SpawnEventShip(defId, pos, ev, leash)
+	local ship = spawnNPC(defId, pos, nil)
+	ship.event, ship.anchor, ship.leash = ev, Vector3.new(pos.X, 0, pos.Z), leash or 200
+	return ship
+end
+
+function Ship.Despawn(ship)
+	if ships[ship.id] then
+		despawn(ship)
+	end
+end
+
+function Ship.Alive(ship)
+	return ship ~= nil and not ship.sinking and ships[ship.id] ~= nil
+end
+
 local function npcThink(ship, now)
 	local def = ship.npc
 	local pos = ship.root.Position
@@ -1844,11 +1899,14 @@ local function npcThink(ship, now)
 		end
 	end
 	local manned = not ship.crew or (gunners > 0 and not ship.boarded)
+	if def.passive then
+		ship.target = nil -- merchants: no guns, they just keep sailing
+	end
 	-- Acquire target
 	if ship.target and (ship.target.sinking or not ships[ship.target.id] or flat(ship.target.root.Position, pos) > 520) then
 		ship.target = nil
 	end
-	if not ship.target then
+	if not ship.target and not def.passive then
 		local best, bestD = nil, 340
 		for _, s in pairs(ships) do
 			if s ~= ship and not s.sinking and (s.owner or s.npc) and hostile(ship, s) then
@@ -1888,7 +1946,13 @@ local function npcThink(ship, now)
 		end
 	else
 		if not ship.waypoint or flat(ship.waypoint, pos) < 60 then
-			ship.waypoint = segmentPoint(ship.segment or SeaZones.Segment(pos))
+			if ship.anchor then -- Sea Event ships stay around their spot
+				local a = math.random() * math.pi * 2
+				local r = math.random() * (ship.leash or 200)
+				ship.waypoint = ship.anchor + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+			else
+				ship.waypoint = segmentPoint(ship.segment or SeaZones.Segment(pos))
+			end
 		end
 		desired = Vector3.new(ship.waypoint.X - pos.X, 0, ship.waypoint.Z - pos.Z).Unit
 	end

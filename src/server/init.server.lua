@@ -30,6 +30,7 @@ local order = {
 	"ShipyardService",
 	"ShipService",
 	"RecruitService",
+	"SeaEventService",
 	"MarketService",
 	"QuestService",
 	"ChestService",

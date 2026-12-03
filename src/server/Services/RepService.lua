@@ -72,6 +72,11 @@ local function apply(player, changes, own)
 	RS.Refresh(player, true)
 end
 
+-- R4 Sea Events: a plain change { Town = n, Marine = n, Pirate = n }
+function RS.Add(player, changes)
+	apply(player, changes)
+end
+
 function RS.OnKill(player, def)
 	local f = def and F.Of[def.id]
 	if f then

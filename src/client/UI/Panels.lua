@@ -3643,6 +3643,8 @@ function Panels.Settings(args)
 			-- remake M6 tests: weather spawns where the server sees your ship (or you); Navigator levels change the save
 			devGrid("Sea Weather", "⛈", T.Purple, { { "Storm Here", "storm", "storm" }, { "Whirlpool Ahead", "storm", "whirl" }, { "Clear Test Weather", "storm", "clear" },
 				{ "Navigator Lv30", "field", "Navigator:30" }, { "Navigator Lv50", "field", "Navigator:50" }, { "Navigator Lv3 (back)", "field", "Navigator:3:24" } })
+			-- R4 sea events (start one on the stretch with the most players, i.e. yours when testing alone)
+			devGrid("Sea Events", "⚓", T.Gold, { { "Convoy Raid", "seaevent", "convoy" }, { "Wreck Salvage", "seaevent", "salvage" }, { "End Event", "seaevent", "end" } })
 			-- remake R6 L2: faction standing (raw score; Talents > Standing shows the result)
 			devGrid("Standing", "⚓", T.Blue or T.Purple, { { "Marines Hated", "rep", "Marine:-70" }, { "Marines Friendly", "rep", "Marine:40" }, { "Pirates Hostile", "rep", "Pirate:-40" },
 				{ "Pirates Friendly", "rep", "Pirate:40" }, { "Town Hated", "rep", "Town:-70" }, { "Town Honored", "rep", "Town:70" }, { "Marine 0", "rep", "Marine:0" }, { "Pirate 0", "rep", "Pirate:0" }, { "Town 0", "rep", "Town:0" } })

@@ -135,6 +135,9 @@ function PvP.OnShipSunk(player, npcDef)
 	elseif p.faction == "Marine" and npcDef.faction == "Pirate" then
 		p.merit += npcDef.tier * 3
 	end
+	if npcDef.faction == "Town" then
+		p.bounty += npcDef.tier * 15000 -- R4: robbing a merchant convoy puts a price on anyone's head
+	end
 	R.PlayerService.MarkDirty(player)
 end
 

@@ -1612,7 +1612,11 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    discs, chamfer distance -> VT `padAt` (flat at the structure's foot, blended out over 16) + `shape` (IslandOutline
    coast), VI.Build model "Terrain" (raw cell 4 = 6 studs in game, step 4/3 = 2), lifts EnvProps/EnvPart rocks to the
    new ground. ~3-15k parts per island (74k total). Offline check: bake, then export + PIL isometric render
-   (docs/screenshots/voxel-islands-*.png). Not checked in Studio yet. WORLD_VERSION 54.
+   (docs/screenshots/voxel-islands-*.png). Owner checked in Studio: houses sit right, mobs + FPS fine. WORLD_VERSION 54.
+   0.1.40-remake (owner: NPCs buried): VB.Finish adds a NPC_CLEAR 14 raw disc round every NPC-tagged model (low
+   quay NPCs keep the quay level): RecruitService drops recruits with a short ray from 3 above the keeper's spot,
+   which began inside the hill and hit the floor below it. Anything placed at runtime by a short ray needs a pad.
+   WORLD_VERSION 55.
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

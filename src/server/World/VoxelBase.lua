@@ -26,6 +26,7 @@ VB.CELL = 4 -- column size before the scale = 6 studs in game
 VB.LIFT = 0.5 -- terrain y = generator y - LIFT: GROUND lands exactly on a step (8 / STEP = 6)
 local STRUCT_MARGIN = 3 -- flat ground around a building's footprint
 local STRUCT_BLEND = 16 -- slope from a building's ground into the wild terrain
+local NPC_CLEAR = 14 -- raw radius of flat ground round each NPC (recruits stand ~10 out)
 local MESA_BLEND = 0.75 -- x mesa radius: how far a hill's slope runs
 
 -- per island look (raw studs): peak = highest mountain, temp / humid = climate (forest belts, palms, snow)
@@ -186,6 +187,16 @@ function VB.Finish(island, f, c: Vector3, r: number)
 	disc(r * 0.45, 20, 10)
 	if island.boss and not island.boss.atSea and not island.boss.sea then
 		disc(island.boss.offset.X, island.boss.offset.Y, 22)
+	end
+	-- 0.1.40 (owner: NPCs got buried): open ground round every NPC; the Tavern Keeper's recruits stand up to ~10 raw
+	-- studs away and are dropped onto the floor by a short ray that started inside the rising hill
+	for _, m in ipairs(f:GetDescendants()) do
+		if m:IsA("Model") and CollectionService:HasTag(m, "NPC") then
+			local p = m:GetPivot().Position
+			local foot = p.Y - 2.6 -- ModelFactory.NPC root sits 2.6 above the feet
+			-- an NPC on a low quay keeps the quay's level (like structures do), else the ground / hill top
+			disc(p.X - c.X, p.Z, NPC_CLEAR, foot < VB.GROUND - 1.5 and math.max(1, VB.Snap(foot)) or nil)
+		end
 	end
 
 	-- distance from each cell to the nearest pad (two-pass chamfer, the nearest pad's height + blend carried)

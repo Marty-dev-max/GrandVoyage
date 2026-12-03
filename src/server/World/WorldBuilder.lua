@@ -1653,6 +1653,16 @@ function WB.FindNPC(role, islandId)
 	return nil
 end
 
+-- 0.1.44: any NPC at all within range of a point (PvP safe zones)
+function WB.NearAnyNPC(pos, range)
+	for _, n in ipairs(npcs) do
+		if (n.pos - pos).Magnitude <= range then
+			return true
+		end
+	end
+	return false
+end
+
 function WB.NearNPC(player, role, range)
 	local pos = playerPos(player)
 	if not pos then

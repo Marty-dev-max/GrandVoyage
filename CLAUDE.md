@@ -1633,6 +1633,22 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    + YieldOutclassed (Power ratio > OutclassRatio) + YieldLowMorale (< half) -> breakNow, hp = 5%. MS.Damage ignores
    hits for Surrender.Grace 1.2 s after a yield (combo / AoE ticks were "ruthless" kills). Spare raising Pirate + Town
    is by design (Factions.Gain.Spare Town 3, Own 2).
+   0.1.44-remake (owner): OPEN PvP = player attr PvPOk (PvPService 0.5 s loop: GameConfig.PvPOpen MinLevel, not within
+   SafeRadius 45 of any NPC = `WB.NearAnyNPC`), CanFight trusts it (party still blocks); a lethal open-world hit DOWNS
+   (PvP.DownsInstead -> KnockdownService), duels / arena keep their rules; Combat manualTarget offers PvPOk players.
+   HUD "IN COMBAT" (State.lastCombat < 6 s). Climb = Ctrl facing a wall (Hotkeys "Slide" action: wall ahead = climb,
+   Ctrl while climbing/hanging = let go, else slide); touch keeps jump-in-air. Stamina only for climb / hang / wall run
+   (Stamina.Dash 0, SprintPerSec 0, SlideCost 0; callers skip Use/Drain at 0: Drain(0) blocked regen).
+   `Controllers/Locomotion`: AnimClips Loco_* written into each local character's Animate script (idle/walk/run/jump/
+   fall via `Anim.Id`), Loco_SprintLean / LeanL / LeanR weights (Movement priority), Loco_SprintStart + dust,
+   Loco_Land / LandHard by touchdown speed (28 / 62). `Controllers/SwingTrails`: every Animator.AnimationPlayed with a
+   `strike` clip (players, R15 monsters, other players' replicated tracks; name from Config/Animations reverse map) ->
+   strike limb from the clip keys (arm/leg group turning most in the 0.15 s before strike) -> core + glow Trails +
+   pixel sparks from wind-up to strike + 0.07; a GVWeapon_ model in the right hand traces its blade. Musket ball = 2
+   trails. MobNav `tryClimb` (chasing, line blocked + goal higher / stuck / no path; top StepUp..ClimbMax 26, root
+   anchored and moved, Parkour_Climb on R15Mob; bosses / radius > 3 / def.noClimb never), MobAI.ChaseMult 1.3 while
+   chasing. Uploads work through the session proxy with a dummy key (apis.roblox.com): all 102 clips have ids now.
+   GameConfig.AutoBattle is ONE table again (`Enabled = false`; a second `AutoBattle = false` key had replaced it).
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

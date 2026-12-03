@@ -2,15 +2,16 @@
 -- S5 vault, S6 wall-to-wall jumps, S7 flip off a wall, S10 landing roll). Numbers in GameConfig.Parkour.
 --
 -- Controls (keyboard; touch uses the jump button + the thumbstick the same way):
---   Space in the air facing a wall        -> CLIMB   (push into the wall = up, away = down, sideways = sideways;
---                                                     Space = flip off the wall; reaching the top = hang)
+--   Ctrl facing a wall (ground or air)    -> CLIMB   (0.1.44 owner: was Space; push into the wall = up, away = down,
+--                                                     sideways = sideways; Space = flip off, Ctrl = let go; the top = hang;
+--                                                     touch: the jump button in the air facing a wall, as before)
 --   Space in the air beside a wall, fast  -> WALL RUN (along the wall for WallRunTime; Space = jump off -> next wall)
 --   falling past a ledge, pushing into it -> HANG    (into the wall / Space = climb up, away = let go)
 --   Space (or running) into a low wall    -> VAULT   (thick blocks: climb up onto them)
---   Slide key (Ctrl) while running        -> SLIDE   (Space = slide jump keeps the speed)
+--   Slide key (Ctrl) while running        -> SLIDE   (no wall ahead; Space = slide jump keeps the speed)
 --   Dash key just before a big landing    -> ROLL    (the server takes RollMult of the fall damage; running fast
 --                                                     into a landing rolls by itself)
--- Climbing, wall running and hanging drain stamina (Controllers/Stamina); empty = you drop.
+-- Climbing, wall running and hanging drain stamina (Controllers/Stamina); empty = you drop. Sprint, dash and slide are free.
 -- Movement is client physics (the character is ours): PlatformStand + LinearVelocity + AlignOrientation like Flight.
 -- The server only hears "grab" (a wall stopped my fall: GuardService checks there is a wall) and "roll".
 -- Animations: AnimClips Parkour_* (not uploaded yet: they play in Studio through the runtime fallback).
@@ -34,6 +35,8 @@ local d = {} -- data of the current mode
 local att, lv, ao
 local clip -- the looping clip of the current mode
 local jumpQueued = false -- a fresh jump press not handled yet
+local climbQueued = false -- 0.1.44: Ctrl pressed facing a wall
+local TOUCH_ONLY = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local lastJumpReq = 0
 local lastWallN, kickAt = nil, -99 -- the wall we just left (no re-grab of the same wall for a moment)
 local fall = { minV = 0, rollArmed = false } -- current airborne stretch
@@ -523,7 +526,24 @@ function Parkour.Start()
 	end)
 	Hotkeys.On("Slide", function()
 		local c, h, r = parts()
-		if not h or not r or mode or busyElsewhere(c, h) or not grounded(h) then
+		if not h or not r or busyElsewhere(c, h) then
+			return false
+		end
+		-- 0.1.44 (owner): the climb key is Ctrl. Facing a wall = climb, Ctrl again while climbing / hanging = let go
+		if mode == "climb" or mode == "hang" then
+			stop("fall")
+			return true
+		end
+		if not mode then
+			local look = flat(h.MoveDirection) or flat(r.CFrame.LookVector)
+			local hit = look and wall(r.Position + Y * 0.4, look, 2.8)
+			local n = hit and flat(hit.Normal)
+			if n and look:Dot(-n) > 0.45 then
+				climbQueued = true
+				return true
+			end
+		end
+		if mode or not grounded(h) then
 			return false
 		end
 		local running = require(script.Parent.Sprint).IsRunning()
@@ -549,6 +569,8 @@ function Parkour.Start()
 		local c, h, r = parts()
 		local jump = jumpQueued
 		jumpQueued = false
+		local climb = climbQueued
+		climbQueued = false
 		if not h or not r or h.Health <= 0 then
 			return
 		end
@@ -713,6 +735,25 @@ function Parkour.Start()
 		end
 
 		-- ===== not in a move: look for one =====
+		local lookC = flat(md) or flat(r.CFrame.LookVector)
+		if (climb or (jump and TOUCH_ONLY and not onGround)) and lookC and not mode then
+			-- facing a wall = climb (or hang if the top is right there); works from the ground too
+			local hit = wall(r.Position + Y * 0.4, lookC, 2.8)
+			local n = hit and flat(hit.Normal)
+			if n and lookC:Dot(-n) > 0.45 and not recentlyLeft(n) then
+				if Stamina.Value() < P.ClimbStart then
+					Stamina.Use(P.ClimbStart) -- flashes the bar red
+					return
+				end
+				local ledge = findLedge(r, h, lookC)
+				if ledge then
+					startHang(r, h, ledge)
+				else
+					startClimb(r, h, hit)
+				end
+				return
+			end
+		end
 		if onGround then
 			if jump and md.Magnitude > 0.3 then
 				local dir = flat(md)
@@ -758,18 +799,6 @@ function Parkour.Start()
 						end
 					end
 				end
-			end
-			-- facing a wall = climb (or hang if the top is right there)
-			local hit = wall(r.Position + Y * 0.4, look, 2.8)
-			local n = hit and flat(hit.Normal)
-			if n and look:Dot(-n) > 0.45 and not recentlyLeft(n) and Stamina.Value() >= P.ClimbStart then
-				local ledge = findLedge(r, h, look)
-				if ledge then
-					startHang(r, h, ledge)
-				else
-					startClimb(r, h, hit)
-				end
-				return
 			end
 		end
 		-- falling past a ledge while pushing into the wall = catch it

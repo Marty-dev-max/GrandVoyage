@@ -52,6 +52,12 @@ local function animation(name, forceLocal)
 	return a
 end
 
+-- 0.1.44: the AnimationId string for a clip (uploaded id, else a Studio-only runtime build), e.g. for Animate slots
+function Anim.Id(name)
+	local a = animation(name)
+	return a and a.AnimationId or nil
+end
+
 function Anim.Animator(humanoid)
 	if not humanoid then
 		return nil

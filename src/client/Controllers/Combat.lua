@@ -676,6 +676,25 @@ local function manualTarget(screenPos)
 			end
 		end
 	end
+	-- 0.1.44 open PvP: other players count too while both of you are out of a safe zone (server attr PvPOk;
+	-- CombatService.resolveTarget still checks PvPService.CanFight)
+	if player:GetAttribute("PvPOk") then
+		for _, pl in ipairs(Players:GetPlayers()) do
+			local c = pl ~= player and pl:GetAttribute("PvPOk") and pl.Character
+			local hh = c and c:FindFirstChildOfClass("Humanoid")
+			if hh and hh.Health > 0 and c.PrimaryPart and not c:GetAttribute("Downed") then
+				local gap = Reach.Gap(r.Position, c)
+				if gap <= reach then
+					local to = (c.PrimaryPart.Position - r.Position) * Vector3.new(1, 0, 1)
+					local facing = to.Magnitude > 0.1 and look:Dot(to.Unit) or 1
+					local score = gap - facing * 4
+					if not bestScore or score < bestScore then
+						best, bestScore = c, score
+					end
+				end
+			end
+		end
+	end
 	return best
 end
 
@@ -729,7 +748,7 @@ function Combat.ManualAttack(screenPos)
 		task.spawn(Net.Request, "Swing", { dir = dir })
 		return
 	end
-	if target ~= State.target then
+	if target ~= State.target and not Players:GetPlayerFromCharacter(target) then
 		Combat.SetTarget(target)
 	end
 	local d = State.derived
@@ -881,7 +900,7 @@ local function findNearestMob(center, radius, exclude)
 end
 
 function Combat.SetAuto(on)
-	if on and GameConfig.AutoBattle == false then
+	if on and GameConfig.AutoBattle.Enabled == false then
 		on = false -- remake (owner): no Auto Battle, you fight yourself
 		if not State.auto then
 			return
@@ -918,7 +937,7 @@ function Combat.Dash()
 		return
 	end
 	-- remake R1: a dash costs stamina, drops the guard and gives the server's i-frames (GuardService.OnDash)
-	if not require(script.Parent.Stamina).Use(GameConfig.Stamina.Dash) then
+	if GameConfig.Stamina.Dash > 0 and not require(script.Parent.Stamina).Use(GameConfig.Stamina.Dash) then -- 0.1.44: free
 		return
 	end
 	require(script.Parent.Guard).Lower(true)

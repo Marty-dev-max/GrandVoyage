@@ -1086,6 +1086,25 @@ local weaponFX = {
 		Audio.Play("MusketShot", { pos = muzzle, volume = 0.45, pitch = 1.05 + math.random() * 0.1 })
 		local ball = part(Vector3.one * 0.5, Color3.fromRGB(46, 44, 50), CFrame.lookAt(muzzle, d.to), nil, Enum.Material.Metal, 0)
 		local glow = part(Vector3.new(0.32, 0.32, 2.4), Color3.fromRGB(255, 240, 190), ball.CFrame, nil, Enum.Material.Neon, 0.3)
+		-- 0.1.44 (owner: layered trails): a hot core streak + a wide warm haze behind the ball
+		for i, l in ipairs({ { 0.18, Color3.fromRGB(255, 255, 235), 0.12, 0.05 }, { 0.55, Color3.fromRGB(255, 170, 80), 0.28, 0.5 } }) do
+			local a0 = Instance.new("Attachment")
+			a0.Position = Vector3.new(0, l[1], 0)
+			a0.Parent = ball
+			local a1 = Instance.new("Attachment")
+			a1.Position = Vector3.new(0, -l[1], 0)
+			a1.Parent = ball
+			local tr = Instance.new("Trail")
+			tr.Attachment0, tr.Attachment1 = a0, a1
+			tr.Color = ColorSequence.new(l[2])
+			tr.Transparency = NumberSequence.new(l[4], 1)
+			tr.WidthScale = NumberSequence.new(1, i == 1 and 0.4 or 0.1)
+			tr.Lifetime = l[3]
+			tr.LightEmission = 1
+			tr.LightInfluence = 0
+			tr.FaceCamera = true
+			tr.Parent = ball
+		end
 		tween(ball, 0.18, { CFrame = CFrame.lookAt(d.to, d.to + dir) }, Enum.EasingStyle.Linear)
 		tween(glow, 0.18, { CFrame = CFrame.lookAt(d.to, d.to + dir) * CFrame.new(0, 0, 1.2) }, Enum.EasingStyle.Linear)
 		task.delay(0.18, function()

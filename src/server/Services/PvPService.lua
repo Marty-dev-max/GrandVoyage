@@ -1,5 +1,6 @@
 -- PvPService: who can fight whom, duels, arena, Bounty and Merit
 -- Fights allowed when: (1) dueling (2) both in the Epilogue arena (3) Guild War inside a fort, different guilds
+-- (4) 0.1.44 open PvP: both carry the PvPOk attribute (outside every safe zone, GameConfig.PvPOpen), not in one party
 -- Ships: Marines vs Pirates can always fire on each other at sea (Lv >= PvPMinLevel)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -45,7 +46,15 @@ function PvP.CanFight(a, b)
 	if R.GuildWarService.CanFight(a, b) then
 		return true
 	end
+	if GameConfig.PvPOpen.Enabled and a:GetAttribute("PvPOk") and b:GetAttribute("PvPOk") then
+		return true
+	end
 	return false
+end
+
+-- open-world PvP (not a duel, not the arena): a lethal blow downs instead of killing
+function PvP.DownsInstead(victim, killer)
+	return GameConfig.PvPOpen.Enabled and GameConfig.PvPOpen.Down and duels[victim] ~= killer and not (PvP.InArena(victim) and PvP.InArena(killer))
 end
 
 -- Player ship vs player ship
@@ -161,6 +170,22 @@ function PvP.Start()
 		end)
 		return true
 	end, 0.5)
+
+	-- open PvP flag, refreshed twice a second: the client reads it to offer players as targets, CanFight trusts it
+	local OPEN = GameConfig.PvPOpen
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			for _, pl in ipairs(Players:GetPlayers()) do
+				local root = R.PlayerService.Root(pl)
+				local ok = OPEN.Enabled and root ~= nil and (pl:GetAttribute("Level") or 1) >= OPEN.MinLevel
+					and not R.WorldBuilder.NearAnyNPC(root.Position, OPEN.SafeRadius)
+				if pl:GetAttribute("PvPOk") ~= (ok or nil) then
+					pl:SetAttribute("PvPOk", ok or nil)
+				end
+			end
+		end
+	end)
 
 	Players.PlayerRemoving:Connect(function(pl)
 		if duels[pl] then

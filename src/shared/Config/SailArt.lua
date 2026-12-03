@@ -24,7 +24,7 @@ A.Palette = {
 }
 
 local function art(rows)
-	assert(#rows == A.Size)
+	assert(#rows == A.Size, "SailArt: wrong row count")
 	for _, r in ipairs(rows) do
 		assert(#r == A.Size, r)
 	end

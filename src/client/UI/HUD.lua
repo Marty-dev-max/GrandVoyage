@@ -110,7 +110,7 @@ local function buildRing(parent, pos)
 	for k = 1, 3 do
 		table.insert(cells, { c - h + k * pitch, c - h })
 	end
-	assert(#cells == SEGMENTS)
+	assert(#cells == SEGMENTS, "level ring: wrong cell count")
 	local segs = { base = {}, job = {} }
 	for _, half in ipairs({ "base", "job" }) do
 		for i = 1, SEGMENTS do
@@ -1116,7 +1116,7 @@ local function buildSkillBar()
 		return "<b>Auto Battle settings</b>\nSearch range and when to eat", T.Green
 	end)
 	New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(40, SLOT), LayoutOrder = 221, Parent = second })
-	if GameConfig.AutoBattle == false then
+	if GameConfig.AutoBattle.Enabled == false then
 		-- remake (owner): no Auto Battle, so no AUTO / MANUAL switch or its gear (and no spacers above them)
 		autoBtn.Parent.Visible = false
 		gh.Visible = false
@@ -1823,6 +1823,25 @@ function HUD.Start()
 		if math.abs(bar.GroupTransparency - fade) > 0.001 then
 			bar.GroupTransparency = fade
 		end
+	end)
+	-- 0.1.44 (owner): "IN COMBAT" at the bottom while you hit or get hit (monsters or players; VFX sets State.lastCombat)
+	local combatTag = UI.Text(UI.Root, "IN COMBAT", 20, Color3.fromRGB(255, 90, 80), "Display", {
+		Name = "InCombat", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.8, 0),
+		Size = UDim2.fromOffset(260, 26), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false,
+		TextTransparency = 1, ZIndex = 40,
+	})
+	local combatStroke = combatTag:FindFirstChildOfClass("UIStroke")
+	local combatShown = 0
+	RunService.RenderStepped:Connect(function(dt)
+		local now = os.clock()
+		local on = now - (State.lastCombat or -99) < 6 and not UI.AnyOpen()
+		combatShown += ((on and 1 or 0) - combatShown) * (1 - math.exp(-dt * (on and 12 or 3)))
+		local t = 1 - combatShown * (0.8 + 0.2 * math.sin(now * 5))
+		combatTag.TextTransparency = t
+		if combatStroke then
+			combatStroke.Transparency = t
+		end
+		combatTag.Visible = combatShown > 0.01
 	end)
 	-- the hotbar's width is only known after it rendered once (the bottom card needs it): lay out again then,
 	-- and whenever it changes (slots added, ammo button)

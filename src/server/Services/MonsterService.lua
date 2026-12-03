@@ -1471,6 +1471,11 @@ local function step(mob, now)
 		local reach = def.attackRange
 		if dist > reach then
 			if mob.hum then
+				-- 0.1.44 (owner: monsters felt slow): a chase runs faster than a stroll
+				local run = def.moveSpeed * GameConfig.MobAI.ChaseMult
+				if math.abs(mob.hum.WalkSpeed - def.moveSpeed) < 0.01 then
+					mob.hum.WalkSpeed = run
+				end
 				Nav.Go(mob, troot.Position, now, true)
 			end
 		else
@@ -1515,6 +1520,9 @@ local function step(mob, now)
 		Brain.Calm(mob, now) -- morale comes back, the low-HP retreat may happen again once healed
 		if mob.state == "suspect" then
 			return -- turned toward a noise, looking (MobBrain.Sense)
+		end
+		if mob.hum and math.abs(mob.hum.WalkSpeed - def.moveSpeed * GameConfig.MobAI.ChaseMult) < 0.01 then
+			mob.hum.WalkSpeed = def.moveSpeed -- back to a stroll
 		end
 		-- the walk goes through MobNav (around walls / houses, stuck = give up and pick another spot)
 		if mob.hum and mob.wanderGoal and Nav.Go(mob, mob.wanderGoal, now) ~= "moving" then

@@ -50,8 +50,9 @@ function Sprint.Start()
 		if running and (not UserInputService:IsKeyDown(Enum.KeyCode.W) or hum.MoveDirection.Magnitude < 0.1 or blocked(char)) then
 			running = false
 		end
-		-- remake R1: running costs stamina; empty = back to walking
-		if running and not require(script.Parent.Stamina).Drain(GameConfig.Stamina.SprintPerSec * dt) then
+		-- remake R1: running costs stamina when SprintPerSec > 0 (0.1.44 owner: 0 = free); empty = back to walking
+		local cost = GameConfig.Stamina.SprintPerSec
+		if running and cost > 0 and not require(script.Parent.Stamina).Drain(cost * dt) then
 			running = false
 		end
 		local base = player:GetAttribute("BaseSpeed")

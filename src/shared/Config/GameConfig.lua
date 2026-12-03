@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.43-remake",
+	Version = "0.1.44-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -133,6 +133,10 @@ local GameConfig = {
 
 	-- ===== PvP / Guild =====
 	PvPMinLevel = 20,
+	-- 0.1.44 (owner playtest: friends could not hit each other): OPEN PvP outside safe zones (remake, Deepwoken feel).
+	-- Safe = within SafeRadius of any NPC (towns, shops, docks) or below MinLevel. A lethal open-world hit knocks the
+	-- victim DOWN (KnockdownService: crewmates revive, will power) instead of killing; arena + duels keep their rules.
+	PvPOpen = { Enabled = true, MinLevel = 1, SafeRadius = 45, Down = true },
 	GuildCreateCost = 50000,
 	GuildCreateLevel = 20,
 	GuildMaxMembers = 30,
@@ -153,6 +157,9 @@ local GameConfig = {
 
 	-- ===== Auto Battle =====
 	AutoBattle = {
+		-- remake (owner): no Auto Battle (the HUD switch is gone); F1 / F2 auto potions stay. 0.1.44: was a second
+		-- `AutoBattle = false` key that overwrote this table (State.SearchRadius indexed a boolean)
+		Enabled = false,
 		SearchRadius = 90, -- the default; each player can set their own between MinRadius and SearchRadius
 		MinRadius = 15,
 		LeashRadius = 160,
@@ -161,15 +168,14 @@ local GameConfig = {
 	Dash = { Cooldown = 1.0, Speed = 120, Duration = 0.14 }, -- v0.25.26: faster, shorter burst; remake R1: 1 s cooldown, stamina (Stamina.Dash) is the real limit
 	-- v0.25.89 (owner): double-tap W to run (Controllers/Sprint): WalkSpeed = BaseSpeed x Mult while W stays held
 	Sprint = { Mult = 1.55, TapWindow = 0.3, Fov = 6 },
-	-- remake (owner): no Auto Battle (the HUD switch is gone, T does nothing); F1 / F2 auto potions stay
-	AutoBattle = false,
 	-- remake R3 (owner: no Job classes): the equipped weapon picks the old class whose skills you use (PlayerService.FollowWeapon)
 	WeaponArts = true,
 	-- remake HUD: the hotbar fades out after this many calm seconds (no fight, no key, no click)
 	HotbarFade = { Calm = 5, Touch = 0.55 },
 	-- ===== Remake R1 core feel (docs/Plan-Movement-Combat-v3.md sec 3-4; Controllers/Stamina + Guard, Services/GuardService) =====
 	-- Stamina (client-side, movement only): dash, sprint, climbing / wall running later. Empty = no dash, sprint stops.
-	Stamina = { Max = 100, Regen = 30, RegenDelay = 0.8, Dash = 22, SprintPerSec = 8 },
+	-- 0.1.44 (owner): sprint, dash and slide cost nothing; only climbing, hanging and wall running use the bar
+	Stamina = { Max = 100, Regen = 30, RegenDelay = 0.8, Dash = 0, SprintPerSec = 0 },
 	-- Remake R1 attributes (Formulas.StatNames): Start points at Lv1 + PerLevel each level, 1 point per +1, one attribute
 	-- caps at MaxStat, all six together at MaxTotal. Endurance adds StaminaPerEnd max Stamina and RegenPerEnd x regen.
 	Stats = { Start = 6, PerLevel = 3, MaxStat = 100, MaxTotal = 300, StaminaPerEnd = 1, RegenPerEnd = 0.006 },
@@ -202,13 +208,19 @@ local GameConfig = {
 			YieldOnKill = 0.25, YieldOutclassed = 0.35, YieldLowMorale = 0.25 },
 		Surrender = { Time = 40, Reach = 14, Grace = 1.2 }, -- Grace: hits right after it yields (combo, AoE ticks) do nothing
 		Flee = { Time = 6, Speed = 1.5 },
+		-- 0.1.44 (owner: monsters felt slow): chasing a target runs at moveSpeed x ChaseMult (wandering stays calm)
+		ChaseMult = 1.3,
 		-- MobNav (Recast/Detour ideas, .claude/skills/recast-navigation): straight line when a knee-height sphere cast is
 		-- clear, else a PathfindingService path for the mob's size; stuck (< StuckDist in StuckTime) = jump + re-plan,
 		-- then a SideStep, FailAfter times = give up (new wander spot). Sep x radius = crowd separation.
 		Nav = {
 			Arrive = 2.5, Reached = 2.2, Spacing = 4, MaxRadius = 4, MaxHeight = 14, MaxInflight = 6, NoPathWait = 2,
-			DirectEvery = 0.3, CastMax = 2.5, KneeLift = 0.6, StepUp = 3, Repath = 1.5, RepathMove = 0.25,
-			StuckTime = 1, StuckDist = 0.8, SideStep = 6, FailAfter = 4,
+			DirectEvery = 0.3, CastMax = 2.5, KneeLift = 0.6, StepUp = 3, Repath = 0.9, RepathMove = 0.25,
+			StuckTime = 0.7, StuckDist = 0.8, SideStep = 6, FailAfter = 4,
+			-- 0.1.44 (owner: monsters climb walls like players): chasing into a wall it cannot path round (goal higher
+			-- up, stuck, or no path) = climb it when the top is StepUp..ClimbMax above its feet, at ClimbSpeed studs/s.
+			-- Bosses and wide mobs (radius > ClimbMaxRadius) never climb; def.noClimb = true opts a monster out.
+			Climb = true, ClimbMax = 26, ClimbSpeed = 13, ClimbMaxRadius = 3, ClimbEvery = 1.2,
 			Sep = 2.2, SepWeight = 1.2, Neighbors = 6,
 			WanderUp = 8, WanderClimb = 4, DebugLife = 4,
 		},
@@ -232,7 +244,7 @@ local GameConfig = {
 		-- vaults start above that (VaultMin was 1.3: every 2-stud terrain step would have played a vault)
 		StepMax = 2.3, StepReach = 1.6, StepEvery = 0.22,
 		VaultMin = 2.4, VaultMax = 4.8, VaultTime = 0.4, VaultDepth = 6, VaultReach = 3.2,
-		SlideCost = 12, SlideTime = 0.8, SlideBoost = 1.45, SlideJump = 1.15,
+		SlideCost = 0, SlideTime = 0.8, SlideBoost = 1.45, SlideJump = 1.15,
 		RollWindow = 0.8, RollMult = 0.35, RollDownMult = 1.6, RollNear = 18, RollLead = 0.3, RollFall = 75, RollAuto = 90, -- RollFall: landing speed (studs/s) that counts as a fall (a plain jump lands at ~56); RollAuto: running fast rolls by itself above it
 		GrabGrace = 0.6, -- the server skips a fall that ends on a wall grab (checked: a wall within GrabWall studs)
 		GrabWall = 4.5,

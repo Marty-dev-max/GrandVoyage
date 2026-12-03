@@ -171,6 +171,10 @@
   "id": "104702550706202",
   "sha1": "dee8d797d71e2e876434175f01d6e48afdabb138"
  },
+ "Guard_Block": {
+  "id": "78840790027590",
+  "sha1": "132c5bbed8cf3dffb25af52631d9692e8223d40d"
+ },
  "Hammer_Smash": {
   "id": "132918471770040",
   "sha1": "c1ceb13d0775c74621ba58a3672cc4e8efb8577f"
@@ -199,9 +203,57 @@
   "id": "116524438371837",
   "sha1": "d3ed9fb40a4e29dbc8a0ac128adb0aa74944591e"
  },
+ "Loco_Fall": {
+  "id": "87123605049096",
+  "sha1": "cd473ab1a453db825a3f83d9f3da121a10d605e2"
+ },
+ "Loco_Idle": {
+  "id": "78439791828185",
+  "sha1": "c60a2e125ade8d505c3797450c91b33ae54e7d79"
+ },
+ "Loco_Jump": {
+  "id": "70799288540756",
+  "sha1": "80dbc4bc5ebf4c843d23d92987181d92e32609fb"
+ },
+ "Loco_Land": {
+  "id": "122289578086765",
+  "sha1": "1c8e5ed9db35e0b5e4236b05eb582753b0edc98c"
+ },
+ "Loco_LandHard": {
+  "id": "129660155544306",
+  "sha1": "535602e1e98ec30fd86d7eda84338449b33394b6"
+ },
+ "Loco_LeanL": {
+  "id": "100521864732662",
+  "sha1": "93ebc57233701e47b1b00c8ce98c40e399b1c4dd"
+ },
+ "Loco_LeanR": {
+  "id": "120060151434968",
+  "sha1": "8f900d3a887e1010f300765bdc74bf530516a0a7"
+ },
+ "Loco_Run": {
+  "id": "131003354097314",
+  "sha1": "0bba68365dd3d240d6625a9ded0893681c5874a5"
+ },
+ "Loco_SprintLean": {
+  "id": "73711014659541",
+  "sha1": "49cc52ac7c25c5c06a3286a3f85c74d1082b4e34"
+ },
+ "Loco_SprintStart": {
+  "id": "83406066029659",
+  "sha1": "aa084d44d5b6fdb06694c8a3a8ec50b2772d12b3"
+ },
+ "Loco_Walk": {
+  "id": "83333479718815",
+  "sha1": "b1f8703482f1dfc2f8bbea5b1d3d30872e94a6f0"
+ },
  "Med_Toss": {
   "id": "117851938500908",
   "sha1": "5db85404c771a20a0e6b88a84f6d86c4c22c7bc8"
+ },
+ "Mob_Yield": {
+  "id": "104611152035349",
+  "sha1": "c3955207da4106faff391322c0fc36628334b70b"
  },
  "Mon_Attack": {
   "id": "80187819193707",
@@ -226,6 +278,54 @@
  "Mon_Walk": {
   "id": "118967884472792",
   "sha1": "2a3d7cb14341dee938cf3450e9fe10e25a0256c8"
+ },
+ "Parkour_Climb": {
+  "id": "113399855892490",
+  "sha1": "2ef9f975c3cf8b7a7be4503332bd340f7c108a32"
+ },
+ "Parkour_Hang": {
+  "id": "129155769463953",
+  "sha1": "ebc122e0d846a717167b948e9ab7e4f7b5445cd7"
+ },
+ "Parkour_Mantle": {
+  "id": "93749694371505",
+  "sha1": "e6f4a4ec3095378bab0c26df67fe8c9353017e57"
+ },
+ "Parkour_Roll": {
+  "id": "101313250297568",
+  "sha1": "6ae873acf254f12a640489c098403289019b9aa9"
+ },
+ "Parkour_Slide": {
+  "id": "135744027931590",
+  "sha1": "106db7808e8537fd2294dedb093b7d22eaff98be"
+ },
+ "Parkour_Vault": {
+  "id": "138780604054741",
+  "sha1": "90e1c0d78e1a5f198f8857098275110d2abdf56f"
+ },
+ "Parkour_WallFlip": {
+  "id": "111519178680048",
+  "sha1": "b95bb1ef2745154b16827aa6d0972aac02ba5987"
+ },
+ "Parkour_WallJump": {
+  "id": "116668122327616",
+  "sha1": "484befe833f0007374d7d889b84f2b7e0963cf5f"
+ },
+ "Parkour_WallRunL": {
+  "id": "82703113543637",
+  "sha1": "8283a7f6fbc0c2ea9290c942d08a6d7e45f69fe0"
+ },
+ "Parkour_WallRunR": {
+  "id": "76659617954895",
+  "sha1": "b10532706c030d461bca89134cb8226bae383f66"
+ },
+ "Row": {
+  "id": "110155134851640",
+  "sha1": "bc8332dafc57e6e192345db711599c70f8928940"
+ },
+ "RowIdle": {
+  "id": "85152109838163",
+  "sha1": "2f055ad9bbfaaebcecfe17f598fd254bc4701478"
  },
  "Shield_DomeHold": {
   "id": "107933026457150",
@@ -254,6 +354,26 @@
  "Skill_Spin": {
   "id": "112998981774637",
   "sha1": "f2051adcf0f60a8465fbc793fa0c14ca48379136"
+ },
+ "Slick_Crouch": {
+  "id": "70974805565490",
+  "sha1": "8b588c7d79dd6d174d436bd67564129684b63f36"
+ },
+ "Slick_Pour": {
+  "id": "109914846131317",
+  "sha1": "e80717173dcabae204b7d54ac25a895cd42f0636"
+ },
+ "Slick_Skate": {
+  "id": "100697605198548",
+  "sha1": "a02320829ff61f6de41c385d668ef48985f170f9"
+ },
+ "Slick_SlidePunch": {
+  "id": "116460666951160",
+  "sha1": "aa7545a3853d3f18677de1205af155853dc6a8b4"
+ },
+ "Slick_Spin": {
+  "id": "119860698232382",
+  "sha1": "721098406197094004bb0f23b08771c39ba2c24a"
  },
  "Sling_Shoot": {
   "id": "85377220453027",

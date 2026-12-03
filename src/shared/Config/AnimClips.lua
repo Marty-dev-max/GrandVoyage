@@ -850,4 +850,110 @@ end
 C.SkillKinds = { Melee = "Brawler_Uppercut", Dash = "Brawler_Cross", Ranged = "Skill_Cast", AoE = "Skill_GroundPunch", GroundAoE = "Skill_Cast",
 	Heal = "Skill_Bless", PartyHeal = "Skill_Bless", Buff = "Skill_PowerUp", PartyBuff = "Skill_PowerUp" }
 
+-- ===== 0.1.44 LOCOMOTION SET (owner reference clips, docs/Plan-Movement-Combat-v3.md M1/M2/M7 + sec 4) =====
+-- Controllers/Locomotion swaps these into each character's Animate script (idle / walk / run / jump / fall: Core
+-- priority, Animate scales walk + run speed with the move speed), plays Loco_SprintLean while sprinting and
+-- Loco_LeanL / Loco_LeanR by turn rate (Movement priority, weight = how much), Loco_SprintStart on the first step
+-- of a sprint and Loco_Land / Loco_LandHard by how fast you hit the ground.
+local function gaitPose(side, s, passing)
+	-- side 1 = right leg forward (contact), -1 = left; passing = the swinging leg passes under the body
+	local R, L = side == 1, side == -1
+	if passing then
+		local swingR = side == -1 -- the right leg swings forward after a left contact
+		return {
+			RightUpperLeg = { swingR and s.leg * 0.35 or -s.leg * 0.1, 0, 0 }, RightLowerLeg = { swingR and -s.knee or -6, 0, 0 },
+			LeftUpperLeg = { swingR and -s.leg * 0.1 or s.leg * 0.35, 0, 0 }, LeftLowerLeg = { swingR and -6 or -s.knee, 0, 0 },
+			RightUpperArm = { 0, 0, s.armOut }, LeftUpperArm = { 0, 0, -s.armOut },
+			RightLowerArm = { s.elbow, 0, 0 }, LeftLowerArm = { s.elbow, 0, 0 },
+			UpperTorso = { s.lean, 0, 0 }, Head = { -s.lean * 0.6, 0, 0 },
+			LowerTorso = { 0, 0, 0, 0, s.bob, 0 },
+		}
+	end
+	return {
+		RightUpperLeg = { R and s.leg or -s.back, 0, 0 }, RightLowerLeg = { R and -s.plant or -s.push, 0, 0 },
+		LeftUpperLeg = { L and s.leg or -s.back, 0, 0 }, LeftLowerLeg = { L and -s.plant or -s.push, 0, 0 },
+		-- arms swing against the legs
+		RightUpperArm = { R and -s.arm * 0.8 or s.arm, 0, s.armOut }, LeftUpperArm = { L and -s.arm * 0.8 or s.arm, 0, -s.armOut },
+		RightLowerArm = { s.elbow + (R and 0 or s.elbowSwing), 0, 0 }, LeftLowerArm = { s.elbow + (L and 0 or s.elbowSwing), 0, 0 },
+		UpperTorso = { s.lean, -side * s.twist, 0 }, Head = { -s.lean * 0.6, side * s.twist * 0.6, 0 },
+		LowerTorso = { 0, side * s.twist * 0.7, 0, 0, -s.bob * 0.4, 0 },
+	}
+end
+local function gait(len, s)
+	return {
+		{ t = 0, pose = gaitPose(1, s) },
+		{ t = len * 0.25, pose = gaitPose(1, s, true) },
+		{ t = len * 0.5, pose = gaitPose(-1, s) },
+		{ t = len * 0.75, pose = gaitPose(-1, s, true) },
+		{ t = len, pose = gaitPose(1, s) },
+	}
+end
+C.Loco_Walk = { rig = "R15", loop = true, priority = "Core", length = 1.0, keys = gait(1.0, {
+	leg = 26, back = 18, knee = 42, plant = 6, push = 18, arm = 22, armOut = 6, elbow = 12, elbowSwing = 10,
+	lean = -4, twist = 7, bob = 0.12,
+}) }
+C.Loco_Run = { rig = "R15", loop = true, priority = "Core", length = 0.72, keys = gait(0.72, {
+	leg = 50, back = 34, knee = 100, plant = 22, push = 46, arm = 52, armOut = 8, elbow = 80, elbowSwing = 18,
+	lean = -14, twist = 12, bob = 0.32,
+}) }
+local function breathe(k)
+	return {
+		RightUpperArm = { 2, 0, 5 + k }, LeftUpperArm = { 2, 0, -5 - k }, RightLowerArm = { 10, 0, 0 }, LeftLowerArm = { 10, 0, 0 },
+		UpperTorso = { -1 - k * 0.8, 0, 0 }, Head = { 1 + k * 0.5, 0, 0 },
+		RightUpperLeg = { 0, 0, 2 }, LeftUpperLeg = { 0, 0, -2 }, LowerTorso = { 0, 0, 0, 0, -0.03 * k, 0 },
+	}
+end
+C.Loco_Idle = { rig = "R15", loop = true, priority = "Core", length = 3.2, keys = {
+	{ t = 0, pose = breathe(0) }, { t = 1.6, pose = breathe(1.5) }, { t = 3.2, pose = breathe(0) },
+} }
+local JUMP_UP = { RightUpperArm = { 55, 0, 20 }, LeftUpperArm = { 40, 0, -20 }, RightLowerArm = { 35, 0, 0 }, LeftLowerArm = { 35, 0, 0 },
+	RightUpperLeg = { 30, 0, 0 }, RightLowerLeg = { -55, 0, 0 }, LeftUpperLeg = { -8, 0, 0 }, LeftLowerLeg = { -15, 0, 0 },
+	UpperTorso = { -8, 0, 0 }, Head = { 6, 0, 0 } }
+C.Loco_Jump = { rig = "R15", priority = "Core", length = 0.4, keys = {
+	{ t = 0, pose = { RightUpperArm = { -20, 0, 10 }, LeftUpperArm = { -20, 0, -10 }, UpperTorso = { -12, 0, 0 }, RightUpperLeg = { 10, 0, 0 }, LeftUpperLeg = { 10, 0, 0 } } },
+	{ t = 0.12, pose = JUMP_UP },
+	{ t = 0.4, pose = JUMP_UP },
+} }
+local function fallPose(k)
+	return { RightUpperArm = { 20, 0, 70 + k * 8 }, LeftUpperArm = { 20, 0, -70 - k * 8 }, RightLowerArm = { 20, 0, 0 }, LeftLowerArm = { 20, 0, 0 },
+		RightUpperLeg = { 28 + k * 6, 0, 4 }, RightLowerLeg = { -45, 0, 0 }, LeftUpperLeg = { -6 - k * 6, 0, -4 }, LeftLowerLeg = { -25, 0, 0 },
+		UpperTorso = { 4, 0, 0 }, Head = { -6, 0, 0 } }
+end
+C.Loco_Fall = { rig = "R15", loop = true, priority = "Core", length = 0.8, keys = {
+	{ t = 0, pose = fallPose(0) }, { t = 0.4, pose = fallPose(1) }, { t = 0.8, pose = fallPose(0) },
+} }
+C.Loco_SprintLean = { rig = "R15", loop = true, priority = "Movement", length = 1.0, keys = {
+	{ t = 0, pose = { UpperTorso = { -24, 0, 0 }, Head = { 16, 0, 0 } } },
+	{ t = 1.0, pose = { UpperTorso = { -24, 0, 0 }, Head = { 16, 0, 0 } } },
+} }
+C.Loco_LeanL = { rig = "R15", loop = true, priority = "Movement", length = 1.0, keys = {
+	{ t = 0, pose = { UpperTorso = { -6, 0, 12 }, Head = { 4, 0, -5 } } }, { t = 1.0, pose = { UpperTorso = { -6, 0, 12 }, Head = { 4, 0, -5 } } },
+} }
+C.Loco_LeanR = { rig = "R15", loop = true, priority = "Movement", length = 1.0, keys = {
+	{ t = 0, pose = { UpperTorso = { -6, 0, -12 }, Head = { 4, 0, 5 } } }, { t = 1.0, pose = { UpperTorso = { -6, 0, -12 }, Head = { 4, 0, 5 } } },
+} }
+C.Loco_SprintStart = { rig = "R15", priority = "Action", length = 0.34, keys = {
+	{ t = 0, pose = { LowerTorso = { 0, 0, 0, 0, -0.55, -0.3 }, UpperTorso = { -34, 0, 0 }, Head = { 20, 0, 0 },
+		RightUpperLeg = { 58, 0, 0 }, RightLowerLeg = { -75, 0, 0 }, LeftUpperLeg = { -32, 0, 0 }, LeftLowerLeg = { -45, 0, 0 },
+		LeftUpperArm = { 70, 0, -10 }, LeftLowerArm = { 90, 0, 0 }, RightUpperArm = { -55, 0, 10 }, RightLowerArm = { 70, 0, 0 } } },
+	{ t = 0.12, pose = { LowerTorso = { 0, 0, 0, 0, -0.35, -0.2 }, UpperTorso = { -28, 0, 0 }, Head = { 16, 0, 0 },
+		RightUpperLeg = { -20, 0, 0 }, RightLowerLeg = { -40, 0, 0 }, LeftUpperLeg = { 55, 0, 0 }, LeftLowerLeg = { -80, 0, 0 },
+		LeftUpperArm = { -45, 0, -10 }, LeftLowerArm = { 70, 0, 0 }, RightUpperArm = { 65, 0, 10 }, RightLowerArm = { 90, 0, 0 } } },
+	{ t = 0.34, pose = {} },
+} }
+local CROUCH = { LowerTorso = { 0, 0, 0, 0, -0.8, 0 }, UpperTorso = { -22, 0, 0 }, Head = { 14, 0, 0 },
+	RightUpperLeg = { 48, 0, 6 }, RightLowerLeg = { -85, 0, 0 }, LeftUpperLeg = { 48, 0, -6 }, LeftLowerLeg = { -85, 0, 0 },
+	RightFoot = { 36, 0, 0 }, LeftFoot = { 36, 0, 0 },
+	RightUpperArm = { 25, 0, 30 }, LeftUpperArm = { 25, 0, -30 }, RightLowerArm = { 25, 0, 0 }, LeftLowerArm = { 25, 0, 0 } }
+C.Loco_Land = { rig = "R15", priority = "Action", length = 0.38, keys = {
+	{ t = 0, pose = CROUCH }, { t = 0.08, pose = CROUCH }, { t = 0.38, pose = {} },
+} }
+local SLAM = { LowerTorso = { 0, 0, 0, 0, -1.35, 0 }, UpperTorso = { -38, 0, 0 }, Head = { 26, 0, 0 },
+	RightUpperLeg = { 80, 0, 10 }, RightLowerLeg = { -120, 0, 0 }, LeftUpperLeg = { 20, 0, -12 }, LeftLowerLeg = { -110, 0, 0 },
+	RightFoot = { 40, 0, 0 }, LeftFoot = { 60, 0, 0 },
+	RightUpperArm = { 70, 0, 25 }, RightLowerArm = { 15, 0, 0 }, LeftUpperArm = { 10, 0, -60 }, LeftLowerArm = { 30, 0, 0 } }
+C.Loco_LandHard = { rig = "R15", priority = "Action", length = 0.75, keys = {
+	{ t = 0, pose = SLAM }, { t = 0.3, pose = SLAM }, { t = 0.75, pose = {} },
+} }
+
 return C

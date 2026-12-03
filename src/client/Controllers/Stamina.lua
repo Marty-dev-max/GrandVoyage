@@ -1,5 +1,5 @@
--- Stamina (remake R1, docs/Plan-Movement-Combat-v3.md sec 4): one gauge for movement (dash, sprint; climbing and
--- wall running next). Kept on the client: it only gates your own movement, the server still checks the dash
+-- Stamina (remake R1, docs/Plan-Movement-Combat-v3.md sec 4): one gauge for parkour (climbing, hanging, wall running;
+-- 0.1.44 owner: sprint, dash and slide are free). Kept on the client: it only gates your own movement, the server still checks the dash
 -- cooldown. Regenerates GameConfig.Stamina.Regen / s once nothing used it for RegenDelay s.
 -- The bars (stamina + the server's Posture from the char attribute) sit just below the screen centre and fade out
 -- when there is nothing to show (owner: keep the screen uncluttered).

@@ -14,9 +14,13 @@
 --     picks another goal, e.g. a new wander spot).
 --   * crowd-lite (DetourCrowd separation): nearby mobs push each other's move target apart, so a pack surrounds a
 --     player instead of stacking on one spot.
+--   * 0.1.44 climb (owner): a chaser that faces a wall it cannot get round climbs it like a player (Parkour_Climb on
+--     R15 monsters): root anchored and moved up the face, over the lip, then let go.
 local PathfindingService = game:GetService("PathfindingService")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local Anim = require(ReplicatedStorage.Shared.Modules.Anim)
 
 local Nav = {}
 local C = GameConfig.MobAI.Nav
@@ -204,6 +208,83 @@ local function moveTo(mob, at, now)
 	end
 end
 
+-- 0.1.44: climb the wall between the mob and `goal` if there is one with a reachable top. true = climbing now.
+local function tryClimb(mob, goal, now)
+	local st = mob.nav
+	local def = mob.def or {}
+	if not C.Climb or st.climbing or now < (st.climbNext or 0) or def.isBoss or def.noClimb or st.radius > C.ClimbMaxRadius then
+		return false
+	end
+	st.climbNext = now + C.ClimbEvery
+	local root = mob.root
+	local pos = root.Position
+	local dir = flat(goal - pos)
+	if dir.Magnitude < 0.5 then
+		return false
+	end
+	dir = dir.Unit
+	local feetY = pos.Y - st.feet
+	local hit = workspace:Raycast(Vector3.new(pos.X, feetY + 1.2, pos.Z), dir * (st.radius + 3), scene())
+	if not hit or math.abs(hit.Normal.Y) > 0.35 then
+		return false
+	end
+	local n = flat(hit.Normal)
+	if n.Magnitude < 0.1 then
+		return false
+	end
+	n = n.Unit
+	local over = hit.Position - n * (st.radius + 1.2)
+	local top = workspace:Raycast(Vector3.new(over.X, feetY + C.ClimbMax + 2, over.Z), Vector3.new(0, -(C.ClimbMax + 2), 0), scene())
+	if not top or top.Normal.Y < 0.6 or top.Material == Enum.Material.Water then
+		return false
+	end
+	local rise = top.Position.Y - feetY
+	if rise < C.StepUp or rise > C.ClimbMax then
+		return false
+	end
+	if workspace:Raycast(top.Position + Vector3.new(0, 0.3, 0), Vector3.new(0, st.height, 0), scene()) then
+		return false -- no room to stand up there
+	end
+	st.climbing = true
+	st.wps, st.issued = nil, nil
+	setMode(mob, "climb")
+	local rot = CFrame.lookAt(Vector3.zero, -n).Rotation
+	local face = hit.Position + n * math.max(0.8, st.radius * 0.7)
+	local p0 = Vector3.new(face.X, pos.Y, face.Z)
+	local p1 = Vector3.new(face.X, top.Position.Y + st.feet + 0.4, face.Z)
+	local p2 = Vector3.new(over.X, top.Position.Y + st.feet + 0.1, over.Z)
+	local track = mob.model:GetAttribute("R15Mob") and Anim.Play(mob.hum, "Parkour_Climb", { fade = 0.1 }) or nil
+	root.Anchored = true
+	task.spawn(function()
+		local function go(to, t)
+			local from = root.Position
+			local t0 = os.clock()
+			while true do
+				if mob.dead or not root.Parent then
+					return false
+				end
+				local k = math.min(1, (os.clock() - t0) / math.max(t, 0.05))
+				root.CFrame = CFrame.new(from:Lerp(to, k)) * rot
+				if k >= 1 then
+					return true
+				end
+				RunService.Heartbeat:Wait()
+			end
+		end
+		local _ = go(p0, 0.12) and go(p1, (p1.Y - p0.Y) / C.ClimbSpeed) and go(p2, 0.28)
+		if track then
+			track:Stop(0.15)
+		end
+		if not mob.dead and root.Parent then
+			root.Anchored = false
+		end
+		st.climbing = false
+		st.progPos = nil
+		st.noPath = 0
+	end)
+	return true
+end
+
 -- stand still (attack range, guard, stun): drops the path so the next Go starts fresh
 function Nav.Halt(mob)
 	local st = mob.nav
@@ -224,6 +305,9 @@ function Nav.Go(mob, goal: Vector3, now: number, chase: boolean?)
 	end
 	mob.nav = mob.nav or {}
 	local st = agentOf(mob)
+	if st.climbing then
+		return "moving"
+	end
 	local pos = mob.root.Position
 	local left = flat(goal - pos).Magnitude
 	if left <= C.Arrive + (chase and 0 or st.radius * 0.5) then
@@ -249,6 +333,9 @@ function Nav.Go(mob, goal: Vector3, now: number, chase: boolean?)
 		st.freeAt = now
 		mob.hum.Jump = true
 		st.wps = nil -- re-plan from here
+		if chase and tryClimb(mob, goal, now) then
+			return "moving"
+		end
 		if st.stuckN >= C.FailAfter or (st.noPath or 0) >= 2 then
 			st.stuckN = 0
 			setMode(mob, "stuck")
@@ -275,6 +362,10 @@ function Nav.Go(mob, goal: Vector3, now: number, chase: boolean?)
 	if now - (st.lineAt or 0) >= C.DirectEvery or st.lineGoal == nil or (st.lineGoal - goal).Magnitude > 3 then
 		st.lineAt, st.lineGoal = now, goal
 		st.lineClear = clearLine(mob, goal)
+	end
+	-- 0.1.44: the target is up on a wall / roof / ledge the path cannot reach (or no path at all): climb to it
+	if chase and not st.lineClear and ((goal.Y - (pos.Y - st.feet)) >= C.StepUp or (st.noPath or 0) > 0) and tryClimb(mob, goal, now) then
+		return "moving"
 	end
 	if st.lineClear and (goal.Y - (pos.Y - st.feet)) < C.StepUp then
 		st.wps = nil

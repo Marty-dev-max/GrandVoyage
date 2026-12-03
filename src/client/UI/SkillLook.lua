@@ -13,6 +13,12 @@ local SkillLook = {}
 local CLASS_ICON = { Brawler = "knuckles", Swordsman = "sword", Sniper = "slingshot", Cook = "boots", Navigator = "staff", Doctor = "medkit", Shipwright = "hammer", Common = "knuckles" }
 
 function SkillLook.IconId(sk)
+	if sk.kind == "ShipBottle" then
+		-- 0.1.48/49 (owner): the bottle shows the ship inside while it is put away, an empty bottle while it sails
+		local ships = workspace:FindFirstChild("Ships")
+		local out = ships and ships:FindFirstChild("Ship_" .. game:GetService("Players").LocalPlayer.UserId)
+		return UI.IconId(out and "bottle_empty" or "ship_bottle") or UI.IconId("ship")
+	end
 	if sk.id and SkillIcons[sk.id] then
 		return SkillIcons[sk.id]
 	end
@@ -27,7 +33,7 @@ function SkillLook.IconId(sk)
 		return UI.IconId(sk.id == "HeartyMeal" and "meat" or "potion")
 	elseif k == "Buff" or k == "PartyBuff" then
 		return UI.IconId("skills")
-	elseif k == "ShipBuff" or k == "ShipBottle" then
+	elseif k == "ShipBuff" then
 		return UI.IconId("ship")
 	elseif k == "ShipRepair" then
 		return UI.IconId("repairkit")

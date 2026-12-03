@@ -3,6 +3,7 @@
 -- close they stop and turn to you (press E to talk). Everything is local: the server keeps them anchored at home.
 -- 0.1.47: crew that FOLLOW their captain (tag "CrewFollower", RecruitService followTick) use the same walk: they go to
 -- the model's "At" attribute (the server's spot for them), face "Face" while fighting, punch on the "CrewSwing" FX.
+-- 0.1.49: attr "Down" = knocked out (lie on the back), FX "CrewHurt" = red flash.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
@@ -103,6 +104,12 @@ local function step(st, dt, me)
 	local swing = math.sin(st.phase) * (moving and 0.55 or 0)
 	local bob = moving and math.abs(math.cos(st.phase)) * 0.12 or math.sin(now * 2 + st.home.X) * 0.03
 	local rootCF = CFrame.new(st.pos + Vector3.new(0, bob, 0)) * CFrame.Angles(0, st.yaw, 0)
+	if st.follow and st.model:GetAttribute("Down") then
+		-- 0.1.49: knocked out = lying on the back where they fell (feet as the pivot), no swing
+		local drop = st.model:GetAttribute("FootDrop") or 2.6
+		swing = 0
+		rootCF = CFrame.new(st.pos - Vector3.new(0, drop - 0.6, 0)) * CFrame.Angles(0, st.yaw, 0) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.new(0, drop, 0)
+	end
 	local punch = math.clamp(1 - math.abs((now - st.swingAt) / 0.18 - 1), 0, 1) -- 0 -> 1 -> 0 over 0.36 s
 	local cfs = table.create(#st.parts)
 	for i, rel in ipairs(st.rel) do
@@ -134,6 +141,12 @@ function RecruitLife.Start()
 	Net.OnFX(function(kind, d)
 		if kind == "CrewSwing" and type(d) == "table" and d.model and states[d.model] then
 			states[d.model].swingAt = os.clock()
+		elseif kind == "CrewHurt" and type(d) == "table" and typeof(d.model) == "Instance" and d.model.Parent then
+			-- 0.1.49: a monster hit a following sailor: quick red flash
+			local h = Instance.new("Highlight")
+			h.FillColor, h.FillTransparency, h.OutlineTransparency = Color3.fromRGB(255, 60, 60), 0.35, 1
+			h.Parent = d.model
+			game:GetService("Debris"):AddItem(h, 0.15)
 		end
 	end)
 	RunService.RenderStepped:Connect(function(dt)

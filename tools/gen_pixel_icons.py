@@ -1404,6 +1404,47 @@ ICONS.update({'gull_feather': gull_feather, 'cut_purse': cut_purse, 'rusty_shack
               'acc_DustGoggles': acc_dust_goggles})
 
 
+
+# 0.1.48-remake (owner): Ship in a Bottle, two states. ship_bottle = the ship is inside (corked, a little sloop on
+# blue water); bottle_empty = the ship is out at sea (cork pulled, glass empty but a few drops).
+GLASS, GLASS_D, CORK = (196, 232, 244), (140, 196, 220), (176, 124, 72)
+
+
+def bottle_body(s):
+    s.oval(9, 16, 6, 8, GLASS)  # round shoulder at the bottom (left)
+    s.rect(9, 8, 22, 24, GLASS)
+    s.poly([(22, 9), (26, 13), (26, 19), (22, 23)], GLASS)  # neck taper
+    s.rect(25, 13, 27, 19, GLASS_D)  # lip
+    s.line([(6, 11), (20, 10)], WHITE, 1, True)  # glint along the top
+
+
+def ship_bottle(s):
+    bottle_body(s)
+    s.rect(4, 18, 22, 23, (60, 130, 210))  # sea inside
+    s.rect(4, 21, 22, 23, (40, 96, 180))
+    s.poly([(8, 18), (19, 18), (17, 21), (10, 21)], (140, 90, 50))  # hull
+    s.rect(8, 18, 19, 18, (96, 60, 34))
+    s.rect(13, 9, 13, 18, (96, 60, 34))  # mast
+    s.poly([(14, 10), (19, 15), (14, 16)], (250, 246, 232))  # sail
+    s.poly([(12, 11), (12, 16), (8, 16)], (236, 230, 214))  # jib
+    s.px(13, 8, RED, True)  # pennant
+    s.rect(27, 13, 30, 19, CORK)
+    s.rect(29, 14, 30, 18, lerp(CORK, DARK, 0.3))
+
+
+def bottle_empty(s):
+    bottle_body(s)
+    s.rect(5, 22, 20, 23, (90, 160, 225))  # a few drops left
+    s.px(11, 19, (120, 190, 240), True)
+    s.px(15, 17, (120, 190, 240), True)
+    s.rect(26, 22, 29, 26, CORK)  # cork pulled out, lying below the neck
+    s.rect(26, 25, 29, 26, lerp(CORK, DARK, 0.3))
+    sparkle(s, 29, 9, WHITE, 1)
+
+
+ICONS.update({'ship_bottle': ship_bottle, 'bottle_empty': bottle_empty})
+
+
 def render(name):
     spr = Spr()
     ICONS[name](spr)

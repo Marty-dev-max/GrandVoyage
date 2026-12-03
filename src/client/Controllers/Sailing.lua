@@ -857,18 +857,45 @@ local function watchHelmExit(char)
 			if not r or hum.SeatPart then
 				return
 			end
-			-- beside the seat (on it, the seat would take you back at once): the first spot with the ship's deck under it
+			-- beside the seat (on it, the seat would take you back at once). 0.1.49: only a real deck spot counts: level
+			-- floor at the seat's own foot height (a rail / bulwark top is higher, a stair lower), room for a body
+			-- above it, nearest the ship's middle first (never out over the side)
 			local ship = seat:FindFirstAncestor("Ship_" .. player.UserId) or seat:FindFirstAncestorWhichIsA("Model")
 			local rp = RaycastParams.new()
 			rp.FilterType = Enum.RaycastFilterType.Include
 			rp.FilterDescendantsInstances = { ship }
+			local op = OverlapParams.new()
+			op.FilterType = Enum.RaycastFilterType.Include
+			op.FilterDescendantsInstances = { ship }
+			local footY = seat.Position.Y - seat.Size.Y / 2
+			local mid = ship.PrimaryPart and ship.PrimaryPart.Position or seat.Position
+			local cands = {}
+			for _, d in ipairs({ 3.5, 5 }) do
+				for k = 0, 7 do
+					local a = k * math.pi / 4
+					table.insert(cands, (seat.CFrame * CFrame.new(math.cos(a) * d, 0, math.sin(a) * d)).Position)
+				end
+			end
+			table.sort(cands, function(a, b)
+				return Vector2.new(a.X - mid.X, a.Z - mid.Z).Magnitude < Vector2.new(b.X - mid.X, b.Z - mid.Z).Magnitude
+			end)
 			local spot = seat.CFrame * CFrame.new(0, 2.6, 0)
-			for _, o in ipairs({ Vector3.new(3.5, 0, 0), Vector3.new(-3.5, 0, 0), Vector3.new(0, 0, 3.5), Vector3.new(0, 0, -3.5) }) do
-				local at = seat.CFrame * CFrame.new(o)
-				local hit = workspace:Raycast(at.Position + Vector3.new(0, 4, 0), Vector3.new(0, -8, 0), rp)
-				if hit and hit.Instance ~= seat then
-					spot = CFrame.new(hit.Position + Vector3.new(0, 3, 0)) * seat.CFrame.Rotation
-					break
+			for _, at in ipairs(cands) do
+				local hit = workspace:Raycast(at + Vector3.new(0, 4, 0), Vector3.new(0, -9, 0), rp)
+				if hit and hit.Instance ~= seat and hit.Normal.Y > 0.8 and hit.Position.Y > footY - 2.5 and hit.Position.Y < footY + 1.2 then
+					local body = CFrame.new(hit.Position + Vector3.new(0, 2.7, 0))
+					local inBox = workspace:GetPartBoundsInBox(body, Vector3.new(1.6, 4.6, 1.6), op)
+					local blocked = false
+					for _, p in ipairs(inBox) do
+						if p ~= hit.Instance and p.CanCollide and p ~= seat then
+							blocked = true
+							break
+						end
+					end
+					if not blocked then
+						spot = CFrame.new(hit.Position + Vector3.new(0, 3, 0)) * seat.CFrame.Rotation
+						break
+					end
 				end
 			end
 			r.CFrame = spot

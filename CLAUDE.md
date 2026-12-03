@@ -1693,6 +1693,18 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    client `Controllers/SeaMorale` (meter top-centre while on a ship with Morale, ColorCorrection "GVMorale" + phantom
    ship / whisper / wisps under ShakenAt, CameraOffset shake on Panic). UI harness: its 6 errors (BoostRow
    ChildRemoved, GetBoundingBox) are Lune mock gaps from v0.25.143, not new.
+   0.1.49-remake (owner): pixel icons `ship_bottle` (corked, sloop inside) / `bottle_empty` (cork out) in
+   gen_pixel_icons.py, chosen live by SkillLook.IconId for kind ShipBottle (own Ship_<UserId> in workspace.Ships = empty).
+   CREW FOLLOWERS v2 (RecruitService): HP per sailor in `vitals[player][seed]` (kept across board / land; Crew.HpBase +
+   level x HpPerLevel, x stars), bar "CrewHp" under the name tag, each crew blow sets `foe.crewTaunt = f` at Crew.Taunt
+   chance -> `mobStrikes` lets that monster spend its OWN swing (mob.lastAttack) on the sailor via MonsterService.Swing
+   (FX "CrewHurt" = client red flash), 0 HP = model attr Down for Crew.DownTime (RecruitLife lays them on their back),
+   back at half HP, Regen out of a fight. `stepTarget`: chest-height ray vs scenery clear = straight, else a
+   PathfindingService path (task.spawn, re-plan Crew.Repath s / goal moved 6); position = ground under the NEXT step.
+   Helm exit (Sailing watchHelmExit) only takes a deck spot: normal up, at the seat's foot height (-2.5..+1.2, rail tops
+   are higher), empty 1.6x4.6 box above, candidates (8 dirs x 3.5 / 5) sorted toward the ship's middle. rbx.yml knows
+   OverlapParams now. upload_images.py through the proxy also re-uploaded 18 icons whose PNGs had changed since their
+   last upload (Icons.lua ids refreshed).
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

@@ -174,18 +174,48 @@ end
 -- (their blows count as yours: MS.Damage with you as the attacker). Aboard your own ship they are at their posts
 -- (ShipService.addRecruits), so the land followers go; swim far out and they wait, then catch up on the next shore.
 -- The server only keeps a logical spot: model attribute "At" (+ "Face"); Controllers/RecruitLife walks the models to
--- it on every client (anchored models, never moved here after spawning). Followers take no damage (shortcut: they are
--- not monsters' targets; give them HP when crews can be lost).
+-- it on every client (anchored models, never moved here after spawning). 0.1.49: they have HP (vitals, kept per
+-- seed while you board / land), monsters they hit may turn on them (foe.crewTaunt, MonsterService.Swing), at 0 HP they
+-- lie knocked out (model attr Down) for Crew.DownTime, and they walk round walls (stepTarget: clear line or a path).
 local CREW = GameConfig.Crew
 local FORM = { Vector3.new(-3.5, 0, 4), Vector3.new(3.5, 0, 4), Vector3.new(-6, 0, 8.5), Vector3.new(6, 0, 8.5) }
 local followFolder
-local followers = {} -- player -> { [seed] = { model, pos, r, nextHit } }
+local followers = {} -- player -> { [seed] = { model, pos, r, nextHit, bar, path, wi, pathGoal, pathAt } }
+-- 0.1.49: HP per sailor survives boarding / landing (followers are rebuilt each time): player -> seed -> state
+local vitals = {} -- { hp, max, downUntil, lastFight }
+
+local function crewMax(player, r)
+	local lvl = player:GetAttribute("Level") or 1
+	return math.floor((CREW.HpBase + lvl * CREW.HpPerLevel) * (1 + (r.stars or 1) * CREW.StarK))
+end
+
+local function vitalOf(player, r)
+	vitals[player] = vitals[player] or {}
+	local v = vitals[player][r.seed]
+	local max = crewMax(player, r)
+	if not v then
+		v = { hp = max, max = max, downUntil = 0, lastFight = 0 }
+		vitals[player][r.seed] = v
+	elseif v.max ~= max then -- levelled up: keep the same share of HP
+		v.hp = math.floor(v.hp * max / math.max(1, v.max))
+		v.max = max
+	end
+	return v
+end
 
 local function dropFollowers(player)
 	for _, f in pairs(followers[player] or {}) do
 		f.model:Destroy()
 	end
 	followers[player] = nil
+end
+
+local function paintHp(f, v)
+	if f.bar then
+		f.bar.Size = UDim2.fromScale(math.clamp(v.hp / v.max, 0, 1), 1)
+		f.bar.BackgroundColor3 = v.hp / v.max < 0.3 and Color3.fromRGB(230, 70, 60) or Color3.fromRGB(90, 220, 110)
+	end
+	f.model:SetAttribute("Down", os.clock() < v.downUntil or nil)
 end
 
 local function spawnFollower(player, r, pos)
@@ -211,9 +241,24 @@ local function spawnFollower(player, r, pos)
 	local bb = ModelFactory.Billboard(m.PrimaryPart, r.name, prof.icon .. " " .. prof.name, Recruits.Tier(r).color, 5.2)
 	bb.Size = UDim2.new(6, 0, 1.6, 0)
 	bb.MaxDistance = 45
+	-- HP bar under the name tag (0.1.49)
+	local back = Instance.new("Frame")
+	back.Name = "CrewHp"
+	back.AnchorPoint = Vector2.new(0.5, 0)
+	back.Position = UDim2.new(0.5, 0, 1, 2)
+	back.Size = UDim2.new(0.7, 0, 0, 6)
+	back.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+	back.BorderSizePixel = 0
+	back.Parent = bb
+	local bar = Instance.new("Frame")
+	bar.BorderSizePixel = 0
+	bar.Size = UDim2.fromScale(1, 1)
+	bar.Parent = back
 	m.Parent = followFolder
 	CollectionService:AddTag(m, "CrewFollower")
-	return { model = m, pos = pos, r = r, nextHit = 0 }
+	local f = { model = m, pos = pos, r = r, nextHit = 0, bar = bar }
+	paintHp(f, vitalOf(player, r))
+	return f
 end
 
 local function groundUnder(pos, ignore)
@@ -223,6 +268,77 @@ local function groundUnder(pos, ignore)
 		return hit.Position
 	end
 	return nil
+end
+
+-- ===== walking round walls (0.1.49) =====
+-- Followers are a logical point; a straight line through a house looked like ghosts. Clear line (a ray at chest
+-- height against scenery only) = walk straight; else a PathfindingService path (computed off the loop), followed
+-- waypoint by waypoint, re-planned every CREW.Repath s or when the goal moved.
+local PathfindingService = game:GetService("PathfindingService")
+local sceneParams = RaycastParams.new()
+sceneParams.FilterType = Enum.RaycastFilterType.Include
+local function scene()
+	local list = {}
+	for _, name in ipairs({ "World", "Handmade", "VoxelTerrainTest" }) do
+		local f = workspace:FindFirstChild(name)
+		if f then
+			table.insert(list, f)
+		end
+	end
+	sceneParams.FilterDescendantsInstances = list
+	return sceneParams
+end
+
+local function clearLine(a, b)
+	local up = Vector3.new(0, 2.5, 0)
+	local d = (b + up) - (a + up)
+	if d.Magnitude < 0.5 then
+		return true
+	end
+	return workspace:Raycast(a + up, d, scene()) == nil
+end
+
+local function planPath(f, goal, now)
+	if f.planning or (f.pathAt and now - f.pathAt < CREW.Repath and f.pathGoal and (f.pathGoal - goal).Magnitude < 6) then
+		return
+	end
+	f.planning, f.pathAt, f.pathGoal = true, now, goal
+	task.spawn(function()
+		local path = PathfindingService:CreatePath({ AgentRadius = 1.5, AgentHeight = 5, AgentCanJump = true, Costs = { Water = math.huge } })
+		local ok = pcall(function()
+			path:ComputeAsync(f.pos + Vector3.new(0, 2, 0), goal + Vector3.new(0, 2, 0))
+		end)
+		f.planning = false
+		if ok and path.Status == Enum.PathStatus.Success then
+			local wps = {}
+			for _, w in ipairs(path:GetWaypoints()) do
+				table.insert(wps, w.Position)
+			end
+			f.path, f.wi = wps, 2
+		else
+			f.path = nil -- no way round: straight (and the Leash catch-up) as before
+		end
+	end)
+end
+
+-- where to walk this tick: the goal itself when nothing is in the way, else the next path waypoint
+local function stepTarget(f, goal, now)
+	if clearLine(f.pos, goal) then
+		f.path = nil
+		return goal
+	end
+	planPath(f, goal, now)
+	local wps = f.path
+	if wps then
+		while wps[f.wi] and Vector3.new(wps[f.wi].X - f.pos.X, 0, wps[f.wi].Z - f.pos.Z).Magnitude < 1.5 do
+			f.wi += 1
+		end
+		if wps[f.wi] then
+			return wps[f.wi]
+		end
+		f.path = nil
+	end
+	return goal
 end
 
 -- the monster this sailor should hit: nearest one fighting its captain, close to the captain
@@ -237,6 +353,38 @@ local function crewFoe(player, from, center)
 		end
 	end
 	return best
+end
+
+-- a monster this sailor taunted swings at the sailor instead of the captain (uses up the monster's own swing)
+local function hurtCrew(player, f, v, dmg)
+	if os.clock() < v.downUntil then
+		return
+	end
+	v.hp = math.max(0, v.hp - dmg)
+	v.lastFight = os.clock()
+	Net.FX("CrewHurt", { model = f.model, amount = dmg }, f.pos, 150)
+	if v.hp <= 0 then
+		v.downUntil = os.clock() + CREW.DownTime
+		R.PlayerService.Notify(player, f.r.name .. " is knocked out! Back on their feet in " .. CREW.DownTime .. " s", "bad")
+	end
+	paintHp(f, v)
+end
+
+local function mobStrikes(player, f, v, foe, now)
+	if foe.crewTaunt ~= f or foe.dead or not foe.root then
+		return
+	end
+	if now - (foe.lastAttack or 0) < foe.def.attackSpeed or Reach.Gap(f.pos, foe.model) > (foe.def.attackRange or 5) + 1.5 then
+		return
+	end
+	foe.lastAttack = now
+	local lvl = player:GetAttribute("Level") or 1
+	local def = CREW.DefBase + lvl * CREW.DefPerLevel
+	R.MonsterService.Swing(foe, f.pos, function()
+		if f.model.Parent and Reach.Gap(f.pos, foe.model) <= (foe.def.attackRange or 5) + 4 then
+			hurtCrew(player, f, v, (Formulas.Damage(foe.def.atk, def, 1, 0)))
+		end
+	end)
 end
 
 local function followTick(dt)
@@ -255,12 +403,28 @@ local function followTick(dt)
 			dropFollowers(player)
 		end
 	end
+	for player in pairs(vitals) do
+		if not player.Parent then
+			vitals[player] = nil
+		end
+	end
+	local now = os.clock()
 	for _, player in ipairs(Players:GetPlayers()) do
 		local p = R.DataService.Get(player)
 		local root = R.PlayerService.Root(player)
 		local hum = R.PlayerService.Humanoid(player)
 		local ship = R.ShipService.GetShipOf(player)
 		local list = p and p.recruits or {}
+		-- healing goes on wherever the sailor is (aboard too)
+		for _, r in ipairs(list) do
+			local v = vitalOf(player, r)
+			if now >= v.downUntil and v.downUntil > 0 then
+				v.downUntil = 0
+				v.hp = math.max(v.hp, math.floor(v.max * 0.5))
+			elseif now >= v.downUntil and now - v.lastFight > CREW.CalmAfter and v.hp < v.max then
+				v.hp = math.min(v.max, v.hp + v.max * CREW.Regen * dt)
+			end
+		end
 		local onLand = root and hum and hum.Health > 0 and not (ship and R.ShipService.IsAboard(player, ship))
 		if not onLand or #list == 0 then
 			dropFollowers(player)
@@ -272,38 +436,51 @@ local function followTick(dt)
 				local r = list[i]
 				keep[r.seed] = true
 				local f = mine[r.seed]
+				local v = vitalOf(player, r)
+				local down = now < v.downUntil
 				local spotWant = (root.CFrame * CFrame.new(FORM[i])).Position
-				local foe = crewFoe(player, f and f.pos or spotWant, root.Position)
+				local foe = not down and crewFoe(player, f and f.pos or spotWant, root.Position) or nil
 				local goal = foe and foe.root.Position or spotWant
-				local ground = groundUnder(goal, ignore)
 				if not f then
 					local at = groundUnder(spotWant, ignore)
 					if at then
 						mine[r.seed] = spawnFollower(player, r, at)
 					end
-				elseif ground then
-					local d = ground - f.pos
-					local flat = Vector3.new(d.X, 0, d.Z)
-					if flat.Magnitude > CREW.Leash then
-						f.pos = ground -- left far behind (fast travel, a jump down a cliff): catch up at once
-					else
-						local stop = foe and CREW.Reach or 0.5
+				else
+					local d0 = goal - f.pos
+					if Vector3.new(d0.X, 0, d0.Z).Magnitude > CREW.Leash then
+						local g = groundUnder(goal, ignore)
+						if g then
+							f.pos, f.path = g, nil -- left far behind (fast travel, a cliff jump): catch up at once
+						end
+					elseif not down then
+						local to = stepTarget(f, goal, now)
+						local d = to - f.pos
+						local flat = Vector3.new(d.X, 0, d.Z)
+						local stop = (foe and to == goal) and CREW.Reach or (to == goal and 0.5 or 0)
 						local move = math.max(0, flat.Magnitude - stop)
-						local speed = CREW.Speed * (flat.Magnitude > 20 and 1.6 or 1)
+						local speed = CREW.Speed * (d0.Magnitude > 20 and 1.6 or 1)
 						if move > 0 then
-							f.pos += flat.Unit * math.min(move, speed * dt)
-							f.pos = Vector3.new(f.pos.X, ground.Y, f.pos.Z)
+							local nextPos = f.pos + flat.Unit * math.min(move, speed * dt)
+							local g = groundUnder(nextPos, ignore)
+							if g then
+								f.pos = g
+							end
 						end
 					end
 					f.model:SetAttribute("At", f.pos)
 					if foe then
+						v.lastFight = now
 						f.model:SetAttribute("Face", foe.root.Position)
-						local now = os.clock()
+						mobStrikes(player, f, v, foe, now)
 						if now >= f.nextHit and Reach.Gap(f.pos, foe.model) <= CREW.Reach + 1 then
 							f.nextHit = now + CREW.AttackEvery
 							local lvl = player:GetAttribute("Level") or 1
 							local atk = (CREW.AtkBase + lvl * CREW.AtkPerLevel) * (1 + (r.stars or 1) * CREW.StarK) * ((r.skill or 100) / 100)
 							Net.FX("CrewSwing", { model = f.model }, f.pos, 150)
+							if math.random() < CREW.Taunt then
+								foe.crewTaunt = f -- this one turns on the sailor for a while
+							end
 							task.delay(0.25, function()
 								if not foe.dead then
 									R.MonsterService.Damage(foe, (Formulas.Damage(atk, foe.def.def or 0, 1, 5)), player, false)
@@ -313,6 +490,7 @@ local function followTick(dt)
 					else
 						f.model:SetAttribute("Face", nil)
 					end
+					paintHp(f, v)
 				end
 			end
 			for seed, f in pairs(mine) do

@@ -67,9 +67,17 @@
   "id": "74240836697567",
   "sha1": "9fd1bd9ace214e9e46a614fcd2a008bb856afa26"
  },
+ "acc_DustGoggles": {
+  "id": "137370447675073",
+  "sha1": "258d67b5c100ad96078782194d9701e6cf7d2031"
+ },
  "acc_GlowVisor": {
   "id": "116011664853772",
   "sha1": "4bab49bf6f8d0def53ad40e197502885e4785ff4"
+ },
+ "acc_GullFeatherCap": {
+  "id": "115750448867935",
+  "sha1": "d5765f60bea61a173d5b125653d1085c7a2c4207"
  },
  "acc_HypnoGoggles": {
   "id": "81951452750854",
@@ -92,8 +100,8 @@
   "sha1": "30b8cde7b9bdaa582e8e990fdb3a152352a5c2af"
  },
  "acc_SailorVest": {
-  "id": "83963376911601",
-  "sha1": "456bc27881fced51313a68d849fdbb85aa7cd86c"
+  "id": "80703950282538",
+  "sha1": "6bbe3848da77d9f295fb5516b10490751682150e"
  },
  "acc_SeastoneBracer": {
   "id": "79751545336110",
@@ -119,189 +127,233 @@
   "id": "114908874591569",
   "sha1": "d24317f928fda6f736df13a8ef9d3b483447a3a6"
  },
+ "acc_TinCrown": {
+  "id": "102835508655996",
+  "sha1": "2cf1ed807debecc00e217917e12930b306b7518b"
+ },
+ "acc_WardenKeyRing": {
+  "id": "135793014495520",
+  "sha1": "a5834955fb49ca25ee7320ff6338500ff5247f02"
+ },
  "anchor": {
-  "id": "139737647004017",
-  "sha1": "aa0f071bec990eb6ca81d915b510706e19979faf"
+  "id": "135092898755604",
+  "sha1": "30a7cc7ebac952fc507474b4930bd47713988fae"
  },
  "armor": {
-  "id": "131377973519316",
-  "sha1": "82888ee1f1b78276ea2662ca211f4902149df6a3"
+  "id": "93692127042454",
+  "sha1": "3fcbbff6aed1622692f718c58f896957511943f5"
  },
  "audio": {
-  "id": "114706875559139",
-  "sha1": "c3ca0e45c25c5aae0d34082dd80d5eb1a8d47208"
+  "id": "107512473910631",
+  "sha1": "2c9db6006e6a9b6280b23c9ccabff0acf3ac69d5"
  },
  "auto": {
-  "id": "74787807488269",
-  "sha1": "9267d66ad2c99a702d4568ceb96bc9d2dd71a39d"
+  "id": "123499844319789",
+  "sha1": "0bc8cdbf47c3befad45da6fe8f76f2af4033d465"
  },
  "autobattle": {
-  "id": "126329733191854",
-  "sha1": "62d82822ee69731dab26fe721dfe617c21fc5343"
+  "id": "121774308980123",
+  "sha1": "bd81f5abc45cd69f1f34abb5141358c3ebfa353b"
+ },
+ "badge": {
+  "id": "110950417383087",
+  "sha1": "c10acbb2a03cb57848082c54673e26d2ae7923f0"
  },
  "bag": {
-  "id": "110021829899580",
-  "sha1": "a74e4fdbfcb22b6bbadbd10964de906996eb46da"
+  "id": "78919186170888",
+  "sha1": "d8d4e5ef62dde2445cfaaf64ed961cea4545e153"
  },
  "bait": {
-  "id": "109043859510618",
-  "sha1": "094ae221a417d659a1cd2397a7e2cef86ac8a841"
+  "id": "122983710676088",
+  "sha1": "8a6fd4131d8e244a97ab84081d34c458a6dc4d25"
  },
  "boartusk": {
-  "id": "111470454765898",
-  "sha1": "8579bdd7d94bfe5fe068012744a2d52b436b7002"
+  "id": "134488995453792",
+  "sha1": "61c8ddff4deb1edbf8b7f9cf197df99fb15f58c9"
  },
  "book": {
-  "id": "80741701709374",
-  "sha1": "6d5133f238dee636f836f505f153cd32cb4d5a41"
+  "id": "86965651769940",
+  "sha1": "8b54b7203d3ca603fa4ebdfad5ca42b53294e6d6"
  },
  "boots": {
-  "id": "79222704775731",
-  "sha1": "cd9852c9687dd5c3b5ad4978669067008a184eaa"
+  "id": "124507223354178",
+  "sha1": "83709465244a0a2f4fbdb31758403cd78548635b"
+ },
+ "bottle_empty": {
+  "id": "91009297395828",
+  "sha1": "a9b12a06bd5e67494b2954eb1b800e8b73788804"
  },
  "calm": {
-  "id": "107944979040593",
-  "sha1": "d961e561772ad776bd0f726458ebc0cd0cad2d5f"
+  "id": "76092420039446",
+  "sha1": "aaf76e7cecaad8a4daa812134e566ca1eadcf277"
  },
  "card": {
-  "id": "110508083018910",
-  "sha1": "1d810dba30e5160c3ee9b7b31a3a1e052e442cf8"
+  "id": "111178044835218",
+  "sha1": "c85551b6cde9d6a78028e9853aed16d17378a5e6"
+ },
+ "card_AGI": {
+  "id": "128194935517553",
+  "sha1": "7ee9a043eb5af39927ba94feb2508ac8d893ce6c"
+ },
+ "card_DEX": {
+  "id": "140301186570989",
+  "sha1": "160b84194bb30b2e352d49bfb8e7dc0584bc9947"
+ },
+ "card_INT": {
+  "id": "99486315088534",
+  "sha1": "c4483f0aa9e6d06f2887d4522b92db071b1711ed"
+ },
+ "card_STR": {
+  "id": "98369528883812",
+  "sha1": "a92348c567afa58dadce05490af07cd04e478b64"
  },
  "catclaw": {
-  "id": "76867349284028",
-  "sha1": "94d4a19e8bf18eb9fb891b8686962f3dec251019"
+  "id": "77271406863217",
+  "sha1": "ba04321264f8a39735a008fd966519a44efc6f20"
  },
  "charm": {
-  "id": "93922381078518",
-  "sha1": "d86ef083d7173ed8e60da523b1c77ee422d70473"
+  "id": "137921721986700",
+  "sha1": "2f8ee83ee90036cc324c3929f61bb79e6a786317"
  },
  "chest": {
-  "id": "80826953398686",
-  "sha1": "679bfc677496043a6e469f44d4a72d443c53d225"
+  "id": "121124295078519",
+  "sha1": "4dac1bdaf59c1f078a517d73a3f4d128f15a0dba"
  },
  "cloth": {
-  "id": "101965134113700",
-  "sha1": "2f8438031ff6d5e77712b25401be22038ac4daf6"
+  "id": "140081224838589",
+  "sha1": "ab25e48b587ffab1031ea9cc42a0207035b33244"
  },
  "clownpaint": {
-  "id": "121321447357465",
-  "sha1": "c92f26f6e713b792cb50a730e28c1ccf513ec47f"
+  "id": "90878920929852",
+  "sha1": "1bdc00c780d1701dc73a8c55aaf16d72253c2fd3"
  },
  "coin": {
-  "id": "83961293042687",
-  "sha1": "f521930a5f969e611fd71849eef378e486516866"
+  "id": "120169038427947",
+  "sha1": "0238566c9d6dce974d54c0e9b342fd773155ea05"
  },
  "compass": {
-  "id": "101389504948143",
-  "sha1": "c429208aace21f0fdcc245e4425026ad666b9d4a"
+  "id": "108570884459559",
+  "sha1": "8e3cb4400409450a56fb2ee8faf152c02d62578b"
  },
  "crabshell": {
-  "id": "128938333621461",
-  "sha1": "4b0f54d614e5ddc834537331d56bb6addf0ceb09"
+  "id": "139850735853258",
+  "sha1": "ee6580e52bef7f66eead90a738dd2683b9e5d17b"
  },
  "crown": {
-  "id": "70808324829328",
-  "sha1": "55984ba07e0b8313622366b55db5a8fcdd6a16e7"
+  "id": "98352625091617",
+  "sha1": "f68eb08505e7116ee10f031347784ea623818bbd"
+ },
+ "cut_purse": {
+  "id": "137917558518095",
+  "sha1": "89bdfc2e42b911299198eb78e4e13fe89ffccb0c"
  },
  "dash": {
-  "id": "140028769512868",
-  "sha1": "c887aa99be128963fd7ec0199240b9dbfbe9eb22"
+  "id": "135896365144174",
+  "sha1": "34a1e436582770eacffe797e7e363a62a07381ce"
  },
  "developer": {
-  "id": "140385930303783",
-  "sha1": "ea2f2371a0ab1fa7eea08c0718a95a1a581cacc0"
+  "id": "119597072638138",
+  "sha1": "13773250e51ecea3f9088f3c12367b54e87dacd4"
  },
  "egg": {
-  "id": "109984554549639",
-  "sha1": "9d066f00e50d6cb3c70b231d94e79355b915ff0d"
+  "id": "120604240312908",
+  "sha1": "d5f6a75c39febe684142372f0eaeef0991529c5a"
  },
  "flag": {
-  "id": "138353799407949",
-  "sha1": "e787eb0be8667019c4cd2e459646218ef434e0d3"
+  "id": "113052914813742",
+  "sha1": "57044ed6809363e15341b8094c4dbbfdf1927a53"
  },
  "flame": {
-  "id": "125873078716361",
-  "sha1": "0e86decaf85af0621d189270175e1e348211c036"
+  "id": "138631639334607",
+  "sha1": "41161daf973ebf7efc785aeeee1f16cd7f120754"
  },
  "fruit_blaze": {
-  "id": "136280625016157",
-  "sha1": "16888f114ac5606f04b6063034241549275a0c2f"
+  "id": "110535209623046",
+  "sha1": "951beeac48d42c57aee84a4364cb0b4b4252bb80"
  },
  "fruit_bounce": {
-  "id": "87202657313919",
-  "sha1": "4d3679aef402e48fe2377f1c010022f0de39435a"
+  "id": "86858577096549",
+  "sha1": "c7d557dd8b5cd68b107f09036f00b62d4796ec6c"
  },
  "fruit_haze": {
-  "id": "108125277506685",
-  "sha1": "a52ff4904cad85f9ab7a3f22591bf929de8d4bab"
+  "id": "95076314483188",
+  "sha1": "6c33fd67e426de218cbd727086b96078371f7d57"
  },
  "fruit_slick": {
-  "id": "94276487114674",
-  "sha1": "9aae4783d387bc38675d51e085a2f17a2ba56e0c"
+  "id": "80205621133124",
+  "sha1": "439bdfe1904c005b883086858ee87ac115da8594"
  },
  "fruit_split": {
-  "id": "140138849250341",
-  "sha1": "523207d18d8bf105e6f0c043f9f5fd3346308f46"
+  "id": "98818728819209",
+  "sha1": "4599a255d577ead83cc8ccdcc6f18b1d24c08e9c"
  },
  "fruit_unknown": {
-  "id": "112565531660719",
-  "sha1": "36fa80ca6badc5e6bbc6916d9aefbd29507fab03"
+  "id": "72154500454210",
+  "sha1": "a8718aa8cabd2103b0c3c1e6686064cbfd604f82"
  },
  "fruit_ward": {
-  "id": "102631411611084",
-  "sha1": "ca71af44c5b2e1aa7c26d4b97760080cbcd2a7c7"
+  "id": "105896476017105",
+  "sha1": "30d97f9af2cab0b5d91aed1b5bf8b2ef4e3a4671"
  },
  "gear": {
-  "id": "107032994527132",
-  "sha1": "e1eb378d6ff4416ec0b94a9b605edb9e17b01c73"
+  "id": "101497436832116",
+  "sha1": "0d3f625a0b1a2e0bfe3dbe0e14387776741a8e32"
  },
  "gem": {
-  "id": "136813655569446",
-  "sha1": "2e27156e81ba4d1edf6de01a62a46bb5ab0c47b5"
+  "id": "99567745184083",
+  "sha1": "04741314090a3c1f431296867028d1248e5a2a6c"
  },
  "golden_egg": {
-  "id": "105215843807306",
-  "sha1": "9e8918f18a90359e297e7f88e1c7bf6ea3a2c363"
+  "id": "140569302132720",
+  "sha1": "e8280d0cc397c1dec2c97bb30553340d47f04e16"
  },
  "graphics": {
-  "id": "103101353134012",
-  "sha1": "aaf88843d601caf01a22a135fe6d67917e7a9a3f"
+  "id": "140696037549949",
+  "sha1": "5acc9800411be0bf279df0ab2f2e8eb96b9ed5c0"
  },
  "grog_l": {
-  "id": "128961707129047",
-  "sha1": "79b89618b0475b40b362697bd6d4a13bc824b58c"
+  "id": "107347139963940",
+  "sha1": "9621ec9b6f8b6ace3081193854b5562b892ed268"
  },
  "grog_m": {
-  "id": "99676850234769",
-  "sha1": "3cda27a997329e413cf255c264ae62f0bbaa60cf"
+  "id": "108336927564127",
+  "sha1": "0310faa3fd61a1c0ff4fe83f4d65a6f4ba16c073"
  },
  "grog_s": {
-  "id": "100467580138179",
-  "sha1": "f2eb797f26c26bcc62e5ec121b0ade9f7a09fdca"
+  "id": "139256910004922",
+  "sha1": "fc1778a90c1d1c7f28cccce133aa3e335c9a7e57"
+ },
+ "gull_feather": {
+  "id": "112658214470382",
+  "sha1": "e7e11370ae62b092b3e8bac87b4c387b6a9e9a5b"
  },
  "gunpowder": {
-  "id": "114794759016638",
-  "sha1": "9a6d0a0d78a224b0d49736d09d0b0f54a629cfb7"
+  "id": "124815896596892",
+  "sha1": "6ece2704b70558c2997d38d53baa20428c883224"
  },
  "hammer": {
-  "id": "84628830294696",
-  "sha1": "257908b3aecaa7ee2b47b487fd94d78385961df6"
+  "id": "130122210584856",
+  "sha1": "15774974ab7364aa2d87bf37ac3115996d9260b4"
  },
  "hat": {
-  "id": "81353532395622",
-  "sha1": "356b5c24d3cc9d573033026bf3ebada5d3e6c9d7"
+  "id": "106313809524429",
+  "sha1": "af83d2405c736d29fc40cce2756816a860d311c8"
  },
  "ingot": {
-  "id": "81449913186794",
-  "sha1": "dade96f7b53159ae9d0134d3fde5eb4464710825"
+  "id": "120292032856004",
+  "sha1": "572cc6a995619b8d3f2585fc1a6d8fc9441c68f4"
  },
  "interface": {
-  "id": "108327685845668",
-  "sha1": "0c2368572a7cc17a18da38f3cd283bb8efea34f5"
+  "id": "72682931052078",
+  "sha1": "963f4bf7a8fe92c412badb9c1bd76cec4c93251f"
  },
  "isl_Barracuda": {
   "id": "125082764612377",
   "sha1": "43ce34b5b280a6f03c028799935b97f0426a1065"
+ },
+ "isl_BastionRock": {
+  "id": "120388922029114",
+  "sha1": "005a429a2babefcf78ecfb8f26840a38a75bc820"
  },
  "isl_ConchBay": {
   "id": "123523434987612",
@@ -319,6 +371,10 @@
   "id": "134639927612597",
   "sha1": "525c549a207119f42ab722fa7ec0fba97fae1c2a"
  },
+ "isl_InkwellIsle": {
+  "id": "128025122756743",
+  "sha1": "61995b61a040948832641e9f2a7beaaf0b2eff15"
+ },
  "isl_Marmalade": {
   "id": "79222622732807",
   "sha1": "d119842580e535fdaa8462fd276854363ccd3b67"
@@ -327,220 +383,404 @@
   "id": "116217229556642",
   "sha1": "887b0a26cc32db5c173ec55b9ce298a5f280a08a"
  },
+ "isl_ShackleReef": {
+  "id": "74061068729970",
+  "sha1": "ff89a38a24486d8cada2d7421e1d7f03dafcec8b"
+ },
+ "isl_SmugglersHollow": {
+  "id": "71903133734162",
+  "sha1": "232d548c0b63c76e176d1a2812719d3eedfca549"
+ },
  "juice": {
-  "id": "130492788780771",
-  "sha1": "fbad2b059545fffc089e87c24b786e9cf0aab5d9"
+  "id": "82373209163859",
+  "sha1": "b4082957a7d05f71add87941860a64d6e31c6928"
  },
  "keyboard": {
-  "id": "86048555571213",
-  "sha1": "a67ce0f80604a2e0e20ce70c98bb5fa0c5d58d2b"
+  "id": "118878696163793",
+  "sha1": "12e8f527d4b95afeae978ffc1148faa9b0dbc39e"
  },
  "knuckles": {
-  "id": "74336215480455",
-  "sha1": "f59502b43ae25bf3bea27cb4689df53e899bcf34"
+  "id": "94715690061000",
+  "sha1": "32319cddd2a3761a91d3312cad3ba036e80f72e9"
  },
  "manual": {
-  "id": "90180420076545",
-  "sha1": "97b238cbd767349ce9534044c1fd6fef650a4970"
+  "id": "95405094616522",
+  "sha1": "f7529d05aa4027e039e7e443be78a3496324a007"
  },
  "map": {
-  "id": "93689079170259",
-  "sha1": "e237f1952dd724247479d2840a80eeb61d9f3c0b"
+  "id": "82040650482911",
+  "sha1": "b1710beacaf6b21c809bb5c8618a079cbc388676"
  },
  "meat": {
-  "id": "102265973745198",
-  "sha1": "c49793e20ea6cf3fb35a9ede00e1b0da980b5add"
+  "id": "135589543126366",
+  "sha1": "0b8a2e006b8b1d4b7b1ed8bb636ce084a47f0edf"
  },
  "meat_l": {
-  "id": "120087650766867",
-  "sha1": "1792f338b824c585582e7fd33bc4dedeb49d9267"
+  "id": "139354352633877",
+  "sha1": "2de5c640de76c75550e375c6a3b604a4d4dc2ce4"
  },
  "meat_m": {
-  "id": "127116266821926",
-  "sha1": "dbea2fb8504c83c56e9f1496e105051b2e5cc2b4"
+  "id": "114546337997048",
+  "sha1": "1c063d3a9ffe9f32b453692c5baba62d2c80e1c9"
  },
  "meat_s": {
-  "id": "92762327430347",
-  "sha1": "4a78e1bb052711a7192680515b06728005a126c8"
+  "id": "97308011848542",
+  "sha1": "b43bcb437fabf9625e2450224c7127c959c0d9f6"
  },
  "medkit": {
-  "id": "82491836013814",
-  "sha1": "b2a865d52deab7a40372e01d61cab5ded309a0ab"
+  "id": "74236964330708",
+  "sha1": "e896f5f6689ee99696740c8775ff1307f2d9d070"
  },
  "menu": {
-  "id": "73896955523734",
-  "sha1": "aa0f071bec990eb6ca81d915b510706e19979faf"
+  "id": "71576909152032",
+  "sha1": "30a7cc7ebac952fc507474b4930bd47713988fae"
  },
  "merit": {
-  "id": "136287018862130",
-  "sha1": "0d3c95f7203d6b2d6ac18b8aea775166af95fa64"
+  "id": "107134357125919",
+  "sha1": "6559b087d45e25cbf08d8643d727917eb8ffcd14"
  },
  "monkeyfur": {
-  "id": "107274882892584",
-  "sha1": "2c4b7a6b8e65e14b74d67fb3eeecdf248a5fcce2"
+  "id": "83727864939043",
+  "sha1": "179bf8c91045336abc172311d3dddbac07cd226c"
+ },
+ "musket_ball": {
+  "id": "133750806196847",
+  "sha1": "12230e0a097dcdef64e9caa3ece47a868da4157d"
  },
  "ore": {
-  "id": "79620553573499",
-  "sha1": "426d4f37786e1492049c162f9d9a262c05806041"
+  "id": "116774808101301",
+  "sha1": "7d5b8c73d8f2244976491a4a8475ccccac42226d"
  },
  "party": {
-  "id": "95257733307773",
-  "sha1": "75b9d4c5721d66cda842a6dbfba86741824f0618"
+  "id": "91972888452796",
+  "sha1": "9a699667fc63f005d57cc093dfde7ed81768fe84"
  },
  "paw": {
-  "id": "79833114017895",
-  "sha1": "3be2cec915110cb480241a4e54f7109e5f898c38"
+  "id": "117129197090797",
+  "sha1": "1b5ddddf136430b8bdf57f2899490037b36a91cd"
  },
  "pearl": {
-  "id": "139418660216711",
-  "sha1": "92e076c7e3f3490a247667fb844712599737be9f"
+  "id": "136751456366108",
+  "sha1": "8cb1da14db95afac9eee05c5eb8852552ad81758"
  },
  "poster": {
-  "id": "80757326789543",
-  "sha1": "c4fffb676c3b5cc15abd59017ffffed6e83b5972"
+  "id": "126151566026033",
+  "sha1": "401c931be136b04132658c9868d35d805e71272f"
  },
  "potion": {
-  "id": "97029166694197",
-  "sha1": "90bcb088cb8cfe8d570379ca994e629d638dac89"
+  "id": "92911156724468",
+  "sha1": "2bf962c5a4478dc5857322eb10af4869bd4df378"
  },
  "pt_cloud": {
-  "id": "121076105975002",
-  "sha1": "d45d4b903d559ba0696de68f3513f9f7522be98f"
+  "id": "94226585057748",
+  "sha1": "00671962447b6b30fadf10506ff05be12f1b4dff"
  },
  "pt_drop": {
-  "id": "87942186220307",
-  "sha1": "350f526ff979d6bddfa95166fc466e8f4f7b4e17"
+  "id": "74201992906691",
+  "sha1": "ebf99c2cbceb5aa45d69b94cd568cfd59707400b"
  },
  "pt_flame": {
-  "id": "73225577192646",
-  "sha1": "0e86decaf85af0621d189270175e1e348211c036"
+  "id": "77418377735184",
+  "sha1": "41161daf973ebf7efc785aeeee1f16cd7f120754"
  },
  "pt_hex": {
-  "id": "136293600033957",
-  "sha1": "a22f0c67bab0307e0d534d64a538369508416a9d"
+  "id": "134510064262085",
+  "sha1": "4e0972f865dafa6bbd733c3ba3b3fb9a21e7898b"
  },
  "pt_slice": {
-  "id": "111714441037136",
-  "sha1": "64747a1a8365740b5ba7d780c171de113fdcb732"
+  "id": "136436738317806",
+  "sha1": "f1f2a44688a32b81d279f31f6645f1eb1bc6c969"
  },
  "pt_swirl": {
-  "id": "132902328615166",
-  "sha1": "a9955e9f35249baf78399fcc257c262fb83f3787"
+  "id": "83395181844597",
+  "sha1": "e705ffb5f719018496646e8feb2ae1bf68819703"
+ },
+ "relic_shard": {
+  "id": "72655670169865",
+  "sha1": "084c6ac206d1f9e6a94e3cc46a9bd6ca02fc8133"
  },
  "repairkit": {
-  "id": "107731426705703",
-  "sha1": "20f61c45d1bd64210aa5ef410d7545a6a87a7c7e"
+  "id": "77227383815658",
+  "sha1": "dc9e44c043c5a953018690e84102ffccb38f0324"
  },
  "rivet": {
-  "id": "139418206416267",
-  "sha1": "d74b3e0120f5f1504d19d54917105f5d002a16a6"
+  "id": "138828939485786",
+  "sha1": "420441bb32b00db6a5c1117da0f8a778eaf43e35"
+ },
+ "rusty_shackle": {
+  "id": "71821357581380",
+  "sha1": "1d16779e8dd7f9a87b445ad956ce18ba59d0c866"
  },
  "scale": {
-  "id": "137072797221296",
-  "sha1": "99f225fc36db78e6e9ef8dcb670bc97df794d580"
+  "id": "106740247815950",
+  "sha1": "ff78664accb195b8f8d01d2abd72b1840bc544ae"
  },
  "scroll": {
-  "id": "73086277804654",
-  "sha1": "2a188d865b129fa71d3e4960eaea2d50d2fe4f96"
+  "id": "119671842701155",
+  "sha1": "2a742cb1d9761a28aac939fe0c46fbf0d26e5768"
  },
  "shard": {
-  "id": "84092733003121",
-  "sha1": "5c7b48f8f92316b4ca6abd7873e80652f8293959"
+  "id": "127209932878282",
+  "sha1": "ae93d5eafcb13abb7c871e099ecc1a3a7348348e"
+ },
+ "shard_pure": {
+  "id": "102647333162585",
+  "sha1": "d80d51fc2ecbca8280dd1f6a5a6bdb30ef12749a"
  },
  "sharkfin": {
-  "id": "85456291147628",
-  "sha1": "5b98960c908b2968e1358455219dc9f42358f98e"
+  "id": "120313731556133",
+  "sha1": "34f7ed4e85a44e7ef13c82fe0e529283931c72e2"
  },
  "ship": {
-  "id": "79644737494074",
-  "sha1": "78add33e7e8b74485fa89e0da138495afdb4d2f1"
+  "id": "110503045075790",
+  "sha1": "11030def5c77dd6d96b6aaf604c18d04163f774f"
+ },
+ "ship_bottle": {
+  "id": "97491219322304",
+  "sha1": "528b8904232d4004505d0bfa7b1e875cae57895d"
  },
  "shop": {
-  "id": "127559537843962",
-  "sha1": "fc6d4bf794d20372be4fbe3315c9005657aba826"
+  "id": "116487968731781",
+  "sha1": "d3a7aa1182a0f7025d8307fdd5f6ce8134b55651"
  },
  "skills": {
-  "id": "109898374726465",
-  "sha1": "6f8dba859eb165423e68c0c955186b4f1fa1f311"
+  "id": "99303533918898",
+  "sha1": "2f6910606e92470703f6a7b61ed8262cae5b612e"
  },
  "skull": {
-  "id": "75471417195675",
-  "sha1": "6196f0c5ec5e52bce1ccd4d3f7da89575c6fd8e9"
+  "id": "103459383554284",
+  "sha1": "da2a1805c91ba1c5e23788611606b7067ba72241"
  },
  "slingshot": {
-  "id": "106270750474342",
-  "sha1": "b161e93475464a84ae2571118891298aa3039370"
+  "id": "134469979826050",
+  "sha1": "f4a0d2220f1d7d21d33428ee86c2e30b5b1b1198"
  },
  "st_boss_respawn": {
-  "id": "78010059040726",
-  "sha1": "cf66360ce72e982700f3e3ea3d872477c1c0cabf"
+  "id": "129864691793071",
+  "sha1": "c309a9a2cf280ebcaa1c54384b56a846d7621881"
  },
  "st_drop": {
-  "id": "110278415221340",
-  "sha1": "bdda7bec1ad66d7895f0596ccd786eb9c4e1efdb"
+  "id": "93755939829658",
+  "sha1": "e43fc2c1f1877b5f0d2ab19013f185923525155a"
  },
  "st_exp": {
-  "id": "116254746929861",
-  "sha1": "6c0b5973e88249b3ae974667c3a724a5f0016d68"
+  "id": "106530448560559",
+  "sha1": "b5b94b3522b04f5d85d480eb6b88e34973875e58"
  },
  "st_fruit_remover": {
-  "id": "129625899520236",
-  "sha1": "34da7e27c14a3aeb49834535fe62e3abbbc4863a"
+  "id": "118638835102054",
+  "sha1": "3d07ac09feb70abdfcd6303ee7c828adbe476bb3"
  },
  "st_gems_l": {
-  "id": "139491810282145",
-  "sha1": "68cf1f31c242eab961b3716a35a1c57af47e84d9"
+  "id": "103335727642651",
+  "sha1": "33626dc538925479b1029aa154f984811806550c"
  },
  "st_gems_m": {
-  "id": "101506022665906",
-  "sha1": "3a95d26f6b2cd68b8997b43dbf1259f4d0a28733"
+  "id": "108282508202261",
+  "sha1": "6864df4931af13bc10cb8a3f992c8aec5d1381bf"
  },
  "st_gems_s": {
-  "id": "112306319180702",
-  "sha1": "2a35f6312ff29de703d2c187440afb86ca247fa8"
+  "id": "121585502359506",
+  "sha1": "326c967ee9ff350d3f3315ecec93947ee86f40ca"
  },
  "st_notifier": {
-  "id": "77216316446954",
-  "sha1": "90ed6d198edc0eb7e74e529c6feb83d9eb13e40a"
+  "id": "138272488091077",
+  "sha1": "d7f399c41ba679a5c37fa46a06e411d916d65fcc"
  },
  "st_reset_stats": {
-  "id": "82458490772208",
-  "sha1": "e5eb5dea5eaf6ecb5c77c687b2dde8bf4553dd47"
+  "id": "85886175974877",
+  "sha1": "e715e074254fdcf34a16362da88928f37a173c87"
  },
  "st_stall": {
-  "id": "103670246309178",
-  "sha1": "053bfb1ad7aee782659081f1113d28e15097770f"
+  "id": "116837019139224",
+  "sha1": "d66a2f4cc6782c65b9f23e83d74c046e2a701809"
  },
  "st_ticket": {
-  "id": "117029892961160",
-  "sha1": "9cfcff5042268db104af1ea01418d54f02a09712"
+  "id": "115584194495501",
+  "sha1": "f1492aa6e046ecb6eb78140255eda430d24bd89c"
  },
  "staff": {
-  "id": "81685615868382",
-  "sha1": "5325161d26c6d2effbfd692398b0bafde17a9531"
+  "id": "81346270339629",
+  "sha1": "9130c386556e58d3c1353cff3837293846b82d0c"
  },
  "stall": {
-  "id": "113455191996044",
-  "sha1": "03397b97f31d1e130d3770a888122505f07ef194"
+  "id": "130490699165138",
+  "sha1": "23588874eb198d17a92858d9be45ed284008c40b"
  },
  "stats": {
-  "id": "109157036933536",
-  "sha1": "5fcbc3be162ce799876cf4fc88be50940ad34b28"
+  "id": "130586972412915",
+  "sha1": "fd5614338874f3d4303e0b839fbd0d97facf6adb"
  },
  "sword": {
-  "id": "135257430173715",
-  "sha1": "6ffb32af269006435a4ffa46716dd34f56a788bd"
+  "id": "139690158198555",
+  "sha1": "8eaef9ecb51763cd333096583816803a3307c581"
  },
  "tigerpelt": {
-  "id": "81276854772247",
-  "sha1": "bcdd891d612d58f63f0c38b1be24ebbae6ecff8f"
+  "id": "132053538317523",
+  "sha1": "d3a6e220d9694f8ec98115679fc76412abd96a3f"
+ },
+ "toki_arm": {
+  "id": "70871200401133",
+  "sha1": "8941c37336df12b65377d06d55c2c796cf100ce4"
+ },
+ "toki_conq": {
+  "id": "128953519674786",
+  "sha1": "883e2963cf4c04270079f95f0940f8a71b5adbd8"
+ },
+ "toki_obs": {
+  "id": "130709084145139",
+  "sha1": "37dfe6b286edcc8ef7a1ca01ad19a3289e4d55b2"
+ },
+ "w_Hammer_Grand": {
+  "id": "126758399383196",
+  "sha1": "3e307b6bf32e6612905dd535de34a222c036dddd"
+ },
+ "w_Hammer_Keen": {
+  "id": "126067890673539",
+  "sha1": "15774974ab7364aa2d87bf37ac3115996d9260b4"
+ },
+ "w_Hammer_Master": {
+  "id": "104756639283325",
+  "sha1": "615c9f595e7eb03b57f8e5af2b763588221eea88"
+ },
+ "w_Hammer_Plain": {
+  "id": "118390948632092",
+  "sha1": "afcac06567227279931667ce901234dcf6d62a54"
+ },
+ "w_Hammer_Supreme": {
+  "id": "135622428627002",
+  "sha1": "a5436607061edcf1feb9a2e8fdef11090a0d06ba"
+ },
+ "w_Knuckles_Grand": {
+  "id": "109840358454019",
+  "sha1": "05f7a8265399196a31c6e4bae44a512a17ef2242"
+ },
+ "w_Knuckles_Keen": {
+  "id": "137338573099341",
+  "sha1": "3c9092ea46257d381b05d9d91dbf53a51ba13662"
+ },
+ "w_Knuckles_Master": {
+  "id": "127407325216301",
+  "sha1": "54d6a2c1a5b489eb112b49fcad023964312836ac"
+ },
+ "w_Knuckles_Plain": {
+  "id": "140438944190437",
+  "sha1": "9792d65f80d5567a923e00cafaa1e1957f000c78"
+ },
+ "w_Knuckles_Supreme": {
+  "id": "110925827670072",
+  "sha1": "fa2d12ec1be6723f2e144a563756f40a31c80f41"
+ },
+ "w_MedKit_Grand": {
+  "id": "123086864738895",
+  "sha1": "de5effbd9221938a3ab46edae724973fb3d5188b"
+ },
+ "w_MedKit_Keen": {
+  "id": "117663847615237",
+  "sha1": "a935f9ed78e51ffe3ec25b2801f7907d0034aba4"
+ },
+ "w_MedKit_Master": {
+  "id": "139636957863224",
+  "sha1": "1b884b9e3797972e72c43990778d43cf33c10533"
+ },
+ "w_MedKit_Plain": {
+  "id": "113300635647770",
+  "sha1": "a5555c99ff0968072a6f6523d006237732615b24"
+ },
+ "w_MedKit_Supreme": {
+  "id": "124791148122166",
+  "sha1": "69209a42aebee8a04701c02b62290f61f898b06d"
+ },
+ "w_Shoes_Grand": {
+  "id": "122920265677182",
+  "sha1": "9fc37e308cd2717a36bebfc97a0b46468a51337d"
+ },
+ "w_Shoes_Keen": {
+  "id": "100375011994624",
+  "sha1": "e2c43ecde8053457152d9d975bdcaea8061c9fea"
+ },
+ "w_Shoes_Master": {
+  "id": "132132893176327",
+  "sha1": "2018531b581423075f860252cc666808e66c88df"
+ },
+ "w_Shoes_Plain": {
+  "id": "75316540993180",
+  "sha1": "34b67c49899cb2c505ca55c415724be8cdc517a7"
+ },
+ "w_Shoes_Supreme": {
+  "id": "83217920231612",
+  "sha1": "992032a13a6b68da254e85cb41ddd02ae4e0cd32"
+ },
+ "w_Slingshot_Grand": {
+  "id": "119795941845212",
+  "sha1": "eb4873225907ae0476f9f73868f79d678eeb66f2"
+ },
+ "w_Slingshot_Keen": {
+  "id": "85025315616993",
+  "sha1": "1064ebde7f61d599514c57fe763c4da8be0fe073"
+ },
+ "w_Slingshot_Master": {
+  "id": "125826923985501",
+  "sha1": "0082ea46a6a3b2205293db19067fe0d401a9053b"
+ },
+ "w_Slingshot_Plain": {
+  "id": "87997914235982",
+  "sha1": "4de247e69a3caa9c78b67ba1378eb703d99cd5e4"
+ },
+ "w_Slingshot_Supreme": {
+  "id": "75232373983582",
+  "sha1": "ce08213d801d8843cb3608da2864046c578a4069"
+ },
+ "w_StormBaton_Grand": {
+  "id": "103920645339911",
+  "sha1": "3a0d0bdc148e8a4e2e7a18207a9b738b7913e8b2"
+ },
+ "w_StormBaton_Keen": {
+  "id": "85714187375685",
+  "sha1": "759902881fbf0681a7ffe094dae196a30a6233c7"
+ },
+ "w_StormBaton_Master": {
+  "id": "126426748454645",
+  "sha1": "32f0ed621f8b820afa2aef5cab368106cb605e4e"
+ },
+ "w_StormBaton_Plain": {
+  "id": "100281319459679",
+  "sha1": "e1cd3066b12243929bd3cffb98c8032cd45db970"
+ },
+ "w_StormBaton_Supreme": {
+  "id": "73358751029978",
+  "sha1": "e49458835cfdd6975e5b4f8b045bdaf377fe5032"
+ },
+ "w_Sword_Grand": {
+  "id": "93533685586806",
+  "sha1": "edb755549ce4d9535632378408695d712f1d9d50"
+ },
+ "w_Sword_Keen": {
+  "id": "112416525666241",
+  "sha1": "8ec61923f18f2cd14b86cb3183e4085be8f1e920"
+ },
+ "w_Sword_Master": {
+  "id": "104240111575836",
+  "sha1": "b9a58c73fc22173b5989f6a4871504fdd6f341f9"
+ },
+ "w_Sword_Plain": {
+  "id": "99427600084069",
+  "sha1": "0626f33fd27286f040a582a22d238e0c5f357a01"
+ },
+ "w_Sword_Supreme": {
+  "id": "108360303232487",
+  "sha1": "744d1ea627606d4e896dbd41e0d156e362cfaf59"
  },
  "whiteflag": {
-  "id": "101886104622625",
-  "sha1": "38d996ff437f6bd5b1e896ce4cd3150862660791"
+  "id": "134353381691034",
+  "sha1": "1af9c126e1113dc35b33f7ef83fa247cbce096b0"
  },
  "wood": {
-  "id": "114263657731267",
-  "sha1": "8335929373c80c2b037d251424f2bc694a638cc1"
+  "id": "134275947017750",
+  "sha1": "eaa7d37aed2e0eb4a2f383e4a9bcf9e4b77f3a13"
+ },
+ "wood_gold": {
+  "id": "77527437470954",
+  "sha1": "33f3ff4007d8e52adf8ae5e2fcf0d4e0aa4ab33c"
  }
 }

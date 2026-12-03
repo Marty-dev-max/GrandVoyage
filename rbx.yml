@@ -20,6 +20,7 @@ globals:
   Enum: {any: true}
   TweenInfo: {any: true}
   RaycastParams: {any: true}
+  OverlapParams: {any: true}
   PhysicalProperties: {any: true}
   Random: {any: true}
   task: {any: true}

@@ -1617,6 +1617,11 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    quay NPCs keep the quay level): RecruitService drops recruits with a short ray from 3 above the keeper's spot,
    which began inside the hill and hit the floor below it. Anything placed at runtime by a short ray needs a pad.
    WORLD_VERSION 55.
+   0.1.41-remake (owner: talkable NPCs had a plate + glow disc but no body): Controllers/NpcLife caches each NPC's rest
+   layout (block CFrames in root space) the first time it sees it; a client that joined while the server was still
+   building (raw spot, before placeIsland's move + x1.5; the terrain build yields) kept BulkMoving the blocks back to
+   the raw spot. NpcLife now rebuilds the state when the root moves and retries while any block is > 12 studs from
+   the root. Any client cache of world-part poses must survive the server moving them.
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

@@ -22,11 +22,14 @@ local function build(model)
 		return false -- not a voxel character (signs, boards...)
 	end
 	local rootCF = root.CFrame
-	local st = { model = model, root = rootCF, parts = {}, rel = {}, kind = {}, side = {}, yaw = 0, seed = math.random() * 10, nextWave = os.clock() + math.random() * 6 + 2, waveStart = -10 }
+	local st = { model = model, rootPart = root, root = rootCF, parts = {}, rel = {}, kind = {}, side = {}, yaw = 0, seed = math.random() * 10, nextWave = os.clock() + math.random() * 6 + 2, waveStart = -10 }
 	for _, d in ipairs(model:GetDescendants()) do
 		if d:IsA("BasePart") and d ~= root and d.Anchored then
 			local rel = rootCF:ToObjectSpace(d.CFrame)
 			local p = rel.Position
+			if p.Magnitude > 12 then
+				return nil -- 0.1.40: blocks not replicated to the root's new spot yet: try again next step
+			end
 			-- limbs by side first (arms hang at x +-1.5 down past the hips, legs at +-0.5), then by height
 			local kind, side = "body", p.X >= 0 and 1 or -1
 			if math.abs(p.X) > 1.0 and p.Y < SHOULDER_Y + 0.3 then
@@ -64,6 +67,12 @@ local function step(now, dt)
 	end
 	for _, model in ipairs(CollectionService:GetTagged("NPC")) do
 		local st = states[model]
+		-- 0.1.40 (owner: talkable NPCs vanished): a client that saw the NPC while the server was still placing the
+		-- island (raw spot, before the move + x1.5) kept pulling the blocks back there; re-read the rest layout
+		-- whenever the server moves the root
+		if st and (st.rootPart.CFrame.Position - st.root.Position).Magnitude > 0.05 then
+			st = nil
+		end
 		if st == nil and model.Parent and model:IsA("Model") then
 			st = build(model)
 			states[model] = st

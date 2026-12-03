@@ -23,6 +23,7 @@ echo Rojo downloaded.
 REM Studio plugin: put it back when Studio lost it (Studio reads %LOCALAPPDATA%\Roblox\Plugins).
 if not exist "%LOCALAPPDATA%\Roblox\Plugins\RojoManagedPlugin.rbxm" (
   echo The Rojo plugin is missing from Roblox Studio. Installing it now...
+  if not exist "%LOCALAPPDATA%\Roblox\Plugins" mkdir "%LOCALAPPDATA%\Roblox\Plugins"
   "%ROJO%" plugin install
   echo Done. Close Roblox Studio completely, open it again, and the Rojo button is back in the Plugins tab.
 )

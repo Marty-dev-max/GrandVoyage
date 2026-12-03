@@ -12,4 +12,10 @@ node_modules/
 
 # rojo.exe downloaded by serve.bat
 tools/bin/
-graphify-out/
+# graphify: the graph is rebuilt each session (tools/graphify_rebuild.py); only the docs' semantic cache
+# (costly LLM reads) and the community names are kept
+graphify-out/*
+!graphify-out/cache/
+graphify-out/cache/*
+!graphify-out/cache/semantic/
+!graphify-out/.graphify_labels.json

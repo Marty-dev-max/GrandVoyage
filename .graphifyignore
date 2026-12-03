@@ -1,0 +1,14 @@
+# graphify scope (owner, 3 Dec 2026): game code in src/ + written docs in docs/ only
+assets/
+.claude/
+tools/
+build/
+docs/**/*.png
+docs/**/*.jpg
+docs/**/*.gif
+docs/**/*.webp
+/*.md
+/*.bat
+/*.toml
+/*.json
+/*.yml

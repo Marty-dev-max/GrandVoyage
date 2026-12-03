@@ -1196,6 +1196,11 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
     into mob.wanderGoal (followed each step, also the way home after a flee); chase, retreat, flee, leave go through
     Nav.Go. Model attr `Nav` = direct/path/wait/nopath/side/stuck. Dev tab Monster Paths (Admin `navdebug` on|off =
     neon dots). GameConfig.MobAI.Nav. Checked offline in Lune with a mock wall; not in Studio yet.
+  * 0.1.38-remake: Net.FX picks the channel by kind: `Net.ReliableFX` kinds (boss Telegraph / BossCharge / BossFruit,
+    SerpentRise, SeaKingRise, Lightning, ChestShake, ChestOpen, MobDeath, LevelUp, JobChange, RefineSuccess/Fail,
+    HeritageMode, WeaponDraw, ShipSink, Guard) go on the reliable RemoteEvent `FXR`; everything else stays on the
+    UnreliableRemoteEvent `FX` (may drop, cosmetic only: damage numbers, dust). Net.OnFX listens to both. A new FX kind
+    that the player must react to, or that a state depends on, belongs in ReliableFX.
 
 ## Decisions already made with the owner
 

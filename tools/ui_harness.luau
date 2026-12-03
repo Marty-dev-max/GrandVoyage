@@ -192,7 +192,7 @@ local RS = place:GetService("ReplicatedStorage")
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
 remotes.Parent = RS
-for _, n in { { "RemoteFunction", "Request" }, { "RemoteEvent", "Push" }, { "RemoteEvent", "FX" }, { "RemoteEvent", "ShipInput" } } do
+for _, n in { { "RemoteFunction", "Request" }, { "RemoteEvent", "Push" }, { "RemoteEvent", "FX" }, { "RemoteEvent", "FXR" }, { "RemoteEvent", "ShipInput" } } do
 	local r = Instance.new(n[1])
 	r.Name = n[2]
 	r.Parent = remotes

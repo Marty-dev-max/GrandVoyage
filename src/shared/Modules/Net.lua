@@ -1,7 +1,9 @@
 -- Net: central networking
 --  * Request  (RemoteFunction) : client -> server action, returns { ok, msg, data }
 --  * Push     (RemoteEvent)    : server -> client state updates / open UI / notifications
---  * FX       (Unreliable)     : server -> client effects / damage numbers
+--  * FX       (Unreliable)     : server -> client effects / damage numbers (may drop: cosmetic only)
+--  * FXR      (RemoteEvent)    : the same Net.FX call for kinds in Net.ReliableFX (always arrive: attack warnings,
+--                                chest / death / level-up / sink moments). Net.OnFX listens to both.
 --  * ShipInput(Unreliable)     : client -> server throttle/steer
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,6 +30,7 @@ local function getFolder()
 		make("RemoteFunction", "Request")
 		make("RemoteEvent", "Push")
 		make("UnreliableRemoteEvent", "FX")
+		make("RemoteEvent", "FXR")
 		make("UnreliableRemoteEvent", "ShipInput")
 	else
 		folder = ReplicatedStorage:WaitForChild("Remotes")
@@ -110,8 +113,16 @@ function Net.PushAll(kind, data)
 	Net.Get("Push"):FireAllClients(kind, data)
 end
 
+-- FX kinds that must reach the player (an unreliable event may drop under load): boss attack warnings, the big
+-- one-off moments and state a character keeps showing (drawn weapon, race mode). Everything else stays unreliable.
+Net.ReliableFX = {
+	Telegraph = true, BossCharge = true, BossFruit = true, SerpentRise = true, SeaKingRise = true, Lightning = true,
+	ChestShake = true, ChestOpen = true, MobDeath = true, LevelUp = true, JobChange = true,
+	RefineSuccess = true, RefineFail = true, HeritageMode = true, WeaponDraw = true, ShipSink = true, Guard = true,
+}
+
 function Net.FX(kind, data, nearPos, radius)
-	local fx = Net.Get("FX")
+	local fx = Net.Get(Net.ReliableFX[kind] and "FXR" or "FX")
 	if nearPos then
 		radius = radius or 400
 		for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
@@ -151,7 +162,14 @@ function Net.OnPush(a, b)
 end
 
 function Net.OnFX(fn)
-	return Net.Get("FX").OnClientEvent:Connect(fn)
+	local a = Net.Get("FX").OnClientEvent:Connect(fn)
+	local b = Net.Get("FXR").OnClientEvent:Connect(fn)
+	return {
+		Disconnect = function()
+			a:Disconnect()
+			b:Disconnect()
+		end,
+	}
 end
 
 return Net

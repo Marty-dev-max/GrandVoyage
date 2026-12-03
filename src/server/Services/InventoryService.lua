@@ -337,6 +337,9 @@ local function setup()
 		local foodK = 1 + (R.CombatService.GetBuffs(player).foodHeal or 0) + (dd and dd.foodMult or 0)
 		if (def.heal or def.healSp) and not def.shipRepair then
 			R.MasteryService.Add(player, "Cook", MasteryCfg.Gain.FoodUse)
+			-- R6 L4: a meal or a grog aboard lifts the ship's morale (a cooked dish / grog more than a snack)
+			local SM = GameConfig.SeaMorale
+			R.ShipService.Cheer(player, (def.buff or def.healSp) and SM.Feast or SM.Food)
 		end
 		if def.heal then
 			hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * def.heal * foodK)

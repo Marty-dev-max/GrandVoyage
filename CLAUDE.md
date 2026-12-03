@@ -1678,6 +1678,21 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    beside the HelmSeat (first spot with the ship under it) with the seat's velocity. Owner's sea-loot ideas (disable
    -> rob / release / claim, floating barrels + harpoon pickup, barrel storage, hide in barrels) noted at the end of
    docs/Plan-Ships-v2.md, not built.
+   0.1.48-remake (owner): SHIP IN A BOTTLE: Classes `ShipBottle` (kind "ShipBottle", exported as ClassesCfg.ShipBottle,
+   in SkillById) = slot 1 of the BASIC set (SkillSets, always ready). Combat.CastSkill hands it to
+   `Controllers/ShipBottle.Use()`: ship out -> SummonShip {} (dock / store, as before); else pick mode (block ring on
+   the sea under the pointer, green/red; click / tap -> SummonShip { pos }; right click / use again / 20 s = cancel;
+   Combat's click + TouchTapInWorld skip while `ShipBottle.Busy()`). Server SummonShip with `pos`: flat distance <=
+   Ship.BottleRange 140, `openWater` = rays straight down at the spot and +-BottleClear 14 hit an Ocean tile ("Water" /
+   "CalmWater": the ocean parts are GLASS, never test Material.Water), launches facing away from you + QuestService
+   Event "Launch" (T11). MENU "Ships" tile + Panels.SummonShip gone; Builder LAUNCH -> BOTTLE (SetActiveShip).
+   Daybreak turned yaw = pi (Islands.lua block after the yaw loop: spawns/minis turned, localOffsets kept, Bay Serpent
+   offset pointed at Route[2]); quest direction texts flipped. WORLD_VERSION 56. R6 L4 SEA MORALE = GameConfig.SeaMorale
+   + ShipService moraleTick (ship.morale, ship attr Morale, crewN / cooks from p.recruits at Launch, shanty, panic =
+   ship.panicUntil / panicSteer overriding steer in stepShip + push "Panic"), `Ship.Cheer(player, n)` from UseItem food,
+   client `Controllers/SeaMorale` (meter top-centre while on a ship with Morale, ColorCorrection "GVMorale" + phantom
+   ship / whisper / wisps under ShakenAt, CameraOffset shake on Panic). UI harness: its 6 errors (BoostRow
+   ChildRemoved, GetBoundingBox) are Lune mock gaps from v0.25.143, not new.
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

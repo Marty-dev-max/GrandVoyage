@@ -343,6 +343,26 @@ for i = 2, #Islands do
 	end
 end
 
+-- 0.1.48-remake (owner): Daybreak turns half round so its harbor (local east) faces west, toward the next route
+-- island, and ships from the Origin islands (east) arrive at the jungle side. The Bay Serpent stays "at the gate":
+-- in front of the harbor, toward the next island, at its old distance.
+do
+	local isl, nxt = Islands[1], Route[2]
+	isl.yaw = math.pi
+	isl.localOffsets = { spawns = {}, boss = isl.boss and isl.boss.offset }
+	for k, sp in ipairs(isl.spawns) do
+		isl.localOffsets.spawns[k] = sp.offset
+		sp.offset = turn(sp.offset, isl.yaw)
+	end
+	for _, sp in ipairs(isl.minis or {}) do
+		sp.offset = turn(sp.offset, isl.yaw)
+	end
+	if isl.boss and isl.boss.offset and nxt then
+		local dir = Vector2.new(nxt.x - isl.x, (nxt.z or 0) - (isl.z or 0)).Unit
+		isl.boss.offset = dir * isl.boss.offset.Magnitude
+	end
+end
+
 -- Run fn with the island's hand-tuned (unscaled, unturned) numbers swapped in: the island builders lay out with these.
 -- x / z stay (the builder works at the island's own x, z 0, and the finished map is scaled around that center).
 local function WithRaw(isl, fn)

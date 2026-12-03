@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.47-remake",
+	Version = "0.1.48-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -129,6 +129,10 @@ local GameConfig = {
 		SplashRadius = 16,
 		SinkRepairPct = 0.15,
 		DockRange = 110,
+		-- 0.1.48-remake: Ship in a Bottle (BASIC set): uncork onto open water within BottleRange studs (flat) of you;
+		-- BottleClear = studs around the spot that must also be open water (server rays).
+		BottleRange = 140,
+		BottleClear = 14,
 	},
 
 	-- ===== PvP / Guild =====
@@ -203,6 +207,35 @@ local GameConfig = {
 	-- FightRadius around you, Reach, one blow every AttackEvery s for (AtkBase + level x AtkPerLevel) x (1 + stars x
 	-- StarK) x skill/100.
 	Crew = { Follow = 4, Speed = 21, Leash = 70, FightRadius = 32, Reach = 4, AttackEvery = 1.3, AtkBase = 6, AtkPerLevel = 1.2, StarK = 0.15 },
+	-- 0.1.48-remake R6 L4 (docs/Plan-LivingWorld.md): SEA MORALE of a player ship (ship attr Morale 0..100, not saved:
+	-- a fresh ship starts full). Out at sea it drains (more in a storm, a whirlpool, the Doldrums, far from any island);
+	-- near land it recovers. Crew aboard (recruits) slow the drain, Cooks lift it, a shanty now and then, food / grog
+	-- eaten aboard. Below ShakenAt everyone aboard sees things (client Controllers/SeaMorale); below BrokenAt the crew
+	-- panics now and then and the wheel spins out of the captain's hands for PanicSeconds.
+	SeaMorale = {
+		Start = 100,
+		Near = 260, -- studs past an island's radius that still count as "by land"
+		Recover = 4, -- per second by land
+		Drain = 0.12, -- per second at sea (100 -> 0 in ~14 min)
+		Storm = 1.2, -- extra x storm strength (0..1)
+		Whirl = 1.5, -- extra inside a whirlpool's pull
+		Calm = 0.25, -- extra in the Doldrums
+		Lost = 0.2, -- extra when no island is within LostDist
+		LostDist = 1600,
+		PerRecruit = 0.08, -- each recruit aboard cuts the drain 8%...
+		CrewCap = 0.4, -- ...up to 40%
+		Cook = 0.04, -- each Cook recruit: + per second at sea
+		ShantyEvery = 100, -- s: with >= ShantyCrew recruits the crew sings (+ShantyGain) when morale is under 90
+		ShantyCrew = 2,
+		ShantyGain = 10,
+		Food = 6, -- eating anything that heals while aboard
+		Feast = 15, -- a cooked dish (buff food) or grog
+		ShakenAt = 30,
+		BrokenAt = 10,
+		PanicEvery = { 18, 32 },
+		PanicSeconds = 2.5,
+	},
+
 	MobAI = {
 		SightHalf = 65, SightMult = 1.5, Near = 0.5, HearRadius = 32, HearSpeed = 21, SuspectTime = 1.3, LookEvery = 6,
 		CallRadius = 45, RetreatHp = 0.3, RetreatTime = 4, BackOffChance = 0.35, BackOffDist = 7,

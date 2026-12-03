@@ -11,7 +11,7 @@
 --   Refine   attempt a refine at the Blacksmith
 --   Buy      buy something at the General Store
 --   Hire     hire crew at the Tavern
---   Launch   launch your ship from a dock
+--   Launch   uncork / launch your ship
 --   Sink     sink NPC ships at sea, count
 --   Dungeon  clear a dungeon (target = dungeon id)
 --   Reach    discover an island (target = island id)            [checked from player state]
@@ -61,7 +61,7 @@ Q.Main = {
 	},
 	{
 		id = "T02", island = "Daybreak", title = "Monkey Business",
-		dialog = { "Forest Monkeys raided my camp and ran off with the supplies. They're in the grove just north of the fire.", "Walk up to a monkey and click to punch it (hold to keep swinging). Hold F to block their swipes." },
+		dialog = { "Forest Monkeys raided my camp and ran off with the supplies. They're in the grove just south of the fire.", "Walk up to a monkey and click to punch it (hold to keep swinging). Hold F to block their swipes." },
 		goal = { kind = "Kill", target = "ForestMonkey", count = 5 }, text = "Defeat Forest Monkeys",
 		hint = "Walk close, then click or tap the attack button. Hold to keep swinging.",
 		at = { spawn = "ForestMonkey" }, reward = { beli = 150, exp = 60, job = 40, items = { { "MeatOnBone", 5 } } },
@@ -82,7 +82,7 @@ Q.Main = {
 	},
 	{
 		id = "T05", island = "Daybreak", title = "Stripes in the Grass",
-		dialog = { "Jungle Tigers prowl the den south of camp, down by the old stones. Bigger than monkeys, so keep your guard up and use your skills." },
+		dialog = { "Jungle Tigers prowl the den north of camp, down by the old stones. Bigger than monkeys, so keep your guard up and use your skills." },
 		goal = { kind = "Kill", target = "JungleTiger", count = 6 }, text = "Defeat Jungle Tigers",
 		hint = "Follow the path south of the camp to the Tiger Den. Block their swipes, then hit back.",
 		at = { spawn = "JungleTiger" }, reward = { beli = 200, exp = 120, job = 80, items = { { "Bandana", 1 } } },
@@ -96,7 +96,7 @@ Q.Main = {
 	},
 	{
 		id = "T07", island = "Daybreak", title = "Dress the Part",
-		dialog = { "Here, take my old bandana. Open your Bag with I and equip it.", "Then follow the trail east out of the jungle: the windmill village is just past the hills." },
+		dialog = { "Here, take my old bandana. Open your Bag with I and equip it.", "Then follow the trail west out of the jungle: the windmill village is just past the hills." },
 		goal = { kind = "Equip" }, text = "Equip the Bandana",
 		hint = "Press I, click the Bandana, then Equip.",
 		at = { npc = "Guide" }, reward = { beli = 150, exp = 40, job = 30 },
@@ -133,16 +133,16 @@ Q.Main = {
 	},
 	{
 		id = "T11", island = "Daybreak", title = "Set Sail!",
-		dialog = { "You're ready. Your little dinghy is waiting at the Shipwright down at the harbor, past the plaza.", "Talk to the Shipwright, press Launch, then steer with A/D and raise sails with W." },
-		goal = { kind = "Launch" }, text = "Launch your ship",
-		hint = "Talk to the Shipwright at the dock and press Launch.",
+		dialog = { "You're ready. Walk down to the harbor past the plaza, where the water is open.", "Your ship lives in a bottle now: pick the BASIC set (key 3), use Ship in a Bottle and click open water. Steer with A/D, raise sails with W." },
+		goal = { kind = "Launch" }, text = "Uncork your ship",
+		hint = "BASIC set (key 3) > Ship in a Bottle, then click open water.",
 		at = { npc = "Shipwright" }, reward = { beli = 300, exp = 100, job = 50, items = { { "RepairKit", 2 } } },
 	},
 	{
 		id = "T12", island = "Daybreak", title = "The Serpent at the Gate",
-		dialog = { "Hold fast! A Bay Serpent lurks in the water right outside our harbor. Nothing sails past it to the open sea.", "Sail south of the island and it will rise to meet you. Fight it from your deck: punch it when it comes close, fire your cannons, and watch the water: red lines show where it lunges and spits.", "It will chew planks off your hull, so keep your eye on your ship's health. Beat it and this old compass is yours." },
+		dialog = { "Hold fast! A Bay Serpent lurks in the water right outside our harbor. Nothing sails past it to the open sea.", "Sail out west from the harbor and it will rise to meet you. Fight it from your deck: punch it when it comes close, fire your cannons, and watch the water: red lines show where it lunges and spits.", "It will chew planks off your hull, so keep your eye on your ship's health. Beat it and this old compass is yours." },
 		goal = { kind = "Kill", target = "BaySerpent", count = 1 }, text = "Defeat the Bay Serpent",
-		hint = "Sail out south of Daybreak: it rises when you come near. Bring friends if it is too strong.",
+		hint = "Sail out west of Daybreak's harbor: it rises when you come near. Bring friends if it is too strong.",
 		at = { boss = "Daybreak" }, reward = { beli = 600, exp = 500, job = 250, items = { { "SeaCompass", 1 }, { "MeatOnBone", 5 } } },
 	},
 	{
@@ -370,7 +370,7 @@ Q.Main = {
 -- R5 (0.1.27): a short prologue on each Origin's home island (World/OriginIslands), played before the Daybreak
 -- tutorial: meet your Origin's NPC, clear the island's own troublemakers, report, then make your way to Daybreak.
 -- Saved as quest.pro = { origin, i } (OriginService.Apply starts it); the Castaway has none.
-local SAIL_HINT = "Call your ship at a dock (MENU > Ships), then row or sail toward the arrow. Or fly with the Courier Gull Post (100 Doubloons)."
+local SAIL_HINT = "Uncork your ship (BASIC set > Ship in a Bottle, click the water), then row or sail toward the arrow. Or fly with the Courier Gull Post (100 Doubloons)."
 local SAIL_LINES = { "Daybreak lies west. Call your ship at a dock and follow the arrow, or let the Courier Gull Post fly you over." }
 Q.Prologue = {
 	MarineCadet = {

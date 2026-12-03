@@ -27,7 +27,7 @@ function SkillLook.IconId(sk)
 		return UI.IconId(sk.id == "HeartyMeal" and "meat" or "potion")
 	elseif k == "Buff" or k == "PartyBuff" then
 		return UI.IconId("skills")
-	elseif k == "ShipBuff" then
+	elseif k == "ShipBuff" or k == "ShipBottle" then
 		return UI.IconId("ship")
 	elseif k == "ShipRepair" then
 		return UI.IconId("repairkit")

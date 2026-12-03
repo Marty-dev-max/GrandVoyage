@@ -585,7 +585,7 @@ sink = function(ship)
 		end
 		-- v0.25.53 (owner): no warp back to the island; you stay in the water and can call the ship again on the spot
 		for _, pl in ipairs(playersOn(ship)) do
-			R.PlayerService.Notify(pl, pl == owner and "Your ship sank! Call it again: MENU > Ships" or "The ship sank!", "bad")
+			R.PlayerService.Notify(pl, pl == owner and "Your ship sank! Uncork it again: Ship in a Bottle (BASIC set)" or "The ship sank!", "bad")
 		end
 	end
 	ship.lv.VectorVelocity = Vector3.new(0, -4, 0)
@@ -817,6 +817,15 @@ function Ship.Launch(player, slot, at, testDesign)
 	ship.model:SetAttribute("Spyglass", stats.spyglass == true)
 	ship.model:SetAttribute("Specials", #ship.specials)
 	pcall(addRecruits, ship, p.recruits)
+	if not testDesign then -- R6 L4 sea morale: a fresh ship sets out in good spirits
+		ship.morale = GameConfig.SeaMorale.Start
+		ship.crewN, ship.cooks = 0, 0
+		for _, r in ipairs(p.recruits or {}) do
+			ship.crewN += 1
+			ship.cooks += r.prof == "Cook" and 1 or 0
+		end
+		ship.model:SetAttribute("Morale", ship.morale)
+	end
 	ship.maxHp = stats.hp
 	ship.hp = stats.hp
 	ship.model:SetAttribute("OwnerId", player.UserId)
@@ -1222,8 +1231,85 @@ local function weatherShip(ship)
 	end
 end
 
+-- ===== 0.1.48-remake R6 L4: sea morale (GameConfig.SeaMorale) =====
+local MORALE = GameConfig.SeaMorale
+
+local function aboardList(ship)
+	local list = {}
+	for _, pl in ipairs(Players:GetPlayers()) do
+		if shipUnder(pl) == ship then
+			table.insert(list, pl)
+		end
+	end
+	return list
+end
+
+-- food / grog eaten aboard, a shanty...: + morale for the ship you stand on (InventoryService UseItem)
+function Ship.Cheer(player, amount)
+	local ship = shipUnder(player)
+	if ship and ship.morale and not ship.npc then
+		ship.morale = math.min(100, ship.morale + amount)
+		ship.model:SetAttribute("Morale", math.floor(ship.morale))
+	end
+end
+
+local function moraleTick(ship, now)
+	if ship.npc or ship.test or ship.sinking or not ship.morale then
+		return
+	end
+	local pos = ship.root.Position
+	local isl, d = SeaZones.NearestIsland(pos)
+	local m = ship.morale
+	if isl and d <= isl.radius + MORALE.Near then
+		m += MORALE.Recover
+	else
+		local sk, _, _, wh = Weather.At(pos.X, pos.Z, weatherList)
+		local drain = MORALE.Drain + MORALE.Storm * sk + (wh and MORALE.Whirl or 0)
+		if SeaZones.Get(pos) == "CalmBelt" then
+			drain += MORALE.Calm
+		end
+		if not isl or d > isl.radius + MORALE.LostDist then
+			drain += MORALE.Lost
+		end
+		drain *= 1 - math.min(MORALE.CrewCap, (ship.crewN or 0) * MORALE.PerRecruit)
+		m += (ship.cooks or 0) * MORALE.Cook - drain
+		if (ship.crewN or 0) >= MORALE.ShantyCrew and m < 90 and now - (ship.shantyAt or now) >= MORALE.ShantyEvery then
+			m += MORALE.ShantyGain
+			for _, pl in ipairs(aboardList(ship)) do
+				toast(pl, "♪ Your crew strikes up a sea shanty! (+" .. MORALE.ShantyGain .. " morale)", "good", "shanty")
+			end
+			ship.shantyAt = now
+		end
+		ship.shantyAt = ship.shantyAt or now
+	end
+	m = math.clamp(m, 0, 100)
+	if m < MORALE.ShakenAt and ship.morale >= MORALE.ShakenAt then
+		for _, pl in ipairs(aboardList(ship)) do
+			toast(pl, "The crew is shaken: eyes play tricks out here. Eat, sing, or make for land!", "bad", "shaken")
+		end
+	end
+	ship.morale = m
+	ship.model:SetAttribute("Morale", math.floor(m))
+	-- broken: the crew panics now and then and the wheel spins out of the captain's hands
+	if m < MORALE.BrokenAt then
+		ship.panicNext = ship.panicNext or now + math.random(MORALE.PanicEvery[1], MORALE.PanicEvery[2])
+		if now >= ship.panicNext then
+			ship.panicNext = now + math.random(MORALE.PanicEvery[1], MORALE.PanicEvery[2])
+			ship.panicUntil = now + MORALE.PanicSeconds
+			ship.panicSteer = math.random() < 0.5 and -1 or 1
+			for _, pl in ipairs(aboardList(ship)) do
+				toast(pl, "The crew panics! The wheel spins out of your hands!", "bad", "panic")
+				Net.Push(pl, "Panic", { seconds = MORALE.PanicSeconds })
+			end
+		end
+	else
+		ship.panicNext = nil
+	end
+end
+
 local function slowTick(ship, now)
 	weatherShip(ship)
+	moraleTick(ship, now)
 	local f = ship.flood or 0
 	if f < 0.5 then
 		ship.flood = 0
@@ -1924,6 +2010,9 @@ local function stepShip(ship, dt, now)
 		if not ship.seat or not hum or ship.seat.Occupant ~= hum then
 			ship.steer = 0
 		end
+		if (ship.panicUntil or 0) > now then
+			ship.steer = ship.panicSteer or 0 -- R6 L4: a panicking crew yanks the wheel
+		end
 	end
 	if (ship.slowUntil or 0) > now then
 		maxSpeed *= HARPOON_SLOW -- v0.25.155 (#29): a harpoon line drags on the hull
@@ -2153,11 +2242,52 @@ function Ship.Start()
 
 	-- v0.25.23 (owner): the menu's Ships button calls your active ship out or puts it away; editing is the
 	-- Shipwright's job. Out: at the nearest dock (within 400), or right where you swim in open water.
-	Net.Handle("SummonShip", function(player)
+	-- 0.1.48-remake (owner): the ship lives in a bottle (BASIC set "Ship in a Bottle", client Controllers/ShipBottle):
+	-- uncork it onto the water you clicked (data.pos), or call it again to put it back. Without a spot: the old rules
+	-- (the nearest dock within 400, or where you swim). Open water = the first thing straight down at the spot and at
+	-- BottleClear around it is an Ocean tile ("Water" / "CalmWater", Glass parts): land, piers, rocks come first.
+	local bottleParams = RaycastParams.new()
+	bottleParams.FilterType = Enum.RaycastFilterType.Exclude
+	local function openWater(pos)
+		local ignore = { workspace:FindFirstChild("Ships") }
+		for _, pl in ipairs(Players:GetPlayers()) do
+			table.insert(ignore, pl.Character)
+		end
+		bottleParams.FilterDescendantsInstances = ignore
+		local k = cfg.BottleClear
+		for _, o in ipairs({ Vector3.zero, Vector3.new(k, 0, 0), Vector3.new(-k, 0, 0), Vector3.new(0, 0, k), Vector3.new(0, 0, -k) }) do
+			local hit = workspace:Raycast(pos + o + Vector3.new(0, 80, 0), Vector3.new(0, -100, 0), bottleParams)
+			local n = hit and hit.Instance.Name
+			if not hit or (n ~= "Water" and n ~= "CalmWater") or hit.Position.Y > GameConfig.SeaLevel + 3 then
+				return false
+			end
+		end
+		return true
+	end
+	Net.Handle("SummonShip", function(player, data)
 		local ship = Ship.GetShipOf(player)
 		local root = R.PlayerService.Root(player)
 		if not root then
 			return false
+		end
+		local spot = type(data) == "table" and typeof(data.pos) == "Vector3" and data.pos or nil
+		if spot and not ship then
+			local flatD = Vector2.new(spot.X - root.Position.X, spot.Z - root.Position.Z).Magnitude
+			if spot.X ~= spot.X or flatD > cfg.BottleRange then
+				return false, "Too far: pick water closer to you"
+			end
+			if not openWater(spot) then
+				return false, "Pick open water, clear of land and docks"
+			end
+			R.ShipyardService.ExitBuild(player)
+			local p = R.DataService.Get(player)
+			local away = Vector3.new(spot.X - root.Position.X, 0, spot.Z - root.Position.Z)
+			local yaw = away.Magnitude > 0.01 and math.atan2(-away.X, -away.Z) or 0
+			local ok, msg = Ship.Launch(player, p.activeShip or 1, CFrame.new(spot.X, GameConfig.SeaLevel - G * 0.5, spot.Z) * CFrame.Angles(0, yaw, 0))
+			if ok then
+				R.QuestService.Event(player, "Launch")
+			end
+			return ok, msg
 		end
 		if ship then
 			local dock = R.WorldBuilder.NearestDock(ship.root.Position)

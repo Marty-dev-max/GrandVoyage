@@ -1342,13 +1342,15 @@ local function buildPanel()
 	end)
 	UI.Button(b1, "UNDO", T.Grey, UDim2.new(0.4, -3, 1, -6), undo)
 	local b2 = buttonRow(panel, 9, 46)
-	UI.Button(b2, "⛵ LAUNCH", T.Ocean, UDim2.new(0.38, -3, 1, -6), function()
+	-- 0.1.48-remake (owner): no LAUNCH here any more: BOTTLE makes this design the ship in your bottle (BASIC set
+	-- "Ship in a Bottle" uncorks it onto the water you click)
+	UI.Button(b2, "BOTTLE", T.Ocean, UDim2.new(0.38, -3, 1, -6), function()
 		local function go()
-			local res = Net.Request("LaunchShip", { slot = State.build.slot })
+			local res = Net.Request("SetActiveShip", { slot = State.build.slot })
 			if not res.ok then
-				status(res.msg or "Cannot launch", T.Red)
+				status(res.msg or "Save this ship first", T.Red)
 			else
-				UI.Banner("Set Sail!", "W/S sails  •  A/D steer  •  click water to fire cannons", T.Ocean)
+				status("In your bottle: use Ship in a Bottle (BASIC set) by the sea", T.Green)
 			end
 		end
 		if isDirty() then

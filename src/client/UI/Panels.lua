@@ -2392,7 +2392,8 @@ local function shipSlots(body, win, reopen)
 			end
 		end)
 		h1.Position = UDim2.new(1, -240, 0, 20)
-		-- v0.25.23 (owner): the Shipwright only edits; MENU -> Ships calls the ACTIVE ship out or puts it away
+		-- v0.25.23 (owner): the Shipwright only edits; the ACTIVE ship is the one in your bottle (0.1.48: BASIC set
+		-- "Ship in a Bottle" uncorks it or puts it away)
 		if d and slot ~= p.activeShip then
 			local _, h2 = UI.Button(card, "⭐ Use", T.Green, UDim2.fromOffset(116, 44), function()
 				if req("SetActiveShip", { slot = slot }).ok then
@@ -2506,14 +2507,6 @@ function Panels.Shipwright()
 		shipShop(body, reopen)
 	else
 		shipSlots(body, win, reopen)
-	end
-end
-
--- MENU -> Ships: call the active ship (at the nearest dock, or where you swim) or put it away
-function Panels.SummonShip()
-	local res = req("SummonShip") -- v0.25.115 (owner): no bell when you set sail
-	if res.ok and not res.msg then
-		UI.Banner("Set Sail!", "W/S sails  •  A/D steer  •  click water to fire cannons", T.Ocean)
 	end
 end
 

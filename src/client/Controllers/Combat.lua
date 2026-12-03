@@ -485,6 +485,9 @@ function Combat.CastSkill(skillId, targetModel, aim, charge)
 	if not skill then
 		return false
 	end
+	if skill.kind == "ShipBottle" then
+		return require(script.Parent.ShipBottle).Use() -- 0.1.48-remake: uncork / bottle up your ship
+	end
 	local pk = require(script.Parent.Parkour).Mode()
 	if pk and pk ~= "slide" then
 		return false -- remake R1: hands are busy on the wall
@@ -1473,7 +1476,7 @@ function Combat.Start()
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			if require(script.Parent.Slingshot).Busy() then -- v0.25.66: Bounce Slingshot Launch owns the click
+			if require(script.Parent.Slingshot).Busy() or require(script.Parent.ShipBottle).Busy() then -- v0.25.66 Slingshot / 0.1.48 bottle own the click
 				return
 			end
 			if State.heldFruit then -- v0.25.33: a held Cursed Fruit takes the click (Eat / Store / Drop)
@@ -1565,6 +1568,9 @@ function Combat.Start()
 	-- Taps (not drags, not on buttons) select monsters on touch screens
 	UserInputService.TouchTapInWorld:Connect(function(pos, processedByUI)
 		if not processedByUI then
+			if require(script.Parent.ShipBottle).Busy() then
+				return
+			end
 			if State.heldFruit then
 				State.heldFruit.choose()
 				return

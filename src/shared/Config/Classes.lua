@@ -183,6 +183,12 @@ for _, s in ipairs(require(script.Parent.Toki).Skills) do
 	skillById[s.id] = s
 end
 
+-- 0.1.48-remake (owner): Ship in a Bottle = first slot of the BASIC set for everyone. Use it, click open water = the
+-- active ship uncorks there; use it again while the ship is out = back into the bottle (client Controllers/ShipBottle,
+-- server ShipService "SummonShip"). Never cast through CastSkill.
+local ShipBottle = { id = "ShipBottle", name = "Ship in a Bottle", kind = "ShipBottle", class = "Basic", sp = 0, cd = 2, range = 0, maxLevel = 1, desc = "Uncork your ship onto the water you click. Use it again to bottle the ship up." }
+skillById[ShipBottle.id] = ShipBottle
+
 -- Mastery skills (remake M4, Config/Mastery, class = "Mastery": unlocked by a field's Mastery level)
 for _, s in ipairs(require(script.Parent.Mastery).Skills) do
 	skillById[s.id] = s
@@ -192,6 +198,7 @@ return {
 	Classes = Classes,
 	SecondJobs = SecondJobs,
 	SkillById = skillById,
+	ShipBottle = ShipBottle,
 	FirstJobs = { "Brawler", "Swordsman", "Sniper", "Cook", "Navigator", "Doctor", "Shipwright" },
 	StarterClass = "Brawler",
 }

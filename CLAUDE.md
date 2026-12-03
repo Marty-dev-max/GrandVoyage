@@ -1627,6 +1627,12 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    centres from GetBoundingBox). WB.Build now builds World UNPARENTED and parents it to workspace at the very end
    (the build makes no workspace queries; Greenery / MobZones raycast later). Client World waits are 600 s, WorldCull
    waits until every Islands.List id has arrived, NpcZones follows a moved NPC root.
+   0.1.43-remake (owner L2 test, Lv 70 with Conqueror Toki): MonsterService cowedBy returns false for RepTier <= -1 (a
+   grudge beats Conqueror fear; Friendly check stays first). MobBrain.LastBreath(mob, player) from MS.Damage when a hit
+   would kill: humanoid + canBreak, once per life (mob.lastBreath, reset in B.Setup), chance MobAI.Morale YieldOnKill
+   + YieldOutclassed (Power ratio > OutclassRatio) + YieldLowMorale (< half) -> breakNow, hp = 5%. MS.Damage ignores
+   hits for Surrender.Grace 1.2 s after a yield (combo / AoE ticks were "ruthless" kills). Spare raising Pirate + Town
+   is by design (Factions.Gain.Spare Town 3, Own 2).
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

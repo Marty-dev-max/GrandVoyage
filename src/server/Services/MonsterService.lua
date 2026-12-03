@@ -572,6 +572,10 @@ function MS.Damage(mob, amount, player, crit, kind, match)
 		Net.FX("Miss", { pos = mob.root.Position + Vector3.new(0, 4, 0), text = "IMMUNE" }, mob.root.Position, 200)
 		return
 	end
+	-- 0.1.43: the rest of a combo / AoE ticks landing right after it yielded neither hurt it nor count as ruthless
+	if mob.state == "surrender" and os.clock() - (mob.surrenderAt or 0) < GameConfig.MobAI.Surrender.Grace then
+		return
+	end
 	amount = math.floor(amount)
 	mob.hp -= amount
 	if player then
@@ -582,6 +586,13 @@ function MS.Damage(mob, amount, player, crit, kind, match)
 		R.KnockdownService.OnMobHit(mob, player)
 		MS.Provoke(mob, player)
 		pcall(Brain.Noise, mob, player) -- monsters of other groups near by hear the fight
+	end
+	-- 0.1.43: a killing blow may make a humanoid yield instead (MobBrain.LastBreath, once per life)
+	if mob.hp <= 0 and player then
+		local ok, yielded = pcall(Brain.LastBreath, mob, player)
+		if ok and yielded then
+			mob.hp = math.max(1, math.floor(mob.maxHp * 0.05))
+		end
 	end
 	Net.FX("Damage", { pos = mob.root.Position + Vector3.new(0, 3, 0), amount = amount, crit = crit, kind = kind, match = match, src = player and player.UserId or 0, model = mob.model }, mob.root.Position, 250)
 	if mob.walkTrack and os.clock() - (mob.hitAnimAt or 0) > 0.35 then
@@ -728,6 +739,9 @@ MS.RepTier = repTier
 local function cowedBy(mob, pl)
 	if not mob.def.isBoss and repTier(mob, pl) >= 1 then
 		return true -- Friendly: its fighters never start a fight with you
+	end
+	if repTier(mob, pl) <= -1 then
+		return false -- 0.1.43 (owner): a grudge (Hostile / Hated) beats Conqueror fear: they come for you anyway
 	end
 	local t = pl:GetAttribute("Toki")
 	if not t or not string.find(t, "Conqueror", 1, true) or mob.def.isBoss then

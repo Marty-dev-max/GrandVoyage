@@ -59,6 +59,7 @@ end
 function B.Setup(mob)
 	mob.morale = MO.Start
 	mob.posture = 0
+	mob.lastBreath = nil
 	setState(mob, "idle")
 end
 
@@ -275,6 +276,29 @@ local function breakNow(mob)
 	else
 		B.Flee(mob, from and from.Position)
 	end
+end
+
+-- 0.1.43 (owner: bandits died before they could give up, a strong player kills in one blow): a blow that would kill a
+-- humanoid that can still break may make it yield instead, once per life
+function B.LastBreath(mob, player)
+	if not canBreak(mob) or BUSY[mob.state] or mob.lastBreath or not humanoidLike(mob.def) then
+		return false
+	end
+	mob.lastBreath = true
+	mob.power = mob.power or Formulas.MonsterPower(mob.def)
+	local k = MO.YieldOnKill
+	if (player:GetAttribute("Power") or 0) / math.max(1, mob.power) > MO.OutclassRatio then
+		k += MO.YieldOutclassed
+	end
+	if (mob.morale or MO.Start) < MO.Start * 0.5 then
+		k += MO.YieldLowMorale
+	end
+	if math.random() >= k then
+		return false
+	end
+	mob.morale = 0
+	breakNow(mob)
+	return true
 end
 
 local function lower(mob, amount)

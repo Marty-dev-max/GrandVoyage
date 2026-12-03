@@ -3602,6 +3602,9 @@ function Panels.Settings(args)
 			-- remake R6 L2: faction standing (raw score; Talents > Standing shows the result)
 			devGrid("Standing", "⚓", T.Blue or T.Purple, { { "Marines Hated", "rep", "Marine:-70" }, { "Marines Friendly", "rep", "Marine:40" }, { "Pirates Hostile", "rep", "Pirate:-40" },
 				{ "Pirates Friendly", "rep", "Pirate:40" }, { "Town Hated", "rep", "Town:-70" }, { "Town Honored", "rep", "Town:70" }, { "Marine 0", "rep", "Marine:0" }, { "Pirate 0", "rep", "Pirate:0" }, { "Town 0", "rep", "Town:0" } })
+			-- remake: Veloren-style voxel island (World/VoxelIsland) built in open sea ahead of you, then you land on it
+			devGrid("Voxel Terrain", "🗺️", T.Green, { { "Island seed 7", "vterrain", "7" }, { "Island seed 1", "vterrain", "1" }, { "Random Island", "vterrain", "random" },
+				{ "Big Island (450)", "vterrain", "7:450" }, { "Small Island (180)", "vterrain", "3:180" }, { "Remove Island", "vterrain", "clear" } })
 			devGrid("Pets & World", "🐾", T.Green, { { "Eggs + Bait", "eggs" }, { "Pet +15 Lv", "petlevel" }, { "Reset Chests", "chestreset" }, { "Model Gallery", "models" }, { "Guild War", "gw_start" }, { "End War", "gw_end" } })
 			-- time of day preview (client only)
 			UI.Section(list, "🌅", "Time of Day", T.Gold)

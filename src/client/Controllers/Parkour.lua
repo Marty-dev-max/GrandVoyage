@@ -339,6 +339,42 @@ local function recentlyLeft(n)
 	return lastWallN and os.clock() - kickAt < 0.45 and n:Dot(lastWallN) > 0.9
 end
 
+-- ===== step-up: a ledge up to StepMax above the feet (voxel terrain steps, kerbs, crates) =====
+-- A small hop with just enough upward speed to clear it; Humanoid air control carries you onto the top.
+local stepAt = -99
+local function tryStep(r, h, dir)
+	if os.clock() - stepAt < P.StepEvery then
+		return false
+	end
+	local feet = r.Position.Y - rootH(h, r)
+	local reach = P.StepReach + r.Size.Z / 2
+	local low = wall(Vector3.new(r.Position.X, feet + 0.35, r.Position.Z), dir, reach)
+	if not low then
+		return false
+	end
+	local n = flat(low.Normal)
+	if not n or dir:Dot(-n) < 0.4 then
+		return false
+	end
+	local top = cast(Vector3.new(low.Position.X, feet + P.StepMax + 0.6, low.Position.Z) - n * 0.6, -Y * (P.StepMax + 0.6))
+	if not top or top.Normal.Y < 0.7 then
+		return false
+	end
+	local hgt = top.Position.Y - feet
+	if hgt < 0.3 or hgt > P.StepMax then
+		return false
+	end
+	-- head room above the step
+	if cast(top.Position + Y * 0.2, Y * (rootH(h, r) * 2 + 0.3)) then
+		return false
+	end
+	stepAt = os.clock()
+	local need = math.sqrt(2 * workspace.Gravity * (hgt + 0.45))
+	local v = r.AssemblyLinearVelocity
+	r.AssemblyLinearVelocity = Vector3.new(v.X, math.max(v.Y, need), v.Z)
+	return true
+end
+
 -- ===== vault: a low obstacle ahead (VaultMin..VaultMax above the feet); thin = over it, thick = up onto it =====
 local function tryVault(r, h, dir)
 	local feet = r.Position.Y - rootH(h, r)
@@ -681,6 +717,13 @@ function Parkour.Start()
 			if jump and md.Magnitude > 0.3 then
 				local dir = flat(md)
 				if dir and tryVault(r, h, dir) then
+					return
+				end
+			end
+			-- walking into a low step hops onto it (voxel terrain)
+			if md.Magnitude > 0.3 and not jump then
+				local dir = flat(md)
+				if dir and tryStep(r, h, dir) then
 					return
 				end
 			end

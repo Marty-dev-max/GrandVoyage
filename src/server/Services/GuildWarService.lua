@@ -400,6 +400,69 @@ function GW.Start()
 			end
 			local dmg = math.clamp(math.floor(tonumber(data.value) or 300), 1, math.max(1, math.floor(ship.hp) - 1))
 			R.ShipService.DamageShip(ship, dmg)
+		elseif data.cmd == "vterrain" then -- remake: Veloren-style voxel island test (World/VoxelIsland): "seed[:radius]" | "random" | "clear"
+			local old = workspace:FindFirstChild("VoxelTerrainTest")
+			if old then
+				old:Destroy()
+			end
+			if tostring(data.value) == "clear" then
+				return true
+			end
+			local c = player.Character
+			local root = c and c:FindFirstChild("HumanoidRootPart")
+			if not root then
+				return false, "no character"
+			end
+			local seedS, radS = tostring(data.value or ""):match("^(%d+):?(%d*)$")
+			local seed = tonumber(seedS) or math.random(1, 99999)
+			local rad = math.clamp(tonumber(radS) or 300, 120, 500)
+			-- open sea ahead of you (or around), clear of every island
+			local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+			look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
+			local at
+			for k = 0, 11 do
+				local a = k * math.pi / 6 * (k % 2 == 0 and 1 or -1)
+				local dir = CFrame.Angles(0, a, 0):VectorToWorldSpace(look)
+				local p = Vector3.new(root.Position.X, GameConfig.SeaLevel, root.Position.Z) + dir * (rad + 180)
+				local ok = true
+				for _, isl in ipairs(Islands.List) do
+					local d = (Vector3.new(isl.x, GameConfig.SeaLevel, isl.z or 0) - p).Magnitude
+					if d < rad + (isl.radius or 250) + 120 then
+						ok = false
+						break
+					end
+				end
+				if ok then
+					at = p
+					break
+				end
+			end
+			if not at then
+				return false, "no open sea near you: sail out first"
+			end
+			local VI = require(game:GetService("ServerScriptService").Server.World.VoxelIsland)
+			local VT = require(Shared.Modules.VoxelTerrain)
+			local t0 = os.clock()
+			local n = 0
+			local _, map, stats = VI.Make({ seed = seed, radius = rad, yield = function()
+				n += 1
+				if n % 2 == 0 then
+					task.wait()
+				end
+			end }, at, workspace, { name = "VoxelTerrainTest", yield = task.wait })
+			pcall(R.AssetService.DressWorld)
+			-- land on the shore facing you, a bit inland
+			local back = (root.Position - at) * Vector3.new(1, 0, 1)
+			back = back.Magnitude > 0.01 and back.Unit or Vector3.xAxis
+			for k = 9, 2, -1 do
+				local lp = back * rad * k / 10
+				local hgt = VT.HeightAt(map, lp.X, lp.Z)
+				if hgt and hgt > 4 then
+					root.CFrame = CFrame.new(at + lp + Vector3.new(0, hgt + 6, 0), at + Vector3.new(0, hgt + 6, 0))
+					break
+				end
+			end
+			return true, string.format("seed %d r %d: %d blocks, %d props, %.1f s", seed, rad, stats.parts, stats.props, os.clock() - t0)
 		elseif data.cmd == "storm" then -- remake M6: "storm" / "whirl" at your ship, "clear" = remove the test ones
 			local what = tostring(data.value or "storm")
 			if what ~= "storm" and what ~= "whirl" and what ~= "clear" then

@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.35-remake",
+	Version = "0.1.36-remake",
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
 	UpdateNotes = {
@@ -214,7 +214,10 @@ local GameConfig = {
 		WallRunTime = 1.2, WallRunPerSec = 18, WallRunUp = 7, WallRunMinSpeed = 20,
 		WallJumpOut = 30, WallJumpUp = 44, WallJumpCarry = 0.35,
 		HangPerSec = 4, MantleTime = 0.38,
-		VaultMin = 1.3, VaultMax = 4.8, VaultTime = 0.4, VaultDepth = 6, VaultReach = 3.2,
+		-- step-up (voxel terrain, Veloren-style auto step): walking into a ledge up to StepMax high hops onto it;
+		-- vaults start above that (VaultMin was 1.3: every 2-stud terrain step would have played a vault)
+		StepMax = 2.3, StepReach = 1.6, StepEvery = 0.22,
+		VaultMin = 2.4, VaultMax = 4.8, VaultTime = 0.4, VaultDepth = 6, VaultReach = 3.2,
 		SlideCost = 12, SlideTime = 0.8, SlideBoost = 1.45, SlideJump = 1.15,
 		RollWindow = 0.8, RollMult = 0.35, RollDownMult = 1.6, RollNear = 18, RollLead = 0.3, RollFall = 75, RollAuto = 90, -- RollFall: landing speed (studs/s) that counts as a fall (a plain jump lands at ~56); RollAuto: running fast rolls by itself above it
 		GrabGrace = 0.6, -- the server skips a fall that ends on a wall grab (checked: a wall within GrabWall studs)

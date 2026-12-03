@@ -1172,6 +1172,20 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
   * Store (`Config/Store`, `StoreService`): Benefits + Boosts, Gems or Robux, for me / gift; Robux ids are 0 until the
     owner creates the products. Starter skill = Heavy Attack (`heavy = true`, `AnimClips.HeavyFor`).
 
+  * 0.1.36-remake (owner: "study veloren, use it for the voxel map"; docs/Study-Veloren.md): `Shared/Modules/VoxelTerrain`
+    = Veloren-style island generator in pure Luau (own Perlin, no math.noise / Instances: Lune and the game build the same
+    island): warped radial mask, mountain range spines x ridged noise, uniform_noise rank equalisation, erosion on a
+    simCell 12 grid (priority-flood fill + steepest-descent receivers + drainage area + implicit stream power + diffusion),
+    `sharp` height curve, rivers (drainage >= riverArea, Manning width, jittered nodes = meanders) + lakes, columns
+    (cell 6, step 2) with bicubic sim height, crags, cliff terraces, river valleys, `pads` (flat town ground), surface by
+    temp (lapse with height) x humidity, 3 shades from broad marble noise, props on a jittered grid. `World/VoxelIsland`
+    = greedy rectangles per (height, kind, shade): "Top" turf (surface colour down TURF 2 steps) + "Stone" below, glass
+    RiverWater sheets, Kit EnvProps on their own Random (DressWorld swaps them). Admin `vterrain` "seed[:radius]" |
+    "random" | "clear" (Dev tab Voxel Terrain) builds workspace.VoxelTerrainTest in open sea ahead and lands you on it.
+    Parkour `tryStep`: ledges <= StepMax 2.3 hop up by themselves (VaultMin 1.3 -> 2.4). Previews:
+    tools/vterrain_preview.luau -> tools/vterrain_render.py; .rbxm: tools/vterrain_bake.luau. Not checked in Studio yet.
+    tools/test.luau already stops at line 85 on remake (starter ship v2 has no `parts`), not from this change.
+
 ## Decisions already made with the owner
 
 - **Cursed Fruits (all 6 in the first sea)**, original names in the form "<Word> <Word> no Mi" (owner's choice), a separate power layer (not a class):

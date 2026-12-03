@@ -1,0 +1,3 @@
+interface:
+  display_name: "UV-Guided Texturing"
+  short_description: "Paint 3D assets from mesh UVs and a style reference"

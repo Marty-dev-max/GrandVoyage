@@ -39,7 +39,7 @@ local function Signal()
 	return s
 end
 local dummy = Signal()
-for _, ev in { "MouseEnter", "MouseLeave", "MouseButton1Down", "MouseButton1Up", "MouseButton1Click", "MouseButton2Click", "Activated", "Destroying", "FocusLost", "InputBegan", "InputEnded", "Changed", "Triggered", "Touched", "Died", "OnClientEvent", "OnClientInvoke", "Completed", "ChildAdded", "AncestryChanged" } do
+for _, ev in { "MouseEnter", "MouseLeave", "MouseButton1Down", "MouseButton1Up", "MouseButton1Click", "MouseButton2Click", "Activated", "Destroying", "FocusLost", "InputBegan", "InputEnded", "Changed", "Triggered", "Touched", "Died", "OnClientEvent", "OnClientInvoke", "Completed", "ChildAdded", "ChildRemoved", "AncestryChanged" } do
 	roblox.implementProperty("Instance", ev, function()
 		return dummy
 	end)

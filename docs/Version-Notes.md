@@ -1623,3 +1623,9 @@ New version notes go at the END of the remake section.
     onChange on release), `UI.DarkChoice(parent, label, choices, current, onPick, desc)` (gold = current). Panels.Settings
     = tabs General / Hotkeys / Developer top-right; General = GRAPHICS (Quality, Damage Numbers) / AUDIO (5 sliders) /
     INTERFACE (Range Rings, Navigation Guide, Easy Ship Physics, UI Size). Hotkeys rows use the dark palette.
+  * 0.1.78-remake (owner: GPO-style HUD, reference screenshots): HUD buildVitals = flat horizontal bars bottom-left
+    (PC) / top-left (phones): Level (gold badge + EXP % bar, fill driven by updateRing, EXP orbs fly to its tip), HP
+    (red, pixel-art heart from `pixelArt` rows), SP (blue), each `gbar` with the UI.Bar :Set / :SetColor shape (white
+    chunk drains after a hit). Under them a TABS row: Menu (MenuHub = M wheel) / Backpack / Party / Quests; the Menu tab
+    mirrors the Skills points badge. While vitals exist the right tile row (menuFrame) is hidden and Layout reserves no
+    width for it. VIT_W 322. tools/ui_harness mocks ChildRemoved now, so HUD.Start runs there: baseline 7 -> 4 errors.

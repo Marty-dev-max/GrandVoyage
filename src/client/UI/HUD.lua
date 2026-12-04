@@ -189,10 +189,10 @@ end
 -- point (in UI space, before the root UIScale) of the ring's current fill tip for a half
 local function ringTip(half)
 	if vitals then
-		-- remake HUD: EXP orbs fly into the top of the EXP tube's fill
+		-- remake HUD: EXP orbs fly into the tip of the EXP bar's fill
 		local ok, p = pcall(function()
 			local f = vitals.exp.fill
-			return (f.AbsolutePosition + Vector2.new(f.AbsoluteSize.X / 2, 0)) / UI.GetScale()
+			return (f.AbsolutePosition + Vector2.new(f.AbsoluteSize.X, f.AbsoluteSize.Y / 2)) / UI.GetScale()
 		end)
 		if ok and p then
 			return p
@@ -221,7 +221,8 @@ local function updateRing(dt)
 		paintHalf(half, cur, half == "base" and T.Green or ring.jobColor)
 	end
 	if vitals then
-		vitals.exp.fill.Size = UDim2.fromScale(1, ring.shown.base) -- already eased here
+		vitals.exp.fill.Size = UDim2.fromScale(ring.shown.base, 1) -- already eased here
+		vitals.exp.label.Text = string.format("%.1f%%", ring.shown.base * 100)
 	end
 end
 
@@ -327,82 +328,125 @@ local SkillLook = require(script.Parent.SkillLook)
 local AmmoCfg = require(Shared.Config.Ammo)
 local skillIconId, skillColor = SkillLook.IconId, SkillLook.Color
 
--- ===== remake HUD (owner, 27 Nov 2026): VITALS = slim vertical tubes bottom-left instead of the character card =====
--- "turn the left bars into vertical tubes ... no numbers / text if possible, keep it clean": HP (wide), SP, EXP
--- (thin) rising from a small level badge. No portrait, no ring, no labels; the numbers live in the tooltip.
--- Each tube has the same :Set(ratio, text) / :SetColor(c) shape as UI.Bar, so refresh() feeds it unchanged.
-local VIT_H, VIT_W = 168, 52 -- tube height, cluster width
+-- ===== remake HUD 0.1.78 (owner, GPO reference screenshots): VITALS = flat horizontal bars bottom-left =====
+-- Level (gold, level badge + EXP %), HP (red, pixel heart, "925 / 925"), SP (blue) stacked, and under them a row
+-- of colored tab buttons (Menu / Backpack / Party / Quests) that replaces the right-hand tile row (the M wheel
+-- behind "Menu" holds every window). Each bar keeps the :Set(ratio, text) / :SetColor(c) shape of UI.Bar, so
+-- refresh() feeds it unchanged; vitals.exp.fill is driven by updateRing.
+local VIT_W = 322 -- cluster width
+local VIT_TOTAL = 22 + 4 + 26 + 4 + 20 + 8 + 30 -- level + HP + SP bars + tab row
+local VIT_H = VIT_TOTAL - 40 -- (Layout adds 40, the old tube layout's badge)
+local HEART = { ".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..." }
 
-local function tube(parent, color, w, x, name)
-	local back = New("Frame", { Name = name, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, x, 1, 0), Size = UDim2.new(0, w, 1, 0), BackgroundColor3 = Color3.fromRGB(14, 12, 28), BackgroundTransparency = 0.2, BorderSizePixel = 0, ZIndex = 4, Parent = parent })
-	UI.Stroke(back, T.Edge, 2)
-	-- the red chunk that stays behind a hit and drains after a beat (same juice as UI.Bar)
-	local chunk = New("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.fromRGB(236, 72, 72), BorderSizePixel = 0, ZIndex = 5, Parent = back })
-	local fill = New("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = 6, Parent = back })
-	local shine = New("Frame", { Position = UDim2.fromOffset(1, 0), Size = UDim2.new(0, math.max(2, math.floor(w / 4)), 1, 0), BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.5), BorderSizePixel = 0, ZIndex = 7, Parent = fill })
-	local top = New("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 7, Parent = fill })
-	-- pixel cells: faint dark ticks every 10%
-	for i = 1, 9 do
-		New("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, i / 10), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 8, Parent = back })
+local function pixelArt(parent, rows, px, color, props)
+	local f = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(#rows[1] * px, #rows * px), ZIndex = 9, Parent = parent })
+	for y, r in ipairs(rows) do
+		for x = 1, #r do
+			if string.sub(r, x, x) == "X" then
+				New("Frame", { BorderSizePixel = 0, BackgroundColor3 = color, Position = UDim2.fromOffset((x - 1) * px, (y - 1) * px), Size = UDim2.fromOffset(px, px), ZIndex = 9, Parent = f })
+			end
+		end
 	end
-	local t = { back = back, fill = fill, ratio = -1, color = color, text = "", token = 0 }
+	for k, v in pairs(props or {}) do
+		f[k] = v
+	end
+	return f
+end
+
+local function gbar(parent, color, h, y, inset, name)
+	local back = New("Frame", { Name = name, Position = UDim2.fromOffset(inset, y), Size = UDim2.new(1, -inset, 0, h), BackgroundColor3 = Color3.fromRGB(22, 22, 26), BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 4, Parent = parent })
+	UI.Stroke(back, Color3.fromRGB(8, 8, 10), 2)
+	local chunk = New("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(255, 235, 235), BorderSizePixel = 0, ZIndex = 5, Parent = back })
+	local fill = New("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 6, Parent = back })
+	local g = New("UIGradient", { Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.25), color:Lerp(Color3.new(0, 0, 0), 0.2)), Rotation = 90, Parent = fill })
+	New("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 7, Parent = fill })
+	local txt = UI.Text(back, "", h >= 24 and 14 or 12, Color3.new(1, 1, 1), "Display", { Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -12, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, ZIndex = 8 })
+	New("UIStroke", { Color = Color3.fromRGB(8, 8, 10), Thickness = 2, Parent = txt })
+	local t = { back = back, fill = fill, label = txt, ratio = -1, color = color, text = "", token = 0 }
 	function t:Set(r, text)
 		r = math.clamp(r or 0, 0, 1)
 		self.text = text or ""
+		txt.Text = self.text
 		if math.abs(r - self.ratio) < 0.002 then
 			return
 		end
-		local first = self.ratio < 0
-		local down = not first and r < self.ratio
+		local first, down = self.ratio < 0, r < self.ratio
 		self.ratio = r
 		self.token += 1
 		local my = self.token
 		if first then
-			fill.Size = UDim2.fromScale(1, r)
-			chunk.Size = UDim2.fromScale(1, r)
+			fill.Size, chunk.Size = UDim2.fromScale(r, 1), UDim2.fromScale(r, 1)
 		elseif down then
-			UI.Tween(fill, 0.08, { Size = UDim2.fromScale(1, r) })
-			task.delay(0.45, function()
+			-- the lost part flashes white then drains after a beat (same juice as UI.Bar)
+			UI.Tween(fill, 0.08, { Size = UDim2.fromScale(r, 1) })
+			task.delay(0.4, function()
 				if self.token == my then
-					UI.Tween(chunk, 0.35, { Size = UDim2.fromScale(1, r) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+					UI.Tween(chunk, 0.35, { Size = UDim2.fromScale(r, 1) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 				end
 			end)
 		else
-			chunk.Size = UDim2.fromScale(1, r)
-			UI.Tween(fill, 0.25, { Size = UDim2.fromScale(1, r) })
+			chunk.Size = UDim2.fromScale(r, 1)
+			UI.Tween(fill, 0.25, { Size = UDim2.fromScale(r, 1) })
 		end
-		top.Visible = r > 0.01 and r < 0.995
 	end
 	function t:SetColor(c)
 		if c ~= self.color then
 			self.color = c
-			fill.BackgroundColor3 = c
-			shine.BackgroundColor3 = c:Lerp(Color3.new(1, 1, 1), 0.5)
+			g.Color = ColorSequence.new(c:Lerp(Color3.new(1, 1, 1), 0.25), c:Lerp(Color3.new(0, 0, 0), 0.2))
 		end
 	end
 	return t
 end
 
+local TABS = {
+	{ "Menu", "MenuHub", Color3.fromRGB(70, 170, 70) },
+	{ "Backpack", "Inventory", Color3.fromRGB(220, 170, 40) },
+	{ "Party", "Party", Color3.fromRGB(60, 130, 220) },
+	{ "Quests", "Quests", Color3.fromRGB(200, 130, 40) },
+}
+
 local function buildVitals()
-	local frame = New("Frame", { Name = "Vitals", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -14), Size = UDim2.fromOffset(VIT_W, VIT_H + 40), BackgroundTransparency = 1, ZIndex = 3, Parent = UI.Root })
-	local tubes = New("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(16 + 5 + 12 + 5 + 6, VIT_H), BackgroundTransparency = 1, ZIndex = 3, Parent = frame })
+	local frame = New("Frame", { Name = "Vitals", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -14), Size = UDim2.fromOffset(VIT_W, VIT_TOTAL), BackgroundTransparency = 1, ZIndex = 3, Parent = UI.Root })
 	vitals = { frame = frame }
-	vitals.hp = tube(tubes, T.Green, 16, 0, "HP")
-	vitals.sp = tube(tubes, T.Blue, 12, 21, "SP")
-	vitals.exp = tube(tubes, T.Gold, 6, 38, "EXP")
-	vitals.exp:Set(0)
-	-- level badge under the tubes (the tubes rise out of it)
-	local badge = New("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(VIT_W, 34), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 8, Parent = frame })
-	UI.Corner(badge, 6)
-	UI.Gradient(badge, T.Gold:Lerp(Color3.new(1, 1, 1), 0.45), T.Orange, 90)
-	UI.Stroke(badge, T.Edge, 3)
+	-- level badge left of the gold EXP bar
+	local badge = New("Frame", { Size = UDim2.fromOffset(44, 22), BackgroundColor3 = Color3.fromRGB(255, 196, 60), BorderSizePixel = 0, ZIndex = 8, Parent = frame })
+	UI.Stroke(badge, Color3.fromRGB(8, 8, 10), 2)
 	vitals.badge = badge
-	vitals.lvl = UI.Text(badge, "1", 20, Color3.new(1, 1, 1), "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 9 })
-	New("UIStroke", { Color = T.Edge, Thickness = 2, Parent = vitals.lvl })
-	UI.Tooltip(frame, function()
-		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		return string.format("<b>Lv.%d</b>\n<font color=\"#5BE37A\">HP %s</font>\n<font color=\"#6FB6FF\">SP %s</font>\n<font color=\"#FFD35A\">EXP %.1f%%</font>",
-			player:GetAttribute("Level") or 1, vitals.hp.text ~= "" and vitals.hp.text or (hum and UI.Format(hum.Health) or "-"), vitals.sp.text, ring and ring.target.base * 100 or 0), T.Green
+	vitals.lvl = UI.Text(badge, "1", 14, Color3.new(1, 1, 1), "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 9 })
+	New("UIStroke", { Color = Color3.fromRGB(8, 8, 10), Thickness = 2, Parent = vitals.lvl })
+	vitals.exp = gbar(frame, Color3.fromRGB(255, 200, 50), 22, 0, 50, "EXP")
+	vitals.exp:Set(0)
+	vitals.hp = gbar(frame, Color3.fromRGB(215, 40, 40), 26, 26, 30, "HP")
+	pixelArt(frame, HEART, 3, Color3.fromRGB(230, 40, 50), { Position = UDim2.fromOffset(3, 30) })
+	vitals.sp = gbar(frame, Color3.fromRGB(50, 120, 230), 20, 56, 30, "SP")
+	UI.Text(frame, "SP", 11, Color3.fromRGB(120, 180, 255), "Display", { Position = UDim2.fromOffset(0, 56), Size = UDim2.fromOffset(26, 20), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 9 })
+	-- tab buttons
+	local row = New("Frame", { Name = "Tabs", Position = UDim2.fromOffset(0, VIT_TOTAL - 30), Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, ZIndex = 4, Parent = frame })
+	UI.List(row, Enum.FillDirection.Horizontal, 6)
+	vitals.tabBadges = {}
+	for i, tb in ipairs(TABS) do
+		local w = #tb[1] * 10 + 18
+		local btn = New("TextButton", { Name = tb[2], Text = "", AutoButtonColor = false, LayoutOrder = i, Size = UDim2.fromOffset(w, 30), BackgroundColor3 = tb[3], BorderSizePixel = 0, ZIndex = 5, Parent = row })
+		New("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170)), Rotation = 90, Parent = btn })
+		UI.Stroke(btn, Color3.fromRGB(8, 8, 10), 2)
+		New("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 6, Parent = btn })
+		local lbl = UI.Text(btn, tb[1], 11, Color3.new(1, 1, 1), "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 7 })
+		New("UIStroke", { Color = Color3.fromRGB(8, 8, 10), Thickness = 2, Parent = lbl })
+		local b = New("Frame", { Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, 0, 0, -4), Size = UDim2.fromOffset(22, 18), BackgroundColor3 = T.Red, BorderSizePixel = 0, Visible = false, ZIndex = 9, Parent = btn })
+		UI.Stroke(b, Color3.fromRGB(8, 8, 10), 2)
+		UI.Text(b, "", 11, Color3.new(1, 1, 1), "Number", { Name = "Label", Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 10 })
+		vitals.tabBadges[tb[2]] = b
+		UI.Tactile(btn)
+		btn.Activated:Connect(function()
+			Panels.Toggle(tb[2])
+		end)
+		UI.Tooltip(btn, function()
+			local k = Hotkeys.Label(tb[2])
+			return "<b>" .. tb[1] .. "</b>" .. (k ~= "" and ("  [" .. k .. "]") or ""), tb[3]
+		end)
+	end
+	UI.Tooltip(badge, function()
+		return string.format("<b>Lv.%d</b>\n<font color=\"#FFD35A\">EXP %.1f%%</font>", player:GetAttribute("Level") or 1, ring and ring.target.base * 100 or 0), T.Gold
 	end)
 	return vitals
 end
@@ -689,6 +733,11 @@ local function buildMenu()
 	RunService.RenderStepped:Connect(function()
 		local w = menu.Size.X.Offset * menuScale.Scale
 		tabHolder.Position = menu.Position + UDim2.fromOffset(menu.Visible and (-w - 6) or 0, 0)
+		-- 0.1.78 (owner, GPO reference): the bottom-left tab row (Menu = M wheel with every window) replaces the tiles
+		if vitals then
+			menu.Visible, tabHolder.Visible = false, false
+			return
+		end
 		-- remake HUD: no fold tab for the one-row PC menu (it is small already; the pixel font drew ▶ as an empty bar)
 		if HUD.rowMenu and not menu.Visible then
 			menu.Visible = true
@@ -1440,8 +1489,11 @@ local function refresh()
 	local _ = pts
 	-- 0.1.68: one badge on the Skills tile for all three pages (Skills / Stats / Talents)
 	for panel, n in pairs({ Skills = (player:GetAttribute("StatPoints") or 0) + (player:GetAttribute("SkillPoints") or 0) + (player:GetAttribute("TalentPicks") or 0) }) do
-		local badge = HUD.badges and HUD.badges[panel]
-		if badge then
+		-- 0.1.78: the right tile row is hidden; the GPO "Menu" tab carries the same badge
+		for _, badge in ipairs({ HUD.badges and HUD.badges[panel] or false, vitals and vitals.tabBadges.MenuHub or false }) do
+			if not badge then
+				continue
+			end
 			badge.Visible = n > 0
 			local lbl = badge:FindFirstChild("Label")
 			if lbl then
@@ -1759,7 +1811,7 @@ function HUD.Layout()
 		end
 	end
 	-- toasts sit just left of the menu column (they used to slide under the currency pills)
-	local menuW = compact and 326 * 0.8 or 0 -- (PC: the menu is a row along the top now, nothing on the right side)
+	local menuW = (compact and not vitals) and 326 * 0.8 or 0 -- (PC: the menu is a row along the top now; 0.1.78: tiles hidden)
 	UI.ToastHolder.Position = UDim2.new(1, -(menuW + 32), 0, 222)
 	-- the style meter (vertical tube) stands middle-right: left of the menu column, or under the small phone menu
 	if compact then

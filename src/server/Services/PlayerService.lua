@@ -361,6 +361,7 @@ local function sync(player)
 			mastery = p.mastery, -- Mastery v2: the Cook window reads the Cook level
 			swordStyle = p.swordStyle, -- 0.1.57: WeaponInfo.TypeOf on the client (sword style) + Panels.SwordMaster
 			swordStyles = p.swordStyles,
+			swordTrials = p.swordTrials,
 			settings = p.settings,
 		},
 		derived = derived[player],
@@ -916,6 +917,53 @@ local function setupHandlers()
 		return true, "Stats raised"
 	end, 0.3)
 
+	-- 0.1.75: the master spars with you (st.trial.mob next to you); beat him alone in st.trial.seconds = trial passed
+	local trials = {} -- player -> mob
+	function PS.SwordTrial(player, p, id, st)
+		if not (R.WorldBuilder and R.WorldBuilder.NearNPC(player, SwordStyles.Master)) then
+			return false, "Talk to the sword master first."
+		end
+		local ok, why, kind = SwordStyles.CanLearn(p, id)
+		if ok or kind ~= "trial" then
+			return false, ok and "You already passed that trial." or why
+		end
+		if trials[player] and not trials[player].dead then
+			return false, "Your trial is already on."
+		end
+		local root = PS.Root(player)
+		if not root then
+			return false, "No character"
+		end
+		local at = root.Position + root.CFrame.LookVector * 10 - Vector3.new(0, 3, 0)
+		local mob = R.MonsterService.Spawn(st.trial.mob, at, { noRespawn = true, onDeath = function(_, top)
+			trials[player] = nil
+			if top == player and player.Parent then
+				p.swordTrials = type(p.swordTrials) == "table" and p.swordTrials or {}
+				p.swordTrials[id] = true
+				PS.MarkDirty(player)
+				PS.Notify(player, "Trial passed! Master Ironreed will teach you " .. st.name .. ".", "good")
+			elseif player.Parent then
+				PS.Notify(player, "Trial failed. Come back when you are ready.", "bad")
+			end
+		end })
+		if not mob then
+			return false, "The master is not ready."
+		end
+		trials[player] = mob
+		task.spawn(function()
+			local ends = os.clock() + st.trial.seconds
+			while not mob.dead do
+				task.wait(0.5)
+				local hum, r = PS.Humanoid(player), PS.Root(player)
+				if os.clock() > ends or not player.Parent or not hum or hum.Health <= 0 or not r or (r.Position - at).Magnitude > 90 then
+					R.MonsterService.Remove(mob) -- time up / you fell / you left: no pass
+					break
+				end
+			end
+		end)
+		return true, "Trial: defeat Master Ironreed within " .. st.trial.seconds .. " s!"
+	end
+
 	-- 0.1.57 sword styles (Config/SwordStyles): learn one from the sword master, or switch to a learned one anywhere
 	Net.Handle("SwordStyle", function(player, data)
 		local p = PS.Profile(player)
@@ -924,7 +972,9 @@ local function setupHandlers()
 		if not p or not st then
 			return false, "Unknown style"
 		end
-		if data.op == "learn" then
+		if data.op == "trial" then
+			return PS.SwordTrial(player, p, id, st)
+		elseif data.op == "learn" then
 			if not (R.WorldBuilder and R.WorldBuilder.NearNPC(player, SwordStyles.Master)) then
 				return false, "Only the sword master can teach that."
 			end

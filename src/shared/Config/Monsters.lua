@@ -81,6 +81,15 @@ mob("RoninDuelist", { name = "Wandering Duelist", level = 18, hp = 760, atk = 64
 	style = { shape = "humanoid", color = Color3.fromRGB(70, 70, 90), scale = 1 }, aggro = true, aggroRadius = 14,
 	drops = { { "SteelOre", 0.25, 1, 2 }, { "TideRune", 0.03, 1, 1 }, { "Sword_Keen", 0.006, 1, 1 }, { "Bandana", 0.03, 1, 1 } } })
 
+-- 0.1.75 sword style trials (Config/SwordStyles .trial): Master Ironreed spars with you before he teaches a style.
+-- No EXP, no loot, no card; spawned next to you by PlayerService "SwordStyle" op trial, gone after the time limit.
+mob("IronreedTwin", { name = "Master Ironreed", level = 20, hp = 4000, atk = 66, def = 20, exp = 0, jobExp = 0,
+	style = { shape = "humanoid", color = Color3.fromRGB(240, 236, 228), scale = 1.1 }, aggro = true, aggroRadius = 40, attackSpeed = 1.25, moveSpeed = 17,
+	isCore = true, cardChance = 0, card = false, drops = {} })
+mob("IronreedPhantom", { name = "Master Ironreed", level = 38, hp = 9500, atk = 150, def = 36, exp = 0, jobExp = 0,
+	style = { shape = "humanoid", color = Color3.fromRGB(240, 236, 228), scale = 1.1 }, aggro = true, aggroRadius = 40, attackSpeed = 1.05, moveSpeed = 19,
+	isCore = true, cardChance = 0, card = false, drops = {} })
+
 -- Conch Bay (10-20)
 mob("MarineRecruit", { name = "Rogue Marine Recruit", level = 12, hp = 520, atk = 42, def = 14, exp = 120, jobExp = 80, beli = { 40, 80 },
 	style = { shape = "humanoid", color = Color3.fromRGB(240, 240, 255), scale = 1, hat = "marine" },

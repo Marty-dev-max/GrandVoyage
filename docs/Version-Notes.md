@@ -1606,3 +1606,9 @@ New version notes go at the END of the remake section.
     garrisonCount 3/4/5, MonsterService.Spawn(.., { noRespawn = true }) on the sandbar (ev.mobs, Removed with the
     event ships 20 s after finish). SE.MeleeHit from CombatService "Swing" (manual swing at the air): the first tower
     within range + 5 in front takes atk x meleeMult 0.5 through SE.CannonHit (r 0).
+  * 0.1.75-remake (sword master trial): SwordStyles .trial { mob, seconds 90 } on Dual / Triple, S.TrialPassed
+    (p.swordTrials, DataService template + profile push); CanLearn returns false, why, "trial" after the arts check
+    when the trial is missing. Monsters IronreedTwin (Lv20) / IronreedPhantom (Lv38): isCore, no card / drops / EXP,
+    MonsterLooks = the dojo NPC look. PlayerService "SwordStyle" op "trial" -> PS.SwordTrial: NearNPC, one at a time,
+    MonsterService.Spawn 10 studs in front, onDeath: top damager == player -> swordTrials[id] = true; a watcher
+    Removes it (no pass) on time up, death, leaving or > 90 studs from the spot. Panels.SwordMaster: gold TRIAL button.

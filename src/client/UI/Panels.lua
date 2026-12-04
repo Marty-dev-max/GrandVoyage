@@ -3293,7 +3293,7 @@ function Panels.SwordMaster()
 				end
 			else
 				local need = st.need
-				local ok, why = Styles.CanLearn(p, id)
+				local ok, why, kind = Styles.CanLearn(p, id)
 				note = string.format("Needs %s Arts Lv.%d  +  %s %s", Classes[need.arts] and Classes[need.arts].name or need.arts, need.lv, COIN, UI.Format(need.beli))
 				if not ok then
 					note = note .. "\n" .. why
@@ -3301,6 +3301,14 @@ function Panels.SwordMaster()
 				color, label = ok and T.Green or T.Red, "LEARN"
 				fn = function()
 					req("SwordStyle", { op = "learn", style = id }, "Purchase")
+				end
+				if kind == "trial" then -- 0.1.75: the master's spar comes before the lesson
+					color, label = T.Gold, "TRIAL"
+					fn = function()
+						if req("SwordStyle", { op = "trial", style = id }).ok then
+							win:Destroy()
+						end
+					end
 				end
 			end
 			UI.Text(row, note, 13, color, "Semi", { Position = UDim2.fromOffset(100, 82), Size = UDim2.new(1, -260, 0, 40) })

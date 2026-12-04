@@ -13,15 +13,23 @@ S.Styles = {
 		name = "Twin Blades", wtype = "DualSword", arts = "DualBlade", icon = "dual_swords",
 		desc = "The same sword in both hands: quick left and right cuts, an X finisher.",
 		need = { arts = "Swordsman", lv = 10, beli = 20000 },
+		trial = { mob = "IronreedTwin", seconds = 90 }, -- 0.1.75: beat the master in a spar before he teaches it
 	},
 	Triple = {
 		name = "Phantom Edge", wtype = "TriSword", arts = "TriBlade", icon = "tri_swords",
 		desc = "Two blades in hand and a third that floats at your shoulder and cuts on its own.",
 		need = { arts = "DualBlade", lv = 20, beli = 80000 },
+		trial = { mob = "IronreedPhantom", seconds = 90 },
 	},
 }
 S.Master = "SwordMaster" -- NPC role
 S.Island = "Whetstone"
+
+-- 0.1.75: passed the master's trial for this style (saved p.swordTrials)
+function S.TrialPassed(p, id)
+	local st = S.Styles[id or ""]
+	return not (st and st.trial) or (p and type(p.swordTrials) == "table" and p.swordTrials[id] == true) or false
+end
 
 function S.Learned(p, id)
 	return id == "Single" or (p and type(p.swordStyles) == "table" and p.swordStyles[id] == true) or false
@@ -45,7 +53,7 @@ function S.ArtsLevel(p, cls)
 	return saved and saved.jobLevel or 0
 end
 
--- can p learn this style now? -> ok, reason
+-- can p learn this style now? -> ok, reason, "trial" when only the master's trial is missing
 function S.CanLearn(p, id)
 	local st = S.Styles[id or ""]
 	if not st or not st.need then
@@ -60,6 +68,9 @@ function S.CanLearn(p, id)
 	if have < need.lv then
 		local from = cls == "Swordsman" and "One Blade" or "Twin Blades"
 		return false, string.format("Reach %s Arts Lv.%d first (you have %d).", from, need.lv, have)
+	end
+	if not S.TrialPassed(p, id) then
+		return false, "Pass Master Ironreed's trial first: beat him in a " .. st.trial.seconds .. " s spar.", "trial"
 	end
 	if (p.beli or 0) < need.beli then
 		return false, "Not enough Doubloons."

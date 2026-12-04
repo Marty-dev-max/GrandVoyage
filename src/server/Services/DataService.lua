@@ -54,6 +54,7 @@ local function template()
 		mastery = {}, -- remake R3: Field Mastery { [field] = { lv, xp } } (Config/Mastery)
 		swordStyle = "Single", -- 0.1.57 sword style in use + the learned ones (Config/SwordStyles)
 		swordStyles = {},
+		swordTrials = {}, -- 0.1.75: styles whose master trial you passed
 		stats = { VIT = 0, END = 0, WIL = 0, WPN = 0, MAR = 0, FRU = 0 }, -- remake attributes (Formulas.StatNames) (statsV is set by the load migration)
 		skills = { Bash = 1, FirstAid = 1 },
 		skillBar = { "Bash", "FirstAid" },

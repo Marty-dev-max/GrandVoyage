@@ -32,6 +32,11 @@ ById.TombRobber = look({ hair = "Messy", eyes = "Sharp", mouth = "Flat", mark = 
 ById.RoninDuelist = look({ hair = "Shaggy Long", eyes = "Stern", mouth = "Flat", mark = "Scar", shirt = "Belted Tunic", pants = "Long Pants", shoes = "Wraps",
 	hair1 = "1E1C22", shirt1 = "3E4A6A", shirt2 = "D8D0C0", pants1 = "2A2A34", skin = "E0AC80", eyes1 = "5A5A70", eyes2 = "1E1E28",
 	acc = { "Bandana" }, held = "HeldCutlass", attack = "Sword_Slash" })
+-- 0.1.75 the sword master's trial spar (same look as the NPC in the dojo)
+ById.IronreedTwin = look({ hair = "Swept", eyes = "Stern", mouth = "Flat", mark = "Scar", shirt = "Dojo Gi", pants = "Long Pants", shoes = "Wraps",
+	hair1 = "ECECF2", hair2 = "B8BCC8", shirt1 = "F2EEE4", shirt2 = "2A2A3A", pants1 = "2A2A3A", skin = "D6A478", eyes1 = "5A6A80", eyes2 = "1E1E28",
+	acc = {}, held = "HeldCutlass", attack = "Sword_Slash" })
+ById.IronreedPhantom = ById.IronreedTwin
 -- mini bosses (v0.25.148): bigger by Config/Monsters style.scale
 ById.GullBoss = look({ hair = "Shaggy Long", eyes = "Crazed", mouth = "Grin", mark = "Stubble", shirt = "Belted Tunic", pants = "Rolled Cuffs", shoes = "Wraps",
 	hair1 = "8A6A44", shirt1 = "6A7A50", shirt2 = "4A3A24", pants1 = "4A3E30", skin = "E0AC80", eyes1 = "C08A20", eyes2 = "5A3A08",

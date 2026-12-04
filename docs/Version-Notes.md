@@ -1612,3 +1612,7 @@ New version notes go at the END of the remake section.
     MonsterLooks = the dojo NPC look. PlayerService "SwordStyle" op "trial" -> PS.SwordTrial: NearNPC, one at a time,
     MonsterService.Spawn 10 studs in front, onDeath: top damager == player -> swordTrials[id] = true; a watcher
     Removes it (no pass) on time up, death, leaving or > 90 studs from the spot. Panels.SwordMaster: gold TRIAL button.
+  * 0.1.76-remake (crew bounty, Plan-Remake sec 9): GuildService syncBounty writes members[uid].bounty (the
+    player's Bounty attribute) into the crew record when it changed, every 90 s + on PlayerRemoving; addIndex entries
+    carry bounty = sum. Panels.Guild: header "Crew Bounty" (online members live Bounty, offline the saved one),
+    per-member bounty on the row, Join list shows each crew's bounty and is sorted by it.

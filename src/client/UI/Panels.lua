@@ -3022,7 +3022,18 @@ function Panels.Guild()
 		local g = State.guild
 		if g then
 			UI.List(body, nil, 8)
-			UI.Text(body, "🏴 " .. g.name .. "  Lv." .. g.level, 30, T.Gold, "Display", { LayoutOrder = 1 })
+			-- 0.1.76 crew bounty: everyone's bounty together (online = live, offline = last saved)
+			local function bountyOf(uid, m)
+				local pl = Players:GetPlayerByUserId(tonumber(uid) or 0)
+				return pl and (pl:GetAttribute("Bounty") or 0) or (m.bounty or 0)
+			end
+			local total = 0
+			for uid, m in pairs(g.members) do
+				total += bountyOf(uid, m)
+			end
+			local head = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 1, Parent = body })
+			UI.Text(head, "🏴 " .. g.name .. "  Lv." .. g.level, 30, T.Gold, "Display", { Size = UDim2.new(0.6, 0, 1, 0), TextWrapped = false })
+			UI.Text(head, "Crew Bounty  " .. COIN .. " " .. UI.Format(total), 20, T.Pirate, "Bold", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.4, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
 			local f = factionLine(body)
 			-- invite by name
 			local inv = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 46), LayoutOrder = 3, Parent = body })
@@ -3051,6 +3062,10 @@ function Panels.Guild()
 				local row = UI.Card(list, UDim2.new(1, -12, 0, 46))
 				UI.Pad(row, 8)
 				UI.Text(row, (m.rank == "Leader" and "👑 " or "• ") .. m.name .. "  [" .. m.rank .. "]" .. (online and '  <font color="#7CFF9B">online</font>' or ""), 17, T.Text, "Bold")
+				local b = bountyOf(uid, m)
+				if b > 0 then
+					UI.Text(row, COIN .. " " .. UI.Format(b), 15, T.Pirate, "Bold", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, g.leader == player.UserId and -86 or 0, 0, 2), Size = UDim2.fromOffset(170, 24), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+				end
 				if g.leader == player.UserId and tonumber(uid) ~= player.UserId then
 					local _, h = UI.Button(row, "Kick", T.Red, UDim2.fromOffset(74, 32), function()
 						req("GuildKick", { userId = uid })
@@ -3088,13 +3103,16 @@ function Panels.Guild()
 		UI.Section(right, "🤝", "Join a Crew", T.Green)
 		task.spawn(function()
 			local res = Net.Request("GuildList")
+			table.sort(res.data or {}, function(a, b) -- 0.1.76: the most wanted crews first
+				return (a.bounty or 0) > (b.bounty or 0)
+			end)
 			if #(res.data or {}) == 0 then
 				UI.Text(right, "No crews yet: form the first one!", 15, T.TextSoft, "Semi", { Size = UDim2.new(1, -12, 0, 30) })
 			end
 			for _, g2 in ipairs(res.data or {}) do
 				local row = UI.Card(right, UDim2.new(1, -12, 0, 52))
 				UI.Pad(row, 8)
-				UI.Text(row, "🏴 " .. g2.name .. "  (" .. g2.count .. ")", 17, T.Text, "Bold")
+				UI.Text(row, "🏴 " .. g2.name .. "  (" .. g2.count .. ")" .. ((g2.bounty or 0) > 0 and ("   " .. COIN .. " " .. UI.Format(g2.bounty)) or ""), 17, T.Text, "Bold")
 				local _, h = UI.Button(row, "Join", T.Green, UDim2.fromOffset(84, 34), function()
 					req("GuildJoin", { id = g2.id })
 				end)

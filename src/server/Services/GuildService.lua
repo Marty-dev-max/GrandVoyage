@@ -121,12 +121,13 @@ local function addIndex(g)
 				break
 			end
 		end
-		local count = 0
-		for _ in pairs(g.members) do
+		local count, bounty = 0, 0
+		for _, m in pairs(g.members) do
 			count += 1
+			bounty += m.bounty or 0
 		end
 		if count > 0 then
-			table.insert(list, 1, { id = g.id, name = g.name, count = count, level = g.level })
+			table.insert(list, 1, { id = g.id, name = g.name, count = count, level = g.level, bounty = bounty })
 		end
 		while #list > 200 do
 			table.remove(list)
@@ -135,7 +136,44 @@ local function addIndex(g)
 	end)
 end
 
+-- 0.1.76 crew bounty (Plan-Remake sec 9: a crew's bounty counts the whole crew): each member's bounty is kept in
+-- the crew record (members[uid].bounty), written when it changed (every BountySync s, and when they leave), so the
+-- total also counts crewmates who are offline. The client sums it with the live Bounty of online members.
+local BountySync = 90
+local written = setmetatable({}, { __mode = "k" }) -- player -> bounty last written
+local function syncBounty(player)
+	local p = R.DataService.Get(player)
+	local b = math.floor(player:GetAttribute("Bounty") or (p and p.bounty) or 0)
+	if not (p and p.guildId) or written[player] == b then
+		return
+	end
+	written[player] = b
+	local uid = tostring(player.UserId)
+	local result = update("g_" .. p.guildId, function(g)
+		if not g or not g.members[uid] then
+			return nil
+		end
+		g.members[uid].bounty = b
+		return g
+	end)
+	if result then
+		cache[result.id] = { data = result, loaded = os.clock() }
+		addIndex(result)
+	end
+end
+
 function GS.Start()
+	Players.PlayerRemoving:Connect(function(player)
+		pcall(syncBounty, player)
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(BountySync)
+			for _, pl in ipairs(Players:GetPlayers()) do
+				pcall(syncBounty, pl)
+			end
+		end
+	end)
 	Net.Handle("GuildCreate", function(player, data)
 		local p = R.DataService.Get(player)
 		local name = type(data) == "table" and type(data.name) == "string" and data.name:sub(1, 20) or ""

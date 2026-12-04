@@ -344,7 +344,7 @@ local CAMS = {
 }
 local camPos, camAt
 -- creator camera: free orbit around the character (drag = turn around it / look up-down, wheel or pinch = zoom)
-local orbit = { yaw = 0, pitch = 0.12, dist = 10.5 }
+local orbit = { yaw = 0, pitch = 0.12, dist = 13.5 } -- 0.1.63 (owner): 10.5 framed the character too close
 local ORBIT_AT = Vector3.new(0, 3.4, 0)
 local function stepCamera(dt)
 	local cam = workspace.CurrentCamera
@@ -360,9 +360,11 @@ local function stepCamera(dt)
 	if camMode == "edit" then
 		local cp = math.cos(orbit.pitch)
 		local off = Vector3.new(math.sin(orbit.yaw) * cp, math.sin(orbit.pitch), -math.cos(orbit.yaw) * cp) * orbit.dist
-		-- the character sits a little right of the screen center so the left panel never covers it
-		wantAt = STAGE_CF:PointToWorldSpace(ORBIT_AT)
-		wantPos = STAGE_CF:PointToWorldSpace(ORBIT_AT + off)
+		-- the character sits right of the screen center so the option grid on the left never covers it:
+		-- camera and aim slide sideways together (perpendicular to the view, scaled with the zoom)
+		local side = Vector3.new(math.cos(orbit.yaw), 0, math.sin(orbit.yaw)) * orbit.dist * 0.16
+		wantAt = STAGE_CF:PointToWorldSpace(ORBIT_AT + side)
+		wantPos = STAGE_CF:PointToWorldSpace(ORBIT_AT + side + off)
 	end
 	local k = 1 - math.exp(-dt * (camMode == "edit" and 12 or 4))
 	camPos = camPos and camPos:Lerp(wantPos, k) or wantPos
@@ -760,9 +762,67 @@ local function buildEdit()
 	-- the options of the selected category, one named tile each (the picked one is gold)
 	local gridHead = label(f, "", 16, PIXEL.gold, { Position = UDim2.fromOffset(194, 88), Size = UDim2.fromOffset(340, 22), TextWrapped = false })
 	local grid = New("ScrollingFrame", { BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(194, 118), Size = UDim2.fromOffset(342, 458), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, ScrollBarImageColor3 = PIXEL.line, ScrollingDirection = Enum.ScrollingDirection.Y, Parent = f })
-	New("UIGridLayout", { CellSize = UDim2.fromOffset(160, 42), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
+	New("UIGridLayout", { CellSize = UDim2.fromOffset(104, 126), CellPadding = UDim2.fromOffset(7, 7), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
 	New("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), Parent = grid })
 	local tiles, gridCat = {}, nil
+	-- 0.1.63 (owner: show the thing, not just its name): every tile is a small 3D view of your character wearing that
+	-- option, framed on the part it changes; the name sits under it. Built a couple per frame (gen = cancel stale).
+	local TILE_VIEW = {
+		hair = { at = Vector3.new(0, 5.95, 0), dist = 5.0, yaw = 0.55, pitch = 0.18, limbs = { Head = true } },
+		eyes = { at = Vector3.new(0, 5.55, 0), dist = 3.4, yaw = 0, pitch = 0, limbs = { Head = true } },
+		mouth = { at = Vector3.new(0, 5.3, 0), dist = 3.3, yaw = 0, pitch = 0, limbs = { Head = true } },
+		shirt = { at = Vector3.new(0, 3.6, 0), dist = 6.0, yaw = 0.4, pitch = 0.1, limbs = { UpperTorso = true, LowerTorso = true, LeftUpperArm = true, RightUpperArm = true, LeftLowerArm = true, RightLowerArm = true, LeftHand = true, RightHand = true } },
+		pants = { at = Vector3.new(0, 1.6, 0), dist = 6.0, yaw = 0.4, pitch = 0.1, limbs = { LowerTorso = true, LeftUpperLeg = true, RightUpperLeg = true, LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true } },
+		shoes = { at = Vector3.new(0, 0.55, 0), dist = 4.2, yaw = 0.6, pitch = 0.45, limbs = { LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true } },
+		body = { at = Vector3.new(0, 3.4, 0), dist = 11.5, yaw = 0.35, pitch = 0.08 },
+	}
+	local fillGen = 0
+	local function fillPreviews()
+		fillGen += 1
+		local gen, cat = fillGen, gridCat
+		local view = cat and TILE_VIEW[cat.key]
+		if not view or not editing then
+			return
+		end
+		local base, her, var = table.clone(editing.look), editing.heritage, editing.variant
+		task.spawn(function()
+			for n, t in ipairs(tiles) do
+				if gen ~= fillGen or not t.Parent then
+					return
+				end
+				local vp = t:FindFirstChild("View")
+				if vp then
+					vp:ClearAllChildren()
+					local look = table.clone(base)
+					look[cat.key] = n
+					local ok, model = pcall(VoxelChar.Preview, look, her, var, nil, { lite = cat.key ~= "hair" })
+					if ok and model then
+						if view.limbs then
+							local drop = {}
+							for _, d in ipairs(model:GetDescendants()) do
+								if d:IsA("BasePart") and d.Name ~= "Root" and not view.limbs[d:GetAttribute("Limb") or ""] then
+									table.insert(drop, d)
+								end
+							end
+							for _, d in ipairs(drop) do
+								d:Destroy()
+							end
+						end
+						model.Parent = vp
+						local cam = Instance.new("Camera")
+						cam.FieldOfView = 38
+						local off = Vector3.new(math.sin(view.yaw), 0, -math.cos(view.yaw)) * view.dist + Vector3.new(0, view.pitch * view.dist, 0)
+						cam.CFrame = CFrame.lookAt(view.at + off, view.at)
+						cam.Parent = vp
+						vp.CurrentCamera = cam
+					end
+				end
+				if n % 2 == 0 then
+					task.wait()
+				end
+			end
+		end)
+	end
 	local function buildGrid(cat)
 		gridCat = cat
 		for _, t in ipairs(tiles) do
@@ -770,12 +830,15 @@ local function buildEdit()
 		end
 		tiles = {}
 		for n, name in ipairs(cat.list or {}) do
-			local t = New("TextButton", { Text = string.upper(name), FontFace = F.Display, TextSize = 12, TextScaled = true, TextWrapped = true, AutoButtonColor = false, BackgroundColor3 = PIXEL.panelHi, BorderSizePixel = 0, LayoutOrder = n, Parent = grid })
-			t:SetAttribute("MenuGrown", true)
-			t:SetAttribute("PxDone", true)
-			New("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 7, Parent = t })
-			New("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), Parent = t })
+			local t = New("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = PIXEL.panelHi, BorderSizePixel = 0, LayoutOrder = n, Parent = grid })
 			New("UIStroke", { Color = PIXEL.edge, Thickness = 2, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = t })
+			New("ViewportFrame", { Name = "View", BackgroundColor3 = Color3.fromRGB(14, 16, 28), BorderSizePixel = 0, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -30),
+				Ambient = Color3.fromRGB(170, 170, 180), LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(-0.4, -1, 0.6), Parent = t })
+			local cap = New("TextLabel", { Name = "Cap", BackgroundTransparency = 1, Text = string.upper(name), FontFace = F.Display, TextSize = 10, TextScaled = true, TextWrapped = true, TextColor3 = PIXEL.cream,
+				AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 3, 1, -2), Size = UDim2.new(1, -6, 0, 24), Parent = t })
+			cap:SetAttribute("MenuGrown", true)
+			cap:SetAttribute("PxDone", true)
+			New("UITextSizeConstraint", { MaxTextSize = 11, MinTextSize = 6, Parent = cap })
 			UI.Tactile(t, true)
 			t.Activated:Connect(function()
 				if editing then
@@ -786,6 +849,37 @@ local function buildEdit()
 			end)
 			tiles[n] = t
 		end
+		fillPreviews()
+	end
+	-- the previews wear your current colors / race: rebuilt (0.4 s after the last change) when anything but the
+	-- picked option itself changes
+	local tileKey, tileToken = nil, 0
+	local function previewsFollow(look)
+		if not gridCat then
+			return
+		end
+		local parts = { gridCat.key, tostring(editing.heritage), tostring(editing.variant) }
+		for _, k in ipairs(Looks.ColorKeys) do
+			table.insert(parts, tostring(look[k]))
+		end
+		for k in pairs(Looks.Limits) do
+			if k ~= gridCat.key then
+				table.insert(parts, k .. tostring(look[k]))
+			end
+		end
+		local key = table.concat(parts, ",")
+		if tileKey == nil or tileKey == key then
+			tileKey = key
+			return
+		end
+		tileKey = key
+		tileToken += 1
+		local token = tileToken
+		task.delay(0.4, function()
+			if token == tileToken then
+				fillPreviews()
+			end
+		end)
 	end
 
 	-- ===== bottom-left: race roll =====
@@ -965,15 +1059,17 @@ local function buildEdit()
 			end
 		end
 		if catDef and catDef ~= gridCat then
+			tileKey = nil
 			buildGrid(catDef)
 			grid.CanvasPosition = Vector2.zero
 		end
+		previewsFollow(look)
 		local pickedN = catDef and look[catDef.key] or 0
 		gridHead.Text = catDef and catDef.list and string.format("%s  %d/%d", catDef.label, pickedN, #catDef.list) or ""
 		for n, t in ipairs(tiles) do
 			local on = n == pickedN
 			t.BackgroundColor3 = on and PIXEL.gold or PIXEL.panelHi
-			t.TextColor3 = on and Color3.fromRGB(30, 26, 40) or PIXEL.cream
+			t.Cap.TextColor3 = on and Color3.fromRGB(30, 26, 40) or PIXEL.cream
 		end
 		for id, o in pairs(odds) do
 			o.BackgroundColor3 = id == editing.heritage and Color3.fromRGB(70, 60, 120) or PIXEL.panelHi
@@ -1046,7 +1142,7 @@ function Menu.Edit(i)
 		spins = s and s.spins or Looks.Spins,
 	}
 	yaw = 0
-	orbit.yaw, orbit.pitch, orbit.dist = 0, 0.12, 10.5
+	orbit.yaw, orbit.pitch, orbit.dist = 0, 0.12, 13.5
 	show("edit")
 	refreshEdit()
 end

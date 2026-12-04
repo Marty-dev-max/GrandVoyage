@@ -8,6 +8,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Audio = require(script.Parent.Audio)
 local Settings = require(script.Parent.Settings)
 local Voxels = require(script.Parent.Voxels)
+local ChestAura = require(script.Parent.ChestAura)
 -- v0.24.0 (owner): voxel / pixel FX. Every texture with a pixel-art twin (px_<name>, tools/gen_vfx.py) is swapped for
 -- it, particles do not spin (square pixels stay square), spheres and cylinders become cubes, and the main effects add
 -- real voxel blocks (Controllers/Voxels) in the colors of what they are.
@@ -1544,6 +1545,7 @@ handlers.ChestShake = function(d)
 	end
 	local base = m:GetPivot()
 	local t = tonumber(d.time) or 0.85
+	ChestAura.Charge(m, t) -- 0.1.63: the aura swells while it rattles
 	local t0 = os.clock()
 	local conn
 	conn = game:GetService("RunService").RenderStepped:Connect(function()
@@ -1627,8 +1629,9 @@ handlers.ChestOpen = function(d)
 			local pivot = lock and lock:GetPivot()
 			local fwd = hinge.LookVector -- the chest front is the hinge's -Z (LookVector)
 			local t0 = os.clock()
-			while lock and os.clock() - t0 < 0.55 do
-				local k = (os.clock() - t0) / 0.55
+			-- 0.1.63 (owner: the sound came before the lid): the padlock only gets 0.3 s, then lid + sound + light land together
+			while lock and os.clock() - t0 < 0.3 do
+				local k = (os.clock() - t0) / 0.3
 				local off = CFrame.new(fwd * (k * 1.6) + Vector3.new(0, 0.9 * math.sin(k * math.pi) - k * 1.3, 0))
 				local cfs = {}
 				for i, cf in ipairs(lcf) do
@@ -1642,6 +1645,7 @@ handlers.ChestOpen = function(d)
 			end
 			-- 2) the lid swings up (eased, a little overshoot) while the coins burst out
 			Audio.Play("ChestOpen", { pos = d.pos })
+			ChestAura.Burst(m, mine)
 			chestCoins(d.pos + Vector3.new(0, 2.4, 0), 16)
 			emit(base + Vector3.new(0, 0.6, 0), { Texture = Tex.sparkle, Color = ColorSequence.new(Color3.fromRGB(255, 230, 120)), Size = seq(1.2, 0), Lifetime = NumberRange.new(0.5, 1), Speed = NumberRange.new(8, 16), SpreadAngle = Vector2.new(40, 40), EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, -25, 0), RotSpeed = NumberRange.new(-300, 300) }, 18, 1.1)
 			for i = 1, 5 do
@@ -1675,9 +1679,9 @@ handlers.ChestOpen = function(d)
 		end)
 	else
 		chestCoins(d.pos + Vector3.new(0, 2.4, 0), 12)
+		ChestAura.Burst(m, mine)
 	end
-	VFX.Flash(base, c, 5)
-	VFX.Ring(d.pos - Vector3.new(0, 0.5, 0), 8, c, 0.6)
+	task.delay(lid and 0.3 or 0, VFX.Flash, base + Vector3.new(0, 1, 0), c, 5) -- with the lid, not before it
 end
 handlers.JobChange = function(d)
 	for i = 0, 3 do

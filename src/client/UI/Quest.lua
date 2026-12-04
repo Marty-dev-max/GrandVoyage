@@ -573,8 +573,11 @@ end
 
 function Quest.OnChest(d)
 	local tier = Rarity.Get(d.rarity)
-	UI.Notice("🧰 " .. string.upper(d.name) .. " FOUND  •  " .. d.found .. "/" .. d.total .. " on this island", tier.color)
-	Audio.Play("Rarity" .. tier.id)
+	-- 0.1.63: the fanfare lands just after the lid (VFX ChestOpen pops the padlock for 0.3 s first)
+	task.delay(0.4, function()
+		UI.Notice("🧰 " .. string.upper(d.name) .. " FOUND  •  " .. d.found .. "/" .. d.total .. " on this island", tier.color)
+		Audio.Play("Rarity" .. tier.id)
+	end)
 	-- open the lid right away (the profile sync follows)
 	State.profile = State.profile or {}
 	State.profile.chests = State.profile.chests or {}

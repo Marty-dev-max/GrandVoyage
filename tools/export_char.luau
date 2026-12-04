@@ -221,6 +221,34 @@ elseif mode == "body" then
 			end
 		end
 	end
+elseif mode == "tile" then
+	-- 0.1.63: one creator option tile (Menu TILE_VIEW numbers, kept in step by hand): args category, option index
+	local VIEW = {
+		hair = { 5.95, 5.0, 0.55, 0.18, { Head = true } }, eyes = { 5.55, 3.4, 0, 0, { Head = true } }, mouth = { 5.3, 3.3, 0, 0, { Head = true } },
+		shirt = { 3.6, 6.0, 0.4, 0.1, { UpperTorso = true, LowerTorso = true, LeftUpperArm = true, RightUpperArm = true, LeftLowerArm = true, RightLowerArm = true, LeftHand = true, RightHand = true } },
+		pants = { 1.6, 6.0, 0.4, 0.1, { LowerTorso = true, LeftUpperLeg = true, RightUpperLeg = true, LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true } },
+		shoes = { 0.55, 4.2, 0.6, 0.45, { LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true } },
+		body = { 3.4, 11.5, 0.35, 0.08 },
+	}
+	local cat, n = process.args[4], tonumber(process.args[5])
+	local v = VIEW[cat]
+	local look = Looks.Random(rng(4))
+	look[cat] = n
+	local m = VC.Preview(look, "Islander", 1)
+	if v[5] then
+		local drop = {}
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") and not v[5][d:GetAttribute("Limb") or ""] then
+				table.insert(drop, d)
+			end
+		end
+		for _, d in drop do
+			d:Destroy()
+		end
+	end
+	dump(m, roblox.Vector3.new(0, 0, 0))
+	local at = { 0, v[1], 0 }
+	out.camera = { pos = { math.sin(v[3]) * v[2], v[1] + v[4] * v[2], -math.cos(v[3]) * v[2] }, at = at, fov = 38 }
 elseif mode == "races" then
 	-- every variant of the races with body parts (wings / fins / horns), seen from behind-left so backs show too
 	local r = rng(11)

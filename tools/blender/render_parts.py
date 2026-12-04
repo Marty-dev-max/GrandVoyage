@@ -1,6 +1,6 @@
 """Quick preview render of exported Roblox parts (JSON { parts = [{shape, cf, size, color}] }), e.g. from
 tools/export_char.luau or tools/export_ship.luau.
-python tools/blender/render_parts.py -- <parts.json> <out.png> [front|three|top] [width] [height]
+python tools/blender/render_parts.py -- <parts.json> <out.png> [front|three|top|persp] [width] [height]
 Roblox (x, y up, z) -> Blender (x, -z, y up); Roblox front (-Z) faces Blender +Y, so "front" looks from +Y.
 """
 import json, math, sys
@@ -129,7 +129,16 @@ cam.type = "ORTHO"
 co = bpy.data.objects.new("cam", cam)
 scene.collection.objects.link(co)
 aspect = W / H
-if view == "top":
+if view == "persp" and data.get("camera"):
+    # 0.1.63: a perspective camera in Roblox coordinates ({ pos, at, fov }), e.g. the creator's option tiles
+    cdat = data["camera"]
+    cam.type = "PERSP"
+    cam.sensor_fit = "VERTICAL"
+    cam.angle_y = math.radians(cdat.get("fov", 40))  # Roblox FieldOfView is vertical
+    cp, ca = A @ np.array(cdat["pos"], float), A @ np.array(cdat["at"], float)
+    co.location = Vector(cp.tolist())
+    co.rotation_euler = (Vector(ca.tolist()) - Vector(cp.tolist())).to_track_quat("-Z", "Y").to_euler()
+elif view == "top":
     co.location = (center[0], center[1], hi[2] + 50)
     co.rotation_euler = (0, 0, 0)
     cam.ortho_scale = max(size[0], size[1] * aspect) * 1.1

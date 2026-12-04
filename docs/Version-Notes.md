@@ -1498,3 +1498,18 @@ New version notes go at the END of the remake section.
     RACE / rolls left / odds chips (current race highlighted), BACK + BEGIN bottom right; RANDOM keeps the body.
     Skill `.claude/skills/watch` (bradautomates/claude-video, MIT) added: yt-dlp + ffmpeg; cloud sessions are blocked
     by the proxy + YouTube's bot check, so it is for the owner's local Claude Code.
+  * 0.1.63-remake (owner: "show the option as a model, not text: if it is a mouth, show the mouth"; chest aura from
+    the chest in its colour, no ground ring; the open sound must land on the lid). Creator option tiles (Menu buildGrid)
+    are ViewportFrames with the option's own VoxelChar.Preview (lite except hair) and the name under it; `TILE_VIEW`
+    per category = camera target/distance/yaw/pitch + which limbs to keep (eyes/mouth = Head only, shoes = lower legs +
+    feet); `fillPreviews` builds them in task.spawn (fillGen guard, a wait every 2 tiles) and `previewsFollow` rebuilds
+    them 0.4 s after colours / race / other styles change. Kept in step by hand with `tools/export_char.luau` mode
+    `tile <cat> <n>` + `render_parts.py` view `persp` (camera from the JSON, vertical FOV). Creator orbit dist 10.5 ->
+    13.5 and camera + aim slide sideways (dist x 0.16, perpendicular to the view) so the character stands right of the
+    option grid. Chests: WorldBuilder drops the neon ground ring (WORLD_VERSION 59); `Controllers/ChestAura` gives each
+    unopened chest a seam line (Neon, just proud of the trims at the body top), pixel flame wisps + glow haze + motes
+    from a box host over the lid and a pulsing PointLight, rarity colour from Chests.Tiers -> Rarity; emitters only
+    within 260 studs; dropped when ShownOpen. VFX ChestShake -> `ChestAura.Charge` (rates x4, light ramps), ChestOpen:
+    padlock 0.55 -> 0.3 s, then ChestOpen sound + `ChestAura.Burst` (light pillar, emit burst) + coins + flash together
+    (the old ground Ring burst is gone); Quest.OnChest delays the rarity sting + FOUND notice 0.4 s (it rang ~0.5 s
+    before the lid). Someone else's open: the aura comes back after their lid closes.

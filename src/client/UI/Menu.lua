@@ -290,7 +290,7 @@ end
 
 local function lookKey(look, heritage, variant)
 	local parts = { heritage or "", tostring(variant or 1) }
-	for _, k in ipairs({ "hair", "eyes", "mouth", "shirt", "pants", "shoes" }) do
+	for _, k in ipairs({ "body", "hair", "eyes", "mouth", "shirt", "pants", "shoes" }) do -- 0.1.82: body was missing (preview never changed)
 		table.insert(parts, tostring(look[k]))
 	end
 	for _, k in ipairs(Looks.ColorKeys) do
@@ -789,6 +789,7 @@ local function buildEdit()
 			return
 		end
 		local base, her, var = table.clone(editing.look), editing.heritage, editing.variant
+		local fixedCam
 		task.spawn(function()
 			for n, t in ipairs(tiles) do
 				if gen ~= fillGen or not t.Parent then
@@ -815,7 +816,20 @@ local function buildEdit()
 						model.Parent = vp
 						local cam = Instance.new("Camera")
 						cam.FieldOfView = 38
-						local pos, at = VoxelChar.FitCamera(model, view.yaw, view.pitch, 38, view.fit, view.margin)
+						-- 0.1.82: body tiles share one camera (fitted to the widest type) so their widths compare
+						local pos, at
+						if cat.key == "body" then
+							if not fixedCam then
+								local wide = table.clone(base)
+								wide.body = 9
+								local wm = VoxelChar.Preview(wide, her, var, nil, { lite = true })
+								fixedCam = { VoxelChar.FitCamera(wm, view.yaw, view.pitch, 38, nil, 1.05) }
+								wm:Destroy()
+							end
+							pos, at = fixedCam[1], fixedCam[2]
+						else
+							pos, at = VoxelChar.FitCamera(model, view.yaw, view.pitch, 38, view.fit, view.margin)
+						end
 						cam.CFrame = CFrame.lookAt(pos, at)
 						cam.Parent = vp
 						vp.CurrentCamera = cam

@@ -1660,3 +1660,10 @@ New version notes go at the END of the remake section.
     by damage (MonsterService hitExp, fractions carried per mob/player), the kill pays the rest; both x levelMult
     (+0.08 per level the monster is above you, max +1, min 0.15). PS.UnlockIsland pays IslandShare 0.15 of your
     current level bar. ui_harness mocks Model:GetBoundingBox / GetExtentsSize: the Inventory panel renders, 0 errors.
+  * 0.1.82-remake (owner: body pick did not change the preview; few female shapes; big NPCs ate the "!"):
+    Menu lookKey had no `body`, so showPreview never rebuilt on a body change. Body tiles share one camera fitted
+    to Heavy (per-tile fitting zoomed every type to the same size). Looks.Bodies 10-15 = female builds of
+    Lean / Athletic / Muscle / Stocky / Round / Heavy (BodyShapes copied: torso x0.9, hips x1.06, arms x0.84,
+    `female = true`); VoxelChar's female torso / hips path runs for body 2 or shape.female. NpcZones quest mark
+    floats 2.6 over the NPC's bounding box top (clamped 7.6..16, re-measured every 2 s).
+    Render: docs/screenshots/body_types.png (15 types).

@@ -144,7 +144,8 @@ end
 -- Female shapes (saves unchanged). Each type scales part WIDTH / DEPTH only (lengths stay, so rigs + animations fit):
 -- torso / lower = { width, depth }, arm / fore / leg = width = depth of the limb; VoxelChar moves arms and legs out
 -- to stay on a wider torso. Random looks (NPC crews) pick any of them.
-L.Bodies = { "Average", "Curvy", "Lean", "Athletic", "Muscle", "Stocky", "Pear", "Round", "Heavy" }
+L.Bodies = { "Average", "Curvy", "Lean", "Athletic", "Muscle", "Stocky", "Pear", "Round", "Heavy",
+	"Lean (F)", "Athletic (F)", "Muscle (F)", "Stocky (F)", "Round (F)", "Heavy (F)" }
 L.BodyShapes = {
 	[3] = { torso = { 0.8, 0.78 }, lower = { 0.78, 0.78 }, arm = 0.7, fore = 0.7, leg = 0.74 }, -- Lean (I)
 	[4] = { torso = { 1.24, 1.1 }, lower = { 0.88, 0.92 }, arm = 1.22, fore = 1.08, leg = 0.96 }, -- Athletic (Y)
@@ -154,6 +155,12 @@ L.BodyShapes = {
 	[8] = { torso = { 1.36, 1.6 }, lower = { 1.42, 1.6 }, arm = 1.26, fore = 1.18, leg = 1.24 }, -- Round (Q)
 	[9] = { torso = { 1.62, 1.95 }, lower = { 1.66, 1.9 }, arm = 1.42, fore = 1.32, leg = 1.38 }, -- Heavy (O)
 }
+-- 0.1.82 (owner: few female shapes): 10-15 = the female build (bust, waist, hips like Curvy) of Lean, Athletic,
+-- Muscle, Stocky, Round, Heavy: a little narrower in the shoulders and arms than the male one
+for i, from in ipairs({ 3, 4, 5, 6, 8, 9 }) do
+	local b = L.BodyShapes[from]
+	L.BodyShapes[9 + i] = { torso = { b.torso[1] * 0.9, b.torso[2] }, lower = { b.lower[1] * 1.06, b.lower[2] }, arm = b.arm * 0.84, fore = b.fore * 0.84, leg = b.leg * 0.96, female = true }
+end
 
 -- the categories the creator shows (style list + which colors it takes)
 L.Categories = {

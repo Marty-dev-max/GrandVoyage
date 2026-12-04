@@ -527,7 +527,7 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 	if SH == 6 or SH == 12 then
 		lowerTorsoShirt = s1
 	end
-	local female = look.body == 2
+	local female = look.body == 2 or (shape ~= nil and shape.female == true) -- 0.1.82: female body types
 	if female and ut then
 		-- 0.1.64 (owner: the bust read as a flat plate; reference: a voxel figure whose chest curves into the waist):
 		-- the torso is stacked slices, shoulders -> chest -> under-bust -> narrowest waist -> flaring to the hips,

@@ -172,7 +172,14 @@ function NpcZones.Start()
 			local t = os.clock()
 			for m, mk in pairs(marks) do
 				if mk.root.Parent then
-					mk.model:PivotTo(CFrame.new(mk.root.Position + Vector3.new(0, 7.6 + math.sin(t * 2.2 + #m.Name) * 0.25, 0)) * CFrame.Angles(0, t * 1.4, 0))
+					-- 0.1.82 (owner: big NPCs swallowed the mark): float it 2.6 studs over the model's top (re-measured
+					-- every 2 s: voxel bodies and hats arrive late), never lower than the old 7.6
+					if t >= (mk.measureAt or 0) then
+						mk.measureAt = t + 2
+						local ok, box, size = pcall(m.GetBoundingBox, m)
+						mk.lift = ok and math.clamp(box.Position.Y + size.Y / 2 - mk.root.Position.Y + 2.6, 7.6, 16) or 7.6
+					end
+					mk.model:PivotTo(CFrame.new(mk.root.Position + Vector3.new(0, mk.lift + math.sin(t * 2.2 + #m.Name) * 0.25, 0)) * CFrame.Angles(0, t * 1.4, 0))
 				end
 			end
 			task.wait(1 / 30)

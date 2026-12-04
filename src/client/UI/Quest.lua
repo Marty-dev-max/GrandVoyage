@@ -24,7 +24,7 @@ local New = UI.New
 local tracker, tTitle, tChapter, tGoal, tCount, tBar, tHint, tDist, skipBtn, tChevron
 -- collapsed by default: chapter, title, goal and progress only (the screen stays clean); tap to expand the hint
 local expanded = false
-local COLLAPSED_H, EXPANDED_H = 36, 36 -- remake HUD: one line (goal + count + distance), click = Quests window
+local COLLAPSED_H, EXPANDED_H = 62, 62 -- 0.1.61 (owner: too small): two lines (quest title, then goal + count + distance), click = Quests window
 local dialog, dName, dText, dNext, dChip, dTag
 local data -- last "Quest" push
 
@@ -147,23 +147,26 @@ local function buildTracker()
 	UI.Corner(tracker, 8)
 	accent.Visible = false
 	tChapter.Visible = false
-	tTitle.Visible = false
 	tBar.Parent.Visible = false
 	tChevron.Visible = false
-	chip.Size = UDim2.fromOffset(24, 24)
-	chip.Position = UDim2.fromOffset(6, 6)
-	tGoal.Position = UDim2.fromOffset(36, 0)
-	tGoal.Size = UDim2.new(1, -166, 1, 0)
-	tGoal.TextSize = 14
+	chip.Size = UDim2.fromOffset(38, 38)
+	chip.Position = UDim2.fromOffset(8, 12)
+	tTitle.Position = UDim2.fromOffset(54, 6)
+	tTitle.Size = UDim2.new(1, -62, 0, 22)
+	tTitle.TextSize = 17
+	tTitle.TextColor3 = T.Gold
+	tGoal.Position = UDim2.fromOffset(54, 30)
+	tGoal.Size = UDim2.new(1, -190, 0, 26)
+	tGoal.TextSize = 16
 	tGoal.RichText = true
-	tCount.Size = UDim2.fromOffset(44, 36)
-	tCount.TextSize = 14
+	tCount.Size = UDim2.fromOffset(50, 26)
+	tCount.TextSize = 16
 	tCount.TextYAlignment = Enum.TextYAlignment.Center
-	tDist.Position = UDim2.new(1, -8, 0, 0)
-	tDist.Size = UDim2.fromOffset(70, 36)
-	tDist.TextSize = 12
+	tDist.Position = UDim2.new(1, -10, 0, 30)
+	tDist.Size = UDim2.fromOffset(74, 26)
+	tDist.TextSize = 14
 	tDist.TextYAlignment = Enum.TextYAlignment.Center
-	tCount.Position = UDim2.new(1, -80, 0, 0)
+	tCount.Position = UDim2.new(1, -88, 0, 30)
 	UI.Tooltip(tracker, function()
 		local step = data and Quests.ById[data.id or ""]
 		if not step then

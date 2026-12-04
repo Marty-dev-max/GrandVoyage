@@ -44,8 +44,30 @@ end
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Include
+-- a tree / bush / rock prop (tagged, or inside a tagged model): the ray passes through it (0.1.61: camps, tents and fires
+-- stood on top of tree canopies)
+local PROP_TAGS = { "EnvProp", "EnvPart", "Decor", "Greenery" }
+local function isProp(inst)
+	while inst and inst ~= workspace do
+		for _, t in ipairs(PROP_TAGS) do
+			if inst:HasTag(t) then
+				return true
+			end
+		end
+		inst = inst.Parent
+	end
+	return false
+end
 local function ground(x, z, grassOnly)
-	local hit = workspace:Raycast(Vector3.new(x, 400, z), Vector3.new(0, -800, 0), params)
+	local from = Vector3.new(x, 400, z)
+	local hit
+	for _ = 1, 8 do
+		hit = workspace:Raycast(from, Vector3.new(0, -800, 0), params)
+		if not hit or not isProp(hit.Instance) then
+			break
+		end
+		from = hit.Position - Vector3.new(0, 0.05, 0)
+	end
 	if hit and OK_MAT[hit.Material] and hit.Normal.Y > 0.9 and hit.Position.Y > 4 then
 		if grassOnly and hit.Material ~= M.Grass and hit.Material ~= M.LeafyGrass then
 			return nil

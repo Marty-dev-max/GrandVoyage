@@ -400,6 +400,7 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 	look = Looks.Sanitize(look)
 	look.mark = mark -- monsters only (MonsterLooks); Sanitize drops unknown keys
 	local her = Looks.HeritageById[heritage or ""]
+	look.skin = Looks.SkinFor(heritage, look.skin)
 	if her and her.lock then
 		-- a locked heritage look (Cinderwing): these colors cannot be changed
 		for k, v in pairs(her.lock) do

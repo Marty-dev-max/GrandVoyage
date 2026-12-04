@@ -1740,7 +1740,7 @@ function HUD.Layout()
 	-- quest tracker sits under the player card
 	if HUD.questFrame then
 		HUD.questFrame.Position = UDim2.fromOffset(bottomCard and 16 or 16 + VIT_W + 12, topY + 8)
-		HUD.questFrame.Size = UDim2.fromOffset(compact and 280 or 320, HUD.questFrame.Size.Y.Offset)
+		HUD.questFrame.Size = UDim2.fromOffset(compact and 320 or 400, HUD.questFrame.Size.Y.Offset) -- 0.1.61: wider, two lines
 	end
 	-- loot feed: bottom-left on PC; on touch screens the thumbstick lives there, so stack it under the tracker
 	local list = lootFeed:FindFirstChildOfClass("UIListLayout")

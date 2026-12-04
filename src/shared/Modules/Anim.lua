@@ -42,7 +42,8 @@ local function animation(name, forceLocal)
 		return animations[name]
 	end
 	local clip = Clips[name]
-	local useId = not forceLocal and Ids[name] and not (clip and clip.preview) -- Kimodo previews: the new keys, not the old upload
+	-- Kimodo / reworked previews: the new keys, not the old upload; in Studio only (a live server cannot play runtime builds)
+	local useId = not forceLocal and Ids[name] and not (clip and clip.preview and RunService:IsStudio())
 	local id = useId and ("rbxassetid://" .. Ids[name]) or registered(name)
 	if not id then
 		return nil

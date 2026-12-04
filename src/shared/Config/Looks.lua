@@ -66,6 +66,8 @@ L.Heritages = {
 			{ name = "Angel Wings", weight = 3, shape = "angel", wing = "FFFFFF", tip = "FFE6A0" },
 		} },
 	{ id = "Tidekin", name = "Tidekin", chance = 10, color = Color3.fromRGB(60, 210, 190),
+		-- 0.1.61 (owner): these three peoples pick their skin from their own palette only (Looks.SkinFor)
+		skins = { "C8E6FA", "A8D8EE", "8CC8DC", "B4E6C8", "86CDBE", "E6F0F0", "7FA8D6", "5E8CB4" },
 		desc = "Children of the reef, with a fin crest.", perk = "+60% breath, +8% max SP, +5% DEF", stats = { VIT = 2, END = 2 },
 		-- v0.25.8 (owner): fins sit where that kind of fish has them
 		variants = {
@@ -75,6 +77,7 @@ L.Heritages = {
 			{ name = "Manta Fins", weight = 5, fins = "manta", fin = "2846A0" }, -- wide flat fins from the shoulders
 		} },
 	{ id = "Beastkin", name = "Beastkin", chance = 3, color = Color3.fromRGB(246, 170, 60),
+		skins = { "F6DCB8", "ECC494", "D8A872", "C08A58", "A06C44", "7E5234", "5E3C26", "E8D0B0" },
 		desc = "Wild folk with sharp ears and a tail.", perk = "+5% ATK, +5% speed", stats = { MAR = 3, END = 1 },
 		variants = {
 			{ name = "Cat Ears", weight = 40, ears = "cat" },
@@ -83,6 +86,7 @@ L.Heritages = {
 			{ name = "Fox Ears", weight = 15, ears = "fox" },
 		} },
 	{ id = "Oni", name = "Oni", chance = 2, color = Color3.fromRGB(240, 70, 60),
+		skins = { "E8786A", "D2504A", "B43A3C", "8E9EE0", "6A7CC0", "4E5C9A", "B8B6C2", "8A8896" },
 		desc = "Horned mountain folk of old island tales.", perk = "+8% ATK, +6% DEF", stats = { VIT = 2, WPN = 2 },
 		variants = {
 			{ name = "Twin Horns", weight = 50, horns = "twin", horn = "F0E6D2" },
@@ -119,6 +123,15 @@ function L.RollVariant(id, rng)
 		end
 	end
 	return 1
+end
+
+-- the skin a heritage may wear: its own palette (Tidekin / Beastkin / Oni), else anything; off-palette -> the first one
+function L.SkinFor(heritage, hex)
+	local h = L.HeritageById[heritage or ""]
+	if h and h.skins and not table.find(h.skins, hex) then
+		return h.skins[1]
+	end
+	return hex
 end
 
 function L.Variant(id, index)

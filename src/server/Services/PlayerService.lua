@@ -2,7 +2,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local CollectionService = game:GetService("CollectionService")
 
 local Shared = ReplicatedStorage.Shared
 local Accessory = require(game:GetService("ReplicatedStorage").Shared.Modules.Accessory)
@@ -18,6 +17,7 @@ local Looks = require(Shared.Config.Looks)
 
 local Classes = ClassesCfg.Classes
 local PS = {}
+local rejoined = {} -- 0.1.61: players whose first character of this session already spawned (rejoin = last spot only once)
 local R
 local ItemDB = require(Shared.Modules.ItemDB)
 local WeaponInfo = require(Shared.Modules.WeaponInfo)
@@ -584,8 +584,11 @@ local function onCharacter(player, char)
 	end
 	hum.BreakJointsOnDeath = false
 	task.defer(function()
-		-- remake R2: on its home island a character (re)spawns at its Origin's spot (Config/Origins)
-		local cf = R.OriginService.SpawnCFrame(p)
+		-- 0.1.61 (owner): the first spawn of a session puts you back where you logged out (p.lastPos), if that
+		-- spot is still solid dry ground; else, remake R2: on its home island at its Origin's spot (Config/Origins)
+		local cf = not rejoined[player] and not p.originSpawn and PS.LastPosCFrame(p, char) or nil
+		rejoined[player] = true
+		cf = cf or R.OriginService.SpawnCFrame(p)
 		p.originSpawn = nil
 		PS.TeleportTo(player, cf or PS.SpawnCFrame(p.lastIsland), true)
 	end)
@@ -1191,33 +1194,26 @@ local function setupHandlers()
 		return true, (fresh and "You are now a " or "Welcome back, ") .. target.name .. (cost > 0 and ("  (-" .. cost .. " Doubloons)") or "")
 	end, 1)
 
-	Net.Handle("FastTravel", function(player, data)
-		local p = PS.Profile(player)
-		local island = Islands.ById[data.island]
-		if not island or not p.unlocked[island.id] then
-			return false, "Island not discovered yet (reach it first)"
-		end
-		if R.ShipService.GetShipOf(player) then
-			return false, "Dock your ship first"
-		end
-		local cost = Islands.TravelCost(island)
-		if not PS.AddBeli(player, -cost) then
-			return false, "Not enough Doubloons (" .. cost .. ")"
-		end
-		p.lastIsland = island.id
-		-- v0.25.149 (owner): land in front of that island's Courier Gull Post (the island spawn if it has none)
-		local dest = PS.SpawnCFrame(island.id)
-		for _, m in ipairs(CollectionService:GetTagged("NPC")) do
-			if m:GetAttribute("Role") == "FastTravel" and m:GetAttribute("Island") == island.id and m:IsA("Model") then
-				local at = m:GetPivot()
-				local front = (at * CFrame.new(0, 0, -6)).Position
-				dest = CFrame.lookAt(front, Vector3.new(at.Position.X, front.Y, at.Position.Z))
-				break
-			end
-		end
-		PS.TeleportTo(player, dest, true)
-		return true, "Courier gull flight to " .. island.name
-	end, 2)
+end
+
+-- the saved logout spot as a spawn CFrame, or nil when it is gone / in the water / no longer standable
+function PS.LastPosCFrame(p, char)
+	local lp = p.lastPos
+	if type(lp) ~= "table" or type(lp[1]) ~= "number" or type(lp[2]) ~= "number" or type(lp[3]) ~= "number" then
+		return nil
+	end
+	local at = Vector3.new(lp[1], lp[2], lp[3])
+	if at.Y < GameConfig.SeaLevel + 1 then
+		return nil
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { char }
+	local hit = workspace:Raycast(at + Vector3.new(0, 4, 0), Vector3.new(0, -14, 0), params)
+	if not hit or hit.Material == Enum.Material.Water or hit.Instance.Name == "Water" or hit.Instance.Name == "CalmWater" then
+		return nil
+	end
+	return CFrame.new(hit.Position + Vector3.new(0, 3, 0))
 end
 
 function PS.UnlockIsland(player, islandId)
@@ -1278,6 +1274,7 @@ function PS.Start()
 	Players.PlayerRemoving:Connect(function(pl)
 		swimTime[pl] = nil
 		underTime[pl] = nil
+		rejoined[pl] = nil
 	end)
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
@@ -1291,6 +1288,15 @@ function PS.Start()
 			local hum = PS.Humanoid(player)
 			local onShip = root and R.ShipService.IsOnShip(player)
 			local inSea = root and hum and hum.Health > 0 and not onShip and root.Position.Y < GameConfig.SeaLevel + 0.5 and not nearIsland(root.Position)
+			-- 0.1.61: remember the last spot you STOOD on an island (rejoin puts you back there; saved with the profile)
+			if root and hum and hum.Health > 0 and not onShip and not inSea and nearIsland(root.Position) then
+				local fm = hum.FloorMaterial
+				local p = fm ~= Enum.Material.Air and fm ~= Enum.Material.Water and PS.Profile(player)
+				if p then
+					local at = root.Position
+					p.lastPos = { math.floor(at.X * 10) / 10, math.floor(at.Y * 10) / 10, math.floor(at.Z * 10) / 10 }
+				end
+			end
 			swimTime[player] = inSea and (swimTime[player] or 0) + 0.5 or 0
 			-- diving (v0.22.4): breath only drains with the head under water, and refills fast at the surface
 			local under = inSea and root.Position.Y < GameConfig.SeaLevel - SWIM.SurfaceOffset - 2

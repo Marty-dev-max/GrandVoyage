@@ -23,6 +23,7 @@ local VoxelChar = require(ReplicatedStorage.Shared.Modules.VoxelChar)
 local UI = require(script.Parent.UIKit)
 local Prices = require(script.Parent.Prices)
 local Audio = require(script.Parent.Parent.Controllers.Audio)
+local Atmos = require(script.Parent.Parent.Controllers.Atmos)
 
 local Menu = {}
 local player = Players.LocalPlayer
@@ -847,8 +848,12 @@ local function buildEdit()
 		local h = editing and Looks.HeritageById[editing.heritage or ""]
 		return h and h.lock and h.lock[target] ~= nil
 	end
+	local function raceSkins() -- 0.1.61: Tidekin / Beastkin / Oni skin = their own swatches only (no wheel)
+		local h = editing and Looks.HeritageById[editing.heritage or ""]
+		return target == "skin" and h and h.skins or nil
+	end
 	local function applyColor()
-		if not editing or locked() then
+		if not editing or locked() or raceSkins() then
 			return
 		end
 		editing.look[target] = Looks.Hex(Color3.fromHSV(hsv[1], hsv[2], hsv[3]))
@@ -959,6 +964,7 @@ local function buildEdit()
 		end
 		-- heritage box
 		local h = Looks.HeritageById[editing.heritage or "Islander"]
+		editing.look.skin = Looks.SkinFor(editing.heritage, editing.look.skin) -- a new roll snaps the skin onto its palette
 		herName.Text = "YOU'RE " .. heritageLabel(editing.heritage, editing.variant) .. "!"
 		herName.TextColor3 = h and h.color or PIXEL.gold
 		herPerk.Text = h and ((h.stats and (Formulas.StatLine(h.stats) .. ". ") or "") .. h.perk .. ". " .. h.desc) or ""
@@ -997,15 +1003,16 @@ local function buildEdit()
 			sliderGrad.Color = ColorSequence.new(Color3.new(0, 0, 0), Color3.fromHSV(hsv[1], hsv[2], 1))
 			knob.Position = UDim2.fromScale(hsv[3], 0.5)
 			hexText.Text = "#" .. Looks.Hex(col)
-			local kind = target == "skin" and "skin" or "colors"
+			local race = raceSkins()
+			local kind = race and ("skin:" .. editing.heritage) or (target == "skin" and "skin" or "colors")
 			if kind ~= presetKind then
 				presetKind = kind
-				setPresetList(kind == "skin" and Looks.SkinPresets or Looks.Presets)
+				setPresetList(race or (target == "skin" and Looks.SkinPresets or Looks.Presets))
 			end
 			local isLocked = locked() == true
-			lockNote.Visible = isLocked
-			lockNote.Text = isLocked and (string.upper(h.name) .. " LOOK IS LOCKED") or ""
-			wheel.ImageTransparency = isLocked and 0.8 or 0
+			lockNote.Visible = isLocked or race ~= nil
+			lockNote.Text = isLocked and (string.upper(h.name) .. " LOOK IS LOCKED") or (race and (string.upper(h.name) .. " SKIN: PICK A SWATCH BELOW") or "")
+			wheel.ImageTransparency = (isLocked or race) and 0.8 or 0
 		end
 		showPreview(editing.look, editing.heritage, editing.variant)
 	end
@@ -1328,6 +1335,7 @@ function Menu.Close()
 		return
 	end
 	Menu.IsOpen = false
+	Atmos.SetClock(nil)
 	playing = false
 	editing = nil
 	if Menu.menuButton then
@@ -1440,6 +1448,7 @@ function Menu.Open()
 		return
 	end
 	Menu.IsOpen = true
+	Atmos.SetClock(9) -- 0.1.61 (owner): the title / creator stage is always in morning light (colors read true)
 	screens = {}
 	camPos, camAt = nil, nil
 	if Menu.menuButton then

@@ -79,7 +79,6 @@ local panelForRole = {
 	Blacksmith = "Refine",
 	Shop = "Shop",
 	Tavern = "Tavern",
-	FastTravel = "FastTravel",
 	Shipwright = "Shipwright",
 	BossBoard = "BossBoard",
 	JobMaster = "JobMaster",

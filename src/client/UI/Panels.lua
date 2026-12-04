@@ -2697,10 +2697,8 @@ function Panels.FastTravel()
 				UI.Toast(charted and "Not discovered yet: reach it first" or "Uncharted: finish this island's story and your compass will point the way", "bad")
 				return
 			end
-			UI.Confirm("Fly by courier gull to " .. isl.name .. "?\nCost " .. COIN .. " " .. Islands.TravelCost(isl), function()
-				req("FastTravel", { island = isl.id })
-				win:Destroy()
-			end, nil, "Travel", "Cancel")
+			-- 0.1.61 (owner): no fast travel; the chart only tells you where the island is
+			UI.Toast(isl.name .. "  Lv." .. isl.levels[1] .. "-" .. isl.levels[2] .. ": sail there by ship", "info")
 		end)
 	end
 	-- Mastery v2 M6 Storm Sense (Navigator Lv 30): sea currents (arrow dashes along each lane), storms and open
@@ -3904,7 +3902,7 @@ function Panels.Settings(args)
 	render()
 end
 
-local windowIds = { Shipwright = "Shipyard", FastTravel = "Map", Map = "Map", BossBoard = "Boss", JobMaster = "Job", Refine = "Refine", Blacksmith = "Refine" }
+local windowIds = { Shipwright = "Shipyard", Map = "Map", BossBoard = "Boss", JobMaster = "Job", Refine = "Refine", Blacksmith = "Refine" }
 
 -- ===================== MENU HUB (everything that is not on the main tiles) =====================
 function Panels.MenuHub()

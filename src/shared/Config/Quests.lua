@@ -370,8 +370,8 @@ Q.Main = {
 -- R5 (0.1.27): a short prologue on each Origin's home island (World/OriginIslands), played before the Daybreak
 -- tutorial: meet your Origin's NPC, clear the island's own troublemakers, report, then make your way to Daybreak.
 -- Saved as quest.pro = { origin, i } (OriginService.Apply starts it); the Castaway has none.
-local SAIL_HINT = "Uncork your ship (BASIC set > Ship in a Bottle, click the water), then row or sail toward the arrow. Or fly with the Courier Gull Post (100 Doubloons)."
-local SAIL_LINES = { "Daybreak lies west. Call your ship at a dock and follow the arrow, or let the Courier Gull Post fly you over." }
+local SAIL_HINT = "Uncork your ship (BASIC set > Ship in a Bottle, click the water), then row or sail toward the arrow."
+local SAIL_LINES = { "Daybreak lies west. Call your ship at a dock and follow the arrow." }
 Q.Prologue = {
 	MarineCadet = {
 		{

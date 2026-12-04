@@ -1476,3 +1476,15 @@ New version notes go at the END of the remake section.
    and physics flung it into the sea) (none = nil = the island SpawnPoint). PS.TeleportTo(player, cf, far): far = RequestStreamAroundAsync + root anchored 0.8 s (spawn,
    fast travel, swim rescue, dungeon exit); never for seat / deck teleports (an anchored root welded to a seat anchors
    the ship).
+  * 0.1.61-remake (owner list, small items): MobZones `ground()` re-casts through props (tags EnvProp / EnvPart /
+    Decor / Greenery, any ancestor) so camps / tents / fires stand on the soil, not on tree canopies. Fast travel
+    REMOVED: no Courier Gull Post NPC (standardNPCs keeps `ctx.reserve` at its spot, Daybreak too, so layout + Kit.rng
+    stay; the harbor copy is gone), no `FastTravel` request, the map tile click only toasts the island; WORLD_VERSION 58.
+    Title / creator stage: `Atmos.SetClock(9)` while Menu is open (nil on close). Heritage `skins` palettes (Tidekin,
+    Beastkin, Oni): `Looks.SkinFor(heritage, hex)` snaps off-palette skin to the first swatch (VoxelChar buildBlocks +
+    Menu refresh); the creator shows only those swatches and the wheel is off for skin. Quest tracker = two lines
+    (gold title, goal + count + distance), 62 tall, 400 wide (320 compact). Rejoin: PlayerService records `p.lastPos`
+    every 0.5 s while standing (FloorMaterial not Air / Water) near an island off-ship; the first character of a session
+    spawns there via `PS.LastPosCFrame` (ray from +4 down 14 must hit non-water) before the Origin / island spawn.
+    Flinch: C.Hurt and C.Mon_Hit reworked (snap back + knee dip, hunch, settle, ~0.4 s) with `preview = true`; Anim
+    now honours `preview` in Studio only (live keeps the uploaded id until build_anims + upload re-run).

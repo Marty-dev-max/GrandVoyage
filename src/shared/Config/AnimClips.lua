@@ -313,10 +313,18 @@ C.Skill_Bless = { rig = "R15", priority = "Action", strike = 0.25, keys = {
 	{ t = 0.6, pose = { RightUpperArm = { 140, 0, 45 }, LeftUpperArm = { 140, 0, -45 }, UpperTorso = { 8, 0, 0 }, Head = { 15, 0, 0 } } },
 	{ t = 0.85 },
 } }
-C.Hurt = { rig = "R15", priority = "Action2", keys = {
+-- 0.1.61 (owner: "flinch when hit"): a real flinch = snap back (head + chest thrown back, arms fling out, knees give),
+-- a small hunch forward as you catch yourself, then settle. `preview`: the new keys play (runtime build, Studio)
+-- instead of the old uploaded id until this clip is re-uploaded.
+C.Hurt = { rig = "R15", priority = "Action2", preview = true, keys = {
 	{ t = 0 },
-	{ t = 0.07, pose = { UpperTorso = { 18, 0, 6 }, Head = { 15, 0, 0 }, RightUpperArm = { -15, 0, 20 }, LeftUpperArm = { -15, 0, -20 } } },
-	{ t = 0.26 },
+	{ t = 0.06, pose = { UpperTorso = { 26, 8, 7 }, Head = { 24, -6, 0 }, RightUpperArm = { -28, 0, 38 }, LeftUpperArm = { -28, 0, -38 },
+		RightLowerArm = { 30, 0, 0 }, LeftLowerArm = { 30, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -0.35, 0.25 },
+		RightUpperLeg = { 14, 0, 0 }, LeftUpperLeg = { 14, 0, 0 }, RightLowerLeg = { -24, 0, 0 }, LeftLowerLeg = { -24, 0, 0 } } },
+	{ t = 0.17, pose = { UpperTorso = { -10, -3, -2 }, Head = { -8, 0, 0 }, RightUpperArm = { 22, 0, 16 }, LeftUpperArm = { 22, 0, -16 },
+		RightLowerArm = { 50, 0, 0 }, LeftLowerArm = { 50, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -0.2, 0 },
+		RightUpperLeg = { 8, 0, 0 }, LeftUpperLeg = { 8, 0, 0 }, RightLowerLeg = { -14, 0, 0 }, LeftLowerLeg = { -14, 0, 0 } } },
+	{ t = 0.42 },
 } }
 
 -- ===== swimming (v0.24.14, owner): front crawl while moving, treading water when still (Controllers/CharAnim) =====
@@ -442,10 +450,12 @@ C.Mon_SerpentSpit = { rig = "Mon", priority = "Action", strike = 0.5, keys = {
 	{ t = 0.95, pose = { Head = { -6, 0, 0 }, Jaw = { -36, 0, 0 } } },
 	{ t = 1.2 },
 } }
-C.Mon_Hit = { rig = "Mon", priority = "Action2", keys = {
+-- 0.1.61: a bigger monster flinch (recoil, then a forward lurch before it settles); `preview` as C.Hurt
+C.Mon_Hit = { rig = "Mon", priority = "Action2", preview = true, keys = {
 	{ t = 0 },
-	{ t = 0.07, pose = { Body = { 14, 0, 0 }, Head = { 18, 0, 0 }, ArmL = { -20, 0, 0 }, ArmR = { -20, 0, 0 }, Tail = { 0, 15, 0 } } },
-	{ t = 0.26 },
+	{ t = 0.06, pose = { Body = { 22, 6, 0 }, Head = { 30, -8, 0 }, ArmL = { -38, 0, -10 }, ArmR = { -38, 0, 10 }, Tail = { 0, 28, 0 }, LegL = { -10, 0, 0 }, LegR = { -10, 0, 0 } } },
+	{ t = 0.17, pose = { Body = { -8, -2, 0 }, Head = { -12, 4, 0 }, ArmL = { 14, 0, 0 }, ArmR = { 14, 0, 0 }, Tail = { 0, -12, 0 } } },
+	{ t = 0.4 },
 } }
 
 -- ===== Cursed Fruit: Bounce Bounce (v0.25.66, docs/Plan-Fruits-v2.md) =====

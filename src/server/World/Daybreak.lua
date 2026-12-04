@@ -1029,12 +1029,7 @@ local function npcs(ctx, api)
 	put("Tavern", "Tavern Keeper", Color3.fromRGB(200, 90, 90), nil, spot, { SubTitle = "Recruit Crew", Lift = lift }, P0)
 	-- harbor: shipwright by the shipyard, courier gulls by the north dock
 	put("Shipwright", "Shipwright", Color3.fromRGB(90, 140, 200), "bandana", Vector2.new(230, -58), { SubTitle = "Shipyard & Launch" }, Vector2.new(150, -40))
-	put("FastTravel", "Courier Gull Post", Color3.fromRGB(240, 240, 240), "marine", Vector2.new(228, 50), { SubTitle = "Fast Travel" }, PLAZA)
-	-- post with a gull on it
-	local post = ctx.at(228, 56)
-	P(Vector3.new(1, 6, 1), C.DarkWood, CFrame.new(post + Vector3.new(0, 3, 0)), { material = M.Wood })
-	Ball(1.6, C.White, post + Vector3.new(0, 6.8, 0), decor())
-	Wedge(Vector3.new(0.4, 0.5, 1), Color3.fromRGB(255, 180, 60), CFrame.new(post + Vector3.new(0, 6.8, -1.1)), decor())
+	ctx.reserve(228, 50, 8) -- 0.1.61 (owner): fast travel removed, the Courier Gull Post's spot stays reserved
 end
 
 -- ===== chests (explicit spots: hilltops, the lighthouse rock, the jungle) =====

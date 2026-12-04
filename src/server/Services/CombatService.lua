@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage.Shared
 local ClassesCfg = require(Shared.Config.Classes)
 local DamageTypes = require(Shared.Config.DamageTypes)
 local MasteryCfg = require(Shared.Config.Mastery)
+local TalentsCfg = require(Shared.Config.Talents)
 local Reach = require(ReplicatedStorage.Shared.Modules.Reach)
 local Formulas = require(Shared.Modules.Formulas)
 local Net = require(Shared.Modules.Net)
@@ -129,6 +130,8 @@ local function alive(player)
 end
 
 -- ===== Damage to players =====
+local castCount = setmetatable({}, { __mode = "k" }) -- player -> skills cast (talent free cast)
+local cheatReady = setmetatable({}, { __mode = "k" }) -- player -> os.clock() when the talent cheat-death is back
 function Combat.DamagePlayer(player, amount, info)
 	local hum = R.PlayerService.Humanoid(player)
 	local root = R.PlayerService.Root(player)
@@ -141,6 +144,15 @@ function Combat.DamagePlayer(player, amount, info)
 	-- v0.25.14: a lethal monster hit knocks you DOWN (KnockdownService); PvP (info.killer) still kills,
 	-- v0.25.129: except a Marine with Seastone gear on a Pirate: down, so they can be cuffed (MarineService)
 	local cuff = info and info.killer and (R.MarineService.CanCuff(info.killer, player) or R.PvPService.DownsInstead(player, info.killer))
+	-- 0.1.83 talents Second Life / Unbroken / Stubborn Pulse: a blow that would down you leaves 1 HP (cooldown per card)
+	if hum.Health - amount <= 0 and hum.Health > 1 then
+		local d = R.PlayerService.Derived(player)
+		if d and (d.cheatDeath or 0) > 0 and os.clock() >= (cheatReady[player] or 0) then
+			cheatReady[player] = os.clock() + TalentsCfg.CheatDeathCd / d.cheatDeath
+			amount = hum.Health - 1
+			Net.FX("Miss", { pos = root.Position + Vector3.new(0, 4, 0), text = "UNBROKEN!" }, root.Position, 200)
+		end
+	end
 	if hum.Health - amount <= 0 and (cuff or not (info and info.killer)) and GameConfig.Knockdown.Enabled then
 		Net.FX("Damage", { pos = root.Position + Vector3.new(0, 3, 0), amount = amount, crit = info and info.crit, toPlayer = true, char = player.Character }, root.Position, 200)
 		R.KnockdownService.Down(player)
@@ -338,9 +350,14 @@ function Combat.MonsterHit(mob, player, mult)
 	elseif not guarded then
 		return
 	end
+	local raw = dmg
 	dmg = guarded
 	Combat.DamagePlayer(player, dmg, crit and { crit = true } or nil)
 	if gk == "block" then
+		-- 0.1.83 talents Thornhide / Living Fortress / Bastion Oath: part of the blocked blow goes back
+		if (d.reflectBlock or 0) > 0 and not mob.dead then
+			R.MonsterService.Damage(mob, math.max(1, math.floor(raw * d.reflectBlock)), player, false, "slash")
+		end
 		return -- a blocked blow never stuns or shoves
 	end
 	-- INT monsters can stun (the client freezes movement for a moment)
@@ -385,6 +402,12 @@ end
 -- damage over time: `ticks` hits of `perTick`, 0.6 s apart (burn / poison); a fresh one replaces the old of the same kind
 local dots = setmetatable({}, { __mode = "k" }) -- mob -> { [kind] = token }
 local function applyDot(attacker, mob, kind, perTick, ticks)
+	local ad = R.PlayerService.Derived(attacker)
+	if ad and (ad.dotPct or 0) > 0 then
+		perTick = math.floor(perTick * (1 + ad.dotPct)) -- 0.1.83 talents (Bloodtide)
+	end
+	mob.dotBy = mob.dotBy or {}
+	mob.dotBy[attacker] = math.max(mob.dotBy[attacker] or 0, os.clock() + ticks * 0.6) -- Open Veins reads it
 	dots[mob] = dots[mob] or {}
 	local token = (dots[mob][kind] or 0) + 1
 	dots[mob][kind] = token
@@ -405,6 +428,81 @@ end
 
 -- the element a fruit's skills hit with (colors the numbers; Blaze also burns)
 local FRUIT_ELEMENT = { Blaze = "fire", Haze = "smoke", Ward = "barrier", Split = "slash", Slick = "slick", Bounce = "rubber" }
+
+-- ===== Talent v2 (0.1.83, Config/Talents header) =====
+local trophies = setmetatable({}, { __mode = "k" }) -- player -> { expiry times } (Trophy Wall)
+local hitCount = setmetatable({}, { __mode = "k" }) -- player -> hits landed (Flurry Engine)
+function Combat.AddTrophy(player)
+	local list = trophies[player] or {}
+	trophies[player] = list
+	table.insert(list, os.clock() + TalentsCfg.TrophyTime)
+	while #list > TalentsCfg.TrophyMax do
+		table.remove(list, 1)
+	end
+end
+local function trophyStacks(player)
+	local list, now = trophies[player], os.clock()
+	if not list then
+		return 0
+	end
+	for i = #list, 1, -1 do
+		if list[i] < now then
+			table.remove(list, i)
+		end
+	end
+	return #list
+end
+-- damage multiplier from the attacker's talents against this monster (first hit, mark, execute, stronger, DoT on it,
+-- fleeing / surrendering, Trophy Wall)
+local function talentMult(attacker, d, mob)
+	local k = 1
+	mob.hitBy = mob.hitBy or {}
+	local first = not mob.hitBy[attacker]
+	local now = os.clock()
+	if first then
+		mob.hitBy[attacker] = true
+		k += d.firstHit or 0
+		if (d.mark or 0) > 0 then
+			mob.markBy = mob.markBy or {}
+			mob.markBy[attacker] = now + 6
+		end
+	elseif mob.markBy and (mob.markBy[attacker] or 0) > now then
+		k += d.mark or 0
+	end
+	if (d.execute or 0) > 0 and mob.hp < mob.maxHp * 0.2 then
+		k += d.execute
+	end
+	local p = R.PlayerService.Profile(attacker)
+	if (d.vsStronger or 0) > 0 and p and (mob.def.level or 0) > (p.baseLevel or 1) then
+		k += d.vsStronger
+	end
+	if (d.openVeins or 0) > 0 and mob.dotBy and (mob.dotBy[attacker] or 0) > now then
+		k += d.openVeins
+	end
+	if (d.noMercy or 0) > 0 and (mob.state == "surrender" or mob.state == "flee") then
+		k += d.noMercy
+	end
+	if (d.trophy or 0) > 0 then
+		k += d.trophy * trophyStacks(attacker)
+	end
+	return k
+end
+-- after a landed hit: Flurry Engine (every 5th hit strikes twice), boss slows (Snare Line / Ground Shaker)
+local function talentAfterHit(attacker, d, mob, dmg, isCrit, element, match)
+	if (d.twinHit or 0) > 0 then
+		hitCount[attacker] = (hitCount[attacker] or 0) + 1
+		if hitCount[attacker] % 5 == 0 then
+			task.delay(0.12, function()
+				if not mob.dead and attacker.Parent then
+					R.MonsterService.Damage(mob, dmg, attacker, isCrit, element, match)
+				end
+			end)
+		end
+	end
+	if (d.bossSlow or 0) > 0 and mob.def.isBoss and not mob.dead then
+		slowMob(mob, 1 - math.min(0.5, d.bossSlow), 2)
+	end
+end
 
 -- opts: critBonus, ignoreDef, slow, splash (ammo), element (number color), dot = { kind, pct, ticks }
 local SHIP_HIT = 0.6
@@ -451,8 +549,12 @@ local function hitTarget(attacker, target, mult, magic, opts)
 				bonus *= 1 + d.lastStand
 			end
 		end
+		bonus *= talentMult(attacker, d, mob)
 		local mdef = opts.ignoreDef and 0 or (spell and mob.def.def * 0.5 or mob.def.def)
 		local dmg, isCrit = Formulas.Damage(atk, mdef, mult * bonus, spell and 0 or crit)
+		if isCrit and (d.killshot or 0) > 0 and mob.hp < mob.maxHp * 0.3 then
+			dmg = math.floor(dmg * (1 + d.killshot)) -- Killshot / One Breath Cut
+		end
 		if opts.split and not mob.def.isBoss then
 			local ar = R.PlayerService.Root(attacker)
 			mob.splitKill = opts.split
@@ -465,6 +567,7 @@ local function hitTarget(attacker, target, mult, magic, opts)
 		dmg, guarded = R.MonsterService.Guard(mob, attacker, dmg, (opts.knockPower or 0) >= 2)
 		R.MonsterService.Damage(mob, dmg, attacker, isCrit, opts.element, match)
 		R.PetService.OnOwnerHit(attacker, mob)
+		talentAfterHit(attacker, d, mob, dmg, isCrit, opts.element, match)
 		-- knockback on the hits that should feel heavy (combo finisher, Heavy Attack, strong skills; crits a little)
 		local knock = not guarded and (opts.knock or (isCrit and 2.5 or nil))
 		if knock and not mob.dead then
@@ -475,6 +578,8 @@ local function hitTarget(attacker, target, mult, magic, opts)
 		end
 		if opts.dot and not mob.dead then
 			applyDot(attacker, mob, opts.dot[1], math.floor(dmg * opts.dot[2]), opts.dot[3])
+		elseif (d.bleedOnHit or 0) > 0 and not mob.dead and math.random() < d.bleedOnHit then
+			applyDot(attacker, mob, "bleed", math.max(1, math.floor(dmg * 0.12)), 5) -- talents Serrated / Hemorrhage...
 		elseif (d.burnKick or 0) > 0 and not mob.dead and weaponType(attacker) == "Shoes" and math.random() < d.burnKick then
 			applyDot(attacker, mob, "burn", math.max(1, math.floor(dmg * 0.15)), 3) -- R3 talent Ember Kick
 		end
@@ -506,7 +611,19 @@ local function hitTarget(attacker, target, mult, magic, opts)
 		end
 		-- PvP damage is reduced by 40% so fights last longer
 		local pdef = opts.ignoreDef and 0 or (spell and td.mdef or td.def)
-		local dmg, isCrit = Formulas.Damage(atk, pdef, mult * 0.6, spell and 0 or crit)
+		local pk = 1
+		local tp = R.PlayerService.Profile(target.player)
+		if (d.arrestDmg or 0) > 0 and tp and (tp.bounty or 0) > 0 then
+			pk += d.arrestDmg -- Arrest Warrant
+		end
+		if (d.noMercy or 0) > 0 and R.KnockdownService.IsDowned(target.player) then
+			pk += d.noMercy -- No Mercy
+		end
+		local thum = R.PlayerService.Humanoid(target.player)
+		if (d.execute or 0) > 0 and thum and thum.Health < thum.MaxHealth * 0.2 then
+			pk += d.execute
+		end
+		local dmg, isCrit = Formulas.Damage(atk, pdef, mult * 0.6 * pk, spell and 0 or crit)
 		-- remake R1: the target's dodge / block / parry (a parry stuns the attacker)
 		local aroot = R.PlayerService.Root(attacker)
 		local guarded, gk = R.GuardService.Check(target.player, aroot and aroot.Position, dmg)
@@ -1122,6 +1239,15 @@ local function setup()
 				Net.Push(player, "Link", {})
 			end
 		end
+		-- 0.1.83 talents Undertow / Echo of the Deep: every (5 - cards)th skill costs no SP and hits +25%
+		local freeCast = false
+		if d and (d.freeCast or 0) > 0 then
+			castCount[player] = (castCount[player] or 0) + 1
+			if castCount[player] % math.max(2, 5 - d.freeCast) == 0 then
+				freeCast = true
+				mult *= 1.25
+			end
+		end
 		local magic = skill.magic == true
 		if skill.fruit then
 			magic = "fruit" -- fruit skills hit with fruitAtk (Fruit Mastery, remake)
@@ -1464,7 +1590,13 @@ local function setup()
 			fxData = nil -- ShipHardTurn FX instead
 		end
 
-		player:SetAttribute("SP", sp - skill.sp)
+		if freeCast then
+			if root then
+				Net.FX("Miss", { pos = root.Position + Vector3.new(0, 4, 0), text = "FREE CAST!" }, root.Position, 120)
+			end
+		else
+			player:SetAttribute("SP", sp - skill.sp)
+		end
 		local cd = skill.cd * (pumped and PUMP_CD or 1)
 		skillCd[player][skill.id] = now + cd
 		if skill.fruit then

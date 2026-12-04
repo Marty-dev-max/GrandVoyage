@@ -34,7 +34,10 @@ end
 
 local function give(player, beli, exp, items, pos)
 	local src = { kind = "chest" } -- remake R2: Relic Seeker perk
-	beli = math.floor(beli * R.OriginService.RewardMult(R.PlayerService.Profile(player), src, "beli"))
+	local cd = R.PlayerService.Derived(player)
+	local ck = 1 + (cd and cd.chestPct or 0) -- 0.1.83 talents Chest Nose / Treasure Hunter / Lockpick Kit...
+	beli = math.floor(beli * ck * R.OriginService.RewardMult(R.PlayerService.Profile(player), src, "beli"))
+	exp = math.floor(exp * ck)
 	R.PlayerService.AddBeli(player, beli)
 	R.PlayerService.GiveExp(player, exp, math.floor(exp * 0.5), nil, src)
 	for _, it in ipairs(items) do

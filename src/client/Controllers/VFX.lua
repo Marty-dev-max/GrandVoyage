@@ -1219,13 +1219,13 @@ local KIND_COLOR = {
 	ice = Color3.fromRGB(130, 220, 255), shock = Color3.fromRGB(255, 232, 80), pierce = Color3.fromRGB(210, 220, 235),
 	star = Color3.fromRGB(200, 130, 255), pet = Color3.fromRGB(150, 255, 190), cannon = Color3.fromRGB(255, 200, 90),
 	smoke = Color3.fromRGB(200, 200, 210), barrier = Color3.fromRGB(120, 230, 255), slash = Color3.fromRGB(240, 240, 255),
-	slick = Color3.fromRGB(255, 220, 120), rubber = Color3.fromRGB(255, 150, 200),
+	slick = Color3.fromRGB(255, 220, 120), rubber = Color3.fromRGB(255, 150, 200), bleed = Color3.fromRGB(230, 40, 50),
 }
 VFX.KindColor = KIND_COLOR
 local function damageFX(d)
 	local color = d.toPlayer and Color3.fromRGB(255, 90, 90) or KIND_COLOR[d.kind or ""] or Color3.new(1, 1, 1)
 	-- damage over time ticks (burn / poison) are small and do not bounce the combo flash
-	local tick = d.kind == "burn" or d.kind == "poison"
+	local tick = d.kind == "burn" or d.kind == "poison" or d.kind == "bleed"
 	VFX.Number(d.pos + (tick and Vector3.new(math.random(-2, 2), -1, 0) or Vector3.zero), (tick and "" or "") .. tostring(d.amount), color, d.crit and not tick, d.crit and Color3.fromRGB(235, 40, 60) or nil, tick and 0.7 or nil)
 	if tick then
 		VFX.Sparks(d.pos - Vector3.new(0, 1, 0), color, 3, 3)
@@ -1373,7 +1373,8 @@ handlers.Burning = function(d)
 	if not body then
 		return
 	end
-	local fire = d.kind ~= "poison"
+	local fire = d.kind ~= "poison" and d.kind ~= "bleed"
+	local bleed = d.kind == "bleed" -- 0.1.83 talent bleeds: red drops falling off the body
 	local ext = m:GetExtentsSize()
 	local host = Instance.new("Part")
 	host.Name = "GVBurn"
@@ -1384,6 +1385,7 @@ handlers.Burning = function(d)
 	local pe = Instance.new("ParticleEmitter")
 	pe.Texture = Tex.flame or Tex.glow
 	pe.Color = fire and ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 245, 180)), ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 140, 40)), ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 40, 20)) })
+		or bleed and ColorSequence.new(Color3.fromRGB(240, 50, 60), Color3.fromRGB(120, 10, 20))
 		or ColorSequence.new(Color3.fromRGB(150, 255, 110), Color3.fromRGB(70, 160, 60))
 	pe.LightEmission = fire and 1 or 0.4
 	local s = math.clamp(ext.X * 0.35, 1, 4)
@@ -1391,7 +1393,7 @@ handlers.Burning = function(d)
 	pe.Transparency = NumberSequence.new(0.1, 1)
 	pe.Lifetime = NumberRange.new(0.35, 0.7)
 	pe.Speed = NumberRange.new(2, 5)
-	pe.Acceleration = Vector3.new(0, fire and 12 or 5, 0)
+	pe.Acceleration = Vector3.new(0, fire and 12 or bleed and -30 or 5, 0)
 	pe.SpreadAngle = Vector2.new(15, 15)
 	pe.Rate = fire and 28 or 16
 	pe.Shape = Enum.ParticleEmitterShape.Box
@@ -2218,7 +2220,7 @@ end
 local fxSounds = {
 	Damage = function(d)
 		-- the hit you hear is the weapon that landed it: punches thud ("pak"), blades slice, pellets thwack...
-		if d.kind == "burn" or d.kind == "poison" then
+		if d.kind == "burn" or d.kind == "poison" or d.kind == "bleed" then
 			return nil
 		end
 		if d.toPlayer then

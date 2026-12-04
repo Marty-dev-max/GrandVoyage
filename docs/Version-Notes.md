@@ -1667,3 +1667,21 @@ New version notes go at the END of the remake section.
     `female = true`); VoxelChar's female torso / hips path runs for body 2 or shape.female. NpcZones quest mark
     floats 2.6 over the NPC's bounding box top (clamped 7.6..16, re-measured every 2 s).
     Render: docs/screenshots/body_types.png (15 types).
+  * 0.1.83-remake (owner: Talent v2, docs/Plan-Talents-v2.md; answers: keep Path ranks, respec sold for Gems/Robux,
+    a small cross-Origin chance, ~160 is enough for sea 1): Config/Talents = 158 cards: 8 Paths x 10 (4 C / 3 R /
+    2 E / 1 Legendary Keystone, need Path rank 6 + Lv.25), 5 Origins x 8 (Legendary = Oath, Lv.20), 7 Weapon Arts x 4
+    (field `weapon`; T.Bonus(profile, weaponType) counts them only with that weapon type, Knuckles also = Fists),
+    10 Mastery cards. Every old id kept (no migration). Path rank = cards held (3/6/9 -> T.Paths[].ranks, the value
+    at the rank, not summed). Assert self-test at the end of Talents.lua (10 per Path + 1 Keystone, 8 per Origin +
+    1 Oath). TalentService.roll: pool = eligible + caps (MaxKeystones 2, MaxOaths 1); other Origins' cards only via
+    OriginLeak 0.05 (replaces the last card, never an Oath); one slot from the top Path. TS.Reset + Store
+    "ResetTalents" (300 Gems, 99 Robux, productId 0 until the owner makes it; uselessNow refuses with no talents).
+    New Derived keys (Formulas copies them into d): firstHit mark execute vsStronger killshot bleedOnHit dotPct
+    openVeins twinHit bossSlow noMercy cheatDeath reflectBlock freeCast doubleBeli chestPct trophy arrestDmg;
+    islandStack / bountyAtk turn into atkPct / defPct in Compute. Hooks: CombatService talentMult / talentAfterHit
+    (mob hits), killshot after the crit roll, PvP arrestDmg / noMercy (downed) / execute, applyDot dotPct + mob.dotBy
+    (Open Veins), "bleed" DoT kind (VFX: red drops, red numbers), DamagePlayer cheatDeath (1 HP, CheatDeathCd 150 s /
+    cards, "UNBROKEN!"), blocked monster blow reflectBlock, skill freeCast (every max(2, 5 - n)th cast, no SP, x1.25,
+    "FREE CAST!"), Combat.AddTrophy from MonsterService.rewards for boss contributors; MonsterService doubleBeli;
+    ChestService chestPct (EXP + Doubloons). Talents UI: card group line (PATH / KEYSTONE / ORIGIN / OATH / ART),
+    Path-coloured top stripe, 8 Path chips with n/9 + rank bonus, icon = Icons["tal_"..id] when present (T2).

@@ -8,6 +8,7 @@ local TalentsCfg = require(Shared.Config.Talents)
 local MasteryCfg = require(Shared.Config.Mastery)
 local Factions = require(Shared.Config.Factions)
 local Rarity = require(Shared.Modules.Rarity)
+local Icons = require(Shared.Config.Icons)
 local Net = require(Shared.Modules.Net)
 local UI = require(script.Parent.UIKit)
 local Audio = require(script.Parent.Parent.Controllers.Audio)
@@ -40,6 +41,20 @@ local function rarityColor(r)
 	return Rarity.Get(r).color
 end
 
+-- "RARE - IRONWALL", "LEGENDARY - KEYSTONE", "EPIC - OUTLAW", "RARE - SWORD ART" + its colour
+local ART = { Knuckles = "FIST", Shoes = "KICK", Sword = "SWORD", Slingshot = "MUSKET", StormBaton = "BATON", Hammer = "HAMMER", MedKit = "POWDER" }
+local function groupOf(t)
+	local pth = t.path and TalentsCfg.PathById[t.path]
+	if pth then
+		return TalentsCfg.IsKeystone(t) and "KEYSTONE - " .. string.upper(pth.name) or string.upper(pth.name), pth.color
+	elseif t.origin then
+		return (TalentsCfg.IsOath(t) and "OATH - " or "ORIGIN - ") .. string.upper(t.origin), T.Gold
+	elseif t.weapon then
+		return (ART[t.weapon] or string.upper(t.weapon)) .. " ART", T.Orange
+	end
+	return "FIELD MASTERY", T.Green
+end
+
 -- one talent card: w x h frame with rarity rim, icon, name, rarity, effect, requirement
 local function card(parent, t, w, h, order, big)
 	local c = New("Frame", { BackgroundColor3 = T.PanelDeep, Size = UDim2.fromOffset(w, h), LayoutOrder = order or 0, Parent = parent })
@@ -48,13 +63,15 @@ local function card(parent, t, w, h, order, big)
 	local col = rarityColor(t.rarity)
 	local inner = New("Frame", { BackgroundColor3 = T.PanelDeep, BackgroundTransparency = 0.08, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), ZIndex = 3, Parent = c })
 	UI.Corner(inner, 8)
-	New("Frame", { BackgroundColor3 = col, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 5), ZIndex = 4, Parent = inner })
+	local group, gcol = groupOf(t)
+	New("Frame", { BackgroundColor3 = gcol, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 5), ZIndex = 4, Parent = inner })
 	local isz = big and 72 or 44
-	UI.Icon(inner, t.icon, isz, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, big and 16 or 10), ZIndex = 5 })
+	-- T2 icons: each talent its own tal_<Id> once uploaded, else the shared fallback
+	UI.Icon(inner, Icons["tal_" .. t.id] and ("tal_" .. t.id) or t.icon, isz, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, big and 16 or 10), ZIndex = 5 })
 	local y = (big and 16 or 10) + isz + 6
 	UI.Text(inner, string.upper(t.name), big and 18 or 13, col, "Display", { Position = UDim2.fromOffset(6, y), Size = UDim2.new(1, -12, 0, big and 24 or 18), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 5 })
 	y += big and 26 or 19
-	UI.Text(inner, string.upper(t.rarity), big and 11 or 9, T.TextSoft, "Display", { Position = UDim2.fromOffset(6, y), Size = UDim2.new(1, -12, 0, 14), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 5 })
+	UI.Text(inner, string.upper(t.rarity) .. " - " .. group, big and 11 or 9, gcol:Lerp(T.TextSoft, 0.35), "Display", { Position = UDim2.fromOffset(6, y), Size = UDim2.new(1, -12, 0, 14), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 5 })
 	y += big and 22 or 17
 	UI.Text(inner, t.text, big and 17 or 13, T.Green, "Semi", { Position = UDim2.fromOffset(8, y), Size = UDim2.new(1, -16, 0, big and 48 or 34), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = true, ZIndex = 5 })
 	if big then
@@ -131,8 +148,22 @@ local function renderTalents(body, st)
 		holder.AnchorPoint = Vector2.new(1, 0)
 		holder.Position = UDim2.new(1, -4, 0, 4)
 	end
-	local sc = UI.Scroll(body, UDim2.new(1, 0, 1, -62))
-	sc.Position = UDim2.fromOffset(0, 62)
+	-- Path bars: cards held per Path, the rank reached (3 / 6 / 9) and its bonus
+	local counts = TalentsCfg.PathCounts({ talents = st.talents })
+	local bars = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 0, 58), Parent = body })
+	New("UIGridLayout", { CellSize = UDim2.new(0.25, -6, 0, 26), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = bars })
+	for i, pth in ipairs(TalentsCfg.Paths) do
+		local n = counts[pth.id] or 0
+		local rank, v = TalentsCfg.PathRank(pth.id, n)
+		local chip = New("Frame", { BackgroundColor3 = T.PanelDeep, LayoutOrder = i, Parent = bars })
+		UI.Corner(chip, 6)
+		UI.Stroke(chip, n > 0 and pth.color or T.Edge, n > 0 and 2 or 1)
+		New("Frame", { BackgroundColor3 = pth.color, BackgroundTransparency = n > 0 and 0.45 or 0.85, BorderSizePixel = 0, Size = UDim2.fromScale(math.min(1, n / 9), 1), Parent = chip })
+		local bonus = rank > 0 and ("  " .. pth.label .. " +" .. (pth.flat and tostring(v) or (math.floor(v * 100 + 0.5) .. "%"))) or ""
+		UI.Text(chip, string.upper(pth.name) .. " " .. n .. "/9" .. bonus, 12, n > 0 and T.Text or T.TextSoft, "Display", { Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -12, 1, 0), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
+	end
+	local sc = UI.Scroll(body, UDim2.new(1, 0, 1, -124))
+	sc.Position = UDim2.fromOffset(0, 124)
 	New("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 10), Parent = sc })
 	New("UIGridLayout", { CellSize = UDim2.fromOffset(196, 176), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = sc })
 	local list = st.talents or {}

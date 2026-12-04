@@ -261,8 +261,21 @@ function F.Compute(profile, buffs)
 	for k, v in pairs(MasteryCfg.Bonus(profile)) do
 		b[k] = (b[k] or 0) + v
 	end
-	for k, v in pairs(TalentsCfg.Bonus(profile)) do
+	for k, v in pairs(TalentsCfg.Bonus(profile, b.weaponType)) do
 		b[k] = (b[k] or 0) + v
+	end
+	-- Talent v2 stacks: Rising Tide (per island found, max 15%), Price on My Head (+1% ATK per 10k bounty, max 12%)
+	if b.islandStack then
+		local n = 0
+		for _ in pairs(profile.unlocked or {}) do
+			n += 1
+		end
+		local v = math.min(0.15, n * b.islandStack)
+		b.atkPct = (b.atkPct or 0) + v
+		b.defPct = (b.defPct or 0) + v
+	end
+	if b.bountyAtk then
+		b.atkPct = (b.atkPct or 0) + math.min(0.12, math.floor((profile.bounty or 0) / 10000) * 0.01 * b.bountyAtk)
 	end
 	-- R4 boss gear sets: 2 / 3 pieces of one set (Config/GearSets)
 	for k, v in pairs(GearSetsCfg.Bonus(F.WornIds(profile))) do
@@ -374,6 +387,11 @@ function F.Compute(profile, buffs)
 	d.beliPct = b.beliPct or 0
 	d.dmgVsBoss = b.dmgVsBoss or 0
 	d.dmgVsSeafolk = b.dmgVsSeafolk or 0
+	-- Talent v2 hooks (Config/Talents header; used by CombatService / MonsterService / ChestService / StoreService)
+	for _, k in ipairs({ "firstHit", "mark", "execute", "vsStronger", "killshot", "bleedOnHit", "dotPct", "openVeins",
+		"twinHit", "bossSlow", "noMercy", "cheatDeath", "reflectBlock", "freeCast", "doubleBeli", "chestPct", "trophy", "arrestDmg" }) do
+		d[k] = b[k] or 0
+	end
 	d.isMagic = cls.id == "Navigator" or cls.id == "Doctor"
 	return d
 end

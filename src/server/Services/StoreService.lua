@@ -86,6 +86,15 @@ local function grant(to, it, fromName)
 		msg = it.name .. " active on every character!"
 	elseif it.id == "ResetStats" then
 		msg = "Stats reset: " .. resetStats(to, p) .. " points refunded"
+	elseif it.id == "ResetTalents" then
+		local n = #(p.talents or {})
+		if R.TalentService.Reset(to) then
+			msg = "Talents reset: " .. n .. " cards back to pick (press T)"
+		else
+			-- nothing to reset by the time the receipt came: keep it for later
+			p.storeTokens.ResetTalents = (p.storeTokens.ResetTalents or 0) + 1
+			msg = "Talent Reset saved for later"
+		end
 	elseif it.id == "FruitRemover" then
 		if p.fruit and R.FruitService.RemoveFruit then
 			R.FruitService.RemoveFruit(to)
@@ -125,6 +134,12 @@ end
 local function uselessNow(it, to)
 	if it.id == "BossRespawn" and R.BossService.DownCount and R.BossService.DownCount() == 0 then
 		return "Every boss is already up: buy it when one is defeated"
+	end
+	if it.id == "ResetTalents" and to then
+		local p = R.DataService.Get(to)
+		if not p or #(p.talents or {}) == 0 then
+			return "No Talent cards to reset yet"
+		end
 	end
 	-- a Toki color needs that Toki, and only once
 	if it.tokiColor and to then
@@ -275,7 +290,7 @@ function Store.Start()
 		if it.id == "FruitRemover" and not p.fruit then
 			return false, "You have no Cursed Fruit"
 		end
-		local why = uselessNow(it)
+		local why = uselessNow(it, player)
 		if why then
 			return false, why
 		end

@@ -372,6 +372,9 @@ local function rollDrops(player, def, mult, pos)
 	local beli = def.beli and math.random(def.beli[1], def.beli[2]) or 0
 	if beli > 0 then
 		beli = math.floor(beli * (1 + (d and d.beliPct or 0)) * R.OriginService.RewardMult(R.PlayerService.Profile(player), rewardSrcOf(def), "beli"))
+		if d and (d.doubleBeli or 0) > 0 and math.random() < d.doubleBeli then
+			beli *= 2 -- 0.1.83 talents Midas Grip / Golden Wake
+		end
 		R.PlayerService.AddBeli(player, beli)
 	end
 	-- pos: where the loot bursts out on the client before flying into the HUD
@@ -451,6 +454,12 @@ local function rewards(mob, o)
 				pp.index = pp.index or {}
 				pp.index.kills = pp.index.kills or {}
 				pp.index.kills[def.id] = (pp.index.kills[def.id] or 0) + 1
+			end
+			if def.isBoss then
+				local pd = R.PlayerService.Derived(pl)
+				if pd and (pd.trophy or 0) > 0 then
+					R.CombatService.AddTrophy(pl) -- 0.1.83 talent Trophy Wall
+				end
 			end
 			if dmg > topDmg then
 				top, topDmg = pl, dmg

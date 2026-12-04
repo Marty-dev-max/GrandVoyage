@@ -1796,6 +1796,8 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    Ironreed inside (NPC_LOOK Dojo Gi + "master" headband), sand training yard + dummies + cutting posts, bamboo), mob
    RoninDuelist "Wandering Duelist" Lv 18 (Cards, MonsterLooks, DamageTypes, AGI) at the Duelists' Glade, VoxelBase
    entry, emblem isl_Whetstone, pixel icon tri_swords. WORLD_VERSION 57.
+   0.1.58-remake (owner: no start pick used the Navigator's baton): Origins.Weapons `Baton` = StormBaton_Plain (WeaponOrder
+   after Katana). Weapons stay independent of the Origin: a new weapon type gets a pick here, not a new Origin.
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

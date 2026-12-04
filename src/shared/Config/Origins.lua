@@ -71,11 +71,12 @@ end
 O.Default = "Castaway"
 
 -- starting weapons: anyone can pick any of them (remake: no class locks). `item` = the Plain grade of that line.
-O.WeaponOrder = { "Fists", "Kicks", "Katana", "Musket", "Hammer", "Powders" }
+O.WeaponOrder = { "Fists", "Kicks", "Katana", "Baton", "Musket", "Hammer", "Powders" }
 O.Weapons = {
 	Fists = { name = "Fists", item = "Knuckles_Plain", dtype = "Blunt", stat = "MAR", icon = "w_Knuckles_Plain", desc = "Fast jabs, big finisher" },
 	Kicks = { name = "Kicks", item = "Shoes_Plain", dtype = "Blunt", stat = "MAR", icon = "w_Shoes_Plain", desc = "Long reach, heavy kicks" },
 	Katana = { name = "Katana", item = "Sword_Plain", dtype = "Slash", stat = "WPN", icon = "w_Sword_Plain", desc = "One blade. A sword master teaches two and three" },
+	Baton = { name = "Baton", item = "StormBaton_Plain", dtype = "Blunt", stat = "WPN", icon = "w_StormBaton_Plain", desc = "Quick taps, tricks and a vault" }, -- 0.1.58: the Navigator's weapon
 	Musket = { name = "Musket", item = "Slingshot_Plain", dtype = "Pierce", stat = "WPN", icon = "w_Slingshot_Plain", desc = "Shoots from afar, needs Musket Balls" },
 	Hammer = { name = "Hammer", item = "Hammer_Plain", dtype = "Blunt", stat = "WPN", icon = "w_Hammer_Plain", desc = "Slow, crushing blows" },
 	Powders = { name = "Powders", item = "MedKit_Plain", dtype = "Element", stat = "WPN", icon = "w_MedKit_Plain", desc = "Thrown medicine dust, hits from range" },

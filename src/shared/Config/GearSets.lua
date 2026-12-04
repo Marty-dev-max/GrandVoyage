@@ -12,6 +12,11 @@ S.MinShare = 0.05 -- damage share of the boss's max HP you need for loot + a sea
 S.MvpDropMult = 1.25 -- the top damager's drop chances x this
 
 S.List = {
+	-- 0.1.71 (backlog: nothing under Lv12): the Daybreak elite, so a fresh character has a set to chase (mini boss:
+	-- MonsterService gives set minis the same personal loot + seals as big bosses, no MVP banner)
+	{ id = "Ragmaw", name = "Ragmaw Set", boss = "BanditChief", level = 10, chance = 0.12, color = Color3.fromRGB(150, 105, 65),
+		pieces = { "RagmawWarCap", "BanditHideJerkin", "ChiefFurMantle" },
+		bonus = { [2] = { hpPct = 0.05, VIT = 2 }, [3] = { atkPct = 0.04, staminaPct = 0.08, dmgVsBoss = 0.04 } } },
 	{ id = "Tidecaller", name = "Tidecaller Set", boss = "BaySerpent", level = 12, chance = 0.18, color = Color3.fromRGB(70, 190, 170),
 		pieces = { "SerpentHood", "SerpentVest", "SerpentFangCharm" },
 		bonus = { [2] = { hpPct = 0.06, END = 2 }, [3] = { staminaPct = 0.12, dmgVsBoss = 0.06 } } },

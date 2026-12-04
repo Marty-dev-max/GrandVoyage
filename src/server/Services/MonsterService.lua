@@ -432,7 +432,7 @@ local function rewards(mob, o)
 	end
 	if top then
 		if not o.noDrops then
-			if def.isBoss and not o.to then
+			if (def.isBoss or GearSets.ByBoss[def.id]) and not o.to then -- 0.1.71: set mini bosses too
 				-- R4 boss farm: PERSONAL loot. Everyone with GearSets.MinShare of its HP rolls the whole table (set
 				-- pieces included) and gets a Boss Seal; the MVP rolls x MvpDropMult
 				for pl, dmg in pairs(mob.damageBy) do

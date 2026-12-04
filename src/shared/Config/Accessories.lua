@@ -143,6 +143,17 @@ local function plus(list, more)
 	end
 	return list
 end
+-- Ragmaw (Bandit Chief, 0.1.71): a studded fur cap with a bone through the top knot, a patched hide jerkin with a belt
+local HIDE, HIDE_D, FUR = C(120, 86, 58), C(84, 58, 40), C(150, 118, 86)
+A.RagmawWarCap = {
+	{ "Head", V(1.34, 0.34, 1.34), V(0, 0.62, 0), FUR }, { "Head", V(1.38, 0.12, 1.38), V(0, 0.46, 0), HIDE_D },
+	{ "Head", V(0.12, 0.12, 0.05), V(-0.36, 0.46, -0.7), C(200, 200, 205), M.Metal }, { "Head", V(0.12, 0.12, 0.05), V(0.36, 0.46, -0.7), C(200, 200, 205), M.Metal },
+	{ "Head", V(0.34, 0.3, 0.34), V(0, 0.9, 0.1), HIDE }, { "Head", V(0.9, 0.12, 0.12), V(0, 0.92, 0.1), C(240, 232, 210) },
+}
+A.BanditHideJerkin = plus(vest(HIDE, FUR, HIDE_D), {
+	{ "UpperTorso", V(0.3, 0.26, 0.05), V(0.26, 0.12, -0.56), HIDE_D }, { "UpperTorso", V(0.22, 0.22, 0.05), V(-0.3, -0.18, -0.56), FUR },
+	{ "UpperTorso", V(0.16, 0.12, 0.06), V(0, -0.44, -0.57), C(190, 160, 80), M.Metal },
+})
 local TEAL, TEAL_D, FIN = C(60, 160, 150), C(36, 110, 104), C(140, 230, 210)
 -- Tidecaller (Bay Serpent): a scaled serpent hood with a fin crest and glowing eyes, a scale vest, a fang on a cord
 A.SerpentHood = {

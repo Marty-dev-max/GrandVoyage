@@ -213,6 +213,8 @@ add("BeardDark", { name = "Bandit Beard", kind = "Accessory", slot = "accessory"
 add("BeardBrown", { name = "Sea Dog Beard", kind = "Accessory", slot = "accessory", VIT = 3, reqLevel = 20, slots = 1, price = 6000, rarity = "Uncommon" })
 add("BeardGrey", { name = "Commodore's Beard", kind = "Accessory", slot = "accessory", VIT = 4, WIL = 3, reqLevel = 65, slots = 1, price = 90000, rarity = "Epic" })
 -- R4 boss gear sets (0.1.52-remake, Config/GearSets): the pieces that did not exist yet
+add("RagmawWarCap", { name = "Ragmaw's War Cap", desc = "Bandit Chief Ragmaw set.", kind = "Headgear", slot = "headgear", def = 2, VIT = 1, reqLevel = 8, slots = 1, price = 1800, refinable = true, rarity = "Rare" })
+add("BanditHideJerkin", { name = "Bandit Hide Jerkin", desc = "Bandit Chief Ragmaw set.", kind = "Armor", slot = "armor", def = 5, END = 1, reqLevel = 8, slots = 1, price = 1800, refinable = true, rarity = "Rare" })
 add("SerpentHood", { name = "Tidecaller Hood", desc = "Bay Serpent set.", kind = "Headgear", slot = "headgear", def = 4, END = 2, reqLevel = 10, slots = 1, price = 3000, refinable = true, rarity = "Rare" })
 add("SerpentVest", { name = "Tidecaller Scale Vest", desc = "Bay Serpent set.", kind = "Armor", slot = "armor", def = 8, VIT = 2, reqLevel = 10, slots = 1, price = 3000, refinable = true, rarity = "Rare" })
 add("SerpentFangCharm", { name = "Serpent Fang Charm", desc = "Bay Serpent set.", kind = "Accessory", slot = "accessory", WPN = 2, END = 1, reqLevel = 10, slots = 1, price = 3000, rarity = "Rare" })

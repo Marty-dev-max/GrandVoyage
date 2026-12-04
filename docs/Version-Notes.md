@@ -1582,3 +1582,8 @@ New version notes go at the END of the remake section.
     a round dark disc (PxKeep so PixelUI leaves it round) behind; the middle hex is an X (two bars) = close; a dark
     plaque above the top row shows "Menu" or the pointed item's label + hotkey; red count dot on Skills for unspent
     stat / skill points + talent picks. Dim backdrop 0.7, wheel scale min(vp.X / 900, vp.Y / 780) in 0.5..1.15.
+  * 0.1.71-remake (backlog: no gear set under Lv12): GearSets "Ragmaw" (Lv10, boss = BanditChief, the Daybreak
+    mini; chance 0.12; pieces RagmawWarCap + BanditHideJerkin (new, Items + Accessories, reqLevel 8) + the old
+    ChiefFurMantle; 2 pc hpPct 0.05 VIT 2, 3 pc atkPct 0.04 staminaPct 0.08 dmgVsBoss 0.04). MonsterService rewards:
+    a mini whose id is in GearSets.ByBoss gets the big-boss personal loot + Boss Seal path (no MVP banner, that stays
+    isBoss). First in GearSets.List, so the Index Sets tab lists it on top. acc_ icons from gen_acc_icons.py.

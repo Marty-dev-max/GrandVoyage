@@ -1273,6 +1273,9 @@ function PS.UnlockIsland(player, islandId)
 		local island = Islands.ById[islandId]
 		Net.Push(player, "IslandDiscovered", { id = islandId, name = island.name, subtitle = island.subtitle })
 		PS.MarkDirty(player)
+		-- 0.1.81 (owner): exploring pays EXP (a share of your current level's bar, so it matters at every level)
+		local exp = math.floor(Formulas.BaseExpToNext(p.baseLevel) * GameConfig.CombatExp.IslandShare)
+		task.defer(PS.GiveExp, player, exp, math.floor(exp * 0.5), nil, { kind = "explore" })
 	end
 	if p then
 		p.lastIsland = islandId

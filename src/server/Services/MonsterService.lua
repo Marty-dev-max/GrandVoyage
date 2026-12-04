@@ -408,6 +408,33 @@ local function sealFor(pl, def)
 	end
 end
 
+-- 0.1.81 (owner): tougher monsters pay more EXP, weaker ones less (GameConfig.CombatExp)
+local CE = GameConfig.CombatExp
+local function levelMult(pl, def)
+	local p = R.PlayerService.Profile(pl)
+	local gap = (def.level or 1) - (p and p.baseLevel or 1)
+	return math.clamp(1 + gap * CE.LevelStep, CE.MinMult, 1 + CE.MaxBonus)
+end
+
+-- EXP paid per hit (by the share of its HP the hit took); fractions carry over so small hits still add up
+local function hitExp(mob, pl, dealt)
+	if dealt <= 0 or not mob.def.exp then
+		return
+	end
+	local m = levelMult(pl, mob.def) * math.min(dealt, mob.maxHp) / mob.maxHp * CE.HitShare
+	mob.hitExp = mob.hitExp or {}
+	local acc = (mob.hitExp[pl] or { 0, 0 })
+	acc[1] += mob.def.exp * m
+	acc[2] += (mob.def.jobExp or 0) * m
+	local b, j = math.floor(acc[1]), math.floor(acc[2])
+	if b > 0 or j > 0 then
+		acc[1] -= b
+		acc[2] -= j
+		R.PlayerService.GiveExp(pl, b, j, mob.root and mob.root.Position, rewardSrcOf(mob.def))
+	end
+	mob.hitExp[pl] = acc
+end
+
 local function rewards(mob, o)
 	o = o or {}
 	local def = mob.def
@@ -416,7 +443,7 @@ local function rewards(mob, o)
 	local top, topDmg = nil, 0
 	for pl, dmg in pairs(mob.damageBy) do
 		if pl.Parent then
-			local share = math.clamp(dmg / mob.maxHp, 0, 1)
+			local share = math.clamp(dmg / mob.maxHp, 0, 1) * (1 - CE.HitShare) * levelMult(pl, def) -- the rest came per hit
 			R.PartyService.ShareExp(pl, def.exp * share, def.jobExp * share, mob.root.Position, rewardSrc)
 			R.QuestService.Event(pl, "Kill", def.id)
 			local pp = R.PlayerService.Profile(pl) -- v0.25.127 Index: defeated count per monster
@@ -531,6 +558,7 @@ function MS.Yield(mob, player, rob)
 		return false
 	end
 	mob.damageBy[player] = (mob.damageBy[player] or 0) + math.max(0, mob.hp)
+	hitExp(mob, player, math.max(0, mob.hp))
 	Brain.Leave(mob, player, rob) -- state "leave" first: no second answer
 	rewards(mob, rob and { to = player } or { noDrops = true })
 	Brain.Deed(player, rob and "robbed" or "spared", mob.def)
@@ -595,9 +623,11 @@ function MS.Damage(mob, amount, player, crit, kind, match)
 		return
 	end
 	amount = math.floor(amount)
+	local dealt = math.clamp(amount, 0, math.max(0, mob.hp))
 	mob.hp -= amount
 	if player then
 		mob.damageBy[player] = (mob.damageBy[player] or 0) + amount
+		hitExp(mob, player, dealt)
 		if mob.def.isBoss then
 			shareUpdate(mob)
 		end

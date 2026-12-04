@@ -64,12 +64,11 @@ local function template()
 		beli = GameConfig.StartBeli,
 		inventory = {
 			{ uid = "starter_w", id = "Knuckles_Plain", qty = 1, refine = 0, cards = {} },
-			{ uid = "starter_a", id = "SailorVest", qty = 1, refine = 0, cards = {} },
 			{ uid = "starter_m", id = "MeatOnBone", qty = 10 },
 			{ uid = "starter_wood", id = "Wood", qty = 40 },
 			{ uid = "starter_cloth", id = "SailCloth", qty = 6 },
 		},
-		equipment = { weapon = "starter_w", armor = "starter_a" },
+		equipment = { weapon = "starter_w" }, -- 0.1.81 (owner): no starter vest, gear is farmed from bosses
 		faction = "None",
 		guildId = nil,
 		bounty = 0,

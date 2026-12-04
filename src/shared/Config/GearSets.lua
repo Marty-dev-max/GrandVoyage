@@ -83,6 +83,7 @@ end
 -- summed set bonus for the equipped item ids (2-piece bonus, plus the 3-piece one on top)
 function S.Bonus(itemIds)
 	local out = {}
+	if true then return out end -- 0.1.81 (owner): no set bonuses, every piece only gives its own stats
 	for setId, n in pairs(S.Worn(itemIds)) do
 		local set = S.ById[setId]
 		for need, bonus in pairs(set.bonus) do

@@ -68,14 +68,21 @@ end
 
 local testing = {} -- v0.25.155 (#21): player -> { slot, standCf } while a test sail is out
 
+local returnTo = {} -- 0.1.81: player -> where they opened the builder from (a far yard brings them back on exit)
+
 local function enter(player, slot)
 	local p = R.DataService.Get(player)
 	if R.ShipService.GetShipOf(player) then
 		return false, "Dock your ship before editing"
 	end
-	local plot = R.WorldBuilder.FreePlotNear(player, plotOwner)
+	-- 0.1.81 (owner): customize from anywhere: no yard near = the nearest free slip, and BuildExit brings you back
+	local plot = R.WorldBuilder.FreePlotNear(player, plotOwner, math.huge)
 	if not plot then
-		return false, "Go to a shipyard with a free slip"
+		return false, "Every shipyard slip is busy, try again soon"
+	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root and not returnTo[player] and (root.Position - plot.part.Position).Magnitude > 220 then
+		returnTo[player] = root.CFrame
 	end
 	Yard.ExitBuild(player)
 	if not p.ships[slot] then
@@ -148,6 +155,11 @@ local function setup()
 
 	Net.Handle("BuildExit", function(player)
 		Yard.ExitBuild(player)
+		local back = returnTo[player]
+		returnTo[player] = nil
+		if back then
+			R.PlayerService.TeleportTo(player, back)
+		end
 		return true
 	end, 0.5)
 
@@ -246,9 +258,7 @@ local function setupPresets()
 		if not preset or not slot or slot < 1 or slot > MAX_SLOTS then
 			return false, "Pick a ship and a slot"
 		end
-		if not R.WorldBuilder.NearNPC(player, "Shipwright", 40) then
-			return false, "Talk to a Shipwright"
-		end
+		-- 0.1.81 (owner): ships are bought / edited from anywhere (MENU > Ships), no Shipwright needed
 		if R.ShipService.GetShipOf(player) then
 			return false, "Put your ship away first (MENU > Ships)"
 		end
@@ -286,6 +296,7 @@ function Yard.Start()
 	setupPresets()
 	Players.PlayerRemoving:Connect(function(player)
 		testing[player] = nil
+		returnTo[player] = nil
 		Yard.ExitBuild(player)
 	end)
 end

@@ -359,10 +359,18 @@ end
 -- General store stock
 local Shop = {
 	"MeatOnBone", "RoastShank", "BigFeast", "TangerineJuice", "SeaGrog", "CaptainsKeg", "Bandage", "PatchPlanks", "RepairKit", "RawMeat", "FreshFish", "Tangerine", "Spice", "Gunpowder", "SeaBait", "TideRune", "SteelOre", "Wood", "SailCloth",
-	"SailorVest", "Bandana", "CompassCharm", "SeastoneBracer", "BeardDark", "BeardBrown", "ClownWig",
+	"SeastoneBracer", -- 0.1.81 (owner): other gear is farmed from bosses and minibosses, not sold
 	"Ammo_Musket",
 	"Knuckles_Plain", "Sword_Plain", "Slingshot_Plain", "Shoes_Plain", "StormBaton_Plain", "MedKit_Plain", "Hammer_Plain",
 }
+
+-- 0.1.81 (owner: cards would not go into some accessories): every headgear / armor / accessory without a slot
+-- count gets one card slot (weapons keep their grade's slots)
+for _, def in pairs(Items) do
+	if (def.slots or 0) < 1 and (def.slot == "headgear" or def.slot == "armor" or def.slot == "accessory") then
+		def.slots = 1
+	end
+end
 
 return {
 	Items = Items,

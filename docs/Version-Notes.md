@@ -1647,3 +1647,16 @@ New version notes go at the END of the remake section.
     blade spec, the wooden form is gone; its w_Sword_Plain icon still shows wood until the icon pass). Quest.lua sets
     State.questMonster on Kill steps; QuestPath retargets questTarget to the nearest live monster of that id every
     0.5 s (re-paths only when it moved > 12 studs). Readability quest beacon (light column) removed.
+  * 0.1.81-remake (owner: cards would not go into accessories; gear is farmed; no set bonuses; combat EXP):
+    InventoryService InsertCard no longer needs the Blacksmith near (the Bag "Insert" works anywhere); Items.lua gives
+    every headgear / armor / accessory with slots < 1 one card slot. Starter profile has no SailorVest (equipment =
+    weapon only); General Store sells no gear but the Marine SeastoneBracer. GearSets.Bonus returns {} (drops, Boss
+    Seals and the seal trade stay; Index tab "Sets" is labelled Boss Gear, the SET BONUS card and the tooltip set
+    lines are gone). Bag: ITEM STATUS BUFFS box (Formulas.EquipBonus summed, labels from Enchants.Label + BUFF_LABEL)
+    above the title button. Skills window: the Skill Sets page is removed (renderSets gone, side forced to Skills).
+    Shipyard: enter() takes the nearest free slip anywhere (WB.FreePlotNear maxDist) and remembers where you were when
+    it is > 220 studs away; BuildExit teleports you back. BuyShipPreset no longer needs a Shipwright near. MENU gets
+    a Ships tile (opens the Shipwright window). GameConfig.CombatExp: HitShare 0.5 of a monster's EXP is paid per hit
+    by damage (MonsterService hitExp, fractions carried per mob/player), the kill pays the rest; both x levelMult
+    (+0.08 per level the monster is above you, max +1, min 0.15). PS.UnlockIsland pays IslandShare 0.15 of your
+    current level bar. ui_harness mocks Model:GetBoundingBox / GetExtentsSize: the Inventory panel renders, 0 errors.

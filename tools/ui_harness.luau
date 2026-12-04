@@ -83,6 +83,12 @@ roblox.implementMethod("Model", "GetPivot", function()
 	return roblox.CFrame.new()
 end)
 roblox.implementMethod("Model", "ScaleTo", function() end)
+roblox.implementMethod("Model", "GetBoundingBox", function()
+	return roblox.CFrame.new(), roblox.Vector3.new(4, 4, 4)
+end)
+roblox.implementMethod("Model", "GetExtentsSize", function()
+	return roblox.Vector3.new(4, 4, 4)
+end)
 
 local realWs = place:GetService("Workspace")
 local camera = {

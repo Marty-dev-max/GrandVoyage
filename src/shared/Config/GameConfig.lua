@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.80-remake",
+	Version = "0.1.81-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -246,6 +246,10 @@ local GameConfig = {
 		PanicSeconds = 2.5,
 	},
 
+	-- 0.1.81 (owner): EXP while fighting + for exploring. HitShare of a monster's EXP is paid as you hit it (by damage),
+	-- the rest on the kill; both scale by level gap: +LevelStep per level the monster is above you (up to +MaxBonus),
+	-- -LevelStep per level below (down to MinMult). A new island pays IslandShare of your current level's EXP bar.
+	CombatExp = { HitShare = 0.5, LevelStep = 0.08, MaxBonus = 1, MinMult = 0.15, IslandShare = 0.15 },
 	MobAI = {
 		SightHalf = 65, SightMult = 1.5, Near = 0.5, HearRadius = 32, HearSpeed = 21, SuspectTime = 1.3, LookEvery = 6,
 		CallRadius = 45, RetreatHp = 0.3, RetreatTime = 4, BackOffChance = 0.35, BackOffDist = 7,

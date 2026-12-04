@@ -407,9 +407,7 @@ local function setup()
 		if #target.cards >= (targetDef.slots or 0) then
 			return false, "No free card slot"
 		end
-		if not R.WorldBuilder.NearNPC(player, "Blacksmith") then
-			return false, "Visit a Blacksmith to socket cards"
-		end
+		-- 0.1.81 (owner): cards go in from the Bag anywhere (no Blacksmith needed)
 		table.insert(target.cards, cardDef.id)
 		Inv.RemoveUid(player, cardEntry.uid, 1)
 		R.PlayerService.Recompute(player)

@@ -1652,12 +1652,12 @@ function WB.NearNPC(player, role, range)
 	return false
 end
 
-function WB.FreePlotNear(player, owners)
+function WB.FreePlotNear(player, owners, maxDist)
 	local pos = playerPos(player)
 	if not pos then
 		return nil
 	end
-	local best, bestD = nil, 220
+	local best, bestD = nil, maxDist or 220
 	for _, plot in ipairs(plots) do
 		local d = (plot.part.Position - pos).Magnitude
 		if not owners[plot] and d < bestD then

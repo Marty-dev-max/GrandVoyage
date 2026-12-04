@@ -128,12 +128,6 @@ local function describe(entry, def)
 	if def.desc then
 		table.insert(lines, def.desc)
 	end
-	local set = GearSets.OfItem[def.id]
-	if set then
-		table.insert(lines, string.format('<font color="#%s"><b>%s</b></font>  (Index > Sets)', set.color:ToHex(), string.upper(set.name)))
-		table.insert(lines, "2 pieces: " .. GearSets.Text(set.bonus[2]))
-		table.insert(lines, "3 pieces: " .. GearSets.Text(set.bonus[3]))
-	end
 	if def.slots and def.slots > 0 then
 		local cards = {}
 		for _, c in ipairs(entry.cards or {}) do
@@ -397,7 +391,7 @@ function Panels.Inventory(args)
 				end
 			end
 			UI.Text(r, sub, 12, T.TextSoft, "Semi", { Position = UDim2.fromOffset(12, 27), Size = UDim2.new(1, -110, 0, 20), ZIndex = 33 })
-			UI.Text(r, equipped and "WEARING" or (owned and "WEAR" or "🔒"), 14, equipped and T.Green or (owned and T.Gold or T.TextSoft), "Display", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 0), Size = UDim2.fromOffset(90, 52), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 33 })
+			UI.Text(r, equipped and "WEARING" or (owned and "WEAR" or "LOCKED"), 14, equipped and T.Green or (owned and T.Gold or T.TextSoft), "Display", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 0), Size = UDim2.fromOffset(90, 52), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 33 })
 			if owned and not equipped then
 				UI.Tactile(r)
 				r.Activated:Connect(onPick)
@@ -650,7 +644,40 @@ function Panels.Inventory(args)
 		b.Activated:Connect(onClick)
 	end
 
+	-- 0.1.81 (owner, GPO reference): "Item Status Buffs" = what your worn gear, cards and enchants add, summed
+	local buffsBox = New("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -76), Size = UDim2.new(1, -196, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromRGB(16, 18, 24), BackgroundTransparency = 0.25, ZIndex = 6, Parent = charPanel })
+	UI.Corner(buffsBox, 8)
+	UI.Stroke(buffsBox, T.Edge, 1.5)
+	UI.Pad(buffsBox, 6)
+	local BUFF_LABEL = { equipDef = "DEF", equipMdef = "MDEF", def = "DEF", mdef = "MDEF", atk = "ATK", matk = "MATK", maxHp = "Max HP", maxSp = "Max SP", cannonDamage = "Cannon dmg", shipHp = "Ship HP" }
+	local function drawBuffs(p)
+		clear(buffsBox)
+		UI.List(buffsBox, nil, 2)
+		UI.Text(buffsBox, "ITEM STATUS BUFFS", 12, T.Gold, "Display", { Size = UDim2.new(1, 0, 0, 16), ZIndex = 7, TextXAlignment = Enum.TextXAlignment.Center })
+		local b = Formulas.EquipBonus(p)
+		local rows = {}
+		for k, v in pairs(b) do
+			if type(v) == "number" and v ~= 0 and k ~= "weaponAtk" and k ~= "weaponMatk" then
+				local name = BUFF_LABEL[k] or Enchants.Label[k] or k
+				local pct = v ~= math.floor(v)
+				table.insert(rows, { name, pct and (math.floor(v * 1000 + 0.5) / 10 .. "%") or tostring(math.floor(v + 0.5)) })
+			end
+		end
+		table.sort(rows, function(a, c)
+			return a[1] < c[1]
+		end)
+		if #rows == 0 then
+			UI.Text(buffsBox, "Wear gear to see its stats", 11, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 14), ZIndex = 7, TextXAlignment = Enum.TextXAlignment.Center })
+		end
+		for i, r in ipairs(rows) do
+			local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 15), LayoutOrder = i, ZIndex = 7, Parent = buffsBox })
+			UI.Text(row, "Extra " .. r[1], 11, T.Text, "Semi", { Size = UDim2.new(0.7, 0, 1, 0), ZIndex = 7, TextWrapped = false })
+			UI.Text(row, "+" .. r[2], 11, T.Green, "Bold", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.3, 0, 1, 0), ZIndex = 7, TextXAlignment = Enum.TextXAlignment.Right })
+		end
+	end
+
 	local function drawEquip(p)
+		drawBuffs(p)
 		local tid = p.title == nil and TitlesCfg.Default or p.title
 		local tdef = TitlesCfg.ById[tid or ""]
 		if tdef and p.titles and p.titles[tdef.id] then
@@ -1149,7 +1176,7 @@ end
 
 function Panels.Skills(args)
 	if args and args.tab then
-		skillsView.side = args.tab == "Loadout" and "Sets" or args.tab
+		skillsView.side = "Skills"
 	end
 	local win = UI.Window("Skills", "Skills", Panels.PageSize, T.Gold, "✨", { fullscreen = true })
 	Panels.PageTabs(win, "Skills")
@@ -1161,7 +1188,7 @@ function Panels.Skills(args)
 	local function sidebar()
 		clear(side)
 		UI.List(side, nil, 10)
-		for i, it in ipairs({ { "Skills", "✨", "Skill Tree" }, { "Sets", "⚔️", "Skill Sets" } }) do
+		for i, it in ipairs({ { "Skills", "✨", "Skill Tree" } }) do
 			local on = skillsView.side == it[1]
 			local _, h = UI.Button(side, it[2] .. " " .. it[3], on and T.Gold or T.Grey, UDim2.new(1, -6, 0, 50), function()
 				skillsView.side = it[1]
@@ -1291,75 +1318,6 @@ function Panels.Skills(args)
 		end
 	end
 
-	-- ---------- skill sets (v0.25.71, owner) ----------
-	-- the 6 sets on the hotbar (keys 1-6 pick one, E R F Z X C cast its skills) and whether Auto Battle uses each
-	local function renderSets(p)
-		local SkillSets = require(Shared.Modules.SkillSets)
-		local Combat = require(script.Parent.Parent.Controllers.Combat)
-		local Hotkeys = require(script.Parent.Parent.Controllers.Hotkeys)
-		local scroll = UI.Scroll(content, UDim2.fromScale(1, 1))
-		UI.List(scroll, nil, 10)
-		UI.Text(scroll, "Keys " .. Hotkeys.Label("Set1") .. "-" .. Hotkeys.Label("Set6") .. " pick a set; " .. Combat.SKILL_KEY_LABELS[1] .. " " .. Combat.SKILL_KEY_LABELS[2] .. " " .. Combat.SKILL_KEY_LABELS[3] .. " " .. Combat.SKILL_KEY_LABELS[4] .. " " .. Combat.SKILL_KEY_LABELS[5] .. " " .. Combat.SKILL_KEY_LABELS[6]
-			.. " cast its skills. AUTO uses every set that is switched on (only Fruit = farm Fruit Mastery).", 15, T.TextSoft, "Semi", { Size = UDim2.new(1, -8, 0, 40), LayoutOrder = 0 })
-		for n, set in ipairs(SkillSets.Sets) do
-			local open = SkillSets.Open(p, n)
-			local active = Combat.ActiveSet() == n
-			local card = UI.Card(scroll, UDim2.new(1, -8, 0, 132), active and T.PanelTop or T.PanelDeep)
-			card.LayoutOrder = n
-			if active then
-				UI.Stroke(card, T.Gold, 3)
-			end
-			local title = set.name
-			if set.id == "Class" and Classes[p.class] then
-				title = "Class: " .. Classes[p.class].name
-			elseif set.id == "Fruit" and p.fruit and FruitsCfg.ById[p.fruit.id] then
-				title = FruitsCfg.ById[p.fruit.id].name
-			end
-			UI.Text(card, Hotkeys.Label("Set" .. n) .. "  " .. title .. (open and "" or "  (locked)"), 18, open and T.Text or T.TextSoft, "Display", { Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -290, 0, 24) })
-			-- its skills, left to right = E R F Z X C
-			local strip = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 42), Size = UDim2.new(1, -28, 0, 80), Parent = card })
-			UI.List(strip, Enum.FillDirection.Horizontal, 8)
-			local list = SkillSets.Skills(p, n)
-			if #list == 0 then
-				UI.Text(strip, set.id == "Fruit" and "Eat a Cursed Fruit to fill this set." or (set.toki and "You do not have this Toki yet." or "No skills yet."), 14, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 30) })
-			end
-			for i, e in ipairs(list) do
-				local cell = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(72, 80), LayoutOrder = i, Parent = strip })
-				local c = SkillLook.Color(e.skill)
-				local ic = New("Frame", { BackgroundColor3 = c, Position = UDim2.fromOffset(10, 0), Size = UDim2.fromOffset(52, 52), Parent = cell })
-				UI.Corner(ic, 10)
-				UI.Stroke(ic, T.Edge, 2)
-				local img = SkillLook.IconId(e.skill)
-				if img then
-					New("ImageLabel", { BackgroundTransparency = 1, Image = img, ImageTransparency = e.ready and 0 or 0.6, Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Fit, Parent = ic })
-				end
-				UI.Text(ic, Combat.SKILL_KEY_LABELS[i], 11, T.Gold, "Display", { Position = UDim2.fromOffset(3, 2), Size = UDim2.fromOffset(20, 14), ZIndex = 3 })
-				UI.Text(cell, e.skill.name, 11, e.ready and T.Text or T.TextSoft, "Semi", { Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 0, 26), TextXAlignment = Enum.TextXAlignment.Center })
-			end
-			-- use this set now / let Auto use it
-			local _, uh = UI.Button(card, active and "IN USE" or "USE", active and T.Grey or (open and T.Green or T.Grey), UDim2.fromOffset(110, 44), function()
-				Combat.SetActiveSet(n)
-				render()
-			end)
-			uh.AnchorPoint = Vector2.new(1, 0)
-			uh.Position = UDim2.new(1, -144, 0, 12)
-			local auto = SkillSets.Auto(p, n)
-			local _, ah = UI.Button(card, auto and "AUTO ON" or "AUTO OFF", auto and T.Ocean or T.Grey, UDim2.fromOffset(126, 44), function()
-				p.settings = p.settings or {}
-				local a = {}
-				for k = 1, #SkillSets.Sets do
-					a[k] = SkillSets.Auto(p, k)
-				end
-				a[n] = not auto
-				p.settings.autoSets = a
-				State.Fire("profile")
-				task.spawn(req, "SetAutoSettings", { autoSets = a })
-			end)
-			ah.AnchorPoint = Vector2.new(1, 0)
-			ah.Position = UDim2.new(1, -8, 0, 12)
-		end
-	end
-
 	render = function()
 		local p = State.profile
 		sidebar()
@@ -1367,11 +1325,7 @@ function Panels.Skills(args)
 		if not p then
 			return
 		end
-		if skillsView.side == "Sets" then
-			renderSets(p)
-		else
-			renderTree(p)
-		end
+		renderTree(p) -- 0.1.81 (owner): the Skill Sets page is gone
 	end
 	render()
 	onProfile(win, render)
@@ -5231,7 +5185,7 @@ function Panels.Index()
 		for _, e in ipairs(p.inventory or {}) do
 			have[e.id] = true -- blades owned before the Index existed
 		end
-		UI.TabBar(body, { { "Sets", "🛡️", "Sets" }, { "Blades", "⚔️", "Blades" }, { "Monsters", "💀", "Monsters" }, { "Bosses", "👑", "Bosses" } }, indexTab, function(t)
+		UI.TabBar(body, { { "Sets", "🛡️", "Boss Gear" }, { "Blades", "⚔️", "Blades" }, { "Monsters", "💀", "Monsters" }, { "Bosses", "👑", "Bosses" } }, indexTab, function(t)
 			indexTab = t
 			render()
 		end)
@@ -5277,9 +5231,8 @@ function Panels.Index()
 			local seals = p.bossSeals or {}
 			for _, set in ipairs(GearSets.List) do
 				local boss = MonstersCfg[set.boss]
-				local nWorn, nOwn = 0, 0
+				local nOwn = 0
 				for _, id in ipairs(set.pieces) do
-					nWorn += worn[id] and 1 or 0
 					nOwn += have[id] and 1 or 0
 				end
 				local sealN = seals[set.boss] or 0
@@ -5310,19 +5263,6 @@ function Panels.Index()
 					h.AnchorPoint = Vector2.new(0.5, 1)
 					h.Position = UDim2.new(0.5, 0, 1, -6)
 					h.ZIndex = 5
-				end
-				-- the bonus card: lit by how many pieces you wear
-				local c = cell(grid, 4, nWorn >= 2 and "Epic" or "Common", nWorn >= 2)
-				line(c, 8, "SET BONUS", 14, T.Gold, "Display")
-				line(c, 28, "Wearing " .. nWorn .. " / 3", 12, nWorn > 0 and T.Green or T.TextSoft)
-				for k, need in ipairs({ 2, 3 }) do
-					local on = nWorn >= need
-					local t = line(c, 30 + k * 46 - 26, need .. " pieces:", 12, on and T.Gold or T.TextSoft, "Display")
-					t.TextXAlignment = Enum.TextXAlignment.Left
-					local b = line(c, 30 + k * 46 - 10, GearSets.Text(set.bonus[need]), 11, on and T.Text or T.TextSoft)
-					b.TextXAlignment = Enum.TextXAlignment.Left
-					b.TextWrapped = true
-					b.Size = UDim2.new(1, -12, 0, 32)
 				end
 			end
 		elseif indexTab == "Blades" then

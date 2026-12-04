@@ -1619,6 +1619,15 @@ function UI.FitSize(size)
 	local maxW, maxH = vp.X / sc - 40, (vp.Y - inset) / sc - 40
 	return UDim2.new(size.X.Scale, math.min(size.X.Offset, maxW), size.Y.Scale, math.min(size.Y.Offset, maxH))
 end
+-- 0.1.77 dark menu palette (GPO-style reference): charcoal panel, near-black edges, red OFF / green ON pills
+local DARK = {
+	panelTop = Color3.fromRGB(38, 38, 42), panel = Color3.fromRGB(24, 24, 27), edge = Color3.fromRGB(8, 8, 10), tab = Color3.fromRGB(44, 44, 48),
+	line = Color3.fromRGB(70, 70, 76), text = Color3.fromRGB(240, 240, 240), soft = Color3.fromRGB(165, 165, 172), pill = Color3.fromRGB(16, 16, 18),
+	on = Color3.fromRGB(58, 150, 62), off = Color3.fromRGB(165, 34, 34), track = Color3.fromRGB(110, 110, 116), knob = Color3.fromRGB(205, 205, 210),
+	gold = Color3.fromRGB(255, 196, 60), x = Color3.fromRGB(150, 36, 36),
+}
+UI.Dark = DARK
+
 function UI.Window(id, title, size, color, icon, opts)
 	opts = opts or {}
 	if openWindows[id] then
@@ -1704,16 +1713,32 @@ function UI.Window(id, title, size, color, icon, opts)
 	UI.Stroke(close, T.Edge, 3)
 	UI.Bevel(close, Color3.fromRGB(255, 170, 170), 2, 0.2)
 	UI.Tactile(close)
-	-- v0.25.13 (owner: flat backgrounds): soft colored glows in two corners + floating pixel sparkles
-	local texCfg = require(ReplicatedStorage.Shared.Config.Textures)
-	local glowClip = New("Frame", { Name = "BgGlow", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 20, Parent = frame })
-	for _, g in ipairs({ { Vector2.new(1, 0), UDim2.new(1, 60, 0, -60), color }, { Vector2.new(0, 1), UDim2.new(0, -80, 1, 80), T.Gold } }) do
-		New("ImageLabel", { BackgroundTransparency = 1, Image = texCfg.glow, ImageColor3 = g[3], ImageTransparency = 0.82, AnchorPoint = g[1], Position = g[2],
-			Size = UDim2.fromScale(0.75, 0.75), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 20, Parent = glowClip })
+	if opts.dark then
+		-- 0.1.77 (owner reference: GPO-style menus): a plain charcoal panel, a dark title tab on its top-left corner,
+		-- no rivets / glows / sparkles. The controls that go with it: UI.DarkSection / DarkToggle / DarkSlider / DarkChoice
+		frame:FindFirstChildOfClass("UIGradient").Color = ColorSequence.new(DARK.panelTop, DARK.panel)
+		frame.BackgroundTransparency = 0.04
+		frame:FindFirstChildOfClass("UIStroke").Color = DARK.edge
+		frame:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 6)
+		rim.Visible, tab.Visible = false, false
+		local dt = New("Frame", { Name = "DarkTitle", BackgroundColor3 = DARK.tab, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromOffset(-8, 10),
+			Size = UDim2.fromOffset(#title * 22 + 70, 48), Rotation = -1.2, ZIndex = 22, Parent = header })
+		UI.Stroke(dt, DARK.edge, 3)
+		New("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 0), Size = UDim2.new(1, -16, 1, 0), Text = title, FontFace = F.Display, TextSize = 26,
+			TextColor3 = Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 23, Parent = dt })
+		close.BackgroundColor3 = DARK.x
+	else
+		-- v0.25.13 (owner: flat backgrounds): soft colored glows in two corners + floating pixel sparkles
+		local texCfg = require(ReplicatedStorage.Shared.Config.Textures)
+		local glowClip = New("Frame", { Name = "BgGlow", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 20, Parent = frame })
+		for _, g in ipairs({ { Vector2.new(1, 0), UDim2.new(1, 60, 0, -60), color }, { Vector2.new(0, 1), UDim2.new(0, -80, 1, 80), T.Gold } }) do
+			New("ImageLabel", { BackgroundTransparency = 1, Image = texCfg.glow, ImageColor3 = g[3], ImageTransparency = 0.82, AnchorPoint = g[1], Position = g[2],
+				Size = UDim2.fromScale(0.75, 0.75), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 20, Parent = glowClip })
+		end
+		UI.Sparkles(frame, color:Lerp(Color3.new(1, 1, 1), 0.6), 30, { float = true, z = 20, star = 0.4 })
+		UI.Sparkles(frame, T.Gold:Lerp(Color3.new(1, 1, 1), 0.4), 14, { float = true, z = 20, star = 0.6 })
 	end
-	UI.Sparkles(frame, color:Lerp(Color3.new(1, 1, 1), 0.6), 30, { float = true, z = 20, star = 0.4 })
-	UI.Sparkles(frame, T.Gold:Lerp(Color3.new(1, 1, 1), 0.4), 14, { float = true, z = 20, star = 0.6 })
-	local body = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 46), Size = UDim2.new(1, -32, 1, -60), Parent = frame, ZIndex = 21 })
+	local body = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, opts.dark and 22 or 46), Size = UDim2.new(1, -32, 1, opts.dark and -38 or -60), Parent = frame, ZIndex = 21 })
 	-- v0.25.36 (owner: full screen looked tiny): in full screen the body keeps the framed window's layout and is
 	-- scaled up to fill the screen (fonts, tiles, buttons grow together)
 	local bodyScale = New("UIScale", { Scale = 1, Parent = body })
@@ -2145,6 +2170,130 @@ function UI.Toggle(parent, label, value, onChange, desc)
 		Tween(track, 0.15, { BackgroundColor3 = value and ON or OFF })
 		onChange(value)
 	end)
+	return row
+end
+
+-- ===== 0.1.77 dark menu controls (UI.Window opts.dark) =====
+-- "---- TITLE ----" centered between two thin lines
+function UI.DarkSection(parent, title)
+	local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 40), Parent = parent })
+	UI.Text(row, string.upper(title), 18, DARK.text, "Display", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.4, 0, 1, 0),
+		TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+	for _, side in ipairs({ 0, 1 }) do
+		New("Frame", { BackgroundColor3 = DARK.line, BorderSizePixel = 0, AnchorPoint = Vector2.new(side, 0.5), Position = UDim2.new(side, side == 0 and 30 or -30, 0.5, 0),
+			Size = UDim2.new(0.28, -30, 0, 2), Parent = row })
+		New("Frame", { BackgroundColor3 = DARK.line, BorderSizePixel = 0, AnchorPoint = Vector2.new(side, 0.5), Position = UDim2.new(side, side == 0 and 8 or -8, 0.5, 0),
+			Size = UDim2.fromOffset(12, 2), Parent = row })
+	end
+	return row
+end
+
+-- a setting row: label (+ a small grey line under it), a divider at the bottom; returns row, the right-hand slot
+local function darkRow(parent, label, desc, h)
+	local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, h or (desc and 64 or 54)), Parent = parent })
+	UI.Text(row, label, 18, DARK.text, "Bold", { Position = UDim2.fromOffset(14, desc and 6 or 0), Size = UDim2.new(1, -170, 0, desc and 26 or (h or 54)), TextWrapped = false })
+	if desc then
+		UI.Text(row, desc, 13, DARK.soft, "Semi", { Position = UDim2.fromOffset(14, 32), Size = UDim2.new(1, -170, 0, 28) })
+	end
+	New("Frame", { BackgroundColor3 = DARK.line, BackgroundTransparency = 0.45, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, 0),
+		Size = UDim2.new(1, -16, 0, 2), Parent = row })
+	return row
+end
+
+-- OFF | ON pill: the side that is set lights up (red OFF, green ON); tap anywhere on the row to flip it
+function UI.DarkToggle(parent, label, value, onChange, desc)
+	local row = darkRow(parent, label, desc)
+	local hit = New("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), Parent = row })
+	local pill = New("Frame", { BackgroundColor3 = DARK.pill, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(112, 34), Parent = row })
+	UI.Corner(pill, 17)
+	UI.Stroke(pill, DARK.line, 2)
+	local halves = {}
+	for i, word in ipairs({ "OFF", "ON" }) do
+		local h = New("Frame", { BackgroundColor3 = i == 1 and DARK.off or DARK.on, Position = UDim2.new((i - 1) * 0.5, 2, 0, 2), Size = UDim2.new(0.5, -4, 1, -4), Parent = pill })
+		UI.Corner(h, 15)
+		local t = UI.Text(h, word, 16, DARK.text, "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+		halves[i] = { h, t }
+	end
+	local function paint()
+		halves[1][1].BackgroundTransparency = value and 1 or 0
+		halves[2][1].BackgroundTransparency = value and 0 or 1
+		halves[1][2].TextColor3 = value and DARK.soft or DARK.text
+		halves[2][2].TextColor3 = value and DARK.text or DARK.soft
+	end
+	paint()
+	hit.Activated:Connect(function()
+		value = not value
+		Audio.Play("BlkToggle", { pitch = value and 1.1 or 0.9 })
+		paint()
+		onChange(value)
+	end)
+	return row
+end
+
+-- a grey track with a round knob, the value on the right of the label; drag or tap the track. value 0..1
+function UI.DarkSlider(parent, label, value, onChange, fmt)
+	fmt = fmt or function(v)
+		return math.floor(v * 100 + 0.5) .. "%"
+	end
+	local row = darkRow(parent, label, nil, 70)
+	row:FindFirstChildOfClass("TextLabel").Size = UDim2.new(1, -90, 0, 36)
+	local num = UI.Text(row, fmt(value), 18, DARK.text, "Bold", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0), Size = UDim2.fromOffset(80, 36),
+		TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+	local track = New("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = DARK.track, Position = UDim2.new(0, 14, 0, 44), Size = UDim2.new(1, -40, 0, 10), Parent = row })
+	UI.Corner(track, 5)
+	local knob = New("Frame", { BackgroundColor3 = DARK.knob, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(value, 0, 0.5, 0), Size = UDim2.fromOffset(26, 26), Parent = track })
+	UI.Corner(knob, 13)
+	UI.Stroke(knob, DARK.edge, 2)
+	local dragging
+	local function setFrom(x)
+		local w = math.max(1, track.AbsoluteSize.X)
+		value = math.clamp(math.floor((x - track.AbsolutePosition.X) / w * 20 + 0.5) / 20, 0, 1) -- 5 % steps
+		knob.Position = UDim2.new(value, 0, 0.5, 0)
+		num.Text = fmt(value)
+	end
+	track.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			setFrom(input.Position.X)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			setFrom(input.Position.X)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+			dragging = false
+			Audio.Play("BlkToggle")
+			onChange(value)
+		end
+	end)
+	return row
+end
+
+-- a pill of named choices on the right of the label (the one in use in gold)
+function UI.DarkChoice(parent, label, choices, current, onPick, desc)
+	local row = darkRow(parent, label, desc)
+	local w = 0
+	for _, c in ipairs(choices) do
+		w += math.max(56, #c * 14 + 22)
+	end
+	local pill = New("Frame", { BackgroundColor3 = DARK.pill, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(w + 6, 34), Parent = row })
+	UI.Corner(pill, 17)
+	UI.Stroke(pill, DARK.line, 2)
+	UI.List(pill, Enum.FillDirection.Horizontal, 0, Enum.HorizontalAlignment.Center)
+	for _, c in ipairs(choices) do
+		local on = c == current
+		local b = New("TextButton", { Text = c, FontFace = F.Display, TextSize = 15, TextColor3 = on and DARK.gold or DARK.soft, BackgroundTransparency = 1, AutoButtonColor = false,
+			Size = UDim2.fromOffset(math.max(56, #c * 14 + 22), 34), Parent = pill })
+		b.Activated:Connect(function()
+			Audio.Play("BlkToggle")
+			onPick(c)
+		end)
+	end
+	-- the row's label column gives up the room the pill takes
+	row:FindFirstChildOfClass("TextLabel").Size = UDim2.new(1, -(w + 40), 0, desc and 26 or 54)
 	return row
 end
 

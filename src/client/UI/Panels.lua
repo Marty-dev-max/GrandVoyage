@@ -3736,97 +3736,83 @@ end
 
 -- ===================== SETTINGS =====================
 -- Anime-Vanguards-style: category sidebar on the left, toggle rows on the right
-local settingsCategory = "Graphics"
+local settingsCategory = "General"
 function Panels.Settings(args)
 	if args and args.cat then
-		settingsCategory = args.cat
+		settingsCategory = (args.cat == "Hotkeys" or args.cat == "Developer") and args.cat or "General"
 	end
-	local win = UI.Window("Settings", "Settings", UDim2.fromOffset(820, 600), T.Accent, "⚙️")
-	local side = UI.Card(win.body, UDim2.new(0, 190, 1, 0), T.PanelDeep)
-	UI.Pad(side, 8)
-	UI.List(side, nil, 6)
-	local list = UI.Scroll(win.body, UDim2.new(1, -204, 1, 0))
-	list.Position = UDim2.fromOffset(204, 0)
-	local cats = { { "Graphics", "🖥️" }, { "Audio", "🔊" }, { "Interface", "🪟" }, { "Hotkeys", "⌨️" } }
+	-- 0.1.77 (owner reference: GPO settings): one dark panel, a scrolling list cut into sections
+	-- (---- GRAPHICS ----, AUDIO, INTERFACE) with OFF / ON pills and slider bars; Hotkeys and Developer on tabs above
+	local win = UI.Window("Settings", "Settings", UDim2.fromOffset(660, 620), T.Accent, nil, { dark = true })
+	local D = UI.Dark
+	local cats = { "General", "Hotkeys" }
 	if RunService:IsStudio() or game.CreatorId == player.UserId then
-		table.insert(cats, { "Developer", "🛠️" })
+		table.insert(cats, "Developer")
 	end
+	local side = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), Parent = win.body })
+	UI.List(side, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Right)
+	local box = New("Frame", { BackgroundColor3 = D.pill, BackgroundTransparency = 0.3, Position = UDim2.fromOffset(0, 44), Size = UDim2.new(1, 0, 1, -44), Parent = win.body })
+	UI.Corner(box, 6)
+	UI.Stroke(box, D.line, 2)
+	local list = UI.Scroll(box, UDim2.new(1, -12, 1, -12))
+	list.Position = UDim2.fromOffset(6, 6)
 	local render
 	local function sidebar()
 		clear(side)
+		UI.List(side, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Right)
 		for _, c in ipairs(cats) do
-			UI.Button(side, c[2] .. "  " .. c[1], settingsCategory == c[1] and T.Accent or T.Grey, UDim2.new(1, 0, 0, 44), function()
-				settingsCategory = c[1]
+			local on = settingsCategory == c
+			local b = New("TextButton", { Text = c, FontFace = UI.Fonts.Display, TextSize = 17, TextColor3 = on and D.gold or D.soft, AutoButtonColor = false,
+				BackgroundColor3 = on and D.tab or D.pill, Size = UDim2.fromOffset(#c * 16 + 30, 34), Parent = side })
+			UI.Corner(b, 6)
+			UI.Stroke(b, on and D.gold or D.line, 2)
+			b.Activated:Connect(function()
+				settingsCategory = c
 				sidebar()
 				render()
 			end)
 		end
 	end
-	local function slider(key, label)
-		local v = Settings.Values
-		local r = UI.Card(list, UDim2.new(1, -8, 0, 52), T.Panel)
-		UI.Text(r, label, 17, T.Text, "Bold", { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0.32, 0, 1, 0) })
-		local bar = UI.Bar(r, T.Accent, UDim2.new(0.38, 0, 0, 20), math.floor(v[key] * 100) .. "%")
-		bar.back.Position = UDim2.new(0.34, 0, 0, 16)
-		bar:Set(v[key])
-		local _, m = UI.Button(r, "-", T.Pink, UDim2.fromOffset(44, 38), function()
-			Settings.Set(key, math.max(0, math.floor((v[key] - 0.1) * 10 + 0.5) / 10))
-			render()
-		end)
-		m.Position = UDim2.new(0.75, 0, 0, 6)
-		local _, pl = UI.Button(r, "+", T.Green, UDim2.fromOffset(44, 38), function()
-			Settings.Set(key, math.min(1, math.floor((v[key] + 0.1) * 10 + 0.5) / 10))
-			render()
-		end)
-		pl.Position = UDim2.new(0.75, 52, 0, 6)
-	end
 	render = function()
 		clear(list)
-		UI.List(list, nil, 8)
+		UI.List(list, nil, 2)
 		local v = Settings.Values
-		local catIcon = "⚙️"
-		for _, c in ipairs(cats) do
-			if c[1] == settingsCategory then
-				catIcon = c[2]
-			end
-		end
-		UI.Section(list, catIcon, settingsCategory, T.Accent)
-		if settingsCategory == "Graphics" then
-			local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 50), Parent = list })
-			UI.List(row, Enum.FillDirection.Horizontal, 8)
-			for _, q in ipairs(Settings.Presets) do
-				-- quarter widths (v0.25.50: four 132 px buttons ran off a phone window, so only Low could be picked)
-				UI.Button(row, q, v.quality == q and T.Green or T.Grey, UDim2.new(0.25, -6, 0, 46), function()
-					Settings.Set("quality", q)
-					render()
-				end)
-			end
-			UI.Text(list, "Phones start on Low: pick any preset your device can run.\nLow: hides props, shadows and post effects\nMedium: hides small props\nHigh: everything on (PC)\nUltra: + depth of field, denser wind\nLow/Medium draw only the sea around you, High/Ultra also the next island.", 14, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 118) })
-			UI.Toggle(list, "Damage Numbers", v.damageNumbers, function(on)
+		if settingsCategory == "General" then
+			UI.DarkSection(list, "Graphics")
+			UI.DarkChoice(list, "Quality", Settings.Presets, v.quality, function(q)
+				Settings.Set("quality", q)
+				render()
+			end, "Low = fastest, Ultra = prettiest")
+			UI.DarkToggle(list, "Damage Numbers", v.damageNumbers, function(on)
 				Settings.Set("damageNumbers", on)
-			end, "Floating numbers and crit starbursts")
-		elseif settingsCategory == "Audio" then
+			end)
+			UI.DarkSection(list, "Audio")
 			for _, a in ipairs({ { "master", "Master" }, { "music", "Music" }, { "sfx", "Effects" }, { "ui", "Interface" }, { "ambience", "Ocean & Wind" } }) do
-				slider(a[1], a[2])
-			end
-		elseif settingsCategory == "Interface" then
-			UI.Toggle(list, "Range Rings", v.rangeRings, function(on)
-				Settings.Set("rangeRings", on)
-			end, "Attack/skill range under you and cannon arcs on the water")
-			UI.Toggle(list, "Navigation Guide", v.navGuide, function(on)
-				Settings.Set("navGuide", on)
-			end, "Dotted line and distance to the next island while sailing")
-			UI.Toggle(list, "Easy Ship Physics", v.shipEasy, function(on)
-				Settings.Set("shipEasy", on)
-			end, "Your ship stays level: no heeling in the wind, no lean from heavy parts, gun ports never shut")
-			local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 50), Parent = list })
-			UI.List(row, Enum.FillDirection.Horizontal, 8)
-			for _, sc in ipairs({ { 0.85, "UI Small" }, { 1, "UI Normal" }, { 1.15, "UI Large" } }) do
-				UI.Button(row, sc[2], math.abs(v.uiScale - sc[1]) < 0.01 and T.Accent or T.Grey, UDim2.fromOffset(150, 46), function()
-					Settings.Set("uiScale", sc[1])
-					render()
+				UI.DarkSlider(list, a[2], v[a[1]], function(x)
+					Settings.Set(a[1], x)
 				end)
 			end
+			UI.DarkSection(list, "Interface")
+			UI.DarkToggle(list, "Range Rings", v.rangeRings, function(on)
+				Settings.Set("rangeRings", on)
+			end, "Attack / skill range under you, cannon arcs on the water")
+			UI.DarkToggle(list, "Navigation Guide", v.navGuide, function(on)
+				Settings.Set("navGuide", on)
+			end, "Dotted line to the next island while sailing")
+			UI.DarkToggle(list, "Easy Ship Physics", v.shipEasy, function(on)
+				Settings.Set("shipEasy", on)
+			end, "Your ship stays level: no heeling, gun ports never shut")
+			local sizes = { Small = 0.85, Normal = 1, Large = 1.15 }
+			local cur = "Normal"
+			for k, x in pairs(sizes) do
+				if math.abs(v.uiScale - x) < 0.01 then
+					cur = k
+				end
+			end
+			UI.DarkChoice(list, "UI Size", { "Small", "Normal", "Large" }, cur, function(k)
+				Settings.Set("uiScale", sizes[k])
+				render()
+			end)
 		elseif settingsCategory == "Hotkeys" then
 			-- v0.25.44 (owner): rebind keys: tap a key cap, then press the new key (Esc cancels). Taking a key that is
 			-- in use swaps the two actions
@@ -3845,11 +3831,11 @@ function Panels.Settings(args)
 				if i % 2 == 1 then
 					row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 46), Parent = list })
 				end
-				local r = UI.Card(row, UDim2.new(0.5, -6, 1, 0), T.Panel)
+				local r = UI.Card(row, UDim2.new(0.5, -6, 1, 0), D.tab)
 				r.Position = UDim2.new(i % 2 == 1 and 0 or 0.5, i % 2 == 1 and 0 or 6, 0, 0)
-				UI.Text(r, a[2], 16, T.Text, "Bold", { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -110, 1, 0) })
+				UI.Text(r, a[2], 14, D.text, "Bold", { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -110, 1, 0) })
 				local btn, h
-				btn, h = UI.Button(r, Hotkeys.Label(a[1]), T.Gold, UDim2.fromOffset(88, 36), function()
+				btn, h = UI.Button(r, Hotkeys.Label(a[1]), D.track, UDim2.fromOffset(88, 36), function()
 					btn.Text = "..."
 					UI.SetButtonColor(btn, T.Accent)
 					local conn

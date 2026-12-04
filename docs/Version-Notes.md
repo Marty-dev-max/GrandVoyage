@@ -1616,3 +1616,10 @@ New version notes go at the END of the remake section.
     player's Bounty attribute) into the crew record when it changed, every 90 s + on PlayerRemoving; addIndex entries
     carry bounty = sum. Panels.Guild: header "Crew Bounty" (online members live Bounty, offline the saved one),
     per-member bounty on the row, Join list shows each crew's bounty and is sorted by it.
+  * 0.1.77-remake (owner: GPO-style Settings, reference screenshots): `UI.Window(..., { dark = true })` = charcoal
+    panel (UI.Dark palette), slanted title tab top-left (DarkTitle), red X, no rim/tab/glow. New helpers in UIKit:
+    `UI.DarkSection(parent, title)` (centered caps title between lines), `UI.DarkToggle(parent, label, value, onChange,
+    desc)` (OFF/ON pill, whole row toggles), `UI.DarkSlider(parent, label, value, onChange, fmt)` (knob, 5% steps,
+    onChange on release), `UI.DarkChoice(parent, label, choices, current, onPick, desc)` (gold = current). Panels.Settings
+    = tabs General / Hotkeys / Developer top-right; General = GRAPHICS (Quality, Damage Numbers) / AUDIO (5 sliders) /
+    INTERFACE (Range Rings, Navigation Guide, Easy Ship Physics, UI Size). Hotkeys rows use the dark palette.

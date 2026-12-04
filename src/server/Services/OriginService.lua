@@ -94,15 +94,40 @@ function O.SpawnCFrame(p)
 	local pivot = n.model:GetPivot()
 	local look = pivot.LookVector * Vector3.new(1, 0, 1)
 	look = look.Magnitude > 0.1 and look.Unit or Vector3.new(0, 0, -1)
-	local spot = pivot.Position + look * 8
-	-- stand on whatever is under the spot (a floor inside a building, the street...)
+	local foot = pivot.Position.Y - 2.6
+	-- stand on solid ground near the NPC's own floor (a floor inside a building, the street...). 0.1.60: the spot in
+	-- front of an NPC at a jetty edge was open sea (a new character spawned under water): try the front first, then
+	-- the sides and the back, and never water or anything far below the NPC's feet; none = the island SpawnPoint.
+	-- The spot also needs room for a body: a pine in front of the Bastion Rock registrar put the character INSIDE the
+	-- tree and physics flung it into the sea.
+	local room = OverlapParams.new()
+	room.FilterType = Enum.RaycastFilterType.Exclude
+	room.FilterDescendantsInstances = { n.model, workspace:FindFirstChild("Monsters") }
+	local function clear(at)
+		for _, part in ipairs(workspace:GetPartBoundsInBox(CFrame.new(at + Vector3.new(0, 3, 0)), Vector3.new(3, 5.5, 3), room)) do
+			if part.CanCollide then
+				return false
+			end
+		end
+		return true
+	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { n.model, workspace:FindFirstChild("Monsters") }
-	local hit = workspace:Raycast(spot + Vector3.new(0, 6, 0), Vector3.new(0, -30, 0), params)
-	local y = hit and hit.Position.Y or (pivot.Position.Y - 2.6)
-	local at = Vector3.new(spot.X, y + 0.5, spot.Z)
-	return CFrame.lookAt(at, Vector3.new(pivot.Position.X, at.Y, pivot.Position.Z))
+	for _, turn in ipairs({ 0, 45, -45, 90, -90, 135, -135, 180 }) do
+		for _, dist in ipairs({ 8, 5 }) do
+			local dir = CFrame.Angles(0, math.rad(turn), 0):VectorToWorldSpace(look)
+			local spot = pivot.Position + dir * dist
+			local hit = workspace:Raycast(Vector3.new(spot.X, foot + 6, spot.Z), Vector3.new(0, -14, 0), params)
+			local inst = hit and hit.Instance
+			local wet = inst and (inst.Material == Enum.Material.Water or inst.Name == "Water" or inst.Name == "CalmWater")
+			local at = hit and Vector3.new(spot.X, hit.Position.Y + 0.5, spot.Z)
+			if hit and not wet and math.abs(hit.Position.Y - foot) <= 5 and clear(at) then
+				return CFrame.lookAt(at, Vector3.new(pivot.Position.X, at.Y, pivot.Position.Z))
+			end
+		end
+	end
+	return nil
 end
 
 -- is a monster definition a person (bandits, Marines, pirates, fish-folk...)?

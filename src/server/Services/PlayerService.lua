@@ -476,10 +476,27 @@ function PS.SpawnCFrame(islandId)
 	return R.WorldBuilder.GetSpawn(islandId)
 end
 
-function PS.TeleportTo(player, cf)
+function PS.TeleportTo(player, cf, far)
 	local char = player.Character
 	if char then
+		-- 0.1.60 `far`: a long jump (spawn on an Origin island, fast travel) can land before the client has the ground
+		-- there and fall through into the sea: ask for the area first and hold the body still for a moment.
+		-- (Never for a seat / deck teleport: an anchored root would anchor the ship it gets welded to.)
+		if far then
+			pcall(function()
+				player:RequestStreamAroundAsync(cf.Position, 3)
+			end)
+		end
 		char:PivotTo(cf + Vector3.new(0, 3, 0))
+		local root = char:FindFirstChild("HumanoidRootPart")
+		if far and root and not root.Anchored then
+			root.Anchored = true
+			task.delay(0.8, function()
+				if root.Parent then
+					root.Anchored = false
+				end
+			end)
+		end
 	end
 end
 
@@ -570,7 +587,7 @@ local function onCharacter(player, char)
 		-- remake R2: on its home island a character (re)spawns at its Origin's spot (Config/Origins)
 		local cf = R.OriginService.SpawnCFrame(p)
 		p.originSpawn = nil
-		PS.TeleportTo(player, cf or PS.SpawnCFrame(p.lastIsland))
+		PS.TeleportTo(player, cf or PS.SpawnCFrame(p.lastIsland), true)
 	end)
 	local d = PS.Recompute(player)
 	if d then
@@ -1198,7 +1215,7 @@ local function setupHandlers()
 				break
 			end
 		end
-		PS.TeleportTo(player, dest)
+		PS.TeleportTo(player, dest, true)
 		return true, "Courier gull flight to " .. island.name
 	end, 2)
 end
@@ -1296,7 +1313,7 @@ function PS.Start()
 					swimTime[player] = 0
 					underTime[player] = 0
 					hum.Health = math.max(1, hum.Health - hum.MaxHealth * 0.1)
-					PS.TeleportTo(player, PS.SpawnCFrame(p.lastIsland))
+					PS.TeleportTo(player, PS.SpawnCFrame(p.lastIsland), true)
 					PS.Notify(player, "Out of breath! The waves washed you ashore... (sail a ship to cross the sea)", "bad")
 				end
 			end

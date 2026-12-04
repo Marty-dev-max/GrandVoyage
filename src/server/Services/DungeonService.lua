@@ -72,7 +72,7 @@ local function finish(inst, success)
 		for _, pl in ipairs(inst.players) do
 			if pl.Parent and playerInstance[pl] == inst then
 				playerInstance[pl] = nil
-				R.PlayerService.TeleportTo(pl, R.PlayerService.SpawnCFrame(def.island))
+				R.PlayerService.TeleportTo(pl, R.PlayerService.SpawnCFrame(def.island), true)
 			end
 		end
 		for _, mob in ipairs(inst.mobs) do

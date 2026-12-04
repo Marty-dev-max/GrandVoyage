@@ -1470,3 +1470,9 @@ New version notes go at the END of the remake section.
    0.1.59-remake: Map window pin for the running sea event (`SeaEvents.Current()` / `SeaEvents.COLORS`, redrawn on the
    attribute change). `Controllers/PhantomBlade`: GVWeapon_SwordF hidden locally (LocalTransparencyModifier every frame)
    + an anchored copy in workspace.GVPhantomBlades BulkMoved with a world-up bob and a tilt about the blade's local X.
+   0.1.60-remake (owner: a new character spawned under the sea): OriginService.SpawnCFrame tries 8 directions x 8 / 5
+   studs round the NPC and takes the first ray hit that is not water and within 5 of the NPC's feet with a clear 3x5.5x3 box
+   above it (a placeholder Pine stood in front of the Bastion Rock registrar: the old spot put the body inside the tree
+   and physics flung it into the sea) (none = nil = the island SpawnPoint). PS.TeleportTo(player, cf, far): far = RequestStreamAroundAsync + root anchored 0.8 s (spawn,
+   fast travel, swim rescue, dungeon exit); never for seat / deck teleports (an anchored root welded to a seat anchors
+   the ship).

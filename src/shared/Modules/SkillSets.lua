@@ -1,7 +1,7 @@
 -- SkillSets (v0.25.71, owner): the hotbar is 6 SETS of up to 6 skills. Keys 1-6 pick the set, E R F Z X C cast the
 -- skills of the set you are on (like most action games). Every set fills itself from where its skills come from:
 --   1 Class   = your class's skills            2 Fruit       = your Cursed Fruit's skills (locked by Mastery)
---   3 Basic   = Ship in a Bottle, Heavy Attack, First Aid (later: weapon arts in the second sea)
+--   3 Basic   = Ship in a Bottle, Sea Chart, Heavy Attack, First Aid (later: weapon arts in the second sea)
 --   4 Armament / 5 Observation / 6 Conqueror = Toki skills (the whole set is locked until you have that Toki)
 -- Auto Battle uses the skills of the sets ticked in settings.autoSets (all by default): tick only 2 to farm Mastery.
 -- Used by the client (HUD, Combat, Skills window) and the server (SetAutoSettings check).
@@ -51,6 +51,7 @@ function S.Skills(p, n)
 		end
 	elseif set.id == "Basic" then
 		add(ClassesCfg.ShipBottle, true) -- 0.1.48-remake: the ship lives in a bottle (always ready)
+		add(ClassesCfg.HeldMap, true) -- 0.1.68-remake: the sea chart (was the M key)
 		for _, sk in ipairs(ClassesCfg.Classes.Common.skills) do
 			add(sk, (p.skills[sk.id] or 0) > 0)
 		end

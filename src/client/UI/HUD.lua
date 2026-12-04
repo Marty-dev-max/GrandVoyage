@@ -603,7 +603,6 @@ local MENU = {
 	{ "🎒", "Inventory", T.Ocean, "I", "Bag", main = true, fx = { icons = { "coin" }, color = hex("FFE297") } },
 	{ "✨", "Skills", hex("6852AD"), "K", "Skills", main = true, bg = { hex("6852AD"), hex("352259") }, fx = { color = hex("FFF195"), star = 0.85 } },
 	{ "📜", "Quests", T.Gold:Lerp(T.Orange, 0.4), "J", "Quests", main = true, fx = { icons = { "scroll" }, iconFrac = 0.35, color = hex("FFE7B0") } },
-	{ "🗺️", "Map", T.Ocean, "M", "Map", main = true, fx = { bubble = true, color = hex("B8F0FF"), star = 0.15 } },
 	{ "🐾", "Pets", T.Green:Lerp(T.Ocean, 0.3), "N", "Pets", main = true, fx = { icons = { "paw" }, color = hex("D8FFE0") } },
 	{ "🛍️", "PearlShop", hex("846030"), "H", "Store", main = true, bg = { hex("846030"), hex("513648") }, fx = { icons = { "gem", "coin" }, color = hex("FFE297"), star = 0.2 } },
 	{ "📊", "Stats", T.Purple, "Y", "Stats", main = true, fx = { plus = true, star = 0.9, color = hex("7DFF8E") } },
@@ -673,7 +672,7 @@ local function buildMenu()
 			menuTile(menu, it)
 		end
 	end
-	menuTile(menu, { "anchor", "MenuHub", Color3.fromRGB(70, 60, 110), "L", "Menu", fx = { icons = { "anchor" }, color = Color3.fromHex("C9D4F0") } })
+	menuTile(menu, { "anchor", "MenuHub", Color3.fromRGB(70, 60, 110), "M", "Menu", fx = { icons = { "anchor" }, color = Color3.fromHex("C9D4F0") } })
 	-- v0.25.21 (owner): a tab on the left of the tiles folds the whole menu column away (and back)
 	local tab, tabHolder = UI.Button(UI.Root, "▶", T.PanelDeep, UDim2.fromOffset(24, 56), function() end)
 	UI.Bevel(tab, T.Bevel, 2, 0.3) -- v0.25.29: kept (owner), framed like the rest

@@ -1551,3 +1551,20 @@ New version notes go at the END of the remake section.
     KNEE 1.49, SHOULDER 4.6, ELBOW 3.55): +X rotation swings a hanging limb forward (model faces -Z), the trailing
     knee bends (max(0,-a) x1.3), forearms bend 0.25 + forward swing x0.5, torso leans 0.06 while walking. CrewSwing
     punch is +1.5 (it was thrown backward). Pose checked offline (docs/screenshots/crew_walk.png).
+  * 0.1.68-remake (owner: M is a wheel, the map belongs in Basic; held like a real folded paper map, cloud over the
+    unexplored sea, flutters in the wind with paper sounds): `Controllers/HeldMap` = the "Sea Chart" skill
+    (Config/Classes HeldMap, kind HeldMap, BASIC slot 2 after Ship in a Bottle; Combat.CastSkill hands it to
+    HeldMap.Toggle; Auto Battle skips it and ShipBottle). Own ScreenGui (DisplayOrder -1, no UIScale, everything in
+    scale, PxKeep on every instance so PixelUI keeps the round seal and the Antique ink font). Arm (0.82, 2:1) rises,
+    the paper opens from a quarter (fold 2 ways) with MapOpen / MapUnfold, folds away with MapClose (ProSoundEffects
+    ids in Sounds.lua). 4 panel shades + 2 creases + a sheen band; wind = horizontal speed / 45 + a sea breeze off
+    land drives sway, panel flap (top-right most), sheen speed and MapFlutter/MapFlutter2 one-shots. Chart box =
+    WorldShape West..East x North..BandN; islands at real x/z (emblems, ChartsView names), Crimson Wall + Doldrums,
+    grid every 2000, scale bar 4000 studs, you + heading, your ship, sea event "!". Fog = 16 x 8 cells, a mapfog
+    atlas blob (tools/gen_mapfog.py, UIImages) per hidden cell at 1.9 cells; cleared within isl.radius + 1000 of
+    visited islands and cells within 900 of anywhere you have been (checked every 2 s even with the map away),
+    stored as hex bits in Settings.Values.mapSeen (server whitelist allows 600 chars like keys); charted islands
+    under cloud get a red "?". `UI/MenuWheel` = Panels.MenuHub: honeycomb of hexes (3 rects at 0/60/120 deg),
+    inner ring Bag Skills Stats Talents Quests Crew, the rest outside; Hotkeys: Map action gone, MenuHub = M; HUD
+    tile Map removed. The old chart window (Panels.Map / FastTravel) is still there for the UI harness only.
+    Harness snapshots menu_wheel + held_map; ui_render.js draws ImageRect atlas cells + tiled images (assets/ui).

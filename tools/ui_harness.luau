@@ -375,6 +375,9 @@ local function dump(inst)
 			try("Image")
 			try("ImageColor3", color)
 			try("ImageTransparency")
+			try("ImageRectOffset", function(v) return { v.X, v.Y } end)
+			try("ImageRectSize", function(v) return { v.X, v.Y } end)
+			try("ScaleType", enumName)
 		end
 		if inst:IsA("TextLabel") or inst:IsA("TextButton") or inst:IsA("TextBox") then
 			try("Text")
@@ -568,6 +571,30 @@ for _, p in panels do
 		Panels.Open(p[1], p[2])
 	end) then
 		snapshot("panel_" .. p[1] .. ((p[2] and p[2].tab) and ("_" .. p[2].tab) or ""))
+	end
+end
+-- 0.1.68: the M menu wheel (its own ScreenGui; the MenuHub panel above opened it) + the held sea chart
+if not playerGui:FindFirstChild("MenuWheel") then
+	step("MenuWheel", function()
+		Panels.Open("MenuHub")
+	end)
+end
+if playerGui:FindFirstChild("MenuWheel") then
+	snapshot("menu_wheel", playerGui:FindFirstChild("MenuWheel"))
+end
+do
+	local HeldMap = mod("Controllers.HeldMap")
+	if step("HeldMap.Open", HeldMap.Open) then
+		pump(1)
+		-- the preview renderer has no UIAspectRatioConstraint and the unfold tweens may still be pending: show the
+		-- sheet as it ends up (fully open, 2:1)
+		local g = playerGui:FindFirstChild("HeldMap")
+		local arm = g and g:FindFirstChild("Arm")
+		if arm then
+			arm.Size = UDim2.fromScale(0.82, 0.82 * VIEW.X / 2 / VIEW.Y)
+			arm.Paper.Size = UDim2.fromScale(1, 1)
+		end
+		snapshot("held_map", g)
 	end
 end
 -- v0.25.43: an open stall's editor (listed items + bag + CLOSE STALL)

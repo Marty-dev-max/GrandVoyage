@@ -19,6 +19,9 @@ function SkillLook.IconId(sk)
 		local out = ships and ships:FindFirstChild("Ship_" .. game:GetService("Players").LocalPlayer.UserId)
 		return UI.IconId(out and "bottle_empty" or "ship_bottle") or UI.IconId("ship")
 	end
+	if sk.kind == "HeldMap" then
+		return UI.IconId("map")
+	end
 	if sk.id and SkillIcons[sk.id] then
 		return SkillIcons[sk.id]
 	end

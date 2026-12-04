@@ -488,6 +488,9 @@ function Combat.CastSkill(skillId, targetModel, aim, charge)
 	if skill.kind == "ShipBottle" then
 		return require(script.Parent.ShipBottle).Use() -- 0.1.48-remake: uncork / bottle up your ship
 	end
+	if skill.kind == "HeldMap" then
+		return require(script.Parent.HeldMap).Toggle() -- 0.1.68-remake: hold the sea chart up / put it away
+	end
 	local pk = require(script.Parent.Parkour).Mode()
 	if pk and pk ~= "slide" then
 		return false -- remake R1: hands are busy on the wall
@@ -811,7 +814,7 @@ local function engage(target, useSkills)
 		for _, id in ipairs(ids) do
 			do
 				local s = ClassesCfg.SkillById[id]
-				if s and s.kind ~= "Stairs" and (State.cooldowns[id] or 0) <= os.clock() and (player:GetAttribute("SP") or 0) >= s.sp then
+				if s and s.kind ~= "Stairs" and s.kind ~= "ShipBottle" and s.kind ~= "HeldMap" and (State.cooldowns[id] or 0) <= os.clock() and (player:GetAttribute("SP") or 0) >= s.sp then
 					local srange = s.range or 0
 					if s.kind == "AoE" or s.kind == "Roar" then
 						srange = (s.radius or 10) - 2

@@ -110,6 +110,12 @@ add("ShipCreak", "SFX", 0.35, BOOM, { pitch = 0.3 })
 -- Rope Creaks Handling Various Creaks 1 (ProSoundEffects) until our ElevenLabs loop is uploaded (it then overrides id)
 add("ShipCreakLoop", "SFX", 1, "", { looped = true, id = "rbxassetid://9118714001" })
 add("Bell", "SFX", 0.6, PING, { pitch = 0.5 })
+-- 0.1.68 (owner: the held map sounds like paper): ProSoundEffects map / paper handling (Controllers/HeldMap)
+add("MapOpen", "SFX", 0.7, "", { id = "rbxassetid://9116471451" }) -- Map Grab Paper Pick Up 2
+add("MapUnfold", "SFX", 0.55, "", { id = "rbxassetid://9125654183" }) -- Map Movement Opening Closing Rustling Paper
+add("MapClose", "SFX", 0.6, "", { id = "rbxassetid://9125654187" }) -- Map Movement Opening Closing Rustling Paper
+add("MapFlutter", "SFX", 0.45, "", { id = "rbxassetid://9126143504" }) -- Typing Paper Flutter Single Sheet Passing By
+add("MapFlutter2", "SFX", 0.45, "", { id = "rbxassetid://9126143266" })
 -- Loops
 -- v0.22.8 (owner: the synthesized loops crackled): real recordings from Roblox's licensed ProSoundEffects library
 add("AmbienceSea", "Ambience", 0.5, "", { looped = true, id = "rbxassetid://9112737677" }) -- Active Water Lap 1

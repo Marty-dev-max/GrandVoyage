@@ -95,7 +95,15 @@ function render(n, parentLayout) {
     if (file) {
       const tint = n.ImageColor3 ? `filter:drop-shadow(0 0 0 transparent);` : '';
       const op = 1 - (n.ImageTransparency || 0);
-      inner += `<img src="data:image/png;base64,${file}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:${op};${tint}">`;
+      const buf = Buffer.from(file, 'base64'), iw = buf.readUInt32BE(16), ih = buf.readUInt32BE(20);
+      if (n.ImageRectSize && n.ImageRectSize[0] > 0) { // one cell of an atlas
+        const [rw, rh] = n.ImageRectSize, [ox, oy] = n.ImageRectOffset || [0, 0];
+        inner += `<div style="position:absolute;inset:0;opacity:${op};background:url(data:image/png;base64,${file}) no-repeat;background-size:${iw / rw * 100}% ${ih / rh * 100}%;background-position:${iw > rw ? ox / (iw - rw) * 100 : 0}% ${ih > rh ? oy / (ih - rh) * 100 : 0}%"></div>`;
+      } else if (n.ScaleType === 'Tile') {
+        inner += `<div style="position:absolute;inset:0;opacity:${op};background:url(data:image/png;base64,${file}) repeat;background-size:384px 384px"></div>`;
+      } else {
+        inner += `<img src="data:image/png;base64,${file}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:${op};${tint}">`;
+      }
     }
   }
   const isText = n.Text !== undefined && n.cls !== 'ScreenGui';
@@ -118,7 +126,7 @@ function render(n, parentLayout) {
 
 // map uploaded asset ids back to the local PNGs (assets/*/uploaded.json)
 const IMAGE_FILES = {};
-for (const folder of ['assets/icons', 'assets/vfx']) {
+for (const folder of ['assets/icons', 'assets/vfx', 'assets/ui']) {
   const p = path.join(__dirname, '..', folder, 'uploaded.json');
   if (fs.existsSync(p)) {
     const m = JSON.parse(fs.readFileSync(p, 'utf8'));

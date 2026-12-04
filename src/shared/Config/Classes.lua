@@ -225,6 +225,10 @@ end
 -- server ShipService "SummonShip"). Never cast through CastSkill.
 local ShipBottle = { id = "ShipBottle", name = "Ship in a Bottle", kind = "ShipBottle", class = "Basic", sp = 0, cd = 2, range = 0, maxLevel = 1, desc = "Uncork your ship onto the water you click. Use it again to bottle the ship up." }
 skillById[ShipBottle.id] = ShipBottle
+-- 0.1.68-remake (owner): the sea chart moved off the M key into the BASIC set: use it = hold the folded map up in front of
+-- you (client Controllers/HeldMap), use it again = put it away. Never cast through CastSkill.
+local HeldMap = { id = "HeldMap", name = "Sea Chart", kind = "HeldMap", class = "Basic", sp = 0, cd = 0.6, range = 0, maxLevel = 1, desc = "Hold your sea chart up to read it. Islands you have found are drawn; the rest of the sea is under cloud." }
+skillById[HeldMap.id] = HeldMap
 
 -- Mastery skills (remake M4, Config/Mastery, class = "Mastery": unlocked by a field's Mastery level)
 for _, s in ipairs(require(script.Parent.Mastery).Skills) do
@@ -236,6 +240,7 @@ return {
 	SecondJobs = SecondJobs,
 	SkillById = skillById,
 	ShipBottle = ShipBottle,
+	HeldMap = HeldMap,
 	FirstJobs = { "Brawler", "Swordsman", "Sniper", "Cook", "Navigator", "Doctor", "Shipwright" },
 	StarterClass = "Brawler",
 }

@@ -2,5 +2,13 @@
  "colorwheel": {
   "id": "128510101690351",
   "sha1": "4c122d9ef08356d0268c961aa738b0cd03a7867d"
+ },
+ "mapfog": {
+  "id": "95098689367369",
+  "sha1": "97147b4d424f11e7783a963c1f98c56bd1e204bc"
+ },
+ "mapparch": {
+  "id": "137382891043472",
+  "sha1": "1a2ba7da0a68c37bf9ff465f867fbf93eaf534d1"
  }
 }

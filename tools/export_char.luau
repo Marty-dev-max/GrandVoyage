@@ -254,7 +254,7 @@ elseif mode == "races" then
 	local r = rng(11)
 	local list = {}
 	for _, h in Looks.Heritages do
-		if h.id == "Skyborn" or h.id == "Tidekin" or h.id == "Oni" then
+		if h.id ~= "Islander" then
 			for vi = 1, #h.variants do
 				table.insert(list, { h.id, vi })
 			end

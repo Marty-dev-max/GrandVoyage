@@ -610,6 +610,12 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 		cover(side .. "UpperArm", uArmC)
 		cover(side .. "LowerArm", lArmC)
 		cover(side .. "Hand", skin)
+		-- 0.1.65 detail: a thumb on the front edge of each hand (palms face the legs at rest)
+		local hs = sizeOf(side .. "Hand")
+		if hs then
+			local inward = side == "Left" and 1 or -1
+			block(side .. "Hand", Vector3.new(0.16, hs.Y * 0.55, 0.14), CFrame.new(inward * hs.X * 0.12, hs.Y * 0.05, -(hs.Z / 2 + 0.06)), dark(skin, 0.06), "Thumb")
+		end
 	end
 	if ut then
 		local W, Hh, D = ut.X, ut.Y, ut.Z
@@ -877,7 +883,7 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 		return headCF * CFrame.new(-cx, -H / 2 + (iy + 0.5) * u, -H / 2 + (iz + 0.5) * u)
 	end
 	local function emitRuns(fn, colorOf, name)
-		for iy = -5, 14 do
+		for iy = -5, 20 do
 			for iz = -3, 11 do
 				local ix = -3
 				while ix <= 10 do
@@ -915,6 +921,45 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 	end, "Hair")
 
 	-- ===== Heritage feature (variant colors / shapes from Config/Looks) =====
+	femFit = nil -- 0.1.65: wings / fins / flames keep their own shape on the female torso (femFit is for clothes)
+	-- 0.1.65 (owner: race parts must read): ears, horns and crests grow out ABOVE the hair, so big styles never swallow
+	-- them. hairAt mirrors the hair pass above; hairTop = the highest hair cell over a patch of columns (7 = bald)
+	local function hairAt(x, y, z)
+		if x >= 0 and x <= 7 and y >= 0 and y <= 7 and z >= 0 and z <= 7 then
+			return false
+		end
+		if style(x, y, z) then
+			return true
+		end
+		return lumpy and y == 9 and inHead(x, z) and style(x, 8, z) and hash(x, 9, z) < 0.62 or false
+	end
+	local function hairTop(x0, x1, z0, z1)
+		local top = 7
+		for x = x0, x1 do
+			for z = z0, z1 do
+				for y = 8, 14 do
+					if hairAt(x, y, z) then
+						top = math.max(top, y)
+					end
+				end
+			end
+		end
+		return top
+	end
+	-- human ears on the sides of the head (not on Beastkin / Tidekin, they have their own), pointed for Oni
+	if heritage ~= "Beastkin" and heritage ~= "Tidekin" then
+		emitRuns(function(x, y, z)
+			if (x == -1 or x == 8) and z >= 3 and z <= 4 and not hairAt(x, y, z) then
+				if y >= 3 and y <= 4 then
+					return 1
+				elseif heritage == "Oni" and y == 5 and z == 4 then
+					return 1
+				end
+			end
+		end, function()
+			return dark(skin, 0.05)
+		end, "Ear")
+	end
 	-- wings: a solid stepped silhouette of blocks on the back (rows from the spine outward), tips in color 2
 	local SMALL_WING = { "..XX", ".XXX", "XXX.", "XX.." }
 	local GREAT_WING = { "....XXX", "...XXXX", "..XXXXX", ".XXXXX.", "XXXXX..", "XXX....", ".XX...." }
@@ -947,9 +992,15 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 						local tip = j == #rowStr or string.sub(rowStr, j + 1, j + 1) ~= "X"
 						local xMid = 0.25 + (i - 1 + len / 2) * cell
 						local y = topY - (r - 1) * cell
-						block("UpperTorso", Vector3.new(len * cell, cell, 0.2), CFrame.new(sx * xMid, y + lift, ut.Z / 2 + 0.22) * CFrame.Angles(0, sx * math.rad(-16), 0), c1, name)
+						-- 0.1.65: each lower feather row sweeps further back (the wing curves instead of a flat board),
+						-- rows alternate shade, and a darker vane line under each row draws the feathers
+						local turn = CFrame.Angles(0, sx * math.rad(-16 - (r - 1) * 3), 0)
+						local z = ut.Z / 2 + 0.22 + (r - 1) * 0.03
+						local rowC = r % 2 == 0 and dark(c1, 0.07) or c1
+						block("UpperTorso", Vector3.new(len * cell, cell, 0.26), CFrame.new(sx * xMid, y + lift, z) * turn, rowC, name)
+						block("UpperTorso", Vector3.new(len * cell - 0.04, cell * 0.22, 0.3), CFrame.new(sx * xMid, y + lift - cell * 0.39, z) * turn, dark(c1, 0.22), name)
 						if tip then
-							block("UpperTorso", Vector3.new(cell, cell, 0.24), CFrame.new(sx * (0.25 + (j - 0.5) * cell), y + lift, ut.Z / 2 + 0.22) * CFrame.Angles(0, sx * math.rad(-16), 0), c2, name .. "Tip")
+							block("UpperTorso", Vector3.new(cell, cell, 0.3), CFrame.new(sx * (0.25 + (j - 0.5) * cell), y + lift, z) * turn, c2, name .. "Tip")
 						end
 						i = j + 1
 					else
@@ -978,10 +1029,11 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 		local fin = Looks.FromHex(var.fin or "3CC8BE") or Color3.fromRGB(60, 200, 190)
 		local kind = var.fins or "reef"
 		local finL = light(fin, 0.25)
+		local crestBase = hairTop(3, 4, 1, 7)
 		emitRuns(function(x, y, z)
 			if kind == "reef" then
-				local top = 8 + ((z >= 3 and z <= 5) and 2 or 1) + (lumpy and 1 or 0)
-				if x >= 3 and x <= 4 and z >= 1 and z <= 7 and y >= 8 and y <= top then
+				local top = math.max(8, crestBase) + ((z >= 3 and z <= 5) and 3 or (z == 1 or z == 7) and 1 or 2)
+				if x >= 3 and x <= 4 and z >= 1 and z <= 7 and y >= 8 and y <= top and not hairAt(x, y, z) then
 					return 1
 				end
 			end
@@ -995,110 +1047,120 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 		local back = ut and ut.Z / 2 or 0.5
 		if kind == "shark" and ut then
 			-- one tall swept-back dorsal fin
-			for i, h in ipairs({ 1.4, 1.1, 0.8, 0.5 }) do
-				block("UpperTorso", Vector3.new(0.22, h, 0.3), CFrame.new(0, 0.1 + h / 2 - 0.3, back + 0.15 + (i - 1) * 0.28), i == 1 and finL or fin, "FinBack")
+			for i, h in ipairs({ 1.8, 1.5, 1.15, 0.8, 0.45 }) do
+				block("UpperTorso", Vector3.new(0.26, h, 0.3), CFrame.new(0, 0.1 + h / 2 - 0.3, back + 0.15 + (i - 1) * 0.28), i == 1 and finL or fin, "FinBack")
 			end
 		elseif kind == "lionfish" and ut then
 			-- a row of striped spines down the back + spines on both forearms
 			for i = -2, 2 do
-				block("UpperTorso", Vector3.new(0.14, 0.9 - math.abs(i) * 0.15, 0.14), CFrame.new(i * 0.32, 0.5, back + 0.25) * CFrame.Angles(math.rad(-25), 0, 0), i % 2 == 0 and fin or WHITE, "FinBack")
+				block("UpperTorso", Vector3.new(0.16, 1.35 - math.abs(i) * 0.2, 0.16), CFrame.new(i * 0.32, 0.6, back + 0.3) * CFrame.Angles(math.rad(-25), 0, math.rad(-i * 8)), i % 2 == 0 and fin or WHITE, "FinBack")
 			end
 			for _, arm in ipairs({ "LeftLowerArm", "RightLowerArm" }) do
 				local sx = arm == "LeftLowerArm" and -1 or 1
 				for k = 0, 2 do
-					block(arm, Vector3.new(0.5, 0.12, 0.12), CFrame.new(sx * ((sizeOf(arm) or Vector3.one).X / 2 + 0.1), 0.3 - k * 0.3, 0.2) * CFrame.Angles(0, 0, sx * math.rad(-20)), k % 2 == 0 and fin or WHITE, "FinArm")
+					block(arm, Vector3.new(0.75, 0.14, 0.14), CFrame.new(sx * ((sizeOf(arm) or Vector3.one).X / 2 + 0.22), 0.3 - k * 0.3, 0.2) * CFrame.Angles(0, 0, sx * math.rad(-20)), k % 2 == 0 and fin or WHITE, "FinArm")
 				end
 			end
 		elseif kind == "manta" and ut then
 			-- wide flat triangles from the shoulder blades
 			for _, sx in ipairs({ -1, 1 }) do
-				for i, w in ipairs({ 1.6, 1.2, 0.8 }) do
-					block("UpperTorso", Vector3.new(w, 0.3, 0.16), CFrame.new(sx * (0.6 + w / 2), 0.55 - (i - 1) * 0.3, back + 0.12) * CFrame.Angles(0, sx * math.rad(-12), 0), i == 1 and fin or finL, "FinBack")
+				for i, w in ipairs({ 2.0, 1.6, 1.1, 0.6 }) do
+					block("UpperTorso", Vector3.new(w, 0.3, 0.2), CFrame.new(sx * (0.6 + w / 2), 0.6 - (i - 1) * 0.3, back + 0.12) * CFrame.Angles(0, sx * math.rad(-12), 0), i <= 2 and fin or finL, "FinBack")
 				end
+				block("UpperTorso", Vector3.new(0.3, 0.3, 0.26), CFrame.new(sx * 2.45, 0.6, back + 0.12) * CFrame.Angles(0, sx * math.rad(-12), 0), finL, "FinBack") -- wing tip
 			end
 		end
 	elseif heritage == "Beastkin" then
-		local up = lumpy and 1 or 0
 		local kind = var.ears or "cat"
+		local base = math.max(hairTop(0, 1, 2, 5), hairTop(6, 7, 2, 5)) + 1
+		-- 0.1.65: taller ears that stand on top of the hair (dy = rows above it): cat 3, fox 4, rabbit 6, bear round 2
 		emitRuns(function(x, y, z)
-			local dy = y - (9 + up)
+			local dy = y - base
 			local left = x >= 0 and x <= 1
 			local right = x >= 6 and x <= 7
-			if not (left or right) or z < 3 or z > 4 then
+			if dy < 0 or not (left or right) or z < 3 or z > 4 then
 				return nil
 			end
 			local inner = (left and x == 1) or (right and x == 6)
 			if kind == "rabbit" then
-				if dy >= 0 and dy <= 4 and (dy < 4 or inner) then
-					return (inner and dy >= 1 and dy <= 3) and 2 or 1
+				if dy <= 5 then
+					return (inner and dy >= 1 and dy <= 4) and 2 or 1
 				end
 			elseif kind == "bear" then
-				if dy == 0 then
-					return inner and 2 or 1
+				if dy <= 1 then
+					return (inner and dy == 0) and 2 or 1
 				end
 			elseif kind == "fox" then
-				if dy >= 0 and dy <= 2 and (dy < 2 or not inner) then
-					return (inner and dy == 0) and 2 or (dy == 2 and 3 or 1)
+				if dy <= 3 and (dy < 2 or not inner) then
+					return dy == 3 and 3 or ((inner and dy <= 1) and 2 or 1)
 				end
-			else
-				if dy >= 0 and dy <= 1 then
-					return (dy == 0 and inner) and 2 or 1
-				end
+			elseif dy <= 2 and (dy < 2 or not inner) then
+				return (inner and dy <= 1) and 2 or 1
 			end
 		end, function(v)
 			return v == 2 and Color3.fromRGB(246, 160, 170) or (v == 3 and Color3.fromRGB(250, 250, 250) or hair1)
 		end, "Ear")
 		if lt then
-			local tipC = kind == "fox" and Color3.fromRGB(250, 250, 250) or hair2
-			if kind == "rabbit" or kind == "bear" then
-				block("LowerTorso", Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, -0.05, lt.Z / 2 + 0.3), kind == "rabbit" and Color3.fromRGB(250, 250, 250) or hair1, "Tail")
+			local back = lt.Z / 2
+			local white = Color3.fromRGB(250, 250, 250)
+			if kind == "rabbit" then
+				block("LowerTorso", Vector3.new(0.62, 0.62, 0.45), CFrame.new(0, -0.05, back + 0.22), white, "Tail")
+				block("LowerTorso", Vector3.new(0.44, 0.44, 0.2), CFrame.new(0, -0.05, back + 0.52), light(white, 0.5), "Tail")
+			elseif kind == "bear" then
+				block("LowerTorso", Vector3.new(0.55, 0.5, 0.4), CFrame.new(0, -0.05, back + 0.2), hair1, "Tail")
+				block("LowerTorso", Vector3.new(0.36, 0.32, 0.2), CFrame.new(0, -0.05, back + 0.48), dark(hair1, 0.15), "Tail")
+			elseif kind == "fox" then
+				-- a big bushy brush, white tipped
+				block("LowerTorso", Vector3.new(0.5, 0.5, 0.6), CFrame.new(0, 0, back + 0.3), hair1, "Tail")
+				block("LowerTorso", Vector3.new(0.66, 0.95, 0.62), CFrame.new(0, 0.45, back + 0.8), hair1, "Tail")
+				block("LowerTorso", Vector3.new(0.6, 0.5, 0.56), CFrame.new(0, 1.15, back + 0.92), white, "TailTip")
 			else
-				block("LowerTorso", Vector3.new(0.35, 0.35, 0.7), CFrame.new(0, 0, lt.Z / 2 + 0.35), hair1, "Tail")
-				block("LowerTorso", Vector3.new(0.35, 0.7, 0.35), CFrame.new(0, 0.35, lt.Z / 2 + 0.75), hair1, "Tail")
-				block("LowerTorso", Vector3.new(0.38, 0.38, 0.38), CFrame.new(0, 0.85, lt.Z / 2 + 0.8), tipC, "TailTip")
+				-- cat: a long thin tail that rises and hooks back
+				block("LowerTorso", Vector3.new(0.3, 0.3, 0.6), CFrame.new(0, 0, back + 0.3), hair1, "Tail")
+				block("LowerTorso", Vector3.new(0.3, 0.95, 0.3), CFrame.new(0, 0.48, back + 0.6), hair1, "Tail")
+				block("LowerTorso", Vector3.new(0.3, 0.3, 0.5), CFrame.new(0, 0.95, back + 0.85), hair1, "Tail")
+				block("LowerTorso", Vector3.new(0.32, 0.32, 0.32), CFrame.new(0, 0.95, back + 1.2), hair2, "TailTip")
 			end
 		end
 	elseif heritage == "Oni" then
 		local horn = Looks.FromHex(var.horn or "F0E6D2") or WHITE
 		local kind = var.horns or "twin"
-		-- v0.25.9 (owner): horns grow out of the FOREHEAD and curve up. z -2 = in front of the bangs (hair sits at
-		-- z -1), y 6-7 = forehead, hair tops out around y 9 so the upper part must reach y 10+ to read.
+		-- v0.25.9 (owner): horns grow out of the FOREHEAD and curve up. 0.1.65: they rise in front of the bangs
+		-- (z -2) up to the hair's top, then step back (z -1) and stand 2-3 cells clear of it, whatever the hair
+		local cols = kind == "single" and { 3, 4 } or { 1, 2, 5, 6 }
+		local ht = hairTop(cols[1], cols[#cols], -3, 2)
+		local T = math.max(ht + 2, 10)
+		-- ram horns: a spiral at each temple in front of the hair (every cell touches the last, so it never floats)
+		local RAM = { { 0, 6, 1 }, { 1, 6, 1 }, { 0, 7, 1 }, { 1, 7, 1 }, { -1, 7, 1 }, { -1, 8, 1 }, { -2, 8, 1 }, { -3, 8, 1 },
+			{ -3, 7, 1 }, { -3, 6, 1 }, { -3, 5, 1 }, { -2, 5, 2 } }
+		local ram = {}
+		for _, c in ipairs(RAM) do
+			for _, z in ipairs({ -2, -1 }) do
+				if z == -2 or c[1] < 0 then -- the curl is 2 deep, the root lies flat on the brow
+					ram[c[1] .. "," .. c[2] .. "," .. z] = c[3]
+					ram[(7 - c[1]) .. "," .. c[2] .. "," .. z] = c[3]
+				end
+			end
+		end
 		emitRuns(function(x, y, z)
-			if kind == "single" then
-				if x >= 3 and x <= 4 then
-					if y >= 6 and y <= 9 and z == -2 then
-						return 1
-					elseif y >= 10 and y <= 11 and z == -1 then
-						return 1
-					elseif y == 12 and z == -1 then
-						return 2
-					end
-				end
-			elseif kind == "curved" then
-				-- ram-like: from the temples, out to the sides, then up and back
-				local function at(l, r)
-					return x == l or x == r
-				end
-				if y >= 6 and y <= 7 and z == -2 and (x <= 1 or x >= 6) and x >= 0 and x <= 7 then
-					return 1
-				elseif y == 8 and z == -2 and (at(-1, 8) or at(0, 7)) then
-					return 1
-				elseif y == 9 and z == -1 and at(-2, 9) then
-					return 1
-				elseif y == 10 and z == -1 and at(-2, 9) then
-					return 1
-				elseif y == 11 and z == 0 and at(-2, 9) then
-					return 2
-				end
-			else
-				-- twin: two horns from the forehead, up and slightly back, narrowing to a tip
-				if (x == 1 or x == 2 or x == 5 or x == 6) and y >= 6 and y <= 8 and z == -2 then
-					return 1
-				elseif (x == 1 or x == 2 or x == 5 or x == 6) and y >= 9 and y <= 10 and z == -1 then
-					return 1
-				elseif (x == 2 or x == 5) and y == 11 and z == -1 then
-					return 2
-				end
+			if kind == "curved" then
+				return not hairAt(x, y, z) and ram[x .. "," .. y .. "," .. z] or nil
+			end
+			if hairAt(x, y, z) then
+				return nil
+			end
+			if not table.find(cols, x) then
+				return nil
+			end
+			local outer = x == cols[1] or x == cols[#cols] or (kind == "twin" and (x == 1 or x == 6))
+			if y >= 6 and y <= ht and z == -2 then
+				return 1
+			elseif y > ht and y < T and z == -1 then
+				return 1
+			elseif y == T and z == -1 and (kind == "single" or outer) then
+				return 1
+			elseif y == T + 1 and z == 0 and (kind == "single" and x == 3 or kind ~= "single" and outer) then
+				return 2
 			end
 		end, function(v)
 			return v == 2 and light(horn, 0.35) or horn

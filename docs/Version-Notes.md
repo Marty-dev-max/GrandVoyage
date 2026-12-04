@@ -1528,3 +1528,14 @@ New version notes go at the END of the remake section.
     `NpcZones` bobbing yellow "!" billboard. WORLD_VERSION 60. Islands raw positions spread (Bastion 850,-1150;
     Smugglers 1250,-420; Shackle 1250,420; Inkwell 850,1150; Whetstone 150,-1400). Quest dialog: full-screen
     DialogCatcher (PC) advances on any click. UI.Banner = 600x72 top strip under the compass (slide down, <= 2.2 s).
+  * 0.1.65-remake (owner: more character detail, race variants must look better; races_0165.png = all 16 variants
+    front/back): VoxelChar heritage pass: `femFit = nil` first (clothes only; it slid wings/fins on the female waist).
+    `hairAt(x,y,z)` mirrors the hair pass (incl. the lumpy layer), `hairTop(x0,x1,z0,z1)` = highest hair cell (7 bald):
+    Beastkin ears start at hairTop+1 over the ear columns (cat 3 tall, fox 4 white tip, rabbit 6, bear 2), Oni
+    twin/single horns rise at z -2 to the front hair top then step back (z -1) to max(ht+2, 10) + tip, ram horns =
+    fixed spiral at each temple (RAM cells, z -2 / -1) skipped where hair is (the old path floated off lopsided hair),
+    reef crest from hairTop(3,4,1,7) skipping hair cells. emitRuns y range -5..20 (tall ears on tall hair). Tails:
+    cat hooked, fox bushy white tip, rabbit puff, bear round. Wings: rows sweep back 3 deg more each, alternate shade,
+    dark vane line under each row, 0.26 thick. Shark fin 5 steps (1.8 tall), lionfish spines 1.35 fanned, manta 4 rows
+    + tip. Human ears at x -1/8 y 3-4 (Oni pointed y 5) except Beastkin/Tidekin; a thumb on each hand.
+    tools/export_char races = every non-Islander variant.

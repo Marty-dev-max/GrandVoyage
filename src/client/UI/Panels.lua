@@ -2774,6 +2774,40 @@ function Panels.FastTravel()
 			end)
 		end)
 	end
+	-- 0.1.59: the running sea event as a pulsing pin (everyone sees its beacon anyway); follows the attribute live
+	pcall(function()
+		local SeaEventsCtl = require(script.Parent.Parent.Controllers.SeaEvents)
+		local pin
+		local function draw()
+			if pin then
+				pin:Destroy()
+				pin = nil
+			end
+			local ev = SeaEventsCtl.Current()
+			if not ev then
+				return
+			end
+			local mx, my = mapPos(ev.x, ev.z)
+			local col = SeaEventsCtl.COLORS[ev.kind] or T.Gold
+			pin = New("Frame", { Name = "SeaEventPin", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(mx, my), Size = UDim2.fromOffset(34, 34), BackgroundColor3 = Color3.fromRGB(20, 24, 40), ZIndex = 52 })
+			UI.Stroke(pin, col, 3)
+			UI.Text(pin, ev.kind == "Convoy" and "⚓" or "📦", 20, col, "Bold", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 53 })
+			UI.Text(pin, string.upper(ev.name or ev.kind), 12, col, "Display", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 4), Size = UDim2.fromOffset(160, 14), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.3, ZIndex = 53 })
+			pin.Parent = sea
+			task.spawn(function()
+				local me = pin
+				while me.Parent do
+					me.BackgroundTransparency = 0.15 + 0.25 * (0.5 + 0.5 * math.sin(os.clock() * 5))
+					task.wait(0.1)
+				end
+			end)
+		end
+		draw()
+		local con = workspace:GetAttributeChangedSignal("SeaEvent"):Connect(draw)
+		sea.Destroying:Connect(function()
+			con:Disconnect()
+		end)
+	end)
 	-- v0.25.148 (owner: should look like a stone wall): dark mortar + rows of red stone blocks with offset joints,
 	-- shades from the hash, a lit top edge, the name on a dark plaque
 	-- W1: the wall runs down the WEST (left) side and Backflow Peak rises where it meets the bands at the bottom

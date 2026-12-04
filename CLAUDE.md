@@ -1798,6 +1798,9 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    entry, emblem isl_Whetstone, pixel icon tri_swords. WORLD_VERSION 57.
    0.1.58-remake (owner: no start pick used the Navigator's baton): Origins.Weapons `Baton` = StormBaton_Plain (WeaponOrder
    after Katana). Weapons stay independent of the Origin: a new weapon type gets a pick here, not a new Origin.
+   0.1.59-remake: Map window pin for the running sea event (`SeaEvents.Current()` / `SeaEvents.COLORS`, redrawn on the
+   attribute change). `Controllers/PhantomBlade`: GVWeapon_SwordF hidden locally (LocalTransparencyModifier every frame)
+   + an anchored copy in workspace.GVPhantomBlades BulkMoved with a world-up bob and a tilt about the blade's local X.
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

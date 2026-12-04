@@ -30,6 +30,12 @@ local function parse(s)
 	return { id = tonumber(id), kind = kind, name = name, x = tonumber(x), z = tonumber(z), ends = tonumber(ends), note = note }
 end
 
+-- the running event (parsed), for the Map window marker
+function SeaEvents.Current()
+	return parse(workspace:GetAttribute("SeaEvent"))
+end
+SeaEvents.COLORS = COLORS
+
 local function build(ev)
 	clear()
 	local color = COLORS[ev.kind] or Color3.new(1, 1, 1)

@@ -1577,3 +1577,8 @@ New version notes go at the END of the remake section.
     full-screen capable now. Panels.Toggle on a page while another page is open swaps. HUD MENU: Stats / Talents
     have `page = true` (no tile, hotkeys Y / T still bound), the Skills tile badge sums all three. MenuWheel skips
     page items; inner ring Bag Skills Quests Crew Pets Store, outer slots fill the 4 diagonals first.
+  * 0.1.70-remake (owner reference: clean GPO-style wheel, icons only, name on top): MenuWheel hexes are charcoal
+    (rim 16, fill 46, top 60; hover fill 84 + rim in the item's colour, scale 1.08), a 74 px icon and nothing else;
+    a round dark disc (PxKeep so PixelUI leaves it round) behind; the middle hex is an X (two bars) = close; a dark
+    plaque above the top row shows "Menu" or the pointed item's label + hotkey; red count dot on Skills for unspent
+    stat / skill points + talent picks. Dim backdrop 0.7, wheel scale min(vp.X / 900, vp.Y / 780) in 0.5..1.15.

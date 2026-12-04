@@ -80,7 +80,7 @@ function MenuWheel.Toggle(items, onPick)
 	dim.Size = UDim2.fromScale(1, 1)
 	dim.Parent = gui
 	dim.Activated:Connect(close)
-	TweenService:Create(dim, TweenInfo.new(0.15), { BackgroundTransparency = 0.45 }):Play()
+	TweenService:Create(dim, TweenInfo.new(0.15), { BackgroundTransparency = 0.7 }):Play()
 	local wheel = Instance.new("Frame")
 	wheel.Name = "Wheel"
 	wheel.BackgroundTransparency = 1
@@ -90,7 +90,7 @@ function MenuWheel.Toggle(items, onPick)
 	wheel.Parent = gui
 	scale = Instance.new("UIScale")
 	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-	scale.Scale = math.clamp(math.min(vp.X / 700, vp.Y / 600), 0.5, 1.4)
+	scale.Scale = math.clamp(math.min(vp.X / 900, vp.Y / 780), 0.5, 1.15)
 	scale.Parent = wheel
 
 	-- ring slots: inner = flat-top neighbours (30 + 60k degrees, sqrt(3) S), outer = the spots touching two of them
@@ -125,7 +125,40 @@ function MenuWheel.Toggle(items, onPick)
 		table.insert(order, it)
 	end
 
-	local center
+	-- 0.1.70 (owner reference: clean wheel): charcoal hexes with just a big icon on a dark disc, the name of the one
+	-- you point at on a plaque above the wheel (with its key), an X in the middle
+	local RIM, FILL, TOP, HOT = Color3.fromRGB(16, 16, 19), Color3.fromRGB(46, 46, 51), Color3.fromRGB(60, 60, 66), Color3.fromRGB(84, 84, 92)
+	local reach = (#order > 6 and 3 or math.sqrt(3)) * S * GAP + S -- farthest hex edge from the middle
+	local disc = Instance.new("Frame")
+	disc:SetAttribute("PxKeep", true) -- stays round (PixelUI squares corners)
+	disc.BackgroundColor3 = Color3.fromRGB(22, 22, 26)
+	disc.BackgroundTransparency = 0.2
+	disc.AnchorPoint = Vector2.new(0.5, 0.5)
+	disc.Size = UDim2.fromOffset(2 * reach - S * 0.6, 2 * reach - S * 0.6)
+	disc.ZIndex = 1
+	local dc = Instance.new("UICorner")
+	dc.CornerRadius = UDim.new(0.5, 0)
+	dc.Parent = disc
+	disc.Parent = wheel
+	local plaque = Instance.new("Frame")
+	plaque.BackgroundColor3 = Color3.fromRGB(18, 18, 21)
+	plaque.AnchorPoint = Vector2.new(0.5, 1)
+	plaque.Position = UDim2.fromOffset(0, -(#order > 6 and 3 * S * GAP * math.sin(math.rad(60)) or math.sqrt(3) * S * GAP) - S * 0.87 - 14)
+	plaque.Size = UDim2.fromOffset(260, 46)
+	plaque.Rotation = -2
+	plaque.ZIndex = 8
+	plaque.Parent = wheel
+	UI.Stroke(plaque, Color3.fromRGB(70, 70, 78), 2)
+	local title = UI.Text(plaque, "Menu", 22, Color3.new(1, 1, 1), "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 9 })
+	local Hotkeys = require(script.Parent.Parent.Controllers.Hotkeys)
+	local function nameOf(it)
+		if not it then
+			return "Menu"
+		end
+		local key = it[4] and Hotkeys.Label(it[2]) or ""
+		return it[5] .. (key ~= "" and ("  [" .. key .. "]") or "")
+	end
+
 	local function button(at, it, delay)
 		local b = Instance.new("TextButton")
 		b.Text = ""
@@ -138,51 +171,65 @@ function MenuWheel.Toggle(items, onPick)
 		local sc = Instance.new("UIScale")
 		sc.Scale = 0
 		sc.Parent = b
-		local col = it and it[3] or T.PanelDeep
-		hex(b, S, T.Edge, 2)
-		local fill = hex(b, S - 5, T.PanelDeep:Lerp(col, 0.4), 3)
-		hex(b, S - 14, T.PanelTop:Lerp(col, 0.55), 4)
+		local rim = hex(b, S, RIM, 2)
+		local fill = hex(b, S - 5, FILL, 3)
+		hex(b, S - 13, TOP, 4)
 		b.Parent = wheel
 		TweenService:Create(sc, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, delay), { Scale = 1 }):Play()
-		local base = 1
-		b.MouseEnter:Connect(function()
-			TweenService:Create(sc, TweenInfo.new(0.12), { Scale = 1.1 }):Play()
+		local function paint(on)
 			for _, f in ipairs(fill:GetChildren()) do
-				f.BackgroundColor3 = T.PanelDeep:Lerp(col, 0.7)
+				f.BackgroundColor3 = on and HOT or FILL
 			end
-			if it and center then
-				center.Label.Text = string.upper(it[5])
+			for _, f in ipairs(rim:GetChildren()) do
+				f.BackgroundColor3 = on and (it and it[3] or T.Red):Lerp(Color3.new(1, 1, 1), 0.25) or RIM
 			end
+		end
+		b.MouseEnter:Connect(function()
+			TweenService:Create(sc, TweenInfo.new(0.12), { Scale = 1.08 }):Play()
+			paint(true)
+			title.Text = it and nameOf(it) or "Close"
 		end)
 		b.MouseLeave:Connect(function()
-			TweenService:Create(sc, TweenInfo.new(0.12), { Scale = base }):Play()
-			for _, f in ipairs(fill:GetChildren()) do
-				f.BackgroundColor3 = T.PanelDeep:Lerp(col, 0.4)
-			end
-			if center then
-				center.Label.Text = "MENU"
-			end
+			TweenService:Create(sc, TweenInfo.new(0.12), { Scale = 1 }):Play()
+			paint(false)
+			title.Text = "Menu"
 		end)
 		return b
 	end
 
-	center = button(Vector2.zero, nil, 0)
-	UI.Text(center, "MENU", 16, T.Gold, "Display", { Name = "Label", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(S * 1.5, 22), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 })
-	UI.Text(center, "[" .. require(script.Parent.Parent.Controllers.Hotkeys).Label("MenuHub") .. "] close", 11, T.TextSoft, "Display", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.66), Size = UDim2.fromOffset(S * 1.5, 14), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 })
+	-- the middle: a big dark X = close
+	local center = button(Vector2.zero, nil, 0)
+	for _, a in ipairs({ 45, -45 }) do
+		local bar = Instance.new("Frame")
+		bar.BorderSizePixel = 0
+		bar.BackgroundColor3 = Color3.fromRGB(26, 26, 30)
+		bar.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar.Position = UDim2.fromScale(0.5, 0.5)
+		bar.Size = UDim2.fromOffset(S * 1.05, S * 0.24)
+		bar.Rotation = a
+		bar.ZIndex = 6
+		bar.Parent = center
+	end
 	center.Activated:Connect(close)
 
-	local Hotkeys = require(script.Parent.Parent.Controllers.Hotkeys)
+	local points = (player:GetAttribute("StatPoints") or 0) + (player:GetAttribute("SkillPoints") or 0) + (player:GetAttribute("TalentPicks") or 0)
 	for i, it in ipairs(order) do
 		local at = slots[i]
 		if not at then
 			break
 		end
 		local b = button(at, it, 0.03 * i)
-		UI.Icon(b, it[1], 50, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), ZIndex = 6 })
-		UI.Text(b, string.upper(it[5]), 12, Color3.new(1, 1, 1), "Display", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.68), Size = UDim2.fromOffset(S * 1.4, 16), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 6 })
-		local key = it[4] and Hotkeys.Label(it[2]) or ""
-		if key ~= "" then
-			UI.Text(b, key, 11, T.Gold, "Display", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.06), Size = UDim2.fromOffset(30, 14), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 })
+		UI.Icon(b, it[1], 74, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 6 })
+		if it[2] == "Skills" and points > 0 then -- unspent points: a red dot on the Skills hex
+			local dot = Instance.new("Frame")
+			dot.BackgroundColor3 = T.Red
+			dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			dot.Position = UDim2.fromScale(0.78, 0.2)
+			dot.Size = UDim2.fromOffset(24, 24)
+			dot.ZIndex = 7
+			dot.Parent = b
+			UI.Stroke(dot, RIM, 2)
+			UI.Text(dot, points > 99 and "99+" or tostring(points), 12, Color3.new(1, 1, 1), "Number", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 8 })
 		end
 		b.Activated:Connect(function()
 			close()

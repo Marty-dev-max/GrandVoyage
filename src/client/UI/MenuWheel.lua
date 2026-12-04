@@ -12,7 +12,7 @@ local T = UI.Theme
 local player = Players.LocalPlayer
 local S = 66 -- hex radius (middle to corner), px before the screen scale
 local GAP = 1.07
-local INNER = { "Inventory", "Skills", "Stats", "Talents", "Quests", "Guild" } -- the inner ring, clockwise from the top
+local INNER = { "Inventory", "Skills", "Quests", "Guild", "Pets", "PearlShop" } -- the inner ring, clockwise from the top
 
 local gui, scale, closing
 local open = false
@@ -97,7 +97,9 @@ function MenuWheel.Toggle(items, onPick)
 	local order, rest = {}, {}
 	local byId = {}
 	for _, it in ipairs(items) do
-		byId[it[2]] = it
+		if not it.page then -- Stats / Talents live inside the Skills window
+			byId[it[2]] = it
+		end
 	end
 	for _, id in ipairs(INNER) do
 		if byId[id] then
@@ -115,8 +117,8 @@ function MenuWheel.Toggle(items, onPick)
 		local a = math.rad(-90 + 60 * k)
 		table.insert(slots, Vector2.new(math.cos(a), math.sin(a)) * math.sqrt(3) * S * GAP)
 	end
-	for k = 0, 5 do
-		local a = math.rad(-60 + 60 * k)
+	for _, deg in ipairs({ -60, 60, 120, -120, 0, 180 }) do -- diagonals first: 4 outer hexes sit evenly
+		local a = math.rad(deg)
 		table.insert(slots, Vector2.new(math.cos(a), math.sin(a)) * 3 * S * GAP)
 	end
 	for _, it in ipairs(rest) do

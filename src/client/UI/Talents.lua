@@ -228,7 +228,9 @@ end
 
 function TL.Open()
 	local st = fetch()
-	local win = UI.Window("Talents", "Talents", UDim2.fromOffset(1000, 620), T.Purple, "skills")
+	local Panels = require(script.Parent.Panels) -- (required here: Panels requires this module)
+	local win = UI.Window("Talents", "Talents", Panels.PageSize, T.Purple, "skills", { fullscreen = true })
+	Panels.PageTabs(win, "Talents")
 	local body = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = win.body })
 	local function render()
 		clear(body)

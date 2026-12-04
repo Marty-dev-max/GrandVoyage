@@ -605,8 +605,9 @@ local MENU = {
 	{ "📜", "Quests", T.Gold:Lerp(T.Orange, 0.4), "J", "Quests", main = true, fx = { icons = { "scroll" }, iconFrac = 0.35, color = hex("FFE7B0") } },
 	{ "🐾", "Pets", T.Green:Lerp(T.Ocean, 0.3), "N", "Pets", main = true, fx = { icons = { "paw" }, color = hex("D8FFE0") } },
 	{ "🛍️", "PearlShop", hex("846030"), "H", "Store", main = true, bg = { hex("846030"), hex("513648") }, fx = { icons = { "gem", "coin" }, color = hex("FFE297"), star = 0.2 } },
-	{ "📊", "Stats", T.Purple, "Y", "Stats", main = true, fx = { plus = true, star = 0.9, color = hex("7DFF8E") } },
-	{ "card", "Talents", hex("7A4BC8"), "T", "Talents", main = true, bg = { hex("7A4BC8"), hex("3A1F6B") }, fx = { color = hex("E8C8FF"), star = 0.7 } }, -- remake R3 Talent cards + Field Mastery
+	-- 0.1.68 (owner): Stats and Talents are pages of the Skills window (Panels pageTabs); keys Y / T still open them
+	{ "📊", "Stats", T.Purple, "Y", "Stats", page = true, fx = { plus = true, star = 0.9, color = hex("7DFF8E") } },
+	{ "card", "Talents", hex("7A4BC8"), "T", "Talents", page = true, bg = { hex("7A4BC8"), hex("3A1F6B") }, fx = { color = hex("E8C8FF"), star = 0.7 } }, -- remake R3 Talent cards + Field Mastery
 	{ "🏴", "Guild", hex("A44C64"), "G", "Crew", bg = { hex("A44C64"), hex("58293F") }, stripes = hex("FFC6A8"), fx = { icons = { "flag" }, faction = true, color = hex("FFC6A8") } },
 	{ "👥", "Party", T.Green, "P", "Party", fx = { plus = true, star = 0.9, color = hex("C8FFC8") } },
 	{ "👑", "BossBoard", hex("AC404F"), "B", "Bosses", bg = { hex("AC404F"), hex("541E35") }, fx = { icons = { "skull" }, iconFrac = 0.35, color = hex("FF9373"), star = 0 } },
@@ -1437,7 +1438,8 @@ local function refresh()
 	-- unspent points show as red badges on the Stats / Skills tiles (the long "+ POINTS" button is gone)
 	pointsBtn.Parent.Visible = false
 	local _ = pts
-	for panel, n in pairs({ Stats = player:GetAttribute("StatPoints") or 0, Skills = player:GetAttribute("SkillPoints") or 0, Talents = player:GetAttribute("TalentPicks") or 0 }) do
+	-- 0.1.68: one badge on the Skills tile for all three pages (Skills / Stats / Talents)
+	for panel, n in pairs({ Skills = (player:GetAttribute("StatPoints") or 0) + (player:GetAttribute("SkillPoints") or 0) + (player:GetAttribute("TalentPicks") or 0) }) do
 		local badge = HUD.badges and HUD.badges[panel]
 		if badge then
 			badge.Visible = n > 0

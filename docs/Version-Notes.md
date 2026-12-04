@@ -1568,3 +1568,12 @@ New version notes go at the END of the remake section.
     inner ring Bag Skills Stats Talents Quests Crew, the rest outside; Hotkeys: Map action gone, MenuHub = M; HUD
     tile Map removed. The old chart window (Panels.Map / FastTravel) is still there for the UI harness only.
     Harness snapshots menu_wheel + held_map; ui_render.js draws ImageRect atlas cells + tiled images (assets/ui).
+  * 0.1.69-remake (owner GPO reference: Skills + Stats merged, Talents inside Skills): the three windows keep their own
+    ids (Skills / Stats / Talents, so onProfile / Talents redraw still work) but are pages of one window:
+    `Panels.PageTabs(win, current)` puts SKILLS / STATS / TALENTS buttons on the top border left of the title plaque
+    (full screen: in the slim bar left of X), red with the count when SkillPoints / StatPoints / TalentPicks wait;
+    `Panels.SwapPage(from, to)` copies UI.FullPref, opens the new page with `UI.SwapOpen` (UI.Window skips the pop
+    + UIOpen, Destroy skips UIClose) and closes the old one. All three use `Panels.PageSize` 1100 x 620, Talents is
+    full-screen capable now. Panels.Toggle on a page while another page is open swaps. HUD MENU: Stats / Talents
+    have `page = true` (no tile, hotkeys Y / T still bound), the Skills tile badge sums all three. MenuWheel skips
+    page items; inner ring Bag Skills Quests Crew Pets Store, outer slots fill the 4 diagonals first.

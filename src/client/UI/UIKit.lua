@@ -1831,7 +1831,9 @@ function UI.Window(id, title, size, color, icon, opts)
 	function win:Destroy()
 		if openWindows[id] == win then
 			openWindows[id] = nil
-			Audio.Play("UIClose")
+			if not UI.SwapOpen then
+				Audio.Play("UIClose")
+			end
 			refreshDim()
 		end
 		frame:Destroy()
@@ -1840,12 +1842,15 @@ function UI.Window(id, title, size, color, icon, opts)
 	close.Activated:Connect(function()
 		win:Destroy()
 	end)
-	local sc = New("UIScale", { Scale = 0.8, Parent = frame })
-	frame.Position = restPos + UDim2.fromScale(0, 0.09)
-	Tween(sc, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
-	Tween(frame, 0.3, { Position = restPos }, Enum.EasingStyle.Back)
+	-- UI.SwapOpen (0.1.68): a page of a merged window replaces another in place: no pop, no open/close sounds
+	if not UI.SwapOpen then
+		local sc = New("UIScale", { Scale = 0.8, Parent = frame })
+		frame.Position = restPos + UDim2.fromScale(0, 0.09)
+		Tween(sc, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+		Tween(frame, 0.3, { Position = restPos }, Enum.EasingStyle.Back)
+		Audio.Play("UIOpen")
+	end
 	openWindows[id] = win
-	Audio.Play("UIOpen")
 	refreshDim()
 	return win
 end

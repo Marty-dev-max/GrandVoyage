@@ -812,11 +812,53 @@ function Panels.Inventory(args)
 	h.Position = UDim2.new(0.74, 0, 1, 0)
 end
 
+-- ===================== SKILLS / STATS / TALENTS = one window =====================
+-- 0.1.68-remake (owner): Skills, Stats and Talents are three pages of one window: page tabs sit on the top border
+-- (in the full-screen title bar when full screen); a tab swaps the window in place (same size, same full-screen
+-- choice, no pop: UI.SwapOpen). Each page keeps its own window id so the code that refreshes it still works.
+local PAGES = { { "Skills", "SKILLS", "SkillPoints" }, { "Stats", "STATS", "StatPoints" }, { "Talents", "TALENTS", "TalentPicks" } }
+Panels.PageSize = UDim2.fromOffset(1100, 620)
+local IS_PAGE = { Skills = true, Stats = true, Talents = true }
+function Panels.SwapPage(from, to)
+	UI.FullPref[to] = UI.FullPref[from]
+	UI.SwapOpen = true
+	pcall(Panels.Open, to)
+	UI.CloseWindow(from)
+	UI.SwapOpen = nil
+end
+function Panels.PageTabs(win, current)
+	local bar = New("Frame", { Name = "Pages", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(#PAGES * 118, 40), ZIndex = 30, Parent = win.frame })
+	New("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = bar })
+	for i, pg in ipairs(PAGES) do
+		local n = player:GetAttribute(pg[3]) or 0
+		local _, h = UI.Button(bar, pg[2] .. (n > 0 and ("  " .. n) or ""), pg[1] == current and T.Gold or (n > 0 and T.Red or T.Grey), UDim2.fromOffset(112, 40), function()
+			if pg[1] ~= current then
+				Panels.SwapPage(current, pg[1])
+			end
+		end)
+		h.LayoutOrder = i
+		h.ZIndex = 30
+	end
+	local function place()
+		local slim = win.frame:FindFirstChild("SlimBar")
+		if win.full and slim then -- in the title bar, left of the X / shrink buttons
+			bar.AnchorPoint = Vector2.new(1, 0)
+			bar.Position = UDim2.new(1, -130, 0, (slim.Size.Y.Offset - 40) / 2)
+		else -- on the top border, left of the centred title plaque
+			bar.AnchorPoint = Vector2.new(0, 0)
+			bar.Position = UDim2.fromOffset(24, -20)
+		end
+	end
+	place()
+	win.resized.Event:Connect(place)
+end
+
 -- ===================== STATS =====================
 function Panels.Stats()
 	-- like the Bag: your character on the left; on the right the attribute table. Plan points with - / +, then Apply
 	-- (nothing is spent until you press it). Below, the combat numbers those attributes give you.
-	local win = UI.Window("Stats", "Stats", UDim2.fromOffset(1100, 600), T.Purple, "📊", { fullscreen = true })
+	local win = UI.Window("Stats", "Stats", Panels.PageSize, T.Purple, "📊", { fullscreen = true })
+	Panels.PageTabs(win, "Stats")
 	local charPanel = UI.Card(win.body, UDim2.new(0.38, -10, 1, 0), T.PanelDeep)
 	local stage = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 134), Size = UDim2.new(1, 0, 1, -160), Parent = charPanel })
 	local refreshChar, setStageClass = classStage(charPanel, stage)
@@ -1109,7 +1151,8 @@ function Panels.Skills(args)
 	if args and args.tab then
 		skillsView.side = args.tab == "Loadout" and "Sets" or args.tab
 	end
-	local win = UI.Window("Skills", "Skills", UDim2.fromOffset(1000, 620), T.Gold, "✨", { fullscreen = true })
+	local win = UI.Window("Skills", "Skills", Panels.PageSize, T.Gold, "✨", { fullscreen = true })
+	Panels.PageTabs(win, "Skills")
 	local side = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, 150, 1, 0), Parent = win.body })
 	UI.List(side, nil, 10)
 	local content = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(162, 0), Size = UDim2.new(1, -162, 1, 0), Parent = win.body })
@@ -5356,9 +5399,17 @@ function Panels.Toggle(name)
 	local id = windowIds[name] or name
 	if UI.IsOpen(id) then
 		UI.CloseWindow(id)
-	else
-		Panels.Open(name)
+		return
 	end
+	if IS_PAGE[name] then -- 0.1.68: Y / T / K while another page is open flip the window to that page
+		for other in pairs(IS_PAGE) do
+			if UI.IsOpen(other) then
+				Panels.SwapPage(other, name)
+				return
+			end
+		end
+	end
+	Panels.Open(name)
 end
 Panels.Blacksmith = Panels.Refine
 Panels.Talents = TalentsUI.Open

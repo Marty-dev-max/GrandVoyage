@@ -1545,3 +1545,9 @@ New version notes go at the END of the remake section.
     once loaded, volume x0.55. loop() keys on name + gain; Audio.Loop(channel, name, fade, gain). Sailing.updateAudio
     layers `ambience2`: island = AmbienceSea x0.45 under birds/crickets, sea = AmbienceWind (x0.3 in the CalmBelt).
     Music group EQ always on: world 0/-1/-3, menu 1/-3/-7 + reverb.
+  * 0.1.67-remake (owner: crew float after you, want a walk like the player's): RecruitLife classified blocks by
+    height for a root at the hips, but VoxelChar.Preview's root is at the FEET, so nearly everything was "body".
+    Blocks are sorted by their `Limb` attribute (thigh / shin / arm / fore) and turn at the R15 rest joints (HIP 2.7,
+    KNEE 1.49, SHOULDER 4.6, ELBOW 3.55): +X rotation swings a hanging limb forward (model faces -Z), the trailing
+    knee bends (max(0,-a) x1.3), forearms bend 0.25 + forward swing x0.5, torso leans 0.06 while walking. CrewSwing
+    punch is +1.5 (it was thrown backward). Pose checked offline (docs/screenshots/crew_walk.png).

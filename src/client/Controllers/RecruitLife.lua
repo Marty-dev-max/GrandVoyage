@@ -15,7 +15,15 @@ local RecruitLife = {}
 
 local RANGE = 110 -- studs from the camera
 local SPEED = 3.2
-local HIP_Y, SHOULDER_Y = 0.1, 1.95
+-- 0.1.67 (owner: the crew just float after you): the models are VoxelChar previews with the root at the FEET, so
+-- the old hip/shoulder heights matched nothing and every block moved as one. Blocks are sorted by their Limb
+-- attribute now and swing at the R15 rest joints: hips, knees (bend on the back swing), shoulders, elbows
+local HIP, KNEE = 2.7, 1.49
+local SHOULDER, ELBOW = 4.6, 3.55
+local LIMB = {
+	LeftUpperLeg = "thigh", RightUpperLeg = "thigh", LeftLowerLeg = "shin", RightLowerLeg = "shin", LeftFoot = "shin", RightFoot = "shin",
+	LeftUpperArm = "arm", RightUpperArm = "arm", LeftLowerArm = "fore", RightLowerArm = "fore", LeftHand = "fore", RightHand = "fore",
+}
 local states = {}
 
 local function build(model)
@@ -32,19 +40,12 @@ local function build(model)
 	for _, d in ipairs(model:GetDescendants()) do
 		if d:IsA("BasePart") then
 			local rel = cf:ToObjectSpace(d.CFrame)
-			local p = rel.Position
-			local kind = "body"
-			if d == root then
-				kind = "root"
-			elseif math.abs(p.X) > 1.0 and p.Y < SHOULDER_Y + 0.3 then
-				kind = "arm"
-			elseif p.Y < HIP_Y then
-				kind = "leg"
-			end
+			local limb = d:GetAttribute("Limb") or ""
+			local kind = d == root and "root" or LIMB[limb] or "body"
 			table.insert(st.parts, d)
 			table.insert(st.rel, rel)
 			table.insert(st.kind, kind)
-			table.insert(st.side, p.X >= 0 and 1 or -1)
+			table.insert(st.side, string.sub(limb, 1, 4) == "Left" and -1 or 1)
 		end
 	end
 	return st
@@ -111,21 +112,38 @@ local function step(st, dt, me)
 		rootCF = CFrame.new(st.pos - Vector3.new(0, drop - 0.6, 0)) * CFrame.Angles(0, st.yaw, 0) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.new(0, drop, 0)
 	end
 	local punch = math.clamp(1 - math.abs((now - st.swingAt) / 0.18 - 1), 0, 1) -- 0 -> 1 -> 0 over 0.36 s
+	local walk = moving and 1 or 0
+	-- torso leans into the walk a touch; legs swing at the hips, the trailing leg bends at the knee; arms swing
+	-- opposite with a soft elbow (a bit more bent on the forward swing)
+	local body = rootCF * CFrame.new(0, HIP, 0) * CFrame.Angles(-0.06 * walk, 0, 0) * CFrame.new(0, -HIP, 0)
 	local cfs = table.create(#st.parts)
 	for i, rel in ipairs(st.rel) do
 		local k, side = st.kind[i], st.side[i]
-		if k == "leg" then
-			local pivot = CFrame.new(side * 0.5, HIP_Y, 0)
-			cfs[i] = rootCF * pivot * CFrame.Angles(swing * side, 0, 0) * pivot:Inverse() * rel
-		elseif k == "arm" then
-			local pivot = CFrame.new(side * 1.5, SHOULDER_Y, 0)
+		if k == "thigh" or k == "shin" then
+			local a = swing * side -- + = leg forward (the model faces -Z: +X rotation swings a hanging limb to -Z)
+			local hip = CFrame.new(side * 0.5, HIP, 0)
+			local cf = rootCF * hip * CFrame.Angles(a, 0, 0) * hip:Inverse()
+			if k == "shin" then
+				local knee = CFrame.new(side * 0.5, KNEE, 0)
+				cf = cf * knee * CFrame.Angles(-math.max(0, -a) * 1.3 - 0.08 * walk, 0, 0) * knee:Inverse()
+			end
+			cfs[i] = cf * rel
+		elseif k == "arm" or k == "fore" then
 			local a = -swing * side * 0.8
 			if side > 0 and punch > 0 then
-				a = -1.5 * punch -- right arm thrown forward (CrewSwing)
+				a = 1.5 * punch -- right arm thrown forward (CrewSwing; was -1.5 = backward)
 			end
-			cfs[i] = rootCF * pivot * CFrame.Angles(a, 0, 0) * pivot:Inverse() * rel
-		else
+			local sh = CFrame.new(side * 1.5, SHOULDER, 0)
+			local cf = body * sh * CFrame.Angles(a, 0, 0) * sh:Inverse()
+			if k == "fore" then
+				local el = CFrame.new(side * 1.5, ELBOW, 0)
+				cf = cf * el * CFrame.Angles(0.25 * walk + math.max(0, a) * 0.5, 0, 0) * el:Inverse()
+			end
+			cfs[i] = cf * rel
+		elseif k == "root" then
 			cfs[i] = rootCF * rel
+		else
+			cfs[i] = body * rel
 		end
 	end
 	workspace:BulkMoveTo(st.parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)

@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage.Shared
 local Accessory = require(game:GetService("ReplicatedStorage").Shared.Modules.Accessory)
 local GameConfig = require(Shared.Config.GameConfig)
 local ClassesCfg = require(Shared.Config.Classes)
+local SkillTree = require(Shared.Config.SkillTree)
 local Islands = require(Shared.Config.Islands)
 local FruitsCfg = require(Shared.Config.Fruits)
 local Formulas = require(Shared.Modules.Formulas)
@@ -323,6 +324,7 @@ local function sync(player)
 			skillPoints = p.skillPoints,
 			stats = p.stats,
 			skills = p.skills,
+			skillNodes = p.skillNodes or {}, -- 0.1.84 Skill Tree
 			skillBar = p.skillBar,
 			itemBar = p.itemBar,
 			titles = p.titles,
@@ -623,6 +625,13 @@ local function enterGame(player, slot)
 		return nil
 	end
 	p.lastPlayed = os.time()
+	-- 0.1.84 Skill Tree: skills have no levels any more (upgrade nodes instead): refund the old extra levels
+	for id, lv in pairs(p.skills or {}) do
+		if type(lv) == "number" and lv > 1 then
+			p.skillPoints += lv - 1
+			p.skills[id] = 1
+		end
+	end
 	player:SetAttribute("Slot", slot)
 	player:SetAttribute("Heritage", p.heritage)
 	player:SetAttribute("HeritageMode", p.heritageMode)
@@ -1004,8 +1013,8 @@ local function setupHandlers()
 			return false, "Your class cannot learn this skill"
 		end
 		local lv = p.skills[skill.id] or 0
-		if lv >= skill.maxLevel then
-			return false, "Skill is already max level"
+		if lv >= 1 then
+			return false, "Already learned: buy its upgrade nodes" -- 0.1.84 Skill Tree
 		end
 		if p.skillPoints < 1 then
 			return false, "Not enough skill points"
@@ -1018,6 +1027,36 @@ local function setupHandlers()
 		PS.MarkDirty(player)
 		return true
 	end, 0.05)
+
+	-- 0.1.84 Skill Tree: buy one upgrade node of a learned skill (Config/SkillTree)
+	Net.Handle("BuySkillNode", function(player, data)
+		local p = PS.Profile(player)
+		local skill = type(data) == "table" and ClassesCfg.SkillById[data.skillId]
+		local node = skill and type(data.node) == "string" and SkillTree.Node(skill, data.node)
+		if not p or not node then
+			return false, "Unknown node"
+		end
+		if (p.skills[skill.id] or 0) < 1 then
+			return false, "Learn the skill first"
+		end
+		p.skillNodes = p.skillNodes or {}
+		local owned = p.skillNodes[skill.id] or {}
+		if owned[node.id] then
+			return false, "Already bought"
+		end
+		if not SkillTree.CanBuy(skill, node.id, owned) then
+			return false, "Buy the node before it first"
+		end
+		if p.skillPoints < node.cost then
+			return false, "Needs " .. node.cost .. " skill point" .. (node.cost > 1 and "s" or "")
+		end
+		p.skillPoints -= node.cost
+		owned[node.id] = true
+		p.skillNodes[skill.id] = owned
+		PS.SetAttributes(player)
+		PS.MarkDirty(player)
+		return true, skill.name .. ": " .. node.name
+	end, 0.1)
 
 	-- the whole bar, slot by slot ("" = empty slot); a skill may sit in one slot only
 	Net.Handle("SetSkillBar", function(player, data)

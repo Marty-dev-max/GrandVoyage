@@ -1115,9 +1115,134 @@ end
 -- Skills tab: tiers (Basic / class / Cursed Fruit / next job) as a grid of skill nodes, the picked skill's details on the
 -- right with Learn. Skill Sets tab (v0.25.71): the 6 hotbar sets (keys 1-6) with their skills and an Auto switch each.
 local SkillLook = require(script.Parent.SkillLook)
-local skillsView = { side = "Skills", tier = nil, pick = nil }
+local skillsView = { side = "Skills", tier = nil, pick = nil, node = nil, zoom = 0.8 }
+local SkillTree = require(Shared.Config.SkillTree)
+local skillNode -- defined below (big skill node)
 
-local function skillNode(parent, sk, lv, maxLv, picked, locked, onClick)
+-- 0.1.84 Skill Tree node graph (docs/Plan-SkillTree.md): the tab's emblem in the middle (core), its skills on a ring,
+-- each skill's upgrade nodes fanned out behind it in two rows. Pan = scroll / drag, zoom = the - / + buttons.
+local TREE_SIZE, RING = 1200, 270
+local NODE_SLOT = { P1 = { -1, 1 }, X = { 0, 1 }, H1 = { 1, 1 }, P2 = { -1, 2 }, M = { 0, 2 }, T = { 0, 2 }, H2 = { 1, 2 } }
+local NODE_COLOR = { P = Color3.fromRGB(255, 120, 70), H = Color3.fromRGB(90, 210, 255), X = Color3.fromRGB(120, 230, 120), T = Color3.fromRGB(120, 230, 120), M = Color3.fromRGB(255, 205, 60) }
+local NODE_TAG = { P1 = "PWR I", P2 = "PWR II", H1 = "CD I", H2 = "CD II", M = "MOD" }
+local function treeLine(parent, a, b, color, lit)
+	local d = b - a
+	New("Frame", {
+		BackgroundColor3 = lit and color or Color3.fromRGB(70, 76, 92), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset((a.X + b.X) / 2, (a.Y + b.Y) / 2), Size = UDim2.fromOffset(d.Magnitude, lit and 6 or 4),
+		Rotation = math.deg(math.atan2(d.Y, d.X)), ZIndex = 1, Parent = parent,
+	})
+end
+local function skillTreeCanvas(left, p, list, core, onPick)
+	local holder = New("Frame", { BackgroundColor3 = T.PanelDeep, ClipsDescendants = true, Size = UDim2.fromScale(1, 1), Parent = left })
+	UI.Corner(holder, 12)
+	UI.Stroke(holder, T.Edge, 2)
+	local sc = New("ScrollingFrame", {
+		BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ScrollBarThickness = 6,
+		ScrollingDirection = Enum.ScrollingDirection.XY, ElasticBehavior = Enum.ElasticBehavior.Never, Parent = holder,
+	})
+	local world = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(TREE_SIZE, TREE_SIZE), Parent = sc })
+	local scale = New("UIScale", { Scale = skillsView.zoom, Parent = world })
+	local function fit(center)
+		local z = skillsView.zoom
+		scale.Scale = z
+		sc.CanvasSize = UDim2.fromOffset(TREE_SIZE * z, TREE_SIZE * z)
+		if center then
+			local w = sc.AbsoluteWindowSize
+			sc.CanvasPosition = Vector2.new(math.max(0, (TREE_SIZE * z - w.X) / 2), math.max(0, (TREE_SIZE * z - w.Y) / 2))
+		end
+	end
+	fit(false)
+	task.defer(function()
+		if skillsView.scroll then
+			sc.CanvasPosition = skillsView.scroll -- keep the view where it was after a click re-renders
+		else
+			fit(true)
+		end
+		sc:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+			skillsView.scroll = sc.CanvasPosition
+		end)
+	end)
+	local zooms = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(100, 44), ZIndex = 20, Parent = holder })
+	UI.List(zooms, Enum.FillDirection.Horizontal, 8)
+	for i, z in ipairs({ { "-", -0.15 }, { "+", 0.15 } }) do
+		local _, h = UI.Button(zooms, z[1], T.Grey, UDim2.fromOffset(44, 44), function()
+			skillsView.zoom = math.clamp(skillsView.zoom + z[2], 0.45, 1.4)
+			skillsView.scroll = nil
+			fit(true)
+		end)
+		h.LayoutOrder = i
+		h.ZIndex = 20
+	end
+	local C = Vector2.new(TREE_SIZE / 2, TREE_SIZE / 2)
+	-- core
+	local coreF = New("Frame", { BackgroundColor3 = core.color or T.Gold, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(C.X, C.Y), Size = UDim2.fromOffset(140, 140), ZIndex = 4, Parent = world })
+	UI.Corner(coreF, 70)
+	UI.Stroke(coreF, T.Gold, 5)
+	New("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(120, 120, 140)), Rotation = 90, Parent = coreF })
+	UI.Icon(coreF, core.icon, 84, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), ZIndex = 5 })
+	UI.Text(coreF, string.upper(core.name or ""), 13, T.Text, "Display", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 8), Size = UDim2.fromOffset(220, 18), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 5 })
+	local n = math.max(1, #list)
+	for i, e in ipairs(list) do
+		local sk, lv, locked = e[1], e[2], e[4]
+		local ang = math.rad(-90 + (i - 1) * 360 / n)
+		local dir = Vector2.new(math.cos(ang), math.sin(ang))
+		local perp = Vector2.new(-dir.Y, dir.X)
+		local at = C + dir * RING
+		local learned = lv > 0
+		local col = SkillLook.Color(sk)
+		treeLine(world, C, at, col, learned)
+		local nodes = SkillTree.NodesFor(sk)
+		local owned = (p.skillNodes or {})[sk.id] or {}
+		local pos = {}
+		for _, nd in ipairs(nodes) do
+			local slot = NODE_SLOT[nd.id]
+			pos[nd.id] = at + dir * (95 * slot[2]) + perp * (70 * slot[1])
+		end
+		-- lines first so the nodes sit on top
+		for _, nd in ipairs(nodes) do
+			local froms = #nd.needs > 0 and nd.needs or { "_skill" }
+			for _, f in ipairs(froms) do
+				local a = f == "_skill" and at or pos[f]
+				if a then
+					treeLine(world, a, pos[nd.id], NODE_COLOR[string.sub(nd.id, 1, 1)], owned[nd.id] == true)
+				end
+			end
+		end
+		local bought = 0
+		for _, nd in ipairs(nodes) do
+			bought += owned[nd.id] and 1 or 0
+			local ncol = NODE_COLOR[string.sub(nd.id, 1, 1)]
+			local can = learned and SkillTree.CanBuy(sk, nd.id, owned)
+			local picked = skillsView.pick == sk.id and skillsView.node == nd.id
+			local b = New("TextButton", {
+				Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(pos[nd.id].X, pos[nd.id].Y),
+				Size = UDim2.fromOffset(nd.id == "M" and 58 or 50, nd.id == "M" and 58 or 50),
+				BackgroundColor3 = owned[nd.id] and ncol or (can and ncol:Lerp(T.PanelDeep, 0.6) or Color3.fromRGB(40, 44, 56)), ZIndex = 3, Parent = world,
+			})
+			UI.Corner(b, nd.id == "M" and 12 or 25)
+			UI.Stroke(b, picked and T.Gold or (can and ncol or T.Edge), picked and 4 or 2)
+			UI.Text(b, NODE_TAG[nd.id] or string.upper(string.sub(nd.name, 1, 6)), 10, owned[nd.id] and Color3.new(0, 0, 0) or (can and T.Text or T.TextSoft), "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 })
+			UI.Tactile(b)
+			b.Activated:Connect(function()
+				onPick(sk.id, nd.id)
+			end)
+		end
+		local node = skillNode(world, sk, learned and bought or 0, learned and #nodes or (sk.fruit and 1 or #nodes), skillsView.pick == sk.id and not skillsView.node, locked, function()
+			onPick(sk.id, nil)
+		end)
+		node.AnchorPoint = Vector2.new(0.5, 0.35)
+		node.Position = UDim2.fromOffset(at.X, at.Y)
+		node.ZIndex = 5
+		for _, d in ipairs(node:GetDescendants()) do
+			if d:IsA("GuiObject") then
+				d.ZIndex = 5
+			end
+		end
+	end
+end
+
+function skillNode(parent, sk, lv, maxLv, picked, locked, onClick)
 	local c = SkillLook.Color(sk)
 	local node = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(120, 150), Parent = parent })
 	local ring = New("TextButton", { Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(92, 92), BackgroundColor3 = Color3.new(1, 1, 1), Parent = node })
@@ -1225,7 +1350,7 @@ function Panels.Skills(args)
 		end
 		UI.TabBar(content, tiers, skillsView.tier, function(id)
 			skillsView.tier = id
-			skillsView.pick = nil
+			skillsView.pick, skillsView.node, skillsView.scroll = nil, nil, nil
 			render()
 		end, 40)
 		local left = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 54), Size = UDim2.new(0.6, -10, 1, -54), Parent = content })
@@ -1245,16 +1370,16 @@ function Panels.Skills(args)
 		if not skillsView.pick or not ClassesCfg.SkillById[skillsView.pick] then
 			skillsView.pick = list[1] and list[1][1].id
 		end
-		local grid = UI.Scroll(left)
-		New("UIGridLayout", { CellSize = UDim2.fromOffset(120, 154), CellPadding = UDim2.fromOffset(14, 10), Parent = grid })
-		New("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6), Parent = grid })
-		for _, e in ipairs(list) do
-			local sk, lv, maxLv, locked = e[1], e[2], e[3], e[4]
-			skillNode(grid, sk, lv, maxLv, sk.id == skillsView.pick, locked, function()
-				skillsView.pick = sk.id
-				render()
-			end)
+		local coreInfo = {}
+		for _, t in ipairs(tiers) do
+			if t[1] == skillsView.tier then
+				coreInfo = { icon = t[2], name = t[3], color = t[4] }
+			end
 		end
+		skillTreeCanvas(left, p, list, coreInfo, function(skillId, nodeId)
+			skillsView.pick, skillsView.node = skillId, nodeId
+			render()
+		end)
 		-- detail panel
 		local sk = skillsView.pick and ClassesCfg.SkillById[skillsView.pick]
 		if not sk then
@@ -1262,7 +1387,43 @@ function Panels.Skills(args)
 		end
 		UI.Pad(right, 14)
 		local lv = sk.fruit and ((p.fruit and p.fruit.mastery >= (sk.mastery or 1)) and 1 or 0) or (p.skills[sk.id] or 0)
-		local maxLv = sk.fruit and 1 or sk.maxLevel
+		local owned = (p.skillNodes or {})[sk.id] or {}
+		local nd = skillsView.node and SkillTree.Node(sk, skillsView.node)
+		if nd then
+			-- an upgrade node: what it adds, what it needs, BUY
+			local col = NODE_COLOR[string.sub(nd.id, 1, 1)]
+			UI.Text(right, string.upper(nd.name), 24, col, "Display", { Size = UDim2.new(1, 0, 0, 30) })
+			UI.Text(right, sk.name .. " upgrade", 15, T.TextSoft, "Semi", { Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 20) })
+			UI.Text(right, nd.text, 20, T.Green, "Semi", { Position = UDim2.fromOffset(0, 70), Size = UDim2.new(1, 0, 0, 56), TextWrapped = true })
+			local needTxt = #nd.needs == 0 and ("Needs: " .. sk.name .. " learned") or ("Needs: " .. table.concat((function()
+				local names = {}
+				for _, id in ipairs(nd.needs) do
+					local x = SkillTree.Node(sk, id)
+					table.insert(names, x and x.name or id)
+				end
+				return names
+			end)(), nd.any and " or " or " and "))
+			UI.Text(right, needTxt, 15, T.TextSoft, "Semi", { Position = UDim2.fromOffset(0, 130), Size = UDim2.new(1, 0, 0, 40), TextWrapped = true })
+			UI.Text(right, "Cost: " .. nd.cost .. " skill point" .. (nd.cost > 1 and "s" or ""), 16, T.Gold, "Bold", { Position = UDim2.fromOffset(0, 172), Size = UDim2.new(1, 0, 0, 22) })
+			local can = lv > 0 and SkillTree.CanBuy(sk, nd.id, owned) and (p.skillPoints or 0) >= nd.cost
+			local label = owned[nd.id] and "OWNED" or (lv == 0 and "LEARN THE SKILL FIRST" or "BUY")
+			local _, h = UI.Button(right, label, can and T.Green or T.Grey, UDim2.new(1, 0, 0, 52), function()
+				if can then
+					req("BuySkillNode", { skillId = sk.id, node = nd.id }, "LevelUp")
+				else
+					UI.Toast(owned[nd.id] and "Already bought" or (lv == 0 and "Learn the skill first" or ((p.skillPoints or 0) < nd.cost and "Not enough skill points" or "Buy the node before it first")), "bad")
+				end
+			end)
+			h.AnchorPoint = Vector2.new(0, 1)
+			h.Position = UDim2.fromScale(0, 1)
+			return
+		end
+		local nodes = SkillTree.NodesFor(sk)
+		local bought = 0
+		for _, x in ipairs(nodes) do
+			bought += owned[x.id] and 1 or 0
+		end
+		local eff = SkillTree.Apply(sk, SkillTree.Effects(p, sk))
 		local head = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 84), Parent = right })
 		local chip = New("Frame", { Size = UDim2.fromOffset(78, 78), BackgroundColor3 = SkillLook.Color(sk), Parent = head })
 		UI.Corner(chip, 14)
@@ -1272,7 +1433,7 @@ function Panels.Skills(args)
 			New("ImageLabel", { BackgroundTransparency = 1, Image = img, Size = UDim2.fromScale(0.9, 0.9), Position = UDim2.fromScale(0.05, 0.05), ScaleType = Enum.ScaleType.Fit, Parent = chip })
 		end
 		UI.Text(head, sk.name, 24, T.Text, "Display", { Position = UDim2.fromOffset(90, 2), Size = UDim2.new(1, -90, 0, 30) })
-		UI.Text(head, (sk.fruit and ("Mastery " .. (sk.mastery or 1)) or ("Lv." .. lv .. " / " .. maxLv)) .. "   •   " .. (SkillLook.IsSupport(sk) and "Support" or "Attack") .. " • " .. sk.kind, 15, T.Gold, "Bold", { Position = UDim2.fromOffset(90, 36), Size = UDim2.new(1, -90, 0, 20) })
+		UI.Text(head, (sk.fruit and ("Mastery " .. (sk.mastery or 1)) or (lv > 0 and ("Upgrades " .. bought .. " / " .. #nodes) or "Not learned")) .. "   •   " .. (SkillLook.IsSupport(sk) and "Support" or "Attack") .. " • " .. sk.kind, 15, T.Gold, "Bold", { Position = UDim2.fromOffset(90, 36), Size = UDim2.new(1, -90, 0, 20) })
 		local info = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 92), Size = UDim2.new(1, 0, 1, -170), Parent = right })
 		UI.List(info, nil, 4)
 		UI.Text(info, sk.desc or "", 16, T.Text, "Semi", { Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 0 })
@@ -1281,35 +1442,39 @@ function Panels.Skills(args)
 			statLine(info, a, b, o)
 			o += 1
 		end
-		line("SP cost", tostring(sk.sp))
-		line("Cooldown", sk.cd .. " s")
-		if sk.range and sk.range > 0 then
-			line("Range", sk.range .. " studs")
+		local function num(v)
+			return string.format("%g", math.floor(v * 10 + 0.5) / 10)
 		end
-		if sk.radius then
-			line("Area", sk.radius .. " studs")
+		line("SP cost", tostring(eff.sp))
+		line("Cooldown", num(eff.cd) .. " s")
+		if eff.range and eff.range > 0 then
+			line("Range", num(eff.range) .. " studs")
 		end
-		if sk.mult then
-			local now = sk.mult * (1 + 0.1 * math.max(lv - 1, 0))
-			line("Damage", string.format("x%.2f", now) .. ((not sk.fruit and lv < maxLv and lv > 0) and string.format("  ->  x%.2f", sk.mult * (1 + 0.1 * lv)) or ""))
+		if eff.radius then
+			line("Area", num(eff.radius) .. " studs")
 		end
-		if sk.duration then
-			line("Lasts", sk.duration .. " s")
+		if eff.mult then
+			line("Damage", string.format("x%.2f", eff.mult))
+		end
+		if eff.duration then
+			line("Lasts", num(eff.duration) .. " s")
 		end
 		if sk.hits then
 			line("Hits", tostring(sk.hits))
 		end
 		local btns = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 60), Parent = right })
 		UI.List(btns, Enum.FillDirection.Horizontal, 10)
-		if not sk.fruit then
-			local can = lv < maxLv and (p.skillPoints or 0) > 0
-			UI.Button(btns, lv >= maxLv and "MAX" or (lv == 0 and "Learn" or "Level up +1"), can and T.Green or T.Grey, UDim2.new(0.5, -5, 0, 52), function()
+		if not sk.fruit and not sk.toki and lv == 0 then
+			local can = (p.skillPoints or 0) > 0
+			UI.Button(btns, "Learn (1 point)", can and T.Green or T.Grey, UDim2.new(0.5, -5, 0, 52), function()
 				if can then
 					req("LearnSkill", { skillId = sk.id }, "LevelUp")
 				else
-					UI.Toast(lv >= maxLv and "Already max level" or "No skill points left", "bad")
+					UI.Toast("No skill points left", "bad")
 				end
 			end)
+		elseif not sk.fruit and not sk.toki and #nodes > 0 then
+			UI.Text(btns, "Tap the small nodes around it to upgrade", 14, T.Gold, "Semi", { Size = UDim2.new(0.5, -5, 0, 52), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Center })
 		end
 		if lv > 0 then
 			-- v0.25.71: skills are not placed by hand any more: every skill sits in its set (keys 1-6)

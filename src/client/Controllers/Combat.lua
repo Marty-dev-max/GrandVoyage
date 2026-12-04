@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage.Shared
 local GameConfig = require(Shared.Config.GameConfig)
 local ClassesCfg = require(Shared.Config.Classes)
+local SkillTree = require(Shared.Config.SkillTree)
 local Reach = require(Shared.Modules.Reach)
 local Net = require(Shared.Modules.Net)
 local Anim = require(Shared.Modules.Anim)
@@ -288,7 +289,8 @@ function Combat.Pumped()
 	return workspace:GetServerTimeNow() < (player:GetAttribute("PumpUntil") or 0)
 end
 local function cdOf(skill)
-	return skill.cd * ((skill.fruit == "Bounce" and skill.id ~= "F_GearUp" and Combat.Pumped()) and 0.6 or 1)
+	local cd = SkillTree.Apply(skill, SkillTree.Effects(State.profile, skill)).cd -- 0.1.84 Haste nodes
+	return cd * ((skill.fruit == "Bounce" and skill.id ~= "F_GearUp" and Combat.Pumped()) and 0.6 or 1)
 end
 
 -- ===== v0.25.79 Channel skills (Shield's Barrier Wall / Dome): held while the key is down, released on key up =====

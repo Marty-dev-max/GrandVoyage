@@ -7,6 +7,7 @@ local ClassesCfg = require(Shared.Config.Classes)
 local DamageTypes = require(Shared.Config.DamageTypes)
 local MasteryCfg = require(Shared.Config.Mastery)
 local TalentsCfg = require(Shared.Config.Talents)
+local SkillTree = require(Shared.Config.SkillTree)
 local Reach = require(ReplicatedStorage.Shared.Modules.Reach)
 local Formulas = require(Shared.Modules.Formulas)
 local Net = require(Shared.Modules.Net)
@@ -1213,6 +1214,7 @@ local function setup()
 			-- the pumped version of the move: its `pumped` fields win, the rest is the normal skill
 			skill = setmetatable(table.clone(skill.pumped), { __index = skill })
 		end
+		skill = SkillTree.Apply(skill, SkillTree.Effects(p, skill)) -- 0.1.84 Skill Tree upgrade nodes
 		skillCd[player] = skillCd[player] or {}
 		local now = os.clock()
 		if skillCd[player][skill.id] and now < skillCd[player][skill.id] then

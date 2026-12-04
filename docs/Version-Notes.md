@@ -1685,3 +1685,15 @@ New version notes go at the END of the remake section.
     "FREE CAST!"), Combat.AddTrophy from MonsterService.rewards for boss contributors; MonsterService doubleBeli;
     ChestService chestPct (EXP + Doubloons). Talents UI: card group line (PATH / KEYSTONE / ORIGIN / OATH / ART),
     Path-coloured top stripe, 8 Path chips with n/9 + rank bonus, icon = Icons["tal_"..id] when present (T2).
+  * 0.1.84-remake (owner: Skill Tree page, docs/Plan-SkillTree.md; answers: old levels do not matter, 4-6 nodes per
+    skill for now and MORE in seas 2-3, Bounce forms may be called Gear, wheels on PC + mobile + gamepad):
+    Config/SkillTree generates each skill's nodes from its own fields (no hand data): P1/P2 Power, H1/H2 Haste, X =
+    Reach (range/radius) | Linger (duration) | Thrift (SP), M Mod (2 points, needs P2 or H2, by kind: stun / slow /
+    power / duration) or T Thrift II for skills with no power; fruit / toki / mastery skills have none. Self-test at
+    the end of the file. p.skillNodes[skillId][nodeId] (sent in the Profile push). Skills have no levels any more:
+    LearnSkill = learn only (1 point), enterGame refunds levels above 1. PlayerService "BuySkillNode" { skillId,
+    node }. CombatService applies SkillTree.Apply(skill, Effects) right after the pumped Bounce proxy (so mult / cd /
+    sp / range / radius / duration / stun / slow / power / buff all follow); client Combat cdOf too. Panels: the grid
+    became skillTreeCanvas (core = tab emblem, skills on a ring of 270, nodes fanned behind in 2 rows, lines rotated
+    Frames, ScrollingFrame pan + UIScale zoom 0.45-1.4, scroll kept across re-renders), the right card shows a node's
+    text / needs / cost / BUY or the skill's applied numbers.

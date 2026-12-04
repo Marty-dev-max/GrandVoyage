@@ -7,7 +7,7 @@ local UI = require(script.Parent.Parent.UI.UIKit)
 
 local SeaEvents = {}
 
-local COLORS = { Convoy = Color3.fromRGB(255, 200, 80), Salvage = Color3.fromRGB(110, 220, 210) }
+local COLORS = { Convoy = Color3.fromRGB(255, 200, 80), Salvage = Color3.fromRGB(110, 220, 210), Camp = Color3.fromRGB(255, 110, 70) }
 
 local folder, label, info
 local shownId

@@ -486,10 +486,10 @@ function GW.Start()
 			local what = tostring(data.value or "")
 			if what == "end" then
 				R.SeaEventService.End()
-			elseif what == "convoy" or what == "salvage" then
-				R.SeaEventService.Begin(what == "convoy" and "Convoy" or "Salvage")
+			elseif what == "convoy" or what == "salvage" or what == "camp" then
+				R.SeaEventService.Begin(what == "convoy" and "Convoy" or what == "camp" and "Camp" or "Salvage")
 			else
-				return false, "convoy | salvage | end"
+				return false, "convoy | salvage | camp | end"
 			end
 		elseif data.cmd == "crew" then -- remake: deckhand count for ship tests (re-summon the ship after)
 			local p = R.DataService.Get(player)

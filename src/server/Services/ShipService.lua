@@ -658,7 +658,38 @@ local function impact(pos, damage, srcShip, player, lock, gun, shot)
 			hitSomething = true
 		end
 	end
+	if player and R.SeaEventService.CannonHit(pos, cfg.SplashRadius * splashK, damage, player) then -- 0.1.73 camp towers
+		hitSomething = true
+	end
 	Net.FX(hitSomething and "Explosion" or "Splash", { pos = Vector3.new(pos.X, math.max(pos.Y, 0), pos.Z), radius = cfg.SplashRadius * splashK }, pos, 600)
+end
+
+-- 0.1.73 (sea event Camp): a shore gun at `from` lobs a ball at a ship (aimed where it will be); a hit holes it
+function Ship.FireAt(from, ship, damage)
+	if not Ship.Alive(ship) then
+		return
+	end
+	local target = ship.root.Position
+	for _ = 1, 2 do
+		local tt = flat(from, target) / cfg.CannonballSpeed + 0.25
+		local v = ship.root.AssemblyLinearVelocity
+		target = ship.root.Position + Vector3.new(v.X, 0, v.Z) * tt
+	end
+	target = Vector3.new(target.X + math.random(-6, 6), 0, target.Z + math.random(-6, 6))
+	local t = flat(from, target) / cfg.CannonballSpeed + 0.25
+	Net.FX("Cannonball", { from = from, to = target, t = t, lob = true }, from, 700)
+	task.delay(t, function()
+		local hit = Ship.Alive(ship) and overShip(ship, target, cfg.SplashRadius * 0.5)
+		if hit then
+			Ship.DamageShip(ship, damage)
+		end
+		Net.FX(hit and "Explosion" or "Splash", { pos = target, radius = cfg.SplashRadius }, target, 600)
+	end)
+end
+
+-- every ship on the sea (read only)
+function Ship.List()
+	return ships
 end
 
 -- the hostile ship a shot is aimed at (the click landed on or near it), if any

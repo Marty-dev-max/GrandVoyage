@@ -5,13 +5,15 @@
 --             ROB: sink the merchant yourself -> its cargo (NPCShips Merchant drops) but the Town remembers.
 --   Salvage = a wreck's cargo floats on the sea (crates + barrels), guarded by a ship or two. Sail your ship through a
 --             crate (or swim to it) to haul it in.
+--   Camp    = (0.1.73) pirates fortified a sandbar with gun towers that shell every ship in range. Bombard it with
+--             your ship's cannons: when the last tower falls everyone who hit one gets the camp's loot (Reward).
 -- Server: Services/SeaEventService. Edit the numbers here only.
 local E = {}
 
 E.FirstAfter = 150 -- seconds after the server starts
 E.Every = 540 -- seconds between the end of one event and the start of the next
 E.Duration = 600 -- an event that nobody finishes ends by itself
-E.Kinds = { "Convoy", "Salvage" } -- picked at random
+E.Kinds = { "Convoy", "Salvage", "Camp" } -- picked at random
 
 E.Convoy = {
 	name = "Convoy Under Attack",
@@ -41,6 +43,24 @@ E.Salvage = {
 		{ beli = { 1200, 2400 }, drops = { { "TideRune", 0.1, 1, 1 }, { "Wood", 0.8, 3, 6 }, { "IronIngot", 0.5, 1, 3 }, { "Gunpowder", 0.5, 2, 4 }, { "TidecoreShard", 0.08, 1, 1 }, { "TreasureMap", 0.06, 1, 1 } } },
 		{ beli = { 4000, 8000 }, drops = { { "TideRune", 0.2, 1, 1 }, { "IronIngot", 0.8, 2, 5 }, { "TidecoreShard", 0.25, 1, 2 }, { "TreasureWood", 0.06, 1, 1 }, { "TreasureMap", 0.12, 1, 1 } } },
 	},
+}
+
+E.Camp = {
+	name = "Pirate Camp Bombardment",
+	icon = "💣",
+	towers = { 3, 4, 5 }, -- gun towers per tier
+	towerHp = { 700, 2600, 9000 }, -- about one ship of that tier each
+	sandRadius = 44, -- the sandbar
+	hitPad = 7, -- studs past a tower's middle that a cannonball's splash still counts
+	fireRange = 230, -- towers shoot at player ships this close to them
+	fireEvery = { 5.5, 4.5, 3.5 }, -- s between one tower's shots
+	fireDamage = { 45, 75, 120 }, -- like that tier's pirate ships
+	reward = {
+		{ beli = { 3000, 5000 }, exp = 1500, drops = { { "TideRune", 0.4, 1, 1 }, { "TreasureMap", 0.3, 1, 1 }, { "Gunpowder", 1, 3, 6 }, { "IronIngot", 0.6, 1, 3 } } },
+		{ beli = { 10000, 16000 }, exp = 7000, drops = { { "TideRune", 0.6, 1, 1 }, { "TreasureMap", 0.5, 1, 1 }, { "TidecoreShard", 0.6, 1, 2 }, { "Gunpowder", 1, 4, 8 } } },
+		{ beli = { 34000, 56000 }, exp = 26000, drops = { { "TideRune", 0.9, 1, 2 }, { "TreasureMap", 0.9, 1, 2 }, { "PureTidecore", 0.12, 1, 1 }, { "TidecoreShard", 1, 2, 3 } } },
+	},
+	rep = { Marine = 6, Town = 3 }, -- standing for everyone who hit a tower
 }
 
 return E

@@ -1593,3 +1593,12 @@ New version notes go at the END of the remake section.
     grudge player while alive, PvP.CanFight(owner, them) and within Crew.FightRadius of the captain; sailors walk to
     them, swing every Crew.AttackEvery inside Reach + 1.5 (CrewSwing FX), damage Formulas.Damage(crew atk, target def,
     Crew.PvPMult 0.6) through GuardService.Check (block / dodge / parry) -> CombatService.DamagePlayer killer = captain.
+  * 0.1.73-remake (R4 sea event #3, Plan-Remake sec 5 "bombard an island camp"): SeaEvents Kinds + "Camp"
+    (Config E.Camp: towers 3/4/5, towerHp 700/2600/9000, sandRadius 44, hitPad 7, fireRange 230, fireEvery,
+    fireDamage, reward per tier, rep Marine 6 Town 3). SeaEventService startCamp: folder SeaEventCamp = sand discs +
+    palisade + tents + black flag + CampGunTower models (stilts, deck, rail, Gun cylinder, server BillboardGui HP bar).
+    ShipService impact() -> SE.CannonHit(pos, splash r, damage, player): towers within r * 0.6 + hitPad (flat) lose HP,
+    Damage FX kind cannon, hitters set; 0 HP = Explosion + parts fly; last tower = reward every hitter + finish
+    (the camp folder goes 20 s later). campStep: each tower every fireEvery s turns its gun and `Ship.FireAt(from,
+    ship, dmg)` (new: led lob shot, Cannonball FX lob, hit if the ball lands over the hull) at the nearest player ship
+    in range whose owner is not Friendly with the Pirates. New Ship.List(). Admin seaevent "camp" + Dev button.

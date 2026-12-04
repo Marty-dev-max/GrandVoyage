@@ -51,7 +51,11 @@ local function finish(text)
 		announce(text)
 	end
 	if ev.folder then
-		ev.folder:Destroy() -- the crates left
+		-- the crates left go at once; a razed camp smoulders a little first (0.1.73)
+		local folder = ev.folder
+		task.delay(ev.kind == "Camp" and 20 or 0, function()
+			folder:Destroy()
+		end)
 	end
 	-- leftover event ships sail off after a beat (a sinking one despawns by itself)
 	task.delay(20, function()
@@ -225,13 +229,183 @@ local function salvageStep(ev, t)
 	end
 end
 
+-- ===== Camp (0.1.73): pirates dug in on a sandbar; shell their gun towers from your ship =====
+local function part(parent, size, cf, color, mat, shape)
+	local p = Instance.new("Part")
+	p.Anchored, p.CanQuery, p.CanTouch = true, false, false
+	p.Size, p.CFrame, p.Color = size, cf, color
+	p.Material = mat or Enum.Material.Wood
+	if shape then
+		p.Shape = shape
+	end
+	p.Parent = parent
+	return p
+end
+
+local WOOD, WOOD_D = Color3.fromRGB(128, 92, 58), Color3.fromRGB(88, 62, 40)
+local function buildTower(parent, at)
+	local m = Instance.new("Model")
+	m.Name = "CampGunTower"
+	local y = at.Y
+	for _, o in ipairs({ { -3, -3 }, { 3, -3 }, { -3, 3 }, { 3, 3 } }) do -- stilts
+		part(m, Vector3.new(1.2, 9, 1.2), CFrame.new(at.X + o[1], y + 4.5, at.Z + o[2]), WOOD_D)
+	end
+	part(m, Vector3.new(9, 1, 9), CFrame.new(at.X, y + 9.5, at.Z), WOOD, Enum.Material.WoodPlanks)
+	for i = 0, 3 do -- a low rail of logs
+		local a = i * math.pi / 2
+		part(m, Vector3.new(9, 1.4, 0.8), CFrame.new(at.X, y + 10.7, at.Z) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, 4.1), WOOD_D)
+	end
+	local gun = part(m, Vector3.new(5, 1.6, 1.6), CFrame.new(at.X, y + 11.4, at.Z) * CFrame.Angles(0, math.random() * 6.28, 0), Color3.fromRGB(45, 45, 52), Enum.Material.Metal, Enum.PartType.Cylinder)
+	gun.Name = "Gun"
+	part(m, Vector3.new(1.8, 2.2, 1.8), CFrame.new(at.X + 2.6, y + 11.1, at.Z + 2.6), Color3.fromRGB(110, 70, 40), Enum.Material.Wood, Enum.PartType.Cylinder).CFrame = CFrame.new(at.X + 2.6, y + 11.1, at.Z + 2.6) * CFrame.Angles(0, 0, math.pi / 2)
+	-- HP bar over the tower
+	local bb = Instance.new("BillboardGui")
+	bb.Size, bb.StudsOffsetWorldSpace, bb.AlwaysOnTop, bb.MaxDistance = UDim2.fromOffset(110, 12), Vector3.new(0, 15, 0), true, 450
+	bb.Adornee = gun
+	local back = Instance.new("Frame")
+	back.Size, back.BackgroundColor3, back.BorderSizePixel = UDim2.fromScale(1, 1), Color3.fromRGB(20, 18, 22), 0
+	back.Parent = bb
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Size, fill.BackgroundColor3, fill.BorderSizePixel = UDim2.fromScale(1, 1), Color3.fromRGB(235, 80, 60), 0
+	fill.Parent = back
+	bb.Parent = m
+	m.PrimaryPart = gun
+	m.Parent = parent
+	return m, fill, gun
+end
+
+local function startCamp(pos, seg, tier)
+	local c = Cfg.Camp
+	local ev = { kind = "Camp", name = c.name, ships = {}, towers = {}, hitters = {}, tier = tier }
+	local folder = Instance.new("Folder")
+	folder.Name = "SeaEventCamp"
+	local sea = GameConfig.SeaLevel
+	local r = c.sandRadius
+	local center = Vector3.new(pos.X, sea, pos.Z)
+	-- the sandbar: a low disc of sand with a wet rim, a palisade, two tents and a black flag
+	part(folder, Vector3.new(12, 2 * r, 2 * r), CFrame.new(center + Vector3.new(0, -4, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(226, 204, 150), Enum.Material.Sand, Enum.PartType.Cylinder)
+	part(folder, Vector3.new(11, 2 * r + 10, 2 * r + 10), CFrame.new(center + Vector3.new(0, -5, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(176, 156, 112), Enum.Material.Sand, Enum.PartType.Cylinder)
+	local top = sea + 2
+	for i = 1, 22 do
+		local a = i / 22 * math.pi * 2
+		if i % 7 ~= 0 then -- gaps to land a boat in
+			part(folder, Vector3.new(1.4, 6 + (i % 3), 1.4), CFrame.new(center.X + math.cos(a) * (r - 4), top + 3, center.Z + math.sin(a) * (r - 4)) * CFrame.Angles(0, -a, 0.08), WOOD_D)
+		end
+	end
+	for _, o in ipairs({ { -10, 6 }, { 9, -9 } }) do
+		part(folder, Vector3.new(8, 5, 9), CFrame.new(center.X + o[1], top + 2.5, center.Z + o[2]) * CFrame.Angles(0, o[1] * 0.1, 0), Color3.fromRGB(150, 120, 90), Enum.Material.Fabric, Enum.PartType.Wedge)
+	end
+	part(folder, Vector3.new(0.8, 18, 0.8), CFrame.new(center.X, top + 9, center.Z), WOOD_D)
+	part(folder, Vector3.new(0.2, 4, 6), CFrame.new(center.X, top + 15.5, center.Z + 3.2), Color3.fromRGB(25, 22, 26), Enum.Material.Fabric)
+	local n = c.towers[tier] or 3
+	for i = 1, n do
+		local a = i / n * math.pi * 2 + math.random() * 0.4
+		local at = Vector3.new(center.X + math.cos(a) * r * 0.62, top, center.Z + math.sin(a) * r * 0.62)
+		local m, fill, gun = buildTower(folder, at)
+		table.insert(ev.towers, { model = m, fill = fill, gun = gun, x = at.X, z = at.Z, hp = c.towerHp[tier], max = c.towerHp[tier], nextShot = os.clock() + 3 + i })
+	end
+	folder.Parent = workspace
+	ev.folder = folder
+	ev.left = n
+	ev.note = n .. " guns"
+	announce("💣 Pirates fortified a sandbar " .. where(seg) .. "! Bring a ship and shell their gun towers.")
+	return ev
+end
+
+local function towerDown(ev, tw, by)
+	tw.dead = true
+	Net.FX("Explosion", { pos = tw.gun.Position, radius = 24 }, tw.gun.Position, 700)
+	for _, p in ipairs(tw.model:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.Anchored = false
+			p.CanCollide = false
+			p.AssemblyLinearVelocity = Vector3.new(math.random(-30, 30), math.random(30, 60), math.random(-30, 30))
+		elseif p:IsA("BillboardGui") then
+			p:Destroy()
+		end
+	end
+	ev.left -= 1
+	ev.note = ev.left .. " guns"
+	publish()
+	if ev.left > 0 then
+		return
+	end
+	local c = Cfg.Camp
+	local rw = c.reward[ev.tier] or c.reward[1]
+	local names = {}
+	for pl in pairs(ev.hitters) do
+		if pl.Parent then
+			giveReward(pl, rw, ev.pos)
+			pcall(R.RepService.Add, pl, c.rep)
+			R.PlayerService.Notify(pl, "The pirate camp is silenced! Its stores are yours.", "good")
+			table.insert(names, pl.DisplayName)
+		end
+	end
+	finish("💣 The pirate camp was razed" .. (#names > 0 and (" by " .. table.concat(names, ", ")) or (by and (" by " .. by.DisplayName) or "")) .. "!")
+end
+
+-- ShipService impact(): a player's cannonball splash at `pos` (radius r). true = it hit a tower
+function SE.CannonHit(pos, r, damage, player)
+	local ev = current
+	if not ev or ev.kind ~= "Camp" or ev.over then
+		return false
+	end
+	local c = Cfg.Camp
+	local hit = false
+	for _, tw in ipairs(ev.towers) do
+		if not tw.dead then
+			local dx, dz = pos.X - tw.x, pos.Z - tw.z
+			if dx * dx + dz * dz <= (r * 0.6 + c.hitPad) ^ 2 then
+				hit = true
+				ev.hitters[player] = true
+				tw.hp -= damage
+				tw.fill.Size = UDim2.fromScale(math.max(0, tw.hp / tw.max), 1)
+				Net.FX("Damage", { pos = tw.gun.Position + Vector3.new(0, 4, 0), amount = math.floor(damage), kind = "cannon", src = player.UserId }, tw.gun.Position, 600)
+				if tw.hp <= 0 then
+					towerDown(ev, tw, player)
+					if ev.over then
+						break
+					end
+				end
+			end
+		end
+	end
+	return hit
+end
+
+-- the towers shell the nearest player ship in range (not friends of the pirates)
+local function campStep(ev)
+	local c = Cfg.Camp
+	local now = os.clock()
+	for _, tw in ipairs(ev.towers) do
+		if not tw.dead and now >= tw.nextShot then
+			tw.nextShot = now + (c.fireEvery[ev.tier] or 5) * (0.85 + math.random() * 0.3)
+			local best, bestD = nil, c.fireRange
+			for _, s in pairs(R.ShipService.List()) do
+				if s.owner and s.root and not s.sinking and not s.test and (s.owner:GetAttribute("RepTier_Pirate") or 0) < 1 then
+					local d = Vector2.new(s.root.Position.X - tw.x, s.root.Position.Z - tw.z).Magnitude
+					if d < bestD then
+						best, bestD = s, d
+					end
+				end
+			end
+			if best then
+				local from = tw.gun.Position
+				tw.gun.CFrame = CFrame.lookAt(from, Vector3.new(best.root.Position.X, from.Y, best.root.Position.Z)) * CFrame.Angles(0, math.pi / 2, 0)
+				R.ShipService.FireAt(from, best, c.fireDamage[ev.tier] or 45)
+			end
+		end
+	end
+end
+
 function SE.Begin(kind)
 	if current then
 		finish(nil)
 	end
 	local pos, seg, tier = R.ShipService.EventSpot()
 	kind = kind or Cfg.Kinds[math.random(#Cfg.Kinds)]
-	local ev = kind == "Convoy" and startConvoy(pos, seg, tier) or startSalvage(pos, seg, tier)
+	local ev = kind == "Convoy" and startConvoy(pos, seg, tier) or kind == "Camp" and startCamp(pos, seg, tier) or startSalvage(pos, seg, tier)
 	nextId += 1
 	ev.id, ev.pos, ev.endsAt = nextId, pos, workspace:GetServerTimeNow() + Cfg.Duration
 	current = ev
@@ -259,6 +433,8 @@ function SE.Start()
 					local t = workspace:GetServerTimeNow()
 					if ev.kind == "Salvage" then
 						salvageStep(ev, t)
+					elseif ev.kind == "Camp" then
+						campStep(ev)
 					elseif ev.kind == "Convoy" and not R.ShipService.Alive(ev.merchant) and not ev.over then
 						finish(nil) -- despawned some other way
 					end

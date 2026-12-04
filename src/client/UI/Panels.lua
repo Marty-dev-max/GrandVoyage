@@ -3880,7 +3880,7 @@ function Panels.Settings(args)
 			devGrid("Sea Weather", "⛈", T.Purple, { { "Storm Here", "storm", "storm" }, { "Whirlpool Ahead", "storm", "whirl" }, { "Clear Test Weather", "storm", "clear" },
 				{ "Navigator Lv30", "field", "Navigator:30" }, { "Navigator Lv50", "field", "Navigator:50" }, { "Navigator Lv3 (back)", "field", "Navigator:3:24" } })
 			-- R4 sea events (start one on the stretch with the most players, i.e. yours when testing alone)
-			devGrid("Sea Events", "⚓", T.Gold, { { "Convoy Raid", "seaevent", "convoy" }, { "Wreck Salvage", "seaevent", "salvage" }, { "End Event", "seaevent", "end" },
+			devGrid("Sea Events", "⚓", T.Gold, { { "Convoy Raid", "seaevent", "convoy" }, { "Wreck Salvage", "seaevent", "salvage" }, { "Camp Bombard", "seaevent", "camp" }, { "End Event", "seaevent", "end" },
 				{ "My Bounty 50k", "bounty", "50000" }, { "My Bounty 0", "bounty", "0" } })
 			-- remake R6 L2: faction standing (raw score; Talents > Standing shows the result)
 			devGrid("Standing", "⚓", T.Blue or T.Purple, { { "Marines Hated", "rep", "Marine:-70" }, { "Marines Friendly", "rep", "Marine:40" }, { "Pirates Hostile", "rep", "Pirate:-40" },

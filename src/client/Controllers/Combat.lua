@@ -482,7 +482,56 @@ function Combat.StairsStart(id, keyCode)
 end
 
 -- charge (v0.25.65, docs/Plan-Fruits-v2.md): 0..1 for skills with `charge = true` (how long the key was held)
-function Combat.CastSkill(skillId, targetModel, aim, charge)
+-- ===== 0.1.85 wheels (UI/Wheel): held = fn() -> still held (keys / gamepad), touch = the finger (HUD) =====
+local SWORDISH = { Sword = true, DualSword = true, TriSword = true }
+local HOLD = 0.25 -- a key held this long opens its wheel
+function Combat.SwordWheel(held, touch)
+	local p = State.profile
+	if not p or not SWORDISH[weaponType() or ""] then
+		return false
+	end
+	local Styles = require(Shared.Config.SwordStyles)
+	local items = {}
+	for _, id in ipairs(Styles.Order) do
+		local st = Styles.Styles[id]
+		local ok = Styles.Learned(p, id)
+		table.insert(items, { id = id, label = st.name, icon = st.icon, color = Color3.fromRGB(150, 200, 255), locked = not ok, sub = ok and (id == Styles.Current(p) and "In use" or st.desc) or "Learn it from the sword master on Whetstone Isle" })
+	end
+	require(script.Parent.Parent.UI.Wheel).Open({ title = "Swords", items = items, held = held, touch = touch, onPick = function(id)
+		if id ~= Styles.Current(p) then
+			local res = Net.Request("SwordStyle", { op = "use", style = id })
+			if res and res.msg then
+				UI.Toast(res.msg, res.ok and "good" or "bad")
+			end
+		end
+	end })
+	return true
+end
+function Combat.GearWheel(held, touch)
+	local p = State.profile
+	local sk = ClassesCfg.SkillById.F_GearUp
+	if not p or not p.fruit or p.fruit.id ~= "Bounce" or not sk then
+		return false
+	end
+	local m = p.fruit.mastery or 0
+	local pink = Color3.fromRGB(255, 150, 200)
+	local items = { { id = "Base", label = "Base", icon = "fruit_bounce", color = Color3.fromRGB(200, 200, 210), sub = "End your Gear" } }
+	table.insert(items, { id = "Gear2", label = "Gear 2", icon = "fruit_bounce", color = pink, locked = m < (sk.mastery or 0), sub = m < (sk.mastery or 0) and ("Fruit Mastery " .. sk.mastery) or sk.desc })
+	for _, f in ipairs({ "Gear3", "Gear4" }) do
+		local fd = sk.forms[f]
+		table.insert(items, { id = f, label = fd.name, icon = "fruit_bounce", color = pink, locked = m < fd.mastery, sub = m < fd.mastery and ("Fruit Mastery " .. fd.mastery) or fd.desc })
+	end
+	require(script.Parent.Parent.UI.Wheel).Open({ title = "Gear", items = items, held = held, touch = touch, onPick = function(id)
+		if id == "Base" then
+			Net.Request("GearOff")
+		else
+			Combat.CastSkill("F_GearUp", nil, nil, nil, id ~= "Gear2" and id or nil)
+		end
+	end })
+	return true
+end
+
+function Combat.CastSkill(skillId, targetModel, aim, charge, form)
 	local skill = ClassesCfg.SkillById[skillId]
 	if not skill then
 		return false
@@ -522,7 +571,7 @@ function Combat.CastSkill(skillId, targetModel, aim, charge)
 		return false
 	end
 	local target = targetModel or State.target
-	local payload = { skillId = skillId }
+	local payload = { skillId = skillId, form = form } -- form: 0.1.85 Bounce Gear wheel (Gear3 / Gear4)
 	if skill.charge then
 		payload.charge = math.clamp(charge or (State.auto and 0.25 or 0), 0, 1)
 	end
@@ -1510,6 +1559,19 @@ function Combat.Start()
 				return false
 			end
 			local id = State.profile and Combat.BarId(i)
+			local kc = key and Enum.KeyCode[key]
+			if id and id ~= "" and ClassesCfg.SkillById[id] and ClassesCfg.SkillById[id].forms and kc then
+				task.delay(HOLD, function()
+					if UserInputService:IsKeyDown(kc) then
+						Combat.GearWheel(function()
+							return UserInputService:IsKeyDown(kc)
+						end)
+					else
+						Combat.CastSkill(id) -- a tap: Gear 2 (Pump Up) as before
+					end
+				end)
+				return
+			end
 			if id and id ~= "" then
 				local skill = ClassesCfg.SkillById[id]
 				if skill and skill.kind == "Stairs" then
@@ -1547,6 +1609,17 @@ function Combat.Start()
 				return false
 			end
 			Combat.SetActiveSet(n)
+			local key = n == 3 and Hotkeys.Key("Set3")
+			local kc = key and Enum.KeyCode[key]
+			if kc then
+				task.delay(HOLD, function()
+					if UserInputService:IsKeyDown(kc) then
+						Combat.SwordWheel(function()
+							return UserInputService:IsKeyDown(kc)
+						end)
+					end
+				end)
+			end
 		end)
 	end
 	local Settings = require(script.Parent.Settings)
@@ -1563,6 +1636,21 @@ function Combat.Start()
 	end)
 	Hotkeys.On("Dash", function()
 		Combat.Dash()
+	end)
+	-- 0.1.85 wheels: key 3 held = sword style wheel, the Gear skill's key held = Gear wheel; gamepad D-pad up / right
+	UserInputService.InputBegan:Connect(function(io, processed)
+		if processed or State.build.active then
+			return
+		end
+		if io.KeyCode == Enum.KeyCode.DPadUp then
+			Combat.SwordWheel(function()
+				return UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.DPadUp)
+			end)
+		elseif io.KeyCode == Enum.KeyCode.DPadRight then
+			Combat.GearWheel(function()
+				return UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.DPadRight)
+			end)
+		end
 	end)
 	-- 0.1.57: next learned sword style (One Blade -> Twin Blades -> Phantom Edge); the server checks it
 	Hotkeys.On("SwordStyle", function()

@@ -1697,3 +1697,13 @@ New version notes go at the END of the remake section.
     became skillTreeCanvas (core = tab emblem, skills on a ring of 270, nodes fanned behind in 2 rows, lines rotated
     Frames, ScrollingFrame pan + UIScale zoom 0.45-1.4, scroll kept across re-renders), the right card shows a node's
     text / needs / cost / BUY or the skill's applied numbers.
+  * 0.1.85-remake (owner: wheels on PC + mobile + gamepad; Bounce forms may be called Gear): UI/Wheel.Open (own
+    ScreenGui, slices on a ring of 150, centre hub shows the pointed slice; pointer = gamepad thumbstick > touch
+    finger (+ GuiInset) > mouse; cursor freed while up; `held` fn polled each frame, release picks; tap a slice picks;
+    Esc / right click / ButtonB cancel). Combat.SwordWheel (sword equipped: Single / Dual / Triple, unlearned locked,
+    PlayerService "SwordStyle" use) on Set3 held HOLD 0.25 s, HUD set-3 long-press 0.35 s, gamepad DPadUp.
+    Combat.GearWheel (Bounce): Base = "GearOff" request (Combat.GearOff drops F_GearUp / F_Gear3 / F_Gear4 buffs +
+    PumpUntil), Gear 2 = F_GearUp as before, Gear 3 / Gear 4 = Fruits F_GearUp.forms (mastery 75 / 100, own
+    buffId so they are not "pumped"), sent as CastSkill payload.form; one Gear at a time. Skill keys holding a skill
+    with `forms`: tap = cast after 0.25 s, held = wheel; touch long-press likewise; gamepad DPadRight. Harness: a
+    "wheel" snapshot + UIS GetGamepadState mock. Gear 3 / 4 reuse Pump Up's clip + aura (own art later).

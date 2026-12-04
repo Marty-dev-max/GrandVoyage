@@ -310,6 +310,8 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
   new items are trade-locked 24 h, per-item min/max price bands, no direct Pearl gifting (escrowed stalls only),
   a separate ledger DataStore for every Pearl change, auto-freeze on abnormal earn rates, idempotent `ProcessReceipt`.
   Real Game Passes are Robux-only; offer "Pearl versions" of the same perks instead.
+- Owner exception (4 Dec 2026): the Bounce fruit's forms may be named **Gear 2 / Gear 3 / Gear 4** (owner: other games
+  use it). Everything else stays under the IP rule. Skill Tree: 4-6 nodes per skill in sea 1, more nodes in seas 2-3.
 - Monetization: both cosmetics and convenience. Friend playtest target: by the end of November 2026.
 
 ## Status

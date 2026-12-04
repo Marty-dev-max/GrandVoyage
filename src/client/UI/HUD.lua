@@ -1037,6 +1037,18 @@ local function buildSkillBar()
 		s.slot.Activated:Connect(function()
 			Combat.SetActiveSet(n)
 		end)
+		if n == 3 then
+			-- 0.1.85: hold the Basic set button = the sword style wheel (drag onto a slice, lift to pick)
+			s.slot.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.Touch then
+					task.delay(0.35, function()
+						if input.UserInputState == Enum.UserInputState.Begin or input.UserInputState == Enum.UserInputState.Change then
+							Combat.SwordWheel(nil, input)
+						end
+					end)
+				end
+			end)
+		end
 		UI.Tooltip(s.slot, function()
 			local p = State.profile
 			local list = {}
@@ -1061,6 +1073,16 @@ local function buildSkillBar()
 			end
 			touchAimed = false -- (a drag that ended off the button never got its Activated)
 			local id = Combat.BarId(i)
+			local sk = id and ClassesCfg.SkillById[id]
+			if sk and sk.forms then
+				-- 0.1.85: hold the Gear skill = the Gear wheel; a quick tap still casts it (Activated)
+				task.delay(0.35, function()
+					if input.UserInputState == Enum.UserInputState.Begin or input.UserInputState == Enum.UserInputState.Change then
+						touchAimed = Combat.GearWheel(nil, input)
+					end
+				end)
+				return
+			end
 			if id and id ~= "" and Combat.AimableSkill(id) then
 				touchAimed = Combat.TouchAim(id, i, input)
 			end

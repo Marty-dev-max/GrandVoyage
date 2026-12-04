@@ -143,7 +143,7 @@ local services = {
 	Players = { LocalPlayer = player, PlayerAdded = dummy, PlayerRemoving = dummy },
 	RunService = { RenderStepped = renderStepped, Heartbeat = renderStepped, Stepped = renderStepped, IsStudio = function() return true end, IsServer = function() return false end, IsClient = function() return true end },
 	GuiService = { TopbarInset = { Max = Vector2.new(VIEW.X, TOPBAR), Min = Vector2.new(120, 0) }, GetPropertyChangedSignal = function() return dummy end, GetGuiInset = function() return Vector2.new(0, TOPBAR), Vector2.new(0, 0) end },
-	UserInputService = { TouchEnabled = PHONE, KeyboardEnabled = not PHONE, MouseEnabled = not PHONE, TouchTapInWorld = dummy, JumpRequest = dummy, InputBegan = dummy, InputEnded = dummy, InputChanged = dummy, TouchPinch = dummy, GetMouseLocation = function() return Vector2.new(0, 0) end },
+	UserInputService = { TouchEnabled = PHONE, KeyboardEnabled = not PHONE, MouseEnabled = not PHONE, TouchTapInWorld = dummy, JumpRequest = dummy, InputBegan = dummy, InputEnded = dummy, InputChanged = dummy, TouchPinch = dummy, GetMouseLocation = function() return Vector2.new(0, 0) end, GetGamepadState = function() return {} end, MouseIconEnabled = true },
 	TweenService = {
 		Create = function(_, inst, _info, props)
 			return {
@@ -612,6 +612,28 @@ end) then
 	snapshot("panel_StallManage")
 end
 State.stall = { open = false }
+-- 0.1.85 radial wheel (Bounce Gear wheel look; held = true so it stays up for the snapshot)
+do
+	local Wheel = mod("UI.Wheel")
+	local close
+	if step("Wheel", function()
+		close = Wheel.Open({ title = "Gear", held = function()
+			return true
+		end, items = {
+			{ id = "Base", label = "Base", icon = "fruit_bounce", sub = "End your Gear" },
+			{ id = "Gear2", label = "Gear 2", icon = "fruit_bounce", color = Color3.fromRGB(255, 150, 200) },
+			{ id = "Gear3", label = "Gear 3", icon = "fruit_bounce", locked = true, sub = "Fruit Mastery 75" },
+			{ id = "Gear4", label = "Gear 4", icon = "fruit_bounce", locked = true, sub = "Fruit Mastery 100" },
+		} })
+	end) then
+		snapshot("wheel", playerGui:FindFirstChild("GVWheel"))
+	end
+	if close then
+		step("Wheel close", function()
+			close(false)
+		end)
+	end
+end
 -- v0.24.0 title menu: title, character slots, creator (+ color target / spin / buy spins)
 do
 	local Menu = mod("UI.Menu")

@@ -54,9 +54,16 @@ a wheel to pick how many swords. Rubber fruit: hold X = a mode wheel picked with
    applied where skill mult / cd / sp / range / duration are read in CombatService).
 2. ST2: the node-graph page (UIKit drawing: nodes, lines, pan / zoom, hover card).
 3. ST3: `UI.RadialWheel` + sword wheel.
-4. ST4: Bounce form wheel + Coil Form / Balloon Form (skills, clips, VFX).
+4. ST4: Bounce Gear wheel: Base / Gear 2 (Pump Up) / Gear 3 / Gear 4 (0.1.85; own clips + VFX for Gear 3 / 4 later).
 
-## Questions for the owner
+## Owner answers (4 Dec 2026)
+
+1. Old skill levels: do not matter (the remake is fresh, one tester): they are refunded as points (0.1.84).
+2. 4-6 upgrade nodes per skill for now. **Seas 2 and 3 add more nodes per skill** (extend SkillTree.NodesFor).
+3. Bounce forms may be called **Gear** (Gear 2 = Pump Up, Gear 3, Gear 4; owner's call: other games use it).
+4. Wheels: PC, mobile AND gamepad (0.1.85: hold 3 / hold the Gear key, long-press on touch, D-pad up / right).
+
+## Questions for the owner (asked before the answers above)
 
 1. Should old skill levels become free points to spend again, or should we map them onto Power nodes automatically?
 2. Upgrade nodes per skill: is 4-6 right, or do you want a bigger tree per skill (10+)?

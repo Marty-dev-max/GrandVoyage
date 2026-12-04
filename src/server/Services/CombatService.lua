@@ -86,6 +86,21 @@ function Combat.AddBuff(player, id, stats, duration)
 	R.PlayerService.Recompute(player)
 end
 
+-- 0.1.85: end every Bounce Gear (Pump Up = Gear 2, Gear 3, Gear 4): the wheel's "Base" slice and a new Gear
+function Combat.GearOff(player)
+	local list = buffs[player]
+	if list then
+		for i = #list, 1, -1 do
+			if list[i].id == "F_GearUp" or list[i].id == "F_Gear3" or list[i].id == "F_Gear4" then
+				table.remove(list, i)
+			end
+		end
+		syncBuffAttr(player)
+		R.PlayerService.Recompute(player)
+	end
+	player:SetAttribute("PumpUntil", nil)
+end
+
 -- true while the buff `id` is running on the player (Balloon Body bounces blows back, v0.25.66)
 function Combat.HasBuff(player, id)
 	local now = os.clock()
@@ -1169,6 +1184,10 @@ local function setup()
 		return true
 	end, 0.05)
 
+	Net.Handle("GearOff", function(player)
+		Combat.GearOff(player)
+		return true
+	end, 0.3)
 	Net.Handle("CastSkill", function(player, data)
 		if not alive(player) or player:GetAttribute("Vending") then
 			return false
@@ -1215,6 +1234,14 @@ local function setup()
 			skill = setmetatable(table.clone(skill.pumped), { __index = skill })
 		end
 		skill = SkillTree.Apply(skill, SkillTree.Effects(p, skill)) -- 0.1.84 Skill Tree upgrade nodes
+		-- 0.1.85 Bounce Gear wheel: data.form picks one of the skill's forms (Gear 3 / Gear 4); Pump Up itself = Gear 2
+		if skill.forms and type(data.form) == "string" and skill.forms[data.form] then
+			local f = skill.forms[data.form]
+			if not p.fruit or (p.fruit.mastery or 0) < (f.mastery or 0) then
+				return false, f.name .. " needs Fruit Mastery " .. f.mastery
+			end
+			skill = setmetatable(table.clone(f), { __index = skill })
+		end
 		skillCd[player] = skillCd[player] or {}
 		local now = os.clock()
 		if skillCd[player][skill.id] and now < skillCd[player][skill.id] then
@@ -1562,11 +1589,14 @@ local function setup()
 					end
 				end
 			end
+			if skill.forms then
+				Combat.GearOff(player) -- one Gear at a time
+			end
 			for _, m in ipairs(targets) do
-				Combat.AddBuff(m, skill.id, stats, skill.duration)
+				Combat.AddBuff(m, skill.buffId or skill.id, stats, skill.duration)
 			end
 			fxData.duration = skill.duration -- v0.25.84: Slip Away keeps the caster glossy this long (FruitFX)
-			if skill.id == "F_GearUp" then
+			if skill.id == "F_GearUp" and not skill.form then
 				-- clients read this to charge faster / show the pumped moves (server time, GetServerTimeNow)
 				player:SetAttribute("PumpUntil", workspace:GetServerTimeNow() + skill.duration)
 			end

@@ -19,7 +19,11 @@ F.List = {
 			{ id = "F_BounceGatling", name = "Bounce Gatling", kind = "Melee", sp = 18, cd = 6, range = 14, mult = 0.5, hits = 8, hitEvery = 0.07, pumped = { hits = 12, hitEvery = 0.045 }, anim = "Bounce_Gatling", mastery = 10, fx = "Burst", desc = "A storm of stretching rubber punches, too fast to see." },
 			{ id = "F_RecoilCannon", name = "Recoil Cannon", kind = "Ranged", sp = 24, cd = 9, range = 24, mult = 3.2, charge = true, anim = "Bounce_Cannon", chargeAnim = "Bounce_WindBoth", splash = 8, knockDist = 26, knockPower = 3, pumped = { splash = 12, knockDist = 34 }, mastery = 25, fx = "Burst", desc = "Hold to stretch both arms far back, release: a two-palm blast that sends enemies flying." },
 			{ id = "F_BalloonBody", name = "Balloon Body", kind = "Buff", sp = 20, cd = 25, duration = 12, buff = { def = 0.5 }, anim = "Bounce_Balloon", mastery = 35, fx = "AuraPink", desc = "Puff up like a balloon: DEF way up, and blunt blows and bullets from any side bounce back at the attacker." },
-			{ id = "F_GearUp", name = "Pump Up", kind = "Buff", sp = 35, cd = 45, duration = 18, buff = { atk = 0.35, aspd = 0.3 }, anim = "Bounce_PumpUp", mastery = 50, fx = "AuraFire", desc = "Pump your blood: steam pours off you, ATK and attack speed way up, and every Bounce move turns into a blast of compressed air: faster, shorter cooldowns, and Slingshot Launch rockets you straight through enemies." },
+			{ id = "F_GearUp", name = "Pump Up", kind = "Buff", sp = 35, cd = 45, duration = 18, buff = { atk = 0.35, aspd = 0.3 }, anim = "Bounce_PumpUp", mastery = 50, fx = "AuraFire", forms = {
+				-- 0.1.85 (owner: Bounce forms are picked on a wheel, hold X, and may be called Gear). Pump Up = Gear 2.
+				Gear3 = { name = "Gear 3", form = "Gear3", buffId = "F_Gear3", mastery = 75, sp = 45, cd = 60, duration = 15, buff = { atk = 0.6, aspd = -0.15, def = 0.15 }, desc = "Blow air into your bones: huge heavy fists, every hit lands much harder but you swing slower." },
+				Gear4 = { name = "Gear 4", form = "Gear4", buffId = "F_Gear4", mastery = 100, sp = 60, cd = 90, duration = 15, buff = { atk = 0.45, def = 0.35, aspd = 0.15 }, desc = "Harden your rubber skin and bounce on the spot: hits harder and faster and shrugs blows off." },
+			}, desc = "Pump your blood: steam pours off you, ATK and attack speed way up, and every Bounce move turns into a blast of compressed air: faster, shorter cooldowns, and Slingshot Launch rockets you straight through enemies." },
 		},
 	},
 	{

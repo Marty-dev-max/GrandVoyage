@@ -242,23 +242,31 @@ local function fitCompass()
 end
 
 local function buildCompass()
-	-- slim, see-through compass (it used to be a heavy dark bar with little on it)
-	compass = New("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.fromOffset(440, 28), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.35, ClipsDescendants = true, Parent = UI.Root })
-	UI.Corner(compass, 20)
-	New("UIGradient", { Color = ColorSequence.new(T.PanelTop, T.PanelDeep), Rotation = 90, Parent = compass })
-	New("UIGradient", { Name = "Fade", Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.15, 0.1), NumberSequenceKeypoint.new(0.85, 0.1), NumberSequenceKeypoint.new(1, 0.6) }), Parent = compass }).Enabled = false
-	UI.Stroke(compass, T.Edge, 2.5)
-	compassMarks = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = compass })
-	local tick = New("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(3, 10), BackgroundColor3 = T.Gold, Parent = compass })
-	UI.Corner(tick, 2)
-	navLabel = UI.Text(UI.Root, "", 16, T.Gold, "Bold", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 46), Size = UDim2.fromOffset(520, 20), TextXAlignment = Enum.TextXAlignment.Center })
+	-- 0.1.79 (owner, GPO reference): a charcoal pill with white letters and a thin bracket ornament under it
+	compass = New("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.fromOffset(440, 28), BackgroundColor3 = Color3.fromRGB(30, 30, 34), BackgroundTransparency = 0.12, Parent = UI.Root })
+	UI.Corner(compass, 14)
+	New("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(70, 70, 76), Color3.fromRGB(40, 40, 44)), Rotation = 90, Parent = compass })
+	UI.Stroke(compass, Color3.fromRGB(10, 10, 12), 2)
+	local clip = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, Parent = compass })
+	-- letters fade out toward both ends
+	compassMarks = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = clip })
+	local tick = New("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(2, 7), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = clip })
+	local _ = tick
+	-- bracket ornament: a thin line under the middle of the bar, its ends bent up, a small notch in the centre
+	local orn = New("Frame", { Name = "Ornament", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 6), Size = UDim2.new(0.42, 0, 0, 6), BackgroundTransparency = 1, Parent = compass })
+	local line = Color3.fromRGB(150, 150, 158)
+	New("Frame", { Position = UDim2.new(0, 0, 1, -2), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = line, BorderSizePixel = 0, Parent = orn })
+	New("Frame", { Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = line, BorderSizePixel = 0, Parent = orn })
+	New("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = line, BorderSizePixel = 0, Parent = orn })
+	New("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(10, 3), BackgroundColor3 = line, BorderSizePixel = 0, Parent = orn })
+	navLabel = UI.Text(UI.Root, "", 16, T.Gold, "Bold", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 52), Size = UDim2.fromOffset(520, 20), TextXAlignment = Enum.TextXAlignment.Center })
 	arrowHolder = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = UI.Root })
 end
 
 local function compassMark(i, text, color)
 	local m = markerPool[i]
 	if not m then
-		m = UI.Text(compassMarks, "", 15, T.Text, "Display", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(60, 22), TextXAlignment = Enum.TextXAlignment.Center })
+		m = UI.Text(compassMarks, "", 13, T.Text, "Display", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(60, 22), TextXAlignment = Enum.TextXAlignment.Center })
 		markerPool[i] = m
 	end
 	m.Text = text
@@ -335,8 +343,9 @@ local function updateNav()
 	local pos = root.Position
 	local marks = {}
 	-- cardinal letters (W1: west = where the route heads, toward the Crimson Wall and Backflow Peak)
-	for _, c in ipairs({ { "N", 0 }, { "E", math.pi / 2 }, { "S", math.pi }, { "W", -math.pi / 2 } }) do
-		table.insert(marks, { text = c[1], color = c[1] == "W" and T.Gold or T.TextSoft, angle = c[2] })
+	-- 0.1.79 (GPO reference): white cardinals + grey NE / SE / SW / NW between them
+	for _, c in ipairs({ { "N", 0 }, { "E", math.pi / 2 }, { "S", math.pi }, { "W", -math.pi / 2 }, { "NE", math.pi / 4 }, { "SE", 3 * math.pi / 4 }, { "SW", -3 * math.pi / 4 }, { "NW", -math.pi / 4 } }) do
+		table.insert(marks, { text = c[1], color = c[1] == "W" and T.Gold or (#c[1] == 1 and Color3.new(1, 1, 1) or Color3.fromRGB(170, 170, 178)), angle = c[2] })
 	end
 	local targets = {}
 	local nxt = nextIsland(pos)

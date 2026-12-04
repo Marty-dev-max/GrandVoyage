@@ -1629,3 +1629,12 @@ New version notes go at the END of the remake section.
     chunk drains after a hit). Under them a TABS row: Menu (MenuHub = M wheel) / Backpack / Party / Quests; the Menu tab
     mirrors the Skills points badge. While vitals exist the right tile row (menuFrame) is hidden and Layout reserves no
     width for it. VIT_W 322. tools/ui_harness mocks ChildRemoved now, so HUD.Start runs there: baseline 7 -> 4 errors.
+  * 0.1.79-remake (owner screenshots): ICONS were missing since 0.1.71: `tools/upload_images.py` rewrote the whole
+    Lua file from the folder's uploaded.json only, so uploading 2 acc icons from a temp folder left Icons.lua with 2
+    entries (every UI.Icon fell back to text / emoji). Restored all 218 ids; the tool now MERGES with the ids already
+    in the Lua file. NpcZones questMark = voxel "!" (neon cubes, shaded, turning, px_square motes rising, PointLight
+    Range 16 = the NPC's light). NPC pads Transparency 1 (WORLD_VERSION 61). Readability compass = charcoal pill,
+    white N/E/S/W + grey NE/SE/SW/NW, bracket ornament under it (marks live in an inner clip frame). QuestPath draws
+    no tiles: one voxel arrow 3.6 studs ahead of your feet aims at the route point 10 studs ahead (path still from
+    PathfindingService). New `Controllers/Shields`: per character BillboardGui pixel shields: SAFE (blue/white, no
+    PvPOk) and BLOCK (grey, char attr Blocking; empties from the top by Posture / Guard.PostureMax, shakes per blow).

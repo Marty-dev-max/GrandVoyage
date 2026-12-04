@@ -5,6 +5,8 @@
 --  * Drawn as small flat voxel tiles every few studs, snapped to the ground, with a brightness wave running toward the
 --    objective. Only the first ~260 studs are drawn; hidden while sailing / swimming / flying and near the objective.
 --  * Settings: follows the "navGuide" toggle (Settings -> Navigation guide).
+--  * 0.1.79 (owner): no trail on the ground any more: ONE glowing voxel arrow floats beside you and points along
+--    the route (a point ~10 studs ahead on the path, so it bends round houses), bobbing forward like a nudge.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local PathfindingService = game:GetService("PathfindingService")
@@ -17,27 +19,46 @@ local COLOR = Color3.fromRGB(255, 214, 64)
 local SPACING = 3
 local MAX_TILES = 88
 local folder
-local tiles = {}
 local route = {} -- list of Vector3 (tile positions, from the player toward the target)
 local lastFrom, lastTarget, busy
 
-local function tile(i)
-	local t = tiles[i]
-	if not t then
-		t = Instance.new("Part")
-		t.Name = "QuestTile"
-		t.Anchored = true
-		t.CanCollide = false
-		t.CanQuery = false
-		t.CanTouch = false
-		t.CastShadow = false
-		t.Material = Enum.Material.Neon
-		t.Color = COLOR
-		t.Size = Vector3.new(0.9, 0.12, 0.9)
-		t.Parent = folder
-		tiles[i] = t
+-- the arrow, top view, row 1 = the tip (model -Z = forward)
+local SHAPE = { "...X...", "..XXX..", ".XXXXX.", "XXXXXXX", "..XXX..", "..XXX..", "..XXX.." }
+local CELL = 0.32
+local arrow
+local function buildArrow()
+	arrow = Instance.new("Model")
+	arrow.Name = "QuestArrow"
+	local core = Instance.new("Part")
+	core.Anchored, core.CanCollide, core.CanQuery, core.CanTouch, core.CastShadow = true, false, false, false, false
+	core.Transparency = 1
+	core.Size = Vector3.new(0.2, 0.2, 0.2)
+	core.Parent = arrow
+	arrow.PrimaryPart = core
+	local rows = #SHAPE
+	for r, line in ipairs(SHAPE) do
+		for c = 1, #line do
+			if string.sub(line, c, c) == "X" then
+				local p = Instance.new("Part")
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+				p.Material = Enum.Material.Neon
+				-- pixel shading: a pale tip, deeper gold toward the tail, a checker of lighter cubes
+				p.Color = Color3.fromRGB(255, 246, 170):Lerp(COLOR:Lerp(Color3.fromRGB(240, 150, 20), 0.5), (r - 1) / (rows - 1))
+				if (r + c) % 2 == 0 then
+					p.Color = p.Color:Lerp(Color3.new(1, 1, 1), 0.1)
+				end
+				p.Size = Vector3.new(CELL, CELL * 0.8, CELL)
+				p.CFrame = CFrame.new((c - (#line + 1) / 2) * CELL, 0, (r - (rows + 1) / 2) * CELL)
+				p.Parent = arrow
+			end
+		end
 	end
-	return t
+	local light = Instance.new("PointLight")
+	light.Color = COLOR
+	light.Brightness = 1.2
+	light.Range = 7
+	light.Parent = core
+	arrow.Parent = folder
 end
 
 local function rayParams()
@@ -126,16 +147,12 @@ local function compute(from, target)
 	busy = false
 end
 
-local function hideFrom(n)
-	for i = n, #tiles do
-		tiles[i].Transparency = 1
-	end
-end
-
 function QP.Start()
 	folder = Instance.new("Folder")
 	folder.Name = "QuestPath"
 	folder.Parent = workspace
+	buildArrow()
+	local hidden = CFrame.new(0, -500, 0)
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
 		local char = player.Character
@@ -147,7 +164,7 @@ function QP.Start()
 			and hum:GetState() ~= Enum.HumanoidStateType.Swimming
 			and (target - root.Position).Magnitude > 14
 		if not show then
-			hideFrom(1)
+			arrow:PivotTo(hidden)
 			route = {}
 			lastTarget = nil
 			return
@@ -160,25 +177,23 @@ function QP.Start()
 			lastFrom, lastTarget = feet, target
 			task.spawn(compute, feet, target)
 		end
-		-- draw: tiles behind the player (already walked) drop out; a bright wave runs toward the objective
-		local t = os.clock()
-		local n = 0
-		for i, p in ipairs(route) do
-			local flat = Vector3.new(p.pos.X - feet.X, 0, p.pos.Z - feet.Z).Magnitude
-			if flat > 2.2 or i > 3 then
-				n += 1
-				local part = tile(n)
-				local wave = (math.sin(i * 0.55 - t * 6) + 1) * 0.5
-				part.Transparency = 0.15 + (1 - wave) * 0.45
-				local s = 0.75 + wave * 0.25
-				part.Size = Vector3.new(s, 0.12, s)
-				local look = i < #route and (route[i + 1].pos - p.pos) or (p.pos - (route[i - 1] and route[i - 1].pos or feet))
-				look = Vector3.new(look.X, 0, look.Z)
-				local cf = look.Magnitude > 0.05 and CFrame.lookAt(p.pos, p.pos + look) or CFrame.new(p.pos)
-				part.CFrame = cf * CFrame.Angles(0, math.rad(45), 0)
+		-- aim at the first route point ~10 studs ahead (the route bends round houses), else straight at the target
+		local aim = target
+		for _, p in ipairs(route) do
+			if Vector3.new(p.pos.X - feet.X, 0, p.pos.Z - feet.Z).Magnitude > 10 then
+				aim = p.pos
+				break
 			end
 		end
-		hideFrom(n + 1)
+		local dir = Vector3.new(aim.X - feet.X, 0, aim.Z - feet.Z)
+		if dir.Magnitude < 0.1 then
+			return
+		end
+		dir = dir.Unit
+		local t = os.clock()
+		local nudge = (math.sin(t * 5) + 1) * 0.35
+		local at = feet + dir * (3.6 + nudge) + Vector3.new(0, 1.1 + math.sin(t * 2.4) * 0.12, 0)
+		arrow:PivotTo(CFrame.lookAt(at, at + dir))
 	end)
 end
 

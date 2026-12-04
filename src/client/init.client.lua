@@ -60,6 +60,7 @@ local NpcLife = require(script.Controllers.NpcLife)
 local RecruitLife = require(script.Controllers.RecruitLife)
 local IslandEnter = require(script.Controllers.IslandEnter)
 local NpcZones = require(script.Controllers.NpcZones)
+local Shields = require(script.Controllers.Shields)
 local BossIntro = require(script.Controllers.BossIntro)
 local PowerBoard = require(script.Controllers.PowerBoard)
 local SailCloth = require(script.Controllers.SailCloth)
@@ -449,7 +450,7 @@ end)
 for _, c in ipairs({
 	{ "Sailing", Sailing }, { "Builder", Builder }, { "VFX", VFX }, { "Readability", Readability }, { "Swim", Swim },
 	{ "Pets", PetsCtl }, { "Titles", Titles }, { "Ocean", Ocean }, { "VoxelSea", VoxelSea }, { "Atmos", Atmos }, { "GrassField", GrassField },
-	{ "CreatureAnim", CreatureAnim }, { "CharAnim", CharAnim }, { "Interact", Interact }, { "ChartsView", ChartsView }, { "ShipBars", ShipBars }, { "Underwater", Underwater }, { "SerpentBody", SerpentBody }, { "Heritage", Heritage }, { "Flight", Flight }, { "Crosshair", Crosshair }, { "HeritageAnim", HeritageAnim }, { "QuestPath", QuestPath }, { "WorldCull", WorldCull }, { "FruitFX", FruitFX }, { "Footsteps", Footsteps }, { "ShiftLock", ShiftLock }, { "FruitAlert", FruitAlert }, { "NpcLife", NpcLife }, { "RecruitLife", RecruitLife }, { "Slingshot", Slingshot }, { "ShipBottle", ShipBottle }, { "HeldMap", HeldMap }, { "SeaMorale", SeaMorale }, { "TokiFX", TokiFX }, { "Sprint", Sprint }, { "Stamina", Stamina }, { "Guard", Guard }, { "HurtEdge", HurtEdge }, { "Parkour", Parkour }, { "IslandEnter", IslandEnter }, { "NpcZones", NpcZones }, { "BossIntro", BossIntro }, { "PowerBoard", PowerBoard }, { "SailCloth", SailCloth }, { "Weather", WeatherCtl }, { "SeaEvents", SeaEventsCtl }, { "BountyHunt", BountyHuntCtl }, { "Rowing", Rowing }, { "Wake", Wake }, { "PhantomBlade", PhantomBlade }, { "ChestAura", ChestAura }, { "Backflow", Backflow }, { "SwingTrails", SwingTrails }, { "Locomotion", Locomotion },
+	{ "CreatureAnim", CreatureAnim }, { "CharAnim", CharAnim }, { "Interact", Interact }, { "ChartsView", ChartsView }, { "ShipBars", ShipBars }, { "Underwater", Underwater }, { "SerpentBody", SerpentBody }, { "Heritage", Heritage }, { "Flight", Flight }, { "Crosshair", Crosshair }, { "HeritageAnim", HeritageAnim }, { "QuestPath", QuestPath }, { "WorldCull", WorldCull }, { "FruitFX", FruitFX }, { "Footsteps", Footsteps }, { "ShiftLock", ShiftLock }, { "FruitAlert", FruitAlert }, { "NpcLife", NpcLife }, { "RecruitLife", RecruitLife }, { "Slingshot", Slingshot }, { "ShipBottle", ShipBottle }, { "HeldMap", HeldMap }, { "SeaMorale", SeaMorale }, { "TokiFX", TokiFX }, { "Sprint", Sprint }, { "Stamina", Stamina }, { "Guard", Guard }, { "HurtEdge", HurtEdge }, { "Parkour", Parkour }, { "IslandEnter", IslandEnter }, { "NpcZones", NpcZones }, { "Shields", Shields }, { "BossIntro", BossIntro }, { "PowerBoard", PowerBoard }, { "SailCloth", SailCloth }, { "Weather", WeatherCtl }, { "SeaEvents", SeaEventsCtl }, { "BountyHunt", BountyHuntCtl }, { "Rowing", Rowing }, { "Wake", Wake }, { "PhantomBlade", PhantomBlade }, { "ChestAura", ChestAura }, { "Backflow", Backflow }, { "SwingTrails", SwingTrails }, { "Locomotion", Locomotion },
 }) do
 	task.spawn(start, c[1], c[2])
 end

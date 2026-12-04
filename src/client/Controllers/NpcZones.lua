@@ -83,38 +83,75 @@ end
 
 -- 0.1.64 (owner reference: a classic RPG quest marker): quest givers (attribute QuestGiver) wear a big yellow "!"
 -- over the head that bobs gently, instead of a ring on the ground
+-- 0.1.79 (owner): the "!" is VOXEL now: glowing neon cubes that turn slowly, glowing pixel motes drift up from it,
+-- and a PointLight inside it is the NPC's own light source (the NPC under it stays easy to see at night)
+local MARK = { "XX", "XX", "XX", "XX", "XX", "..", "XX" } -- top to bottom, 2 cells wide (and 2 deep)
+local CELL = 0.38
+local Textures = require(game:GetService("ReplicatedStorage").Shared.Config.Textures)
 local marks = {}
 local function questMark(m)
 	local root = m:GetAttribute("QuestGiver") and (m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart)
 	if not root or marks[m] then
 		return
 	end
-	local bb = Instance.new("BillboardGui")
-	bb.Name = "QuestMark"
-	bb.Size = UDim2.fromScale(2.2, 3.2)
-	bb.StudsOffsetWorldSpace = Vector3.new(0, 7.6, 0)
-	bb.LightInfluence = 0
-	bb.MaxDistance = 260
-	bb.Adornee = root
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Size = UDim2.fromScale(1, 1)
-	t.Text = "!"
-	t.TextScaled = true
-	t.Font = Enum.Font.FredokaOne
-	t.TextColor3 = Color3.fromRGB(255, 214, 40)
-	t.TextStrokeColor3 = Color3.fromRGB(90, 55, 0)
-	t.TextStrokeTransparency = 0
-	t.Parent = bb
-	local g = Instance.new("UIGradient")
-	g.Color = ColorSequence.new(Color3.fromRGB(255, 250, 190), Color3.fromRGB(255, 190, 20))
-	g.Rotation = 90
-	g.Parent = t
-	bb.Parent = folder
-	marks[m] = bb
+	local model = Instance.new("Model")
+	model.Name = "QuestMark"
+	local center = Instance.new("Part")
+	center.Name = "Core"
+	center.Anchored, center.CanCollide, center.CanQuery, center.CanTouch, center.CastShadow = true, false, false, false, false
+	center.Transparency = 1
+	center.Size = Vector3.new(CELL * 2.6, CELL * #MARK, CELL * 2.6) -- the motes rise out of this volume
+	center.Parent = model
+	model.PrimaryPart = center
+	local h = #MARK
+	for row, line in ipairs(MARK) do
+		for col = 1, #line do
+			if string.sub(line, col, col) == "X" then
+				for d = 1, 2 do
+					local p = Instance.new("Part")
+					p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+					p.Material = Enum.Material.Neon
+					-- pixel shading: bright top, warmer amber toward the bottom, the dot a touch deeper
+					local k = (row - 1) / (h - 1)
+					p.Color = Color3.fromRGB(255, 244, 150):Lerp(Color3.fromRGB(255, 170, 20), k)
+					if (col + d + row) % 2 == 0 then
+						p.Color = p.Color:Lerp(Color3.fromRGB(255, 255, 255), 0.12)
+					end
+					p.Size = Vector3.new(CELL, CELL, CELL)
+					p.CFrame = CFrame.new((col - 1.5) * CELL, ((h + 1) / 2 - row) * CELL, (d - 1.5) * CELL)
+					p.Parent = model
+				end
+			end
+		end
+	end
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 210, 90)
+	light.Brightness = 2.2
+	light.Range = 16
+	light.Shadows = false
+	light.Parent = center
+	local pe = Instance.new("ParticleEmitter")
+	pe.Texture = Textures.px_square
+	pe.LightEmission = 1
+	pe.LightInfluence = 0
+	pe.Color = ColorSequence.new(Color3.fromRGB(255, 240, 140), Color3.fromRGB(255, 170, 30))
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.22), NumberSequenceKeypoint.new(1, 0.05) })
+	pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.7, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	pe.Lifetime = NumberRange.new(1.2, 2)
+	pe.Rate = 7
+	pe.Speed = NumberRange.new(0.6, 1.4)
+	pe.SpreadAngle = Vector2.new(60, 60)
+	pe.Acceleration = Vector3.new(0, 0.8, 0)
+	pe.Shape = Enum.ParticleEmitterShape.Box
+	pe.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	pe.Rotation = NumberRange.new(0, 0)
+	pe.Parent = center
+	pe.EmissionDirection = Enum.NormalId.Top
+	model.Parent = folder
+	marks[m] = { model = model, root = root }
 	m.Destroying:Connect(function()
 		marks[m] = nil
-		bb:Destroy()
+		model:Destroy()
 	end)
 end
 
@@ -133,8 +170,10 @@ function NpcZones.Start()
 	task.spawn(function()
 		while true do
 			local t = os.clock()
-			for m, bb in pairs(marks) do
-				bb.StudsOffsetWorldSpace = Vector3.new(0, 7.6 + math.sin(t * 2.2 + #m.Name) * 0.25, 0)
+			for m, mk in pairs(marks) do
+				if mk.root.Parent then
+					mk.model:PivotTo(CFrame.new(mk.root.Position + Vector3.new(0, 7.6 + math.sin(t * 2.2 + #m.Name) * 0.25, 0)) * CFrame.Angles(0, t * 1.4, 0))
+				end
 			end
 			task.wait(1 / 30)
 		end

@@ -394,6 +394,13 @@ end
 
 -- build every block of a look. place(partName) -> CFrame, Size of that body part; emit(block, partName, cframe)
 VC.Rest = REST -- limb rest poses (tools/export_char.luau dresses previews with Accessory.Build)
+-- female limbs: { width scale, outward shift (studs) }
+local FEMALE_LIMBS = {
+	LeftUpperArm = { 0.78, -0.06 }, RightUpperArm = { 0.78, -0.06 }, LeftLowerArm = { 0.76, -0.04 }, RightLowerArm = { 0.76, -0.04 },
+	LeftHand = { 0.76, -0.04 }, RightHand = { 0.76, -0.04 },
+	LeftUpperLeg = { 0.92, 0 }, RightUpperLeg = { 0.92, 0 }, LeftLowerLeg = { 0.86, 0 }, RightLowerLeg = { 0.86, 0 },
+	LeftFoot = { 0.86, 0 }, RightFoot = { 0.86, 0 },
+}
 local LITE = false -- set by VC.Preview(..., { lite = true }): fewer hair blocks (NPC crews)
 local function buildBlocks(look, heritage, variant, mode, place, emit)
 	local mark = type(look) == "table" and look.mark or nil
@@ -405,6 +412,20 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 		-- a locked heritage look (Cinderwing): these colors cannot be changed
 		for k, v in pairs(her.lock) do
 			look[k] = v
+		end
+	end
+	if look.body == 2 then
+		-- 0.1.62 female body: slimmer limbs set a little apart, so the waist / hips / bust read in the silhouette.
+		-- Every piece on a limb goes through place(), so sleeves, cuffs and shoes slim down with it.
+		local basePlace = place
+		place = function(name)
+			local cf, s = basePlace(name)
+			local slim = cf and FEMALE_LIMBS[name]
+			if not slim then
+				return cf, s
+			end
+			local sx = string.sub(name, 1, 4) == "Left" and -1 or 1
+			return cf * CFrame.new(sx * slim[2], 0, 0), Vector3.new(s.X * slim[1], s.Y, s.Z * slim[1])
 		end
 	end
 	local var = Looks.Variant(heritage, variant) or {}
@@ -437,7 +458,7 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 			return
 		end
 		grow = grow or 0.04
-		return block(partName, Vector3.new(math.max(ps.X, 1) + grow, ps.Y + 0.02, math.max(ps.Z, 1) + grow), CFrame.new(), color, name or partName)
+		return block(partName, Vector3.new(ps.X + grow, ps.Y + 0.02, ps.Z + grow), CFrame.new(), color, name or partName)
 	end
 	-- a band around a part at height y (part space), thickness h
 	local function band(partName, y, h, color, grow, name)
@@ -446,7 +467,7 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 			return
 		end
 		grow = grow or 0.1
-		return block(partName, Vector3.new(math.max(ps.X, 1) + grow, h, math.max(ps.Z, 1) + grow), CFrame.new(0, y, 0), color, name or "Band")
+		return block(partName, Vector3.new(ps.X + grow, h, ps.Z + grow), CFrame.new(0, y, 0), color, name or "Band")
 	end
 
 	local ut, lt = sizeOf("UpperTorso"), sizeOf("LowerTorso")
@@ -470,7 +491,17 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 	if SH == 6 or SH == 12 then
 		lowerTorsoShirt = s1
 	end
-	cover("UpperTorso", torsoC)
+	local female = look.body == 2
+	if female and ut then
+		-- 0.1.62 female body: full-width chest, a waist 0.17 narrower each side, a bust on the chest front
+		local W, Hh, D = ut.X, ut.Y, ut.Z
+		local chestH = Hh * 0.6
+		block("UpperTorso", Vector3.new(W + 0.02, chestH + 0.02, D + 0.04), CFrame.new(0, Hh / 2 - chestH / 2, 0), torsoC, "UpperTorso")
+		block("UpperTorso", Vector3.new(W - 0.42, Hh - chestH + 0.02, D - 0.08), CFrame.new(0, -Hh / 2 + (Hh - chestH) / 2, 0), torsoC, "Waist")
+		block("UpperTorso", Vector3.new(W * 0.6, 0.42, 0.22), CFrame.new(0, Hh / 2 - chestH * 0.58, front - 0.1), torsoC, "Bust")
+	else
+		cover("UpperTorso", torsoC)
+	end
 	for _, side in ipairs({ "Left", "Right" }) do
 		cover(side .. "UpperArm", uArmC)
 		cover(side .. "LowerArm", lArmC)
@@ -581,32 +612,37 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 	local skirt = PA == 6
 	local shorts = PA == 2
 	local legGrow = (PA == 4 and 0.18) or (PA == 9 and 0.24) or 0.04
-	cover("LowerTorso", lowerTorsoShirt or p1)
+	local hip = female and 0.3 or 0 -- female hips: the pelvis block (and every belt on it) is wider and reaches down over the thighs
+	if female and lt then
+		block("LowerTorso", Vector3.new(lt.X + hip, lt.Y + 0.36, lt.Z + 0.12), CFrame.new(0, -0.17, 0), lowerTorsoShirt or p1, "LowerTorso")
+	else
+		cover("LowerTorso", lowerTorsoShirt or p1)
+	end
 	if lt then
-		local W = lt.X
+		local W = lt.X + hip
 		if PA == 1 or PA == 3 or PA == 4 or PA == 7 or PA == 8 or PA == 10 or PA == 12 then
-			block("LowerTorso", Vector3.new(W + 0.08, 0.16, lt.Z + 0.08), CFrame.new(0, lt.Y / 2 - 0.08, 0), p2, "Belt")
-			block("LowerTorso", Vector3.new(0.24, 0.18, 0.1), CFrame.new(0, lt.Y / 2 - 0.08, -lt.Z / 2 - 0.05), Color3.fromRGB(232, 196, 90), "Buckle")
+			block("LowerTorso", Vector3.new(W + 0.08, 0.16, lt.Z + 0.08 + hip * 0.5), CFrame.new(0, lt.Y / 2 - 0.08, 0), p2, "Belt")
+			block("LowerTorso", Vector3.new(0.24, 0.18, 0.1), CFrame.new(0, lt.Y / 2 - 0.08, -lt.Z / 2 - 0.05 - hip * 0.25), Color3.fromRGB(232, 196, 90), "Buckle")
 		elseif PA == 5 then
-			block("LowerTorso", Vector3.new(W + 0.12, 0.32, lt.Z + 0.12), CFrame.new(), p2, "Sash")
+			block("LowerTorso", Vector3.new(W + 0.12, 0.32, lt.Z + 0.12 + hip * 0.5), CFrame.new(), p2, "Sash")
 			block("LowerTorso", Vector3.new(0.3, 0.7, 0.1), CFrame.new(0.6, -0.4, -lt.Z / 2 - 0.07), p2, "SashTail")
 		elseif PA == 9 then
-			block("LowerTorso", Vector3.new(W + 0.12, 0.26, lt.Z + 0.12), CFrame.new(), p2, "Waist")
+			block("LowerTorso", Vector3.new(W + 0.12, 0.26, lt.Z + 0.12 + hip * 0.5), CFrame.new(), p2, "Waist")
 		end
 		if skirt then
-			block("LowerTorso", Vector3.new(2.2, 1.0, 1.2), CFrame.new(0, -0.55, 0), p1, "Skirt")
-			block("LowerTorso", Vector3.new(2.24, 0.14, 1.24), CFrame.new(0, -0.99, 0), p2, "SkirtHem")
+			block("LowerTorso", Vector3.new(2.2 + hip, 1.0, 1.2 + hip * 0.5), CFrame.new(0, -0.55, 0), p1, "Skirt")
+			block("LowerTorso", Vector3.new(2.24 + hip, 0.14, 1.24 + hip * 0.5), CFrame.new(0, -0.99, 0), p2, "SkirtHem")
 		end
 		if SH == 6 then
-			block("LowerTorso", Vector3.new(2.1, 1.2, 0.2), CFrame.new(0, -0.6, lt.Z / 2 + 0.1), s1, "CoatTail")
+			block("LowerTorso", Vector3.new(2.1 + hip, 1.2, 0.2), CFrame.new(0, -0.6, lt.Z / 2 + 0.1 + hip * 0.3), s1, "CoatTail")
 			for _, sx in ipairs({ -1, 1 }) do
-				block("LowerTorso", Vector3.new(0.2, 1.1, 1.0), CFrame.new(sx * 1.05, -0.55, 0.05), s1, "CoatSide")
+				block("LowerTorso", Vector3.new(0.2, 1.1, 1.0), CFrame.new(sx * (1.05 + hip / 2), -0.55, 0.05), s1, "CoatSide")
 			end
 		elseif SH == 12 then
-			block("LowerTorso", Vector3.new(2.16, 0.7, 1.14), CFrame.new(0, -0.3, 0), s1, "Tunic")
-			block("LowerTorso", Vector3.new(2.2, 0.16, 1.18), CFrame.new(0, lt.Y / 2 - 0.06, 0), s2, "TunicBelt")
+			block("LowerTorso", Vector3.new(2.16 + hip, 0.7, 1.14 + hip * 0.5), CFrame.new(0, -0.3, 0), s1, "Tunic")
+			block("LowerTorso", Vector3.new(2.2 + hip, 0.16, 1.18 + hip * 0.5), CFrame.new(0, lt.Y / 2 - 0.06, 0), s2, "TunicBelt")
 		elseif SH == 16 then
-			block("LowerTorso", Vector3.new(1.3, 1.0, 0.08), CFrame.new(0, -0.35, -lt.Z / 2 - 0.05), s2, "ApronSkirt")
+			block("LowerTorso", Vector3.new(1.3, 1.0, 0.08), CFrame.new(0, -0.35, -lt.Z / 2 - 0.05 - hip * 0.25), s2, "ApronSkirt")
 		end
 		if PA == 11 and ut then
 			-- overalls: bib + straps over the shirt
@@ -628,10 +664,10 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 		elseif PA == 3 and ll then
 			band(side .. "LowerLeg", -ll.Y / 2 + 0.36, 0.26, p2, 0.12, "Cuff")
 		elseif PA == 7 and ul then
-			block(side .. "UpperLeg", Vector3.new(0.12, 0.5, 0.6), CFrame.new(sx * 0.53, -0.1, 0), p2, "Pocket")
+			block(side .. "UpperLeg", Vector3.new(0.12, 0.5, 0.6), CFrame.new(sx * (ul.X / 2 + 0.03), -0.1, 0), p2, "Pocket")
 		elseif PA == 8 and ul and ll then
-			block(side .. "UpperLeg", Vector3.new(0.1, ul.Y, 0.3), CFrame.new(sx * 0.53, 0, 0), p2, "Stripe")
-			block(side .. "LowerLeg", Vector3.new(0.1, ll.Y - 0.02, 0.3), CFrame.new(sx * 0.53, 0, 0), p2, "Stripe")
+			block(side .. "UpperLeg", Vector3.new(0.1, ul.Y, 0.3), CFrame.new(sx * (ul.X / 2 + 0.03), 0, 0), p2, "Stripe")
+			block(side .. "LowerLeg", Vector3.new(0.1, ll.Y - 0.02, 0.3), CFrame.new(sx * (ll.X / 2 + 0.03), 0, 0), p2, "Stripe")
 		elseif PA == 9 and ll then
 			block(side .. "LowerLeg", Vector3.new(1.45, ll.Y * 0.6, 1.45), CFrame.new(0, -ll.Y * 0.2, 0), p1, "Flare")
 		elseif PA == 10 and ll then
@@ -866,7 +902,7 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 			for _, arm in ipairs({ "LeftLowerArm", "RightLowerArm" }) do
 				local sx = arm == "LeftLowerArm" and -1 or 1
 				for k = 0, 2 do
-					block(arm, Vector3.new(0.5, 0.12, 0.12), CFrame.new(sx * 0.6, 0.3 - k * 0.3, 0.2) * CFrame.Angles(0, 0, sx * math.rad(-20)), k % 2 == 0 and fin or WHITE, "FinArm")
+					block(arm, Vector3.new(0.5, 0.12, 0.12), CFrame.new(sx * ((sizeOf(arm) or Vector3.one).X / 2 + 0.1), 0.3 - k * 0.3, 0.2) * CFrame.Angles(0, 0, sx * math.rad(-20)), k % 2 == 0 and fin or WHITE, "FinArm")
 				end
 			end
 		elseif kind == "manta" and ut then

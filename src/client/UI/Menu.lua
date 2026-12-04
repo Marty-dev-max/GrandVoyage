@@ -730,81 +730,87 @@ local function buildEdit()
 	local category = "hair"
 	local target = "hair1"
 
-	-- ===== left: styles + heritage =====
+	-- ===== left: category sidebar + options grid (0.1.62, owner ref: a clear creator; every option named in a tile) =====
 	-- dark backing plates so the text reads over the 3D scene
-	pixelFrame(f, { Position = UDim2.fromOffset(16, 28), Size = UDim2.fromOffset(404, 690), BackgroundTransparency = 0.3, ZIndex = 0 })
-	pixelFrame(f, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 28), Size = UDim2.fromOffset(354, 620), BackgroundTransparency = 0.3, ZIndex = 0 })
-	local left = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(28, 40), Size = UDim2.fromOffset(380, 760), Parent = f })
-	UI.List(left, Enum.FillDirection.Vertical, 6)
-	label(left, "CUSTOMIZE", 24, PIXEL.cream, { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 30) })
-	label(left, "Hold right mouse (or drag) to look around, wheel / pinch to zoom", 9, Color3.fromRGB(190, 200, 230), { LayoutOrder = 2 })
-	rule(left, 340, PIXEL.line, 3)
+	pixelFrame(f, { Position = UDim2.fromOffset(16, 28), Size = UDim2.fromOffset(530, 560), BackgroundTransparency = 0.25, ZIndex = 0 })
+	pixelFrame(f, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 28), Size = UDim2.fromOffset(354, 560), BackgroundTransparency = 0.25, ZIndex = 0 })
+	label(f, "CHARACTER CREATION", 14, PIXEL.cream, { Position = UDim2.fromOffset(30, 38), Size = UDim2.fromOffset(500, 20) })
+	label(f, "Drag / hold right mouse to turn, wheel or pinch to zoom", 9, Color3.fromRGB(190, 200, 230), { Position = UDim2.fromOffset(30, 62), Size = UDim2.fromOffset(500, 14) })
+	local side = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(28, 88), Size = UDim2.fromOffset(150, 490), Parent = f })
+	UI.List(side, Enum.FillDirection.Vertical, 8)
 	local rows = {}
 	for i, cat in ipairs(Looks.Categories) do
-		local row = pixelFrame(left, { Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 10 + i, BackgroundColor3 = PIXEL.panelHi })
-		local pick = New("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.new(0, 96, 1, 0), Parent = row })
-		local name = label(row, cat.label, 11, PIXEL.cream, { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0, 90, 1, 0), TextYAlignment = Enum.TextYAlignment.Center })
-		local value = label(row, "", 9, PIXEL.gold, { Position = UDim2.fromOffset(134, 0), Size = UDim2.new(0, 196, 1, 0), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false })
-		value:SetAttribute("MenuGrown", true)
-		value.TextScaled = true
-		New("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 7, Parent = value })
-		local function choose()
+		local btn = pixelButton(side, cat.label, PIXEL.panelHi, UDim2.fromOffset(150, 46), function()
 			category = cat.key
 			target = cat.colors[1] or target
 			refreshEdit()
-		end
-		pick.Activated:Connect(choose)
-		if cat.list then
-			local function bump(d)
-				if not editing then
-					return
-				end
-				local max = #cat.list
-				editing.look[cat.key] = ((editing.look[cat.key] - 1 + d) % max) + 1
-				category = cat.key
-				target = cat.colors[1] or target
-				refreshEdit()
-			end
-			pixelButton(row, "<", PIXEL.cream, UDim2.fromOffset(26, 24), function()
-				bump(-1)
-			end, { Position = UDim2.new(0, 100, 0.5, -12) })
-			pixelButton(row, ">", PIXEL.cream, UDim2.fromOffset(26, 24), function()
-				bump(1)
-			end, { Position = UDim2.new(1, -34, 0.5, -12) })
-		else
-			local b = pixelButton(row, "PICK COLOR", PIXEL.cream, UDim2.fromOffset(196, 24), choose, { Position = UDim2.new(0, 134, 0.5, -12) })
-			b.TextSize = 9
-			value.Visible = false
-		end
-		rows[cat.key] = { frame = row, name = name, value = value, cat = cat }
+		end, { LayoutOrder = i })
+		btn.TextSize = 13
+		rows[cat.key] = { btn = btn, cat = cat }
 	end
-	rule(left, 340, PIXEL.line, 30)
-	-- heritage
-	label(left, "RACE", 14, PIXEL.cream, { LayoutOrder = 31, Size = UDim2.new(1, 0, 0, 18) })
-	local chances = New("Frame", { BackgroundTransparency = 1, LayoutOrder = 32, Size = UDim2.new(1, 0, 0, 44), Parent = left })
-	New("UIGridLayout", { CellSize = UDim2.fromOffset(186, 14), CellPadding = UDim2.fromOffset(4, 2), SortOrder = Enum.SortOrder.LayoutOrder, Parent = chances })
-	for i, h in ipairs(Looks.Heritages) do
-		label(chances, string.format("%s %s%%", string.upper(h.name), tostring(h.chance)), 8, h.color, { LayoutOrder = i })
-	end
-	local herRow = pixelFrame(left, { LayoutOrder = 33, Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = PIXEL.panelHi })
-	local herName = label(herRow, "", 11, PIXEL.gold, { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 16) })
-	local herPerk = label(herRow, "", 8, Color3.fromRGB(200, 210, 236), { Position = UDim2.fromOffset(10, 26), Size = UDim2.new(1, -20, 0, 34) })
-	local spinRow = New("Frame", { BackgroundTransparency = 1, LayoutOrder = 34, Size = UDim2.new(1, 0, 0, 40), Parent = left })
-	UI.List(spinRow, Enum.FillDirection.Horizontal, 10)
-	local spinBtn = pixelButton(spinRow, "SPIN", PIXEL.cream, UDim2.fromOffset(120, 38), function()
-		Menu.Spin()
-	end, { LayoutOrder = 1 })
-	local spinsText = label(spinRow, "", 11, PIXEL.cream, { LayoutOrder = 2, Size = UDim2.fromOffset(170, 38), TextYAlignment = Enum.TextYAlignment.Center })
-	local plus = pixelButton(spinRow, "+", PIXEL.green, UDim2.fromOffset(38, 38), function()
-		Menu.BuySpins()
-	end, { LayoutOrder = 3 })
-	plus.TextSize = 20
-	pixelButton(left, "RANDOM LOOK", PIXEL.panelHi, UDim2.fromOffset(200, 34), function()
+	local randomBtn = pixelButton(side, "RANDOM", PIXEL.panelHi, UDim2.fromOffset(150, 40), function()
 		if editing then
+			local body = editing.look.body
 			editing.look = Looks.Random()
+			editing.look.body = body -- a random look keeps the body you picked
 			refreshEdit()
 		end
-	end, { LayoutOrder = 40 })
+	end, { LayoutOrder = 50 })
+	randomBtn.TextSize = 11
+	-- the options of the selected category, one named tile each (the picked one is gold)
+	local gridHead = label(f, "", 16, PIXEL.gold, { Position = UDim2.fromOffset(194, 88), Size = UDim2.fromOffset(340, 22), TextWrapped = false })
+	local grid = New("ScrollingFrame", { BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(194, 118), Size = UDim2.fromOffset(342, 458), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, ScrollBarImageColor3 = PIXEL.line, ScrollingDirection = Enum.ScrollingDirection.Y, Parent = f })
+	New("UIGridLayout", { CellSize = UDim2.fromOffset(160, 42), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
+	New("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), Parent = grid })
+	local tiles, gridCat = {}, nil
+	local function buildGrid(cat)
+		gridCat = cat
+		for _, t in ipairs(tiles) do
+			t:Destroy()
+		end
+		tiles = {}
+		for n, name in ipairs(cat.list or {}) do
+			local t = New("TextButton", { Text = string.upper(name), FontFace = F.Display, TextSize = 12, TextScaled = true, TextWrapped = true, AutoButtonColor = false, BackgroundColor3 = PIXEL.panelHi, BorderSizePixel = 0, LayoutOrder = n, Parent = grid })
+			t:SetAttribute("MenuGrown", true)
+			t:SetAttribute("PxDone", true)
+			New("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 7, Parent = t })
+			New("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), Parent = t })
+			New("UIStroke", { Color = PIXEL.edge, Thickness = 2, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = t })
+			UI.Tactile(t, true)
+			t.Activated:Connect(function()
+				if editing then
+					Audio.Play("BlkTick", { volume = 0.5 })
+					editing.look[cat.key] = n
+					refreshEdit()
+				end
+			end)
+			tiles[n] = t
+		end
+	end
+
+	-- ===== bottom-left: race roll =====
+	local racePlate = pixelFrame(f, { Position = UDim2.fromOffset(16, 600), Size = UDim2.fromOffset(530, 200), BackgroundTransparency = 0.25 })
+	label(racePlate, "RACE", 14, PIXEL.cream, { Position = UDim2.fromOffset(14, 10), Size = UDim2.fromOffset(200, 20) })
+	local herName = label(racePlate, "", 12, PIXEL.gold, { Position = UDim2.fromOffset(14, 34), Size = UDim2.fromOffset(268, 20), TextWrapped = false })
+	local herPerk = label(racePlate, "", 9, Color3.fromRGB(200, 210, 236), { Position = UDim2.fromOffset(14, 58), Size = UDim2.fromOffset(268, 62), TextYAlignment = Enum.TextYAlignment.Top })
+	local chances = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 124), Size = UDim2.fromOffset(500, 66), Parent = racePlate })
+	New("UIGridLayout", { CellSize = UDim2.fromOffset(160, 18), CellPadding = UDim2.fromOffset(6, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = chances })
+	local odds = {}
+	for i, h in ipairs(Looks.Heritages) do
+		local o = pixelFrame(chances, { LayoutOrder = i, BackgroundColor3 = PIXEL.panelHi })
+		o:FindFirstChild("PxShadow"):Destroy()
+		label(o, string.format("%s  %s%%", string.upper(h.name), tostring(h.chance)), 9, h.color, { Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -12, 1, 0), TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false })
+		odds[h.id] = o
+	end
+	local spinBtn = pixelButton(racePlate, "ROLL RACE", PIXEL.gold, UDim2.fromOffset(170, 52), function()
+		Menu.Spin()
+	end, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -60, 0, 14) })
+	spinBtn.TextSize = 14
+	local plus = pixelButton(racePlate, "+", PIXEL.green, UDim2.fromOffset(40, 52), function()
+		Menu.BuySpins()
+	end, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 14) })
+	plus.TextSize = 20
+	local spinsText = label(racePlate, "", 11, PIXEL.cream, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 78), Size = UDim2.fromOffset(218, 18), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
 
 	-- ===== right: color picker (targets, wheel, brightness, presets) =====
 	local right = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -28, 0, 40), Size = UDim2.fromOffset(330, 760), Parent = f })
@@ -931,14 +937,14 @@ local function buildEdit()
 		end
 	end)
 
-	-- bottom: back / done
-	local bottom = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -30), Size = UDim2.fromOffset(440, 56), Parent = f })
-	UI.List(bottom, Enum.FillDirection.Horizontal, 20, Enum.HorizontalAlignment.Center)
-	pixelButton(bottom, "BACK", PIXEL.panelHi, UDim2.fromOffset(150, 48), function()
+	-- bottom-right: back / begin
+	local bottom = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -24), Size = UDim2.fromOffset(354, 60), Parent = f })
+	UI.List(bottom, Enum.FillDirection.Horizontal, 16, Enum.HorizontalAlignment.Right)
+	pixelButton(bottom, "BACK", PIXEL.panelHi, UDim2.fromOffset(120, 52), function()
 		show("slots")
 		refreshSlots()
 	end, { LayoutOrder = 1 })
-	local doneBtn = pixelButton(bottom, "DONE", PIXEL.cream, UDim2.fromOffset(200, 52), function()
+	local doneBtn = pixelButton(bottom, "BEGIN", PIXEL.cream, UDim2.fromOffset(210, 56), function()
 		Menu.Done()
 	end, { LayoutOrder = 2 })
 	doneBtn.TextSize = 20
@@ -952,15 +958,25 @@ local function buildEdit()
 		local catDef
 		for key, r in pairs(rows) do
 			local on = key == category
-			r.frame.BackgroundColor3 = on and Color3.fromRGB(70, 60, 120) or PIXEL.panelHi
-			r.name.TextColor3 = on and PIXEL.gold or PIXEL.cream
-			if r.cat.list then
-				local n = look[key]
-				r.value.Text = string.format("%s %d/%d", string.upper(r.cat.list[n] or "?"), n, #r.cat.list)
-			end
+			r.btn.BackgroundColor3 = on and PIXEL.gold or PIXEL.panelHi
+			r.btn.TextColor3 = on and Color3.fromRGB(30, 26, 40) or Color3.new(1, 1, 1)
 			if on then
 				catDef = r.cat
 			end
+		end
+		if catDef and catDef ~= gridCat then
+			buildGrid(catDef)
+			grid.CanvasPosition = Vector2.zero
+		end
+		local pickedN = catDef and look[catDef.key] or 0
+		gridHead.Text = catDef and catDef.list and string.format("%s  %d/%d", catDef.label, pickedN, #catDef.list) or ""
+		for n, t in ipairs(tiles) do
+			local on = n == pickedN
+			t.BackgroundColor3 = on and PIXEL.gold or PIXEL.panelHi
+			t.TextColor3 = on and Color3.fromRGB(30, 26, 40) or PIXEL.cream
+		end
+		for id, o in pairs(odds) do
+			o.BackgroundColor3 = id == editing.heritage and Color3.fromRGB(70, 60, 120) or PIXEL.panelHi
 		end
 		-- heritage box
 		local h = Looks.HeritageById[editing.heritage or "Islander"]
@@ -969,8 +985,8 @@ local function buildEdit()
 		herName.TextColor3 = h and h.color or PIXEL.gold
 		herPerk.Text = h and ((h.stats and (Formulas.StatLine(h.stats) .. ". ") or "") .. h.perk .. ". " .. h.desc) or ""
 		local total = (editing.spins or 0) + bankSpins
-		spinsText.Text = string.format("%d SPINS LEFT", total)
-		spinBtn.Text = total > 0 and "SPIN" or "NO SPINS"
+		spinsText.Text = string.format("%d ROLLS LEFT", total)
+		spinBtn.Text = total > 0 and "ROLL RACE" or "NO ROLLS"
 		-- color targets for this category
 		local colors = catDef and catDef.colors or {}
 		colorTitle.Text = (catDef and catDef.label or "") .. " COLOR"

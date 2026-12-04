@@ -147,7 +147,7 @@ L.Categories = {
 	{ key = "shirt", label = "SHIRT", list = L.Shirts, colors = { "shirt1", "shirt2" } },
 	{ key = "pants", label = "PANTS", list = L.Pants, colors = { "pants1", "pants2" } },
 	{ key = "shoes", label = "SHOES", list = L.Shoes, colors = { "shoes1", "shoes2" } },
-	{ key = "skin", label = "SKIN", list = nil, colors = { "skin" } },
+	{ key = "body", label = "BODY", list = L.Bodies, colors = { "skin" } },
 }
 L.ColorKeys = { "hair1", "hair2", "eyes1", "eyes2", "shirt1", "shirt2", "pants1", "pants2", "shoes1", "shoes2", "skin" }
 L.ColorLabels = {
@@ -155,12 +155,14 @@ L.ColorLabels = {
 	pants1 = "PANTS 1", pants2 = "PANTS 2", shoes1 = "SHOES 1", shoes2 = "SHOES 2", skin = "SKIN",
 }
 
-local STYLE_LIMITS = { hair = #L.Hair, eyes = #L.Eyes, mouth = #L.Mouths, shirt = #L.Shirts, pants = #L.Pants, shoes = #L.Shoes }
+-- 0.1.62 (owner): body shape picked in the creator (VoxelChar: Female = narrower waist, wider hips, a bust)
+L.Bodies = { "Male", "Female" }
+local STYLE_LIMITS = { body = #L.Bodies, hair = #L.Hair, eyes = #L.Eyes, mouth = #L.Mouths, shirt = #L.Shirts, pants = #L.Pants, shoes = #L.Shoes }
 L.Limits = STYLE_LIMITS
 
 function L.Default()
 	return {
-		hair = 1, eyes = 1, mouth = 1, shirt = 1, pants = 1, shoes = 1,
+		body = 1, hair = 1, eyes = 1, mouth = 1, shirt = 1, pants = 1, shoes = 1,
 		hair1 = "462C1E", hair2 = "7A4A28", eyes1 = "3880EC", eyes2 = "243A96", shirt1 = "F4F4F4", shirt2 = "243A96",
 		pants1 = "243A96", pants2 = "181F46", shoes1 = "462C1E", shoes2 = "1C1A22", skin = "F6D0AA",
 	}

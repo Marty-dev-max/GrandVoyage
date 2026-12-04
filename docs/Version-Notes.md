@@ -1488,3 +1488,13 @@ New version notes go at the END of the remake section.
     spawns there via `PS.LastPosCFrame` (ray from +4 down 14 must hit non-water) before the Origin / island spawn.
     Flinch: C.Hurt and C.Mon_Hit reworked (snap back + knee dip, hunch, settle, ~0.4 s) with `preview = true`; Anim
     now honours `preview` in Studio only (live keeps the uploaded id until build_anims + upload re-run).
+  * 0.1.62-remake: look.body (Looks.Bodies Male / Female, STYLE_LIMITS, Default 1; the creator's BODY category holds it
+    + the skin color, replacing SKIN). VoxelChar female: buildBlocks wraps `place` so FEMALE_LIMBS slim every limb
+    piece (arms 0.76-0.78 wide pulled in 0.04-0.06, legs 0.86-0.92), chest W+0.02 over the top 60 % + a Waist block
+    W-0.42 below + a Bust on the front; hips = LowerTorso block lt.X+0.3 reaching 0.36 down over the thighs, and every
+    belt / sash / skirt / tunic / coat tail on LowerTorso grows by `hip`. cover/band now use the part size as is (was
+    max(size, 1): the rest sizes are 1 anyway). tools/export_char.luau mode `body` (pairs). Creator (Menu buildEdit)
+    redone: category sidebar, named option tiles in a scrolling grid (buildGrid, gold = picked), race plate with ROLL
+    RACE / rolls left / odds chips (current race highlighted), BACK + BEGIN bottom right; RANDOM keeps the body.
+    Skill `.claude/skills/watch` (bradautomates/claude-video, MIT) added: yt-dlp + ffmpeg; cloud sessions are blocked
+    by the proxy + YouTube's bot check, so it is for the owner's local Claude Code.

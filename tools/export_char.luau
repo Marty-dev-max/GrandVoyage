@@ -201,6 +201,26 @@ elseif mode == "cinder" then
 		end
 		dump(m, roblox.Vector3.new((i - 1) * 12, 0, 0))
 	end
+elseif mode == "body" then
+	-- 0.1.62: male / female pairs in the same outfit (front row) and turned 3/4 (back row)
+	local r = rng(21)
+	for i = 1, 2 do
+		local look = Looks.Random(r)
+		for b = 1, 2 do
+			look.body = b
+			for row = 0, 1 do
+				local m = VC.Preview(look, i == 4 and "Tidekin" or i == 5 and "Oni" or "Islander", 1)
+				if row == 1 then
+					for _, p in m:GetDescendants() do
+						if p:IsA("BasePart") then
+							p.CFrame = roblox.CFrame.Angles(0, math.rad(-50), 0) * p.CFrame
+						end
+					end
+				end
+				dump(m, roblox.Vector3.new((i - 1) * 9.6 + (b - 1) * 4.6 + row * 20, 0, 0))
+			end
+		end
+	end
 elseif mode == "races" then
 	-- every variant of the races with body parts (wings / fins / horns), seen from behind-left so backs show too
 	local r = rng(11)

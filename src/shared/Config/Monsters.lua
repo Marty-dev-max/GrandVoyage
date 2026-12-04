@@ -76,6 +76,11 @@ mob("TombDigger", { name = "Old Mott the Digger", level = 5, hp = 650, atk = 21,
 	respawn = 6 * 60, cardChance = 0.02,
 	drops = { { "RelicShard", 1, 2, 3 }, { "DustGoggles", 0.08, 1, 1 }, { "MeatOnBone", 0.3, 1, 1 } } })
 
+-- 0.1.57 Whetstone Isle (side island, the sword dojo): dojo dropouts who duel anyone carrying a blade
+mob("RoninDuelist", { name = "Wandering Duelist", level = 18, hp = 760, atk = 64, def = 17, exp = 200, jobExp = 140, beli = { 50, 110 },
+	style = { shape = "humanoid", color = Color3.fromRGB(70, 70, 90), scale = 1 }, aggro = true, aggroRadius = 14,
+	drops = { { "SteelOre", 0.25, 1, 2 }, { "TideRune", 0.03, 1, 1 }, { "Sword_Keen", 0.006, 1, 1 }, { "Bandana", 0.03, 1, 1 } } })
+
 -- Conch Bay (10-20)
 mob("MarineRecruit", { name = "Rogue Marine Recruit", level = 12, hp = 520, atk = 42, def = 14, exp = 120, jobExp = 80, beli = { 40, 80 },
 	style = { shape = "humanoid", color = Color3.fromRGB(240, 240, 255), scale = 1, hat = "marine" },
@@ -213,7 +218,7 @@ mob("FortCore", { name = "Giant Signal Conch", level = 80, hp = 60000, atk = 0, 
 --   (v0.25.38: PHY is gone; its two gunners keep their long range below: Rifleman = DEX, Armored Gunner = STR)
 local TYPE_OF = {
 	STR = { "HulkJailer", "HulkWarden", "BanditChief", "ArmoredGunner", "WildBoar", "MountainBandit", "CircusLion", "ArmadaRaider", "SharkfolkBrawler", "AxeCaptain", "ArmadaAdmiral", "Leviathan" },
-	AGI = { "DockRat", "WharfKing", "SpoiledEnsign", "MarineRecruit", "NightCatPirate", "SawfolkRaider", "MarineElite", "BountyHunter", "SilentClaw", "SawtoothOverlord", "ClawCat" },
+	AGI = { "RoninDuelist", "DockRat", "WharfKing", "SpoiledEnsign", "MarineRecruit", "NightCatPirate", "SawfolkRaider", "MarineElite", "BountyHunter", "SilentClaw", "SawtoothOverlord", "ClawCat" },
 	DEX = { "GullThief", "GullBoss", "BeastTamer", "MarineRifleman", "ForestMonkey", "JungleTiger", "GuardWolf", "CircusAcrobat", "StarvedPirate", "BaySerpent", "DepthsWarden" },
 	INT = { "TombRobber", "TombDigger", "ClownGrunt", "HypnoThug", "MistSoldier", "CaptainConfetti", "RingMaster", "MistCommodore", "OctofolkBrute" },
 }

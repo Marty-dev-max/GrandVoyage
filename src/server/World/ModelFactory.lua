@@ -319,6 +319,12 @@ local NPC_LOOK = {
 		mouth = "Grin", mark = "Scar", hair1 = "3A2418", shirt1 = "E8E0CC", shirt2 = "A89878", pants1 = "6A6458",
 		shoes1 = "D6A478", shoes2 = "D6A478", skin = "D6A478",
 	},
+	-- 0.1.57 Whetstone Isle: the sword master (Config/SwordStyles)
+	["Master Ironreed"] = {
+		shirt = "Dojo Gi", pants = "Long Pants", shoes = "Wraps", hat = "master", hair = "Swept", eyes = "Stern",
+		mouth = "Flat", mark = "Scar", hair1 = "ECECF2", hair2 = "B8BCC8", shirt1 = "F2EEE4", shirt2 = "2A2A3A",
+		pants1 = "2A2A3A", pants2 = "2A2A3A", shoes1 = "E8E0CC", shoes2 = "E8E0CC", eyes1 = "5A6A80", skin = "D6A478",
+	},
 	-- R5 0.1.28 home-island Traders (Config/IslandTrades)
 	["Quartermaster Bell"] = {
 		shirt = "Sailor Stripes", pants = "Long Pants", shoes = "Boots", hat = "marine", hair = "Short", eyes = "Calm",

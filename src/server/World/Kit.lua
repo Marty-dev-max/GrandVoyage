@@ -778,6 +778,30 @@ function Kit.Interior(cf, w, d, kind, fh)
 		Kit.Crate((cf * CFrame.new(-iw + 2, FLOOR, -id + 2)).Position, 2.4, 0.3)
 		Kit.Crate((cf * CFrame.new(iw - 2, FLOOR, -id + 2)).Position, 2.4, -0.2)
 		P(Vector3.new(1.8, 2.2, 1.6), Color3.fromRGB(214, 190, 140), cf * CFrame.new(-iw + 4.6, FLOOR + 1.1, -id + 1.6), decor({ material = M.Fabric }))
+	elseif kind == "dojo" then
+		-- 0.1.57 sword dojo: training mats, sword racks on both side walls, a long scroll behind the master and a
+		-- low stand holding three swords (the styles taught here)
+		for i = -1, 1 do
+			P(Vector3.new(w - 6, 0.12, (d - 8) / 3 - 0.4), Color3.fromRGB(204, 196, 150), cf * CFrame.new(0, FLOOR + 0.06, i * (d - 8) / 3 - 1), decor({ material = M.Plaster, collide = false }))
+		end
+		for _, sx in ipairs({ -1, 1 }) do
+			local rack = cf * CFrame.new(sx * (iw - 0.3), 0, -1) * CFrame.Angles(0, sx * math.pi / 2, 0) -- local -Z faces into the room
+			for _, y in ipairs({ 2.4, 5.4 }) do
+				P(Vector3.new(d - 10, 0.35, 0.5), C.DarkWood, rack * CFrame.new(0, FLOOR + y, -0.3), decor({ material = M.Wood }))
+				for k = -2, 2 do
+					P(Vector3.new(0.3, 0.3, 3.8), Color3.fromRGB(205, 210, 220), rack * CFrame.new(k * 2, FLOOR + y + 0.35, -0.6) * CFrame.Angles(0, math.pi / 2, 0), decor({ material = M.Metal, collide = false }))
+					P(Vector3.new(0.4, 0.4, 1.2), Color3.fromRGB(40, 36, 40), rack * CFrame.new(k * 2 + 1.9, FLOOR + y + 0.35, -0.6) * CFrame.Angles(0, math.pi / 2, 0), decor({ material = M.Fabric, collide = false }))
+				end
+			end
+		end
+		local back = cf * CFrame.new(0, 0, id - 0.15)
+		P(Vector3.new(3.4, 6.4, 0.12), Color3.fromRGB(240, 232, 210), back * CFrame.new(-4.5, FLOOR + 5.4, 0), decor({ collide = false }))
+		P(Vector3.new(0.5, 4.4, 0.14), Color3.fromRGB(30, 30, 34), back * CFrame.new(-4.5, FLOOR + 5.6, -0.02), decor({ collide = false }))
+		P(Vector3.new(4, 0.3, 0.3), C.DarkWood, back * CFrame.new(-4.5, FLOOR + 8.7, -0.1), decor({ material = M.Wood }))
+		P(Vector3.new(6, 1.2, 1.6), C.DarkWood, cf * CFrame.new(4.5, FLOOR + 0.6, id - 1.4), { material = M.Wood })
+		for k = 0, 2 do
+			P(Vector3.new(5.2, 0.25, 0.3), Color3.fromRGB(215, 220, 230), cf * CFrame.new(4.5, FLOOR + 1.6 + k * 0.7, id - 1.4), decor({ material = M.Metal, collide = false }))
+		end
 	end
 end
 

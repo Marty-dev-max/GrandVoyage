@@ -74,6 +74,25 @@ local Classes = {
 			{ id = "ShadowStep", name = "Shadow Step", anim = "Dual_Cross", kind = "Dash", sp = 12, cd = 5, range = 18, mult = 1.5, maxLevel = 10, fx = "Burst", desc = "Dash through the enemy line, cutting as you pass." },
 		},
 	},
+	-- 0.1.57 (owner): the third sword style, taught by the Whetstone sword master (Config/SwordStyles). Two blades in hand
+	-- + a phantom blade floating at the shoulder (never held in the mouth)
+	TriBlade = {
+		name = "Phantom Edge",
+		desc = "Two blades in hand and a phantom third at your shoulder: wide, heavy cuts.",
+		tier = 1,
+		hpMod = 1.25,
+		spMod = 0.9,
+		weapons = { "TriSword" },
+		color = Color3.fromRGB(150, 120, 230),
+		mtype = "AGI", role = "Three Edges", build = { WPN = 5, VIT = 3, END = 2 },
+		icon = "⚔️",
+		skills = {
+			{ id = "PhantomRush", name = "Phantom Rush", anim = "Dual_Flurry", kind = "Melee", sp = 14, cd = 4, range = 10, mult = 0.6, hits = 6, hitEvery = 0.1, maxLevel = 10, fx = "CrossSlash", desc = "Six cuts: both hands, then the phantom blade." },
+			{ id = "TriWave", name = "Three-Edge Wave", anim = "Dual_Cross", kind = "Ranged", sp = 20, cd = 7, range = 44, mult = 2.2, line = 9, pierce = true, maxLevel = 10, fx = "WaveSlash", desc = "Three crossing cuts fly out as one wide wave through everyone in its path." },
+			{ id = "EdgeStorm", name = "Edge Storm", anim = "Skill_Spin", kind = "AoE", sp = 22, cd = 9, range = 0, radius = 15, mult = 0.7, ticks = 4, tickEvery = 0.2, maxLevel = 10, fx = "Tornado", desc = "Spin with all three blades out: four cuts on everything around you." },
+			{ id = "PhantomLunge", name = "Phantom Lunge", anim = "Dual_Cross", kind = "Dash", sp = 14, cd = 6, range = 22, mult = 1.8, maxLevel = 10, fx = "Burst", desc = "The phantom blade pulls you through the enemy line." },
+		},
+	},
 	Sniper = {
 		name = "Sharpshooter",
 		desc = "Long-range crits. Born to man the cannons.",

@@ -891,6 +891,8 @@ C.Weapons = {
 	Shoes = { combo = { "Cook_FrontKick", "Cook_SideKick", "Cook_BackKick", "Cook_AxeKick" }, stance = "Cook_Stance", Melee = "Cook_FlyingKick", AoE = "Skill_Spin" },
 	Sword = { combo = { "Sword_Slash", "Sword_Backhand", "Sword_Slash", "Sword_Thrust" }, stance = "Sword_Stance", Melee = "Sword_Thrust", AoE = "Skill_Spin" },
 	DualSword = { combo = { "Dual_SlashR", "Dual_SlashL", "Dual_SlashR", "Dual_Cross" }, stance = "Dual_Stance", Melee = "Dual_Flurry", AoE = "Skill_Spin", Ranged = "Dual_Cross", Dash = "Dual_Cross" },
+	-- 0.1.57 Phantom Edge: the twin cuts, then a spinning finisher with the floating blade
+	TriSword = { combo = { "Dual_SlashR", "Dual_SlashL", "Dual_Cross", "Skill_Spin" }, stance = "Dual_Stance", Melee = "Dual_Flurry", AoE = "Skill_Spin", Ranged = "Dual_Cross", Dash = "Dual_Cross" },
 	Hammer = { combo = { "Hammer_Sweep", "Hammer_Sweep", "Hammer_Sweep", "Hammer_Smash" }, stance = "Hammer_Stance", Melee = "Hammer_Smash", AoE = "Hammer_Smash" },
 	Slingshot = { combo = { "Sling_Shoot", "Sling_Shoot", "Sling_Shoot", "Sling_Shoot" }, stance = "Sling_Stance", Ranged = "Sling_Shoot", Melee = "Sling_Shoot" },
 	StormBaton = { combo = { "Baton_Smash1", "Baton_Swing2", "Baton_Rise3", "Baton_Slam4" }, stance = "Baton_Stance", Ranged = "Baton_Smash1", Melee = "Baton_Smash1" },

@@ -233,6 +233,26 @@ local Islands = {
 		},
 		minis = { { offset = Vector2.new(76, -58), radius = 4, monster = "TombDigger" } }, -- in the middle of the dig
 	},
+	-- ===== 0.1.57-remake (owner): a SIDE island off the route =====
+	-- Whetstone Isle, north of Daybreak: the sword dojo. Its master teaches the sword STYLES (Config/SwordStyles): every
+	-- swordsman starts with one blade, learns Twin Blades here, then Phantom Edge. `side` = off the story route like the
+	-- Origin islands (no sea segment, faces Daybreak, a current to Daybreak). Kept last for the world random stream.
+	{
+		id = "Whetstone",
+		side = true,
+		name = "Whetstone Isle",
+		subtitle = "Sword Dojo",
+		layout = "Whetstone",
+		x = 300, z = -1000,
+		radius = 150,
+		levels = { 15, 25 },
+		palette = { sand = Color3.fromRGB(232, 222, 196), grass = Color3.fromRGB(112, 186, 98), dirt = Color3.fromRGB(150, 122, 96), accent = Color3.fromRGB(190, 60, 60), wall = Color3.fromRGB(238, 230, 214) },
+		theme = "Dojo",
+		townRadius = 50,
+		spawns = {
+			{ offset = Vector2.new(84, 30), radius = 18, monster = "RoninDuelist", count = 5, area = "Duelists' Glade" },
+		},
+	},
 }
 
 -- The Crimson Wall and Backflow Peak (gateway to the Grand Current, next update). Where they stand: WorldShape.
@@ -311,7 +331,7 @@ end
 -- the story route (no Origin islands): sea segments, NPC ships, whirlpools and the route currents follow it
 local Route = {}
 for _, isl in ipairs(Islands) do
-	if not isl.origin then
+	if not isl.origin and not isl.side then
 		table.insert(Route, isl)
 		isl.routeIndex = #Route
 	end
@@ -322,8 +342,8 @@ end
 for i = 2, #Islands do
 	local isl = Islands[i]
 	-- an Origin island faces Daybreak (where its players sail to), a route island the island before it
-	local prev = isl.origin and Islands[1] or Route[(isl.routeIndex or 2) - 1]
-	if isl.origin then
+	local prev = (isl.origin or isl.side) and Islands[1] or Route[(isl.routeIndex or 2) - 1]
+	if isl.origin or isl.side then
 		isl.nextId = Islands[1].id
 	end
 	isl.yaw = math.atan2(prev.x - isl.x, (prev.z or 0) - (isl.z or 0))

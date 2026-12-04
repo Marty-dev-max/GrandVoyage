@@ -18,6 +18,7 @@ T.Weapon = {
 	Fists = "Blunt", Knuckles = "Blunt", Shoes = "Blunt", Hammer = "Blunt", StormBaton = "Blunt",
 	Sword = "Slash",
 	DualSword = "Slash",
+	TriSword = "Slash",
 	Slingshot = "Pierce",
 	MedKit = "Element",
 }
@@ -45,6 +46,7 @@ T.Of = {
 	HulkWarden = { "Blunt", "Element" }, -- iron-studded coat, hates the heat
 	TombDigger = { "Pierce", "Slash" }, -- hides behind his shovel, old coat tears
 	-- Conch Bay
+	RoninDuelist = { "Slash", "Blunt" }, -- parries cuts, no armor against clubs
 	MarineRecruit = { "Slash", "Blunt" },
 	GuardWolf = { "Blunt", "Slash" },
 	MarineRifleman = { "Pierce", "Slash" }, -- keeps to cover, weak up close

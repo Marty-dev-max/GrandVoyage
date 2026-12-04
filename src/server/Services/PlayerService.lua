@@ -20,6 +20,8 @@ local Classes = ClassesCfg.Classes
 local PS = {}
 local R
 local ItemDB = require(Shared.Modules.ItemDB)
+local WeaponInfo = require(Shared.Modules.WeaponInfo)
+local SwordStyles = require(Shared.Config.SwordStyles)
 
 -- ===== skill bar (12 fixed slots, "" = empty) =====
 -- can this profile put this skill on its bar right now? (learned + its class, Common, or an unlocked fruit skill)
@@ -135,9 +137,7 @@ end
 WEAPON_CLASS.Fists = "Brawler"
 
 function PS.ArtsOf(p)
-	local entry = p.equipment and p.equipment.weapon and Formulas.FindItem(p, p.equipment.weapon)
-	local def = entry and ItemDB.ForEntry(entry)
-	return WEAPON_CLASS[def and def.weaponType or "Fists"] or "Brawler"
+	return WEAPON_CLASS[WeaponInfo.TypeOf(p)] or "Brawler" -- 0.1.57: a sword's arts follow the sword style in use
 end
 
 function PS.FollowWeapon(player, quiet)
@@ -359,6 +359,8 @@ local function sync(player)
 			expBoostUntil = p.expBoostUntil,
 			classSwitches = p.classSwitches,
 			mastery = p.mastery, -- Mastery v2: the Cook window reads the Cook level
+			swordStyle = p.swordStyle, -- 0.1.57: WeaponInfo.TypeOf on the client (sword style) + Panels.SwordMaster
+			swordStyles = p.swordStyles,
 			settings = p.settings,
 		},
 		derived = derived[player],
@@ -893,6 +895,34 @@ local function setupHandlers()
 		end
 		return true, "Stats raised"
 	end, 0.3)
+
+	-- 0.1.57 sword styles (Config/SwordStyles): learn one from the sword master, or switch to a learned one anywhere
+	Net.Handle("SwordStyle", function(player, data)
+		local p = PS.Profile(player)
+		local id = type(data) == "table" and data.style
+		local st = type(id) == "string" and SwordStyles.Styles[id]
+		if not p or not st then
+			return false, "Unknown style"
+		end
+		if data.op == "learn" then
+			if not (R.WorldBuilder and R.WorldBuilder.NearNPC(player, SwordStyles.Master)) then
+				return false, "Only the sword master can teach that."
+			end
+			local ok, why = SwordStyles.CanLearn(p, id)
+			if not ok then
+				return false, why
+			end
+			PS.AddBeli(player, -st.need.beli)
+			p.swordStyles = type(p.swordStyles) == "table" and p.swordStyles or {}
+			p.swordStyles[id] = true
+		elseif data.op ~= "use" or not SwordStyles.Learned(p, id) then
+			return false, "You have not learned that style."
+		end
+		p.swordStyle = id
+		PS.FollowWeapon(player, true)
+		PS.Recompute(player)
+		return true, (data.op == "learn" and "Learned " or "Style: ") .. st.name
+	end, 0.5)
 
 	Net.Handle("LearnSkill", function(player, data)
 		local p = PS.Profile(player)

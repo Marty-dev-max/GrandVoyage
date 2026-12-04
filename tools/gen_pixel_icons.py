@@ -1329,6 +1329,16 @@ ICONS = {
 }
 ICONS.update(WEAPON_GRADE_ICONS)
 ICONS['dual_swords'] = w_dual(2)
+
+
+# 0.1.57 Phantom Edge: a violet phantom blade standing up behind two crossed katanas
+def tri_swords(s):
+    katana(s, (190, 160, 255), (240, 225, 255), (120, 80, 200), (70, 40, 130), 3, 5, 16, 29, 16, 3)
+    katana(s, STEEL, WHITE, (47, 111, 106), (127, 209, 185), 3, 3, 6, 27, 26, 6)
+    katana(s, STEEL, WHITE, (47, 111, 106), (127, 209, 185), 3, 3, 26, 27, 6, 6)
+
+
+ICONS['tri_swords'] = tri_swords
 ICONS.update({'musket_ball': musket_ball, 'acc_SailorVest': sailor_vest, 'wood_gold': logs_gold, 'shard_pure': crystal_pure, 'badge': marine_badge})
 
 

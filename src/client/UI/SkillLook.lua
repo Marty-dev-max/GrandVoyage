@@ -10,7 +10,7 @@ local MasteryCfg = require(ReplicatedStorage.Shared.Config.Mastery)
 local UI = require(script.Parent.UIKit)
 
 local SkillLook = {}
-local CLASS_ICON = { Brawler = "knuckles", Swordsman = "sword", Sniper = "slingshot", Cook = "boots", Navigator = "staff", Doctor = "medkit", Shipwright = "hammer", DualBlade = "dual_swords", Common = "knuckles" }
+local CLASS_ICON = { Brawler = "knuckles", Swordsman = "sword", Sniper = "slingshot", Cook = "boots", Navigator = "staff", Doctor = "medkit", Shipwright = "hammer", DualBlade = "dual_swords", TriBlade = "tri_swords", Common = "knuckles" }
 
 function SkillLook.IconId(sk)
 	if sk.kind == "ShipBottle" then

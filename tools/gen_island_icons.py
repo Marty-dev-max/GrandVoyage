@@ -295,10 +295,30 @@ def inkwell_isle(c):
     ribbon(c)
 
 
+def whetstone(c):
+    base(c)
+    for x in (8, 11, 54, 57):  # bamboo
+        c.rect(x, 12, x, 31, (90, 160, 70))
+        c.rect(x - 2, 12, x + 2, 13, (120, 196, 84))
+    c.oval(32, 27, 16, 5, ROCK_D)  # terrace
+    c.oval(32, 24, 15, 4, GRASS)
+    c.rect(20, 13, 44, 24, (238, 230, 214))  # the dojo hall
+    c.poly([(16, 13), (32, 5), (48, 13)], (170, 46, 46))
+    c.rect(18, 12, 46, 13, (120, 30, 30))
+    c.rect(29, 18, 35, 24, (60, 40, 34))  # open doorway
+    for x in (22, 39):
+        c.rect(x, 16, x + 2, 19, (200, 80, 70))
+    c.rect(31, 0, 32, 8, (215, 220, 230))  # crossed blades over the roof
+    c.poly([(27, 2), (28, 1), (37, 9), (36, 10)], (215, 220, 230))
+    c.poly([(36, 1), (37, 2), (28, 10), (27, 9)], (215, 220, 230))
+    c.rect(30, 34, 34, 43, (180, 130, 80))  # jetty
+    ribbon(c)
+
+
 ISLANDS = {'Daybreak': daybreak, 'ConchBay': conch_bay, 'Marmalade': marmalade, 'Honeyslope': honeyslope,
            'Barracuda': barracuda, 'Mikan': mikan, 'Epilogue': epilogue,
            'BastionRock': bastion_rock, 'SmugglersHollow': smugglers_hollow, 'ShackleReef': shackle_reef,
-           'InkwellIsle': inkwell_isle}
+           'InkwellIsle': inkwell_isle, 'Whetstone': whetstone}
 
 
 def main():

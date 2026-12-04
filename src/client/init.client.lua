@@ -85,6 +85,7 @@ local panelForRole = {
 	Guild = "Guild",
 	Marine = "Marine",
 	Trader = "Trader", -- R5 0.1.28 home-island Traders
+	SwordMaster = "SwordMaster", -- 0.1.57 Whetstone dojo
 	Dungeon = "Dungeon",
 	Stall = "Stall",
 	StallSetup = "StallSetup",

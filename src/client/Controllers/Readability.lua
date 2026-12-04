@@ -202,7 +202,7 @@ local function nextIsland(pos)
 	local Route = Islands.Route
 	-- R5: near an Origin home island the way on is Daybreak itself
 	local near = SeaZones.NearestIsland(pos)
-	if near and near.origin then
+	if near and (near.origin or near.side) then
 		return Route[1]
 	end
 	local first = SeaZones.Segment(pos) + 1 -- on stretch i (island i -> i + 1), island i + 1 is ahead

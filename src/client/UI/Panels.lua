@@ -255,6 +255,7 @@ local CLASS_FX = {
 	Brawler = { icons = { "knuckles", "flame" } },
 	Swordsman = { icons = { "sword" } },
 	DualBlade = { icons = { "dual_swords" } },
+	TriBlade = { icons = { "tri_swords" } },
 	Sniper = { icons = { "slingshot" } },
 	Cook = { icons = { "meat", "flame" } },
 	Navigator = { icons = { "pt_cloud", "compass" }, bubble = true },
@@ -719,7 +720,7 @@ function Panels.Inventory(args)
 			end
 		end
 		-- the statue holds the equipped weapon (bare hands when none)
-		local wType = (wdef and wdef.weaponType) or "Fists"
+		local wType = wdef and require(Shared.Modules.WeaponInfo).TypeOf(p) or "Fists" -- 0.1.57: the sword style shows (2 / 3 blades)
 		if wType ~= lastWeaponType or not charPanel:GetAttribute("Drawn") then
 			lastWeaponType = wType
 			charPanel:SetAttribute("Drawn", true)
@@ -886,9 +887,7 @@ function Panels.Stats()
 		subLabel.Text = UI.Colored("Base Lv." .. p.baseLevel, Color3.new(1, 1, 1)) .. "     " .. UI.Colored("Arts Lv." .. p.jobLevel, T.Gold)
 		if not drawn then
 			drawn = true
-			local wEntry = p.equipment.weapon and Formulas.FindItem(p, p.equipment.weapon)
-			local wDef = wEntry and ItemDB.Get(wEntry.id)
-			refreshChar((wDef and wDef.weaponType) or "Fists")
+			refreshChar(require(Shared.Modules.WeaponInfo).TypeOf(p))
 		end
 		local left = p.statPoints - planCost(p)
 		-- remake: all six attributes together stop at Formulas.MaxTotal
@@ -3183,6 +3182,59 @@ function Panels.Trader(args)
 		if keep then
 			scroll.CanvasPosition = keep
 		end
+	end
+	render()
+	onProfile(win, render)
+end
+
+-- ===================== SWORD MASTER (0.1.57, Whetstone Isle) =====================
+-- the three sword styles (Config/SwordStyles): LEARN here, USE any learned one (also key 8 anywhere)
+function Panels.SwordMaster()
+	local Styles = require(Shared.Config.SwordStyles)
+	local Classes = require(Shared.Config.Classes).Classes
+	local win = UI.Window("SwordMaster", "Master Ironreed", UDim2.fromOffset(660, 560), T.Red, "⚔️")
+	local body = win.body
+	local function render()
+		local p = State.profile
+		clear(body)
+		UI.List(body, nil, 8)
+		UI.Text(body, "\"Every blade starts as one. Master it, and I will teach you to carry more.\"", 15, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 1 })
+		local cur = Styles.Current(p)
+		for i, id in ipairs(Styles.Order) do
+			local st = Styles.Styles[id]
+			local row = New("Frame", { BackgroundColor3 = T.PanelDeep, Size = UDim2.new(1, -8, 0, 128), LayoutOrder = 1 + i, Parent = body })
+			UI.Corner(row, 8)
+			UI.Icon(row, st.icon, 72, { Position = UDim2.fromOffset(12, 28) })
+			local col = Classes[st.arts] and Classes[st.arts].color or T.Text
+			UI.Text(row, st.name, 20, col, "Display", { Position = UDim2.fromOffset(100, 8), Size = UDim2.new(1, -260, 0, 26), TextWrapped = false })
+			UI.Text(row, st.desc, 14, T.TextSoft, "Semi", { Position = UDim2.fromOffset(100, 36), Size = UDim2.new(1, -260, 0, 44) })
+			local learned = Styles.Learned(p, id)
+			local note, color, label, fn
+			if id == cur then
+				note, color, label = "In use", T.Gold, "IN USE"
+			elseif learned then
+				note, color, label = "Learned", T.Green, "USE"
+				fn = function()
+					req("SwordStyle", { op = "use", style = id }, "Purchase")
+				end
+			else
+				local need = st.need
+				local ok, why = Styles.CanLearn(p, id)
+				note = string.format("Needs %s Arts Lv.%d  +  %s %s", Classes[need.arts] and Classes[need.arts].name or need.arts, need.lv, COIN, UI.Format(need.beli))
+				if not ok then
+					note = note .. "\n" .. why
+				end
+				color, label = ok and T.Green or T.Red, "LEARN"
+				fn = function()
+					req("SwordStyle", { op = "learn", style = id }, "Purchase")
+				end
+			end
+			UI.Text(row, note, 13, color, "Semi", { Position = UDim2.fromOffset(100, 82), Size = UDim2.new(1, -260, 0, 40) })
+			local _, h = UI.Button(row, label, color, UDim2.fromOffset(130, 48), fn or function() end)
+			h.AnchorPoint = Vector2.new(1, 0.5)
+			h.Position = UDim2.new(1, -10, 0.5, 0)
+		end
+		UI.Text(body, "Styles change how you fight with ANY sword. Switch between learned styles anywhere with key 8.", 13, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 9 })
 	end
 	render()
 	onProfile(win, render)

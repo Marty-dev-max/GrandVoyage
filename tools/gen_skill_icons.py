@@ -19,7 +19,7 @@ TILE = {
     'Common': (120, 128, 150), 'Brawler': (214, 92, 52), 'Swordsman': (70, 110, 190), 'Sniper': (70, 150, 80),
     'Cook': (220, 160, 50), 'Navigator': (60, 160, 220), 'Doctor': (220, 100, 160), 'Shipwright': (150, 100, 60),
     'Bounce': (230, 90, 120), 'Blaze': (235, 110, 30), 'Haze': (130, 120, 160), 'Ward': (60, 190, 210),
-    'Split': (150, 80, 190), 'Slick': (150, 190, 50), 'DualBlade': (40, 150, 130),
+    'Split': (150, 80, 190), 'Slick': (150, 190, 50), 'DualBlade': (40, 150, 130), 'TriBlade': (96, 64, 170),
 }
 
 # palette
@@ -398,6 +398,10 @@ SKILLS = {
     'CrossWind': R('DualBlade', lambda s: (s.line([(5, 5), (27, 27)], CYAN, 2, True), s.line([(27, 5), (5, 27)], CYAN, 2, True), s.arc(16, 16, 11, 200, 340, WHITE, 1, True), s.arc(16, 16, 11, 20, 160, WHITE, 1, True))),
     'WhirlingPair': R('DualBlade', lambda s: (tornado(s, 16, 5, 27, (180, 245, 230)), sword(s, 4, 22, 14, 14), sword(s, 28, 22, 18, 14))),
     'ShadowStep': R('DualBlade', lambda s: (speed_lines(s, 3, 10, 14, 10, 4, (120, 200, 190)), sword(s, 14, 26, 28, 8), sword(s, 18, 28, 30, 14))),
+    'PhantomRush': R('TriBlade', lambda s: (sword(s, 16, 29, 16, 5), sword(s, 5, 27, 19, 13), sword(s, 27, 27, 13, 13), speed_lines(s, 18, 4, 29, 4, 3, (220, 200, 255)), sparkle(s, 16, 8, WHITE, 1))),
+    'TriWave': R('TriBlade', lambda s: (s.arc(16, 20, 13, 200, 340, (220, 200, 255), 2, True), s.arc(16, 24, 9, 200, 340, CYAN, 2, True), s.arc(16, 28, 5, 200, 340, WHITE, 1, True), sword(s, 16, 30, 16, 14))),
+    'EdgeStorm': R('TriBlade', lambda s: (tornado(s, 16, 5, 27, (220, 200, 255)), sword(s, 4, 22, 14, 14), sword(s, 28, 22, 18, 14), sword(s, 16, 29, 16, 19))),
+    'PhantomLunge': R('TriBlade', lambda s: (speed_lines(s, 3, 10, 14, 10, 4, (190, 160, 255)), sword(s, 14, 26, 28, 8), sword(s, 18, 28, 30, 14), sword(s, 10, 24, 24, 6))),
     'OniSlash': R('Swordsman', lambda s: (sword(s, 6, 26, 26, 6), sword(s, 26, 26, 6, 6), s.line([(3, 29), (29, 3)], RED, 1, True), s.line([(29, 29), (3, 3)], RED, 1, True))),
     'TornadoCut': R('Swordsman', lambda s: (tornado(s, 16, 5, 27, (200, 230, 255)), sword(s, 8, 26, 22, 12))),
     'FlyingSlash': R('Swordsman', lambda s: (wave_slash(s), sword(s, 4, 29, 13, 20))),

@@ -52,6 +52,8 @@ local function template()
 		talents = {}, -- remake R3: Talent card ids (Config/Talents); talentPicks waiting, talentOffer = the 3 on offer
 		talentPicks = 0,
 		mastery = {}, -- remake R3: Field Mastery { [field] = { lv, xp } } (Config/Mastery)
+		swordStyle = "Single", -- 0.1.57 sword style in use + the learned ones (Config/SwordStyles)
+		swordStyles = {},
 		stats = { VIT = 0, END = 0, WIL = 0, WPN = 0, MAR = 0, FRU = 0 }, -- remake attributes (Formulas.StatNames) (statsV is set by the load migration)
 		skills = { Bash = 1, FirstAid = 1 },
 		skillBar = { "Bash", "FirstAid" },
@@ -204,6 +206,17 @@ function DataService.Load(player, slot)
 		data.talentPicks = math.max(0, ((data.baseLevel or 1) - 1) - #data.talents)
 		data.talentOffer = nil
 		data.mastery = type(data.mastery) == "table" and data.mastery or {}
+	end
+	-- 0.1.57 (owner: swordsmen start with ONE blade, the master teaches two / three): the 0.1.56 Dual Katana items
+	-- become the matching swords and their owners keep Twin Blades as a learned style
+	local GRADES = { Plain = true, Keen = true, Master = true, Grand = true, Supreme = true } -- the greens (Spray / Ember) -> Keen
+	for _, e in ipairs(data.inventory or {}) do
+		if type(e) == "table" and type(e.id) == "string" and e.id:sub(1, 10) == "DualSword_" then
+			local grade = e.id:sub(11)
+			e.id = GRADES[grade] and ("Sword_" .. grade) or "Sword_Keen"
+			data.swordStyles = type(data.swordStyles) == "table" and data.swordStyles or {}
+			data.swordStyles.Dual = true
+		end
 	end
 	-- v0.25.148 (owner): crew starts at 0: the old unnamed deckhands are gone, only recruited sailors count
 	if not data.crewV2 then

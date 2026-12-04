@@ -22,6 +22,7 @@ Hotkeys.Actions = {
 	{ "Inventory", "Bag", "I" }, { "Skills", "Skills", "K" }, { "Quests", "Quests", "J" }, { "Map", "Map", "M" },
 	{ "Pets", "Pets", "N" }, { "PearlShop", "Store", "H" }, { "Stats", "Stats", "Y" }, { "Guild", "Crew", "G" },
 	{ "Party", "Party", "P" }, { "BossBoard", "Bosses", "B" }, { "Settings", "Settings", "O" }, { "MenuHub", "Menu", "L" },
+	{ "SwordStyle", "Next sword style", "Eight" }, -- 0.1.57: cycles the learned sword styles (Config/SwordStyles)
 	{ "Talents", "Talents", "T" }, -- remake R3 (T was Auto Battle, which is off in the remake)
 }
 local DEFAULT = {}

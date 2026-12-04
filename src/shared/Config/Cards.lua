@@ -37,6 +37,7 @@ card("GullBoss", "headgear", { END = 2, flee = 6 }, "END +2, FLEE +6", "Uncommon
 card("WharfKing", "weapon", { WPN = 2, crit = 3 }, "WPN +2, CRIT +3", "Uncommon")
 card("HulkWarden", "armor", { VIT = 2, def = 5 }, "VIT +2, DEF +5", "Uncommon")
 card("TombDigger", "accessory", { WIL = 2, maxSp = 25 }, "WIL +2, Max SP +25", "Uncommon")
+card("RoninDuelist", "weapon", { WPN = 2, crit = 3 }, "WPN +2, CRIT +3")
 card("MarineRecruit", "armor", { VIT = 2, defPct = 0.03 }, "VIT +2, DEF +3%")
 card("GuardWolf", "accessory", { END = 3, aspd = 0.03 }, "END +3, Attack Speed +3%")
 card("MarineRifleman", "weapon", { WPN = 3, hit = 10 }, "WPN +3, HIT +10")

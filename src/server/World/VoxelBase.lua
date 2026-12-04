@@ -41,6 +41,7 @@ VB.Islands = {
 	SmugglersHollow = { seed = 808, peak = 45, temp = 0.7, humid = 0.7, nRanges = 1 },
 	ShackleReef = { seed = 909, peak = 35, temp = 0.65, humid = 0.5, nRanges = 1 },
 	InkwellIsle = { seed = 1010, peak = 45, temp = 0.55, humid = 0.65, nRanges = 1 },
+	Whetstone = { seed = 1111, peak = 50, temp = 0.5, humid = 0.7, nRanges = 1 }, -- 0.1.57 sword dojo: green hills, bamboo
 }
 
 local function on()

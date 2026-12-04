@@ -657,7 +657,7 @@ local ITEM_ICON = {
 	GullFeather = "gull_feather", CutPurse = "cut_purse", RustyShackle = "rusty_shackle", RelicShard = "relic_shard", -- R5 0.1.28
 	TideRune = "tide_rune", -- R4 0.1.55
 }
-local WEAPON_ICON = { Sword = "sword", Knuckles = "knuckles", Slingshot = "slingshot", Shoes = "boots", StormBaton = "staff", MedKit = "medkit", Hammer = "hammer", DualSword = "dual_swords" }
+local WEAPON_ICON = { Sword = "sword", Knuckles = "knuckles", Slingshot = "slingshot", Shoes = "boots", StormBaton = "staff", MedKit = "medkit", Hammer = "hammer", DualSword = "dual_swords", TriSword = "tri_swords" }
 local KIND_ICON = { Armor = "armor", Headgear = "hat", Accessory = "charm", Card = "card", Egg = "egg", Consumable = "potion", Material = "ore" }
 function UI.ItemIconName(def)
 	if not def then
@@ -1341,6 +1341,7 @@ function UI.CharacterView(parent, props, opts)
 		local HOLD = {
 			Sword = { { "RightHand", CFrame.new(0, -0.15, 0) * A(math.rad(-35), 0, 0) } },
 			DualSword = { { "RightHand", CFrame.new(0, -0.15, 0) * A(math.rad(-35), 0, 0) }, { "LeftHand", CFrame.new(0, -0.15, 0) * A(math.rad(-35), 0, 0) } },
+			TriSword = { { "RightHand", CFrame.new(0, -0.15, 0) * A(math.rad(-35), 0, 0) }, { "LeftHand", CFrame.new(0, -0.15, 0) * A(math.rad(-35), 0, 0) }, { "UpperTorso", CFrame.new(1.7, 1.3, 0.9) * A(0, 0, math.rad(-25)) * A(math.rad(90), 0, 0) } },
 			Slingshot = { { "LeftHand", CFrame.new(0, -0.15, 0) } },
 			MedKit = { { "RightHand", CFrame.new(0, -0.45, -0.1) } },
 			Knuckles = {}, -- bare fists / bare legs
@@ -1349,7 +1350,7 @@ function UI.CharacterView(parent, props, opts)
 		}
 		local tpl = weaponType and UI.ModelAsset("Weapons", weaponType)
 		-- v0.25.104: hold the same blade the character carries (WeaponService sets WeaponItem)
-		local heldDef = (weaponType == "Sword" or weaponType == "DualSword") and require(ReplicatedStorage.Shared.Modules.ItemDB).Get(char:GetAttribute("WeaponItem") or "")
+		local heldDef = (weaponType == "Sword" or weaponType == "DualSword" or weaponType == "TriSword") and require(ReplicatedStorage.Shared.Modules.ItemDB).Get(char:GetAttribute("WeaponItem") or "")
 		if heldDef and heldDef.blade then
 			tpl = require(ReplicatedStorage.Shared.Modules.BladeModel).Build(heldDef.blade, "drawn")
 		end

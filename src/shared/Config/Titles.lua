@@ -68,6 +68,7 @@ for _, c in ipairs({
 	{ "Brawler", "Iron Knuckle" }, { "Swordsman", "Master Blade" }, { "Sniper", "Eagle Eye" }, { "Cook", "Kitchen Tempest" },
 	{ "Navigator", "Weather Sage" }, { "Doctor", "Miracle Hands" }, { "Shipwright", "Master Builder" },
 	{ "DualBlade", "Twin Storm" },
+	{ "TriBlade", "Phantom Crown" },
 }) do
 	add("Job_" .. c[1], c[2], "Epic", "Class", { job = 40, class = c[1] }, "Reach Job Lv.40 as " .. c[1] .. ".")
 end

@@ -29,6 +29,9 @@ ById.HulkJailer = look({ hair = "Bald", eyes = "Stern", mouth = "Scowl", mark = 
 ById.TombRobber = look({ hair = "Messy", eyes = "Sharp", mouth = "Flat", mark = "Stubble", shirt = "Open Vest", pants = "Cargo", shoes = "Boots",
 	hair1 = "4A3020", shirt1 = "B09060", shirt2 = "6A5030", pants1 = "6A5A40", skin = "EABE96", eyes1 = "3A6A40", eyes2 = "1A3020",
 	acc = { "SunHat" }, held = "HeldClub", attack = "Hammer_Smash" })
+ById.RoninDuelist = look({ hair = "Shaggy Long", eyes = "Stern", mouth = "Flat", mark = "Scar", shirt = "Belted Tunic", pants = "Long Pants", shoes = "Wraps",
+	hair1 = "1E1C22", shirt1 = "3E4A6A", shirt2 = "D8D0C0", pants1 = "2A2A34", skin = "E0AC80", eyes1 = "5A5A70", eyes2 = "1E1E28",
+	acc = { "Bandana" }, held = "HeldCutlass", attack = "Sword_Slash" })
 -- mini bosses (v0.25.148): bigger by Config/Monsters style.scale
 ById.GullBoss = look({ hair = "Shaggy Long", eyes = "Crazed", mouth = "Grin", mark = "Stubble", shirt = "Belted Tunic", pants = "Rolled Cuffs", shoes = "Wraps",
 	hair1 = "8A6A44", shirt1 = "6A7A50", shirt2 = "4A3A24", pants1 = "4A3E30", skin = "E0AC80", eyes1 = "C08A20", eyes2 = "5A3A08",

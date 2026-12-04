@@ -1778,6 +1778,24 @@ The owner tests in Studio and sends screenshots; previews of new art are rendere
    the blade nearest the striking hand (either hand, scabbards skipped), UIKit CharacterView holds both, icons
    w_DualSword_<Grade> + dual_swords (gen_pixel_icons w_dual). Titles Job_DualBlade. TideRune shows as "Enchanting
    Stone", icon redrawn from the owner's reference (slab + inner glow line + diamond + crystal spikes).
+   0.1.57-remake (owner: a side island with a sword master who teaches 2 / 3 swords; everyone starts with one):
+   `Config/SwordStyles` (Order Single / Dual / Triple, wtype Sword / DualSword / TriSword, arts class, need { arts, lv,
+   beli }; Learned / Current / ArtsLevel / CanLearn). Saved p.swordStyle + p.swordStyles (template; profile push).
+   `WeaponInfo.TypeOf` turns an equipped Sword item into the style's type, so combo / range / M1 / CLEAVE / VFX /
+   mounts / CharacterView all follow; PlayerService.ArtsOf uses TypeOf (style picks the arts class). Net "SwordStyle"
+   { op learn (NearNPC "SwordMaster", CanLearn, pays beli) | use (learned) , style } -> FollowWeapon + Recompute;
+   Hotkeys "SwordStyle" = 8 (Combat cycles learned styles); Panels.SwordMaster (role SwordMaster, init panelForRole).
+   The DualSword ITEM line, its greens, shop entry and the Origins "DualKatana" pick are gone: DataService maps saved
+   DualSword_<grade> -> Sword_<grade> (greens -> Sword_Keen) and grants Dual. Phantom Edge = class TriBlade (4 skills,
+   icons in gen_skill_icons tile TriBlade), weaponType TriSword (combo Dual_SlashR/L, Dual_Cross, Skill_Spin finisher;
+   WeaponService SwordF = a see-through glowing blade floating behind the right shoulder (`phantom`), holstered
+   SwordSheathedB across the back; NEVER a blade in the mouth: One Piece). tools/test.luau skips style types in the
+   class-weapon _Plain check. Islands `side = true` (like `origin`: off Islands.Route, faces Daybreak, own current,
+   Readability points to Daybreak): Whetstone Isle (raw 300, -1000, Lv 15-25) built by OriginIslands.For("Whetstone")
+   (dojo on L.Tiers = Kit.House hollow "dojo" (new Kit.Interior kind: mats, sword racks, scroll, 3-sword stand), Master
+   Ironreed inside (NPC_LOOK Dojo Gi + "master" headband), sand training yard + dummies + cutting posts, bamboo), mob
+   RoninDuelist "Wandering Duelist" Lv 18 (Cards, MonsterLooks, DamageTypes, AGI) at the Duelists' Glade, VoxelBase
+   entry, emblem isl_Whetstone, pixel icon tri_swords. WORLD_VERSION 57.
 1. Wait for the owner's verdict on v0.10.3 (hills/flowers/grass); fix what they point at.
 2. Voxel art pass: monsters DONE v0.11.0 (voxel_monsters.py; AssetService sizes = shape base x style.scale,
    MonsterService.RefreshModels swaps placeholder island mobs). Pets + fruits DONE v0.11.1 (voxel_pets.py).

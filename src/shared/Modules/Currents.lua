@@ -30,7 +30,7 @@ do
 		table.insert(pairsList, { route[i], route[i + 1] })
 	end
 	for _, isl in ipairs(Islands.List) do
-		if isl.origin and isl.nextId and Islands.ById[isl.nextId] then
+		if (isl.origin or isl.side) and isl.nextId and Islands.ById[isl.nextId] then
 			table.insert(pairsList, { isl, Islands.ById[isl.nextId] })
 		end
 	end

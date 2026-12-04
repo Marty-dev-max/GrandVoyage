@@ -6,9 +6,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ItemDB = require(ReplicatedStorage.Shared.Modules.ItemDB)
 local Formulas = require(ReplicatedStorage.Shared.Modules.Formulas)
 local ClassesCfg = require(ReplicatedStorage.Shared.Config.Classes)
+local SwordStyles = require(ReplicatedStorage.Shared.Config.SwordStyles)
 
 local W = {}
-W.Range = { Fists = 8, Knuckles = 9, Sword = 10, DualSword = 9, Shoes = 9, Hammer = 10, Slingshot = 48, StormBaton = 10, MedKit = 26 }
+W.Range = { Fists = 8, Knuckles = 9, Sword = 10, DualSword = 9, TriSword = 10, Shoes = 9, Hammer = 10, Slingshot = 48, StormBaton = 10, MedKit = 26 }
 
 -- v0.25.75 (owner: manual play first, the M1 rhythm matters): every weapon has its own tempo. quick = gap between
 -- hits of the 4-hit string (x attack interval), finish = the pause after the 4th, reset = how long the string waits
@@ -21,6 +22,7 @@ W.M1 = {
 	Shoes = { quick = 0.52, finish = 1.8, reset = 1.05, shape = { 1, 1, 1.1, 1.9 } }, -- Sea Cook: kicks, the axe kick lands hard
 	Sword = { quick = 0.6, finish = 2.0, reset = 1.15, shape = { 1, 1.05, 1, 1.8 } },
 	DualSword = { quick = 0.44, finish = 1.75, reset = 1.0, shape = { 0.9, 0.9, 1, 1.7 } }, -- quick left/right cuts, X finisher
+	TriSword = { quick = 0.5, finish = 1.9, reset = 1.1, shape = { 0.95, 0.95, 1.05, 2 } }, -- 0.1.57 Phantom Edge: the floating blade joins the finisher
 	Hammer = { quick = 0.85, finish = 2.5, reset = 1.5, shape = { 1.1, 1.1, 1.2, 2.2 } }, -- Shipwright: slow, heavy
 	StormBaton = { quick = 0.46, finish = 1.7, reset = 1.0, shape = { 0.9, 0.9, 1, 1.6 } }, -- Navigator: quick taps
 	Slingshot = { quick = 0.62, finish = 2.0, reset = 1.3, shape = { 1, 1, 1, 1.5 } },
@@ -43,14 +45,19 @@ function W.M1Mult(wType, n)
 	return (m.shape[n] or 1) * m.norm
 end
 
--- the equipped weapon's type; bare hands = "Fists"
+-- the equipped weapon's type; bare hands = "Fists". 0.1.57: a sword fights in the learned style in use
+-- (Config/SwordStyles: Sword -> DualSword / TriSword)
 function W.TypeOf(p)
 	if not p then
 		return "Fists"
 	end
 	local e = p.equipment and p.equipment.weapon and Formulas.FindItem(p, p.equipment.weapon)
 	local def = e and ItemDB.ForEntry(e)
-	return def and def.weaponType or "Fists"
+	local t = def and def.weaponType or "Fists"
+	if t == "Sword" then
+		return SwordStyles.Styles[SwordStyles.Current(p)].wtype
+	end
+	return t
 end
 
 -- the weapon style the class is built around (for gear it always wears, icons...)

@@ -392,7 +392,78 @@ local function inkwellIsle(ctx, api)
 	shoreRocks(ctx, 36)
 end
 
+-- ===================================================================================================================
+-- 0.1.57 Whetstone Isle (SIDE island, not an Origin): the sword dojo on a terrace (Master Ironreed inside teaches the
+-- sword styles), a sand training yard with dummies + cutting posts below it, bamboo groves, the Duelists' Glade east
+-- (their camp comes from MobZones)
+local function bamboo(ctx, x, z, n)
+	local rng = Kit.rng
+	for _ = 1, n do
+		local px, pz = x + rng:NextNumber(-7, 7), z + rng:NextNumber(-7, 7)
+		if ctx.free(px, pz, 1) then
+			local h = rng:NextNumber(14, 24)
+			local g = Color3.fromRGB(116, 176, 72):Lerp(Color3.fromRGB(70, 130, 50), rng:NextNumber())
+			local b = ctx.at(px, pz)
+			P(Vector3.new(0.8, h, 0.8), g, CFrame.new(b + Vector3.new(0, h / 2, 0)), { material = M.Wood })
+			for y = 4, h - 2, 4 do
+				P(Vector3.new(1, 0.25, 1), g:Lerp(Color3.new(0, 0, 0), 0.25), CFrame.new(b + Vector3.new(0, y, 0)), decor({ collide = false }))
+			end
+			for k = 0, 1 do
+				P(Vector3.new(4, 0.3, 1.2), Color3.fromRGB(124, 196, 84), CFrame.new(b + Vector3.new(0, h - k * 2, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0.3), decor({ collide = false }))
+			end
+		end
+	end
+	ctx.reserve(x, z, 9)
+end
+
+-- a cutting post: a straw roll on a stake
+local function cuttingPost(pos)
+	P(Vector3.new(0.5, 2, 0.5), DARK, CFrame.new(pos + Vector3.new(0, 1, 0)), { material = M.Wood })
+	P(Vector3.new(1.4, 3.6, 1.4), STRAW, CFrame.new(pos + Vector3.new(0, 3.6, 0)), decor({ material = M.Plaster }))
+	P(Vector3.new(1.6, 0.3, 1.6), Color3.fromRGB(150, 110, 60), CFrame.new(pos + Vector3.new(0, 3, 0)), decor({ collide = false }))
+end
+
+local function whetstone(ctx, api)
+	local WHITE, RED, STONE = Color3.fromRGB(238, 230, 214), Color3.fromRGB(170, 46, 46), Color3.fromRGB(176, 170, 160)
+	L.Tiers(ctx, { { x = 0, z = -52, r = 46, h = 10, force = true, stairs = { SOUTH } } })
+	local top = ctx.at(0, -56)
+	local topY = top.Y
+	local W, D = 34, 24
+	Kit.House(CFrame.lookAt(top, top + Vector3.new(0, 0, 1)), W, D, WHITE, RED, {
+		floorHeight = 12, hollow = "dojo", trim = Color3.fromRGB(60, 40, 34), shutter = Color3.fromRGB(200, 80, 70), stone = STONE, sign = "WHETSTONE DOJO",
+	})
+	api.npc(ctx, "SwordMaster", "Master Ironreed", Color3.fromRGB(230, 90, 80), nil, 0, -56 - Kit.InteriorSpot(D), { SubTitle = "⚔️ Sword Styles", Lift = topY + 1.4 - GROUND }, v(0, 0))
+	for _, sx in ipairs({ -1, 1 }) do
+		Kit.Flag(ctx.at(sx * 22, -30), RED, 12)
+		Kit.Lamp(ctx.at(sx * 6, -24))
+	end
+	-- the training yard below the terrace
+	local yard = ctx.at(0, 22)
+	P(Vector3.new(56, 0.3, 40), Color3.fromRGB(222, 206, 168), CFrame.new(yard + Vector3.new(0, 0.12, 0)), { material = M.Sand })
+	for i = -2, 2 do
+		dummy(CFrame.new(ctx.at(i * 10, 8)))
+	end
+	for i = -1, 1 do
+		cuttingPost(ctx.at(i * 12, 34))
+	end
+	for _, sx in ipairs({ -1, 1 }) do
+		Kit.Bench(CFrame.lookAt(ctx.at(sx * 32, 22), ctx.at(0, 22)))
+	end
+	ctx.reserve(0, 22, 30)
+	bamboo(ctx, -64, -36, 12)
+	bamboo(ctx, -78, 10, 10)
+	bamboo(ctx, 58, -70, 10)
+	bamboo(ctx, -40, 70, 8)
+	path(ctx, { v(0, 140), v(0, 44) }, 8, Color3.fromRGB(196, 186, 166), M.Cobblestone)
+	path(ctx, { v(28, 24), v(66, 30) }, 6)
+	jetty(ctx)
+	spawnPoint(ctx, 0, 112)
+	greenery(ctx, 60, "mixed")
+	shoreRocks(ctx, 30)
+end
+
 local BUILD = {
+	Whetstone = whetstone,
 	BastionRock = bastionRock,
 	SmugglersHollow = smugglersHollow,
 	ShackleReef = shackleReef,

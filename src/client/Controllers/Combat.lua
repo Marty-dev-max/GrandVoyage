@@ -1559,6 +1559,26 @@ function Combat.Start()
 	Hotkeys.On("Dash", function()
 		Combat.Dash()
 	end)
+	-- 0.1.57: next learned sword style (One Blade -> Twin Blades -> Phantom Edge); the server checks it
+	Hotkeys.On("SwordStyle", function()
+		local Styles = require(Shared.Config.SwordStyles)
+		local p = State.profile
+		local learned = {}
+		for _, id in ipairs(Styles.Order) do
+			if Styles.Learned(p, id) then
+				table.insert(learned, id)
+			end
+		end
+		if #learned < 2 then
+			UI.Toast("Learn more sword styles from the master on Whetstone Isle.", "info")
+			return
+		end
+		local i = table.find(learned, Styles.Current(p)) or 1
+		local res = Net.Request("SwordStyle", { op = "use", style = learned[i % #learned + 1] })
+		if res and res.msg then
+			UI.Toast(res.msg, res.ok and "good" or "bad")
+		end
+	end)
 	Hotkeys.On("Target", function()
 		local r = root()
 		if r then

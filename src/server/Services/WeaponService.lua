@@ -27,6 +27,11 @@ local DRAWN = {
 	-- remake 0.1.56: Dual Katana = a blade in each hand, both scabbards stay on the hips
 	DualSword = { { "RightHand", "Sword", CFrame.new(0, -0.15, 0) * A(rad(-35), 0, 0) }, { "LeftHand", "SwordL", CFrame.new(0, -0.15, 0) * A(rad(-35), 0, 0) },
 		{ "LowerTorso", "Scabbard", CFrame.new(-1.1, -0.3, 0.35) * A(rad(-143), 0, 0) }, { "LowerTorso", "ScabbardR", CFrame.new(1.1, -0.3, 0.35) * A(rad(-143), 0, 0) } },
+	-- 0.1.57 Phantom Edge: the twin blades + a third floating up behind the right shoulder, tip up (a phantom blade:
+	-- see-through, violet glow; never held in the mouth)
+	TriSword = { { "RightHand", "Sword", CFrame.new(0, -0.15, 0) * A(rad(-35), 0, 0) }, { "LeftHand", "SwordL", CFrame.new(0, -0.15, 0) * A(rad(-35), 0, 0) },
+		{ "UpperTorso", "SwordF", CFrame.new(1.7, 1.3, 0.9) * A(0, 0, rad(-25)) * A(rad(90), 0, 0) },
+		{ "LowerTorso", "Scabbard", CFrame.new(-1.1, -0.3, 0.35) * A(rad(-143), 0, 0) }, { "LowerTorso", "ScabbardR", CFrame.new(1.1, -0.3, 0.35) * A(rad(-143), 0, 0) } },
 	Hammer = { { "RightHand", "Hammer", CFrame.new(0, -0.15, 0) } },
 	StormBaton = { { "RightHand", "StormBaton", CFrame.new(0, -0.15, 0) } },
 	Slingshot = { { "LeftHand", "Slingshot", CFrame.new(0, -0.15, 0) } },
@@ -39,6 +44,8 @@ local DRAWN = {
 local HOLSTERED = {
 	Sword = { { "LowerTorso", "SwordSheathed", CFrame.new(-1.1, -0.3, 0.35) * A(rad(-143), 0, 0) } },
 	DualSword = { { "LowerTorso", "SwordSheathed", CFrame.new(-1.1, -0.3, 0.35) * A(rad(-143), 0, 0) }, { "LowerTorso", "SwordSheathedR", CFrame.new(1.1, -0.3, 0.35) * A(rad(-143), 0, 0) } },
+	TriSword = { { "LowerTorso", "SwordSheathed", CFrame.new(-1.1, -0.3, 0.35) * A(rad(-143), 0, 0) }, { "LowerTorso", "SwordSheathedR", CFrame.new(1.1, -0.3, 0.35) * A(rad(-143), 0, 0) },
+		{ "UpperTorso", "SwordSheathedB", CFrame.new(0, 0.1, 0.75) * A(0, 0, rad(40)) * A(rad(90), 0, 0) } }, -- the third across the back
 	-- hammer on the back: head down toward the ground, handle up by the right shoulder (where the right hand grabs it)
 	Hammer = { { "UpperTorso", "Hammer", CFrame.new(0.55, 0.75, 0.7) * A(0, 0, rad(-20)) * A(rad(-90), 0, 0) * A(0, 0, rad(90)) } },
 	StormBaton = { { "LowerTorso", "StormBatonPack", CFrame.new(1.12, -0.35, 0.05) * A(rad(-90), 0, 0) } },
@@ -86,7 +93,25 @@ local function weld(model, limb)
 end
 
 -- v0.25.104: swords are block models built from the equipped item's `blade` spec (every blade its own look)
-local BLADE_MODE = { Sword = "drawn", SwordSheathed = "sheathed", Scabbard = "scabbard", SwordL = "drawn", SwordSheathedR = "sheathed", ScabbardR = "scabbard" }
+local BLADE_MODE = { Sword = "drawn", SwordSheathed = "sheathed", Scabbard = "scabbard", SwordL = "drawn", SwordSheathedR = "sheathed", ScabbardR = "scabbard", SwordF = "drawn", SwordSheathedB = "sheathed" }
+
+-- the Phantom Edge floating blade: see-through, no collisions, a violet glow
+local function phantom(w)
+	for _, part in ipairs(w:GetDescendants()) do
+		if part:IsA("BasePart") then
+			part.Transparency = math.max(part.Transparency, 0.3)
+			part.CastShadow = false
+		end
+	end
+	local core = w.PrimaryPart or w:FindFirstChildWhichIsA("BasePart", true)
+	if core then
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(190, 150, 255)
+		light.Range = 8
+		light.Brightness = 1.2
+		light.Parent = core
+	end
+end
 
 local function mount(char, list, tag, spec)
 	for _, m in ipairs(list or {}) do
@@ -98,6 +123,9 @@ local function mount(char, list, tag, spec)
 			w.Name = tag .. "_" .. m[2]
 			w:SetAttribute(tag, m[2])
 			w:PivotTo(limb.CFrame * m[3])
+			if m[2] == "SwordF" then
+				phantom(w)
+			end
 			weld(w, limb)
 			w.Parent = char
 		end

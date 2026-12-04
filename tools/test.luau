@@ -56,7 +56,10 @@ for id, d in pairs(Dungeons) do
 	for _, w in ipairs(d.waves) do for _, g in ipairs(w) do check(Monsters[g[1]] ~= nil, "dungeon mob missing " .. g[1]) end end
 end
 for cid, c in pairs(Classes.Classes) do
-	for _, w in ipairs(c.weapons) do check(ItemDB.Get(w .. "_Plain") ~= nil, cid .. " weapon missing " .. w) end
+	-- 0.1.57: DualSword / TriSword are sword STYLES (Config/SwordStyles), fought with any Sword item
+	local styleTypes = {}
+	for _, st in pairs(req(Shared.Config.SwordStyles).Styles) do styleTypes[st.wtype] = st.wtype ~= "Sword" end
+	for _, w in ipairs(c.weapons) do check(styleTypes[w] or ItemDB.Get(w .. "_Plain") ~= nil, cid .. " weapon missing " .. w) end
 end
 
 -- 2) stat formulas

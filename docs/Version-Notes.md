@@ -1587,3 +1587,9 @@ New version notes go at the END of the remake section.
     ChiefFurMantle; 2 pc hpPct 0.05 VIT 2, 3 pc atkPct 0.04 staminaPct 0.08 dmgVsBoss 0.04). MonsterService rewards:
     a mini whose id is in GearSets.ByBoss gets the big-boss personal loot + Boss Seal path (no MVP banner, that stays
     isBoss). First in GearSets.List, so the Index Sets tab lists it on top. acc_ icons from gen_acc_icons.py.
+  * 0.1.72-remake (backlog: crew did not fight back against players): RecruitService `RS.Provoke(owner, attacker)`
+    = grudge[owner] for Crew.GrudgeTime 10 s, set by CombatService hitTarget (player branch, before the hit roll) and
+    by RS.HitInArc (a swing that hits a sailor). followTick: no monster foe (crewFoe still wins) -> crewEnemy = the
+    grudge player while alive, PvP.CanFight(owner, them) and within Crew.FightRadius of the captain; sailors walk to
+    them, swing every Crew.AttackEvery inside Reach + 1.5 (CrewSwing FX), damage Formulas.Damage(crew atk, target def,
+    Crew.PvPMult 0.6) through GuardService.Check (block / dodge / parry) -> CombatService.DamagePlayer killer = captain.

@@ -1,7 +1,6 @@
 {
   "4": "Client Controller Boot",
   "5": "Monster Service Core",
-  "9": "Ship Hull + Blade Models",
   "12": "VFX Toolkit",
   "13": "UIKit Views + Item Previews",
   "14": "UIKit Menus + Talents UI",
@@ -31,7 +30,6 @@
   "58": "Marmalade Circus Layout",
   "59": "Weapons v2 Plan + IP Names",
   "60": "Faction Reputation",
-  "61": "Atmosphere + Day Night",
   "62": "Pet Service",
   "63": "Asset Loading + World Dressing",
   "66": "Inventory Service",
@@ -54,7 +52,6 @@
   "102": "Ship HP Bars",
   "103": "Coplanar Fix",
   "104": "Later Seas Islands",
-  "106": "Pixel UI Font",
   "107": "Voxelize Pass",
   "110": "Mastery Config",
   "112": "Wind Model",

@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.71-remake",
+	Version = "0.1.72-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -211,6 +211,9 @@ local GameConfig = {
 		-- crew blow); at 0 HP they are knocked out for DownTime s, then stand at half HP. Out of a fight they heal
 		-- Regen of max HP a second. Walls between them and their spot: they walk a PathfindingService path.
 		HpBase = 120, HpPerLevel = 14, DefBase = 4, DefPerLevel = 0.8, Taunt = 0.45, DownTime = 40, Regen = 0.03, CalmAfter = 5,
+		-- 0.1.72: a player who hits the captain or a sailor (PvP) is fought back for GrudgeTime s; their blows do
+		-- PvPMult of the normal hit (like player PvP) and can be blocked / dodged / parried
+		GrudgeTime = 10, PvPMult = 0.6,
 		Repath = 1.5,
 		-- 0.1.50: help a knocked-out sailor up (hold E: captain or party), HP share they stand with, Doctor XP for it / a heal
 		ReviveHold = 2, ReviveHp = 0.35, ReviveXP = 20, HealXP = 4 },

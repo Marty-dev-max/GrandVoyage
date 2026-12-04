@@ -499,6 +499,7 @@ local function hitTarget(attacker, target, mult, magic, opts)
 			return
 		end
 		R.FruitService.TrySeastone(attacker, target.player)
+		R.RecruitService.Provoke(target.player, attacker) -- 0.1.72: their sailors fight back
 		if not spell and math.random() > Formulas.HitChance(d.hit, td.flee) then
 			Net.FX("Miss", { pos = target.pos + Vector3.new(0, 3, 0) }, target.pos, 200)
 			return

@@ -395,6 +395,28 @@ local function sameSide(a, b)
 	return a == b or R.PartyService.Same(a, b)
 end
 
+-- 0.1.72: the player who last attacked this captain or their sailors (PvP), fought back for Crew.GrudgeTime s
+local grudge = setmetatable({}, { __mode = "k" }) -- owner -> { pl, untilT }
+function RS.Provoke(owner, attacker)
+	if owner ~= attacker and followers[owner] then
+		grudge[owner] = { pl = attacker, untilT = os.clock() + CREW.GrudgeTime }
+	end
+end
+
+-- the grudge player this captain's sailors go for: still in range of the captain and still fair game
+local function crewEnemy(owner, center)
+	local g = grudge[owner]
+	if not g or os.clock() > g.untilT or not g.pl.Parent or not R.PvPService.CanFight(owner, g.pl) then
+		grudge[owner] = nil
+		return nil
+	end
+	local hum, root = R.PlayerService.Humanoid(g.pl), R.PlayerService.Root(g.pl)
+	if not (hum and root and hum.Health > 0) or (root.Position - center).Magnitude > CREW.FightRadius then
+		return nil
+	end
+	return g.pl, root
+end
+
 -- helper holds the prompt on owner's knocked-out sailor
 function RS.ReviveCrew(helper, owner, seed)
 	local f = followers[owner] and followers[owner][seed]
@@ -465,6 +487,7 @@ function RS.HitInArc(attacker, from, dir, range, atk)
 				if v and os.clock() >= v.downUntil and flat.Magnitude <= range + 1.5 and math.abs(to.Y) < 6
 					and (flat.Magnitude < 1 or flat.Unit:Dot(dir) > 0.35) then
 					hits += 1
+					RS.Provoke(owner, attacker)
 					local lvl = owner:GetAttribute("Level") or 1
 					local dmg = Formulas.Damage(atk, CREW.DefBase + lvl * CREW.DefPerLevel, 1, 5)
 					task.delay(0.2, function()
@@ -562,7 +585,11 @@ local function followTick(dt)
 				local down = now < v.downUntil
 				local spotWant = (root.CFrame * CFrame.new(FORM[i])).Position
 				local foe = not down and crewFoe(player, f and f.pos or spotWant, root.Position) or nil
-				local goal = foe and foe.root.Position or spotWant
+				local enemy, enemyRoot -- 0.1.72: no monster on the captain -> the player who attacked them (PvP)
+				if not foe and not down then
+					enemy, enemyRoot = crewEnemy(player, root.Position)
+				end
+				local goal = foe and foe.root.Position or enemyRoot and enemyRoot.Position or spotWant
 				if not f then
 					local at = groundUnder(spotWant, ignore)
 					if at then
@@ -579,7 +606,7 @@ local function followTick(dt)
 						local to = stepTarget(f, goal, now)
 						local d = to - f.pos
 						local flat = Vector3.new(d.X, 0, d.Z)
-						local stop = (foe and to == goal) and CREW.Reach or (to == goal and 0.5 or 0)
+						local stop = ((foe or enemy) and to == goal) and CREW.Reach or (to == goal and 0.5 or 0)
 						local move = math.max(0, flat.Magnitude - stop)
 						local speed = CREW.Speed * (d0.Magnitude > 20 and 1.6 or 1)
 						if move > 0 then
@@ -606,6 +633,27 @@ local function followTick(dt)
 							task.delay(0.25, function()
 								if not foe.dead then
 									R.MonsterService.Damage(foe, (Formulas.Damage(atk, foe.def.def or 0, 1, 5)), player, false)
+								end
+							end)
+						end
+					elseif enemy then
+						v.lastFight = now
+						f.model:SetAttribute("Face", enemyRoot.Position)
+						local gap = enemyRoot.Position - f.pos
+						if now >= f.nextHit and Vector3.new(gap.X, 0, gap.Z).Magnitude <= CREW.Reach + 1.5 and math.abs(gap.Y) < 6 then
+							f.nextHit = now + CREW.AttackEvery
+							local lvl = player:GetAttribute("Level") or 1
+							local atk = (CREW.AtkBase + lvl * CREW.AtkPerLevel) * (1 + (r.stars or 1) * CREW.StarK) * ((r.skill or 100) / 100)
+							Net.FX("CrewSwing", { model = f.model }, f.pos, 150)
+							task.delay(0.25, function()
+								local td = R.PlayerService.Derived(enemy)
+								if not (td and f.model.Parent and R.PvPService.CanFight(player, enemy)) then
+									return
+								end
+								local dmg = Formulas.Damage(atk, td.def or 0, CREW.PvPMult, 5)
+								local guarded = R.GuardService.Check(enemy, f.pos, dmg) -- block / dodge / parry like any blow
+								if guarded and guarded > 0 then
+									R.CombatService.DamagePlayer(enemy, guarded, { killer = player })
 								end
 							end)
 						end

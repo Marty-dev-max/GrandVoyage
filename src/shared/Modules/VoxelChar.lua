@@ -414,7 +414,36 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 			look[k] = v
 		end
 	end
-	if look.body == 2 then
+	local shape = Looks.BodyShapes[look.body]
+	if shape then
+		-- 0.1.80 body types: scale each part's width / depth (Looks.BodyShapes); limbs slide out to stay on the torso
+		local basePlace = place
+		local _, ut0 = basePlace("UpperTorso")
+		local _, lt0 = basePlace("LowerTorso")
+		local PART = {
+			UpperTorso = { shape.torso[1], shape.torso[2] }, LowerTorso = { shape.lower[1], shape.lower[2] },
+			LeftUpperArm = { shape.arm }, RightUpperArm = { shape.arm }, LeftLowerArm = { shape.fore }, RightLowerArm = { shape.fore },
+			LeftHand = { shape.fore }, RightHand = { shape.fore },
+			LeftUpperLeg = { shape.leg }, RightUpperLeg = { shape.leg }, LeftLowerLeg = { shape.leg }, RightLowerLeg = { shape.leg },
+			LeftFoot = { shape.leg }, RightFoot = { shape.leg },
+		}
+		place = function(name)
+			local cf, sz = basePlace(name)
+			local k = cf and PART[name]
+			if not k then
+				return cf, sz
+			end
+			local w, d = k[1], k[2] or k[1]
+			local out = 0
+			if string.find(name, "Arm") or string.find(name, "Hand") then
+				out = (ut0 and (shape.torso[1] - 1) * ut0.X / 2 or 0) + (w - 1) * sz.X / 2
+			elseif string.find(name, "Leg") or string.find(name, "Foot") then
+				out = lt0 and (shape.lower[1] - 1) * lt0.X / 4 or 0
+			end
+			local sx = string.sub(name, 1, 4) == "Left" and -1 or 1
+			return cf * CFrame.new(sx * out, 0, 0), Vector3.new(sz.X * w, sz.Y, sz.Z * d)
+		end
+	elseif look.body == 2 then
 		-- 0.1.62 female body: slimmer limbs set a little apart, so the waist / hips / bust read in the silhouette.
 		-- Every piece on a limb goes through place(), so sleeves, cuffs and shoes slim down with it.
 		local basePlace = place

@@ -22,7 +22,7 @@ end
 
 -- ===== Weapons (5 grades per weapon type) =====
 local WeaponLines = {
-	Sword = { magic = false, label = "Sword", names = { "Driftwood Katana", "Seagull Katana", "Tidecutter", "Moonwave Blade", "Stormfang" } },
+	Sword = { magic = false, label = "Sword", names = { "Iron Katana", "Seagull Katana", "Tidecutter", "Moonwave Blade", "Stormfang" } },
 	Slingshot = { magic = false, label = "Slingshot", names = { "Twig Slingshot", "Brass Slingshot", "Falcon Sling", "Stardrop Sling", "Skybreaker" } },
 	-- Sea Cook and Brawler fight with their bare legs / fists (owner, v0.22.3): these lines are fighting styles, nothing is worn
 	Shoes = { magic = false, label = "Leg Style", names = { "Deckhand Leg", "Galley Leg", "Iron Leg", "Ember Leg", "Cloudstride Leg" } },
@@ -59,12 +59,13 @@ end
 
 -- ===== Famed blades (v0.25.104, docs/Plan-Weapons-v2.md) =====
 -- Every sword is a block model built from `blade` (Shared/Modules/BladeModel): shape + guard style + colors.
--- Ladder (owner): gray = the wooden starter (Sword_Plain) | green "Forty Fathoms" (many, General Store + mob drops) |
+-- Ladder (owner): gray = the iron starter katana (Sword_Plain, wooden until 0.1.80) | green "Forty Fathoms" (many, General Store + mob drops) |
 -- blue "Twenty Tides" (boss drops) | purple = a Tide blade awakened (this update: Whitevow only) | gold "Seven Crowns"
 -- (next update) | "Eclipsed" black blades (sea 3). Variants differ by stats only for now: Katana leans WPN/END,
 -- Cutlass leans WPN/VIT.
 local SWORD_LINE_BLADES = {
-	Plain = { form = "Wooden", blade = "B08456", guard = "7A5232", wrap = "D8C9A0", pommel = "7A5232" },
+	-- 0.1.80 (owner): the starter is a plain STEEL katana (no wooden sword): customize / refine it from there
+	Plain = { form = "Katana", hilt = "round", blade = "AEB6C2", edge = "E2E8F0", guard = "2E3036", wrap = "26272C", wrap2 = "4A4C55", pommel = "2E3036", scabbard = "1F2026" },
 	Keen = { form = "Katana", hilt = "round", blade = "C9D3E0", edge = "F4F8FF", guard = "3B3F4A", wrap = "F2F2F2", wrap2 = "9AA6B8", pommel = "D9A441", scabbard = "E8E8EE" },
 	Master = { form = "Cutlass", hilt = "shell", blade = "B9C9DA", edge = "E6F3FF", guard = "D9A441", wrap = "2C4F8C", pommel = "D9A441", scabbard = "1E2E4A" },
 	Grand = { form = "Katana", shape = "long", hilt = "flower", blade = "D5DCF5", edge = "FFFFFF", guard = "6A5AA8", wrap = "3A2D63", pommel = "C9C9E8", scabbard = "2A2045", glow = true },

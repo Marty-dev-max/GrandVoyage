@@ -423,27 +423,7 @@ local function updateNav()
 			a.Pointer.Rotation = math.deg(math.atan2(dir.X, -dir.Y))
 		end
 	end
-	-- quest beacon: a tall soft light column at the objective, visible from far away
-	if State.questTarget and (State.questTarget - pos).Magnitude > 18 then
-		if not R.beacon then
-			R.beacon = Instance.new("Part")
-			R.beacon.Name = "QuestBeacon"
-			R.beacon.Anchored = true
-			R.beacon.CanCollide = false
-			R.beacon.CanQuery = false
-			R.beacon.CastShadow = false
-			R.beacon.Material = Enum.Material.Neon
-			R.beacon.Color = Color3.fromRGB(120, 255, 160)
-			R.beacon.Transparency = 0.6
-			R.beacon.Shape = Enum.PartType.Cylinder
-			R.beacon.Size = Vector3.new(120, 2.2, 2.2)
-			R.beacon.Parent = fx
-		end
-		R.beacon.CFrame = CFrame.new(State.questTarget + Vector3.new(0, 58, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-		R.beacon.Transparency = 0.55 + math.sin(os.clock() * 3) * 0.1
-	elseif R.beacon then
-		R.beacon.CFrame = CFrame.new(0, -500, 0)
-	end
+	-- (0.1.80, owner: no light column over the quest objective any more; the voxel "!" + the quest arrow show it)
 	-- nav line while sailing
 	local ship = myShip()
 	local showNav = Settings.Values.navGuide and nxt and ship and ship.PrimaryPart

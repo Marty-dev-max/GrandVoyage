@@ -1638,3 +1638,12 @@ New version notes go at the END of the remake section.
     no tiles: one voxel arrow 3.6 studs ahead of your feet aims at the route point 10 studs ahead (path still from
     PathfindingService). New `Controllers/Shields`: per character BillboardGui pixel shields: SAFE (blue/white, no
     PvPOk) and BLOCK (grey, char attr Blocking; empties from the top by Posture / Guard.PostureMax, shakes per blow).
+  * 0.1.80-remake (owner): BODY TYPES: Looks.Categories read L.Bodies before it was defined (the BODY tab was
+    empty). L.Bodies = Average, Curvy (old 1 / 2: saves keep their shape), Lean, Athletic, Muscle, Stocky, Pear, Round,
+    Heavy; `Looks.BodyShapes[n]` = torso / lower {width, depth} + arm / fore / leg width multipliers, applied in
+    VoxelChar.buildBlocks by wrapping place() (lengths untouched so rigs and clips fit; arms slide out by the extra
+    torso half-width + their own, legs by a quarter of the extra hip width). Looks.Random picks any type (NPC crews).
+    Preview: export_char.luau body mode -> docs/screenshots/body_types.png. Sword_Plain = "Iron Katana" (steel katana
+    blade spec, the wooden form is gone; its w_Sword_Plain icon still shows wood until the icon pass). Quest.lua sets
+    State.questMonster on Kill steps; QuestPath retargets questTarget to the nearest live monster of that id every
+    0.5 s (re-paths only when it moved > 12 studs). Readability quest beacon (light column) removed.

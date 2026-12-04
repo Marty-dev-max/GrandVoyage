@@ -213,6 +213,7 @@ function refreshTracker()
 			skipBtn.Visible = false
 		end
 		State.questTarget = nil
+		State.questMonster = nil
 		return
 	end
 	tracker.Visible = not Quest.collapsed
@@ -230,6 +231,8 @@ function refreshTracker()
 	tHint.Text = step.hint or ""
 	Quest.ApplyExpanded()
 	State.questTarget = targetOf(step)
+	-- 0.1.80 (owner): a "Defeat X" step points at the nearest live X (QuestPath keeps questTarget on it)
+	State.questMonster = step.goal and step.goal.kind == "Kill" and step.goal.target or nil
 	State.questLabel = step.text
 end
 

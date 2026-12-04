@@ -154,10 +154,32 @@ function QP.Start()
 	buildArrow()
 	local hidden = CFrame.new(0, -500, 0)
 	local acc = 0
+	local seek = 0
 	RunService.Heartbeat:Connect(function(dt)
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		-- 0.1.80: Kill steps follow the nearest live monster of that kind (the island spawn offsets were off)
+		if State.questMonster and root then
+			seek -= dt
+			if seek <= 0 then
+				seek = 0.5
+				local mobs = workspace:FindFirstChild("Monsters")
+				local best, bestD
+				for _, m in ipairs(mobs and mobs:GetChildren() or {}) do
+					if m:GetAttribute("MonsterId") == State.questMonster and m.PrimaryPart then
+						local h = m:FindFirstChildOfClass("Humanoid")
+						local d = (m.PrimaryPart.Position - root.Position).Magnitude
+						if (not h or h.Health > 0) and (not bestD or d < bestD) then
+							best, bestD = m.PrimaryPart.Position, d
+						end
+					end
+				end
+				if best then
+					State.questTarget = best
+				end
+			end
+		end
 		local target = State.questTarget
 		local show = root and hum and target and Settings.Values.navGuide ~= false
 			and hum.SeatPart == nil and not hum.PlatformStand
@@ -172,7 +194,7 @@ function QP.Start()
 		local feet = root.Position - Vector3.new(0, 2.6, 0)
 		acc += dt
 		local moved = not lastFrom or (feet - lastFrom).Magnitude > 6
-		if not busy and (target ~= lastTarget or (moved and acc > 0.6) or acc > 4) then
+		if not busy and ((target ~= lastTarget and (not lastTarget or (target - lastTarget).Magnitude > 12)) or (moved and acc > 0.6) or acc > 4) then
 			acc = 0
 			lastFrom, lastTarget = feet, target
 			task.spawn(compute, feet, target)

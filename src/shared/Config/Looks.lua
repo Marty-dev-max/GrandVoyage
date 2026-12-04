@@ -139,6 +139,22 @@ function L.Variant(id, index)
 	return h and h.variants and (h.variants[index or 1] or h.variants[1]) or nil
 end
 
+-- 0.1.62 (owner): body shape picked in the creator (VoxelChar: 2 = narrower waist, wider hips, a bust)
+-- 0.1.80 (owner, body-type reference I Y X H A Q O): BODY TYPES instead of a gender pick. 1 / 2 keep the old Male /
+-- Female shapes (saves unchanged). Each type scales part WIDTH / DEPTH only (lengths stay, so rigs + animations fit):
+-- torso / lower = { width, depth }, arm / fore / leg = width = depth of the limb; VoxelChar moves arms and legs out
+-- to stay on a wider torso. Random looks (NPC crews) pick any of them.
+L.Bodies = { "Average", "Curvy", "Lean", "Athletic", "Muscle", "Stocky", "Pear", "Round", "Heavy" }
+L.BodyShapes = {
+	[3] = { torso = { 0.8, 0.78 }, lower = { 0.78, 0.78 }, arm = 0.7, fore = 0.7, leg = 0.74 }, -- Lean (I)
+	[4] = { torso = { 1.24, 1.1 }, lower = { 0.88, 0.92 }, arm = 1.22, fore = 1.08, leg = 0.96 }, -- Athletic (Y)
+	[5] = { torso = { 1.45, 1.3 }, lower = { 1.0, 1.05 }, arm = 1.65, fore = 1.45, leg = 1.18 }, -- Muscle (X)
+	[6] = { torso = { 1.26, 1.2 }, lower = { 1.26, 1.2 }, arm = 1.22, fore = 1.18, leg = 1.24 }, -- Stocky (H)
+	[7] = { torso = { 0.92, 1.0 }, lower = { 1.45, 1.25 }, arm = 0.92, fore = 0.92, leg = 1.32 }, -- Pear (A)
+	[8] = { torso = { 1.36, 1.6 }, lower = { 1.42, 1.6 }, arm = 1.26, fore = 1.18, leg = 1.24 }, -- Round (Q)
+	[9] = { torso = { 1.62, 1.95 }, lower = { 1.66, 1.9 }, arm = 1.42, fore = 1.32, leg = 1.38 }, -- Heavy (O)
+}
+
 -- the categories the creator shows (style list + which colors it takes)
 L.Categories = {
 	{ key = "hair", label = "HAIR", list = L.Hair, colors = { "hair1", "hair2" } },
@@ -155,8 +171,6 @@ L.ColorLabels = {
 	pants1 = "PANTS 1", pants2 = "PANTS 2", shoes1 = "SHOES 1", shoes2 = "SHOES 2", skin = "SKIN",
 }
 
--- 0.1.62 (owner): body shape picked in the creator (VoxelChar: Female = narrower waist, wider hips, a bust)
-L.Bodies = { "Male", "Female" }
 local STYLE_LIMITS = { body = #L.Bodies, hair = #L.Hair, eyes = #L.Eyes, mouth = #L.Mouths, shirt = #L.Shirts, pants = #L.Pants, shoes = #L.Shoes }
 L.Limits = STYLE_LIMITS
 

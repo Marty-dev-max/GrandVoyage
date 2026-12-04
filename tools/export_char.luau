@@ -202,23 +202,21 @@ elseif mode == "cinder" then
 		dump(m, roblox.Vector3.new((i - 1) * 12, 0, 0))
 	end
 elseif mode == "body" then
-	-- 0.1.62: male / female pairs in the same outfit (front row) and turned 3/4 (back row)
-	local r = rng(21)
-	for i = 1, 2 do
-		local look = Looks.Random(r)
-		for b = 1, 2 do
-			look.body = b
-			for row = 0, 1 do
-				local m = VC.Preview(look, i == 4 and "Tidekin" or i == 5 and "Oni" or "Islander", 1)
-				if row == 1 then
-					for _, p in m:GetDescendants() do
-						if p:IsA("BasePart") then
-							p.CFrame = roblox.CFrame.Angles(0, math.rad(-50), 0) * p.CFrame
-						end
+	-- 0.1.80: every body type (Looks.Bodies) in the same outfit, front row and turned 3/4 behind it
+	local look = Looks.Random(rng(21))
+	look.shirt, look.pants = 1, 1
+	for b = 1, #Looks.Bodies do
+		look.body = b
+		for row = 0, 1 do
+			local m = VC.Preview(look, "Islander", 1)
+			if row == 1 then
+				for _, p in m:GetDescendants() do
+					if p:IsA("BasePart") then
+						p.CFrame = roblox.CFrame.Angles(0, math.rad(-50), 0) * p.CFrame
 					end
 				end
-				dump(m, roblox.Vector3.new((i - 1) * 9.6 + (b - 1) * 4.6 + row * 20, 0, 0))
 			end
+			dump(m, roblox.Vector3.new(-(b - 1) * 6.4, 0, row * 10)) -- negative x: the front camera mirrors
 		end
 	end
 elseif mode == "tile" then

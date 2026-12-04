@@ -438,7 +438,7 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 	local p1, p2 = C("pants1"), C("pants2")
 	local f1, f2 = C("shoes1"), C("shoes2")
 
-	local function block(partName, size, rel, color, name)
+	local function rawBlock(partName, size, rel, color, name)
 		local cf, psize = place(partName)
 		if not cf then
 			return nil
@@ -446,6 +446,13 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 		local b = newBlock(size, color, name)
 		emit(b, partName, cf * rel, psize)
 		return b
+	end
+	local femFit -- set once the female torso is built: every later chest block follows its curve (0.1.64)
+	local function block(partName, size, rel, color, name)
+		if femFit and partName == "UpperTorso" then
+			return femFit(size, rel, color, name)
+		end
+		return rawBlock(partName, size, rel, color, name)
 	end
 	local function sizeOf(partName)
 		local _, s = place(partName)
@@ -493,12 +500,109 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 	end
 	local female = look.body == 2
 	if female and ut then
-		-- 0.1.62 female body: full-width chest, a waist 0.17 narrower each side, a bust on the chest front
+		-- 0.1.64 (owner: the bust read as a flat plate; reference: a voxel figure whose chest curves into the waist):
+		-- the torso is stacked slices, shoulders -> chest -> under-bust -> narrowest waist -> flaring to the hips,
+		-- and the bust is two stepped cups (a wide shell + a deeper core each) with a cleavage line between them
 		local W, Hh, D = ut.X, ut.Y, ut.Z
-		local chestH = Hh * 0.6
-		block("UpperTorso", Vector3.new(W + 0.02, chestH + 0.02, D + 0.04), CFrame.new(0, Hh / 2 - chestH / 2, 0), torsoC, "UpperTorso")
-		block("UpperTorso", Vector3.new(W - 0.42, Hh - chestH + 0.02, D - 0.08), CFrame.new(0, -Hh / 2 + (Hh - chestH) / 2, 0), torsoC, "Waist")
-		block("UpperTorso", Vector3.new(W * 0.6, 0.42, 0.22), CFrame.new(0, Hh / 2 - chestH * 0.58, front - 0.1), torsoC, "Bust")
+		local PROFILE = { -- top t0, bottom t1 (0 = top), width x, depth x
+			{ 0, 0.16, 0.94, 0.94 }, { 0.16, 0.5, 0.92, 0.98 }, { 0.5, 0.6, 0.83, 0.9 }, { 0.6, 0.8, 0.73, 0.86 }, { 0.8, 1, 0.8, 0.94 },
+		}
+		for i, r in ipairs(PROFILE) do
+			local h = (r[2] - r[1]) * Hh
+			block("UpperTorso", Vector3.new(W * r[3] + 0.02, h + 0.02, D * r[4] + 0.04), CFrame.new(0, Hh / 2 - (r[1] + r[2]) / 2 * Hh, 0), torsoC, i == 1 and "UpperTorso" or "Waist")
+		end
+		-- bust: horizontal slabs whose depth swells and falls back (a rounded side profile), each split into two lobes
+		-- by a thin cleavage gap; the deeper slabs are narrower, so the front view rounds off too
+		local SLABS = { -- t0, t1, depth out, lobe width (x W)
+			{ 0.18, 0.24, 0.08, 0.38 }, { 0.24, 0.3, 0.18, 0.37 }, { 0.3, 0.36, 0.25, 0.35 }, { 0.36, 0.42, 0.27, 0.33 }, { 0.42, 0.47, 0.2, 0.3 },
+			{ 0.47, 0.51, 0.09, 0.26 },
+		}
+		local face = -(D / 2)
+		for _, r in ipairs(SLABS) do
+			local h = (r[2] - r[1]) * Hh
+			local y = Hh / 2 - (r[1] + r[2]) / 2 * Hh
+			for _, sx in ipairs({ -1, 1 }) do
+				local lw = W * r[4]
+				block("UpperTorso", Vector3.new(lw, h + 0.01, r[3] + 0.04), CFrame.new(sx * (lw / 2 + 0.035), y, face - r[3] / 2 + 0.02), torsoC, "Bust")
+			end
+		end
+		-- shirt pieces drawn after this (vest panels, jackets, stripes, plates, buttons...) are cut at the same slice
+		-- lines: wraps shrink to the slice, side panels slide in with the side, front pieces sit on the bust
+		local function slice(t)
+			for _, r in ipairs(PROFILE) do
+				if t < r[2] then
+					return r
+				end
+			end
+			return PROFILE[#PROFILE]
+		end
+		local function bustAt(t) -- how far the bust stands out at height t (0 off it)
+			for _, b in ipairs(SLABS) do
+				if t >= b[1] and t < b[2] then
+					return b[3]
+				end
+			end
+			return 0
+		end
+		local function overBust(x, w, t0, t1)
+			return t1 > SLABS[1][1] and t0 < SLABS[#SLABS][2] and math.abs(x) - w / 2 < W * 0.4
+		end
+		local function fit(sz, pos, t0, t1, rot, color, name)
+			local r = slice(math.clamp((t0 + t1) / 2, 0, 0.999))
+			local bust = overBust(pos.X, sz.X, t0, t1) and bustAt((t0 + t1) / 2) or 0
+			local dw, dd = W * (1 - r[3]), D * (1 - r[4])
+			local x, z, w, d = pos.X, pos.Z, sz.X, sz.Z
+			if math.abs(x) < 0.05 and w >= W * 0.7 then
+				w = math.max(0.1, w - dw)
+			elseif math.abs(x) + w / 2 > W * r[3] / 2 then
+				local outer = W * r[3] / 2 + math.max(0, math.abs(x) + w / 2 - W / 2)
+				x = math.sign(x) * math.max(w / 2, outer - w / 2)
+			end
+			if d >= D * 0.7 then
+				d = math.max(0.1, d - dd) + bust -- a wrap swells over the bust at the front only
+				z -= bust / 2
+			elseif z ~= 0 then
+				z -= math.sign(z) * dd / 2
+				if z < 0 then
+					z -= bust -- front pieces ride the bust slab by slab (no flat plate in front of it)
+				end
+			end
+			return rawBlock("UpperTorso", Vector3.new(w, sz.Y, d), CFrame.new(x, pos.Y, z) * rot, color, name)
+		end
+		femFit = function(sz, rel, color, name)
+			local pos, rot = rel.Position, rel.Rotation
+			local y0, y1 = pos.Y - sz.Y / 2, pos.Y + sz.Y / 2
+			local t0, t1 = (Hh / 2 - y1) / Hh, (Hh / 2 - y0) / Hh
+			if rot.LookVector.Z > -0.9999 or rot.UpVector.Y < 0.9999 then -- (no FuzzyEq in Lune)
+				return fit(sz, pos, t0, t1, rot, color, name) -- tilted (sash, lapels, wraps): one piece, its middle's slice
+			end
+			local cuts = { t0 }
+			local lines = {}
+			for _, r in ipairs(PROFILE) do
+				table.insert(lines, r[2])
+			end
+			if (pos.Z < 0 or sz.Z >= D * 0.7) and overBust(pos.X, sz.X, t0, t1) then
+				for _, b in ipairs(SLABS) do
+					table.insert(lines, b[1])
+					table.insert(lines, b[2])
+				end
+			end
+			table.sort(lines)
+			for _, c in ipairs(lines) do
+				if c > cuts[#cuts] + 0.01 and c < t1 - 0.01 then
+					table.insert(cuts, c)
+				end
+			end
+			table.insert(cuts, t1)
+			local first
+			for i = 1, #cuts - 1 do
+				local a, b = cuts[i], cuts[i + 1]
+				local yTop, yBot = Hh / 2 - a * Hh, Hh / 2 - b * Hh
+				local piece = fit(Vector3.new(sz.X, yTop - yBot + (#cuts > 2 and 0.01 or 0), sz.Z), Vector3.new(pos.X, (yTop + yBot) / 2, pos.Z), a, b, rot, color, name)
+				first = first or piece
+			end
+			return first
+		end
 	else
 		cover("UpperTorso", torsoC)
 	end
@@ -1112,4 +1216,36 @@ function VC.SetFlame(char, lit)
 end
 
 VC.HairCount = #HAIR
+-- 0.1.64 (owner: the creator tiles were not framed right): a camera that fits a preview's parts in a square view.
+-- yaw / pitch = which side it looks from, fov = vertical degrees; only = fit parts with this Name only (e.g. the head
+-- cube for eyes / mouth); margin > 1 leaves a border. Returns camera position and target.
+local CORNERS = { Vector3.new(-1, -1, -1), Vector3.new(1, 1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, 1), Vector3.new(1, 1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(1, -1, -1) }
+function VC.FitCamera(model, yaw, pitch, fov, only, margin)
+	local lo, hi
+	for _, p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") and p.Name ~= "Root" and (only == nil or p.Name == only) and (only or p.Transparency < 1) then
+			local h = p.Size / 2
+			for _, c in ipairs(CORNERS) do
+				local w = p.CFrame:PointToWorldSpace(h * c)
+				lo = lo and lo:Min(w) or w
+				hi = hi and hi:Max(w) or w
+			end
+		end
+	end
+	if not lo then
+		return Vector3.new(0, 3, -10), Vector3.new(0, 3, 0)
+	end
+	local center, half = (lo + hi) / 2, (hi - lo) / 2
+	local dir = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), -math.cos(yaw) * math.cos(pitch))
+	local right = Vector3.new(0, 1, 0):Cross(dir).Unit
+	local up = dir:Cross(right).Unit
+	local w, h, d = 0, 0, 0
+	for _, c in ipairs(CORNERS) do
+		local o = half * c
+		w, h, d = math.max(w, math.abs(o:Dot(right))), math.max(h, math.abs(o:Dot(up))), math.max(d, o:Dot(dir))
+	end
+	local dist = math.max(w, h) * (margin or 1.12) / math.tan(math.rad(fov) / 2) + d
+	return center + dir * dist, center
+end
+
 return VC

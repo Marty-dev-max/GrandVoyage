@@ -78,9 +78,17 @@ local function npc(ctx, role, title, color, hat, x, z, extra, face)
 			m:SetAttribute(k, v)
 		end
 	end
-	Cyl(1, 7, Color3.fromRGB(255, 230, 170), Vector3.new(pos.X, ground + 0.3, pos.Z), { material = M.Sand })
-	-- v0.25.112 (owner): shop NPCs glow in their own color (and get a walk-in ring, Controllers/NpcZones); the rest stay yellow
-	Cyl(0.3, 8, WB.ZONE_ROLES[role] or Color3.fromRGB(255, 210, 90), Vector3.new(pos.X, ground + 0.85, pos.Z), { material = M.Neon, transparency = 0.5, collide = false, decor = true })
+	-- 0.1.64 (owner): the pad keeps people size when the island grows x WorldScale (Kit.Human), only shop NPCs keep a
+	-- glow ring (their walk-in zone); quest givers (Guide) get a yellow "!" over the head instead (client NpcZones)
+	Kit.Human(Vector3.new(pos.X, ground, pos.Z), function()
+		Cyl(1, 7, Color3.fromRGB(255, 230, 170), Vector3.new(pos.X, ground + 0.3, pos.Z), { material = M.Sand })
+		if WB.ZONE_ROLES[role] then
+			Cyl(0.3, 8, WB.ZONE_ROLES[role], Vector3.new(pos.X, ground + 0.85, pos.Z), { material = M.Neon, transparency = 0.5, collide = false, decor = true })
+		end
+	end)
+	if role == "Guide" then
+		m:SetAttribute("QuestGiver", true)
+	end
 	ModelFactory.Billboard(m.PrimaryPart, title, extra and extra.SubTitle or nil, Color3.fromRGB(255, 230, 120), 5.5)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Talk"
@@ -119,29 +127,6 @@ local function standardNPCs(ctx)
 end
 
 -- ===== Docks / shipyard =====
--- turn a group of parts (and their CFrame / Vector3 attributes) around the island center by local angle a
-local function turnGroup(group, island, a)
-	if not a or a == 0 then
-		return
-	end
-	local Rg = CFrame.new(island.x, 0, 0) * CFrame.Angles(0, a, 0) * CFrame.new(-island.x, 0, 0)
-	local parts, targets = {}, {}
-	for _, o in ipairs(group:GetDescendants()) do
-		if o:IsA("BasePart") then
-			table.insert(parts, o)
-			table.insert(targets, Rg * o.CFrame)
-		end
-		for k, v in pairs(o:GetAttributes()) do
-			if typeof(v) == "CFrame" or typeof(v) == "Vector3" then
-				o:SetAttribute(k, Rg * v)
-			end
-		end
-	end
-	for i, part in ipairs(parts) do
-		part.CFrame = targets[i] -- targets first, then assign: welded NPC parts would otherwise move twice
-	end
-end
-
 local function buildDock(island, side)
 	local zc = island.z or 0
 	local x0 = island.x + side * (island.radius - 25)
@@ -206,55 +191,41 @@ local function yardAngle(island, worldZ)
 	return -best -- Angles(0, a) turns an XZ angle phi into phi - a: the east yard goes to `best`
 end
 
+-- 0.1.64 (owner: the shipyard arches crowded the harbor): no shipyard structure any more. The ship editor's slip
+-- is an invisible Plot in line with the launch dock, just past its tip (the ship hangs over the water there), and
+-- the builder stands on the dock planks. The Shipwright and the Tavern Keeper stand at the dock's land end.
 local function buildShipyard(island)
 	local size = GameConfig.Ship.PlotSize
 	local w, l = size.X * G, size.Z * G
-	local baseX = island.x + island.radius - 10
-	local platformZ = -(70 + l / 2)
-	local count = 3
-	local totalW = count * w + (count - 1) * 10
-	local group = Instance.new("Model")
-	group.Name = "Shipyard"
-	group.Parent = Kit.parent
-	local prevParent = Kit.parent
-	Kit.parent = group
-	-- v0.25.150 (owner: the slipway platform did not fit the islands): no platform any more, the ship you build
-	-- hangs over the water so it can be seen from every side (even from below). Only a boardwalk along the near end
-	-- stays, for the builder to stand on.
-	P(Vector3.new(totalW + 20, 2, 10), Color3.fromRGB(175, 125, 80), CFrame.new(baseX + totalW / 2 - 10, 4, platformZ + l / 2 + 7), { material = M.WoodPlanks })
-	for i = 0, 6 do
-		Cyl(14, 2.4, Color3.fromRGB(110, 74, 46), Vector3.new(baseX - 8 + i * (totalW + 16) / 6, -3, platformZ + l / 2 + 11), { material = M.Wood })
-	end
-	for i = 0, count - 1 do
-		local x = baseX + i * (w + 10)
-		local origin = CFrame.new(x, 9, platformZ + l / 2 - 2)
-		-- the slip: invisible, only its tag + attributes (the builder's grid and camera use them)
-		local plotPart = P(Vector3.new(w, 0.2, l), Color3.fromRGB(196, 160, 112), CFrame.new(x + w / 2, 9, platformZ - 2), { collide = false, name = "Plot", material = M.WoodPlanks, shadow = false, transparency = 1 })
-		plotPart.CanQuery = false
-		plotPart:SetAttribute("Island", island.id)
-		plotPart:SetAttribute("Origin", origin)
-		plotPart:SetAttribute("StandCf", CFrame.new(x + w / 2, 8, platformZ + l / 2 + 7))
-		CollectionService:AddTag(plotPart, "Plot")
-		-- two mooring posts per slip on the boardwalk
-		for _, sx in ipairs({ 0, w }) do
-			P(Vector3.new(1.2, 3, 1.2), Color3.fromRGB(110, 76, 46), CFrame.new(x + sx, 6.5, platformZ + l / 2 + 3), { material = M.Wood })
+	local marker
+	for _, d in ipairs(Kit.parent:GetDescendants()) do
+		if d.Name == "DockMarker" and d:GetAttribute("Island") == island.id and (not marker or d:GetAttribute("Side") == 1) then
+			marker = d
 		end
 	end
-	for _, sx in ipairs({ -16, 16 }) do
-		P(Vector3.new(1.6, 24, 1.6), Color3.fromRGB(120, 80, 50), CFrame.new(baseX + totalW / 2 + sx, 17, platformZ + l / 2 + 2), { material = M.Wood })
+	if not marker then
+		return
 	end
-	sign("SHIPYARD", CFrame.new(baseX + totalW / 2, 27, platformZ + l / 2 + 2), Vector2.new(34, 7), Color3.fromRGB(255, 240, 180))
-	Kit.CrateStack(Vector3.new(baseX + totalW + 2, 5, platformZ + l / 2 - 4))
-	-- islands after the first: the Shipwright stands at the yard and the whole yard turns toward the next island
-	-- (Daybreak, hand-laid, keeps its own Shipwright and its east-facing yard)
-	local a = island.yardAngle
-	if a then
-		npc({ island = island, reserve = function() end }, "Shipwright", "Shipwright", Color3.fromRGB(90, 140, 200), "bandana", island.radius - 24, platformZ + l / 2 + 12, { SubTitle = "Shipyard & Launch" }, Vector2.new(island.radius + 30, platformZ))
+	local side = marker:GetAttribute("Side") or 1
+	local mp = marker.CFrame.Position -- (Lune has no Part.Position)
+	local tipX, zc, deck = mp.X + side * 6, mp.Z, mp.Y - 0.1
+	-- local -Z (the ship's length) points out to sea along the dock, local +X across it; the slip is centred on the dock line
+	local y = deck + 3.9
+	local origin = CFrame.new(tipX + side * 4, y, zc - side * w / 2) * CFrame.Angles(0, -side * math.pi / 2, 0)
+	local plotPart = P(Vector3.new(l, 0.2, w), Color3.fromRGB(196, 160, 112), CFrame.new(tipX + side * (4 + l / 2), y, zc), { collide = false, name = "Plot", shadow = false, transparency = 1 })
+	plotPart.CanQuery = false
+	plotPart:SetAttribute("Island", island.id)
+	plotPart:SetAttribute("Origin", origin)
+	plotPart:SetAttribute("StandCf", CFrame.new(tipX - side * 4, deck + 3, zc) * CFrame.Angles(0, -side * math.pi / 2, 0))
+	CollectionService:AddTag(plotPart, "Plot")
+	if island.yardAngle then
+		local land = marker:GetAttribute("LandCf")
+		local lx = (typeof(land) == "CFrame" and land.Position.X or mp.X) - island.x - side * 8
+		local face = Vector2.new(lx + side * 40, zc)
+		npc({ island = island, reserve = function() end }, "Shipwright", "Shipwright", Color3.fromRGB(90, 140, 200), "bandana", lx, zc - 14, { SubTitle = "Ship Editor & Launch" }, face)
 		-- v0.25.107 (owner): the Tavern Keeper (hire crew) stands beside the Shipwright on every island
-		npc({ island = island, reserve = function() end }, "Tavern", "Tavern Keeper", Color3.fromRGB(200, 90, 90), nil, island.radius - 24, platformZ + l / 2 + 28, { SubTitle = "Recruit Crew" }, Vector2.new(island.radius + 30, platformZ))
-		turnGroup(group, island, a)
+		npc({ island = island, reserve = function() end }, "Tavern", "Tavern Keeper", Color3.fromRGB(200, 90, 90), nil, lx, zc + 14, { SubTitle = "Recruit Crew" }, face)
 	end
-	Kit.parent = prevParent
 end
 
 -- ===== Island base terrain =====
@@ -356,7 +327,7 @@ local function chestModel(id, tier, island, pos, yaw)
 	local m = Instance.new("Model")
 	m.Name = "Chest_" .. id
 	local cf = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
-	local k = tier == "Captain" and 1.35 or 1
+	local k = tier == "Captain" and 1.0 or 0.8 -- 0.1.64 (owner: chests read too big next to people): was 1.35 / 1
 	-- v0.25.113 (owner references): voxel treasure chest = plank box with frame bands (trim color), corner caps,
 	-- a hinged lid Model (attribute Hinge = its back edge, client opens it), a padlock Model on the front and a gold heap
 	-- inside that shows once the lid swings up
@@ -1427,7 +1398,7 @@ end
 -- away and rebuilt from code at server start (so the owner's published place updates through Rojo too).
 -- Hand-built content made in Studio goes in workspace.Handmade (never touched by rebuilds). Kit props placed there
 -- (tagged EnvProp/EnvPart) are dressed with the stylized meshes like the generated ones.
-WB.WORLD_VERSION = 59 -- v59 (0.1.63-remake): chests lose their neon ground ring (ChestAura); v58 (0.1.61-remake): no Courier Gull Post (fast travel removed), camps stand on the ground under trees; v57 (0.1.57-remake): Whetstone Isle, the sword dojo north of Daybreak (side island); v56 (0.1.48-remake): Daybreak turned half round (harbor faces west toward Conch Bay, the jungle faces the Origin islands); v55 (0.1.40-remake): flat ground round every NPC (recruits were buried in the new hills); v54 (0.1.39-remake): every sea-1 island stands on voxel terrain (World/VoxelBase: mountains, valleys, rivers, beaches; mesas become hills, ramps/stairs dropped, town ground flattened under the buildings); v53 (0.1.32-remake): Crimson Wall mist (no cloud blocks), voxel falls flowing UP the canyon + ShipHazard rocks, no gate/sign at the mouth; v52 (0.1.31-remake): Crimson Wall v2 = columnar red cliffs + cloud bands, Backflow Peak = a mountain of columns cut by the canyon the water climbs; v51 (0.1.30-remake, W1): the world is four seas around a cross: the Azure East is its north-east quarter (islands moved, walls on three sides, Backflow Peak in the south-west corner); v50 (0.1.29-remake): a Trader NPC on each Origin home island; v49 (0.1.26-remake, R5): four Origin home islands west of Daybreak (World/OriginIslands); v48 (0.1.24-remake, R5): islands built x GameConfig.WorldScale (1.5) around their center, people-size props keep their size; v47 (0.1.10-remake): no Job Master NPC (spots stay reserved); v46 (v0.25.150): no shipyard platform, the slips float (boardwalk only); v45 (v0.25.149): Courier Gull Post at every harbor, Marine Registrar by the Conch Bay stairs; v44 (v0.25.148): roof ridges sit on the stepped roof (no floating beam); v43 (v0.25.147): voxel stadium big top + the Confetti Crew occupying Marmalade; v42 (v0.25.146): Big Top for Captain Confetti, Epilogue execution platform; v41 (v0.25.143): a look of their own for every island quest giver; v40 (v0.25.142): one Tavern Keeper on Daybreak (inside the tavern); v39 (v0.25.141): tavern awning above the doorway; v38 (v0.25.140): enterable Daybreak tavern / smithy / store with their NPC inside; v37 (v0.25.134): organic voxel island outlines (IslandShape); v36 v36 (v0.25.133): Epilogue Town hand-laid; v35 v35 (v0.25.132): Mikan Isles hand-laid; v34 (v0.25.131): Barracuda Bistro hand-laid (World/Barracuda); v33 (v0.25.130): Honeyslope hand-laid (World/Honeyslope); v32 (v0.25.129): the Brig (jail cell) at the Conch Bay garrison; v31 (v0.25.120): Power board is a map piece in front of the west house; v30 (v0.25.119): Bounty Board moved to the west street house; v29 (v0.25.118): Job Master walk-in ring + new look; v28 (v0.25.115): DeFlicker stacks faces within 0.035 (grass under the plaza paving); v27 (v0.25.113): no Bay Serpent buoys/sign, wooden shipyard plots, voxel barrels/crates/chests; v26 (v0.25.112): DeFlicker pass, hill caps one step apart per lobe; v25 (v0.25.109): no island name signs at the docks; v24 (v0.25.108): Marine Registrar in Conch Bay, no Guild Registrar; v23 (v0.25.107): Tavern Keeper beside the Shipwright; v22 (v0.25.27): shipyards snap to the island side nearest the next island; v21 (v0.25.25): shipyards face the next island, circus ship offshore; v20 (v0.25.24): Marmalade Town hand-laid (World/Marmalade); v19 (v0.25.23): Conch Bay street spawns keep their houses; v18 (v0.25.22): Conch Bay terraced (quay, two terraces, garrison plateau, tapered towers); v17 (v0.25.21): islands turned to face the previous one, Conch Bay stairs; v16 (v0.25.20): Daybreak spawn by Rowan, Conch Bay hand-laid (World/ConchBay); v15 (v0.25.11): islands spread north/south, wider sea, islets; v14 (v0.25.6): Daybreak spawn by the campfire; v13: voxel NPCs; v12: Voxelize pass
+WB.WORLD_VERSION = 60 -- v60 (0.1.64-remake): no shipyard structure (an invisible slip past the launch dock tip), chests 0.8 / Captain 1.0, NPC pads people-size, glow ring only under shop NPCs; v59 (0.1.63-remake): chests lose their neon ground ring (ChestAura); v58 (0.1.61-remake): no Courier Gull Post (fast travel removed), camps stand on the ground under trees; v57 (0.1.57-remake): Whetstone Isle, the sword dojo north of Daybreak (side island); v56 (0.1.48-remake): Daybreak turned half round (harbor faces west toward Conch Bay, the jungle faces the Origin islands); v55 (0.1.40-remake): flat ground round every NPC (recruits were buried in the new hills); v54 (0.1.39-remake): every sea-1 island stands on voxel terrain (World/VoxelBase: mountains, valleys, rivers, beaches; mesas become hills, ramps/stairs dropped, town ground flattened under the buildings); v53 (0.1.32-remake): Crimson Wall mist (no cloud blocks), voxel falls flowing UP the canyon + ShipHazard rocks, no gate/sign at the mouth; v52 (0.1.31-remake): Crimson Wall v2 = columnar red cliffs + cloud bands, Backflow Peak = a mountain of columns cut by the canyon the water climbs; v51 (0.1.30-remake, W1): the world is four seas around a cross: the Azure East is its north-east quarter (islands moved, walls on three sides, Backflow Peak in the south-west corner); v50 (0.1.29-remake): a Trader NPC on each Origin home island; v49 (0.1.26-remake, R5): four Origin home islands west of Daybreak (World/OriginIslands); v48 (0.1.24-remake, R5): islands built x GameConfig.WorldScale (1.5) around their center, people-size props keep their size; v47 (0.1.10-remake): no Job Master NPC (spots stay reserved); v46 (v0.25.150): no shipyard platform, the slips float (boardwalk only); v45 (v0.25.149): Courier Gull Post at every harbor, Marine Registrar by the Conch Bay stairs; v44 (v0.25.148): roof ridges sit on the stepped roof (no floating beam); v43 (v0.25.147): voxel stadium big top + the Confetti Crew occupying Marmalade; v42 (v0.25.146): Big Top for Captain Confetti, Epilogue execution platform; v41 (v0.25.143): a look of their own for every island quest giver; v40 (v0.25.142): one Tavern Keeper on Daybreak (inside the tavern); v39 (v0.25.141): tavern awning above the doorway; v38 (v0.25.140): enterable Daybreak tavern / smithy / store with their NPC inside; v37 (v0.25.134): organic voxel island outlines (IslandShape); v36 v36 (v0.25.133): Epilogue Town hand-laid; v35 v35 (v0.25.132): Mikan Isles hand-laid; v34 (v0.25.131): Barracuda Bistro hand-laid (World/Barracuda); v33 (v0.25.130): Honeyslope hand-laid (World/Honeyslope); v32 (v0.25.129): the Brig (jail cell) at the Conch Bay garrison; v31 (v0.25.120): Power board is a map piece in front of the west house; v30 (v0.25.119): Bounty Board moved to the west street house; v29 (v0.25.118): Job Master walk-in ring + new look; v28 (v0.25.115): DeFlicker stacks faces within 0.035 (grass under the plaza paving); v27 (v0.25.113): no Bay Serpent buoys/sign, wooden shipyard plots, voxel barrels/crates/chests; v26 (v0.25.112): DeFlicker pass, hill caps one step apart per lobe; v25 (v0.25.109): no island name signs at the docks; v24 (v0.25.108): Marine Registrar in Conch Bay, no Guild Registrar; v23 (v0.25.107): Tavern Keeper beside the Shipwright; v22 (v0.25.27): shipyards snap to the island side nearest the next island; v21 (v0.25.25): shipyards face the next island, circus ship offshore; v20 (v0.25.24): Marmalade Town hand-laid (World/Marmalade); v19 (v0.25.23): Conch Bay street spawns keep their houses; v18 (v0.25.22): Conch Bay terraced (quay, two terraces, garrison plateau, tapered towers); v17 (v0.25.21): islands turned to face the previous one, Conch Bay stairs; v16 (v0.25.20): Daybreak spawn by Rowan, Conch Bay hand-laid (World/ConchBay); v15 (v0.25.11): islands spread north/south, wider sea, islets; v14 (v0.25.6): Daybreak spawn by the campfire; v13: voxel NPCs; v12: Voxelize pass
 
 -- Old copies of the map can hide anywhere in Workspace: a renamed or regrouped World, an island dragged into
 -- Handmade, single NPCs / chests / docks pasted from an old bake. They draw on top of the new islands and register

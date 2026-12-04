@@ -1513,3 +1513,18 @@ New version notes go at the END of the remake section.
     padlock 0.55 -> 0.3 s, then ChestOpen sound + `ChestAura.Burst` (light pillar, emit burst) + coins + flash together
     (the old ground Ring burst is gone); Quest.OnChest delays the rarity sting + FOUND notice 0.4 s (it rang ~0.5 s
     before the lid). Someone else's open: the aura comes back after their lid closes.
+  * 0.1.64-remake (owner batch: tile framing, drag, menu sound, sea flicker, quest "!", shipyard out, spread islands,
+    chest/NPC size, click-anywhere dialog, top banners, female chest curve): `VoxelChar.FitCamera(model, yaw, pitch, fov,
+    only, margin)` fits the creator tile camera to the parts' AABB (Menu TILE_VIEW + tools/export_char.luau use it);
+    creator drag = `orbit.yaw += d.X * 0.01` for both buttons. Female torso: PROFILE slices (shoulders, chest, under-bust,
+    waist 0.73 W / 0.86 D, hips) + 6 bust SLABS per side (stepped depth 0.08..0.27); `femFit` wraps every later
+    UpperTorso block: cut at profile (and, over the bust, slab) lines, wraps shrink + swell over the bust, side panels
+    slide in, front pieces ride the slab depth (no flat plate). Lune has no CFrame:FuzzyEq (tilt test uses vectors).
+    Audio menu: sea + wind loops as the bed, music 0.6 gain with reverb + EQ on the Music group while in the menu.
+    VoxelSea: Ocean tiles that stream in later get `lowerTile` (VoxDrop) via DescendantAdded: they were the light
+    blotches flickering against the dark columns. WorldBuilder: shipyard arches gone, the Plot slip is invisible past
+    the launch dock tip (StandCf on the dock), Shipwright + Tavern Keeper at the dock's land end; chests 0.8 (Captain
+    1.0); npc pads + rings built inside Kit.Human (people size); rings only for ZONE_ROLES; Guide -> QuestGiver attr ->
+    `NpcZones` bobbing yellow "!" billboard. WORLD_VERSION 60. Islands raw positions spread (Bastion 850,-1150;
+    Smugglers 1250,-420; Shackle 1250,420; Inkwell 850,1150; Whetstone 150,-1400). Quest dialog: full-screen
+    DialogCatcher (PC) advances on any click. UI.Banner = 600x72 top strip under the compass (slide down, <= 2.2 s).

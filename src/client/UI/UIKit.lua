@@ -1983,8 +1983,11 @@ end
 
 showBanner = function(title, subtitle, color, rarityId, hold)
 	color = color or T.Gold
-	local f = New("Frame", { Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(820, 150), BackgroundTransparency = 1, Parent = gui, ZIndex = 40 })
-	local t = New("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0.66, 0), Text = string.upper(title), FontFace = F.Display, TextScaled = true, TextColor3 = Color3.new(1, 1, 1), ZIndex = 41, Parent = f })
+	-- 0.1.64 (owner: big words in the middle of the screen were clutter): a slim strip at the top, under the compass,
+	-- on a soft dark band that fades out at both ends; it slides down, holds, and slides away
+	local f = New("Frame", { Name = "Banner", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), Size = UDim2.fromOffset(600, 72), BackgroundColor3 = Color3.fromRGB(12, 14, 26), BackgroundTransparency = 0.25, Parent = gui, ZIndex = 40 })
+	New("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.22, 0), NumberSequenceKeypoint.new(0.78, 0), NumberSequenceKeypoint.new(1, 1) }), Parent = f })
+	local t = New("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.06), Size = UDim2.new(1, 0, 0.56, 0), Text = string.upper(title), FontFace = F.Display, TextScaled = true, TextColor3 = Color3.new(1, 1, 1), ZIndex = 41, Parent = f })
 	local tg = New("UIGradient", { Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.55), color), Rotation = 90, Parent = t })
 	UI.Stroke(t, T.Edge, 5, Enum.ApplyStrokeMode.Contextual)
 	if rarityId then
@@ -1995,14 +1998,19 @@ showBanner = function(title, subtitle, color, rarityId, hold)
 		end
 		Audio.Play("Rarity" .. tier.id)
 	end
-	local s = New("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.66), Size = UDim2.new(1, 0, 0.3, 0), Text = subtitle or "", FontFace = F.Bold, TextScaled = true, TextColor3 = Color3.new(1, 1, 1), ZIndex = 41, Parent = f })
-	UI.Stroke(s, T.Edge, 3, Enum.ApplyStrokeMode.Contextual)
-	local sc = New("UIScale", { Scale = 2.2, Parent = f })
-	t.TextTransparency = 1
-	Tween(t, 0.15, { TextTransparency = 0 })
-	Tween(sc, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
-	task.wait(hold)
-	Tween(sc, 0.25, { Scale = 0.6 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+	local s = New("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.64), Size = UDim2.new(1, 0, 0.28, 0), Text = subtitle or "", FontFace = F.Bold, TextScaled = true, TextColor3 = Color3.fromRGB(235, 235, 245), ZIndex = 41, Parent = f })
+	UI.Stroke(s, T.Edge, 2, Enum.ApplyStrokeMode.Contextual)
+	New("UITextSizeConstraint", { MaxTextSize = 34, Parent = t })
+	New("UITextSizeConstraint", { MaxTextSize = 17, Parent = s })
+	local sc = New("UIScale", { Scale = 1.18, Parent = f })
+	f.Position = UDim2.new(0.5, 0, 0, 40)
+	t.TextTransparency, s.TextTransparency, f.BackgroundTransparency = 1, 1, 1
+	Tween(f, 0.3, { Position = UDim2.new(0.5, 0, 0, 70), BackgroundTransparency = 0.25 }, Enum.EasingStyle.Back)
+	Tween(t, 0.2, { TextTransparency = 0 })
+	Tween(s, 0.3, { TextTransparency = 0 })
+	Tween(sc, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+	task.wait(math.min(hold, 2.2))
+	Tween(f, 0.25, { Position = UDim2.new(0.5, 0, 0, 52), BackgroundTransparency = 1 })
 	Tween(t, 0.25, { TextTransparency = 1 })
 	Tween(s, 0.25, { TextTransparency = 1 })
 	task.wait(0.3)

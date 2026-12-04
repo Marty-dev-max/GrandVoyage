@@ -167,7 +167,7 @@ local Islands = {
 		name = "Bastion Rock",
 		subtitle = "Cadet Academy",
 		layout = "BastionRock",
-		x = 720, z = -820,
+		x = 850, z = -1150, -- 0.1.64 (owner: islands too close): was 720, -820
 		radius = 150,
 		levels = { 1, 5 },
 		palette = { sand = Color3.fromRGB(236, 226, 200), grass = Color3.fromRGB(120, 196, 104), dirt = Color3.fromRGB(150, 130, 110), accent = Color3.fromRGB(62, 110, 210), wall = Color3.fromRGB(236, 234, 228) },
@@ -185,7 +185,7 @@ local Islands = {
 		name = "Smuggler's Hollow",
 		subtitle = "Hunters' Den",
 		layout = "SmugglersHollow",
-		x = 1000, z = -300,
+		x = 1250, z = -420, -- 0.1.64: was 1000, -300
 		radius = 150,
 		levels = { 1, 5 },
 		palette = { sand = Color3.fromRGB(220, 200, 160), grass = Color3.fromRGB(128, 170, 92), dirt = Color3.fromRGB(120, 96, 76), accent = Color3.fromRGB(220, 160, 60), wall = Color3.fromRGB(196, 170, 136) },
@@ -203,7 +203,7 @@ local Islands = {
 		name = "Shackle Reef",
 		subtitle = "Wreck of the Prison Hulk",
 		layout = "ShackleReef",
-		x = 1000, z = 300,
+		x = 1250, z = 420, -- 0.1.64: was 1000, 300
 		radius = 150,
 		levels = { 1, 5 },
 		palette = { sand = Color3.fromRGB(246, 230, 180), grass = Color3.fromRGB(110, 190, 96), dirt = Color3.fromRGB(150, 110, 76), accent = Color3.fromRGB(200, 70, 60), wall = Color3.fromRGB(200, 186, 160) },
@@ -221,7 +221,7 @@ local Islands = {
 		name = "Inkwell Isle",
 		subtitle = "Scholars' Library",
 		layout = "InkwellIsle",
-		x = 720, z = 820,
+		x = 850, z = 1150, -- 0.1.64: was 720, 820
 		radius = 150,
 		levels = { 1, 5 },
 		palette = { sand = Color3.fromRGB(240, 228, 196), grass = Color3.fromRGB(116, 200, 110), dirt = Color3.fromRGB(140, 116, 90), accent = Color3.fromRGB(150, 100, 200), wall = Color3.fromRGB(240, 232, 214) },
@@ -243,7 +243,7 @@ local Islands = {
 		name = "Whetstone Isle",
 		subtitle = "Sword Dojo",
 		layout = "Whetstone",
-		x = 300, z = -1000,
+		x = 150, z = -1400, -- 0.1.64: was 300, -1000 (it nearly touched Bastion Rock)
 		radius = 150,
 		levels = { 15, 25 },
 		palette = { sand = Color3.fromRGB(232, 222, 196), grass = Color3.fromRGB(112, 186, 98), dirt = Color3.fromRGB(150, 122, 96), accent = Color3.fromRGB(190, 60, 60), wall = Color3.fromRGB(238, 230, 214) },

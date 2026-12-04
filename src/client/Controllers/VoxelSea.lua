@@ -85,22 +85,30 @@ local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Include
 local folder
 
-local function recolorFlatSea(ocean)
-	for _, p in ipairs(ocean:GetDescendants()) do
-		if p:IsA("BasePart") and p.Position.Y <= 0.3 and p.Size.Y <= 2.5 and p.Position.Y > -5 then
-			p.CFrame = p.CFrame - Vector3.new(0, DROP, 0)
-			if p.Name == "Water" or p.Name == "CalmWater" then
-				table.insert(flatParts, p)
-			end
-			if p.Name == "Water" or p.Name == "CalmWater" then -- 0.1.33: the Doldrums deep too (a shade darker, glassy)
-				p.Color = p.Name == "CalmWater" and CALM_FLAT or FLAT
-				p.Material = Enum.Material.SmoothPlastic
-				p.MaterialVariant = VoxelSea.DeepSeaVariant() or ""
-				p.Transparency = 0
-				p.Reflectance = 0
-			end
+-- 0.1.64 (owner: the sea flickered in blotches): with streaming, sea tiles that arrive after the start were never
+-- lowered, so the block waves poked through them as the crests rose and fell. Every tile is lowered once
+-- (attribute VoxDrop), now and whenever one streams in (Start hooks DescendantAdded).
+local function lowerTile(p)
+	if p:IsA("BasePart") and not p:GetAttribute("VoxDrop") and p.Position.Y <= 0.3 and p.Size.Y <= 2.5 and p.Position.Y > -5 then
+		p:SetAttribute("VoxDrop", true)
+		p.CFrame = p.CFrame - Vector3.new(0, DROP, 0)
+		if p.Name == "Water" or p.Name == "CalmWater" then
+			table.insert(flatParts, p)
+		end
+		if p.Name == "Water" or p.Name == "CalmWater" then -- 0.1.33: the Doldrums deep too (a shade darker, glassy)
+			p.Color = p.Name == "CalmWater" and CALM_FLAT or FLAT
+			p.Material = Enum.Material.SmoothPlastic
+			p.MaterialVariant = VoxelSea.DeepSeaVariant() or ""
+			p.Transparency = 0
+			p.Reflectance = 0
 		end
 	end
+end
+local function recolorFlatSea(ocean)
+	for _, p in ipairs(ocean:GetDescendants()) do
+		lowerTile(p)
+	end
+	ocean.DescendantAdded:Connect(lowerTile)
 end
 
 local function newTier(n, cell, step, depth, fadeRim, fine)

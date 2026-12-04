@@ -154,7 +154,7 @@ end
 local loops = {}
 -- the title menu owns the music channel while it is open (gameplay controllers' music requests wait behind it)
 local musicOverride
-local function loop(channel, name, fade)
+local function loop(channel, name, fade, gain)
 	local cur = loops[channel]
 	if cur and cur.name == name then
 		return
@@ -178,7 +178,7 @@ local function loop(channel, name, fade)
 	s.SoundGroup = groups[def.group]
 	s.Parent = holder
 	s:Play()
-	TweenService:Create(s, TweenInfo.new(fade), { Volume = def.volume }):Play()
+	TweenService:Create(s, TweenInfo.new(fade), { Volume = def.volume * (gain or 1) }):Play()
 	loops[channel] = { name = name, sound = s }
 end
 
@@ -190,9 +190,29 @@ function Audio.Loop(channel, name, fade)
 end
 
 -- name = a music track to force (menu), nil = give the channel back (silence until the world asks for something)
+-- 0.1.64 (owner: the menu sound sat in the middle): in the menu the sea + wind beds carry the scene and the music
+-- plays under them, quieter, with a hall reverb and softened highs, like a score rather than a speaker
+local menuFx = {}
+do
+	local rv = Instance.new("ReverbSoundEffect")
+	rv.DecayTime, rv.Density, rv.Diffusion, rv.DryLevel, rv.WetLevel = 2.8, 1, 1, -3, -9
+	rv.Enabled = false
+	rv.Parent = groups.Music
+	local eq = Instance.new("EqualizerSoundEffect")
+	eq.LowGain, eq.MidGain, eq.HighGain = 1, -3, -7
+	eq.Priority = 5
+	eq.Enabled = false
+	eq.Parent = groups.Music
+	menuFx = { rv, eq }
+end
 function Audio.SetMenuMusic(name, fade)
 	musicOverride = name
-	loop("music", name, fade or 1.5)
+	loop("music", name, fade or 1.5, name and 0.6 or 1)
+	loop("menuSea", name and "AmbienceSea" or nil, (fade or 1.5) + 1, 1.3)
+	loop("menuWind", name and "AmbienceWind" or nil, (fade or 1.5) + 1.5, 1.2)
+	for _, e in ipairs(menuFx) do
+		e.Enabled = name ~= nil
+	end
 end
 
 return Audio

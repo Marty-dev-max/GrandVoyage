@@ -767,14 +767,18 @@ local function buildEdit()
 	local tiles, gridCat = {}, nil
 	-- 0.1.63 (owner: show the thing, not just its name): every tile is a small 3D view of your character wearing that
 	-- option, framed on the part it changes; the name sits under it. Built a couple per frame (gen = cancel stale).
+	-- 0.1.64: each tile's camera is fitted to what is left of the model (VoxelChar.FitCamera), so every option is framed
+	-- whatever its size; fit = a single part to frame (eyes / mouth: the head cube), the rest of the head still shows
+	local TORSO = { UpperTorso = true, LowerTorso = true, LeftUpperArm = true, RightUpperArm = true, LeftLowerArm = true, RightLowerArm = true, LeftHand = true, RightHand = true }
+	local LEGS = { LowerTorso = true, LeftUpperLeg = true, RightUpperLeg = true, LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true }
 	local TILE_VIEW = {
-		hair = { at = Vector3.new(0, 5.95, 0), dist = 5.0, yaw = 0.55, pitch = 0.18, limbs = { Head = true } },
-		eyes = { at = Vector3.new(0, 5.55, 0), dist = 3.4, yaw = 0, pitch = 0, limbs = { Head = true } },
-		mouth = { at = Vector3.new(0, 5.3, 0), dist = 3.3, yaw = 0, pitch = 0, limbs = { Head = true } },
-		shirt = { at = Vector3.new(0, 3.6, 0), dist = 6.0, yaw = 0.4, pitch = 0.1, limbs = { UpperTorso = true, LowerTorso = true, LeftUpperArm = true, RightUpperArm = true, LeftLowerArm = true, RightLowerArm = true, LeftHand = true, RightHand = true } },
-		pants = { at = Vector3.new(0, 1.6, 0), dist = 6.0, yaw = 0.4, pitch = 0.1, limbs = { LowerTorso = true, LeftUpperLeg = true, RightUpperLeg = true, LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true } },
-		shoes = { at = Vector3.new(0, 0.55, 0), dist = 4.2, yaw = 0.6, pitch = 0.45, limbs = { LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true } },
-		body = { at = Vector3.new(0, 3.4, 0), dist = 11.5, yaw = 0.35, pitch = 0.08 },
+		hair = { yaw = 0.55, pitch = 0.2, limbs = { Head = true }, margin = 1.08 },
+		eyes = { yaw = 0, pitch = 0.05, limbs = { Head = true }, fit = "VoxelHead", margin = 1.02 },
+		mouth = { yaw = 0, pitch = 0.05, limbs = { Head = true }, fit = "VoxelHead", margin = 1.02 },
+		shirt = { yaw = 0.4, pitch = 0.12, limbs = TORSO },
+		pants = { yaw = 0.4, pitch = 0.12, limbs = LEGS },
+		shoes = { yaw = 0.6, pitch = 0.45, limbs = { LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true } },
+		body = { yaw = 0.35, pitch = 0.08 },
 	}
 	local fillGen = 0
 	local function fillPreviews()
@@ -811,8 +815,8 @@ local function buildEdit()
 						model.Parent = vp
 						local cam = Instance.new("Camera")
 						cam.FieldOfView = 38
-						local off = Vector3.new(math.sin(view.yaw), 0, -math.cos(view.yaw)) * view.dist + Vector3.new(0, view.pitch * view.dist, 0)
-						cam.CFrame = CFrame.lookAt(view.at + off, view.at)
+						local pos, at = VoxelChar.FitCamera(model, view.yaw, view.pitch, 38, view.fit, view.margin)
+						cam.CFrame = CFrame.lookAt(pos, at)
 						cam.Parent = vp
 						vp.CurrentCamera = cam
 					end
@@ -1527,9 +1531,8 @@ local function hookDrag()
 			end
 			lastPos = input.Position
 			if camMode == "edit" then
-				-- left drag / touch = grab and turn the model; right drag = look around like Roblox's own camera
-				-- (v0.24.14, owner: right-click felt inverted), so the two go opposite ways
-				orbit.yaw += (rmb and 1 or -1) * d.X * 0.01
+				-- left / right drag / touch = turn around the character like Roblox's own camera
+				orbit.yaw += d.X * 0.01 -- 0.1.64 (owner: left drag felt inverted): both buttons turn the same way
 				orbit.pitch = math.clamp(orbit.pitch + d.Y * 0.008, -0.35, 1.25)
 			else
 				yaw += d.X * 0.012

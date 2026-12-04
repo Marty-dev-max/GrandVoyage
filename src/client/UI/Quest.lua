@@ -267,7 +267,8 @@ local function showLine()
 	dText.Text = text
 	dText.MaxVisibleGraphemes = 0
 	local verb = UI.IsMobile and "Tap" or "Click"
-	dNext.Text = lineIdx < #lines and ("▶ " .. verb .. " to continue") or ("✔ " .. verb .. " to close")
+	local where = UI.IsMobile and "" or " anywhere" -- 0.1.64 (owner): on PC any click moves the talk on
+	dNext.Text = lineIdx < #lines and ("▶ " .. verb .. where .. " to continue") or ("✔ " .. verb .. where .. " to close")
 	local myTyping = {}
 	typing = myTyping
 	task.spawn(function()
@@ -320,6 +321,16 @@ local function buildDialog()
 		showLine()
 	end
 	dialog.Activated:Connect(advance)
+	-- 0.1.64 (owner: the mouse is never on the box): on PC a see-through screen-wide catcher under the box takes any
+	-- left click while the talk is open (so the click does not swing a weapon either); phones keep tapping the box,
+	-- a screen-wide button would sit over the thumbstick
+	if not UI.IsMobile then
+		local catcher = New("TextButton", { Name = "DialogCatcher", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 13, Visible = false, Parent = UI.Root })
+		catcher.Activated:Connect(advance)
+		dialog:GetPropertyChangedSignal("Visible"):Connect(function()
+			catcher.Visible = dialog.Visible
+		end)
+	end
 	game:GetService("UserInputService").InputBegan:Connect(function(input, processed)
 		if not processed and (input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.KeypadEnter) then
 			advance()

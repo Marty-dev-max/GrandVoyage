@@ -81,15 +81,63 @@ local function build(m)
 	end)
 end
 
+-- 0.1.64 (owner reference: a classic RPG quest marker): quest givers (attribute QuestGiver) wear a big yellow "!"
+-- over the head that bobs gently, instead of a ring on the ground
+local marks = {}
+local function questMark(m)
+	local root = m:GetAttribute("QuestGiver") and (m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart)
+	if not root or marks[m] then
+		return
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "QuestMark"
+	bb.Size = UDim2.fromScale(2.2, 3.2)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, 7.6, 0)
+	bb.LightInfluence = 0
+	bb.MaxDistance = 260
+	bb.Adornee = root
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Text = "!"
+	t.TextScaled = true
+	t.Font = Enum.Font.FredokaOne
+	t.TextColor3 = Color3.fromRGB(255, 214, 40)
+	t.TextStrokeColor3 = Color3.fromRGB(90, 55, 0)
+	t.TextStrokeTransparency = 0
+	t.Parent = bb
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(Color3.fromRGB(255, 250, 190), Color3.fromRGB(255, 190, 20))
+	g.Rotation = 90
+	g.Parent = t
+	bb.Parent = folder
+	marks[m] = bb
+	m.Destroying:Connect(function()
+		marks[m] = nil
+		bb:Destroy()
+	end)
+end
+
 function NpcZones.Start()
 	folder = Instance.new("Folder")
 	folder.Name = "NpcZones"
 	folder.Parent = workspace
 	for _, m in ipairs(CollectionService:GetTagged("NPC")) do
 		build(m)
+		questMark(m)
 	end
 	CollectionService:GetInstanceAddedSignal("NPC"):Connect(function(m)
 		task.defer(build, m)
+		task.defer(questMark, m)
+	end)
+	task.spawn(function()
+		while true do
+			local t = os.clock()
+			for m, bb in pairs(marks) do
+				bb.StudsOffsetWorldSpace = Vector3.new(0, 7.6 + math.sin(t * 2.2 + #m.Name) * 0.25, 0)
+			end
+			task.wait(1 / 30)
+		end
 	end)
 	local busy = false
 	task.spawn(function()

@@ -151,19 +151,57 @@ function Audio.SetUnderwater(k)
 end
 
 -- Looping music/ambience with crossfade
+-- 0.1.65 (owner: the sound sat in the middle of the head): ambience beds are not one 2D loop but 4 copies on 3D
+-- emitters around the listener (world diagonals, so turning pans them), each started at a different point of the
+-- file: the bed spreads wide around you instead of a mono point between the ears
 local loops = {}
+local rig = Instance.new("Part")
+rig.Name = "AmbienceRig"
+rig.Anchored, rig.CanCollide, rig.CanQuery, rig.CanTouch = true, false, false, false
+rig.Transparency = 1
+rig.Size = Vector3.one
+rig.Parent = workspace
+local SPOTS = {}
+for k = 0, 3 do
+	local a = Instance.new("Attachment")
+	local ang = math.rad(45 + 90 * k)
+	a.Position = Vector3.new(math.cos(ang), 0.2, math.sin(ang)) * 30
+	a.Parent = rig
+	SPOTS[k + 1] = a
+end
+game:GetService("RunService").RenderStepped:Connect(function()
+	local cam = workspace.CurrentCamera
+	if cam then
+		rig.CFrame = CFrame.new(cam.CFrame.Position)
+	end
+end)
 -- the title menu owns the music channel while it is open (gameplay controllers' music requests wait behind it)
 local musicOverride
+local function newLoop(id, def, parent, spread)
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Looped = true
+	s.Volume = 0
+	s.SoundGroup = groups[def.group]
+	if spread then
+		s.RollOffMode = Enum.RollOffMode.Linear
+		s.RollOffMinDistance, s.RollOffMaxDistance = 80, 2000 -- always full volume: only the direction changes
+	end
+	s.Parent = parent
+	s:Play()
+	return s
+end
 local function loop(channel, name, fade, gain)
 	local cur = loops[channel]
-	if cur and cur.name == name then
+	if cur and cur.name == name and cur.gain == (gain or 1) then
 		return
 	end
 	fade = fade or 1.5
 	if cur then
-		local old = cur.sound
-		TweenService:Create(old, TweenInfo.new(fade), { Volume = 0 }):Play()
-		Debris:AddItem(old, fade + 0.1)
+		for _, old in ipairs(cur.sounds) do
+			TweenService:Create(old, TweenInfo.new(fade), { Volume = 0 }):Play()
+			Debris:AddItem(old, fade + 0.1)
+		end
 	end
 	loops[channel] = nil
 	local def = name and Sounds[name]
@@ -171,22 +209,37 @@ local function loop(channel, name, fade, gain)
 	if not def or not id or id == "" then
 		return
 	end
-	local s = Instance.new("Sound")
-	s.SoundId = id
-	s.Looped = true
-	s.Volume = 0
-	s.SoundGroup = groups[def.group]
-	s.Parent = holder
-	s:Play()
-	TweenService:Create(s, TweenInfo.new(fade), { Volume = def.volume * (gain or 1) }):Play()
-	loops[channel] = { name = name, sound = s }
+	local sounds = {}
+	local spread = def.group == "Ambience"
+	local target = def.volume * (gain or 1)
+	if spread then
+		for k, spot in ipairs(SPOTS) do
+			local s = newLoop(id, def, spot, true)
+			table.insert(sounds, s)
+			task.spawn(function()
+				if not s.IsLoaded then
+					s.Loaded:Wait()
+				end
+				if s.Parent and s.TimeLength > 0 then
+					s.TimePosition = s.TimeLength * (k - 1) / 4
+				end
+			end)
+		end
+		target *= 0.55 -- 4 uncorrelated copies add up to about twice one
+	else
+		table.insert(sounds, newLoop(id, def, holder, false))
+	end
+	for _, s in ipairs(sounds) do
+		TweenService:Create(s, TweenInfo.new(fade), { Volume = target }):Play()
+	end
+	loops[channel] = { name = name, gain = gain or 1, sounds = sounds }
 end
 
-function Audio.Loop(channel, name, fade)
+function Audio.Loop(channel, name, fade, gain)
 	if channel == "music" and musicOverride then
 		return
 	end
-	loop(channel, name, fade)
+	loop(channel, name, fade, gain)
 end
 
 -- name = a music track to force (menu), nil = give the channel back (silence until the world asks for something)
@@ -199,9 +252,8 @@ do
 	rv.Enabled = false
 	rv.Parent = groups.Music
 	local eq = Instance.new("EqualizerSoundEffect")
-	eq.LowGain, eq.MidGain, eq.HighGain = 1, -3, -7
+	eq.LowGain, eq.MidGain, eq.HighGain = 0, -1, -3 -- in the world: a little softer than the raw track (score, not speaker)
 	eq.Priority = 5
-	eq.Enabled = false
 	eq.Parent = groups.Music
 	menuFx = { rv, eq }
 end
@@ -210,8 +262,12 @@ function Audio.SetMenuMusic(name, fade)
 	loop("music", name, fade or 1.5, name and 0.6 or 1)
 	loop("menuSea", name and "AmbienceSea" or nil, (fade or 1.5) + 1, 1.3)
 	loop("menuWind", name and "AmbienceWind" or nil, (fade or 1.5) + 1.5, 1.2)
-	for _, e in ipairs(menuFx) do
-		e.Enabled = name ~= nil
+	local rv, eq = menuFx[1], menuFx[2]
+	rv.Enabled = name ~= nil
+	if name then
+		eq.LowGain, eq.MidGain, eq.HighGain = 1, -3, -7
+	else
+		eq.LowGain, eq.MidGain, eq.HighGain = 0, -1, -3
 	end
 end
 

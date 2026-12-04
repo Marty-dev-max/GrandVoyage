@@ -1539,3 +1539,9 @@ New version notes go at the END of the remake section.
     dark vane line under each row, 0.26 thick. Shark fin 5 steps (1.8 tall), lionfish spines 1.35 fanned, manta 4 rows
     + tip. Human ears at x -1/8 y 3-4 (Oni pointed y 5) except Beastkin/Tidekin; a thumb on each hand.
     tools/export_char races = every non-Islander variant.
+  * 0.1.66-remake (owner: game sound not OK yet, menu sound sat in the middle): Audio loops of the Ambience group
+    are 4 copies on Attachments of `AmbienceRig` (a part kept at the camera position on RenderStepped, world
+    diagonals 30 studs out, Linear rolloff min 80 so only direction changes), TimePosition staggered by TimeLength/4
+    once loaded, volume x0.55. loop() keys on name + gain; Audio.Loop(channel, name, fade, gain). Sailing.updateAudio
+    layers `ambience2`: island = AmbienceSea x0.45 under birds/crickets, sea = AmbienceWind (x0.3 in the CalmBelt).
+    Music group EQ always on: world 0/-1/-3, menu 1/-3/-7 + reverb.

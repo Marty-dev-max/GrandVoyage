@@ -785,10 +785,14 @@ local function updateAudio(zone, onIsland)
 		track = night and "MusicNight" or "MusicIsland"
 	end
 	Audio.Loop("music", track, 2.5)
+	-- 0.1.65: two beds layered (the place + what surrounds it): island = birds or crickets over a soft surf,
+	-- sea = the water lap over the wind
 	if onIsland and zone ~= "CalmBelt" then
 		Audio.Loop("ambience", night and "AmbienceNight" or "AmbienceIsland", 3)
+		Audio.Loop("ambience2", "AmbienceSea", 3, 0.45)
 	else
 		Audio.Loop("ambience", "AmbienceSea", 3)
+		Audio.Loop("ambience2", "AmbienceWind", 3, zone == "CalmBelt" and 0.3 or 1)
 	end
 end
 

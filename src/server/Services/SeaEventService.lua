@@ -57,8 +57,13 @@ local function finish(text)
 			folder:Destroy()
 		end)
 	end
-	-- leftover event ships sail off after a beat (a sinking one despawns by itself)
+	-- leftover event ships sail off after a beat (a sinking one despawns by itself); the camp garrison goes too
 	task.delay(20, function()
+		for _, mob in ipairs(ev.mobs or {}) do
+			if not mob.dead then
+				R.MonsterService.Remove(mob)
+			end
+		end
 		for _, s in ipairs(ev.ships) do
 			if R.ShipService.Alive(s) then
 				R.ShipService.Despawn(s)
@@ -307,6 +312,15 @@ local function startCamp(pos, seg, tier)
 	end
 	folder.Parent = workspace
 	ev.folder = folder
+	ev.mobs = {} -- 0.1.74: a garrison you can land on and fight
+	for _ = 1, c.garrisonCount[tier] or 0 do
+		local a = math.random() * math.pi * 2
+		local at = Vector3.new(center.X + math.cos(a) * r * 0.35, top, center.Z + math.sin(a) * r * 0.35)
+		local mob = R.MonsterService.Spawn(c.garrison[tier] or c.garrison[1], at, { noRespawn = true })
+		if mob then
+			table.insert(ev.mobs, mob)
+		end
+	end
 	ev.left = n
 	ev.note = n .. " guns"
 	announce("💣 Pirates fortified a sandbar " .. where(seg) .. "! Bring a ship and shell their gun towers.")
@@ -372,6 +386,27 @@ function SE.CannonHit(pos, r, damage, player)
 		end
 	end
 	return hit
+end
+
+-- 0.1.74: a player who landed on the camp swings at a tower's stilts (CombatService "Swing" at the air)
+function SE.MeleeHit(player, from, dir, range, atk)
+	local ev = current
+	if not ev or ev.kind ~= "Camp" or ev.over then
+		return
+	end
+	for _, tw in ipairs(ev.towers) do
+		if not tw.dead then
+			local to = Vector3.new(tw.x - from.X, 0, tw.z - from.Z)
+			if to.Magnitude <= range + 5 and (to.Magnitude < 1 or to.Unit:Dot(dir) > 0.3) then
+				task.delay(0.2, function()
+					if not tw.dead and not ev.over then
+						SE.CannonHit(Vector3.new(tw.x, 0, tw.z), 0, atk * Cfg.Camp.meleeMult, player)
+					end
+				end)
+				return
+			end
+		end
+	end
 end
 
 -- the towers shell the nearest player ship in range (not friends of the pirates)

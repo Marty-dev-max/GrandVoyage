@@ -55,6 +55,9 @@ E.Camp = {
 	fireRange = 230, -- towers shoot at player ships this close to them
 	fireEvery = { 5.5, 4.5, 3.5 }, -- s between one tower's shots
 	fireDamage = { 45, 75, 120 }, -- like that tier's pirate ships
+	garrison = { "ClownGrunt", "ArmadaRaider", "SawfolkRaider" }, -- 0.1.74: pirates on the sandbar, per tier
+	meleeMult = 0.5, -- a blade or fist on a tower's stilts does this x your ATK (cannons are the real way)
+	garrisonCount = { 3, 4, 5 }, -- they do not respawn; land and fight them for their drops
 	reward = {
 		{ beli = { 3000, 5000 }, exp = 1500, drops = { { "TideRune", 0.4, 1, 1 }, { "TreasureMap", 0.3, 1, 1 }, { "Gunpowder", 1, 3, 6 }, { "IronIngot", 0.6, 1, 3 } } },
 		{ beli = { 10000, 16000 }, exp = 7000, drops = { { "TideRune", 0.6, 1, 1 }, { "TreasureMap", 0.5, 1, 1 }, { "TidecoreShard", 0.6, 1, 2 }, { "Gunpowder", 1, 4, 8 } } },

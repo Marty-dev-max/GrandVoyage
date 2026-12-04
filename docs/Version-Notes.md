@@ -1602,3 +1602,7 @@ New version notes go at the END of the remake section.
     (the camp folder goes 20 s later). campStep: each tower every fireEvery s turns its gun and `Ship.FireAt(from,
     ship, dmg)` (new: led lob shot, Cannonball FX lob, hit if the ball lands over the hull) at the nearest player ship
     in range whose owner is not Friendly with the Pirates. New Ship.List(). Admin seaevent "camp" + Dev button.
+  * 0.1.74-remake (camp follow-up): SeaEvents Camp garrison { ClownGrunt, ArmadaRaider, SawfolkRaider } x
+    garrisonCount 3/4/5, MonsterService.Spawn(.., { noRespawn = true }) on the sandbar (ev.mobs, Removed with the
+    event ships 20 s after finish). SE.MeleeHit from CombatService "Swing" (manual swing at the air): the first tower
+    within range + 5 in front takes atk x meleeMult 0.5 through SE.CannonHit (r 0).

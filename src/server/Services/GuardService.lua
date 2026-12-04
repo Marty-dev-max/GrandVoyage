@@ -57,6 +57,12 @@ function GS.IsBlocking(player)
 	return s ~= nil and s.on == true
 end
 
+-- U2 (MobTactics): how long the player has held Block without letting go (0 when not blocking)
+function GS.HeldFor(player)
+	local s = st[player]
+	return (s and s.on and s.t0) and os.clock() - s.t0 or 0
+end
+
 function GS.OnDash(player)
 	local s = S(player)
 	local d = R.PlayerService.Derived(player) -- remake R3 talent Ghost Step (d.dodgeAdd)
@@ -69,6 +75,7 @@ end
 
 -- dmg = what the blow would deal; fromPos = where it comes from (the attacker's root).
 -- returns (damage to deal or nil, kind) with kind "dodge" | "parry" | "block" | "break" | nil (nothing guarded)
+-- opts: boss (fills posture faster), breaks (U2 guard break blow: a block from the front breaks at once, a parry still wins)
 function GS.Check(player, fromPos, dmg, opts)
 	local s = st[player]
 	if not s then
@@ -103,6 +110,9 @@ function GS.Check(player, fromPos, dmg, opts)
 	local maxHp = hum and math.max(1, hum.MaxHealth) or 100
 	local k = (opts and opts.boss) and G.PostureBoss or 1
 	s.posture += (G.PostureFlat + dmg / maxHp * 100 * G.PostureK) * k * (1 - (d.postureCut or 0))
+	if opts and opts.breaks then
+		s.posture = G.PostureMax
+	end
 	s.hitAt = now
 	if s.posture >= G.PostureMax then
 		s.posture = 0

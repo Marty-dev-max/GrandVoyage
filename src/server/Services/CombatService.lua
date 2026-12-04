@@ -306,7 +306,8 @@ local function fruitBody(mob, player, mult)
 	return false
 end
 
-function Combat.MonsterHit(mob, player, mult)
+-- opts (U2 MobTactics): breaks = a guard-break blow (GuardService.Check)
+function Combat.MonsterHit(mob, player, mult, opts)
 	if R.KnockdownService.IsDowned(player) then
 		R.KnockdownService.TryExecute(mob, player)
 		return
@@ -359,9 +360,10 @@ function Combat.MonsterHit(mob, player, mult)
 	-- remake: no class type matchup any more (damage types only change what players deal to monsters)
 	local dmg = Formulas.Damage(mob.def.atk, d.def, (mult or 1) * (crit and 1.5 or 1), mob.def.isBoss and 5 or 1)
 	-- remake R1: dash i-frames, Block (front, x0.3 + posture) and Parry (the monster is dazed) come first
-	local guarded, gk = R.GuardService.Check(player, mob.root and mob.root.Position, dmg, { boss = mob.def.isBoss })
+	local guarded, gk = R.GuardService.Check(player, mob.root and mob.root.Position, dmg, { boss = mob.def.isBoss, breaks = opts and opts.breaks })
 	if gk == "parry" then
 		R.MonsterService.Stun(mob, mob.def.isBoss and GameConfig.Guard.ParryStunBoss or GameConfig.Guard.ParryStun)
+		R.MonsterService.Tac.OnParried(mob, player) -- U2: enough parries and the monsters start to feint
 		return
 	elseif not guarded then
 		return
@@ -581,6 +583,10 @@ local function hitTarget(attacker, target, mult, magic, opts)
 		-- remake R6: a humanoid holding its guard takes a front blow at Block.Mult (heavy hits break the guard)
 		local guarded
 		dmg, guarded = R.MonsterService.Guard(mob, attacker, dmg, (opts.knockPower or 0) >= 2)
+		if guarded == "deflect" then
+			R.MonsterService.Provoke(mob, attacker) -- U2: swatted a ranged hit away (MobTactics.Deflect)
+			return
+		end
 		R.MonsterService.Damage(mob, dmg, attacker, isCrit, opts.element, match)
 		R.PetService.OnOwnerHit(attacker, mob)
 		talentAfterHit(attacker, d, mob, dmg, isCrit, opts.element, match)

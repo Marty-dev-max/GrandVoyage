@@ -1707,7 +1707,7 @@ handlers.MobAttack = function(d)
 	if d.ranged then
 		VFX.Projectile(d.from, d.to, Color3.fromRGB(255, 120, 120), 0.8, 0.28, 2)
 	else
-		task.delay(strikeOf("Mon_Attack"), function()
+		task.delay(strikeOf("Mon_Attack") + (tonumber(d.delay) or 0), function() -- delay: U2 slow wind-up (guard break / feint)
 			VFX.Impact(d.to, Color3.fromRGB(255, 150, 150), 3)
 			VFX.Sparks(d.to, Color3.fromRGB(255, 200, 200), 4, 6)
 		end)
@@ -1715,6 +1715,17 @@ handlers.MobAttack = function(d)
 end
 -- a monster appears (MonsterService.Spawn, v0.25.1): it fades in while cubes fly together into it and a pixel column
 -- rises from the ground
+-- U2 (MobTactics): a guard-break blow winds up: orange energy streams into the monster until the strike
+handlers.MobTell = function(d)
+	local model = d.model
+	if typeof(model) ~= "Instance" or not model.Parent then
+		return
+	end
+	local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
+	if root and d.kind == "break" then
+		VFX.Charge(root, Color3.fromRGB(255, 140, 40), (tonumber(d.time) or 0.7) + strikeOf("Mon_Attack"))
+	end
+end
 handlers.MobSpawn = function(d)
 	local model = d.model
 	if typeof(model) ~= "Instance" or not model.Parent then
@@ -2339,6 +2350,11 @@ local fxSounds = {
 		local m = d.model
 		local p = typeof(m) == "Instance" and m.PrimaryPart
 		return "FinisherBoom", p and p.Position or nil, d.big and 0.8 or 1
+	end,
+	MobTell = function(d)
+		local m = d.model
+		local p = typeof(m) == "Instance" and m.PrimaryPart
+		return "ChargeUp", p and p.Position or nil, 0.85
 	end,
 	MobAlert = function(d)
 		local m = d.model

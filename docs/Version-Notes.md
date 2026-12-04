@@ -1707,3 +1707,19 @@ New version notes go at the END of the remake section.
     buffId so they are not "pumped"), sent as CastSkill payload.form; one Gear at a time. Skill keys holding a skill
     with `forms`: tap = cast after 0.25 s, held = wheel; touch long-press likewise; gamepad DPadRight. Harness: a
     "wheel" snapshot + UIS GetGamepadState mock. Gear 3 / 4 reuse Pump Up's clip + aura (own art later).
+  * 0.1.86-remake (owner: U2 adaptive AI first, docs/Plan-Legends.md sec 2): `Services/MobTactics` (plain module,
+    MonsterService.Init -> Tac.Init(registry, Brain, mobs), exposed as MS.Tac). Tally per player: `share` (EMA of hits
+    on monsters from farther than Adapt.RangedDist, read in MS.Guard via Tac.Deflect) + recent parry times
+    (CombatService.MonsterHit parry -> Tac.OnParried). Tac.Pick before each melee swing: GuardService.HeldFor >=
+    Break.HoldFor -> "break" (MobTell FX: orange VFX.Charge + ChargeUp sound, "GUARD BREAK!", MonsterHit opts.breaks
+    -> GS.Check sets posture to max = break; a parry still wins), else recent parries -> "feint". MS.Swing(..., delay)
+    slows the clip (AdjustSpeed strike/(strike+delay)) and the strike timer; MobAttack FX carries `delay` for the client
+    impact. Tac.Leap (chase branch): melee field mob, Min..Max studs, far or player shooting (share >= Share), clear line
+    + ground under the landing spot, Telegraph line Tell s, then a LinearVelocity ballistic arc (humanoid air control
+    ate a plain velocity). Tac.Deflect: humanoid Lv10+ / elite / boss, ranged hit from the front, share >= Share,
+    Chance -> 0 damage "deflect" (CombatService provokes and returns). Tac.Pack (top of the fight branch, after
+    Brain.Fight): Pack.Min+ field mobs on one player -> turn pool (Attackers at once, Hold s each, Rest s after), one
+    flanker per player goes Flank studs behind and swings from there, the rest circle at Ring. Self-test of the turn
+    pool at the end of MobTactics. Factions.Rogue (Conch Bay: MarineRecruit / MarineRifleman / SpoiledEnsign /
+    AxeCaptain): kills use Gain.Kill.Rogue (Marine +1, Town +1) in RepService.OnKill; fights / greetings unchanged.
+    New FX kind MobTell is in Net.ReliableFX. Numbers: GameConfig.MobAI.Adapt. Not checked in Studio yet.

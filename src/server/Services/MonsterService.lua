@@ -15,6 +15,7 @@ local SerpentChain = require(Shared.Modules.SerpentChain)
 local ModelFactory = require(script.Parent.Parent.World.ModelFactory)
 local Brain = require(script.Parent.MobBrain) -- remake R6: senses, allies, guard, morale
 local Nav = require(script.Parent.MobNav) -- remake: shortcut / path / stuck / separation (recast-navigation skill)
+local Tac = require(script.Parent.MobTactics) -- U2: guard break, feint, leap, deflect, pack turns
 
 local MS = {}
 local R
@@ -26,6 +27,7 @@ local folder
 function MS.Init(registry)
 	R = registry
 	Brain.Init(registry, MS, mobs)
+	Tac.Init(registry, Brain, mobs)
 	Nav.Init(mobs)
 	folder = Instance.new("Folder")
 	folder.Name = "Monsters"
@@ -573,7 +575,15 @@ function MS.Yield(mob, player, rob)
 	Brain.Deed(player, rob and "robbed" or "spared", mob.def)
 	return true
 end
-MS.Guard = Brain.Guard
+MS.Tac = Tac
+-- CombatService.hitTarget, before the damage: a swatted ranged hit (U2 Deflect) = 0 + "deflect", else MobBrain's guard
+function MS.Guard(mob, attacker, dmg, heavy)
+	local ok, swatted = pcall(Tac.Deflect, mob, attacker)
+	if ok and swatted then
+		return 0, "deflect"
+	end
+	return Brain.Guard(mob, attacker, dmg, heavy)
+end
 
 -- Attacked (hit or miss) while not fighting anyone: the monster startles ("!" pops over its head with a gasp, MobAlert FX),
 -- snaps around to face the attacker and charges in at double speed for a moment, then fights as usual (owner, v0.22.3).
@@ -1461,15 +1471,26 @@ local function syncTarget(mob)
 	end
 end
 
--- one attack: swing clip + MobAttack FX, `onStrike` runs on the clip's strike frame (if the monster still lives)
-function MS.Swing(mob, toPos, onStrike)
+-- one attack: swing clip + MobAttack FX, `onStrike` runs on the clip's strike frame (if the monster still lives).
+-- delay (U2 guard break / feint): the wind-up plays slower so the strike lands `delay` s later
+function MS.Swing(mob, toPos, onStrike, delay)
 	local ranged = mob.def.attackRange > 15
-	Net.FX("MobAttack", { model = mob.model, to = toPos, ranged = ranged, from = mob.root.Position }, mob.root.Position, 200)
+	delay = not ranged and delay or 0
+	Net.FX("MobAttack", { model = mob.model, to = toPos, ranged = ranged, from = mob.root.Position, delay = delay > 0 and delay or nil }, mob.root.Position, 200)
 	local clip = mob.attackClip or "Mon_Attack"
+	local strike = Anim.Strike(clip)
 	if mob.walkTrack then
-		Anim.Play(mob.hum, clip, { fade = 0.05 })
+		local tr = Anim.Play(mob.hum, clip, { fade = 0.05 })
+		if tr and delay > 0 and strike > 0 then
+			tr:AdjustSpeed(strike / (strike + delay))
+			task.delay(strike + delay, function()
+				if tr.IsPlaying then
+					tr:AdjustSpeed(1)
+				end
+			end)
+		end
 	end
-	task.delay(ranged and 0.3 or Anim.Strike(clip), function()
+	task.delay(ranged and 0.3 or strike + delay, function()
 		if not mob.dead then
 			onStrike()
 		end
@@ -1551,11 +1572,17 @@ local function step(mob, now)
 	if ok and troot and Brain.Fight(mob, troot, now) then
 		return -- remake R6: breaking (surrender / flee), running to an ally, stepping back or holding a guard
 	end
+	if ok and troot and Tac.Pack(mob, troot, mob.target, now) then
+		return -- U2 pack: waiting for a turn (circling) or flanking to the player's back
+	end
 	if ok and troot then
 		-- measured to the monster's body, so huge bosses can bite players standing at their feet
 		local dist = Reach.Gap(troot.Position, mob.model)
 		local reach = def.attackRange
 		if dist > reach then
+			if Tac.Leap(mob, troot, mob.target, dist, now) then
+				return -- U2 gap closer: leaps at a kiting / shooting player
+			end
 			if mob.hum then
 				-- 0.1.44 (owner: monsters felt slow): a chase runs faster than a stroll
 				local run = def.moveSpeed * GameConfig.MobAI.ChaseMult
@@ -1575,11 +1602,16 @@ local function step(mob, now)
 			if now - mob.lastAttack >= def.attackSpeed then
 				mob.lastAttack = now
 				local target = mob.target
+				-- U2: a player turtling behind a guard gets a guard break, one parrying everything gets a feint
+				local sw = Tac.SwingFor(mob, Tac.Pick(mob, target, now))
 				MS.Swing(mob, troot.Position, function()
 					if target then
-						R.CombatService.MonsterHit(mob, target, 1)
+						R.CombatService.MonsterHit(mob, target, sw and sw.mult or 1, sw and sw.hit)
 					end
-				end)
+				end, sw and sw.delay)
+				if sw and sw.delay then
+					mob.lastAttack = now + sw.delay -- the slow swing counts toward the next one
+				end
 				pcall(Brain.AfterSwing, mob, troot, now) -- remake R6: humanoids step back or raise a guard
 			end
 		end

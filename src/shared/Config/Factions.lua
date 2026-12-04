@@ -50,7 +50,8 @@ F.GreetEvery = 60 -- seconds between "AHOY!" greetings from the same monster
 
 -- what each deed is worth (L1 records spared / robbed / ruthless; kills + sunk ships come from MonsterService / PvP)
 F.Gain = {
-	Kill = { Marine = { Marine = -3, Pirate = 1 }, Pirate = { Pirate = -2, Marine = 1, Town = 1 } },
+	Kill = { Marine = { Marine = -3, Pirate = 1 }, Pirate = { Pirate = -2, Marine = 1, Town = 1 },
+		Rogue = { Marine = 1, Town = 1 } }, -- owner (4 Dec 2026): putting down corrupt Marines pleases the honest ones
 	Spare = { Town = 3, Own = 2 }, -- Own = the faction of the monster you spared
 	Rob = { Town = -2, Own = -1 },
 	Ruthless = { Town = -8, Own = -5 }, -- cut down a monster that had surrendered
@@ -59,6 +60,9 @@ F.Gain = {
 
 -- monster id -> faction (beasts, sea monsters and mercenaries belong to nobody)
 F.Of = {}
+-- corrupt Marines (Conch Bay's rogue garrison): still Marine-side in fights (they clash with pirates, a Marine-friendly
+-- player is left alone), but killing them counts as Gain.Kill.Rogue, not as attacking the Marines
+F.Rogue = { MarineRecruit = true, MarineRifleman = true, SpoiledEnsign = true, AxeCaptain = true }
 for _, id in ipairs({ "MarineRecruit", "MarineRifleman", "SpoiledEnsign", "MarineElite", "MistSoldier", "MistCommodore", "AxeCaptain", "HulkJailer", "HulkWarden" }) do
 	F.Of[id] = "Marine"
 end

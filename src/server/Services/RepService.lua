@@ -80,7 +80,7 @@ end
 function RS.OnKill(player, def)
 	local f = def and F.Of[def.id]
 	if f then
-		apply(player, F.Gain.Kill[f])
+		apply(player, F.Rogue[def.id] and F.Gain.Kill.Rogue or F.Gain.Kill[f])
 	end
 end
 

@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.85-remake",
+	Version = "0.1.86-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -266,6 +266,23 @@ local GameConfig = {
 		-- ScanEvery s); a faction that likes you (Friendly+) sends its fighters within AssistRadius against the enemy
 		-- faction monster you fight. Leash = how far from home a monster chases a monster foe.
 		Clash = { SpotRadius = 30, ScanEvery = 1.2, AssistRadius = 70, Leash = 110 },
+		-- U2 adaptive AI (docs/Plan-Legends.md sec 2, Services/MobTactics): monsters read how each player fights.
+		-- RangedDist: a hit from farther than this (to the mob's body) counts as ranged; Share = how much of a
+		-- player's recent hits were ranged (each hit moves it ShareStep toward 0 or 1).
+		Adapt = {
+			RangedDist = 12, ShareStep = 0.15, Share = 0.5,
+			-- Guard Break: the player held Block HoldFor s -> a slow charged blow that breaks the guard (a parry still beats it)
+			Break = { Level = 15, HoldFor = 2, WindUp = 0.7, Mult = 1.4, Cooldown = 7 },
+			-- Feint: Parries parries within Window s -> the next swing winds up Delay s slower (baits an early parry)
+			Feint = { Level = 25, Parries = 2, Window = 8, Delay = 0.5, Chance = 0.7, Cooldown = 5 },
+			-- Gap Closer: a melee monster leaps at a kiting / shooting player Min..Max studs away
+			Leap = { Min = 14, Max = 40, Far = 22, Tell = 0.35, Air = 0.55, Cooldown = 6 },
+			-- Deflect: humanoids Level+ swat ranged hits from the front (Chance), then stay open Cooldown s
+			Deflect = { Level = 10, Chance = 0.45, Cooldown = 2.5 },
+			-- Pack: Min+ field monsters on one player = only Attackers swing at once (a turn lasts Hold s, then Rest s
+			-- before that monster may take another), one flanker circles behind (Flank studs back), the rest circle at Ring
+			Pack = { Min = 3, Attackers = 2, Hold = 3, Rest = 1.5, Flank = 5, Ring = 11, Radius = 30 },
+		},
 		-- MobNav (Recast/Detour ideas, .claude/skills/recast-navigation): straight line when a knee-height sphere cast is
 		-- clear, else a PathfindingService path for the mob's size; stuck (< StuckDist in StuckTime) = jump + re-plan,
 		-- then a SideStep, FailAfter times = give up (new wander spot). Sep x radius = crowd separation.

@@ -118,7 +118,7 @@ end
 Net.ReliableFX = {
 	Telegraph = true, BossCharge = true, BossFruit = true, SerpentRise = true, SeaKingRise = true, Lightning = true,
 	ChestShake = true, ChestOpen = true, MobDeath = true, LevelUp = true, JobChange = true,
-	RefineSuccess = true, RefineFail = true, HeritageMode = true, WeaponDraw = true, ShipSink = true, Guard = true,
+	RefineSuccess = true, RefineFail = true, HeritageMode = true, WeaponDraw = true, ShipSink = true, Guard = true, MobTell = true,
 }
 
 function Net.FX(kind, data, nearPos, radius)

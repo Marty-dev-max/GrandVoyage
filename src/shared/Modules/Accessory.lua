@@ -41,6 +41,10 @@ function Accessory.Wear(char, id, name)
 		part.CFrame = cf
 		part.Color = color
 		part.Material = material or Enum.Material.SmoothPlastic
+		if part.Material == Enum.Material.Glass then -- 0.1.90 lenses: see-through, catch the light
+			part.Transparency = 0.6
+			part.Reflectance = 0.35
+		end
 		part.CanCollide = false
 		part.CanQuery = false
 		part.CanTouch = false

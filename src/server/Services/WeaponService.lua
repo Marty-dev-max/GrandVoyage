@@ -169,7 +169,24 @@ end
 local function dress(char, wType, out)
 	clear(char, "GVWeapon")
 	local id, spec = equipped(Players:GetPlayerFromCharacter(char))
-	mount(char, out and DRAWN[wType] or HOLSTERED[wType], "GVWeapon", spec)
+	local list = out and DRAWN[wType] or HOLSTERED[wType]
+	-- 0.1.90 (owner: boss weapons hung oddly at the hip): no scabbard for these forms. Claws stay worn on the hands;
+	-- axes / saw blades rest across the back (a second one crosses it), like the Phantom Edge third blade
+	local form = spec and spec.form
+	if not out and form == "Claw" then
+		list = {}
+		for _, m in ipairs(DRAWN[wType] or {}) do
+			if m[1] == "RightHand" or m[1] == "LeftHand" then
+				table.insert(list, m)
+			end
+		end
+	elseif not out and (form == "Axe" or form == "Saw") then
+		list = { { "UpperTorso", "SwordSheathedB", CFrame.new(0, 0.1, 0.75) * A(0, 0, rad(40)) * A(rad(90), 0, 0) } }
+		if wType ~= "Sword" then
+			table.insert(list, { "UpperTorso", "SwordSheathedR", CFrame.new(0, 0.1, 0.85) * A(0, 0, rad(-40)) * A(rad(90), 0, 0) })
+		end
+	end
+	mount(char, list, "GVWeapon", spec)
 	char:SetAttribute("WeaponItem", id) -- UI.CharacterView reads it to hold the same blade
 	char:SetAttribute("Weapon", wType)
 	char:SetAttribute("WeaponOut", out == true)

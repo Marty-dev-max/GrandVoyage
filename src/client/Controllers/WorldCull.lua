@@ -127,25 +127,41 @@ local function protected(inst, root)
 	return inst:FindFirstChildWhichIsA("ProximityPrompt", true) ~= nil
 end
 
-local function hide(z)
-	z.busy = true
-	z.stash = {}
-	local list = {}
-	z.ghost = {}
+-- 0.1.90 (owner: NPC houses, grass, lamps of far islands still floated over the sea): a sweep stashes every plain
+-- piece, draws interactive pieces invisible (LocalTransparencyModifier) and switches off what glows (lights, signs,
+-- particles). Hidden islands are swept again every few seconds, so pieces that arrive or come back later (the
+-- server dressing trees, other scripts re-parenting) are caught too.
+local GLOW = { "Light", "BillboardGui", "SurfaceGui", "ParticleEmitter", "Beam", "Trail", "Fire", "Smoke", "Sparkles" }
+local function sweep(z, list)
 	for _, d in ipairs(z.parts or z.model:GetDescendants()) do
-		if d:IsA("BasePart") and d.Parent then
+		if d:IsA("BasePart") then
 			if not protected(d, z.model) then
-				if d.Anchored then
+				if d.Anchored and d.Parent then
 					table.insert(list, d)
 				end
 			elseif d.LocalTransparencyModifier < 1 then
-				-- 0.1.88b (owner: NPCs / chests of far islands floated over the sea): interactive pieces stay in
-				-- place (prompts, quests) but are not drawn
 				d.LocalTransparencyModifier = 1
 				table.insert(z.ghost, d)
 			end
+		else
+			for _, c in ipairs(GLOW) do
+				if d:IsA(c) then
+					if d.Enabled then
+						d.Enabled = false
+						table.insert(z.off, d)
+					end
+					break
+				end
+			end
 		end
 	end
+end
+
+local function hide(z)
+	z.busy = true
+	z.stash, z.ghost, z.off = {}, {}, {}
+	local list = {}
+	sweep(z, list)
 	for i, p in ipairs(list) do
 		if p.Parent then
 			table.insert(z.stash, { p, p.Parent })
@@ -161,6 +177,19 @@ local function hide(z)
 	if z.far then
 		z.far.Parent = impostorFolder
 	end
+	if not z.parts then -- islands only (the Output shows the cull is running)
+		print(string.format("[WorldCull] %s out of view: %d parts stashed, %d kept invisible, %d glows off", z.model.Name, #z.stash, #z.ghost, #z.off))
+	end
+end
+
+local function resweep(z)
+	local list = {}
+	sweep(z, list)
+	for _, p in ipairs(list) do
+		table.insert(z.stash, { p, p.Parent })
+		p.Parent = nil
+	end
+	WC.Stats.hidden += #list
 end
 
 -- now = true: everything at once (you are standing on it: a teleport, a respawn), else spread over frames, the
@@ -170,7 +199,12 @@ local function show(z, now, at)
 	for _, d in ipairs(z.ghost or {}) do
 		d.LocalTransparencyModifier = 0
 	end
-	z.ghost = nil
+	for _, d in ipairs(z.off or {}) do
+		pcall(function()
+			d.Enabled = true
+		end)
+	end
+	z.ghost, z.off = nil, nil
 	if z.far then
 		z.far.Parent = nil
 	end
@@ -199,11 +233,10 @@ local function show(z, now, at)
 	z.busy = false
 end
 
-function WC.Start()
-	local world = workspace:WaitForChild("World", 600)
-	if not world then
-		return
-	end
+local curWorld
+local function setup(world)
+	curWorld = world
+	zones = {}
 	task.wait(4) -- let the map finish streaming in / being dressed
 	-- 0.1.42-remake: the finished world arrives in one piece but a big one: wait (up to 30 s) until every island is here
 	for _ = 1, 60 do
@@ -216,9 +249,11 @@ function WC.Start()
 		end
 		task.wait(0.5)
 	end
-	impostorFolder = Instance.new("Folder")
-	impostorFolder.Name = "FarIslands"
-	impostorFolder.Parent = workspace
+	if not impostorFolder then
+		impostorFolder = Instance.new("Folder")
+		impostorFolder.Name = "FarIslands"
+		impostorFolder.Parent = workspace
+	end
 	for _, isl in ipairs(Islands.List) do
 		local m = world:FindFirstChild(isl.id)
 		if m and m:IsA("Model") then
@@ -230,19 +265,6 @@ function WC.Start()
 				end
 				local z = { model = m, center = Vector3.new(cf.Position.X, 0, cf.Position.Z), radius = math.max(size.X, size.Z) / 2, hidden = false, far = okF and far or nil }
 				table.insert(zones, z)
-				-- 0.1.88b (owner: trees floated over the sea): AssetService.DressWorld puts the tree / rock meshes
-				-- into their (kept) prop models after this island may already be hidden: hide late arrivals too
-				m.DescendantAdded:Connect(function(d)
-					if z.hidden and not z.busy and z.stash and d:IsA("BasePart") and d.Anchored and not protected(d, m) then
-						task.defer(function()
-							if z.hidden and not z.busy and z.stash and d.Parent then
-								table.insert(z.stash, { d, d.Parent })
-								d.Parent = nil
-								WC.Stats.hidden += 1
-							end
-						end)
-					end
-				end)
 			end
 		end
 	end
@@ -265,7 +287,15 @@ function WC.Start()
 			end
 		end
 	end
-	local acc = 0
+end
+
+function WC.Start()
+	local world = workspace:WaitForChild("World", 600)
+	if not world then
+		return
+	end
+	setup(world)
+	local acc, sweepAcc, sweepAt, resetting = 0, 0, 0, false
 	local player = game:GetService("Players").LocalPlayer
 	RunService.Heartbeat:Connect(function(dt)
 		local cam = workspace.CurrentCamera
@@ -285,11 +315,34 @@ function WC.Start()
 				end
 			end
 		end
+		-- one hidden zone re-swept every 0.2 s (each about every 3 s)
+		sweepAcc += dt
+		if sweepAcc >= 0.2 and #zones > 0 then
+			sweepAcc = 0
+			sweepAt = sweepAt % #zones + 1
+			local z = zones[sweepAt]
+			if z.hidden and not z.busy and z.stash then
+				resweep(z)
+			end
+		end
 		acc += dt
 		if acc < 1 then
 			return
 		end
 		acc = 0
+		-- 0.1.90: the server may replace the whole World (a baked map of an older version is rebuilt at start):
+		-- start over on the new one, the old zones point at destroyed models
+		if not resetting and curWorld.Parent ~= workspace then
+			local w = workspace:FindFirstChild("World")
+			if w then
+				resetting = true
+				task.spawn(function()
+					setup(w)
+					resetting = false
+				end)
+			end
+			return
+		end
 		local at = cam.Focus.Position
 		local far = CULL[Settings.Values.quality] or CULL.High
 		for _, z in ipairs(zones) do

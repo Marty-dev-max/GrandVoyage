@@ -231,14 +231,29 @@ A.ArmadaPlate = {
 	{ "LeftUpperArm", V(1.15, 0.55, 1.15), V(0, 0.15, 0), GILT, M.Metal }, { "RightUpperArm", V(1.15, 0.55, 1.15), V(0, 0.15, 0), GILT, M.Metal },
 	{ "LowerTorso", V(1.08, 0.5, 1.1), V(0, 0.1, 0), GILT_D, M.Metal },
 }
--- Silent Claw: thin dark frames with pale lenses and arms back to the ears
-local FRAME, LENS = C(30, 26, 36), C(200, 225, 240)
-A.HushglassSpecs = {
-	{ "Head", V(0.28, 0.2, 0.04), V(-0.22, 0.1, -0.53), FRAME }, { "Head", V(0.28, 0.2, 0.04), V(0.22, 0.1, -0.53), FRAME },
-	{ "Head", V(0.2, 0.13, 0.05), V(-0.22, 0.1, -0.54), LENS, M.Glass }, { "Head", V(0.2, 0.13, 0.05), V(0.22, 0.1, -0.54), LENS, M.Glass },
-	{ "Head", V(0.18, 0.04, 0.04), V(0, 0.13, -0.53), FRAME },
-	{ "Head", V(0.04, 0.04, 0.6), V(-0.51, 0.12, -0.25), FRAME }, { "Head", V(0.04, 0.04, 0.6), V(0.51, 0.12, -0.25), FRAME },
-}
+-- Silent Claw: round thin frames (octagon rings) with clear glass lenses that catch the light (Accessory: Glass =
+-- see-through + reflective), sitting on the face picture's eye line, a bridge and arms back to the ears
+local FRAME, LENS = C(40, 34, 30), C(225, 240, 250)
+local function lensRing(x, y)
+	local r, t, list = 0.15, 0.035, {}
+	local function b(sx, sy, ox, oy, c, m)
+		table.insert(list, { "Head", V(sx, sy, c == LENS and 0.03 or 0.04), V(x + ox, y + oy, c == LENS and -0.515 or -0.525), c, m })
+	end
+	b(0.16, t, 0, r, FRAME)
+	b(0.16, t, 0, -r, FRAME)
+	b(t, 0.16, -r, 0, FRAME)
+	b(t, 0.16, r, 0, FRAME)
+	for _, d in ipairs({ { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }) do
+		b(0.06, 0.06, d[1] * 0.104, d[2] * 0.104, FRAME)
+	end
+	b(0.27, 0.18, 0, 0, LENS, M.Glass)
+	b(0.18, 0.27, 0, 0, LENS, M.Glass)
+	return list
+end
+A.HushglassSpecs = plus(plus(lensRing(-0.22, 0.02), lensRing(0.22, 0.02)), {
+	{ "Head", V(0.12, 0.035, 0.04), V(0, 0.06, -0.525), FRAME },
+	{ "Head", V(0.04, 0.035, 0.6), V(-0.51, 0.06, -0.25), FRAME }, { "Head", V(0.04, 0.035, 0.6), V(0.51, 0.06, -0.25), FRAME },
+})
 -- the stopped pocket watch: gold case on the belt, white face with its two hands, a chain to the waist
 A.StillhandWatch = {
 	{ "LowerTorso", V(0.26, 0.26, 0.06), V(-0.3, 0.05, -0.56), C(235, 195, 80), M.Metal }, { "LowerTorso", V(0.18, 0.18, 0.07), V(-0.3, 0.05, -0.565), C(248, 244, 230) },

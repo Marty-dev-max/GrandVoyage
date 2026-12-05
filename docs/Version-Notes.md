@@ -1755,3 +1755,12 @@ New version notes go at the END of the remake section.
     deferred, only while hidden and not busy) and draw protected pieces (NPC / Chest / Dock / prompts) with
     LocalTransparencyModifier 1 while hidden (z.ghost, restored in show). Admin "bossdrops" (Dev -> Player -> Boss
     Drops) gives the 8 new pieces; Admin "give" accepts ids with "_" (pattern was %w+).
+  * 0.1.90-remake (owner test of 0.1.89: far NPC houses / grass / lamps still floated, weapons off the hand, square
+    glasses): WorldCull sweep() = stash plain anchored parts, LocalTransparencyModifier 1 on protected ones (z.ghost),
+    Enabled = false on GLOW classes (Light, BillboardGui, SurfaceGui, ParticleEmitter, Beam, Trail, Fire, Smoke,
+    Sparkles; z.off), all restored in show(). A hidden zone is re-swept every ~3 s (one zone per 0.2 s), replacing
+    the 0.1.89 DescendantAdded hook. setup(world) re-runs when workspace.World is replaced (a stale baked map is
+    rebuilt by the server: the old zones pointed at destroyed models, so nothing was ever hidden). Output prints
+    "[WorldCull] <island> out of view". WeaponService.dress: holstered Claw = the drawn hand mounts only; Axe / Saw =
+    across the back (UpperTorso SwordSheathedB, a second one crossed as SwordSheathedR). Accessory: Glass blocks get
+    Transparency 0.6 + Reflectance 0.35; HushglassSpecs = octagon rings + plus-shaped lenses at y 0.02.

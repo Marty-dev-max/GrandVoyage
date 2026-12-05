@@ -55,7 +55,7 @@ Captain Confetti keeps his Split-fruit specials, sea bosses theirs. A parry of a
 
 ## Next (needs owner's OK)
 
-- **C2 accessories by play style**: Parry build (`parryAdd` +0.05 s, `parryHeal` HP per parry: both stats already
+- (done in 0.1.92: Parry = Still-Hand Pocket Watch, Agile = Tumbler's Bell Anklet `dashCut`, Heavy = Anchorweight Bangle) **C2 accessories by play style**: Parry build (`parryAdd` +0.05 s, `parryHeal` HP per parry: both stats already
   work), Agile build (dash cooldown cut: new, needs the client dash too; `aspd`), Heavy build (`postureDmg` +25%:
   works). Needs the item list: which boss drops which accessory.
 - (done in 0.1.91, see above) C3 boss move sets with frame data: each boss gets named moves (wind-up 0.5-1.2 s with its color, active 0.1-0.3 s,

@@ -979,6 +979,10 @@ end
 -- The character's physics belong to this client, so the burst happens here (instant, no lag); the server only checks
 -- the cooldown and tells everyone else to draw the streak.
 Combat.dashReadyAt = 0
+-- 0.1.92 C2 Agile: gear with dashCut shortens it (PlayerService sets the DashCut attribute)
+function Combat.DashCooldown()
+	return GameConfig.Dash.Cooldown * (1 - (game:GetService("Players").LocalPlayer:GetAttribute("DashCut") or 0))
+end
 function Combat.Dash()
 	-- v0.25.27 (owner): ONE dash on the ground, in a jump and in flight: same cooldown, trail and server FX
 	local Flight = require(script.Parent.Flight)
@@ -1000,7 +1004,7 @@ function Combat.Dash()
 		return
 	end
 	require(script.Parent.Guard).Lower(true)
-	Combat.dashReadyAt = os.clock() + cfg.Cooldown
+	Combat.dashReadyAt = os.clock() + Combat.DashCooldown()
 	if Flight.IsFlying() then
 		-- flying: a burst along where the camera looks, added to the flight velocity and fading out (momentum)
 		local look = workspace.CurrentCamera.CFrame.LookVector

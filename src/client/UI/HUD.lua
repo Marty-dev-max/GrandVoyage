@@ -1599,7 +1599,7 @@ local function refresh()
 	-- dash cooldown sweep
 	if HUD.dashSlot then
 		local left = Combat.dashReadyAt - now
-		HUD.dashSlot.cd.Size = UDim2.new(1, 0, left > 0 and math.clamp(left / GameConfig.Dash.Cooldown, 0, 1) or 0, 0)
+		HUD.dashSlot.cd.Size = UDim2.new(1, 0, left > 0 and math.clamp(left / Combat.DashCooldown(), 0, 1) or 0, 0)
 		HUD.dashSlot.cdText.Text = left > 0 and string.format("%.1f", left) or ""
 	end
 	-- potion slots (v0.25.55): the potion it would drink now, how many are left, the auto-drink threshold

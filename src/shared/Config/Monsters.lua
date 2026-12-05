@@ -184,10 +184,10 @@ boss("BaySerpent", { name = "Bay Serpent", level = 12, hp = 4800, atk = 46, def 
 	drops = { { "LeviathanScale", 1, 1, 2 }, { "Sword_Keen", 0.15, 1, 1 }, { "SunHat", 0.2, 1, 1 } } })
 boss("AxeCaptain", { name = "Axe-Arm Captain", level = 22, hp = 22000, atk = 120, def = 40, exp = 4500, jobExp = 3000, beli = { 5000, 9000 },
 	style = { shape = "humanoid", color = Color3.fromRGB(240, 240, 250), scale = 2.2, hat = "marine" },
-	drops = { { "MarineCoat", 0.3, 1, 1 }, { "Hammer_Keen", 0.2, 1, 1 }, { "TidecoreShard", 0.5, 1, 2 }, { "CapeNavy", 0.1, 1, 1 }, { "BeardBrown", 0.15, 1, 1 }, { "Blade_BreakwaterAxe", 0.08, 1, 1 } } })
+	drops = { { "MarineCoat", 0.3, 1, 1 }, { "Hammer_Keen", 0.2, 1, 1 }, { "TidecoreShard", 0.5, 1, 2 }, { "CapeNavy", 0.1, 1, 1 }, { "BeardBrown", 0.15, 1, 1 }, { "Blade_BreakwaterAxe", 0.08, 1, 1 }, { "AnchorBangle", 0.1, 1, 1 } } })
 boss("CaptainConfetti", { name = "Captain Confetti", level = 32, hp = 42000, atk = 190, def = 50, exp = 9000, jobExp = 6000, beli = { 9000, 15000 },
 	style = { shape = "humanoid", color = Color3.fromRGB(255, 80, 80), scale = 2.1, hat = "clown" },
-	drops = { { "ClownNose", 0.4, 1, 1 }, { "Shoes_Master", 0.05, 1, 1 }, { "TidecoreShard", 0.6, 1, 3 }, { "ConfettiWig", 0.15, 1, 1 }, { "CapePurple", 0.1, 1, 1 }, { "Blade_JesterKnife", 0.12, 1, 1 } } })
+	drops = { { "ClownNose", 0.4, 1, 1 }, { "Shoes_Master", 0.05, 1, 1 }, { "TidecoreShard", 0.6, 1, 3 }, { "ConfettiWig", 0.15, 1, 1 }, { "CapePurple", 0.1, 1, 1 }, { "Blade_JesterKnife", 0.12, 1, 1 }, { "TumblerAnklet", 0.08, 1, 1 } } })
 boss("SilentClaw", { name = "Silent Claw Captain", level = 42, hp = 70000, atk = 270, def = 64, exp = 16000, jobExp = 11000, beli = { 14000, 22000 },
 	style = { shape = "humanoid", color = Color3.fromRGB(60, 50, 70), scale = 2.2, hat = "cat" }, moveSpeed = 26,
 	drops = { { "Sword_Master", 0.05, 1, 1 }, { "TangerinePin", 0.3, 1, 1 }, { "TidecoreShard", 0.8, 2, 3 }, { "GlowVisor", 0.12, 1, 1 }, { "CapeShadow", 0.1, 1, 1 }, { "Blade_Hushclaw", 0.05, 1, 1 }, { "StillhandWatch", 0.08, 1, 1 } } })

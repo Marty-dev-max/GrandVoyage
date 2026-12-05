@@ -248,12 +248,25 @@ local function lensRing(x, y)
 	end
 	b(0.27, 0.18, 0, 0, LENS, M.Glass)
 	b(0.18, 0.27, 0, 0, LENS, M.Glass)
+	-- 0.1.92: a small white glint in the upper corner (the light catching the lens, the eye stays visible)
+	table.insert(list, { "Head", V(0.04, 0.04, 0.02), V(x - 0.07, y + 0.07, -0.53), C(255, 255, 255), M.Neon })
 	return list
 end
 A.HushglassSpecs = plus(plus(lensRing(-0.22, 0.02), lensRing(0.22, 0.02)), {
 	{ "Head", V(0.12, 0.035, 0.04), V(0, 0.06, -0.525), FRAME },
 	{ "Head", V(0.04, 0.035, 0.6), V(-0.51, 0.06, -0.25), FRAME }, { "Head", V(0.04, 0.035, 0.6), V(0.51, 0.06, -0.25), FRAME },
 })
+-- 0.1.92 Agile: a braided purple band round the right ankle with three gold bells
+A.TumblerAnklet = {
+	{ "RightLowerLeg", V(1.08, 0.16, 1.08), V(0, -0.45, 0), C(120, 60, 170), M.Fabric }, { "RightLowerLeg", V(1.1, 0.05, 1.1), V(0, -0.38, 0), C(240, 200, 80), M.Metal },
+	{ "RightLowerLeg", V(0.14, 0.14, 0.14), V(-0.25, -0.58, -0.56), C(250, 205, 70), M.Metal }, { "RightLowerLeg", V(0.14, 0.14, 0.14), V(0.2, -0.58, -0.56), C(250, 205, 70), M.Metal },
+	{ "RightLowerLeg", V(0.14, 0.14, 0.14), V(0.56, -0.58, 0), C(250, 205, 70), M.Metal },
+}
+-- 0.1.92 Heavy: a thick iron band on the right forearm, an anchor link hanging from it
+A.AnchorBangle = {
+	{ "RightLowerArm", V(1.12, 0.3, 1.12), V(0, -0.15, 0), C(70, 74, 82), M.Metal }, { "RightLowerArm", V(1.14, 0.06, 1.14), V(0, -0.02, 0), C(150, 110, 60), M.Metal },
+	{ "RightLowerArm", V(0.08, 0.3, 0.2), V(0.6, -0.4, 0), C(70, 74, 82), M.Metal }, { "RightLowerArm", V(0.08, 0.08, 0.36), V(0.6, -0.58, 0), C(70, 74, 82), M.Metal },
+}
 -- the stopped pocket watch: gold case on the belt, white face with its two hands, a chain to the waist
 A.StillhandWatch = {
 	{ "LowerTorso", V(0.26, 0.26, 0.06), V(-0.3, 0.05, -0.56), C(235, 195, 80), M.Metal }, { "LowerTorso", V(0.18, 0.18, 0.07), V(-0.3, 0.05, -0.565), C(248, 244, 230) },

@@ -1773,3 +1773,15 @@ New version notes go at the END of the remake section.
     Combat.MonsterHit returns "parry"; a parried move with reflect deals that share of the boss's max HP back and
     fires QuestService.Event(pl, "ParryMove", id). A stagger stops the move (broken()). MS.PlayersInLine exported.
 
+
+  * 0.1.92-remake (owner: C2, buff text colors, glasses hide the eyes, weapons still off the hand): C2 play-style
+    accessories: new bonus key `dashCut` (Formulas d.dashCut, cap 0.5 -> player attribute DashCut; CombatService Dash
+    check and client `Combat.DashCooldown()` (dash + HUD cooldown fill) both scale by it). TumblerAnklet (Agile:
+    dashCut 0.3, aspd 0.08, Captain Confetti 8%), AnchorBangle (Heavy: postureDmg 0.2, postureCut 0.05, Axe-Arm
+    Captain 10%); Parry = StillhandWatch. Bag "Item Status Buffs": labels green like the values, names for parryAdd /
+    parryHeal / postureDmg / dashCut / aspd, seconds shown as +0.05s. BladeModel custom forms (Axe/Claw/Saw) set
+    WorldPivot = identity in drawn mode: left unset, Roblox pivots a fresh Model on its bounding-box centre, so the hand
+    held the middle of the axe/saw. Back mount for Axe/Saw gets a last A(0,0,90) so the flat lies against the back
+    (it stuck out edge-first). Accessory: Glass-material parts are drawn as SmoothPlastic T 0.8 + Reflectance 0.3
+    (Roblox Glass hides decals behind it: the face's eyes vanished), lenses get a small Neon glint. Checked offline
+    with a pose render (scratch wpose.luau: export_pose + BladeModel mounts). Hammer template on the back not checked.

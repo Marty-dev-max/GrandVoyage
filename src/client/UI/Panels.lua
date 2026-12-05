@@ -649,7 +649,9 @@ function Panels.Inventory(args)
 	UI.Corner(buffsBox, 8)
 	UI.Stroke(buffsBox, T.Edge, 1.5)
 	UI.Pad(buffsBox, 6)
-	local BUFF_LABEL = { equipDef = "DEF", equipMdef = "MDEF", def = "DEF", mdef = "MDEF", atk = "ATK", matk = "MATK", maxHp = "Max HP", maxSp = "Max SP", cannonDamage = "Cannon dmg", shipHp = "Ship HP" }
+	local BUFF_LABEL = { equipDef = "DEF", equipMdef = "MDEF", def = "DEF", mdef = "MDEF", atk = "ATK", matk = "MATK", maxHp = "Max HP", maxSp = "Max SP", cannonDamage = "Cannon dmg", shipHp = "Ship HP",
+		parryAdd = "Parry window", parryHeal = "Parry heal", postureDmg = "Stance damage", postureCut = "Posture cut", dashCut = "Dash cooldown cut", aspd = "Attack speed" }
+	local BUFF_SECONDS = { parryAdd = true, dodgeAdd = true } -- shown as +0.05s, not as a percent
 	local function drawBuffs(p)
 		clear(buffsBox)
 		UI.List(buffsBox, nil, 2)
@@ -660,7 +662,8 @@ function Panels.Inventory(args)
 			if type(v) == "number" and v ~= 0 and k ~= "weaponAtk" and k ~= "weaponMatk" then
 				local name = BUFF_LABEL[k] or Enchants.Label[k] or k
 				local pct = v ~= math.floor(v)
-				table.insert(rows, { name, pct and (math.floor(v * 1000 + 0.5) / 10 .. "%") or tostring(math.floor(v + 0.5)) })
+				local txt = BUFF_SECONDS[k] and (v .. "s") or pct and (math.floor(v * 1000 + 0.5) / 10 .. "%") or tostring(math.floor(v + 0.5))
+				table.insert(rows, { name, txt })
 			end
 		end
 		table.sort(rows, function(a, c)
@@ -671,7 +674,7 @@ function Panels.Inventory(args)
 		end
 		for i, r in ipairs(rows) do
 			local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 15), LayoutOrder = i, ZIndex = 7, Parent = buffsBox })
-			UI.Text(row, "Extra " .. r[1], 11, T.Text, "Semi", { Size = UDim2.new(0.7, 0, 1, 0), ZIndex = 7, TextWrapped = false })
+			UI.Text(row, "Extra " .. r[1], 11, T.Green, "Semi", { Size = UDim2.new(0.7, 0, 1, 0), ZIndex = 7, TextWrapped = false })
 			UI.Text(row, "+" .. r[2], 11, T.Green, "Bold", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.3, 0, 1, 0), ZIndex = 7, TextXAlignment = Enum.TextXAlignment.Right })
 		end
 	end

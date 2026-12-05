@@ -285,6 +285,8 @@ function BladeModel.Build(spec, mode)
 			m.WorldPivot = CFrame.new((m:GetBoundingBox()).Position)
 		elseif mode == "preview" then
 			m.WorldPivot = (A(0, 0, math.rad(-45)) * A(0, math.rad(90), 0)):Inverse()
+		else
+			m.WorldPivot = CFrame.new() -- 0.1.92: never left unset (Roblox then pivots on the bounding-box centre = mid-haft)
 		end
 		return m
 	end

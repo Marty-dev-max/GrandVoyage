@@ -366,6 +366,7 @@ function F.Compute(profile, buffs)
 	d.blockCut = math.min(0.6, b.blockCut or 0)
 	d.postureCut = math.min(0.6, b.postureCut or 0)
 	d.parryAdd = b.parryAdd or 0
+	d.dashCut = math.min(0.5, b.dashCut or 0) -- 0.1.92 C2 Agile: share of the dash cooldown cut (client + server read DashCut)
 	d.fallCut = math.min(0.8, b.fallCut or 0)
 	-- 0.1.87 (no RNG misses any more): bonus HIT feeds stance damage to monsters, bonus FLEE a longer dodge
 	d.dodgeAdd = (b.dodgeAdd or 0) + ((b.flee or 0) + (buffs.flee or 0)) * 0.002

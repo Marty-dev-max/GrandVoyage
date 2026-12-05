@@ -261,6 +261,7 @@ function PS.Recompute(player)
 	player:SetAttribute("MaxSP", d.maxSp)
 	player:SetAttribute("MaxStamina", d.maxStamina) -- Endurance (Controllers/Stamina)
 	player:SetAttribute("StaminaRegen", d.staminaRegen)
+	player:SetAttribute("DashCut", d.dashCut) -- 0.1.92 C2 Agile (Controllers/Combat dash cooldown)
 	player:SetAttribute("SP", math.min(sp, d.maxSp))
 	PS.MarkDirty(player)
 	-- remake R3: a Talent pick waiting for a card to unlock gets its offer once the stats / mastery qualify

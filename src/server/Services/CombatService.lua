@@ -923,7 +923,7 @@ local function setup()
 	local lastDash = {}
 	Net.Handle("Dash", function(player, data)
 		local now = os.clock()
-		if lastDash[player] and now - lastDash[player] < GameConfig.Dash.Cooldown * 0.9 then
+		if lastDash[player] and now - lastDash[player] < GameConfig.Dash.Cooldown * (1 - (player:GetAttribute("DashCut") or 0)) * 0.9 then
 			return false
 		end
 		local root = R.PlayerService.Root(player)

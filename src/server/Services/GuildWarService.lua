@@ -294,7 +294,7 @@ function GW.Start()
 			end
 			return true
 		elseif data.cmd == "bossdrops" then -- 0.1.88: the boss signature pieces (Dev tab -> Player -> Boss Drops)
-			for _, id in ipairs({ "Blade_BreakwaterAxe", "Blade_JesterKnife", "Blade_Hushclaw", "Blade_Reefgnasher", "Hammer_ArmadaMaul", "ArmadaPlate", "HushglassSpecs", "StillhandWatch" }) do
+			for _, id in ipairs({ "Blade_BreakwaterAxe", "Blade_JesterKnife", "Blade_Hushclaw", "Blade_Reefgnasher", "Hammer_ArmadaMaul", "ArmadaPlate", "HushglassSpecs", "StillhandWatch", "TumblerAnklet", "AnchorBangle" }) do
 				R.InventoryService.AddItem(player, id, 1)
 			end
 		elseif data.cmd == "weapons" then -- v0.25.105: every famed blade + green class weapon (Index / Evolve tests)

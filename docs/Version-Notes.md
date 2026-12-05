@@ -1737,3 +1737,15 @@ New version notes go at the END of the remake section.
     dodge; every MonsterService special hit passes UNPARRY and every MonsterService Telegraph carries dodge = true
     (VFX tcolors: purple). MobTell client: VFX.Charge until the strike + VFX.Impact star 0.15 s before it.
     Hitbox review of the owner's GetPartBoundsInBox sample in Plan-Combat-v4.md (kept our target + reach check).
+  * 0.1.88-remake (owner: red hit overlay hid the parry tells; islands floated on the horizon; boss drops):
+    CreatureAnim.flash = no fill on normal hits, PERFECT hits keep a thin yellow outline only. WorldCull CULL
+    350/380/420/480 (was 650-1000, distance past the island's edge; VoxelSea coarse tier reaches ~290), show again
+    at far - 120. BladeModel custom forms Axe / Claw / Saw (built whole, no scabbard: "sheathed" = the weapon at the
+    hip, "scabbard" = empty model) + SHAPES.dagger; all weaponType Sword so sword moves and Twin Blades (two axes /
+    two claws) work. Items blade(..., extra) with extra.unique = kept out of ItemDB.Blades tier rolls: Blade_BreakwaterAxe
+    (AxeCaptain 8%), Blade_JesterKnife (CaptainConfetti 12%), Blade_Hushclaw (SilentClaw 5%), Blade_Reefgnasher
+    (SawtoothOverlord 3%, Legendary atk 95). Hammer_ArmadaMaul (ArmadaAdmiral 5%, Hammer template model). Item
+    `bonus` table (Formulas.EquipBonus addBonus): Maul postureDmg 0.25 (Heavy), ArmadaPlate postureCut 0.1,
+    StillhandWatch parryAdd 0.05 + parryHeal 0.03 (Parry style, SilentClaw 8%). GearSets: Nightstalker head =
+    HushglassSpecs (was GlowVisor, still a direct drop), Iron Armada body = ArmadaPlate (was CaptainCoat, still a
+    direct drop). Accessories models for the 3 new worn pieces. Not seen in Studio yet.

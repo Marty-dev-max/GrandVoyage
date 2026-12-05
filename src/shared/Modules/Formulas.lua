@@ -124,6 +124,7 @@ function F.EquipBonus(profile)
 			for _, l in ipairs(entry.ench or {}) do -- R4 enchant lines (Config/Enchants)
 				b[l.k] = (b[l.k] or 0) + l.v
 			end
+			addBonus(b, def.bonus) -- 0.1.88 boss pieces: play-style keys (parryAdd, parryHeal, postureDmg, postureCut)
 		end
 	end
 	return b

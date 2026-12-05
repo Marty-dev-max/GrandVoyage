@@ -3,7 +3,7 @@
 -- Same frame as the old Wep_Sword mesh (WeaponService offsets stay valid): length along Z, tip at -Z, cutting edge -Y,
 -- the flats face +-X, pivot on the grip ("drawn"); "sheathed" (blade in its scabbard) and "scabbard" (empty) pivot on
 -- their center like the old SwordSheathed / Scabbard meshes.
--- spec = { form = "Katana" | "Cutlass" | "Wooden", shape?, hilt?, blade, edge, guard, wrap, wrap2?, pommel?, scabbard?, glow? }
+-- spec = { form = "Katana" | "Cutlass" | "Wooden" | "Axe" | "Claw" | "Saw" (0.1.88), shape?, hilt?, blade, edge, guard, wrap, wrap2?, pommel?, scabbard?, glow? }
 -- (colors hex; shape = SHAPES key; hilt = guard style: Katana square|round|flower|oval|bar, Cutlass bow|basket|shell|cross|ring)
 local BladeModel = {}
 
@@ -45,6 +45,7 @@ local SHAPES = {
 	long = { len = 1.15, w1 = 0.9 },
 	hooked = { curve = 2.1, w1 = 1.1 },
 	falchion = { w0 = 1.1, w1 = 1.6, curve = 0.6 },
+	dagger = { len = 0.4, w0 = 0.95, w1 = 0.75, curve = 0.4, grip = 0.75 }, -- 0.1.88 knives (Captain Confetti)
 }
 local SEG = 8
 
@@ -182,8 +183,111 @@ local function scabbard(m, f, spec)
 	block(m, "Scabbard", Vector3.new(f.thick + 0.16, math.max(f.w0, f.w1) + 0.12, 0.18), CFrame.new(0, f.curve * 0.62, f.z0 - len + 0.1), trim) -- chape
 end
 
+-- ===== 0.1.88 boss forms (owner): built whole, same frame (grip at the pivot, head / blades toward -Z, edge -Y) =====
+local function bands(m, spec, z0, z1, n)
+	local wrapC = hex(spec.wrap2 or spec.wrap)
+	local seg = (z1 - z0) / n
+	for i = 0, n - 1 do
+		if i % 2 == 0 then
+			block(m, "Grip", Vector3.new(0.22, 0.25, seg), CFrame.new(0, 0, z0 + seg * (i + 0.5)), wrapC, Enum.Material.Fabric)
+		end
+	end
+end
+
+-- bearded axe: long wooden haft, dark socket, a blade that flares down and back toward the hand, a short poll
+local function axe(m, spec)
+	local steel, edgeC, dark = hex(spec.blade), hex(spec.edge or spec.blade), hex(spec.guard)
+	local glow = spec.glow and Enum.Material.Neon or nil
+	block(m, "Grip", Vector3.new(0.17, 0.2, 3.1), CFrame.new(0, 0, -0.75), hex(spec.wrap), Enum.Material.Wood)
+	bands(m, spec, -0.1, 0.75, 5)
+	block(m, "Pommel", Vector3.new(0.24, 0.27, 0.14), CFrame.new(0, 0, 0.86), hex(spec.pommel or spec.guard))
+	block(m, "Guard", Vector3.new(0.27, 0.34, 0.56), CFrame.new(0, 0, -2.02), dark) -- socket
+	block(m, "Guard", Vector3.new(0.23, 0.27, 0.07), CFrame.new(0, 0, -1.68), dark) -- collar ring
+	block(m, "Guard", Vector3.new(0.21, 0.22, 0.3), CFrame.new(0, 0.27, -2.02), dark) -- poll
+	-- head rows from the socket down: { y, near-tip z, near-hand z }; each row reaches further back (the beard)
+	local rows = { { -0.27, -2.28, -1.78 }, { -0.47, -2.32, -1.6 }, { -0.67, -2.36, -1.38 }, { -0.87, -2.4, -1.14 } }
+	for _, r in ipairs(rows) do
+		block(m, "Blade", Vector3.new(0.08, 0.2, r[3] - r[2]), CFrame.new(0, r[1], (r[2] + r[3]) / 2), steel)
+	end
+	block(m, "Edge", Vector3.new(0.09, 0.12, 1.5), CFrame.new(0, -1.03, -1.67), edgeC, glow)
+	block(m, "Edge", Vector3.new(0.09, 0.62, 0.1), CFrame.new(0, -0.7, -2.44), edgeC, glow) -- the toe of the edge
+	for _, x in ipairs({ -0.05, 0.05 }) do
+		block(m, "Guard", Vector3.new(0.02, 0.09, 0.09), CFrame.new(x, -0.3, -2.02), dark) -- rivets
+	end
+end
+
+-- claw gauntlet: a fist-sized glove, knuckle plate, four thin blades that hook down at the tips (cat claws)
+local function claw(m, spec)
+	local steel, edgeC = hex(spec.blade), hex(spec.edge or spec.blade)
+	local glow = spec.glow and Enum.Material.Neon or nil
+	block(m, "Grip", Vector3.new(0.36, 0.42, 0.7), CFrame.new(0, 0, 0.12), hex(spec.wrap), Enum.Material.Fabric)
+	block(m, "Grip", Vector3.new(0.38, 0.44, 0.12), CFrame.new(0, 0, 0.42), hex(spec.wrap2 or spec.wrap), Enum.Material.Fabric) -- cuff
+	block(m, "Guard", Vector3.new(0.42, 0.5, 0.16), CFrame.new(0, 0, -0.26), hex(spec.guard), Enum.Material.Metal)
+	local segs, len = 6, 2.3
+	for k, y in ipairs({ 0.18, 0.06, -0.06, -0.18 }) do
+		local l = len * (k == 1 and 0.9 or k == 4 and 0.85 or 1)
+		local sl = l / segs
+		for i = 0, segs - 1 do
+			local t = (i + 0.5) / segs
+			local dy = -0.42 * t * t * t -- straight, then hooks down near the tip
+			local last = i == segs - 1
+			block(m, last and "Edge" or "Blade", Vector3.new(0.05, last and 0.05 or 0.07, sl + 0.01), CFrame.new(0, y + dy, -0.34 - sl * (i + 0.5)), last and edgeC or steel, last and glow or nil)
+		end
+	end
+end
+
+-- saw blade: long wrapped grip with gold rings, a broad bar, big triangular teeth along the edge, a gold spine strip,
+-- three dark rivets, and a fin-shaped tip that rises (our own shape: no straight hammerhead end)
+local function saw(m, spec)
+	local steel, edgeC, gold = hex(spec.blade), hex(spec.edge or spec.blade), hex(spec.pommel or spec.guard)
+	block(m, "Grip", Vector3.new(0.21, 0.24, 1.35), CFrame.new(0, 0, 0.45), hex(spec.wrap), Enum.Material.Fabric)
+	for _, z in ipairs({ -0.12, 0.45, 1.05 }) do
+		block(m, "Guard", Vector3.new(0.27, 0.3, 0.1), CFrame.new(0, 0, z), gold, Enum.Material.Metal) -- rings
+	end
+	block(m, "Pommel", Vector3.new(0.26, 0.3, 0.14), CFrame.new(0, 0, 1.18), gold, Enum.Material.Metal)
+	block(m, "Guard", Vector3.new(0.3, 0.58, 0.12), CFrame.new(0, 0.05, -0.22), hex(spec.guard), Enum.Material.Metal)
+	local z0, len, w, n = -0.3, 3.8, 0.44, 9
+	local seg = len / n
+	for i = 0, n - 1 do
+		local t = (i + 0.5) / n
+		local y = 0.18 * t * t -- slight rise toward the tip
+		local z = z0 - seg * (i + 0.5)
+		block(m, "Blade", Vector3.new(0.09, w, seg + 0.01), CFrame.new(0, y, z), steel)
+		block(m, "Guard", Vector3.new(0.1, 0.06, seg + 0.01), CFrame.new(0, y + w / 2 - 0.03, z), gold) -- spine
+		-- a tooth: three stacked steps getting shorter, leaning toward the grip
+		local by = y - w / 2
+		block(m, "Edge", Vector3.new(0.08, 0.1, seg * 0.85), CFrame.new(0, by - 0.05, z + seg * 0.05), edgeC)
+		block(m, "Edge", Vector3.new(0.08, 0.1, seg * 0.5), CFrame.new(0, by - 0.15, z + seg * 0.2), edgeC)
+		block(m, "Edge", Vector3.new(0.08, 0.08, seg * 0.2), CFrame.new(0, by - 0.24, z + seg * 0.33), edgeC)
+		if i == 2 or i == 4 or i == 6 then
+			block(m, "Guard", Vector3.new(0.11, 0.1, 0.1), CFrame.new(0, y, z), hex(spec.wrap)) -- rivet
+		end
+	end
+	-- the fin tip: rises above the spine and slants back
+	local ty = 0.18
+	block(m, "Blade", Vector3.new(0.09, w + 0.2, seg * 0.6), CFrame.new(0, ty + 0.1, z0 - len - seg * 0.3), steel)
+	block(m, "Edge", Vector3.new(0.09, 0.24, seg * 0.35), CFrame.new(0, ty + w / 2 + 0.2, z0 - len - seg * 0.2), edgeC)
+end
+
+local CUSTOM = { Axe = axe, Claw = claw, Saw = saw }
+
 -- mode: "drawn" (default) | "sheathed" | "scabbard" | "preview" (drawn, framed diagonally with the flat to the camera)
 function BladeModel.Build(spec, mode)
+	local custom = CUSTOM[spec.form]
+	if custom then
+		-- no scabbard: holstered = the weapon itself hung at the hip, the empty scabbard = nothing
+		local m = Instance.new("Model")
+		m.Name = "Blade"
+		if mode ~= "scabbard" then
+			custom(m, spec)
+		end
+		if mode == "sheathed" then
+			m.WorldPivot = CFrame.new((m:GetBoundingBox()).Position)
+		elseif mode == "preview" then
+			m.WorldPivot = (A(0, 0, math.rad(-45)) * A(0, math.rad(90), 0)):Inverse()
+		end
+		return m
+	end
 	local base = FORMS[spec.form] or FORMS.Katana
 	local f = table.clone(base)
 	for k, v in pairs(SHAPES[spec.shape] or {}) do

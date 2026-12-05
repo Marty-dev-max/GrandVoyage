@@ -27,18 +27,19 @@ CreatureAnim.Stats = { rigged = 0, plain = 0, animated = 0, attacks = 0, hits = 
 
 -- white flash on hit (a short-lived Highlight, so we never keep dozens alive)
 local function flash(model)
-	-- red hit flash (owner: monsters blink red when struck)
+	-- 0.1.88 (owner): no more red fill over the monster on every hit (it hid the parry tells); only a PERFECT hit
+	-- still blinks a thin yellow outline (VFX BasicAttack marks the target with PerfectUntil)
+	if (model:GetAttribute("PerfectUntil") or 0) <= os.clock() then
+		return
+	end
 	local hl = Instance.new("Highlight")
-	-- v0.25.77 (owner): a PERFECT hit flashes YELLOW instead (VFX BasicAttack marks the target with PerfectUntil)
-	local perfect = (model:GetAttribute("PerfectUntil") or 0) > os.clock()
-	hl.FillColor = perfect and Color3.fromRGB(255, 225, 60) or Color3.fromRGB(255, 40, 40)
-	hl.OutlineColor = perfect and Color3.fromRGB(255, 250, 200) or Color3.fromRGB(255, 220, 220)
-	hl.OutlineTransparency = 0.4
-	hl.FillTransparency = 0.15
+	hl.FillTransparency = 1
+	hl.OutlineColor = Color3.fromRGB(255, 225, 60)
+	hl.OutlineTransparency = 0.2
 	hl.DepthMode = Enum.HighlightDepthMode.Occluded
 	hl.Adornee = model
 	hl.Parent = model
-	TweenService:Create(hl, TweenInfo.new(0.2), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+	TweenService:Create(hl, TweenInfo.new(0.2), { OutlineTransparency = 1 }):Play()
 	Debris:AddItem(hl, 0.25)
 end
 

@@ -80,10 +80,10 @@ local BLADE_TIERS = {
 	Awakened = { rarity = "Epic", grade = "Grand", ledger = "Twenty Tides, Awakened", atk = 80, req = 35, slots = 3, price = 150000, lean = 4 },
 }
 local Blades = {} -- id list per tier, in order (Index / store rolls / drops read these)
-local function blade(id, name, tierId, spec)
+local function blade(id, name, tierId, spec, extra)
 	local t = BLADE_TIERS[tierId]
 	local katana = spec.form == "Katana"
-	add(id, {
+	local def = {
 		name = name,
 		kind = "Weapon",
 		slot = "weapon",
@@ -104,7 +104,16 @@ local function blade(id, name, tierId, spec)
 		WPN = t.lean,
 		END = katana and math.ceil(t.lean / 2) or nil,
 		VIT = not katana and math.ceil(t.lean / 2) or nil,
-	})
+	}
+	-- 0.1.88 boss weapons: extra = field overrides; unique = only that boss drops it (kept out of the tier rolls)
+	for k, v in pairs(extra or {}) do
+		def[k] = v
+	end
+	def.unique = nil
+	add(id, def)
+	if extra and extra.unique then
+		return
+	end
 	Blades[tierId] = Blades[tierId] or {}
 	table.insert(Blades[tierId], id)
 end
@@ -128,6 +137,18 @@ blade("Blade_Kelpwhisper", "Kelpwhisper", "Tide", { form = "Katana", shape = "sl
 blade("Blade_Emberwake", "Emberwake", "Tide", { form = "Cutlass", shape = "falchion", hilt = "shell", blade = "D8C4B4", edge = "FFD8A0", guard = "8A3A14", wrap = "2A1610", pommel = "FF9A3C", scabbard = "2A120A", glow = true })
 -- Awakened Tide (purple): Whitevow, a vow sworn on a white hilt (Battle Pass tier 50 later; Dev grant until then)
 blade("Blade_Whitevow", "Whitevow", "Awakened", { form = "Katana", shape = "long", hilt = "square", blade = "E8EAF4", edge = "FFFFFF", guard = "C9B8F0", wrap = "FFFFFF", wrap2 = "D8D4EC", pommel = "9A7FD8", scabbard = "F6F6FA", glow = true })
+
+-- 0.1.88 (owner): boss signature weapons, all fought with the sword moves (so Twin Blades = two axes / two claws /
+-- two knives). New block forms in Shared/Modules/BladeModel: Axe (bearded head), Claw (gauntlet + 4 hooked blades),
+-- Saw (toothed bar). Dropped only by their boss (Config/Monsters drops).
+blade("Blade_BreakwaterAxe", "Breakwater Axe", "Tide", { form = "Axe", blade = "9AA3AE", edge = "E4EAF0", guard = "2A2A30", wrap = "8A5A32", wrap2 = "3E2A1C", pommel = "2A2A30" },
+	{ unique = true, typeLabel = "Axe", desc = "The Axe-Arm Captain's spare head, rehafted. Bearded steel, wins arguments with doors. Learn Twin Blades to swing two.", WPN = 2, VIT = 2 })
+blade("Blade_JesterKnife", "Jester's Carving Knife", "Tide", { form = "Cutlass", shape = "dagger", hilt = "cross", blade = "D8DCE4", edge = "FFFFFF", guard = "E0B030", wrap = "B03A8C", wrap2 = "4A2A8C", pommel = "FFD34D", scabbard = "3A1E5A" },
+	{ unique = true, typeLabel = "Knife", desc = "Captain Confetti hides a dozen of these up his sleeves. Short reach, quick cuts.", WPN = 2, END = 2 })
+blade("Blade_Hushclaw", "Hushclaw", "Awakened", { form = "Claw", blade = "C4C8D4", edge = "F2F4FF", guard = "3A3248", wrap = "1E1A26", wrap2 = "4A4060", pommel = "8A7FB0", glow = true },
+	{ unique = true, typeLabel = "Claw", desc = "The Silent Claw Captain's gauntlet. Four hooked blades that make no sound until they land.", WPN = 3, END = 3 })
+blade("Blade_Reefgnasher", "Reefgnasher", "Awakened", { form = "Saw", blade = "7FA4D8", edge = "EAF2FF", guard = "D9A441", wrap = "1E2A4A", wrap2 = "2E3E66", pommel = "FFC94D" },
+	{ unique = true, typeLabel = "Saw Blade", rarity = "Legendary", atk = 95, reqLevel = 50, desc = "The Sawtooth Overlord's toothed reef blade: it does not cut, it tears.", WPN = 5, VIT = 3 })
 
 -- v0.25.105: green (Uncommon) weapons for every other class, so each one can start the Ascend ladder (stats differ only;
 -- they use their type's model + the Keen icon). { id, name, type, main stat, second stat }
@@ -223,6 +244,11 @@ add("ConfettiJacket", { name = "Big Top Jacket", desc = "Captain Confetti set.",
 add("StalkerGarb", { name = "Nightstalker Garb", desc = "Silent Claw set.", kind = "Armor", slot = "armor", def = 26, END = 4, reqLevel = 40, slots = 1, price = 45000, refinable = true, rarity = "Epic" })
 add("SawfinHelm", { name = "Sawfin Helm", desc = "Sawtooth Overlord set.", kind = "Headgear", slot = "headgear", def = 12, WPN = 5, reqLevel = 60, slots = 1, price = 130000, refinable = true, rarity = "Legendary" })
 add("MistTricorn", { name = "Mistborne Tricorn", desc = "Mist Commodore set.", kind = "Headgear", slot = "headgear", def = 14, WIL = 6, WPN = 4, reqLevel = 70, slots = 1, price = 160000, refinable = true, rarity = "Legendary" })
+-- 0.1.88 (owner): more boss signature pieces. `bonus` = extra Formulas keys (C2 play styles: Parry / Heavy)
+add("Hammer_ArmadaMaul", { name = "Armada Siege Maul", desc = "The Iron Armada Admiral's boarding maul. Heavy style: hits break a monster's stance 25% faster.", kind = "Weapon", slot = "weapon", weaponType = "Hammer", typeLabel = "Hammer", grade = "Grand", rarity = "Epic", atk = 80, matk = 0, reqLevel = 45, slots = 3, price = 150000, refinable = true, VIT = 4, WPN = 2, bonus = { postureDmg = 0.25 } })
+add("ArmadaPlate", { name = "Armada Bulwark Plate", desc = "Iron Armada set. Gilded plate off the flagship's own hull. Posture fills 10% slower.", kind = "Armor", slot = "armor", def = 34, VIT = 4, reqLevel = 50, slots = 1, price = 120000, refinable = true, rarity = "Legendary", bonus = { postureCut = 0.1 } })
+add("HushglassSpecs", { name = "Hushglass Spectacles", desc = "Silent Claw set. Pushed up with the palm, never a finger.", kind = "Headgear", slot = "headgear", def = 5, WPN = 4, END = 4, reqLevel = 40, slots = 1, price = 45000, refinable = true, rarity = "Epic" })
+add("StillhandWatch", { name = "Still-Hand Pocket Watch", desc = "Parry style: parry window +0.05 s, each parry heals 3% max HP. It stopped at the moment its owner vanished.", kind = "Accessory", slot = "accessory", END = 3, WIL = 2, reqLevel = 40, slots = 1, price = 60000, rarity = "Epic", bonus = { parryAdd = 0.05, parryHeal = 0.03 } })
 add("MistGreatcoat", { name = "Mistborne Greatcoat", desc = "Mist Commodore set.", kind = "Armor", slot = "armor", def = 44, mdef = 10, VIT = 6, reqLevel = 70, slots = 1, price = 170000, refinable = true, rarity = "Legendary" })
 
 -- ===== Consumables =====

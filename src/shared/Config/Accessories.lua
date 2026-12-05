@@ -219,4 +219,31 @@ local TIDE = C(90, 200, 200)
 A.HeldTrident = { { "RightHand", V(0.2, 0.7, 6.2), V(0, 0, -1.6), C(60, 90, 110), M.Metal }, { "RightHand", V(1.3, 0.7, 0.22), V(0, 0, -4.7), TIDE, M.Metal },
 	{ "RightHand", V(0.18, 0.7, 1.2), V(-0.55, 0, -5.35), TIDE, M.Metal }, { "RightHand", V(0.2, 0.7, 1.5), V(0, 0, -5.5), TIDE, M.Metal }, { "RightHand", V(0.18, 0.7, 1.2), V(0.55, 0, -5.35), TIDE, M.Metal } }
 
+-- 0.1.88 (owner): boss signature pieces
+-- Iron Armada: gilded plate, big pauldrons, a dark ridge down the breastplate, rivets, plated upper arms
+local GILT, GILT_D = C(230, 190, 70), C(150, 112, 40)
+A.ArmadaPlate = {
+	{ "UpperTorso", V(1.1, 1.06, 1.12), Vector3.zero, GILT, M.Metal }, { "UpperTorso", V(0.14, 0.92, 0.06), V(0, 0, -0.57), GILT_D, M.Metal },
+	{ "UpperTorso", V(0.5, 0.24, 0.64), V(-0.62, 0.5, 0), GILT, M.Metal }, { "UpperTorso", V(0.5, 0.24, 0.64), V(0.62, 0.5, 0), GILT, M.Metal },
+	{ "UpperTorso", V(0.52, 0.08, 0.66), V(-0.62, 0.38, 0), GILT_D, M.Metal }, { "UpperTorso", V(0.52, 0.08, 0.66), V(0.62, 0.38, 0), GILT_D, M.Metal },
+	{ "UpperTorso", V(0.1, 0.1, 0.06), V(-0.3, 0.3, -0.58), C(90, 80, 70) }, { "UpperTorso", V(0.1, 0.1, 0.06), V(0.3, 0.3, -0.58), C(90, 80, 70) },
+	{ "UpperTorso", V(0.1, 0.1, 0.06), V(-0.3, -0.25, -0.58), C(90, 80, 70) }, { "UpperTorso", V(0.1, 0.1, 0.06), V(0.3, -0.25, -0.58), C(90, 80, 70) },
+	{ "LeftUpperArm", V(1.15, 0.55, 1.15), V(0, 0.15, 0), GILT, M.Metal }, { "RightUpperArm", V(1.15, 0.55, 1.15), V(0, 0.15, 0), GILT, M.Metal },
+	{ "LowerTorso", V(1.08, 0.5, 1.1), V(0, 0.1, 0), GILT_D, M.Metal },
+}
+-- Silent Claw: thin dark frames with pale lenses and arms back to the ears
+local FRAME, LENS = C(30, 26, 36), C(200, 225, 240)
+A.HushglassSpecs = {
+	{ "Head", V(0.28, 0.2, 0.04), V(-0.22, 0.1, -0.53), FRAME }, { "Head", V(0.28, 0.2, 0.04), V(0.22, 0.1, -0.53), FRAME },
+	{ "Head", V(0.2, 0.13, 0.05), V(-0.22, 0.1, -0.54), LENS, M.Glass }, { "Head", V(0.2, 0.13, 0.05), V(0.22, 0.1, -0.54), LENS, M.Glass },
+	{ "Head", V(0.18, 0.04, 0.04), V(0, 0.13, -0.53), FRAME },
+	{ "Head", V(0.04, 0.04, 0.6), V(-0.51, 0.12, -0.25), FRAME }, { "Head", V(0.04, 0.04, 0.6), V(0.51, 0.12, -0.25), FRAME },
+}
+-- the stopped pocket watch: gold case on the belt, white face with its two hands, a chain to the waist
+A.StillhandWatch = {
+	{ "LowerTorso", V(0.26, 0.26, 0.06), V(-0.3, 0.05, -0.56), C(235, 195, 80), M.Metal }, { "LowerTorso", V(0.18, 0.18, 0.07), V(-0.3, 0.05, -0.565), C(248, 244, 230) },
+	{ "LowerTorso", V(0.025, 0.09, 0.08), V(-0.3, 0.08, -0.57), C(30, 26, 36) }, { "LowerTorso", V(0.07, 0.025, 0.08), V(-0.27, 0.05, -0.57), C(30, 26, 36) },
+	{ "LowerTorso", V(0.08, 0.06, 0.06), V(-0.3, 0.21, -0.56), C(235, 195, 80), M.Metal }, { "LowerTorso", V(0.34, 0.03, 0.04), V(-0.1, 0.28, -0.56), C(220, 180, 70), M.Metal },
+}
+
 return A

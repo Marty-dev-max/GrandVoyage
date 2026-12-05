@@ -60,7 +60,7 @@ function Stamina.Start()
 	group.GroupTransparency = 1
 	group.Parent = UI.Root
 	local stam = UI.Bar(group, Color3.fromRGB(130, 220, 90), UDim2.new(1, 0, 0, 10), "", 1)
-	local post = UI.Bar(group, Color3.fromRGB(255, 150, 60), UDim2.new(1, -30, 0, 7), "", 0)
+	local post = UI.Bar(group, Color3.fromRGB(255, 205, 50), UDim2.new(1, -30, 0, 7), "", 0)
 	post.back.Position = UDim2.fromOffset(15, 16)
 	local shown, postShown = 0, 0
 	local stamRed, postRed = false, false
@@ -88,7 +88,7 @@ function Stamina.Start()
 		end
 		if danger ~= postRed then
 			postRed = danger
-			post:SetColor(danger and Color3.fromRGB(255, 70, 70) or Color3.fromRGB(255, 150, 60))
+			post:SetColor(danger and Color3.fromRGB(255, 70, 70) or Color3.fromRGB(255, 205, 50))
 		end
 		local want = (value < maxNow() - 0.5 or short or posture > 0) and 0 or 1
 		local k = 1 - math.exp(-dt * (want == 0 and 14 or 4))

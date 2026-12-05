@@ -26,6 +26,7 @@ for k, v in pairs(require(game:GetService("ReplicatedStorage").Shared.Modules.We
 	WeaponRange[k] = v - 1
 end
 local lastAttack = 0
+local riposteUntil = 0 -- 0.1.87: a parry lets the next swing out at once (server GuardService.Riposte)
 -- M1 strings (GameConfig.M1, mirrors CombatService.m1Gap): quick inside a 4-hit string, end-lag after the finisher
 local m1 = { n = 0, at = 0 }
 
@@ -57,7 +58,7 @@ local function m1Ready(interval)
 	if pk and pk ~= "slide" then
 		return false
 	end
-	return os.clock() - lastAttack >= m1Gap(interval)
+	return os.clock() < riposteUntil or os.clock() - lastAttack >= m1Gap(interval)
 end
 -- a fresh press of the attack button / mouse (not the hold-repeat)
 function Combat.NotePress()
@@ -77,6 +78,7 @@ local function m1Swing(interval)
 	m1.n = inString and (m1.n % GameConfig.M1.Hits) + 1 or 1
 	m1.at = os.clock()
 	lastAttack = os.clock()
+	riposteUntil = 0
 	local fresh = m1.pressAt and os.clock() - m1.pressAt < 0.15
 	local perfect = m1.n > 1 and fresh and not m1.early and m1.pressAt >= readyAt - 0.06 and m1.pressAt <= readyAt + rh.Window
 	m1.early = false
@@ -1522,6 +1524,9 @@ function Combat.Start()
 		Combat.RhythmPop("LINK!", Color3.fromRGB(120, 230, 255))
 	end)
 	Net.OnPush("Knock", knocked)
+	Net.OnPush("Riposte", function(d)
+		riposteUntil = os.clock() + (type(d) == "table" and tonumber(d.window) or 0.5) + 0.1
+	end)
 	-- Left click: attack (manual) / pick a target (Auto). Holding the button keeps swinging in manual mode.
 	-- v0.25.83: own name (it was "holding" and shadowed the aim state above: skill key-up indexed a boolean)
 	local mouseHeld, holdPos = false, nil

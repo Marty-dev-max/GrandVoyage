@@ -73,9 +73,32 @@ function GS.OnDash(player)
 	end
 end
 
+local function breakGuard(player, s, now)
+	s.posture = 0
+	s.on = false
+	s.brokenUntil = now + G.BreakStun
+	publish(player, s)
+	fxAt(player, "break")
+	Net.Push(player, "Stun", { seconds = G.BreakStun })
+	Net.Push(player, "GuardBreak", { seconds = G.BreakStun })
+end
+
+-- 0.1.87 riposte: true (once) when this player parried within G.Riposte (+ grace) s. peek = do not use it up
+function GS.Riposte(player, peek)
+	local s = st[player]
+	if not s or not s.parryAt or os.clock() - s.parryAt > G.Riposte + G.RiposteGrace then
+		return false
+	end
+	if not peek then
+		s.parryAt = nil
+	end
+	return true
+end
+
 -- dmg = what the blow would deal; fromPos = where it comes from (the attacker's root).
 -- returns (damage to deal or nil, kind) with kind "dodge" | "parry" | "block" | "break" | nil (nothing guarded)
--- opts: boss (fills posture faster), breaks (U2 guard break blow: a block from the front breaks at once, a parry still wins)
+-- opts: boss (fills posture faster), breaks (red: a block from the front breaks at once, a parry still wins),
+-- unparryable (purple: AoE / charge / grab: neither parry nor block helps, only a dodge or being out of it)
 function GS.Check(player, fromPos, dmg, opts)
 	local s = st[player]
 	if not s then
@@ -89,7 +112,7 @@ function GS.Check(player, fromPos, dmg, opts)
 		end
 		return nil, "dodge"
 	end
-	if not s.on or now < s.brokenUntil or not root or not fromPos then
+	if not s.on or now < s.brokenUntil or not root or not fromPos or (opts and opts.unparryable) then
 		return dmg
 	end
 	local to = (fromPos - root.Position) * Vector3.new(1, 0, 1)
@@ -100,6 +123,8 @@ function GS.Check(player, fromPos, dmg, opts)
 	local d = R.PlayerService.Derived(player) or {} -- remake R3 talents: parryAdd, postureCut, blockCut
 	if s.parryOpen and now - s.t0 <= G.ParryWindow + G.ParryGrace + (d.parryAdd or 0) then
 		s.parryOpen = false -- one parry per press
+		s.parried, s.parryAt = true, now -- 0.1.87: no whiff; a basic attack soon after = riposte
+		Net.Push(player, "Riposte", { window = G.Riposte })
 		s.posture = math.max(0, s.posture - G.ParryHeal)
 		publish(player, s)
 		fxAt(player, "parry")
@@ -115,13 +140,7 @@ function GS.Check(player, fromPos, dmg, opts)
 	end
 	s.hitAt = now
 	if s.posture >= G.PostureMax then
-		s.posture = 0
-		s.on = false
-		s.brokenUntil = now + G.BreakStun
-		publish(player, s)
-		fxAt(player, "break")
-		Net.Push(player, "Stun", { seconds = G.BreakStun })
-		Net.Push(player, "GuardBreak", { seconds = G.BreakStun })
+		breakGuard(player, s, now)
 		return dmg, "break"
 	end
 	publish(player, s)
@@ -164,16 +183,25 @@ function GS.Start()
 		local now = os.clock()
 		if data.on == true then
 			local hum = R.PlayerService.Humanoid(player)
-			if now < s.brokenUntil or not hum or hum.Health <= 0 or R.KnockdownService.IsDowned(player) then
+			if now < s.brokenUntil or now < (s.whiffUntil or 0) or not hum or hum.Health <= 0 or R.KnockdownService.IsDowned(player) then
 				return false
 			end
 			if not s.on then
 				s.on = true
 				s.t0 = now
+				s.parried = false
 				s.parryOpen = now - s.lastStart >= G.ParryCooldown
 				s.lastStart = now
 			end
 		else
+			-- 0.1.87 whiff: a quick tap that parried nothing leaves the guard down for G.Whiff s (no parry spam)
+			if s.on and not s.parried and now - s.t0 < G.WhiffTap then
+				s.whiffUntil = now + G.Whiff
+				local root = R.PlayerService.Root(player)
+				if root then
+					Net.FX("Miss", { pos = root.Position + Vector3.new(0, 3, 0), text = "WHIFF" }, root.Position, 150)
+				end
+			end
 			s.on = false
 		end
 		publish(player, s)
@@ -226,7 +254,15 @@ function GS.Start()
 		while true do
 			local now = os.clock()
 			for player, s in pairs(st) do
-				if s.posture > 0 and now - s.hitAt > G.DrainDelay then
+				-- 0.1.87: holding the guard wears it down by itself; it only recovers once lowered
+				if s.on and now - s.t0 > G.HoldGrace and now >= s.brokenUntil then
+					s.posture += G.HoldRate * 0.1
+					if s.posture >= G.PostureMax then
+						breakGuard(player, s, now)
+					else
+						publish(player, s)
+					end
+				elseif s.posture > 0 and not s.on and now - s.hitAt > G.DrainDelay then
 					s.posture = math.max(0, s.posture - G.PostureDrain * 0.1)
 					publish(player, s)
 				end

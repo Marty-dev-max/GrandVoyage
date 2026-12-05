@@ -355,7 +355,7 @@ local function juiceBar(model)
 		sc.Parent = back
 		-- dress the plain server bar like our HUD bars: thicker, dark outline, glossy gradient, a white hit flash
 		back.Size = UDim2.new(back.Size.X.Scale, back.Size.X.Offset, 0, 11)
-		back.Position = UDim2.new(back.Position.X.Scale, back.Position.X.Offset, 1, -9)
+		back.Position = UDim2.new(back.Position.X.Scale, back.Position.X.Offset, 1, back.Parent:FindFirstChild("StanceBack") and -15 or -9) -- 0.1.87: room for the stance bar
 		local stroke = Instance.new("UIStroke")
 		stroke.Color = Color3.fromRGB(24, 20, 36)
 		stroke.Thickness = 2

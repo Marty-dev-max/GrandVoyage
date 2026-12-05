@@ -1723,3 +1723,17 @@ New version notes go at the END of the remake section.
     pool at the end of MobTactics. Factions.Rogue (Conch Bay: MarineRecruit / MarineRifleman / SpoiledEnsign /
     AxeCaptain): kills use Gain.Kill.Rogue (Marine +1, Town +1) in RepService.OnKill; fights / greetings unchanged.
     New FX kind MobTell is in Net.ReliableFX. Numbers: GameConfig.MobAI.Adapt. Not checked in Studio yet.
+  * 0.1.87-remake (owner: skill not dice, docs/Plan-Combat-v4.md C1): Formulas.HitChance unused (CombatService
+    MonsterHit, hitTarget mob + PvP). Misses = dash i-frames or out of reach on the strike frame: hitLater opts.reach
+    (basic melee, range + 4.5; shots / ammo exempt), monster swing onStrike Reach.Gap <= attackRange + 3 (ranged mobs
+    exempt). Bonus hit -> d.postureDmg (x0.005), bonus + buff flee -> d.dodgeAdd (x0.002 s); d.parryHeal new.
+    Monster stance: MS.AddStance (flat or from damage, GameConfig.Stance), drained in step, full = staggerUntil +
+    knockUntil Stagger s + x StaggerDmg in hitTarget; overhead StanceBack bar (yellow, hidden at 0, plate 6 px taller,
+    CreatureAnim lifts HPBack to -15 when it exists). GuardService: breakGuard helper, hold fill (HoldRate after
+    HoldGrace, drain only while lowered), BreakStun 2.0, whiff on a tap release (WhiffTap) = whiffUntil, GS.Riposte(peek)
+    after a parry (+ "Riposte" push; client Combat m1Ready lets it through), opts.unparryable skips guard + parry.
+    Attack handler: riposte bypasses the m1 gap, x RiposteMult, ignoreDef, knockPower 2, opts.riposte (stance +).
+    Color cues: MobTell kinds normal (yellow glint, boss / elite plain blows, silent) / break (red, MobTactics) /
+    dodge; every MonsterService special hit passes UNPARRY and every MonsterService Telegraph carries dodge = true
+    (VFX tcolors: purple). MobTell client: VFX.Charge until the strike + VFX.Impact star 0.15 s before it.
+    Hitbox review of the owner's GetPartBoundsInBox sample in Plan-Combat-v4.md (kept our target + reach check).

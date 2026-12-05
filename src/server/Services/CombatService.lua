@@ -348,22 +348,20 @@ function Combat.MonsterHit(mob, player, mult, opts)
 		Net.FX("Miss", { pos = mob.root.Position + Vector3.new(0, 3, 0), text = "SLIPPED!" }, mob.root.Position, 150)
 		return
 	end
-	local hit = (mob.def.level * 1.8 + 25) * (1 + (mob.def.hitBonus or 0)) -- AGI monsters aim better (Config/Monsters types)
-	if math.random() > Formulas.HitChance(hit, d.flee) then
-		local root = R.PlayerService.Root(player)
-		if root then
-			Net.FX("Miss", { pos = root.Position + Vector3.new(0, 3, 0) }, root.Position, 150)
-		end
-		return
-	end
+	-- 0.1.87 (owner: skill, not dice): no random misses. A blow misses only when it is dodged (dash i-frames) or
+	-- the player is out of reach on the strike frame (checked by MonsterService before calling this)
 	local crit = mob.def.critChance and math.random() < mob.def.critChance
 	-- remake: no class type matchup any more (damage types only change what players deal to monsters)
 	local dmg = Formulas.Damage(mob.def.atk, d.def, (mult or 1) * (crit and 1.5 or 1), mob.def.isBoss and 5 or 1)
 	-- remake R1: dash i-frames, Block (front, x0.3 + posture) and Parry (the monster is dazed) come first
-	local guarded, gk = R.GuardService.Check(player, mob.root and mob.root.Position, dmg, { boss = mob.def.isBoss, breaks = opts and opts.breaks })
+	local guarded, gk = R.GuardService.Check(player, mob.root and mob.root.Position, dmg, { boss = mob.def.isBoss, breaks = opts and opts.breaks, unparryable = opts and opts.unparryable })
 	if gk == "parry" then
 		R.MonsterService.Stun(mob, mob.def.isBoss and GameConfig.Guard.ParryStunBoss or GameConfig.Guard.ParryStun)
 		R.MonsterService.Tac.OnParried(mob, player) -- U2: enough parries and the monsters start to feint
+		R.MonsterService.AddStance(mob, GameConfig.Stance.Parried, player) -- 0.1.87: a parry rocks its stance
+		if (d.parryHeal or 0) > 0 then
+			Combat.HealPlayer(player, (R.PlayerService.Humanoid(player) or { MaxHealth = 0 }).MaxHealth * d.parryHeal)
+		end
 		return
 	elseif not guarded then
 		return
@@ -541,14 +539,11 @@ local function hitTarget(attacker, target, mult, magic, opts)
 	end
 	if target.kind == "mob" then
 		local mob = target.mob
-		local flee = mob.def.level * 1.3 + 10
-		if not spell and math.random() > Formulas.HitChance(d.hit, flee) then
-			Net.FX("Miss", { pos = mob.root.Position + Vector3.new(0, 3, 0) }, mob.root.Position, 200)
-			-- a swing that misses still starts the fight (owner, v0.22.3)
-			R.MonsterService.Provoke(mob, attacker)
-			return
-		end
+		-- 0.1.87: no random misses (a blow in reach always lands); a staggered monster takes more
 		local bonus = 1
+		if mob.staggerUntil and os.clock() < mob.staggerUntil then
+			bonus *= GameConfig.Stance.StaggerDmg
+		end
 		if mob.def.isBoss then
 			bonus += d.dmgVsBoss
 		end
@@ -588,6 +583,7 @@ local function hitTarget(attacker, target, mult, magic, opts)
 			return
 		end
 		R.MonsterService.Damage(mob, dmg, attacker, isCrit, opts.element, match)
+		R.MonsterService.AddStance(mob, nil, attacker, dmg, opts) -- 0.1.87: every hit wears its stance down
 		R.PetService.OnOwnerHit(attacker, mob)
 		talentAfterHit(attacker, d, mob, dmg, isCrit, opts.element, match)
 		-- knockback on the hits that should feel heavy (combo finisher, Heavy Attack, strong skills; crits a little)
@@ -627,10 +623,6 @@ local function hitTarget(attacker, target, mult, magic, opts)
 		end
 		R.FruitService.TrySeastone(attacker, target.player)
 		R.RecruitService.Provoke(target.player, attacker) -- 0.1.72: their sailors fight back
-		if not spell and math.random() > Formulas.HitChance(d.hit, td.flee) then
-			Net.FX("Miss", { pos = target.pos + Vector3.new(0, 3, 0) }, target.pos, 200)
-			return
-		end
 		-- PvP damage is reduced by 40% so fights last longer
 		local pdef = opts.ignoreDef and 0 or (spell and td.mdef or td.def)
 		local pk = 1
@@ -673,6 +665,16 @@ local function hitLater(delay, attacker, target, mult, magic, opts)
 		end
 		if target.kind == "player" and not alive(target.player) then
 			return
+		end
+		-- 0.1.87: a melee blow lands only if the target is still in reach on the strike frame (stepped / dashed away = miss)
+		if opts and opts.reach then
+			local root = R.PlayerService.Root(attacker)
+			local model = target.model or (target.mob and target.mob.model)
+			if root and model and model.Parent and Reach.Gap(root.Position, model) > opts.reach then
+				local at = model:GetPivot().Position
+				Net.FX("Miss", { pos = at + Vector3.new(0, 3, 0) }, at, 200)
+				return
+			end
 		end
 		hitTarget(attacker, target, mult, magic, opts)
 	end)
@@ -798,7 +800,8 @@ local function setup()
 		local now = os.clock()
 		local gap = m1Gap(player, d)
 		local since = lastAttack[player] and now - lastAttack[player] or math.huge
-		if since < gap * 0.9 then
+		-- 0.1.87 riposte: right after a parry the counter comes out at once (no end-lag wait)
+		if since < gap * 0.9 and not R.GuardService.Riposte(player, true) then
 			return false
 		end
 		local target = resolveTarget(player, data.target)
@@ -843,8 +846,16 @@ local function setup()
 		if perfect then
 			mult *= rh.Perfect * (flawless and rh.Flawless or 1)
 		end
+		local riposte = R.GuardService.Riposte(player)
+		if riposte then
+			mult *= GameConfig.Guard.RiposteMult
+			Net.FX("Miss", { pos = target.pos + Vector3.new(0, 4, 0), text = "RIPOSTE!" }, target.pos, 200)
+		end
 		Net.FX("BasicAttack", { from = root.Position, to = target.pos, weapon = wType, char = player.Character, combo = n, speed = speed, ammo = ammo and ammo.id, perfect = perfect or nil, flawless = flawless or nil, target = perfect and target.model or nil }, root.Position, 250)
 		local hopts = ammo and { critBonus = ammo.critBonus, ignoreDef = ammo.ignoreDef, slow = ammo.slow, splash = ammo.splash, element = ammo.element, dot = ammo.dot } or {}
+		if not SHOT_FLIGHT[wType] and not ammo then
+			hopts.reach = range + 4.5 -- the same slack as the request check (ping), measured again on the strike frame
+		end
 		if wType == "MedKit" then
 			-- the Doctor's stinging powder: a little poison on every throw
 			hopts.element, hopts.dot = "poison", { "poison", 0.15, 3 }
@@ -856,6 +867,10 @@ local function setup()
 			if flawless then
 				hopts.knock, hopts.knockPower = 9, 2.4
 			end
+		end
+		if riposte then
+			hopts.ignoreDef, hopts.riposte = true, true
+			hopts.knock, hopts.knockPower = hopts.knock or 4, math.max(hopts.knockPower or 0, 2) -- breaks a raised guard
 		end
 		hitLater(strike + (SHOT_FLIGHT[wType] or 0), player, target, mult, magic, hopts)
 		-- v0.25.77 (owner: one hit at a time felt odd in a crowd): melee swings CLEAVE: every other enemy inside the

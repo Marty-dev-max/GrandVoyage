@@ -16,6 +16,9 @@ local ModelFactory = require(script.Parent.Parent.World.ModelFactory)
 local Brain = require(script.Parent.MobBrain) -- remake R6: senses, allies, guard, morale
 local Nav = require(script.Parent.MobNav) -- remake: shortcut / path / stuck / separation (recast-navigation skill)
 local Tac = require(script.Parent.MobTactics) -- U2: guard break, feint, leap, deflect, pack turns
+-- 0.1.87 color cues: the specials (charges, slams, sweeps, bites) are PURPLE = dodge only (no parry, no block)
+local UNPARRY = { unparryable = true }
+local ST = GameConfig.Stance
 
 local MS = {}
 local R
@@ -171,12 +174,12 @@ local function makeBar(mob)
 			sub.Size = UDim2.fromScale(1, 0.4 * (1 - CHIP_ROW))
 		end
 	end
-	bb.Size = UDim2.fromOffset(mob.def.isBoss and 260 or elite and 210 or 170, (weak or res) and math.floor(62 / (1 - CHIP_ROW)) or 62)
+	bb.Size = UDim2.fromOffset(mob.def.isBoss and 260 or elite and 210 or 170, (weak or res) and math.floor(68 / (1 - CHIP_ROW)) or 68)
 	bb.MaxDistance = mob.def.isBoss and 260 or elite and 160 or 110
 	local back = Instance.new("Frame")
 	back.Name = "HPBack"
 	back.Size = UDim2.new(0.8, 0, 0, 8)
-	back.Position = UDim2.new(0.1, 0, 1, -6)
+	back.Position = UDim2.new(0.1, 0, 1, -12)
 	back.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
 	back.BorderSizePixel = 0
 	back.Parent = bb
@@ -191,6 +194,74 @@ local function makeBar(mob)
 	fill.Parent = back
 	c:Clone().Parent = fill
 	mob.hpFill = fill
+	-- 0.1.87 Stance (yellow, under the HP bar, hidden while empty): full = STAGGERED (MS.AddStance)
+	local sback = Instance.new("Frame")
+	sback.Name = "StanceBack"
+	sback.Size = UDim2.new(0.7, 0, 0, 4)
+	sback.Position = UDim2.new(0.15, 0, 1, -4)
+	sback.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+	sback.BorderSizePixel = 0
+	sback.Visible = false
+	sback.Parent = bb
+	c:Clone().Parent = sback
+	local sfill = Instance.new("Frame")
+	sfill.Name = "Fill"
+	sfill.Size = UDim2.fromScale(0, 1)
+	sfill.BackgroundColor3 = Color3.fromRGB(255, 205, 50)
+	sfill.BorderSizePixel = 0
+	sfill.Parent = sback
+	c:Clone().Parent = sfill
+	mob.stanceFill = sfill
+end
+
+local function stanceBar(mob)
+	if mob.stanceFill then
+		local q = math.floor(math.clamp((mob.stance or 0) / ST.Max, 0, 1) * 25 + 0.5) / 25 -- steps: fewer replications
+		if q ~= mob.stanceShown then
+			mob.stanceShown = q
+			mob.stanceFill.Size = UDim2.fromScale(q, 1)
+			mob.stanceFill.Parent.Visible = q > 0
+		end
+	end
+end
+
+-- 0.1.87 Stance: flat (a parry's share) or from a player hit (damage, the attacker's postureDmg, riposte / heavy opts)
+function MS.AddStance(mob, flat, player, dmg, opts)
+	if mob.dead or not mob.root or mob.sea or mob.chain or mob.def.static or mob.opts.static then
+		return
+	end
+	local now = os.clock()
+	if mob.staggerUntil and now < mob.staggerUntil then
+		return
+	end
+	local add = flat
+	if not add then
+		local d = player and R.PlayerService.Derived(player)
+		add = (ST.Hit + (dmg or 0) / math.max(1, mob.maxHp) * ST.K) * (1 + (d and d.postureDmg or 0))
+		if opts and opts.riposte then
+			add += ST.Riposte
+		end
+		if opts and (opts.knockPower or 0) >= 2 then
+			add *= ST.Heavy
+		end
+	end
+	if mob.def.isBoss or mob.def.mini then
+		add *= ST.BossK
+	end
+	mob.stance = (mob.stance or 0) + add
+	mob.stanceAt = now
+	if mob.stance >= ST.Max then
+		mob.stance = 0
+		mob.staggerUntil = now + ST.Stagger
+		mob.knockUntil = math.max(mob.knockUntil or 0, now + ST.Stagger)
+		if mob.hum then
+			mob.hum:MoveTo(mob.root.Position)
+		end
+		local at = mob.root.Position + Vector3.new(0, 3, 0)
+		Net.FX("Guard", { kind = "break", pos = at }, at, 200)
+		Net.FX("Miss", { pos = at + Vector3.new(0, 1.5, 0), text = "STAGGERED!" }, at, 200)
+	end
+	stanceBar(mob)
 end
 
 local function updateBar(mob)
@@ -896,7 +967,7 @@ local function bossCharge(mob, troot)
 		len = math.max(8, wall.Distance - 4)
 		to = center + dir * len
 	end
-	Net.FX("Telegraph", { kind = "line", from = center - Vector3.new(0, 2.5, 0), to = to - Vector3.new(0, 2.5, 0), width = width, time = 1.1 }, center, 300)
+	Net.FX("Telegraph", { dodge = true, kind = "line", from = center - Vector3.new(0, 2.5, 0), to = to - Vector3.new(0, 2.5, 0), width = width, time = 1.1 }, center, 300)
 	Net.FX("MobAlert", { model = mob.model }, center, 250)
 	mob.knockUntil = os.clock() + 1.6 -- hold still while winding up and running
 	mob.root.CFrame = CFrame.lookAt(center, center + dir)
@@ -923,7 +994,7 @@ local function bossCharge(mob, troot)
 			att:Destroy()
 		end)
 		for _, pl in ipairs(playersInLine(from, from + dir * len, width)) do
-			R.CombatService.MonsterHit(mob, pl, 1.6)
+			R.CombatService.MonsterHit(mob, pl, 1.6, UNPARRY)
 		end
 	end)
 	return true
@@ -931,7 +1002,7 @@ end
 
 local function bossSlam(mob, radius, mult)
 	local center = mob.root.Position
-	Net.FX("Telegraph", { pos = center, radius = radius, time = 1.2, model = mob.model }, center, 300)
+	Net.FX("Telegraph", { dodge = true, pos = center, radius = radius, time = 1.2, model = mob.model }, center, 300)
 	task.delay(1.2, function()
 		if mob.dead then
 			return
@@ -940,7 +1011,7 @@ local function bossSlam(mob, radius, mult)
 		for _, pl in ipairs(Players:GetPlayers()) do
 			local root = R.PlayerService.Root(pl)
 			if root and Reach.Gap(root.Position, mob.model) <= radius then
-				R.CombatService.MonsterHit(mob, pl, mult)
+				R.CombatService.MonsterHit(mob, pl, mult, UNPARRY)
 			end
 		end
 	end)
@@ -959,7 +1030,7 @@ local function confettiSpecial(mob, troot)
 		local dir = flat.Unit
 		local len = math.clamp(flat.Magnitude + 10, 20, 54)
 		local to = center + dir * len
-		Net.FX("Telegraph", { kind = "line", from = center - Vector3.new(0, 2.5, 0), to = to - Vector3.new(0, 2.5, 0), width = 7, time = 0.9 }, center, 300)
+		Net.FX("Telegraph", { dodge = true, kind = "line", from = center - Vector3.new(0, 2.5, 0), to = to - Vector3.new(0, 2.5, 0), width = 7, time = 0.9 }, center, 300)
 		mob.knockUntil = os.clock() + 1.4 -- stands still while the arm is away
 		mob.root.CFrame = CFrame.lookAt(center, center + dir)
 		task.delay(0.9, function()
@@ -971,7 +1042,7 @@ local function confettiSpecial(mob, troot)
 			task.delay(travel, function()
 				if not mob.dead then
 					for _, pl in ipairs(playersInLine(center, to, 7)) do
-						R.CombatService.MonsterHit(mob, pl, 1.7)
+						R.CombatService.MonsterHit(mob, pl, 1.7, UNPARRY)
 					end
 				end
 			end)
@@ -981,7 +1052,7 @@ local function confettiSpecial(mob, troot)
 	if mob.specialN % 3 == 2 then
 		-- Scatter Storm: the body comes apart and whirls around him, 4 hits on everyone inside the ring
 		local radius = 16
-		Net.FX("Telegraph", { pos = center, radius = radius, time = 1.0, model = mob.model }, center, 300)
+		Net.FX("Telegraph", { dodge = true, pos = center, radius = radius, time = 1.0, model = mob.model }, center, 300)
 		mob.knockUntil = os.clock() + 3.6
 		task.delay(1.0, function()
 			if mob.dead or not mob.root then
@@ -996,7 +1067,7 @@ local function confettiSpecial(mob, troot)
 					for _, pl in ipairs(Players:GetPlayers()) do
 						local root = R.PlayerService.Root(pl)
 						if root and Reach.Gap(root.Position, mob.model) <= radius then
-							R.CombatService.MonsterHit(mob, pl, 0.6)
+							R.CombatService.MonsterHit(mob, pl, 0.6, UNPARRY)
 						end
 					end
 				end)
@@ -1108,7 +1179,7 @@ local function serpentAttack(mob, troot, now)
 		local center = Vector3.new(tail.X, gy, tail.Z)
 		local radius = 15
 		mob.busyUntil = now + 1.6
-		Net.FX("Telegraph", { kind = "circle", pos = center, radius = radius, time = 1.1 }, center, 320)
+		Net.FX("Telegraph", { dodge = true, kind = "circle", pos = center, radius = radius, time = 1.1 }, center, 320)
 		Net.FX("SerpentTail", { model = mob.model, time = 1.1 }, center, 320)
 		task.delay(1.1, function()
 			if mob.dead then
@@ -1118,7 +1189,7 @@ local function serpentAttack(mob, troot, now)
 			for _, pl in ipairs(Players:GetPlayers()) do
 				local r = R.PlayerService.Root(pl)
 				if r and (Vector3.new(r.Position.X, 0, r.Position.Z) - Vector3.new(center.X, 0, center.Z)).Magnitude <= radius + 1 and math.abs(r.Position.Y - center.Y) < 14 then
-					R.CombatService.MonsterHit(mob, pl, 1.5)
+					R.CombatService.MonsterHit(mob, pl, 1.5, UNPARRY)
 				end
 			end
 		end)
@@ -1126,7 +1197,7 @@ local function serpentAttack(mob, troot, now)
 		-- LUNGE BITE along a line
 		local to = from + dir * 28
 		mob.busyUntil = now + 1.8
-		Net.FX("Telegraph", { kind = "line", from = from, to = to, width = 9, time = 0.85 }, head, 320)
+		Net.FX("Telegraph", { dodge = true, kind = "line", from = from, to = to, width = 9, time = 0.85 }, head, 320)
 		task.delay(0.6, function()
 			if not mob.dead then
 				Anim.Play(hum, "Mon_SerpentBite", { fade = 0.05 })
@@ -1142,7 +1213,7 @@ local function serpentAttack(mob, troot, now)
 			task.delay(0.15, function()
 				if not mob.dead then
 					for _, pl in ipairs(playersInLine(from, to, 9)) do
-						R.CombatService.MonsterHit(mob, pl, 1.7)
+						R.CombatService.MonsterHit(mob, pl, 1.7, UNPARRY)
 					end
 				end
 			end)
@@ -1157,7 +1228,7 @@ local function serpentAttack(mob, troot, now)
 		-- WATER SPIT: a long jet along a line
 		local to = from + dir * 50
 		mob.busyUntil = now + 1.9
-		Net.FX("Telegraph", { kind = "line", from = from, to = to, width = 7, time = 1.1 }, head, 320)
+		Net.FX("Telegraph", { dodge = true, kind = "line", from = from, to = to, width = 7, time = 1.1 }, head, 320)
 		task.delay(0.6, function()
 			if not mob.dead then
 				Anim.Play(hum, "Mon_SerpentSpit", { fade = 0.05 })
@@ -1170,7 +1241,7 @@ local function serpentAttack(mob, troot, now)
 			local mouth = root.CFrame * Vector3.new(0, 1.5, -(mob.headHalf or 10) + 1)
 			Net.FX("SerpentSpit", { from = mouth, to = to + Vector3.new(0, 1.2, 0) }, head, 320)
 			for _, pl in ipairs(playersInLine(from, to, 7)) do
-				R.CombatService.MonsterHit(mob, pl, 1.3)
+				R.CombatService.MonsterHit(mob, pl, 1.3, UNPARRY)
 			end
 		end)
 	end
@@ -1298,7 +1369,7 @@ local function seaAttack(mob, troot, now)
 		local center = Vector3.new(tail.X, wy, tail.Z)
 		local radius = 18
 		sea.until_ = now + 1.8
-		Net.FX("Telegraph", { kind = "circle", pos = center, radius = radius, sea = true, time = 1.2 }, center, 500)
+		Net.FX("Telegraph", { dodge = true, kind = "circle", pos = center, radius = radius, sea = true, time = 1.2 }, center, 500)
 		Net.FX("SerpentTail", { model = mob.model, time = 1.2 }, center, 500)
 		task.delay(1.2, function()
 			if mob.dead then
@@ -1309,7 +1380,7 @@ local function seaAttack(mob, troot, now)
 			for _, pl in ipairs(Players:GetPlayers()) do
 				local r = R.PlayerService.Root(pl)
 				if r and flatDist(r.Position, center) <= radius + 1 and math.abs(r.Position.Y - center.Y) < 18 then
-					R.CombatService.MonsterHit(mob, pl, 1.4)
+					R.CombatService.MonsterHit(mob, pl, 1.4, UNPARRY)
 				end
 			end
 			hitShips(R.ShipService.InCircle(center, radius), mob, 1.2, function()
@@ -1321,7 +1392,7 @@ local function seaAttack(mob, troot, now)
 		-- LUNGE: rear, then the head dives along the line onto the ship and bites
 		local to = from + dir * math.min(flat.Magnitude + 8, 46)
 		sea.until_ = now + 2.1
-		Net.FX("Telegraph", { kind = "line", from = from, to = to, width = 11, sea = true, time = 0.9 }, head, 500)
+		Net.FX("Telegraph", { dodge = true, kind = "line", from = from, to = to, width = 11, sea = true, time = 0.9 }, head, 500)
 		task.delay(0.65, function()
 			if not mob.dead then
 				Anim.Play(mob.hum, "Mon_SerpentBite", { fade = 0.05 })
@@ -1340,7 +1411,7 @@ local function seaAttack(mob, troot, now)
 					return
 				end
 				for _, pl in ipairs(playersInLine(from, to, 11)) do
-					R.CombatService.MonsterHit(mob, pl, 1.7)
+					R.CombatService.MonsterHit(mob, pl, 1.7, UNPARRY)
 				end
 				hitShips(R.ShipService.InLine(from, to, 11), mob, 1.5, function(ship)
 					return ship.root.Position:Lerp(from, 0.25) + Vector3.new(0, 3, 0)
@@ -1355,7 +1426,7 @@ local function seaAttack(mob, troot, now)
 		-- WATER SPIT: rear high and blast a jet along the line
 		local to = from + dir * math.min(flat.Magnitude + 10, 70)
 		sea.until_ = now + 2.0
-		Net.FX("Telegraph", { kind = "line", from = from, to = to, width = 8, sea = true, time = 1.1 }, head, 500)
+		Net.FX("Telegraph", { dodge = true, kind = "line", from = from, to = to, width = 8, sea = true, time = 1.1 }, head, 500)
 		task.delay(0.6, function()
 			if not mob.dead then
 				Anim.Play(mob.hum, "Mon_SerpentSpit", { fade = 0.05 })
@@ -1368,7 +1439,7 @@ local function seaAttack(mob, troot, now)
 			local mouth = root.CFrame * Vector3.new(0, 1.5, -(mob.headHalf or 10) + 1)
 			Net.FX("SerpentSpit", { from = mouth, to = to + Vector3.new(0, 2, 0) }, head, 500)
 			for _, pl in ipairs(playersInLine(from, to, 8)) do
-				R.CombatService.MonsterHit(mob, pl, 1.3)
+				R.CombatService.MonsterHit(mob, pl, 1.3, UNPARRY)
 			end
 			hitShips(R.ShipService.InLine(from, to, 8), mob, 1.0, function(ship)
 				return ship.root.Position:Lerp(from, 0.3) + Vector3.new(0, 3, 0)
@@ -1512,6 +1583,10 @@ local function step(mob, now)
 	if mob.dead or not mob.root or not mob.root.Parent or mob.def.static or mob.opts.static then
 		return
 	end
+	if (mob.stance or 0) > 0 and now - (mob.stanceAt or 0) > ST.DrainDelay then
+		mob.stance = math.max(0, mob.stance - ST.Drain * 0.2) -- one AI step = 0.2 s
+		stanceBar(mob)
+	end
 	if mob.knockUntil and now < mob.knockUntil then
 		return -- skidding back from a knockback (MS.Knockback)
 	end
@@ -1604,9 +1679,17 @@ local function step(mob, now)
 				local target = mob.target
 				-- U2: a player turtling behind a guard gets a guard break, one parrying everything gets a feint
 				local sw = Tac.SwingFor(mob, Tac.Pick(mob, target, now))
+				if not sw and (def.isBoss or def.mini) then
+					-- 0.1.87 color cue: a plain blow of a boss / elite glints YELLOW (block or parry it)
+					Net.FX("MobTell", { model = mob.model, kind = "normal", time = 0 }, mob.root.Position, 200)
+				end
 				MS.Swing(mob, troot.Position, function()
-					if target then
+					-- 0.1.87: only lands if the target is still in reach on the strike frame (stepped / dashed out = miss)
+					local tr = target and R.PlayerService.Root(target)
+					if tr and (def.attackRange > 15 or Reach.Gap(tr.Position, mob.model) <= def.attackRange + 3) then
 						R.CombatService.MonsterHit(mob, target, sw and sw.mult or 1, sw and sw.hit)
+					elseif tr then
+						Net.FX("Miss", { pos = tr.Position + Vector3.new(0, 3, 0) }, tr.Position, 150)
 					end
 				end, sw and sw.delay)
 				if sw and sw.delay then

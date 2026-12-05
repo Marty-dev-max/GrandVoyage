@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.86-remake",
+	Version = "0.1.87-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -189,7 +189,16 @@ local GameConfig = {
 	Guard = { BlockMult = 0.3, FrontDot = 0.2, WalkMult = 0.55, ParryWindow = 0.2, ParryGrace = 0.12, ParryCooldown = 0.7,
 		ParryStun = 1.0, ParryStunBoss = 0.45, ParryStunPvP = 0.6, ParryHeal = 25,
 		PostureMax = 100, PostureFlat = 8, PostureK = 1.6, PostureBoss = 1.5, PostureDrain = 22, DrainDelay = 1.2,
-		BreakStun = 1.2 },
+		BreakStun = 2.0, -- 0.1.87 (owner): a broken guard = 2 s of free hits
+		-- 0.1.87 skill combat (docs/Plan-Combat-v4.md): holding Block fills Posture by itself (HoldRate per s after
+		-- HoldGrace s; it only drains while the guard is down); a TAP of the guard key (released within WhiffTap s)
+		-- that parried nothing = WHIFF: no guard for Whiff s; a basic attack within Riposte (+ RiposteGrace for ping) s
+		-- of a parry = RIPOSTE (x RiposteMult, ignores DEF, breaks a guard, big stance damage)
+		HoldGrace = 1.0, HoldRate = 7, WhiffTap = 0.35, Whiff = 0.5, Riposte = 0.5, RiposteGrace = 0.15, RiposteMult = 1.8 },
+	-- 0.1.87 monster Stance (yellow bar under the HP bar): every player hit fills it (Hit flat + damage / max HP x K,
+	-- bosses and elites x BossK), a parried blow adds Parried, a riposte Riposte, heavy hits x Heavy; it drains Drain/s
+	-- after DrainDelay s without a hit. Full = STAGGERED for Stagger s (no moves, takes x StaggerDmg).
+	Stance = { Max = 100, Hit = 5, K = 120, BossK = 0.35, Heavy = 1.6, Parried = 35, Riposte = 40, Drain = 18, DrainDelay = 2, Stagger = 2, StaggerDmg = 1.25 },
 	-- Dash i-frames: blows that land within IFrames (+ Grace for ping) of a dash miss ("DODGE")
 	Dodge = { IFrames = 0.15, Grace = 0.12 },
 	-- remake R6 L1 (docs/Plan-LivingWorld.md): monster AI states + morale (MonsterService + MobBrain).

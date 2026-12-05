@@ -366,7 +366,10 @@ function F.Compute(profile, buffs)
 	d.postureCut = math.min(0.6, b.postureCut or 0)
 	d.parryAdd = b.parryAdd or 0
 	d.fallCut = math.min(0.8, b.fallCut or 0)
-	d.dodgeAdd = b.dodgeAdd or 0
+	-- 0.1.87 (no RNG misses any more): bonus HIT feeds stance damage to monsters, bonus FLEE a longer dodge
+	d.dodgeAdd = (b.dodgeAdd or 0) + ((b.flee or 0) + (buffs.flee or 0)) * 0.002
+	d.postureDmg = (b.postureDmg or 0) + (b.hit or 0) * 0.005
+	d.parryHeal = b.parryHeal or 0 -- share of max HP healed by a parry
 	d.dmgType = { Slash = b.dmgSlash or 0, Blunt = b.dmgBlunt or 0, Pierce = b.dmgPierce or 0, Element = b.dmgElement or 0 }
 	d.lastStand = b.lastStand or 0
 	d.shipHitMult = b.shipHitMult or 0

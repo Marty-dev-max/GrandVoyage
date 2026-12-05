@@ -1715,16 +1715,27 @@ handlers.MobAttack = function(d)
 end
 -- a monster appears (MonsterService.Spawn, v0.25.1): it fades in while cubes fly together into it and a pixel column
 -- rises from the ground
--- U2 (MobTactics): a guard-break blow winds up: orange energy streams into the monster until the strike
+-- 0.1.87 color cues on a monster's wind-up (docs/Plan-Combat-v4.md): YELLOW "normal" = block or parry it,
+-- RED "break" (MobTactics guard break) = do NOT hold block: parry or dodge. Energy streams into it until the strike,
+-- then a 4-point star flashes 0.15 s before the blow lands (the cue to parry on).
+local TELL = { normal = Color3.fromRGB(255, 235, 120), ["break"] = Color3.fromRGB(255, 45, 45), dodge = Color3.fromRGB(170, 70, 255) }
 handlers.MobTell = function(d)
 	local model = d.model
 	if typeof(model) ~= "Instance" or not model.Parent then
 		return
 	end
 	local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
-	if root and d.kind == "break" then
-		VFX.Charge(root, Color3.fromRGB(255, 140, 40), (tonumber(d.time) or 0.7) + strikeOf("Mon_Attack"))
+	local c = TELL[d.kind]
+	if not root or not c then
+		return
 	end
+	local untilStrike = (tonumber(d.time) or 0) + strikeOf("Mon_Attack")
+	VFX.Charge(root, c, untilStrike)
+	task.delay(math.max(0, untilStrike - 0.15), function()
+		if root.Parent then
+			VFX.Impact(root.Position + root.CFrame.LookVector * 2 + Vector3.new(0, 2, 0), c, d.kind == "normal" and 1.4 or 2.4)
+		end
+	end)
 end
 handlers.MobSpawn = function(d)
 	local model = d.model
@@ -1978,8 +1989,16 @@ local function flashOut(parts, t)
 		end
 	end)
 end
+-- 0.1.87 color cues (docs/Plan-Combat-v4.md): red/orange = the old warning, PURPLE (d.dodge) = dodge only
+local function tcolors(d)
+	if d.dodge then
+		return Color3.fromRGB(170, 70, 255), Color3.fromRGB(110, 140, 255)
+	end
+	return Color3.fromRGB(255, 50, 50), Color3.fromRGB(255, 120, 60)
+end
 local function telegraphLine(d)
 	local from, to = d.from, d.to
+	local cOut, cFill = tcolors(d)
 	local flat = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
 	local len = flat.Magnitude
 	if len < 0.5 then
@@ -1987,8 +2006,8 @@ local function telegraphLine(d)
 	end
 	local dir = flat.Unit
 	local base = CFrame.lookAt(from, from + dir)
-	local outline = part(Vector3.new(d.width, 0.12, len), Color3.fromRGB(255, 50, 50), base * CFrame.new(0, 0.06, -len / 2), nil, Enum.Material.Neon, 0.6)
-	local fill = part(Vector3.new(d.width - 0.6, 0.14, 0.2), Color3.fromRGB(255, 120, 60), base * CFrame.new(0, 0.1, -0.1), nil, Enum.Material.Neon, 0.25)
+	local outline = part(Vector3.new(d.width, 0.12, len), cOut, base * CFrame.new(0, 0.06, -len / 2), nil, Enum.Material.Neon, 0.6)
+	local fill = part(Vector3.new(d.width - 0.6, 0.14, 0.2), cFill, base * CFrame.new(0, 0.1, -0.1), nil, Enum.Material.Neon, 0.25)
 	tween(fill, d.time, { Size = Vector3.new(d.width - 0.6, 0.14, len), CFrame = base * CFrame.new(0, 0.1, -len / 2) }, Enum.EasingStyle.Linear)
 	-- chevrons pointing the way it will come
 	local chev = {}
@@ -2000,8 +2019,9 @@ local function telegraphLine(d)
 end
 local function telegraphCircle(d)
 	local cf = CFrame.new(d.pos + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-	local outline = part(Vector3.new(0.12, d.radius * 2, d.radius * 2), Color3.fromRGB(255, 50, 50), cf, Enum.PartType.Cylinder, Enum.Material.Neon, 0.6)
-	local fill = part(Vector3.new(0.14, 0.5, 0.5), Color3.fromRGB(255, 120, 60), cf * CFrame.new(0.02, 0, 0), Enum.PartType.Cylinder, Enum.Material.Neon, 0.25)
+	local cOut, cFill = tcolors(d)
+	local outline = part(Vector3.new(0.12, d.radius * 2, d.radius * 2), cOut, cf, Enum.PartType.Cylinder, Enum.Material.Neon, 0.6)
+	local fill = part(Vector3.new(0.14, 0.5, 0.5), cFill, cf * CFrame.new(0.02, 0, 0), Enum.PartType.Cylinder, Enum.Material.Neon, 0.25)
 	tween(fill, d.time, { Size = Vector3.new(0.14, d.radius * 2, d.radius * 2) }, Enum.EasingStyle.Linear)
 	flashOut({ outline, fill }, d.time)
 end
@@ -2024,7 +2044,7 @@ handlers.Telegraph = function(d)
 		for z = -d.radius, d.radius, step do
 			local r = math.sqrt(x * x + z * z)
 			if r <= d.radius then
-				local t = part(Vector3.new(step * 0.82, 0.12, step * 0.82), Color3.fromRGB(255, 60, 50), CFrame.new(feet + Vector3.new(x, 0.1, z)), nil, Enum.Material.Neon, 1)
+				local t = part(Vector3.new(step * 0.82, 0.12, step * 0.82), d.dodge and Color3.fromRGB(170, 70, 255) or Color3.fromRGB(255, 60, 50), CFrame.new(feet + Vector3.new(x, 0.1, z)), nil, Enum.Material.Neon, 1)
 				table.insert(tiles, { p = t, k = r / d.radius })
 			end
 		end
@@ -2037,7 +2057,8 @@ handlers.Telegraph = function(d)
 		for _, e in ipairs(tiles) do
 			if e.k <= k * 1.05 then
 				e.p.Transparency = 0.25 + blink * 0.35
-				e.p.Color = Color3.fromRGB(255, 60 + math.floor(110 * (1 - k)), 50)
+				local g = 60 + math.floor(110 * (1 - k))
+				e.p.Color = d.dodge and Color3.fromRGB(110 + g // 2, 70, 255) or Color3.fromRGB(255, g, 50)
 			else
 				e.p.Transparency = 0.85
 			end
@@ -2354,7 +2375,10 @@ local fxSounds = {
 	MobTell = function(d)
 		local m = d.model
 		local p = typeof(m) == "Instance" and m.PrimaryPart
-		return "ChargeUp", p and p.Position or nil, 0.85
+		if d.kind == "normal" then
+			return nil -- a plain blow: the glint is enough (every boss swing would be noisy)
+		end
+		return "ChargeUp", p and p.Position or nil, d.kind == "break" and 0.6 or 0.85 -- red: deep and heavy
 	end,
 	MobAlert = function(d)
 		local m = d.model

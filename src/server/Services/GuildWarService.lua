@@ -282,7 +282,7 @@ function GW.Start()
 				R.InventoryService.AddItem(player, id, 50)
 			end
 		elseif data.cmd == "give" then -- remake R5 tests: "ItemId:qty" (negative qty takes them away)
-			local id, n = tostring(data.value or ""):match("^(%w+):?(%-?%d*)$")
+			local id, n = tostring(data.value or ""):match("^([%w_]+):?(%-?%d*)$") -- ids like Blade_Seafoam have "_"
 			n = tonumber(n) or 1
 			if not id or not ItemDB.Get(id) then
 				return false, "use ItemId:qty"
@@ -293,6 +293,10 @@ function GW.Start()
 				R.InventoryService.RemoveItem(player, id, math.min(-n, R.InventoryService.Count(player, id)))
 			end
 			return true
+		elseif data.cmd == "bossdrops" then -- 0.1.88: the boss signature pieces (Dev tab -> Player -> Boss Drops)
+			for _, id in ipairs({ "Blade_BreakwaterAxe", "Blade_JesterKnife", "Blade_Hushclaw", "Blade_Reefgnasher", "Hammer_ArmadaMaul", "ArmadaPlate", "HushglassSpecs", "StillhandWatch" }) do
+				R.InventoryService.AddItem(player, id, 1)
+			end
 		elseif data.cmd == "weapons" then -- v0.25.105: every famed blade + green class weapon (Index / Evolve tests)
 			local ItemDB = require(Shared.Modules.ItemDB)
 			local list = table.clone(ItemDB.Greens)

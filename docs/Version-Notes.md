@@ -1749,3 +1749,9 @@ New version notes go at the END of the remake section.
     StillhandWatch parryAdd 0.05 + parryHeal 0.03 (Parry style, SilentClaw 8%). GearSets: Nightstalker head =
     HushglassSpecs (was GlowVisor, still a direct drop), Iron Armada body = ArmadaPlate (was CaptainCoat, still a
     direct drop). Accessories models for the 3 new worn pieces. Not seen in Studio yet.
+  * 0.1.89-remake (owner test of 0.1.88): the red overlay was the HUD TARGET highlight (HUD.NewHighlight), now
+    Enabled = false. Floating far trees: WorldCull hid an island before AssetService.DressWorld put the tree meshes
+    into the kept EnvProp models, so they stayed; island zones now hide late anchored arrivals (DescendantAdded,
+    deferred, only while hidden and not busy) and draw protected pieces (NPC / Chest / Dock / prompts) with
+    LocalTransparencyModifier 1 while hidden (z.ghost, restored in show). Admin "bossdrops" (Dev -> Player -> Boss
+    Drops) gives the 8 new pieces; Admin "give" accepts ids with "_" (pattern was %w+).

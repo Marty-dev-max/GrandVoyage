@@ -1233,7 +1233,8 @@ local function buildSkillBar()
 end
 
 function HUD.NewHighlight()
-	return New("Highlight", { FillTransparency = 0.85, FillColor = T.Red, OutlineColor = T.Red, OutlineTransparency = 0, DepthMode = Enum.HighlightDepthMode.Occluded })
+	-- 0.1.88b (owner): no red target outline/fill on the monster, it hid the parry tells (the target bar shows who)
+	return New("Highlight", { Enabled = false, FillTransparency = 1, FillColor = T.Red, OutlineColor = T.Red, OutlineTransparency = 1, DepthMode = Enum.HighlightDepthMode.Occluded })
 end
 
 -- the highlight dies with a monster model that gets destroyed; recreate it when that happens

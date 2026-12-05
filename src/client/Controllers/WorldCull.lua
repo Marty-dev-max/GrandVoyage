@@ -131,9 +131,19 @@ local function hide(z)
 	z.busy = true
 	z.stash = {}
 	local list = {}
+	z.ghost = {}
 	for _, d in ipairs(z.parts or z.model:GetDescendants()) do
-		if d:IsA("BasePart") and d.Parent and d.Anchored and not protected(d, z.model) then
-			table.insert(list, d)
+		if d:IsA("BasePart") and d.Parent then
+			if not protected(d, z.model) then
+				if d.Anchored then
+					table.insert(list, d)
+				end
+			elseif d.LocalTransparencyModifier < 1 then
+				-- 0.1.88b (owner: NPCs / chests of far islands floated over the sea): interactive pieces stay in
+				-- place (prompts, quests) but are not drawn
+				d.LocalTransparencyModifier = 1
+				table.insert(z.ghost, d)
+			end
 		end
 	end
 	for i, p in ipairs(list) do
@@ -157,6 +167,10 @@ end
 -- pieces nearest to the camera first
 local function show(z, now, at)
 	z.busy = true
+	for _, d in ipairs(z.ghost or {}) do
+		d.LocalTransparencyModifier = 0
+	end
+	z.ghost = nil
 	if z.far then
 		z.far.Parent = nil
 	end
@@ -214,7 +228,21 @@ function WC.Start()
 				if IMPOSTORS then
 					okF, far = pcall(impostor, isl)
 				end
-				table.insert(zones, { model = m, center = Vector3.new(cf.Position.X, 0, cf.Position.Z), radius = math.max(size.X, size.Z) / 2, hidden = false, far = okF and far or nil })
+				local z = { model = m, center = Vector3.new(cf.Position.X, 0, cf.Position.Z), radius = math.max(size.X, size.Z) / 2, hidden = false, far = okF and far or nil }
+				table.insert(zones, z)
+				-- 0.1.88b (owner: trees floated over the sea): AssetService.DressWorld puts the tree / rock meshes
+				-- into their (kept) prop models after this island may already be hidden: hide late arrivals too
+				m.DescendantAdded:Connect(function(d)
+					if z.hidden and not z.busy and z.stash and d:IsA("BasePart") and d.Anchored and not protected(d, m) then
+						task.defer(function()
+							if z.hidden and not z.busy and z.stash and d.Parent then
+								table.insert(z.stash, { d, d.Parent })
+								d.Parent = nil
+								WC.Stats.hidden += 1
+							end
+						end)
+					end
+				end)
 			end
 		end
 	end

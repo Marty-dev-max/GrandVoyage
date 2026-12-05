@@ -16,6 +16,7 @@ local ModelFactory = require(script.Parent.Parent.World.ModelFactory)
 local Brain = require(script.Parent.MobBrain) -- remake R6: senses, allies, guard, morale
 local Nav = require(script.Parent.MobNav) -- remake: shortcut / path / stuck / separation (recast-navigation skill)
 local Tac = require(script.Parent.MobTactics) -- U2: guard break, feint, leap, deflect, pack turns
+local Moves = require(script.Parent.BossMoves) -- C3: named boss moves with frame data (Config/BossMoves)
 -- 0.1.87 color cues: the specials (charges, slams, sweeps, bites) are PURPLE = dodge only (no parry, no block)
 local UNPARRY = { unparryable = true }
 local ST = GameConfig.Stance
@@ -31,6 +32,7 @@ function MS.Init(registry)
 	R = registry
 	Brain.Init(registry, MS, mobs)
 	Tac.Init(registry, Brain, mobs)
+	Moves.Init(registry, MS)
 	Nav.Init(mobs)
 	folder = Instance.new("Folder")
 	folder.Name = "Monsters"
@@ -247,6 +249,9 @@ function MS.AddStance(mob, flat, player, dmg, opts)
 	end
 	if mob.def.isBoss or mob.def.mini then
 		add *= ST.BossK
+	end
+	if mob.openUntil and now < mob.openUntil then
+		add *= Moves.Cfg.OpenStance -- C3 punish window after a named move
 	end
 	mob.stance = (mob.stance or 0) + add
 	mob.stanceAt = now
@@ -949,6 +954,8 @@ local function playersInLine(from, to, width)
 	end
 	return out
 end
+
+MS.PlayersInLine = playersInLine
 
 local function bossCharge(mob, troot)
 	-- v0.25.1: a telegraphed charge along a line at the target (alternates with the slam)
@@ -1698,7 +1705,10 @@ local function step(mob, now)
 				pcall(Brain.AfterSwing, mob, troot, now) -- remake R6: humanoids step back or raise a guard
 			end
 		end
-		if def.isBoss and now >= mob.nextSpecial then
+		if def.isBoss and now >= mob.nextSpecial and Moves.Has(mob) then
+			-- C3: a named move that fits the gap, else look again in a second
+			mob.nextSpecial = now + (Moves.Try(mob, troot, now) and Moves.Cfg.Every or 1)
+		elseif def.isBoss and now >= mob.nextSpecial then
 			mob.nextSpecial = now + 9
 			bossSpecial(mob)
 		elseif def.mini and now >= mob.nextSpecial then

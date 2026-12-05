@@ -34,12 +34,31 @@ The example code has problems if copied as is:
 Verdict: keep our target + reach + strike-frame check. Worth taking from it: a debug view (red box / reach ring for
 0.2 s on each swing) for testing, later.
 
+## C3 done in 0.1.91-remake: boss move sets with frame data
+
+`Config/BossMoves.lua` (data) + `Services/BossMoves.lua` (runner, required by MonsterService). Every ~7 s a land boss
+picks a named move that fits the gap to its target (weights, per-move cooldown, never the same twice): it says the
+move's name, holds still, its attack clip plays slowed so the strike frame lands on the hit, the ground telegraph and
+the MobTell glint take the move's color, the star flashes 0.15 s before each hit. After the last hit the boss stays
+OPEN for `recovery` s ("OPENING!"): hits fill its stance x2. A stagger cancels the rest of the move.
+
+| Boss | Yellow (block / parry) | Red (guard break: parry or dodge) | Purple (dodge only) |
+|---|---|---|---|
+| Axe-Arm Captain | Axe Sweep (front, 0.7 s) | Leaping Cleave (jumps onto you; a parry REFLECTS 3% of its HP) | Iron Whirl (3 hits around it) |
+| Silent Claw Captain | Cross Claw (0.55 s) | Silent Steps (crouch 1 s, then 3 dashes 0.55 s apart, each re-aimed: parry 1-2-3) | Shadow Ring |
+| Iron Armada Admiral | Lance Thrust (30-stud line) | Bulwark Slam (reflect 2%) | Cannon Rain (24 radius) |
+| Sawtooth Overlord | Saw Sweep | Reef Breaker (leap, reflect 3%) | Gnashing Spin (4 hits) |
+| Mist Commodore | Mist Jab (0.5 s) | Fog Lunge (dash line) | Smoke Crush |
+
+Captain Confetti keeps his Split-fruit specials, sea bosses theirs. A parry of a named move sends
+`QuestService.Event(player, "ParryMove", moveId)` for the Unique Scenarios (U1) to listen to later.
+
 ## Next (needs owner's OK)
 
 - **C2 accessories by play style**: Parry build (`parryAdd` +0.05 s, `parryHeal` HP per parry: both stats already
   work), Agile build (dash cooldown cut: new, needs the client dash too; `aspd`), Heavy build (`postureDmg` +25%:
   works). Needs the item list: which boss drops which accessory.
-- **C3 boss move sets with frame data**: each boss gets named moves (wind-up 0.5-1.2 s with its color, active 0.1-0.3 s,
+- (done in 0.1.91, see above) C3 boss move sets with frame data: each boss gets named moves (wind-up 0.5-1.2 s with its color, active 0.1-0.3 s,
   recovery 0.8-1.5 s), e.g. Axe-Arm Captain: yellow horizontal sweep, red leaping slam (a parry on impact reflects
   damage and counts toward its Unique Scenario); Silent Claw: red crouch, 3 quick dashes to parry 1-2-3 by sound.
 - Monsters dodging players (dash back) - not done.

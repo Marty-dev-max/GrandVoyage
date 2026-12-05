@@ -1764,3 +1764,12 @@ New version notes go at the END of the remake section.
     "[WorldCull] <island> out of view". WeaponService.dress: holstered Claw = the drawn hand mounts only; Axe / Saw =
     across the back (UpperTorso SwordSheathedB, a second one crossed as SwordSheathedR). Accessory: Glass blocks get
     Transparency 0.6 + Reflectance 0.35; HushglassSpecs = octagon rings + plus-shaped lenses at y 0.02.
+  * 0.1.91-remake (owner: do Combat, C3 boss move sets with frame data; docs/Plan-Combat-v4.md): Config/BossMoves
+    (sets per boss id: color normal/break/dodge, shape front/spin/line/leap/dashes, windup/hits/recovery, reach,
+    cooldown, reflect) + Services/BossMoves (plain module, MonsterService Moves.Init/Has/Try; replaces bossSpecial
+    for bosses with a set, nextSpecial = Every 7 s or 1 s when nothing fits). Telegraphs at the boss's feet height
+    (bounding box bottom), FX Telegraph `tell` = "normal" draws yellow (VFX tcolors). MobTell time = until the strike,
+    attack clip slowed so its strike frame lands on the hit. mob.openUntil after the move: MS.AddStance x OpenStance.
+    Combat.MonsterHit returns "parry"; a parried move with reflect deals that share of the boss's max HP back and
+    fires QuestService.Event(pl, "ParryMove", id). A stagger stops the move (broken()). MS.PlayersInLine exported.
+

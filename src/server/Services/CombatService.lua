@@ -362,7 +362,7 @@ function Combat.MonsterHit(mob, player, mult, opts)
 		if (d.parryHeal or 0) > 0 then
 			Combat.HealPlayer(player, (R.PlayerService.Humanoid(player) or { MaxHealth = 0 }).MaxHealth * d.parryHeal)
 		end
-		return
+		return "parry" -- C3 BossMoves: reflect / Unique Scenario hooks
 	elseif not guarded then
 		return
 	end

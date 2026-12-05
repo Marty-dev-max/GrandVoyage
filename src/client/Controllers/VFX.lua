@@ -1994,6 +1994,9 @@ local function tcolors(d)
 	if d.dodge then
 		return Color3.fromRGB(170, 70, 255), Color3.fromRGB(110, 140, 255)
 	end
+	if d.tell == "normal" then -- C3: a plain boss move, block or parry it
+		return Color3.fromRGB(255, 215, 60), Color3.fromRGB(255, 240, 140)
+	end
 	return Color3.fromRGB(255, 50, 50), Color3.fromRGB(255, 120, 60)
 end
 local function telegraphLine(d)

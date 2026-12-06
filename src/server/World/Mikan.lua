@@ -2,7 +2,7 @@
 -- turns: +Z = south = the harbor (faces Barracuda Bistro, the previous island).
 --   South: wooden jetty, the spawn with shop + blacksmith, a small village round a cobbled plaza.
 --   West: tangerine groves in rows. East: round rice paddies (rings of water and rice) in several pools.
---   North: Sawtooth Park, the Sawtooth Overlord's walled waterside palace: coral walls with scallop-shell crests,
+--   North: Sawtooth Park, Sawtooth's walled waterside palace: coral walls with scallop-shell crests,
 --   a main gate south, a WATER GATE north where a canal runs out to the sea, a tall tiered hall, a pool with a
 --   pavilion, the boss courtyard. South-west shore: an old wreck.
 -- Our own palace: no shark-teeth roofs or shark marks, no buildings from any other work.

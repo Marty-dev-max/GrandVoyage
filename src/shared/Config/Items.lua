@@ -148,7 +148,7 @@ blade("Blade_JesterKnife", "Jester's Carving Knife", "Tide", { form = "Cutlass",
 blade("Blade_Hushclaw", "Silent Claws", "Awakened", { form = "Claw", blade = "C4C8D4", edge = "F2F4FF", guard = "3A3248", wrap = "1E1A26", wrap2 = "4A4060", pommel = "8A7FB0", glow = true },
 	{ unique = true, typeLabel = "Claw", rarity = "Rare", desc = "The Silent Claw Captain's gauntlet. Four hooked blades that make no sound until they land. Dodges stay safe 0.05 s longer.", WPN = 3, END = 3, bonus = { dodgeAdd = 0.05 } })
 blade("Blade_Reefgnasher", "Shark Saw", "Awakened", { form = "Saw", blade = "7FA4D8", edge = "EAF2FF", guard = "D9A441", wrap = "1E2A4A", wrap2 = "2E3E66", pommel = "FFC94D" },
-	{ unique = true, typeLabel = "Saw Blade", rarity = "Rare", atk = 95, reqLevel = 50, desc = "The Sawtooth Overlord's toothed reef blade: it does not cut, it tears. 1 in 3 hits makes the target bleed.", WPN = 5, VIT = 3, bonus = { bleedOnHit = 0.33 } })
+	{ unique = true, typeLabel = "Saw Blade", rarity = "Rare", atk = 95, reqLevel = 50, desc = "Sawtooth's toothed reef blade: it does not cut, it tears. 1 in 3 hits makes the target bleed.", WPN = 5, VIT = 3, bonus = { bleedOnHit = 0.33 } })
 
 -- v0.25.105: green (Uncommon) weapons for every other class, so each one can start the Ascend ladder (stats differ only;
 -- they use their type's model + the Keen icon). { id, name, type, main stat, second stat }
@@ -221,7 +221,7 @@ add("CapeNavy", { name = "Navy Captain's Cape", kind = "Accessory", slot = "acce
 add("CapeGold", { name = "Ringmaster's Cape", kind = "Accessory", slot = "accessory", WIL = 4, WPN = 2, reqLevel = 28, slots = 1, price = 28000, rarity = "Epic" })
 add("CapePurple", { name = "Confetti Cape", kind = "Accessory", slot = "accessory", WIL = 5, reqLevel = 30, slots = 1, price = 30000, rarity = "Epic" })
 add("CapeShadow", { name = "Shadow Cape", kind = "Accessory", slot = "accessory", END = 6, reqLevel = 40, slots = 1, price = 50000, rarity = "Epic" })
-add("CapeCrimson", { name = "Admiral's Crimson Cape", kind = "Accessory", slot = "accessory", WPN = 6, VIT = 3, reqLevel = 50, slots = 1, price = 110000, rarity = "Legendary" })
+add("CapeCrimson", { name = "Gorrack's Crimson Cape", kind = "Accessory", slot = "accessory", WPN = 6, VIT = 3, reqLevel = 50, slots = 1, price = 110000, rarity = "Legendary" })
 add("CapeSlate", { name = "Mist Cape", kind = "Accessory", slot = "accessory", WIL = 5, VIT = 5, reqLevel = 58, slots = 1, price = 150000, rarity = "Legendary" })
 add("ChiefFurMantle", { name = "Chief's Fur Mantle", desc = "Worn by Bandit Chief Ragmaw.", kind = "Accessory", slot = "accessory", WPN = 3, VIT = 2, reqLevel = 10, slots = 1, price = 4000, rarity = "Rare" })
 add("PamperedShades", { name = "Pampered Shades", desc = "Ensign Velour never takes them off.", kind = "Headgear", slot = "headgear", def = 2, WPN = 3, WIL = 3, reqLevel = 15, slots = 1, price = 8000, refinable = true, rarity = "Rare" })
@@ -242,10 +242,10 @@ add("SerpentVest", { name = "Tidecaller Scale Vest", desc = "Bay Serpent set.", 
 add("SerpentFangCharm", { name = "Serpent Fang Charm", desc = "Bay Serpent set.", kind = "Accessory", slot = "accessory", WPN = 2, END = 1, reqLevel = 10, slots = 1, price = 3000, rarity = "Rare" })
 add("ConfettiJacket", { name = "Big Top Jacket", desc = "Captain Confetti set.", kind = "Armor", slot = "armor", def = 20, WIL = 3, reqLevel = 30, slots = 1, price = 26000, refinable = true, rarity = "Epic" })
 add("StalkerGarb", { name = "Nightstalker Garb", desc = "Silent Claw set.", kind = "Armor", slot = "armor", def = 26, END = 4, reqLevel = 40, slots = 1, price = 45000, refinable = true, rarity = "Epic" })
-add("SawfinHelm", { name = "Sawfin Helm", desc = "Sawtooth Overlord set.", kind = "Headgear", slot = "headgear", def = 12, WPN = 5, reqLevel = 60, slots = 1, price = 130000, refinable = true, rarity = "Legendary" })
+add("SawfinHelm", { name = "Sawfin Helm", desc = "Sawtooth set.", kind = "Headgear", slot = "headgear", def = 12, WPN = 5, reqLevel = 60, slots = 1, price = 130000, refinable = true, rarity = "Legendary" })
 add("MistTricorn", { name = "Mistborne Tricorn", desc = "Mist Commodore set.", kind = "Headgear", slot = "headgear", def = 14, WIL = 6, WPN = 4, reqLevel = 70, slots = 1, price = 160000, refinable = true, rarity = "Legendary" })
 -- 0.1.88 (owner): more boss signature pieces. `bonus` = extra Formulas keys (C2 play styles: Parry / Heavy)
-add("Hammer_ArmadaMaul", { name = "Armada Maul", desc = "The Iron Armada Admiral's boarding maul. Heavy style: hits break a monster's stance 25% faster.", kind = "Weapon", slot = "weapon", weaponType = "Hammer", typeLabel = "Hammer", grade = "Grand", rarity = "Rare", atk = 80, matk = 0, reqLevel = 45, slots = 3, price = 150000, refinable = true, VIT = 4, WPN = 2, bonus = { postureDmg = 0.25 },
+add("Hammer_ArmadaMaul", { name = "Armada Maul", desc = "Don Gorrack's boarding maul. Heavy style: hits break a monster's stance 25% faster.", kind = "Weapon", slot = "weapon", weaponType = "Hammer", typeLabel = "Hammer", grade = "Grand", rarity = "Rare", atk = 80, matk = 0, reqLevel = 45, slots = 3, price = 150000, refinable = true, VIT = 4, WPN = 2, bonus = { postureDmg = 0.25 },
 	blade = { form = "Maul", blade = "8A96A6", edge = "C9D2DC", guard = "2A2E38", wrap = "5A3A22", wrap2 = "1E2A4A", pommel = "D9A441" } }) -- 0.1.97: its own model (BladeModel Maul)
 add("ArmadaPlate", { name = "Armada Plate", desc = "Iron Armada set. Gilded plate off the flagship's own hull. Posture fills 10% slower.", kind = "Armor", slot = "armor", def = 34, VIT = 4, reqLevel = 50, slots = 1, price = 120000, refinable = true, rarity = "Rare", bonus = { postureCut = 0.1 } })
 add("HushglassSpecs", { name = "Silent Specs", desc = "Silent Claw set. Pushed up with the palm, never a finger.", kind = "Headgear", slot = "headgear", def = 5, WPN = 4, END = 4, reqLevel = 40, slots = 1, price = 45000, refinable = true, rarity = "Rare" })

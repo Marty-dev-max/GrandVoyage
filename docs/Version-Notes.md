@@ -2113,3 +2113,8 @@ New version notes go at the END of the remake section.
   conch holders: owner to confirm). Admin `islandevent` ShopRaid | FarmRaid | DockRaid | random | win (IE.DevWin);
   Dev tab Island Events (U5) (+ Give / Take Echo Conch via `give`). tools/test.luau section 6 (MerchantSaved) + 9;
   ui_harness opens the conch window (Talk + Shop). Not checked in Studio yet.
+  * 0.1.119-remake (owner, 7 Dec): boss display names only (ids, saves, cards, gear sets unchanged):
+    `ArmadaAdmiral` "Iron Armada Admiral" -> **"Don Gorrack"** (owner: he is the pirate fleet boss, not a navy admiral;
+    owner picked the "Don" title himself, name is ours), its cape item "Admiral's Crimson Cape" -> "Gorrack's Crimson
+    Cape"; `SawtoothOverlord` "Sawtooth Overlord" -> **"Sawtooth"**. Also the Armada Maul / Reefgnasher / Sawfin Helm
+    descriptions and the Iron Tide Trial text. Fleet name "Iron Armada" kept. Plan: docs/Plan-Origins-v2.md sec 5.1.

@@ -191,10 +191,10 @@ boss("CaptainConfetti", { name = "Captain Confetti", level = 32, hp = 42000, atk
 boss("SilentClaw", { name = "Silent Claw Captain", level = 42, hp = 70000, atk = 270, def = 64, exp = 16000, jobExp = 11000, beli = { 14000, 22000 },
 	style = { shape = "humanoid", color = Color3.fromRGB(60, 50, 70), scale = 2.2, hat = "cat" }, moveSpeed = 26,
 	drops = { { "Sword_Master", 0.05, 1, 1 }, { "TangerinePin", 0.3, 1, 1 }, { "TidecoreShard", 0.8, 2, 3 }, { "GlowVisor", 0.12, 1, 1 }, { "CapeShadow", 0.1, 1, 1 }, { "Blade_Hushclaw", 0.05, 1, 1 }, { "StillhandWatch", 0.08, 1, 1 } } })
-boss("ArmadaAdmiral", { name = "Iron Armada Admiral", level = 52, hp = 115000, atk = 360, def = 95, exp = 26000, jobExp = 18000, beli = { 22000, 35000 },
+boss("ArmadaAdmiral", { name = "Don Gorrack", level = 52, hp = 115000, atk = 360, def = 95, exp = 26000, jobExp = 18000, beli = { 22000, 35000 },
 	style = { shape = "humanoid", color = Color3.fromRGB(230, 190, 60), scale = 2.5, hat = "helmet" }, attackRange = 30,
 	drops = { { "CaptainCoat", 0.3, 1, 1 }, { "Hammer_Master", 0.06, 1, 1 }, { "PureTidecore", 0.05, 1, 1 }, { "AdmiralCrown", 0.08, 1, 1 }, { "CapeCrimson", 0.08, 1, 1 }, { "Hammer_ArmadaMaul", 0.05, 1, 1 } } })
-boss("SawtoothOverlord", { name = "Sawtooth Overlord", level = 62, hp = 170000, atk = 450, def = 110, exp = 40000, jobExp = 28000, beli = { 30000, 50000 },
+boss("SawtoothOverlord", { name = "Sawtooth", level = 62, hp = 170000, atk = 450, def = 110, exp = 40000, jobExp = 28000, beli = { 30000, 50000 },
 	style = { shape = "fishman", color = Color3.fromRGB(90, 120, 210), scale = 2.6 },
 	drops = { { "SharkToothNecklace", 0.4, 1, 1 }, { "Sword_Grand", 0.01, 1, 1 }, { "PureTidecore", 0.1, 1, 1 }, { "CapeShadow", 0.08, 1, 1 }, { "Blade_Reefgnasher", 0.03, 1, 1 } } })
 boss("MistCommodore", { name = "Mist Commodore", level = 72, hp = 260000, atk = 540, def = 130, exp = 60000, jobExp = 42000, beli = { 45000, 70000 },

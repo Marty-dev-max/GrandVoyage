@@ -180,7 +180,7 @@ A.StalkerGarb = plus(vest(C(36, 30, 46), C(70, 60, 90), C(24, 20, 32)), {
 	{ "UpperTorso", V(0.32, 0.14, 0.06), V(-0.32, 0.3, -0.57), C(190, 40, 50) }, { "UpperTorso", V(0.32, 0.14, 0.06), V(0, 0.08, -0.57), C(190, 40, 50) },
 	{ "UpperTorso", V(0.32, 0.14, 0.06), V(0.32, -0.14, -0.57), C(190, 40, 50) },
 })
--- Sawtooth (Sawtooth Overlord): a blue steel helm with a saw fin on top and a row of teeth at the brow
+-- Sawtooth (boss Sawtooth): a blue steel helm with a saw fin on top and a row of teeth at the brow
 local SAW = C(70, 100, 170)
 A.SawfinHelm = {
 	{ "Head", V(1.16, 0.46, 1.16), V(0, 0.44, 0), SAW, M.Metal }, { "Head", V(1.2, 0.1, 1.2), V(0, 0.24, 0), C(50, 70, 120), M.Metal },

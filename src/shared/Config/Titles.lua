@@ -147,6 +147,16 @@ add("HundredDuels", "Hundred Duels", "Legendary", "Special", { granted = true },
 add("ChosenBlade", "Chosen Blade", "Legendary", "Special", { granted = true }, "Pulled the sword from the stone after five hundred parries.")
 add("IronreedsSecond", "Ironreed's Second", "Epic", "Special", { granted = true }, "Stood with Master Ironreed against his old rival.")
 add("StrangersBlade", "Stranger's Blade", "Epic", "Special", { granted = true }, "Stood with the stranger against Master Ironreed.")
+-- U8 batch 4 (0.1.155): stories of the whole sea
+add("GhostSighted", "Ghost Sighted", "Rare", "Special", { granted = true }, "Followed the phantom ship of the Doldrums to land.")
+add("SerpentSitter", "Serpent Sitter", "Epic", "Special", { granted = true }, "Won the Bay Serpent's golden egg with a sound hull.")
+add("TrueBlue", "True Blue", "Epic", "Special", { granted = true }, "A spy among pirates who stayed loyal to the Marines.")
+add("Turncoat", "Turncoat", "Epic", "Special", { granted = true }, "A Marine spy who really worked for the pirates.")
+add("CaptainBreaker", "Captain Breaker", "Legendary", "Special", { granted = true }, "Beat all six island captains without going down once.")
+add("GentlemanOutlaw", "Gentleman Outlaw", "Epic", "Special", { granted = true }, "WANTED, yet never struck one who yielded.")
+add("MasterShipwright", "Master Shipwright", "Epic", "Special", { granted = true }, "Launched a ship with twenty kinds of parts.")
+add("FlawlessVoyager", "Flawless Voyager", "Legendary", "Special", { granted = true }, "Visited the seven main islands without being knocked out.")
+add("FirstSeaLegend", "Legend of the First Sea", "Mythic", "Special", { granted = true }, "Finished fifteen legends and found the first sea's last secret.")
 -- 0.1.129 council (Config/Council): titles the Elder Tides may grant at their events
 add("TidesFavored", "Favored of the Tides", "Epic", "Special", { granted = true }, "Caught the eye of the Elder Tides.")
 add("CouncilChampion", "Council's Champion", "Legendary", "Special", { granted = true }, "Named champion by the Elder Tides.")

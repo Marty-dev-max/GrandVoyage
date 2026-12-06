@@ -14,6 +14,8 @@ local Net = require(Shared.Modules.Net)
 local DayClock = require(Shared.Modules.DayClock)
 local WeaponInfo = require(Shared.Modules.WeaponInfo)
 local ItemDB = require(Shared.Modules.ItemDB)
+local SeaZones = require(Shared.Modules.SeaZones)
+local Factions = require(Shared.Config.Factions)
 
 local LS = {}
 local R
@@ -76,13 +78,55 @@ function LS.Matches(c, kind, target, info, night)
 	if c.gap and not (info and info.gap and info.gap >= c.gap) then
 		return false
 	end
+	-- U8 batch 4: sea / standing conditions (LS.Event fills rep / bounty / merciful for every event)
+	if c.zone and not (info and info.zone == c.zone) then
+		return false
+	end
+	if c.morale and not (info and info.morale and info.morale < c.morale) then
+		return false
+	end
+	if c.shipHp and not (info and info.shipHp and info.shipHp >= c.shipHp) then
+		return false
+	end
+	if c.bounty and not (info and info.bounty and info.bounty >= c.bounty) then
+		return false
+	end
+	if c.merciful and not (info and info.merciful) then
+		return false
+	end
+	if c.parts and not (info and info.kinds and info.kinds >= c.parts and info.allCats) then
+		return false
+	end
+	if c.rep then
+		for f, tier in pairs(c.rep) do
+			if not (info and info.rep and (info.rep[f] or -9) >= tier) then
+				return false
+			end
+		end
+	end
 	return true
+end
+
+-- U8 batch 4: one more for a counter; `distinct` conditions only count a target they have not seen yet
+local function bump(seen, key, c, target, n)
+	if not c.distinct then
+		return n + 1
+	end
+	local set = seen[key] or {}
+	seen[key] = set
+	local t = tostring(target)
+	if set[t] then
+		return n
+	end
+	set[t] = true
+	return n + 1
 end
 
 -- the whole state machine, no Roblox calls (tested offline): returns a list of what happened
 -- { { "unlock", id } | { "step", id } | { "ending", id, endingId } }
 function LS.Apply(s, kind, target, info, night)
 	local out = {}
+	s.seen = s.seen or {} -- U8 batch 4: targets already counted by `distinct` trigger conditions
 	-- streak resets: a monster hurt you / you went down
 	if kind == "Hit" or kind == "Die" then
 		for _, id in ipairs(Legends.Order) do
@@ -91,6 +135,7 @@ function LS.Apply(s, kind, target, info, night)
 				for i, c in ipairs(sc.trigger) do
 					if c.resetOn == kind then
 						s.counters[id .. ":" .. i] = nil
+						s.seen[id .. ":" .. i] = nil
 					end
 				end
 			end
@@ -98,6 +143,7 @@ function LS.Apply(s, kind, target, info, night)
 			local st = a and sc.steps[a.step]
 			if st and st.goal and st.goal.resetOn == kind then
 				a.n = 0
+				a.seen = nil
 			end
 		end
 		return out
@@ -111,7 +157,11 @@ function LS.Apply(s, kind, target, info, night)
 		if a then
 			local st = sc.steps[a.step]
 			if st and st.goal and LS.Matches(st.goal, kind, target, info, night) then
-				a.n += 1
+				a.seen = a.seen or {}
+				a.n = bump(a.seen, "step", st.goal, target, a.n)
+				if next(a.seen) == nil then
+					a.seen = nil
+				end
 				if a.n >= (st.goal.count or 1) then
 					if a.step >= #sc.steps then
 						s.done[id] = st.ending or "done"
@@ -120,6 +170,7 @@ function LS.Apply(s, kind, target, info, night)
 					else
 						a.step += 1
 						a.n = 0
+						a.seen = nil
 						table.insert(out, { "step", id })
 					end
 				end
@@ -130,7 +181,7 @@ function LS.Apply(s, kind, target, info, night)
 				local key = id .. ":" .. i
 				local n = s.counters[key] or 0
 				if LS.Matches(c, kind, target, info, night) then
-					n += 1
+					n = bump(s.seen, key, c, target, n)
 					s.counters[key] = n
 				end
 				if n < (c.count or 1) then
@@ -140,6 +191,7 @@ function LS.Apply(s, kind, target, info, night)
 			if all then
 				for i in ipairs(sc.trigger) do
 					s.counters[id .. ":" .. i] = nil
+					s.seen[id .. ":" .. i] = nil
 				end
 				s.active[id] = { step = 1, n = 0 }
 				table.insert(out, { "unlock", id })
@@ -345,17 +397,26 @@ function LS.Refresh(player)
 	end
 end
 
+-- events that come often (ticks, walking, talking): no progress push unless something happened
+local QUIET = { Hit = true, Die = true, Arrive = true, Talk = true, Sail = true, Island = true }
+
 local function pushAll(player, p, results)
+	local ended = {}
 	for _, r in ipairs(results) do
 		local sc = Legends.Scenarios[r[2]]
 		if r[1] == "unlock" then
 			Net.Push(player, "LegendUnlock", { id = r[2], name = sc.name, icon = sc.icon, intro = sc.intro, tier = sc.tier })
 		elseif r[1] == "ending" then
 			grantEnding(player, r[2], r[3])
+			table.insert(ended, r[2])
 		end
 	end
 	Net.Push(player, "Legends", viewFor(player, p))
 	R.PlayerService.MarkDirty(player)
+	-- U8 batch 4: a finished story is itself an event ("Legend", Legend of the First Sea counts them)
+	for _, id in ipairs(ended) do
+		LS.Event(player, "Legend", id)
+	end
 end
 
 -- kind = Kill | Parry | Spare | Rob | Hit | Die | Arrive | Talk | Veteran | Grudge; info.flawless for kills,
@@ -373,6 +434,24 @@ local function killInfo(player, p, info)
 	if info.level then
 		info.gap = info.level - (p.baseLevel or 1)
 	end
+	-- U8 batch 4: your own ship's hull left, while you stand on it (Bay Serpent's Egg)
+	local ship = R.ShipService.GetShipOf(player)
+	if ship and ship.maxHp and ship.maxHp > 0 and R.ShipService.IsAboard(player, ship) then
+		info.shipHp = (ship.hp or 0) / ship.maxHp
+	end
+	return info
+end
+
+-- U8 batch 4: who you are right now, for every event: standing tier per faction, bounty, never cut down a monster
+-- that gave up (MobBrain deed "ruthless")
+local function standing(player, p, info)
+	info = info or {}
+	info.rep = {}
+	for _, f in ipairs(Factions.Order) do
+		info.rep[f] = Factions.TierOf(R.RepService.Score(p, f)).tier
+	end
+	info.bounty = p.bounty or 0
+	info.merciful = not (p.deeds and (p.deeds.ruthless or 0) > 0)
 	return info
 end
 
@@ -425,12 +504,41 @@ function LS.Event(player, kind, target, info)
 	elseif kind == "Arrive" or kind == "Talk" then
 		tryDeliver(player, p, kind, target, info)
 	end
+	if kind ~= "Hit" and kind ~= "Die" then
+		info = standing(player, p, info)
+	end
 	local results = LS.Apply(stateOf(p), kind, target, info, DayClock.IsNight())
 	if #results > 0 then
 		pushAll(player, p, results)
-	elseif kind ~= "Hit" and kind ~= "Die" and kind ~= "Arrive" and kind ~= "Talk" and next(p.legend.active) then
+	elseif not QUIET[kind] and next(p.legend.active) then
 		Net.Push(player, "Legends", viewFor(player, p)) -- progress on an active step
 	end
+end
+
+-- U8 batch 4: what a launched design is made of: kinds = different part ids, allCats = a part of every category
+function LS.ShipInfo(design)
+	local Parts = require(Shared.Config.ShipParts).Parts
+	local ids, cats, kinds = {}, {}, 0
+	for _, part in ipairs(require(Shared.Modules.ShipStats).Parts(design)) do
+		local def = Parts[part.id]
+		if def and not ids[part.id] then
+			ids[part.id] = true
+			kinds += 1
+			cats[def.category or "?"] = true
+		end
+	end
+	local all = true
+	for _, def in pairs(Parts) do
+		if def.category and not cats[def.category] then
+			all = false
+		end
+	end
+	return { kinds = kinds, allCats = all }
+end
+
+-- ShipService.Launch (a real ship, not a test sail): "Launch" event
+function LS.OnLaunch(player, design)
+	LS.Event(player, "Launch", nil, LS.ShipInfo(design))
 end
 
 -- an NPC "Talk" prompt (WorldBuilder talkTo): Talk goals, then maybe a rumor about a story still hidden here
@@ -471,6 +579,7 @@ end
 
 -- Arrive spots: fire once when a player walks into one (standing there does not fire again)
 local inside = {} -- player -> { [spotId] = true }
+local onIsland = {} -- player -> island id they are on (U8 batch 4 "Island" events)
 local spotList = {}
 for id in pairs(Legends.Spots) do
 	local pos, r = Legends.SpotPos(id)
@@ -493,6 +602,21 @@ local function checkSpots(player)
 			here[sp.id] = nil -- a little slack so walking along the edge does not flicker
 		end
 	end
+	-- U8 batch 4: "Island" when you set foot inside an island's radius (once per visit), "Sail" every tick you stand
+	-- on a ship at sea (info: sea zone + that ship's morale)
+	local isl, d = SeaZones.NearestIsland(root.Position)
+	if isl and d <= (isl.radius or 0) then
+		if onIsland[player] ~= isl.id then
+			onIsland[player] = isl.id
+			LS.Event(player, "Island", isl.id)
+		end
+	elseif not isl or d > (isl.radius or 0) + 60 then
+		onIsland[player] = nil
+	end
+	local ship = R.ShipService.Under(player)
+	if ship and ship.morale and not ship.npc and not ship.test then
+		LS.Event(player, "Sail", nil, { zone = SeaZones.Get(root.Position), morale = ship.morale })
+	end
 end
 
 function LS.Start()
@@ -508,6 +632,7 @@ function LS.Start()
 		grantEnding(player, data.id, endingId)
 		Net.Push(player, "Legends", viewFor(player, p))
 		R.PlayerService.MarkDirty(player)
+		LS.Event(player, "Legend", data.id) -- U8 batch 4 (a re-choice after a Rewind is not counted twice: distinct)
 		return true
 	end, 0.5)
 	Net.Handle("LegendView", function(player)
@@ -549,6 +674,7 @@ function LS.Start()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		inside[player] = nil
+		onIsland[player] = nil
 		lastRumor[player] = nil
 		lastUse[player] = nil
 		lastSkill[player] = nil

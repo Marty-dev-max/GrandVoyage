@@ -19,7 +19,14 @@
 --   U8 (Kill only): weapon = "Fists" | "Sword" | ... (or a list: WeaponInfo.TypeOf at the kill), within = seconds from
 --             your first hit to the kill, noPotion / noSkill = true (no item used / no skill cast since your first
 --             hit), gap = n (the monster was at least n levels above you),
---             fruit = true (you have eaten a Cursed Fruit)
+--             fruit = true (you have eaten a Cursed Fruit), shipHp = 0.7 (you stood on your own ship, its hull at
+--             least that full)
+--   U8 batch 4 events: "Sail" (every 2 s you stand on a ship: zone = SeaZones name, morale = below this),
+--             "Island" (target = island id: you set foot on it), "Launch" (a real ship sets out: parts = at least
+--             this many different part kinds, one of every category), "Legend" (target = a story you finished)
+--   any kind: rep = { Marine = 1, Pirate = 1 } (at least that standing tier with each), bounty = n (at least),
+--             merciful = true (you never cut down a monster that gave up), distinct = true (count only targets not
+--             counted yet: N different islands / captains / stories)
 --   | "Deliver" (step goals only): items = { { id, n } } handed over when you walk into spot `target`, or talk to NPC
 --             role `target` on `island`; the items are taken from your bag
 -- trigger = list of conditions, ALL needed (each keeps its own count; counts run from the first time you play).
@@ -47,6 +54,8 @@ L.Order = { "TigerOath", "MonkeyBanana", "BanditOut", "BoarParry", "RagmawMercy"
 	-- U8 batch 3 (0.1.151)
 	"InstructorDrill", "GullThiefRing", "DesertersLetter", "WharfKingDebt", "RatTunnels", "OldGaffBottle", "Jailbreak", "WardensKeys",
 	"PrisonerKnows", "InkKingTomb", "GraveRobberRegret", "DiggerDeepestHole", "RoninHundredDuels", "BladeChoseYou", "IronreedRival",
+	-- U8 batch 4 (0.1.155): the whole sea
+	"GhostShipDoldrums", "SerpentEgg", "Turncoat", "CaptainsMap", "GentlemanOutlaw", "ShipwrightMasterpiece", "FlawlessVoyage", "FirstSeaLegend",
 }
 
 -- hidden places, in the island's own layout numbers (World/<Island>.lua: X / Z from the center, before the island is
@@ -877,10 +886,136 @@ L.Scenarios = {
 			stranger = { text = "Ironreed loses and laughs about it. The stranger tosses you his blade and walks off the island.", title = "StrangersBlade", items = { { "Sword_Keen", 1 } }, beli = 3000 },
 		},
 	},
+	-- ===== U8 batch 4 (0.1.155): the whole sea (catalog #45, #46, #48-51, #54, #55) =====
+	-- catalog #45: a shaken crew in the Doldrums sees a ship that is really there
+	GhostShipDoldrums = {
+		name = "Ghost Ship of the Doldrums", tier = 2, icon = "👻",
+		hints = { "When a crew loses heart in the dead calm, they see ships in the fog. Most of them aren't there.", "An old sailor swears one of the Doldrums phantoms waved back at him. At night, with his crew half mad." },
+		trigger = { { kind = "Sail", zone = "CalmBelt", morale = 30, night = true } },
+		intro = "Your crew is shaken and the fog is thick. Then the lookout goes silent: a ship with green lanterns is sailing beside you. Nobody is at its wheel.",
+		steps = {
+			{ text = "Follow the phantom ship: keep sailing the Doldrums at night with your crew still shaken (about 40 s)",
+				goal = { kind = "Sail", zone = "CalmBelt", morale = 30, night = true, count = 20 } },
+			{ text = "Its lanterns point to land: set foot on any island before dawn", goal = { kind = "Island", night = true } },
+		},
+		endings = {
+			done = { text = "The phantom fades on the beach as the sky turns gray. In the sand where its bow touched: an old sea chest with your ship's name already carved on it.", title = "GhostSighted", items = { { "TreasureMap", 1 }, { "CompassCharm", 1 } }, beli = 4000 },
+		},
+	},
+	-- catalog #46: beat the Bay Serpent with your hull still sound
+	SerpentEgg = {
+		name = "Bay Serpent's Egg", tier = 2, icon = "🥚",
+		hints = { "The Bay Serpent guards something under the waves. It only gives it up to a captain who isn't sinking.", "Serpent hunters come home with half a ship. The good ones come home with an egg." },
+		trigger = { { kind = "Kill", target = "BaySerpent" } },
+		intro = "As the Bay Serpent sinks, something round and golden bobs up in its wake, then is pulled back under. It will come up again for a captain who fights it clean.",
+		steps = {
+			{ text = "Beat the Bay Serpent again while standing on your own ship, its hull still above 70%",
+				goal = { kind = "Kill", target = "BaySerpent", shipHp = 0.7 } },
+		},
+		endings = {
+			done = { text = "This time the golden egg floats right up to your hull. It is warm, and something inside it knocks twice.", title = "SerpentSitter", items = { { "GoldenEgg", 1 } }, beli = 3000 },
+		},
+	},
+	-- catalog #48: friends with the Marines AND the pirates = a two-faced spy
+	Turncoat = {
+		name = "Turncoat", tier = 3, icon = "🎭",
+		hints = { "The Marines and the pirates both trust you? Then one of them is about to ask you for a favour.", "The Marine Registrar on Bastion Rock is looking for someone the pirates would drink with." },
+		trigger = { { kind = "Talk", target = "Marine", island = "BastionRock", rep = { Marine = 1, Pirate = 1 } } },
+		intro = "The Marine Registrar closes the door. 'The pirates of Rumhold trust you. So do we. We need eyes in that tavern.' A sealed letter slides across the desk.",
+		steps = {
+			{ text = "Meet the pirates' contact: talk to the barkeep of the Drowned Lantern on Shackle Reef at night",
+				goal = { kind = "Talk", target = "Tavern", island = "ShackleReef", night = true } },
+			{ text = "The barkeep has a message for 'his' Marine friend. Make the drop on Smuggler's Hollow's back wharf at night",
+				goal = { kind = "Arrive", target = "SmugglersHollow:BackWharf", night = true } },
+			{ text = "Report to the Marine Registrar on Bastion Rock", goal = { kind = "Talk", target = "Marine", island = "BastionRock" } },
+			{ text = "Both sides think you work for them. Who really gets the truth?", choice = {
+				{ id = "marine", label = "The Marines: hand over the pirates' plans", ending = "marine" },
+				{ id = "pirate", label = "The pirates: feed the Marines false orders", ending = "pirate" },
+			} },
+		},
+		endings = {
+			marine = { text = "The raid on Rumhold's warehouse goes perfectly. Nobody there ever finds out who talked.", title = "TrueBlue", rep = { Marine = 15, Pirate = -15 }, beli = 6000 },
+			pirate = { text = "The Marine patrol sails to an empty cove while the pirates' cargo slips past. The Drowned Lantern pours you a drink on the house, forever.", title = "Turncoat", rep = { Pirate = 15, Marine = -15 }, beli = 6000 },
+		},
+	},
+	-- catalog #49: beat every captain of the first sea without going down
+	CaptainsMap = {
+		name = "Three Captains' Map", tier = 3, icon = "🗺️",
+		hints = { "Each island captain carries a scrap of the same old chart. Nobody has ever held all of them at once.", "Three captains down and still standing? Then the chart starts to make sense." },
+		trigger = { { kind = "Kill", targets = { "AxeCaptain", "CaptainConfetti", "SilentClaw", "ArmadaAdmiral", "SawtoothOverlord", "MistCommodore" },
+			count = 3, distinct = true, resetOn = "Die" } },
+		intro = "Three different captains, three scraps of the same chart, and you never went down once. Pieced together they show half a route out of this sea.",
+		steps = {
+			{ text = "Collect every scrap: beat all six island captains without being knocked out once",
+				goal = { kind = "Kill", targets = { "AxeCaptain", "CaptainConfetti", "SilentClaw", "ArmadaAdmiral", "SawtoothOverlord", "MistCommodore" },
+					count = 6, distinct = true, resetOn = "Die" } },
+		},
+		endings = {
+			done = { text = "Six scraps, one chart: a shortcut past the Red Line that no sea map shows. You'll need a better ship to use it, one day.", title = "CaptainBreaker", items = { { "TreasureMap", 3 } }, beli = 20000, flag = "SecondSeaChart" },
+		},
+	},
+	-- catalog #50: a big bounty, and you never cut down anyone who gave up
+	GentlemanOutlaw = {
+		name = "A Name Worth a Bounty", tier = 2, icon = "🎩",
+		hints = { "A wanted poster says a lot. What it leaves out says more: did they ever cut down someone who gave up?", "The Drowned Lantern on Shackle Reef keeps a wall for the outlaws it respects. There's room on it." },
+		trigger = { { kind = "Kill", bounty = 20000, merciful = true } },
+		intro = "Your bounty is high enough to be WANTED, and yet every monster that ever begged you for mercy got it. People are starting to tell stories about you.",
+		steps = {
+			{ text = "Live up to the stories: spare 5 more fighters who give up", goal = { kind = "Spare", count = 5, merciful = true } },
+			{ text = "Go see the barkeep of the Drowned Lantern on Shackle Reef", goal = { kind = "Talk", target = "Tavern", island = "ShackleReef", merciful = true } },
+		},
+		endings = {
+			done = { text = "The barkeep pins your poster on the wall of honour, between two legends. Under it he writes: 'Never struck one who yielded.'", title = "GentlemanOutlaw", items = { { "CaptainCoat", 1 } }, beli = 5000, rep = { Pirate = 6, Town = 6 } },
+		},
+	},
+	-- catalog #51: a ship with a bit of everything
+	ShipwrightMasterpiece = {
+		name = "Shipwright's Masterpiece", tier = 2, icon = "⛵",
+		hints = { "Shipwrights talk about one kind of captain with real respect: the one who builds with every kind of part.", "Twenty different parts on one hull, a bit of every kind. Any shipwright would want to see that." },
+		trigger = { { kind = "Launch", parts = 20 } },
+		intro = "You launch a ship with twenty different kinds of parts, from keel to lantern. Down at the docks the shipwrights stop working to stare.",
+		steps = {
+			{ text = "Show it to the Shipwright on Daybreak Island", goal = { kind = "Talk", target = "Shipwright", island = "Daybreak" } },
+		},
+		endings = {
+			done = { text = "The old shipwright walks around your plans three times, then hands you a roll of the finest cloth he owns. 'Sail it. Don't sink it.'", title = "MasterShipwright", items = { { "SailCloth", 20 }, { "TreasureWood", 6 } }, beli = 6000, flag = "SecretSail" },
+		},
+	},
+	-- catalog #54: the seven islands, never knocked out once
+	FlawlessVoyage = {
+		name = "Flawless Voyage", tier = 3, icon = "🧭",
+		hints = { "Seven islands make the first sea. A captain who visits all of them without falling once? I've never met one.", "Daybreak, Conch Bay, Marmalade, Honeyslope, Barracuda, Mikan, Epilogue. In one life, if you can." },
+		trigger = { { kind = "Island", targets = { "Daybreak", "ConchBay", "Marmalade", "Honeyslope", "Barracuda", "Mikan", "Epilogue" },
+			count = 3, distinct = true, resetOn = "Die" } },
+		intro = "Three islands in a row and you haven't been knocked out once. Your crew has started counting.",
+		steps = {
+			{ text = "Set foot on all seven main islands (Daybreak, Conch Bay, Marmalade, Honeyslope, Barracuda, Mikan, Epilogue) without being knocked out",
+				goal = { kind = "Island", targets = { "Daybreak", "ConchBay", "Marmalade", "Honeyslope", "Barracuda", "Mikan", "Epilogue" },
+					count = 7, distinct = true, resetOn = "Die" } },
+		},
+		endings = {
+			done = { text = "Seven islands, one unbroken voyage. Harbor masters across the sea start calling your ship by name.", title = "FlawlessVoyager", items = { { "TideRune", 5 } }, beli = 15000 },
+		},
+	},
+	-- catalog #55: fifteen legends finished = the first sea's own legend
+	FirstSeaLegend = {
+		name = "Legend of the First Sea", tier = 3, icon = "🌊",
+		hints = { "Live enough stories and the sea starts telling one about you.", "They say the first sea keeps one last secret for whoever finishes fifteen of its tales." },
+		trigger = { { kind = "Legend", count = 15, distinct = true } },
+		intro = "Fifteen tales finished. That night every Tavern Keeper on the sea tells the same new story, and it's about you. It ends where yours began.",
+		steps = {
+			{ text = "Go back to where it all began: Daybreak's lighthouse rock, at night", goal = { kind = "Arrive", target = "Daybreak:Lighthouse", night = true } },
+			{ text = "The lighthouse beam points straight down: beat the Depths Warden without a single potion", goal = { kind = "Kill", target = "DepthsWarden", noPotion = true } },
+		},
+		endings = {
+			done = { text = "Under the Warden's throne lies a chart drawn in light. It only shows itself to the legend of the first sea.", title = "FirstSeaLegend", items = { { "PureTidecore", 1 }, { "TreasureMap", 2 } }, beli = 30000, flag = "FirstSeaSecretMap" },
+		},
+	},
 }
 
 -- self-test (runs wherever this is required): every story is reachable and ends
-local KINDS = { Kill = true, Parry = true, Spare = true, Rob = true, Arrive = true, Talk = true, Veteran = true, Grudge = true, Defend = true, Deliver = true }
+local KINDS = { Kill = true, Parry = true, Spare = true, Rob = true, Arrive = true, Talk = true, Veteran = true, Grudge = true, Defend = true, Deliver = true,
+	Sail = true, Island = true, Launch = true, Legend = true } -- U8 batch 4: sea events
 local WEAPONS = { Fists = true, Knuckles = true, Shoes = true, Sword = true, DualSword = true, TriSword = true, Hammer = true, StormBaton = true, Slingshot = true, MedKit = true }
 local function checkCond(id, c, isStep)
 	assert(KINDS[c.kind], "Legends " .. id .. ": bad kind " .. tostring(c.kind))
@@ -896,6 +1031,19 @@ local function checkCond(id, c, isStep)
 	end
 	if c.weapon or c.within or c.noPotion or c.noSkill or c.gap or c.fruit then
 		assert(c.kind == "Kill", "Legends " .. id .. ": weapon / within / noPotion / noSkill / gap only work on a Kill")
+	end
+	-- U8 batch 4: sea / standing conditions
+	if c.kind == "Island" then
+		for _, isl in ipairs(c.targets or { c.target }) do
+			assert(Islands.ById[isl], "Legends " .. id .. ": Island at an unknown island " .. tostring(isl))
+		end
+	end
+	assert(not ((c.zone or c.morale) and c.kind ~= "Sail"), "Legends " .. id .. ": zone / morale only work on a Sail")
+	assert(not (c.shipHp and c.kind ~= "Kill"), "Legends " .. id .. ": shipHp only works on a Kill")
+	assert(not (c.parts and c.kind ~= "Launch"), "Legends " .. id .. ": parts only works on a Launch")
+	assert(not (c.distinct and (c.count or 1) < 2), "Legends " .. id .. ": distinct needs a count of 2 or more")
+	for f, tier in pairs(c.rep or {}) do
+		assert(type(tier) == "number" and tier >= -2 and tier <= 2, "Legends " .. id .. ": bad rep tier for " .. tostring(f))
 	end
 	for _, w in ipairs(type(c.weapon) == "table" and c.weapon or { c.weapon }) do
 		assert(WEAPONS[w], "Legends " .. id .. ": unknown weapon type " .. tostring(w))

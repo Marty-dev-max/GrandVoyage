@@ -856,7 +856,7 @@ do
 	-- uploaded Seg / Tail parts carry Blender's ".001" / ".002" suffix
 	check(Look.ZoneOf("Base.001") == "Base" and Look.ZoneOf("BellyDk__2.002") == "BellyDk" and Look.Keep("Pat_Bands.002", { pattern = "Bands" }) and not Look.Keep("Pat_Spots.001", { pattern = "Bands" }), "BeastLook drops Blender .00n suffixes")
 end
--- 15) U8 Legends (batch 1 + 2): the new fight conditions (weapon / within / noPotion / noSkill / gap) and Deliver goals run
+-- 15) U8 Legends (batch 1 - 4): the new fight conditions (weapon / within / noPotion / noSkill / gap) and Deliver goals run
 -- through the pure state machine, and every story of the batch can unlock
 do
 	local Legends = req(Shared.Config.Legends)
@@ -906,13 +906,47 @@ do
 			local st = { counters = {}, active = {}, done = {}, flags = {}, paid = {} }
 			for _, c in ipairs(Legends.Scenarios[id].trigger) do
 				local good = { weapon = type(c.weapon) == "table" and c.weapon[1] or c.weapon or "Fists", secs = 5, noPotion = true,
-					noSkill = true, gap = 9, flawless = true, fruit = "Blaze", island = c.island }
-				for _ = 1, c.count or 1 do
-					LS.Apply(st, c.kind, c.target or (c.targets and c.targets[1]), good, true)
+					noSkill = true, gap = 9, flawless = true, fruit = "Blaze", island = c.island,
+					zone = c.zone, morale = 0, shipHp = 1, bounty = 1e9, merciful = true, kinds = 99, allCats = true,
+					rep = { Marine = 2, Pirate = 2, Town = 2 } }
+				for k = 1, c.count or 1 do
+					local t = c.target or (c.targets and c.targets[c.distinct and k or 1])
+					LS.Apply(st, c.kind, t or (c.distinct and "T" .. k) or nil, good, true)
 				end
 			end
 			check(st.active[id] ~= nil, "U8 story " .. id .. " does not unlock from its own trigger")
 		end
+		-- U8 batch 4: distinct counts, Sail / Island / Launch / Legend events, standing filters
+		check(M({ kind = "Talk", target = "Marine", island = "BastionRock", rep = { Marine = 1, Pirate = 1 } }, "Talk", "Marine", { island = "BastionRock", rep = { Marine = 1, Pirate = 0 } }, false) == false, "rep filter: Pirate tier 0 is not Friendly")
+		check(M({ kind = "Sail", zone = "CalmBelt", morale = 30 }, "Sail", nil, { zone = "CalmBelt", morale = 12 }, false)
+			and not M({ kind = "Sail", zone = "CalmBelt", morale = 30 }, "Sail", nil, { zone = "CalmBelt", morale = 45 }, false), "Sail morale filter")
+		check(not M({ kind = "Kill", bounty = 20000, merciful = true }, "Kill", "X", { bounty = 30000, merciful = false }, false), "a ruthless outlaw is no gentleman")
+		check(not M({ kind = "Launch", parts = 20 }, "Launch", nil, { kinds = 25, allCats = false }, false), "parts needs every category")
+		local fv = { counters = {}, active = {}, done = {}, flags = {}, paid = {} }
+		for _, isl in ipairs({ "Daybreak", "Daybreak", "ConchBay" }) do
+			LS.Apply(fv, "Island", isl, {}, false)
+		end
+		check(fv.active.FlawlessVoyage == nil, "FlawlessVoyage counted the same island twice")
+		LS.Apply(fv, "Die", nil, nil, false)
+		LS.Apply(fv, "Island", "Marmalade", {}, false)
+		LS.Apply(fv, "Island", "Honeyslope", {}, false)
+		check(fv.active.FlawlessVoyage == nil, "FlawlessVoyage kept its count after a knockout")
+		LS.Apply(fv, "Island", "Mikan", {}, false)
+		check(fv.active.FlawlessVoyage ~= nil, "FlawlessVoyage did not unlock on 3 new islands")
+		for _, isl in ipairs({ "Daybreak", "ConchBay", "Marmalade", "Honeyslope", "Barracuda", "Mikan", "Mikan" }) do
+			LS.Apply(fv, "Island", isl, {}, false)
+		end
+		check(fv.active.FlawlessVoyage ~= nil, "FlawlessVoyage ended without Epilogue")
+		LS.Apply(fv, "Island", "Epilogue", {}, false)
+		check(fv.done.FlawlessVoyage == "done", "FlawlessVoyage did not end on the seventh island")
+		local fl = { counters = {}, active = {}, done = {}, flags = {}, paid = {} }
+		for k = 1, 14 do
+			LS.Apply(fl, "Legend", "Story" .. k, {}, false)
+		end
+		LS.Apply(fl, "Legend", "Story1", {}, false)
+		check(fl.active.FirstSeaLegend == nil, "FirstSeaLegend counted a story twice")
+		LS.Apply(fl, "Legend", "Story15", {}, false)
+		check(fl.active.FirstSeaLegend ~= nil, "FirstSeaLegend did not unlock on 15 stories")
 		local kill = { secs = 30, noPotion = true }
 		local st = { counters = {}, active = {}, done = {}, flags = {}, paid = {} }
 		LS.Apply(st, "Kill", "AxeCaptain", { noPotion = true, gap = 1 }, false)

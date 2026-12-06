@@ -315,6 +315,7 @@ end
 function Ship.IsOnShip(player)
 	return shipUnder(player) ~= nil
 end
+Ship.Under = shipUnder -- U8 Legends batch 4: the ship you stand on ("Sail" events read its morale)
 
 local function playersOn(ship)
 	local list = {}
@@ -878,6 +879,7 @@ function Ship.Launch(player, slot, at, testDesign)
 			ship.cooks += r.prof == "Cook" and 1 or 0
 		end
 		ship.model:SetAttribute("Morale", ship.morale)
+		pcall(R.LegendService.OnLaunch, player, design) -- U8 Legends: Shipwright's Masterpiece
 	end
 	ship.stations = {} -- R3 Station Assignment: userId -> field (stationTick)
 	ship.maxHp = stats.hp

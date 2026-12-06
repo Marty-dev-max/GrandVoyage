@@ -2795,3 +2795,20 @@ New version notes go at the END of the remake section.
     frame's Visible only (Cutscene disables every ScreenGui each frame). A ScreenGui test square at the pin spot drew
     in front of tree trunks in Play. Not re-checked in Studio with the real pin. Suspect: Controllers/Shields uses
     AlwaysOnTop = true too (SAFE / BLOCK shields may be invisible).
+  * 0.1.155-remake (U8 batch 4, owner "ทำชุด 4 ต่อ"): the 8 sea-wide Unique Scenarios, 55 stories now (the whole
+    catalog except #13 Trapeze): #45 GhostShipDoldrums, #46 SerpentEgg, #48 Turncoat, #49 CaptainsMap, #50
+    GentlemanOutlaw, #51 ShipwrightMasterpiece, #54 FlawlessVoyage, #55 FirstSeaLegend; 9 Special titles
+    (FirstSeaLegend is Mythic). LegendService additions: `distinct = true` (a counter only grows for a target it has not
+    counted: s.seen[key] for triggers, a.seen for the active step, both cleared by resetOn / unlock / next step);
+    events "Sail" (the 2 s spot tick, while you stand on a non-NPC, non-test ship: info zone = SeaZones.Get, morale =
+    ship.morale; new `ShipService.Under`), "Island" (the same tick: you entered an island's radius, once per visit,
+    cleared 60 studs out), "Launch" (`ShipService.Launch` -> `LS.OnLaunch`, `LS.ShipInfo(design)` = different part
+    ids + one of every ShipParts category), "Legend" (after every ending, from pushAll and from LegendChoose).
+    Filters: zone / morale (Sail), shipHp (Kill: your own ship under you, hp / maxHp), parts (Launch), and for every
+    kind rep = { Faction = tier } / bounty / merciful (LS.Event fills info.rep tiers, info.bounty, info.merciful = no
+    "ruthless" deed). QUIET kinds (Hit / Die / Arrive / Talk / Sail / Island) send no progress push. Plan changes:
+    no ghost ship model (follow its lanterns to land), no second-sea chart / secret sail / secret first-sea boss yet
+    (flags SecondSeaChart / SecretSail / FirstSeaSecretMap for later; the Depths Warden stands in for the boss), the
+    ship skin of Flawless Voyage is TideRunes + beli. Legends self-test checks the new kinds / filters; test.luau
+    section 15 covers distinct (FlawlessVoyage with a knockout, FirstSeaLegend with a repeat) and the filters. Not
+    checked in Studio.

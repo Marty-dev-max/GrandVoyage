@@ -374,7 +374,7 @@ end
 
 -- ===== island pirate flags (0.1.126): one mark per group, no field (the flag cloth shows through) =====
 
-do -- Mountain Bandits (Daybreak camp + Bandit Hill): a skull masked by a red kerchief over crossed hatchets
+do -- Mountain Bandits (Daybreak camp + Bandit Hill): a skull masked by a red kerchief over two crossed hatchets (blades at the bottom corners)
 	local c = canvas("0")
 	local function hatchet(hx, hy, tx, ty, side)
 		local dx, dy = tx - hx, ty - hy
@@ -382,8 +382,16 @@ do -- Mountain Bandits (Daybreak camp + Bandit Hill): a skull masked by a red ke
 		local ux, uy = dx / l, dy / l
 		local nx, ny = -uy * side, ux * side
 		local handle = mask(seg(hx, hy, tx, ty, 1.05))
-		local hcx, hcy = tx - ux * 1.6 + nx * 2.3, ty - uy * 1.6 + ny * 2.3
-		local head = mask(any(ellipse(hcx, hcy, 2.9, 2.9), seg(tx - ux * 1.6, ty - uy * 1.6, hcx, hcy, 1.3)))
+		-- 0.1.138 (owner via S2: the round heads read as bear ears): a fan-shaped blade with a flat back on the
+		-- handle and a wide curved edge facing out of the flag, the handle's tip poking past it. Short
+		-- hatchets out of the bottom corners, handles hidden behind the skull (anything at the top corners beside the
+		-- cranium read as ears or horns)
+		local px, py = tx - ux * 2.6, ty - uy * 2.6
+		local head = mask(function(qx, qy)
+			local a = (qx - px) * nx + (qy - py) * ny -- outward from the handle
+			local b = (qx - px) * ux + (qy - py) * uy -- along the handle
+			return a > 0.2 and a < 4.6 and math.abs(b) <= 1.3 + a * 0.62 and a * a + b * b < 4.9 * 4.9
+		end)
 		local all = union(handle, head)
 		paint(c, minus(grow(all, 1), all), "1")
 		paint(c, handle, "b")
@@ -391,13 +399,15 @@ do -- Mountain Bandits (Daybreak camp + Bandit Hill): a skull masked by a red ke
 		-- the bright cutting edge
 		for i = 1, N * N do
 			local x, y = (i - 1) % N + 0.5, (i - 1) // N + 0.5
-			if head[i] and ((x - hcx) * nx + (y - hcy) * ny) > 1.0 then
+			local a = (x - px) * nx + (y - py) * ny
+			local b = (x - px) * ux + (y - py) * uy
+			if head[i] and (a > 3.4 or a * a + b * b > 3.9 * 3.9) then
 				c[i] = "2"
 			end
 		end
 	end
-	hatchet(5.5, 27.5, 27.0, 4.5, 1)
-	hatchet(26.5, 27.5, 5.0, 4.5, -1)
+	hatchet(21.0, 15.0, 3.0, 29.4, 1)
+	hatchet(11.0, 15.0, 29.0, 29.4, -1)
 	local head = skull(c)
 	-- kerchief tied over the nose and mouth: a red triangle down to a point under the chin, white dots
 	local kerchief = mask(function(px, py)
@@ -454,41 +464,45 @@ do -- the Confetti Crew (Marmalade's circus pirates): a clown skull in a tall st
 	add("Confetti", c)
 end
 
-do -- Shackle Reef (the escaped prisoners of the wrecked prison hulk): a skull over a chain snapped in the middle,
-	-- an open iron cuff at each end
+do -- Shackle Reef (the escaped prisoners of the wrecked prison hulk): the skull over a chain snapped wide open in the
+	-- middle (sparks), an open iron cuff at each end. 0.1.138 (owner via S2): the old chain sagged up against the jaw,
+	-- hid its break there and read as a moustache; now the skull sits higher and the chain runs straight and low.
 	local c = canvas("0")
-	skull(c, { dy = -2 })
-	local function link(cx, cy)
-		return function(px, py)
-			local d = math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2)
-			return d <= 1.9 and d >= 0.7
-		end
-	end
-	local links = {}
-	for _, sx in ipairs({ -1, 1 }) do
-		-- from the cuff toward the middle, sagging; the last link is the snapped one
+	local links, bars = {}, {}
+	local y = 28.4
+	for _, sgn in ipairs({ -1, 1 }) do
 		for k = 0, 3 do
-			local x = CX + sx * (11.2 - k * 2.6)
-			local y = 25.0 + math.sin((k + 1) / 5 * math.pi * 0.5) * 3.2
-			table.insert(links, link(x, y))
+			local x = CX + sgn * (13.0 - k * 2.5) - (sgn < 0 and 0 or 0)
+			if k % 2 == 1 then -- a link face-on: an oval ring
+				table.insert(links, function(px, py)
+					local o = ((px - x) / 1.9) ^ 2 + ((py - y) / 1.5) ^ 2
+					local i = ((px - x) / 0.85) ^ 2 + ((py - y) / 0.5) ^ 2
+					return o <= 1 and i > 1
+				end)
+			else -- side-on: a short bar
+				table.insert(bars, seg(x - 1.5, y, x + 1.5, y, 0.6))
+			end
 		end
 	end
-	local chain = mask(any(table.unpack(links)))
+	local chain = union(mask(any(table.unpack(links))), mask(any(table.unpack(bars))))
 	local function cuff(cx, cy)
 		return mask(function(px, py)
 			local d = math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2)
-			return d <= 3.7 and d >= 2.1 and py > cy - 1.2 -- a U open at the top
+			return d >= 1.8 and d <= 3.4 and py > cy - 0.8 -- a U open at the top
 		end)
 	end
-	local cuffs = union(cuff(CX - 12.2, 22.2), cuff(CX + 12.2, 22.2))
+	local cuffs = union(cuff(2.4, 26.6), cuff(29.6, 26.6))
 	local all = union(chain, cuffs)
 	paint(c, minus(grow(all, 1), all), "1")
-	paint(c, chain, "c")
-	paint(c, cuffs, "c")
-	-- the cuffs' hinge pins and the bright snapped ends
-	for _, sx in ipairs({ -1, 1 }) do
-		set(c, math.floor(CX + sx * 12.2 + (sx < 0 and -1 or 0)), 25, "2")
-		set(c, math.floor(CX + sx * 3.4 + (sx < 0 and -1 or 0)), 29, "2")
+	paint(c, all, "c")
+	skull(c, { dy = -3 })
+	-- the cuffs' rims, sparks where the chain snapped
+	set(c, 1, 27, "2")
+	set(c, 30, 27, "2")
+	for _, p in ipairs({ { 15, 27 }, { 16, 29 }, { 14, 30 }, { 17, 30 }, { 13, 28 }, { 18, 27 } }) do
+		if get(c, p[1], p[2]) == "0" then
+			set(c, p[1], p[2], "3")
+		end
 	end
 	add("Shackles", c)
 end
@@ -587,48 +601,64 @@ do -- the Armada (Barracuda): a skull in a riveted iron helmet over two crossed 
 	add("Armada", c)
 end
 
-do -- the Sawtooth crew (Mikan Isles): a skull crowned with coral over two crossed sawfish blades
+do -- the Sawtooth Raiders (Mikan Isles). 0.1.138 owner ref "this feel": no skull, white crossbones corner to corner
+	-- under one bold orange tribal mark. Ours is a curling wave whose crest is a row of saw teeth (original: no shark, no animal head; the Mikan IP note).
 	local c = canvas("0")
-	local function saw(x0, y0, x1, y1)
-		local dx, dy = x1 - x0, y1 - y0
-		local l = math.sqrt(dx * dx + dy * dy)
-		local ux, uy = dx / l, dy / l
-		local nx, ny = -uy, ux
-		local parts = { seg(x0, y0, x1, y1, 1.4) }
-		-- teeth both sides every 3 px
-		for d = 3.0, l - 0.5, 3.0 do
-			for _, s in ipairs({ -1, 1 }) do
-				local bx, by = x0 + ux * d, y0 + uy * d
-				table.insert(parts, seg(bx + nx * s * 1.2, by + ny * s * 1.2, bx + nx * s * 3.0 + ux * 0.8, by + ny * s * 3.0 + uy * 0.8, 0.6))
+	crossbones(c)
+	local cx, cy = 16.4, 16.6
+	local a0, T = math.rad(125), math.rad(300) -- from the lower-left tail, over the top, down and curling in
+	local R0, R1 = 11.6, 5.6
+	local function spiral(px, py)
+		local r = math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2)
+		local a = math.atan2(py - cy, px - cx)
+		for n = 0, 1 do
+			local t = (a - a0) % (2 * math.pi) + n * 2 * math.pi
+			if t <= T then
+				local f = t / T
+				local rad = R0 + (R1 - R0) * f
+				local w = 0.3 + 1.9 * math.sin(math.pi * math.min(1, f * 1.1)) ^ 0.8
+				if math.abs(r - rad) <= w then
+					return true
+				end
 			end
 		end
-		local blade = mask(any(table.unpack(parts)))
-		local grip = mask(seg(x0 - ux * 3.0, y0 - uy * 3.0, x0 - ux * 0.4, y0 - uy * 0.4, 1.3))
-		local all = union(blade, grip)
-		paint(c, minus(grow(all, 1), all), "1")
-		paint(c, blade, "d")
-		paint(c, mask(seg(x0, y0, x1, y1, 0.5)), "2")
-		paint(c, grip, "b")
+		return false
 	end
-	saw(6.5, 25.5, 28.0, 3.5)
-	saw(25.5, 25.5, 4.0, 3.5)
-	local head = skull(c, { dy = 2 })
-	-- coral crown: branching pink spikes out of a band on the brow, a pearl in the middle
-	local branches = mask(any(
-		seg(CX - 7, 6.5, CX - 9, 1.6, 0.8), seg(CX - 8.2, 3.6, CX - 10.6, 3.0, 0.6),
-		seg(CX - 3.5, 5.5, CX - 4, 0.6, 0.8), seg(CX - 3.8, 2.8, CX - 6, 1.6, 0.6),
-		seg(CX + 3, 5.5, CX + 3.5, 0.6, 0.8), seg(CX + 3.3, 2.8, CX + 5.5, 1.6, 0.6),
-		seg(CX + 6.5, 6.5, CX + 8.5, 1.6, 0.8), seg(CX + 7.7, 3.6, CX + 10.1, 3.0, 0.6)))
-	local band = mask(function(px, py)
-		return py > 4.6 and py < 7.4 and math.abs(px - CX) < 8.6
-	end)
-	local crown = union(branches, band)
-	paint(c, minus(grow(crown, 1), crown), "1")
-	paint(c, branches, "a")
-	paint(c, band, "6")
-	local pearl = mask(ellipse(CX, 5.4, 1.5, 1.5))
-	paint(c, minus(grow(pearl, 1), pearl), "1")
-	paint(c, pearl, "2")
+	local wave = mask(spiral)
+	-- saw teeth standing out of the crest (outer edge, over the top)
+	local teeth = {}
+	for deg = 215, 305, 30 do
+		local a = math.rad(deg)
+		local f = ((a - a0) % (2 * math.pi)) / T
+		local rad = R0 + (R1 - R0) * f
+		local w = 0.3 + 1.9 * math.sin(math.pi * math.min(1, f * 1.1)) ^ 0.8
+		-- a triangular tooth leaning back along the wave (toward lower angles)
+		local function pt(aa, rr)
+			return cx + math.cos(aa) * rr, cy + math.sin(aa) * rr
+		end
+		local ax, ay = pt(a - 0.26, rad + w - 0.6)
+		local bx, by = pt(a + 0.14, rad + w - 0.6)
+		local tx, ty = pt(a - 0.30, rad + w + 4.2)
+		table.insert(teeth, function(px, py)
+			local function side(x1, y1, x2, y2)
+				return (x2 - x1) * (py - y1) - (y2 - y1) * (px - x1)
+			end
+			local d1, d2, d3 = side(ax, ay, bx, by), side(bx, by, tx, ty), side(tx, ty, ax, ay)
+			return not ((d1 < 0 or d2 < 0 or d3 < 0) and (d1 > 0 or d2 > 0 or d3 > 0))
+		end)
+	end
+	-- spray flicks: two tapered strokes off the wave
+	local function flick(x0, y0, x1, y1, w)
+		local parts = {}
+		for i = 0, 7 do
+			local t0, t1 = i / 8, (i + 1) / 8
+			table.insert(parts, seg(x0 + (x1 - x0) * t0, y0 + (y1 - y0) * t0, x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1, math.max(0.4, w * (1 - t1))))
+		end
+		return any(table.unpack(parts))
+	end
+	local mark = union(wave, mask(any(table.unpack(teeth))))
+	paint(c, minus(grow(mark, 1), mark), "1")
+	paint(c, mark, "6")
 	add("Sawtooth", c)
 end
 

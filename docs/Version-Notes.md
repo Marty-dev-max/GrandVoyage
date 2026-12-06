@@ -2471,3 +2471,13 @@ New version notes go at the END of the remake section.
    Renders (Blender, tools/blender/render_island.py ONLY=rumhold after island_local.py x 1770 z 630 yaw -1.9127):
    docs/screenshots/rumhold_bay.jpg, rumhold_town.jpg, rumhold_wreck.jpg. Checked: tools/build.sh (tests + bake),
    selene. NOT checked in Studio.
+
+  * 0.1.138-remake (owner, after S2's Studio look at the 0.1.126 flags + an owner reference for Sawtooth): three marks
+    redrawn in tools/sailart.luau. Bandits: fan-shaped hatchet blades at the BOTTOM corners, handles hidden behind
+    the skull (round or pointed heads, even bare handles, at the top corners beside the cranium read as ears/horns:
+    tried all three). Shackles: skull dy -3, a straight chain low across the foot (oval link / side bar), snapped
+    wide in the middle with gold sparks, open cuffs at the ends (the old sagging chain hugged the jaw = a moustache;
+    an arch over the skull read as a hood). Sawtooth: owner sent the Arlong Pirates' flag (One Piece) as "this
+    feel": kept only the feel (no skull, full white crossbones, one bold orange tribal swirl on black) and drew a
+    curling wave with triangular saw teeth on its crest instead of a shark (IP rule + Mikan note). Sail/cloth
+    1A1A1E. Not checked in Studio yet.

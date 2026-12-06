@@ -2728,3 +2728,8 @@ New version notes go at the END of the remake section.
     FactionBuy counts as the quest "Buy" action. Grenade powers for players beyond these two items, and Tavern pirate
     crews (Ideal Freedom / Gold) are NOT done. tools/test.luau "faction shops" + ui_harness opens all four panels. Not
     checked in Studio.
+  * 0.1.148-remake S1 sounds: RewardRare 98440557573280, RewardLegend 85862087922369, ShipCreakLoop
+    115455886821345 (overrides the ProSoundEffects id), FruitSonarLoop 109967976338509 in Sounds.lua (S.X.id block) +
+    assets/sfx/uploaded.json, uploaded through Studio MCP open_cloud_invoke (assetType Audio) after the quota reset.
+    Still open: Narr_Fruit* (regenerate with the milder DEEPEN first; FruitAlert keeps the TTS line while the ids are
+    empty) and own SliceCut / HammerThud / CannonBlast: both need ElevenLabs, whose MCP did not connect here.

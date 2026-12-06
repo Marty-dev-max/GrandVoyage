@@ -73,5 +73,9 @@
  "StepGrass": "79462883759542",
  "StepSand": "118110511448483",
  "StepStone": "73527534211975",
- "StepWood": "111377792487983"
+ "StepWood": "111377792487983",
+ "RewardRare": "98440557573280",
+ "RewardLegend": "85862087922369",
+ "ShipCreakLoop": "115455886821345",
+ "FruitSonarLoop": "109967976338509"
 }

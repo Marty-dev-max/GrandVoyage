@@ -53,8 +53,7 @@ add("BlkLevelUp", "UI", 1.0, PING)
 add("LevelUp", "SFX", 1.0, PING) -- ElevenLabs (v0.25.6)
 -- v0.25.54 (owner: rare drops / fruits / eating sounded too shrill, wants a warm achievement tone): no more pitch-up
 -- per tier (Secret played at 1.5x), a high-cut EQ (`warm`, Audio.Play), and Rare+ prefer the warm ElevenLabs reward
--- chimes once they are uploaded (audio upload quota is spent until 6 Dec 2026: run upload_sfx.py --only
--- RewardRare,RewardLegend,ShipCreakLoop then)
+-- chimes (uploaded 6 Dec 2026, ids at the bottom)
 add("RewardRare", "SFX", 0.7, "")
 add("RewardLegend", "SFX", 0.75, "")
 for i, tier in ipairs({ "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret" }) do
@@ -107,7 +106,7 @@ add("Splash", "SFX", 0.6, SPLASH, { rolloff = 500 })
 add("ShipHit", "SFX", 0.7, BOOM, { rolloff = 500 }) -- ElevenLabs (v0.25.6)
 add("ShipCreak", "SFX", 0.35, BOOM, { pitch = 0.3 })
 -- v0.25.54 (owner): the hull creaks while the ship sails and turns (Sailing; volume follows speed + turning).
--- Rope Creaks Handling Various Creaks 1 (ProSoundEffects) until our ElevenLabs loop is uploaded (it then overrides id)
+-- our ElevenLabs loop (id at the bottom, uploaded 6 Dec 2026) overrides this ProSoundEffects Rope Creaks id
 add("ShipCreakLoop", "SFX", 1, "", { looped = true, id = "rbxassetid://9118714001" })
 add("Bell", "SFX", 0.6, PING, { pitch = 0.5 })
 -- 0.1.68 (owner: the held map sounds like paper): ProSoundEffects map / paper handling (Controllers/HeldMap)
@@ -157,7 +156,7 @@ add("BlazeFlyLoop", "SFX", 0.55, "", { looped = true, id = "rbxassetid://9112780
 add("HazeFlyLoop", "SFX", 0.35, "", { looped = true, id = "rbxassetid://9114438011" }) -- soft rushing hiss under the smoke trail -- Pixie Dust Twinkles 3 (ProSoundEffects), loops at a spawned fruit
 add("FruitTwinkle", "SFX", 0.7, "", { id = "rbxassetid://9116396069" }) -- Magic Insect Dive Down Pixie Dust Twinkles 2 (ProSoundEffects)
 -- v0.25.50 (owner): sonar ping with the map-wide fruit beacon (Spaceship Sonar Various High Pitch Tones 1, ProSoundEffects)
-add("FruitSonarLoop", "SFX", 0.6, "") -- v0.25.59: ElevenLabs loop (assets/sfx), upload after the 6 Dec 2026 quota reset
+add("FruitSonarLoop", "SFX", 0.6, "") -- v0.25.59: ElevenLabs loop (assets/sfx), uploaded 6 Dec 2026
 add("FruitSonar", "SFX", 0.6, PING, { id = "rbxassetid://9119435202", prefer = "FruitSonarLoop" })
 add("Narr_FruitDaybreak", "SFX", 1, "")
 add("Narr_FruitConchBay", "SFX", 1, "")
@@ -229,6 +228,7 @@ S.Equip.id = "rbxassetid://74370616073413"
 S.Error.id = "rbxassetid://135368525587273"
 S.Explosion.id = "rbxassetid://74847389790358"
 S.FinisherBoom.id = "rbxassetid://75185161807707"
+S.FruitSonarLoop.id = "rbxassetid://109967976338509"
 S.Heal.id = "rbxassetid://78912431765664"
 S.Hit.id = "rbxassetid://109631882003396"
 S.ImpactThump.id = "rbxassetid://123636179879049"
@@ -252,7 +252,10 @@ S.RarityUncommon.id = "rbxassetid://122102101667853"
 S.RefineBreak.id = "rbxassetid://71650473985136"
 S.RefineFail.id = "rbxassetid://124319554433186"
 S.RefineSuccess.id = "rbxassetid://122756443554519"
+S.RewardLegend.id = "rbxassetid://85862087922369"
+S.RewardRare.id = "rbxassetid://98440557573280"
 S.ShipCreak.id = "rbxassetid://103479643096475"
+S.ShipCreakLoop.id = "rbxassetid://115455886821345"
 S.ShipHit.id = "rbxassetid://95884596920399"
 S.ShotHit.id = "rbxassetid://119900124209046"
 S.Slash.id = "rbxassetid://125418891873956"

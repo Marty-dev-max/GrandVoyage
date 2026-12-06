@@ -489,6 +489,39 @@ do
 		print("  living monsters:", errors == 0, c.name, "drop", acc)
 	end
 end
+-- 11) O9 sail emblems: every default + template is 32 x 32 of palette characters, an old 16 x 16 string still reads
+-- (2x), SetCrewFlag's check refuses bad strings, Rects cover exactly the painted pixels
+do
+	local SA = req(Shared.Config.SailArt)
+	check(SA.Size == 32 and SA.Len == 1024, "SailArt.Size is 32")
+	local all = { Pirate = SA.Pirate, Marine = SA.Marine }
+	for _, t in ipairs(SA.Templates) do
+		all["template " .. t.id] = t.art
+	end
+	for id, art in pairs(all) do
+		check(SA.ValidNew(art) and not SA.IsBlank(art), "SailArt " .. id .. " is not a valid 32x32 emblem")
+		local area = 0
+		for _, r in ipairs(SA.Rects(art)) do
+			area += r[3] * r[4]
+		end
+		local painted = 0
+		for x = 0, 31 do
+			for y = 0, 31 do
+				painted += SA.Index(art, x, y) > 0 and 1 or 0
+			end
+		end
+		check(area == painted, "SailArt.Rects " .. id .. " covers " .. area .. " of " .. painted .. " pixels")
+	end
+	local old = string.rep("0", 16) .. "1" .. string.rep("0", 14) .. "2" .. string.rep("3", 256 - 32)
+	check(SA.Valid(old) and not SA.ValidNew(old), "old 16x16 string: Valid but not saveable")
+	local up = SA.Norm(old)
+	check(up and #up == 1024, "old 16x16 string scales to 1024")
+	check(up and SA.Index(up, 0, 2) == 1 and SA.Index(up, 1, 3) == 1 and SA.Index(up, 2, 2) == 0 and SA.Index(up, 30, 3) == 2 and SA.Index(up, 31, 2) == 2, "2x upscale puts pixels in place")
+	check(SA.Index(old, 1, 3) == 1 and SA.Index(old, 31, 2) == 2, "SailArt.Index reads 16x16 strings on the 32 grid")
+	check(not SA.ValidNew(string.rep("g", 1024)) and not SA.ValidNew(string.rep("0", 1023)) and not SA.ValidNew(nil) and not SA.ValidNew(string.rep("A", 1024)), "ValidNew refuses bad strings")
+	check(SA.IsBlank(SA.Blank) and SA.Norm(SA.Blank) == SA.Blank, "blank flag")
+	print("  sail art:", errors == 0, #SA.Templates .. " templates")
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

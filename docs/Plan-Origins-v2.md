@@ -211,7 +211,7 @@ v2: **เนื้อเรื่องของตัวเองมาก่�
 
 | **O7 รับน้องคนนอก** | ข้อ 3.1: กลุ่มนักเลงล้อมตอนขึ้นฝั่ง, ยอมเมื่อหัวหน้าล้ม, RELEASE / ROB, ขั้นความแค้น 1-4 ต่อเกาะ (Rumhold + Bastion Rock) | S3 | `MonsterService` (Provoke / Yield), `RepService`, `LegendService` / ไฟล์ใหม่ `WelcomeService`, `Config/Factions` | O2 |
 | **O8 ป้อมปืนชายฝั่ง** | ข้อ 3.2: ตัวป้อม (Bastion Rock ป้อมโดมบนกำแพงอ่าว, Rumhold ปืนบนซากเรือ / หน้าผา) + AI ยิงเรือตามฝ่าย / ชื่อเสียง (ยิงเตือน → ยิงจริง, Telegraph), ป้อมพัง / ซ่อม | S6 (ตัวป้อมบนแมพ) + S5 (AI ยิงเรือ, ใช้ระบบกระสุน / ความเสียหายเรือ) | `World/*` (BastionRock, ShackleReef), ใหม่ `Services/CoastBatteryService`, `ShipService` (DamageShip), `Config/Islands` (จุดป้อม) | O2, Ships N2 (ดีกว่าถ้ามีก่อน) |
-| **O9 Jolly Roger ใหม่ + ธงลูกเรือ** | ข้อ 3.3: กริด 32x32, ลายหัวกะโหลกพื้นฐานใหม่ + สมอทหารเรือคมขึ้น, ตัววาดลายใน Crew, ลายขึ้นทุกเรือสมาชิก + ชื่อกลุ่มบนแถบ HP เรือ, Report ลาย | S5 | `Config/SailArt`, `Controllers/SailCloth`, `UI/Panels` (Crew → Flag), `GuildService` (เซฟลาย), `Controllers/ShipBars`, `Kit.Flag` | - (ทำได้เลย) |
+| **O9 Jolly Roger ใหม่ + ธงลูกเรือ** ✅ 0.1.121 | ข้อ 3.3: กริด 32x32, ลายหัวกะโหลกพื้นฐานใหม่ + สมอทหารเรือคมขึ้น, ตัววาดลายใน Crew, ลายขึ้นทุกเรือสมาชิก + ชื่อกลุ่มบนแถบ HP เรือ, Report ลาย | S5 | `Config/SailArt`, `Controllers/SailCloth`, `UI/Panels` (Crew → Flag), `GuildService` (เซฟลาย), `Controllers/ShipBars`, `Kit.Flag` | - (ทำได้เลย) |
 
 O1 ทำได้ทันที (แก้ช่องว่างเลเวลเร็วที่สุด). O2 เล็กกว่าเดิม (ขยายเกาะที่มีอยู่) ขอแทรกคิวเลน S6 ก่อน W2 ได้ เพราะแก้ปัญหา Outlaw ซื้อของไม่ได้ตรงๆ
 

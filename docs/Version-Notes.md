@@ -2149,3 +2149,29 @@ New version notes go at the END of the remake section.
   MobAlert + high Bell), "z Z z" over Routine sleep models within 110 studs; IslandEvents color + banner for
   Skirmish. Admin `moblife` day | night | clock | commander | skirmish (Dev tab Living Monsters (U6)). No sit / sleep
   clips yet (they stand by the fire). tools/test.luau section 10. Not checked in Studio yet.
+  * 0.1.121-remake (O9, Plan-Origins-v2 sec 3.3, owner ref 7 Dec): sail emblems are 32 x 32 (`Config/SailArt`
+    Size 32 / Len 1024; old 16 x 16 strings still read: `Norm` scales 2x, `Index` / `At` read either size).
+    `SailArt.Rects` = greedy merged rectangles (runs per row stacked downward) for SurfaceGuis and the editor.
+    New default Pirate Jolly Roger = black field, round cartoon skull (cranium a bit wider at the top, two big round
+    sockets with a 1 px glint, small point-up nose, upper teeth out of the face + 2 rows of 5), crossed bones with
+    two-lobe knobs at the 4 corners, black outline; generic (no hat / scarf / scar). Marine anchor + star redrawn.
+    Templates (Pirate, Bandana, Swords, Crossbones, Star) live in `SailArt.Templates`. The rows between the
+    GENERATED markers come from `tools/sailart.luau` (shapes + 8-neighbour outlines -> rows; renders
+    docs/screenshots/sailart_sheet.png at 12 / 3 / 1.5 px per pixel on sail cream): edit shapes there, re-run.
+    SailCloth: emblem from `SailArt.Norm(ship SailArt)` (a blank one = default), drawn with Rects, and the sail is
+    rebuilt when the ship's SailArt attribute changes. Crew flags: `GuildService` g.flag (+ flagBy / flagAt; index
+    entries carry flag = true), `SetCrewFlag` { art } (leader only, SailArt.ValidNew = 1024 chars of 0-9a-f, 5 s
+    rate limit, blank = remove), `GS.ShipFlag(model, player)` sets ship attrs SailArt (crew flag unless the player
+    is a Marine) + Crew (crew name); ShipService calls it after Faction when a player ship sets out; join / leave /
+    kick / SetFaction / a new flag refresh the ships at sea (`GS.RefreshShips`). `CrewFlag` { id } returns another
+    crew's flag, `ReportCrewFlag` { id } (once per player per crew per server, 10 s) appends to the guild store key
+    "flagreports" (last 50) + warn. Admin `clearflag` (value = crew name / id, else the target's crew) and
+    `flagreports` (Dev tab Crew Flags (O9)). Client `UI/CrewFlag.lua`: Crew window tab Flag (Panels.Guild args.tab):
+    1024-cell grid (see-through = sail-cream checker), paint by InputBegan on the canvas + UserInputService
+    InputChanged / InputEnded (mouse and touch; gaps between drag samples filled; IgnoreGuiInset-aware cell
+    mapping), Pencil / Fill (4-way flood) / Eraser / Mirror, palette swatches (X = see-through), template tiles,
+    Save / Undo all / Clear beside a live sail preview (SailView); the draft survives tab switches. Join a Crew rows
+    with a flag get a Flag button (CF.ViewWindow: preview + Report). ShipBars shows "~ crew ~" under the HP bar in
+    the side's colour (attr Crew). Island pirate flags (Kit.Flag) keep the white ball: the new emblem there needs a
+    WORLD_VERSION bump (lane S6). tools/test.luau section 11; ui_harness opens Guild tab crew + flag. Not checked in
+    Studio yet.

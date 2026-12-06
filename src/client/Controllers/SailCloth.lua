@@ -5,7 +5,8 @@
 --    furled roll), the builder's ship (no attribute) shows them full;
 --  * cells bulge toward the bow in a stepped curve (deepest in the middle), the emblem area is a flat plateau;
 --  * emblem = Config/SailArt (ship attribute "SailArt" when set, else Pirate skull / Marine mark by faction or by a
---    faction mast), drawn with run-length Frames on a SurfaceGui panel in front of the plateau (and one behind it).
+--    faction mast), 32 x 32 since 0.1.120, drawn with merged-rectangle Frames on a SurfaceGui panel in front of the
+--    plateau (and one behind it); redrawn when the ship's SailArt changes (crew flags).
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -41,8 +42,8 @@ end
 
 local function emblemOf(st)
 	local ship = shipOf(st.sail)
-	local custom = ship and ship:GetAttribute("SailArt")
-	if SailArt.Valid(custom) then
+	local custom = ship and SailArt.Norm(ship:GetAttribute("SailArt")) -- 0.1.120: crew flags; old 16 x 16 scale up
+	if custom and not SailArt.IsBlank(custom) then
 		return custom
 	end
 	local kind = st.sail:GetAttribute("Kind")
@@ -97,29 +98,16 @@ local function weldTo(sail, part, c0)
 	return w
 end
 
--- the emblem as Frames: each row merges runs of the same color
+-- the emblem as Frames: merged rectangles of one color (SailArt.Rects; 32 x 32 since 0.1.120)
 local function drawArt(gui, art)
 	local n = SailArt.Size
-	for y = 0, n - 1 do
-		local x = 0
-		while x < n do
-			local c = SailArt.At(art, x, y)
-			if c then
-				local x1 = x
-				while x1 + 1 < n and SailArt.At(art, x1 + 1, y) == c do
-					x1 += 1
-				end
-				local f = Instance.new("Frame")
-				f.BorderSizePixel = 0
-				f.BackgroundColor3 = c
-				f.Position = UDim2.fromScale(x / n, y / n)
-				f.Size = UDim2.fromScale((x1 - x + 1) / n, 1 / n)
-				f.Parent = gui
-				x = x1 + 1
-			else
-				x += 1
-			end
-		end
+	for _, r in ipairs(SailArt.Rects(art)) do
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = SailArt.Palette[r[5]]
+		f.Position = UDim2.fromScale(r[1] / n, r[2] / n)
+		f.Size = UDim2.fromScale(r[3] / n, r[4] / n)
+		f.Parent = gui
 	end
 end
 
@@ -214,6 +202,22 @@ local function build(sail)
 	sail.LocalTransparencyModifier = 1
 	sails[sail] = st
 	layout(st)
+	-- 0.1.120: the crew flag changed (or the ship joined / left a crew): redraw this sail
+	if ship then
+		st.artConn = ship:GetAttributeChangedSignal("SailArt"):Connect(function()
+			task.defer(function()
+				if sails[sail] == st then
+					local rows = st.rows
+					SailCloth.Rebuild(sail)
+					local now = sails[sail]
+					if now then
+						now.rows = rows
+						layout(now)
+					end
+				end
+			end)
+		end)
+	end
 end
 
 local function drop(sail)
@@ -222,12 +226,22 @@ local function drop(sail)
 		return
 	end
 	sails[sail] = nil
+	if st.artConn then
+		st.artConn:Disconnect()
+	end
 	for _, cell in ipairs(st.cells) do
 		cell.part:Destroy()
 	end
 	st.roll:Destroy()
 	for _, pn in ipairs(st.panels or {}) do
 		pn.part:Destroy()
+	end
+end
+
+function SailCloth.Rebuild(sail)
+	drop(sail)
+	if sail:IsDescendantOf(workspace) then
+		build(sail)
 	end
 end
 

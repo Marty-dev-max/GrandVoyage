@@ -877,6 +877,7 @@ function Ship.Launch(player, slot, at, testDesign)
 	ship.model:SetAttribute("OwnerId", player.UserId)
 	ship.model:SetAttribute("ShipName", design.name)
 	ship.model:SetAttribute("Faction", p.faction)
+	task.spawn(pcall, R.GuildService.ShipFlag, ship.model, player) -- 0.1.120 (O9): crew flag on the sails + crew name
 	local nameplate = Instance.new("BillboardGui")
 	nameplate.Size = UDim2.fromOffset(240, 40)
 	nameplate.StudsOffsetWorldSpace = Vector3.new(0, 30, 0)

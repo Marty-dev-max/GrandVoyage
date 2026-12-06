@@ -2,6 +2,8 @@
 -- Reads the ship model's HP / MaxHP attributes (ShipService.setAttrs). Enemy and NPC ships always show theirs within
 -- range; your own ship shows it for a while after it takes damage (the sailing HUD has the full readout).
 -- Same feel as the monster bars: fast drop, a red chunk that drains after a beat, white flash + shake on hits.
+-- 0.1.120 (O9): the ship's crew name (attribute "Crew", GuildService.ShipFlag) under the bar, in the side's colour,
+-- so you can tell from afar which crew a ship sails for (its sails fly the crew flag).
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
@@ -47,7 +49,7 @@ local function build(ship)
 	end
 	local bb = new("BillboardGui", {
 		Name = "GVShipHP",
-		Size = UDim2.fromOffset(190, 26),
+		Size = UDim2.fromOffset(190, 46),
 		StudsOffsetWorldSpace = Vector3.new(0, math.max(10, above), 0),
 		MaxDistance = 650,
 		LightInfluence = 0,
@@ -55,7 +57,7 @@ local function build(ship)
 		Adornee = root,
 		Parent = root,
 	})
-	local back = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 14), BackgroundColor3 = Color3.fromRGB(30, 26, 44), BorderSizePixel = 0, Parent = bb })
+	local back = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 13), Size = UDim2.new(1, 0, 0, 14), BackgroundColor3 = Color3.fromRGB(30, 26, 44), BorderSizePixel = 0, Parent = bb })
 	corner(back)
 	new("UIStroke", { Color = Color3.fromRGB(18, 14, 28), Thickness = 2.5, Parent = back })
 	local chunk = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 60, 60), BorderSizePixel = 0, ZIndex = 1, Parent = back })
@@ -72,7 +74,13 @@ local function build(ship)
 	})
 	new("UIStroke", { Color = Color3.fromRGB(18, 14, 28), Thickness = 1.5, Parent = label })
 	local scale = new("UIScale", { Parent = back })
-	return { bb = bb, back = back, fill = fill, chunk = chunk, flash = flash, label = label, scale = scale, ratio = nil, token = 0, hitAt = 0 }
+	local crew = new("TextLabel", {
+		Name = "Crew", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 25), Size = UDim2.new(1, 40, 0, 16),
+		BackgroundTransparency = 1, Text = "", FontFace = Font.fromEnum(Enum.Font.Arcade), TextSize = 14,
+		TextColor3 = Color3.new(1, 1, 1), Parent = bb,
+	})
+	new("UIStroke", { Color = Color3.fromRGB(18, 14, 28), Thickness = 1.5, Parent = crew })
+	return { bb = bb, crew = crew, back = back, fill = fill, chunk = chunk, flash = flash, label = label, scale = scale, ratio = nil, token = 0, hitAt = 0 }
 end
 
 local function update(ship)
@@ -91,6 +99,10 @@ local function update(ship)
 	local ratio = math.clamp(hp / max, 0, 1)
 	local own = ship:GetAttribute("OwnerId") == player.UserId
 	st.label.Text = string.format("%d / %d", math.max(0, math.floor(hp)), math.floor(max))
+	local crewName = ship:GetAttribute("Crew")
+	local side = ship:GetAttribute("Faction")
+	st.crew.Text = type(crewName) == "string" and ("~ " .. crewName .. " ~") or ""
+	st.crew.TextColor3 = side == "Pirate" and Color3.fromRGB(255, 130, 130) or (side == "Marine" and Color3.fromRGB(140, 200, 255) or Color3.new(1, 1, 1))
 	st.fill.BackgroundColor3 = color(ratio)
 	if st.ratio and ratio < st.ratio then
 		st.hitAt = os.clock()
@@ -123,6 +135,9 @@ local function watch(ship)
 		update(ship)
 	end)
 	ship:GetAttributeChangedSignal("MaxHP"):Connect(function()
+		update(ship)
+	end)
+	ship:GetAttributeChangedSignal("Crew"):Connect(function()
 		update(ship)
 	end)
 end

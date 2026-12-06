@@ -27,6 +27,7 @@ local ForgeScene = require(script.Parent.ForgeScene)
 local TalentsUI = require(script.Parent.Talents) -- remake R3 Talent cards + Field Mastery
 local CookUI = require(script.Parent.Cook) -- Mastery v2 M2 cooking at campfires
 local TimingBarUI = require(script.Parent.TimingBar) -- Mastery v2 M4 timed ship repairs
+local CrewFlagUI = require(script.Parent.CrewFlag) -- 0.1.120-remake O9 crew flag editor
 local MasteryCfg = require(Shared.Config.Mastery)
 local State = require(script.Parent.Parent.State)
 local Audio = require(script.Parent.Parent.Controllers.Audio)
@@ -3149,9 +3150,14 @@ function Panels.BossBoard()
 end
 
 -- ===================== GUILD =====================
-function Panels.Guild()
+local crewTab = "crew" -- 0.1.120 O9: "crew" | "flag"
+function Panels.Guild(args)
+	if type(args) == "table" and (args.tab == "crew" or args.tab == "flag") then
+		crewTab = args.tab
+	end
 	-- v0.25.108 (owner): CREW (shipmates). Forming one picks no side; invite online players by name; crewmates share a
 	-- party when they come online. Your own side: Jolly Roger here, Marines at the Marine Registrar (Conch Bay).
+	-- 0.1.120 (O9): tabs Crew | Flag (UI/CrewFlag: the leader paints the flag every crewmate's ship flies)
 	local win = UI.Window("Guild", "Crew", UDim2.fromOffset(820, 580), T.Purple, "🏴")
 	task.spawn(Net.Request, "GuildInfo")
 	local body = win.body
@@ -3178,8 +3184,23 @@ function Panels.Guild()
 			oldLayout:Destroy()
 		end
 		local g = State.guild
+		local function tabs()
+			return UI.TabBar(body, { { "crew", "👥", "Crew", T.Purple }, { "flag", "🏴", "Flag", T.Red } }, crewTab, function(id)
+				if id ~= crewTab then
+					crewTab = id
+					render()
+				end
+			end)
+		end
+		if g and crewTab == "flag" then
+			tabs()
+			local area = New("Frame", { Name = "FlagTab", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 1, -52), Parent = body })
+			CrewFlagUI.Tab(area, g)
+			return
+		end
 		if g then
 			UI.List(body, nil, 8)
+			tabs().LayoutOrder = 0
 			-- 0.1.76 crew bounty: everyone's bounty together (online = live, offline = last saved)
 			local function bountyOf(uid, m)
 				local pl = Players:GetPlayerByUserId(tonumber(uid) or 0)
@@ -3275,6 +3296,12 @@ function Panels.Guild()
 					req("GuildJoin", { id = g2.id })
 				end)
 				h.Position = UDim2.new(1, -86, 0, -2)
+				if g2.flag then -- 0.1.120 O9: see their flag (and report it)
+					local _, fh = UI.Button(row, "Flag", T.Red, UDim2.fromOffset(84, 34), function()
+						CrewFlagUI.ViewWindow(g2.id)
+					end)
+					fh.Position = UDim2.new(1, -178, 0, -2)
+				end
 			end
 		end)
 	end
@@ -4121,6 +4148,7 @@ function Panels.Settings(args)
 			devGrid("Voxel Terrain", "🗺️", T.Green, { { "Island seed 7", "vterrain", "7" }, { "Island seed 1", "vterrain", "1" }, { "Random Island", "vterrain", "random" },
 				{ "Big Island (450)", "vterrain", "7:450" }, { "Small Island (180)", "vterrain", "3:180" }, { "Remove Island", "vterrain", "clear" } })
 			devGrid("Monster Paths", "🧭", T.Green, { { "Show Paths", "navdebug", "on" }, { "Hide Paths", "navdebug", "off" } })
+			devGrid("Crew Flags (O9)", "🏴", T.Red, { { "Clear crew flag", "clearflag", "" }, { "Flag reports", "flagreports", "" } })
 			devGrid("World Firsts", "⭐", T.Gold, { { "Clear (Studio)", "wfclear", "" } })
 			devGrid("Veterans (U3)", "☠️", T.Red, { { "Nearest -> Veteran", "veteran", "" }, { "Red Tide 2 min", "redtide", "120" }, { "End Red Tide", "redtide", "off" } })
 			devGrid("Island Affinity (U4)", "🏝️", T.Green, { { "+20 here", "affinity", "20" }, { "-20 here", "affinity", "-20" }, { "Trusted here", "affinity", "trusted" }, { "Reset here", "affinity", "reset" } })

@@ -2,6 +2,10 @@
 -- guild names). Forming a crew picks no side: a player's faction is their own (p.faction): Marines enlist / resign at the
 -- Marine Registrar in Conch Bay, anyone else may raise the Jolly Roger (Pirate) from the Crew window (SetFaction).
 -- Crewmates are put in one party as they come online; leaders/members invite online players by name.
+-- 0.1.120 (O9) crew flags: the leader paints a 32 x 32 flag (Crew -> Flag, "SetCrewFlag", Config/SailArt) saved as
+-- g.flag; every crewmate's ship at sea gets it as the ship attribute "SailArt" (Marines never: theirs is the fleet's
+-- mark) and the crew name as "Crew" (Controllers/ShipBars). Anyone may report a flag ("ReportCrewFlag" -> the
+-- "flagreports" log); Admin "clearflag" resets one.
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
@@ -9,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local GameConfig = require(Shared.Config.GameConfig)
 local Net = require(Shared.Modules.Net)
+local SailArt = require(Shared.Config.SailArt)
 
 local GS = {}
 local R
@@ -60,11 +65,48 @@ function GS.Get(id, fresh)
 	return data
 end
 
+-- 0.1.120: a ship's crew flag + crew name (ShipService calls this when a player's ship sets out)
+function GS.ShipFlag(model, player)
+	if not (model and model.Parent and player) then
+		return
+	end
+	local p = R.DataService.Get(player)
+	local g = p and p.guildId and GS.Get(p.guildId)
+	if g and not (g.members and g.members[tostring(player.UserId)]) then
+		g = nil
+	end
+	model:SetAttribute("Crew", g and g.name or nil)
+	local art = g and p.faction ~= "Marine" and SailArt.ValidNew(g.flag) and g.flag or nil
+	model:SetAttribute("SailArt", art)
+end
+
+-- every ship of this player at sea
+function GS.RefreshShips(player)
+	local folder = workspace:FindFirstChild("Ships")
+	if not folder then
+		return
+	end
+	for _, m in ipairs(folder:GetChildren()) do
+		if m:GetAttribute("OwnerId") == player.UserId and not m:GetAttribute("NPC") then
+			pcall(GS.ShipFlag, m, player)
+		end
+	end
+end
+
+local function refreshCrewShips(id)
+	for _, pl in ipairs(Players:GetPlayers()) do
+		if pl:GetAttribute("GuildId") == id then
+			task.spawn(GS.RefreshShips, pl)
+		end
+	end
+end
+
 local function setPlayerGuild(player, g)
 	local p = R.DataService.Get(player)
 	if not p then
 		return
 	end
+	task.defer(GS.RefreshShips, player)
 	if g then
 		p.guildId = g.id
 		player:SetAttribute("GuildId", g.id)
@@ -127,7 +169,7 @@ local function addIndex(g)
 			bounty += m.bounty or 0
 		end
 		if count > 0 then
-			table.insert(list, 1, { id = g.id, name = g.name, count = count, level = g.level, bounty = bounty })
+			table.insert(list, 1, { id = g.id, name = g.name, count = count, level = g.level, bounty = bounty, flag = g.flag ~= nil or nil })
 		end
 		while #list > 200 do
 			table.remove(list)
@@ -350,6 +392,7 @@ function GS.Start()
 		p.faction = want
 		player:SetAttribute("Faction", want)
 		R.PlayerService.MarkDirty(player)
+		task.spawn(GS.RefreshShips, player) -- 0.1.120: a Marine's ship drops the crew flag
 		if want == "Marine" then
 			Net.PushAll("Announce", { text = "⚓ " .. player.DisplayName .. " enlisted in the Marines!" })
 		elseif want == "Pirate" then
@@ -410,6 +453,134 @@ function GS.Start()
 		pushGuild(player)
 		return true
 	end, 1)
+
+	-- 0.1.120 (O9): the crew leader saves the crew flag (32 x 32 palette string; a blank flag = back to the default)
+	Net.Handle("SetCrewFlag", function(player, data)
+		local p = R.DataService.Get(player)
+		local art = type(data) == "table" and data.art
+		if not p.guildId then
+			return false, "Form or join a crew first"
+		end
+		if not SailArt.ValidNew(art) then
+			return false, "That flag cannot be read"
+		end
+		local blank = SailArt.IsBlank(art)
+		local ok, err = false, nil
+		local result = update("g_" .. p.guildId, function(g)
+			if not g then
+				err = "Crew not found"
+				return nil
+			end
+			if g.leader ~= player.UserId then
+				err = "Only the crew leader can paint the flag"
+				return nil
+			end
+			g.flag = (not blank) and art or nil
+			g.flagBy = player.UserId
+			g.flagAt = os.time()
+			ok = true
+			return g
+		end)
+		if not ok or not result then
+			return false, err or "Could not save the flag"
+		end
+		cache[result.id] = { data = result, loaded = os.clock() }
+		addIndex(result)
+		for _, mate in ipairs(Players:GetPlayers()) do
+			if mate:GetAttribute("GuildId") == result.id then
+				pushGuild(mate)
+			end
+		end
+		refreshCrewShips(result.id)
+		return true, blank and "Flag cleared: your ships fly the default colours" or "Crew flag raised on every crewmate's ship!"
+	end, 5)
+
+	-- another crew's flag (Crew window: view + report)
+	Net.Handle("CrewFlag", function(_, data)
+		local id = type(data) == "table" and type(data.id) == "string" and data.id:sub(1, 20)
+		local g = id and GS.Get(id)
+		if not g then
+			return { ok = false, msg = "Crew not found" }
+		end
+		return { ok = true, data = { id = g.id, name = g.name, art = SailArt.ValidNew(g.flag) and g.flag or nil } }
+	end, 1)
+
+	-- report a crew flag (rude words, someone else's logo): logged for a moderator (Admin "flagreports" / "clearflag")
+	local reported = {} -- "uid:crew" -> true (one report per player per crew per server)
+	Net.Handle("ReportCrewFlag", function(player, data)
+		local id = type(data) == "table" and type(data.id) == "string" and data.id:sub(1, 20)
+		local g = id and GS.Get(id)
+		if not (g and g.flag) then
+			return false, "That crew has no flag"
+		end
+		local key = player.UserId .. ":" .. g.id
+		if reported[key] then
+			return false, "You already reported this flag"
+		end
+		reported[key] = true
+		update("flagreports", function(list)
+			list = list or {}
+			table.insert(list, 1, { id = g.id, name = g.name, flag = g.flag, by = player.UserId, at = os.time() })
+			while #list > 50 do
+				table.remove(list)
+			end
+			return list
+		end)
+		warn(string.format("[GuildService] crew flag reported: %s (%s) by %d", g.name, g.id, player.UserId))
+		return true, "Thanks: a moderator will look at the flag of " .. g.name
+	end, 10)
+end
+
+-- Admin: reset a crew's flag. `who` = crew id or crew name (case-insensitive), or a player whose crew it is
+function GS.ClearFlag(who)
+	local id
+	if typeof(who) == "Instance" then
+		id = who:GetAttribute("GuildId")
+	elseif type(who) == "string" and who ~= "" then
+		local want = string.lower(who)
+		for _, e in ipairs(read("index") or {}) do
+			if e.id == who or string.lower(e.name) == want then
+				id = e.id
+				break
+			end
+		end
+	end
+	if not id then
+		return false, "Crew not found"
+	end
+	local name
+	local result = update("g_" .. id, function(g)
+		if not g then
+			return nil
+		end
+		g.flag = nil
+		name = g.name
+		return g
+	end)
+	if not result then
+		return false, "Crew not found"
+	end
+	cache[result.id] = { data = result, loaded = os.clock() }
+	addIndex(result)
+	for _, mate in ipairs(Players:GetPlayers()) do
+		if mate:GetAttribute("GuildId") == result.id then
+			pushGuild(mate)
+		end
+	end
+	refreshCrewShips(result.id)
+	return true, "Cleared the flag of " .. tostring(name)
+end
+
+-- Admin: the latest flag reports, newest first
+function GS.FlagReports(n)
+	local out = {}
+	for i, e in ipairs(read("flagreports") or {}) do
+		if i > (n or 8) then
+			break
+		end
+		table.insert(out, string.format("%s (%s) %s", e.name, e.id, os.date("!%d %b %H:%M", e.at)))
+	end
+	return out
 end
 
 return GS

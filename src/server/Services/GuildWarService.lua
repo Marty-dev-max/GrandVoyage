@@ -487,6 +487,12 @@ function GW.Start()
 			return true, id .. ": " .. R.AffinityService.Score(p, id)
 		elseif data.cmd == "wfclear" then -- 0.1.101: wipe the Studio World First store + your own claims
 			return R.WorldFirstService.Clear(player)
+		elseif data.cmd == "clearflag" then -- 0.1.120 (O9): reset a crew flag: value = crew name / id, else the target's crew
+			local v = type(data.value) == "string" and data.value:sub(1, 40) or ""
+			return R.GuildService.ClearFlag(v ~= "" and v or player)
+		elseif data.cmd == "flagreports" then
+			local list = R.GuildService.FlagReports(6)
+			return true, #list == 0 and "No flag reports" or table.concat(list, "\n")
 		elseif data.cmd == "navdebug" then -- remake: MobNav paths drawn as neon dots (blue walk, orange jump) + model attr Nav
 			local Nav = require(script.Parent.MobNav)
 			Nav.SetDebug(tostring(data.value) == "on")

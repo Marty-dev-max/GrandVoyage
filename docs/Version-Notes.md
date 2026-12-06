@@ -1871,3 +1871,13 @@ New version notes go at the END of the remake section.
     "Board") on the old Job Master spot facing the fountain (WORLD_VERSION 62); Controllers/PowerBoard dresses it and
     polls every 60 s. Quests -> Legends shows a Hall of Firsts list. Dev tab World Firsts -> Clear (Admin wfclear,
     Studio store only). Studio needs "Enable Studio Access to API Services" for the store.
+
+  * 0.1.102-remake boss weapon signature skills (Plan-Combat-v4 proposal, owner OK): `Config/WeaponSkills` (ids W_*,
+    class "Signature", `signature` = weapon item id, `unlock` 0 / W.Unlock 100, maxLevel 1; registered in
+    Classes.SkillById). SkillSets Arts set appends `WeaponSkills.For(WeaponInfo.WeaponId(p), p)` after the 4 arts
+    (set size 6). CastSkill: signature branch = that weapon in hand + p.weaponKills[id] >= unlock, lv 1, skips the
+    class check. MonsterService rewards counts p.weaponKills for every damager holding a boss weapon (Notify at the
+    unlock; synced in the Profile push). Passives = item `bonus`: Breakwater postureDmg 0.15, Jester crit 5, Silent
+    Claws dodgeAdd 0.05, Armada Maul postureDmg 0.25 (already), Shark Saw bleedOnHit 0.33. Not done: Shark Dash x1.5
+    from water, Iron Wall shot reflect, Glasses Push as a true counter stance (a dodge/crit buff instead).
+    tools/test.luau section 5 checks the Arts set.

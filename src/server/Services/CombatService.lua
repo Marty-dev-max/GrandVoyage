@@ -1243,6 +1243,16 @@ local function setup()
 			if not lv then
 				return false, "You do not have the " .. skill.toki .. " Toki"
 			end
+		elseif skill and skill.signature then
+			-- 0.1.102 boss weapon signature skills: that weapon in hand (+ W.Unlock kills with it for the second one)
+			if WeaponInfo.WeaponId(p) ~= skill.signature then
+				return false, "Needs its weapon in hand"
+			end
+			local k = p.weaponKills and p.weaponKills[skill.signature] or 0
+			if k < skill.unlock then
+				return false, "Unlocks after " .. skill.unlock .. " kills with this weapon (" .. k .. ")"
+			end
+			lv = 1
 		elseif skill and skill.mastery then
 			-- remake M4 Mastery skills: open at that field's level, always cast at skill level 1
 			if MasteryCfg.Level(p, skill.mastery) < skill.lv then
@@ -1255,7 +1265,7 @@ local function setup()
 		if not lv then
 			return false, "Skill not learned"
 		end
-		if not skill.fruit and not skill.toki and not skill.mastery and skill.class ~= p.class and skill.class ~= "Common" then
+		if not skill.fruit and not skill.toki and not skill.mastery and not skill.signature and skill.class ~= p.class and skill.class ~= "Common" then
 			return false, "Switch to " .. (ClassesCfg.Classes[skill.class] and ClassesCfg.Classes[skill.class].name or "that class") .. " to use this skill"
 		end
 		local pumped = skill.fruit == "Bounce" and skill.id ~= "F_GearUp" and Combat.Pumped(player)

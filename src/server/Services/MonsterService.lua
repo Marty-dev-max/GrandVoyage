@@ -9,6 +9,8 @@ local Icons = require(Shared.Config.Icons)
 local GameConfig = require(Shared.Config.GameConfig)
 local Islands = require(Shared.Config.Islands)
 local ItemDB = require(Shared.Modules.ItemDB)
+local WeaponInfo = require(Shared.Modules.WeaponInfo)
+local WeaponSkills = require(Shared.Config.WeaponSkills)
 local Net = require(Shared.Modules.Net)
 local Anim = require(Shared.Modules.Anim)
 local SerpentChain = require(Shared.Modules.SerpentChain)
@@ -533,6 +535,15 @@ local function rewards(mob, o)
 			R.QuestService.Event(pl, "Kill", def.id)
 			R.LegendService.Event(pl, "Kill", def.id, { flawless = not (mob.hurt and mob.hurt[pl]) }) -- U1 Legends
 			local pp = R.PlayerService.Profile(pl) -- v0.25.127 Index: defeated count per monster
+			local wid = pp and WeaponInfo.WeaponId(pp)
+			if wid and WeaponSkills.ByWeapon[wid] then -- 0.1.102: kills with a boss weapon open its second skill
+				pp.weaponKills = pp.weaponKills or {}
+				pp.weaponKills[wid] = (pp.weaponKills[wid] or 0) + 1
+				if pp.weaponKills[wid] == WeaponSkills.Unlock then
+					R.PlayerService.Notify(pl, "New skill: " .. WeaponSkills.ByWeapon[wid][2].name .. " (Arts set)", "good")
+					R.PlayerService.MarkDirty(pl)
+				end
+			end
 			if pp then
 				pp.index = pp.index or {}
 				pp.index.kills = pp.index.kills or {}

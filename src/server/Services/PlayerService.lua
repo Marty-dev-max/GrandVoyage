@@ -333,6 +333,7 @@ local function sync(player)
 			autoSkills = p.autoSkills,
 			inventory = p.inventory,
 			index = p.index,
+			weaponKills = p.weaponKills, -- 0.1.102 boss weapon signature skill 2
 			bossSeals = p.bossSeals, -- R4 boss farm (Index > Sets)
 			equipment = p.equipment,
 			beli = p.beli,

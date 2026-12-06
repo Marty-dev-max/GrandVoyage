@@ -230,6 +230,11 @@ skillById[ShipBottle.id] = ShipBottle
 local HeldMap = { id = "HeldMap", name = "Sea Chart", kind = "HeldMap", class = "Basic", sp = 0, cd = 0.6, range = 0, maxLevel = 1, desc = "Hold your sea chart up to read it. Islands you have found are drawn; the rest of the sea is under cloud." }
 skillById[HeldMap.id] = HeldMap
 
+-- 0.1.102 boss weapon signature skills (Config/WeaponSkills, class = "Signature")
+for _, s in ipairs(require(script.Parent.WeaponSkills).List) do
+	skillById[s.id] = s
+end
+
 -- Mastery skills (remake M4, Config/Mastery, class = "Mastery": unlocked by a field's Mastery level)
 for _, s in ipairs(require(script.Parent.Mastery).Skills) do
 	skillById[s.id] = s

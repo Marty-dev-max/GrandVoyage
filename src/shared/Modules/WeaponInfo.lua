@@ -47,6 +47,12 @@ end
 
 -- the equipped weapon's type; bare hands = "Fists". 0.1.57: a sword fights in the learned style in use
 -- (Config/SwordStyles: Sword -> DualSword / TriSword)
+-- 0.1.102: the item id of the weapon in hand (nil = bare hands)
+function W.WeaponId(p)
+	local e = p and p.equipment and p.equipment.weapon and Formulas.FindItem(p, p.equipment.weapon)
+	return e and e.id
+end
+
 function W.TypeOf(p)
 	if not p then
 		return "Fists"

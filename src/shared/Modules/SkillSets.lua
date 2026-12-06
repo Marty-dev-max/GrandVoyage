@@ -11,6 +11,8 @@ local ClassesCfg = require(Shared.Config.Classes)
 local FruitsCfg = require(Shared.Config.Fruits)
 local TokiCfg = require(Shared.Config.Toki)
 local MasteryCfg = require(Shared.Config.Mastery)
+local WeaponSkills = require(Shared.Config.WeaponSkills)
+local WeaponInfo = require(Shared.Modules.WeaponInfo)
 
 local S = {}
 S.Size = 6
@@ -43,6 +45,9 @@ function S.Skills(p, n)
 		local cls = ClassesCfg.Classes[p.class]
 		for _, sk in ipairs(cls and cls.skills or {}) do
 			add(sk, (p.skills[sk.id] or 0) > 0)
+		end
+		for _, e in ipairs(WeaponSkills.For(WeaponInfo.WeaponId(p), p)) do -- 0.1.102 boss weapon signature skills
+			add(e.skill, e.ready)
 		end
 	elseif set.id == "Fruit" then
 		local f = p.fruit and FruitsCfg.ById[p.fruit.id]

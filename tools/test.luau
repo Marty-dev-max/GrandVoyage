@@ -109,6 +109,23 @@ for _, z in ipairs({ 0, 400, 560, 620, 700, 2000 }) do
 	print(string.format("  z=%d -> %s wind %.2f", z, zone, wind))
 end
 print("  x=12700 ->", SeaZones.Get(roblox.Vector3.new(12700, 0, 0)))
+-- 5) 0.1.102 boss weapon signature skills join the Arts set after the 4 sword moves (skill 2 locked until Unlock kills)
+do
+	local SkillSets = req(Shared.Modules.SkillSets)
+	local WS = req(Shared.Config.WeaponSkills)
+	local p = { class = "Swordsman", skills = {}, inventory = { { uid = "w1", id = "Blade_Hushclaw" } }, equipment = { weapon = "w1" }, settings = {} }
+	local set = SkillSets.Skills(p, 1)
+	local ok = #set == 6 and set[5].skill.id == "W_SilentSteps" and set[5].ready and set[6].ready == false
+	p.weaponKills = { Blade_Hushclaw = WS.Unlock }
+	ok = ok and SkillSets.Skills(p, 1)[6].ready == true
+	for _, sk in ipairs(WS.List) do
+		ok = ok and Classes.SkillById[sk.id] == sk
+	end
+	print("  signature skills in Arts set:", ok)
+	if not ok then
+		errors += 1
+	end
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

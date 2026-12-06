@@ -53,7 +53,7 @@ OPEN for `recovery` s ("OPENING!"): hits fill its stance x2. A stagger cancels t
 Captain Confetti keeps his Split-fruit specials, sea bosses theirs. A parry of a named move sends
 `QuestService.Event(player, "ParryMove", moveId)` for the Unique Scenarios (U1) to listen to later.
 
-## Proposal: signature skills for boss weapons (6 Dec 2026, owner asked for a proposal first, GPO-style)
+## Proposal: signature skills for boss weapons (DONE 0.1.102, see Version-Notes) (6 Dec 2026, owner asked for a proposal first, GPO-style)
 
 Each boss weapon puts 2 of its own skills into the Arts set (the rest stay the sword moves): skill 1 works when equipped,
 skill 2 unlocks after 100 kills with that weapon (per item, like GPO weapon moves). Names are ours (no anime names).

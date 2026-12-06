@@ -142,13 +142,13 @@ blade("Blade_Whitevow", "Whitevow", "Awakened", { form = "Katana", shape = "long
 -- two knives). New block forms in Shared/Modules/BladeModel: Axe (bearded head), Claw (gauntlet + 4 hooked blades),
 -- Saw (toothed bar). Dropped only by their boss (Config/Monsters drops).
 blade("Blade_BreakwaterAxe", "Breakwater Axe", "Tide", { form = "Axe", blade = "9AA3AE", edge = "E4EAF0", guard = "2A2A30", wrap = "8A5A32", wrap2 = "3E2A1C", pommel = "2A2A30" },
-	{ unique = true, typeLabel = "Axe", desc = "The Axe-Arm Captain's spare head, rehafted. Bearded steel, wins arguments with doors. Learn Twin Blades to swing two.", WPN = 2, VIT = 2 })
+	{ unique = true, typeLabel = "Axe", desc = "The Axe-Arm Captain's spare head, rehafted. Bearded steel, wins arguments with doors. Learn Twin Blades to swing two. Its heavy chops break a monster's stance 15% faster.", WPN = 2, VIT = 2, bonus = { postureDmg = 0.15 } })
 blade("Blade_JesterKnife", "Jester's Carving Knife", "Tide", { form = "Cutlass", shape = "dagger", hilt = "cross", blade = "D8DCE4", edge = "FFFFFF", guard = "E0B030", wrap = "B03A8C", wrap2 = "4A2A8C", pommel = "FFD34D", scabbard = "3A1E5A" },
-	{ unique = true, typeLabel = "Knife", desc = "Captain Confetti hides a dozen of these up his sleeves. Short reach, quick cuts.", WPN = 2, END = 2 })
+	{ unique = true, typeLabel = "Knife", desc = "Captain Confetti hides a dozen of these up his sleeves. Short reach, quick cuts. Crit +5%.", WPN = 2, END = 2, bonus = { crit = 5 } })
 blade("Blade_Hushclaw", "Silent Claws", "Awakened", { form = "Claw", blade = "C4C8D4", edge = "F2F4FF", guard = "3A3248", wrap = "1E1A26", wrap2 = "4A4060", pommel = "8A7FB0", glow = true },
-	{ unique = true, typeLabel = "Claw", rarity = "Rare", desc = "The Silent Claw Captain's gauntlet. Four hooked blades that make no sound until they land.", WPN = 3, END = 3 })
+	{ unique = true, typeLabel = "Claw", rarity = "Rare", desc = "The Silent Claw Captain's gauntlet. Four hooked blades that make no sound until they land. Dodges stay safe 0.05 s longer.", WPN = 3, END = 3, bonus = { dodgeAdd = 0.05 } })
 blade("Blade_Reefgnasher", "Shark Saw", "Awakened", { form = "Saw", blade = "7FA4D8", edge = "EAF2FF", guard = "D9A441", wrap = "1E2A4A", wrap2 = "2E3E66", pommel = "FFC94D" },
-	{ unique = true, typeLabel = "Saw Blade", rarity = "Rare", atk = 95, reqLevel = 50, desc = "The Sawtooth Overlord's toothed reef blade: it does not cut, it tears.", WPN = 5, VIT = 3 })
+	{ unique = true, typeLabel = "Saw Blade", rarity = "Rare", atk = 95, reqLevel = 50, desc = "The Sawtooth Overlord's toothed reef blade: it does not cut, it tears. 1 in 3 hits makes the target bleed.", WPN = 5, VIT = 3, bonus = { bleedOnHit = 0.33 } })
 
 -- v0.25.105: green (Uncommon) weapons for every other class, so each one can start the Ascend ladder (stats differ only;
 -- they use their type's model + the Keen icon). { id, name, type, main stat, second stat }

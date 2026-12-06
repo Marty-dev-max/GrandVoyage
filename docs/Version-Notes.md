@@ -1893,3 +1893,17 @@ New version notes go at the END of the remake section.
     tracks (VFX.SampleTrack, ease per segment: io / in / out / lin; rollClip(dive share)): dodge = crouch, kick off,
     tuck roll back, land; leap = rear back, arms-first stretch over the arc, tuck roll on landing. At the end the copy
     holds until the real body is within 1.5 studs of `to` (max 0.35 s), then the real parts show again.
+
+  * 0.1.104-remake (S2 QA, anti-warp): `Services/MoveGuard` samples every living root each GameConfig.MoveGuard.Every
+    (0.2 s): flat move > BurstSpeed (190) x dt + Slack (12), climb > UpSpeed (130) x dt + Slack, or flat distance over
+    WindowTime (3 s) > WindowSpeed (110) x span = pull back to the last good spot (char:PivotTo, velocity zeroed) +
+    warn "[MoveGuard]". dt = time since the last good sample, capped at MaxGap (1 s); a body that did not move keeps its
+    old stamp so a frozen client's backlog is not flagged. Falling is never limited. Exempt (baseline follows):
+    Anchored, SeatPart / Sit, root not its own AssemblyRootPart (welded / carried), char attr Downed, dead,
+    ShipService.IsOnShip. Server moves need no hook: root:GetPropertyChangedSignal("CFrame") fires on the server
+    only for the server's own writes (checked in Studio: client walking/dashing 98 studs fired it 0 times, a server
+    PivotTo fired it once), so every server teleport (TeleportTo, jail, seats, Dev, the pull-back itself) resets the
+    baseline. MoveGuard.Grace(player, s) exists for a future fast mover that is not a server move. Checked in Studio
+    with the module injected through execute_luau (Rojo serves the owner's folder): legit walk/dash/jump peak 102
+    studs/s, no strike; client CFrame +300 = burst pull-back; WalkSpeed 140 for 4 s = sustained pull-back.
+    The "Choose a Class" NPC plate (0.1.9 note) is gone: no NPC has a JobMaster role or a class text any more.

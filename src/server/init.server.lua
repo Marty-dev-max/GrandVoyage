@@ -18,6 +18,7 @@ local order = {
 	"CombatService",
 	"KnockdownService",
 	"GuardService",
+	"MoveGuard",
 	"WeaponService",
 	"MonsterService",
 	"PartyService",

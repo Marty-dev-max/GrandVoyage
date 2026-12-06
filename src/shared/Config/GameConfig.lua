@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.103-remake",
+	Version = "0.1.104-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -173,6 +173,13 @@ local GameConfig = {
 	Dash = { Cooldown = 1.0, Speed = 120, Duration = 0.14 }, -- v0.25.26: faster, shorter burst; remake R1: 1 s cooldown, stamina (Stamina.Dash) is the real limit
 	-- v0.25.89 (owner): double-tap W to run (Controllers/Sprint): WalkSpeed = BaseSpeed x Mult while W stays held
 	Sprint = { Mult = 1.55, TapWindow = 0.3, Fov = 6 },
+	-- 0.1.104 anti-warp (Services/MoveGuard): the server samples every root each Every s and pulls a character back
+	-- to its last good spot when it moved farther than the fastest legit move allows. BurstSpeed covers the pumped
+	-- slingshot (170), dash (120), knockback and ships jumped off; falling is never limited; Slack absorbs network
+	-- jitter; a frozen client's backlog counts at most MaxGap s; WindowSpeed = sustained average over WindowTime s.
+	-- Server moves (fast travel, seats, jail, respawn) reset the baseline by themselves (root CFrame set on the server).
+	MoveGuard = { Enabled = true, Every = 0.2, BurstSpeed = 190, UpSpeed = 130, Slack = 12, MaxGap = 1.0,
+		WindowTime = 3, WindowSpeed = 110 },
 	-- remake R3 (owner: no Job classes): the equipped weapon picks the old class whose skills you use (PlayerService.FollowWeapon)
 	WeaponArts = true,
 	-- remake HUD: the hotbar fades out after this many calm seconds (no fight, no key, no click)

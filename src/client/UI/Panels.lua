@@ -652,6 +652,12 @@ function Panels.Inventory(args)
 	local BUFF_LABEL = { equipDef = "DEF", equipMdef = "MDEF", def = "DEF", mdef = "MDEF", atk = "ATK", matk = "MATK", maxHp = "Max HP", maxSp = "Max SP", cannonDamage = "Cannon dmg", shipHp = "Ship HP",
 		parryAdd = "Parry window", parryHeal = "Parry heal", postureDmg = "Stance damage", postureCut = "Posture cut", dashCut = "Dash cooldown cut", aspd = "Attack speed" }
 	local BUFF_SECONDS = { parryAdd = true, dodgeAdd = true } -- shown as +0.05s, not as a percent
+	-- 0.1.93 (owner): each row in its stat's color (Vitality green, Willpower purple, ... like the Stats window)
+	local DEF_C, ATK_C, GUARD_C = Color3.fromRGB(110, 190, 255), Color3.fromRGB(255, 120, 90), Color3.fromRGB(255, 225, 120)
+	local BUFF_COLOR = { equipDef = DEF_C, def = DEF_C, defPct = DEF_C, equipMdef = UI.StatColor.WIL, mdef = UI.StatColor.WIL,
+		atk = ATK_C, atkPct = ATK_C, matk = UI.StatColor.FRU, maxHp = UI.StatColor.VIT, hpPct = UI.StatColor.VIT, maxSp = UI.StatColor.DEX,
+		parryAdd = GUARD_C, parryHeal = GUARD_C, postureCut = GUARD_C, blockCut = GUARD_C, postureDmg = ATK_C,
+		dashCut = UI.StatColor.DEX, aspd = UI.StatColor.DEX, dodgeAdd = UI.StatColor.DEX, speedPct = UI.StatColor.DEX, crit = UI.StatColor.LUK }
 	local function drawBuffs(p)
 		clear(buffsBox)
 		UI.List(buffsBox, nil, 2)
@@ -663,7 +669,7 @@ function Panels.Inventory(args)
 				local name = BUFF_LABEL[k] or Enchants.Label[k] or k
 				local pct = v ~= math.floor(v)
 				local txt = BUFF_SECONDS[k] and (v .. "s") or pct and (math.floor(v * 1000 + 0.5) / 10 .. "%") or tostring(math.floor(v + 0.5))
-				table.insert(rows, { name, txt })
+				table.insert(rows, { name, txt, UI.StatColor[k] or BUFF_COLOR[k] or T.Green })
 			end
 		end
 		table.sort(rows, function(a, c)
@@ -674,8 +680,8 @@ function Panels.Inventory(args)
 		end
 		for i, r in ipairs(rows) do
 			local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 15), LayoutOrder = i, ZIndex = 7, Parent = buffsBox })
-			UI.Text(row, "Extra " .. r[1], 11, T.Green, "Semi", { Size = UDim2.new(0.7, 0, 1, 0), ZIndex = 7, TextWrapped = false })
-			UI.Text(row, "+" .. r[2], 11, T.Green, "Bold", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.3, 0, 1, 0), ZIndex = 7, TextXAlignment = Enum.TextXAlignment.Right })
+			UI.Text(row, "Extra " .. r[1], 11, r[3], "Semi", { Size = UDim2.new(0.7, 0, 1, 0), ZIndex = 7, TextWrapped = false })
+			UI.Text(row, "+" .. r[2], 11, r[3], "Bold", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.3, 0, 1, 0), ZIndex = 7, TextXAlignment = Enum.TextXAlignment.Right })
 		end
 	end
 

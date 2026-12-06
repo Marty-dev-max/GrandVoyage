@@ -1731,6 +1731,15 @@ handlers.MobTell = function(d)
 	end
 	local untilStrike = (tonumber(d.time) or 0) + strikeOf("Mon_Attack")
 	VFX.Charge(root, c, untilStrike)
+	-- 0.1.93 (owner: nothing flashed before a monster swung): the body glows in the tell's color until the strike
+	local hl = Instance.new("Highlight")
+	hl.FillColor, hl.OutlineColor = c, c
+	hl.FillTransparency, hl.OutlineTransparency = 0.55, 0
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
+	hl.Adornee = model
+	hl.Parent = model
+	TweenService:Create(hl, TweenInfo.new(math.max(0.15, untilStrike), Enum.EasingStyle.Quad, Enum.EasingDirection.In), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+	Debris:AddItem(hl, math.max(0.15, untilStrike) + 0.05)
 	task.delay(math.max(0, untilStrike - 0.15), function()
 		if root.Parent then
 			VFX.Impact(root.Position + root.CFrame.LookVector * 2 + Vector3.new(0, 2, 0), c, d.kind == "normal" and 1.4 or 2.4)

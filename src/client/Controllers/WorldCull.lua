@@ -19,7 +19,8 @@ local BATCH = 500 -- parts moved per frame
 -- islands unload a lot closer (distance to the island's edge), inside GameConfig.ViewFog where they are already faint
 -- 0.1.88 (owner: nearby islands still floated far away on the horizon, show about as far as the water is drawn):
 -- the voxel sea's coarse tier reaches ~290 studs, so islands now unload ~350-480 studs past their edge
-local CULL = { Low = 350, Medium = 380, High = 420, Ultra = 480 }
+-- 0.1.93 (owner: neighbour islands still in view; reach about the voxel sea's ~290 studs, fog beyond): closer cut
+local CULL = { Low = 260, Medium = 280, High = 300, Ultra = 340 }
 local IMPOSTORS = false -- 0.1.33: no far stand-ins any more (an island past the cull distance is simply out of sight)
 local zones = {} -- { model, center, radius, hidden = bool, stash = { {part, parent} }, busy }
 WC.Stats = { hidden = 0 }
@@ -350,7 +351,7 @@ function WC.Start()
 				local d = Vector3.new(at.X - z.center.X, 0, at.Z - z.center.Z).Magnitude - z.radius
 				if not z.hidden and d > far then
 					task.spawn(hide, z)
-				elseif z.hidden and d < far - 120 then
+				elseif z.hidden and d < far - 70 then
 					task.spawn(show, z, false, at)
 				end
 			end

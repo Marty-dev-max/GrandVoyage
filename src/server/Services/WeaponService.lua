@@ -47,7 +47,8 @@ local HOLSTERED = {
 	TriSword = { { "LowerTorso", "SwordSheathed", CFrame.new(-1.1, -0.3, 0.35) * A(rad(-143), 0, 0) }, { "LowerTorso", "SwordSheathedR", CFrame.new(1.1, -0.3, 0.35) * A(rad(-143), 0, 0) },
 		{ "UpperTorso", "SwordSheathedB", CFrame.new(0, 0.1, 0.75) * A(0, 0, rad(40)) * A(rad(90), 0, 0) } }, -- the third across the back
 	-- hammer on the back: head down toward the ground, handle up by the right shoulder (where the right hand grabs it)
-	Hammer = { { "UpperTorso", "Hammer", CFrame.new(0.55, 0.75, 0.7) * A(0, 0, rad(-20)) * A(rad(-90), 0, 0) * A(0, 0, rad(90)) } },
+	-- 0.1.93 (owner: the long Siege Maul's head sank into the ground): `true` = lifted until its lowest block is above the knees
+	Hammer = { { "UpperTorso", "Hammer", CFrame.new(0.55, 0.75, 0.7) * A(0, 0, rad(-20)) * A(rad(-90), 0, 0) * A(0, 0, rad(90)), true } },
 	StormBaton = { { "LowerTorso", "StormBatonPack", CFrame.new(1.12, -0.35, 0.05) * A(rad(-90), 0, 0) } },
 	MedKit = { { "LowerTorso", "MedKit", CFrame.new(1.1, -0.35, -0.15) } },
 	Slingshot = {},
@@ -123,6 +124,20 @@ local function mount(char, list, tag, spec)
 			w.Name = tag .. "_" .. m[2]
 			w:SetAttribute(tag, m[2])
 			w:PivotTo(limb.CFrame * m[3])
+			local hip = m[4] and char:FindFirstChild("LowerTorso")
+			if hip then
+				local low = math.huge
+				for _, p in ipairs(w:GetDescendants()) do
+					if p:IsA("BasePart") then
+						local c, s = p.CFrame, p.Size / 2
+						low = math.min(low, p.Position.Y - math.abs(c.RightVector.Y) * s.X - math.abs(c.UpVector.Y) * s.Y - math.abs(c.LookVector.Y) * s.Z)
+					end
+				end
+				local knee = hip.Position.Y - 1.6
+				if low < knee then
+					w:PivotTo(w:GetPivot() + Vector3.new(0, knee - low, 0))
+				end
+			end
 			if m[2] == "SwordF" then
 				phantom(w)
 			end

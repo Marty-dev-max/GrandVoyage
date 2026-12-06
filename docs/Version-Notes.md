@@ -1785,3 +1785,12 @@ New version notes go at the END of the remake section.
     (it stuck out edge-first). Accessory: Glass-material parts are drawn as SmoothPlastic T 0.8 + Reflectance 0.3
     (Roblox Glass hides decals behind it: the face's eyes vanished), lenses get a small Neon glint. Checked offline
     with a pose render (scratch wpose.luau: export_pose + BladeModel mounts). Hammer template on the back not checked.
+
+  * 0.1.93-remake (owner: buff rows in their stat's color, Siege Maul head sank into the ground, no flash before a
+    monster swing, neighbour islands still visible: fog at about the voxel sea's reach): Bag buffs rows colored by
+    UI.StatColor[key] else BUFF_COLOR (DEF blue, ATK red, guard keys gold, tempo keys cyan). WeaponService mount entry
+    4th field `true` (Hammer holster) = after PivotTo, lift the model until its lowest corner is above LowerTorso.Y -
+    1.6 (knee). MonsterService sends MobTell "normal" for every plain swing (was boss/mini only); VFX MobTell adds a
+    Highlight in the tell color (fill 0.55 -> 1 over the wind-up, Occluded). WorldCull CULL Low 260 / Medium 280 /
+    High 300 / Ultra 340 (edge distance; show again at far - 70). ViewFog Density 0.4, MaxHaze 2, new MinHaze 1 (Atmos
+    floors the haze: Atmosphere overrides Lighting.FogEnd, so the Atmosphere is the only fog).

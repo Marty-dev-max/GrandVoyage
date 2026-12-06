@@ -300,7 +300,7 @@ function Atmos.Start()
 				atm.Offset = f.Offset
 				-- (tested: a darker Atmosphere color hardly changes the horizon, the haze takes the sky's color, so a
 				-- thicker floor only washed the far sea light blue: the real cut is WorldCull's island distance)
-				atm.Haze = math.min(atm.Haze, f.MaxHaze)
+				atm.Haze = math.max(math.min(atm.Haze, f.MaxHaze), f.MinHaze or 0)
 			end
 		end
 		if stormK > 0.01 or flashK > 0.01 then

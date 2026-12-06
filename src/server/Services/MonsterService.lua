@@ -1686,8 +1686,8 @@ local function step(mob, now)
 				local target = mob.target
 				-- U2: a player turtling behind a guard gets a guard break, one parrying everything gets a feint
 				local sw = Tac.SwingFor(mob, Tac.Pick(mob, target, now))
-				if not sw and (def.isBoss or def.mini) then
-					-- 0.1.87 color cue: a plain blow of a boss / elite glints YELLOW (block or parry it)
+				if not sw then
+					-- 0.1.87 color cue: a plain blow glints YELLOW (block or parry it); 0.1.93 (owner): every monster, not only bosses
 					Net.FX("MobTell", { model = mob.model, kind = "normal", time = 0 }, mob.root.Position, 200)
 				end
 				MS.Swing(mob, troot.Position, function()

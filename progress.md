@@ -22,7 +22,7 @@
 ### 2. สิ่งที่ต้องแก้ / ทำให้เสร็จ
 
 1. อัปโหลดเสียง (โควตาเปิด 6 ธ.ค. 21:47 UTC = 7 ธ.ค. 04:47 เวลาไทย): RewardRare, RewardLegend, ShipCreakLoop, FruitSonarLoop, Narr_Fruit* (สร้างเสียงพากย์ใหม่ให้ชัดก่อน); SliceCut / HammerThud / CannonBlast ยังยืม ProSoundEffects
-2. อัปโหลดท่าที่ตอนนี้ขยับแค่ใน Studio: Guard_Block, Parkour_*, Row / RowIdle, Mob_Yield, Slick_*
+2. ~~อัปโหลดท่า Guard_Block, Parkour_*, Row / RowIdle, Mob_Yield, Slick_*~~ มี id ใน Config/Animations แล้วตั้งแต่ 0.1.44 (โน้ตเก่าใน Version-Notes ล้าสมัย); S1 อัปโหลด Hurt / Mon_Hit ใหม่
 3. Publish เกมใหม่ (ที่เผยแพร่อยู่ยังเป็น v0.25.111)
 4. ไอคอนที่ยังยืม: วัตถุดิบ (ปลา = ครีบฉลาม), ปืนเป็นหนังสติ๊ก, ของมินิบอส (Fur Mantle / Shades / Whip) ยังไม่มี acc_ icon
 5. ยังไม่มีตัวเช็ควาร์ปฝั่งเซิร์ฟเวอร์ (พาร์คัวร์)

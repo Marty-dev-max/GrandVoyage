@@ -142,11 +142,9 @@ function GW.Start()
 		broadcast()
 		return true
 	end, 2)
-	-- Admin commands for testing (game owner or Studio only)
-	Net.Handle("Admin", function(player, data)
-		if not (RunService:IsStudio() or player.UserId == game.CreatorId) then
-			return false, "no permission"
-		end
+	-- Admin commands for testing (game owner or Studio only). 0.1.112: `player` = the Dev tab's target player
+	-- (data.target, resolved in the handler below), `caller` = the developer who pressed the button
+	local function runAdmin(player, data, caller)
 		if data.cmd == "gw_start" then
 			GW.StartWar()
 		elseif data.cmd == "gw_end" then
@@ -210,20 +208,9 @@ function GW.Start()
 			end)
 			return true, "Race: " .. h.name
 		elseif data.cmd == "role" then
-			-- v0.25.129: "FourTempests" / "SevenPrivateers" / "none", optionally ":PlayerName" (beta top pirates)
-			local role, who = string.match(tostring(data.value or ""), "^(%a+):?(.*)$")
+			-- v0.25.129: "FourTempests" / "SevenPrivateers" / "none" (beta top pirates); 0.1.112: who = the Dev tab target box
+			local role = string.match(tostring(data.value or ""), "^(%a+)")
 			local target = player
-			if who and who ~= "" then
-				target = nil
-				for _, pl in ipairs(Players:GetPlayers()) do
-					if string.lower(pl.Name) == string.lower(who) or string.lower(pl.DisplayName) == string.lower(who) then
-						target = pl
-					end
-				end
-				if not target then
-					return false, "No player " .. who .. " in this server"
-				end
-			end
 			local tp = R.PlayerService.Profile(target)
 			if not tp then
 				return false, "Not loaded"
@@ -244,32 +231,20 @@ function GW.Start()
 			end
 			R.PlayerService.MarkDirty(target)
 			R.TitleService.Refresh(target, true)
-			return true, "Role " .. tostring(role) .. " -> " .. target.Name
+			return true, "Role " .. tostring(role)
 		elseif data.cmd == "toki" then
-			-- v0.25.70: "Conqueror" / "none" on yourself, or "Conqueror:PlayerName" / "none:PlayerName" (beta top players)
-			local kind, who = string.match(tostring(data.value or ""), "^(%a+):?(.*)$")
-			local target = player
-			if who and who ~= "" then
-				target = nil
-				for _, pl in ipairs(Players:GetPlayers()) do
-					if string.lower(pl.Name) == string.lower(who) or string.lower(pl.DisplayName) == string.lower(who) then
-						target = pl
-					end
-				end
-				if not target then
-					return false, "No player " .. who .. " in this server"
-				end
-			end
+			-- v0.25.70: "Conqueror" / "none" (beta top players); 0.1.112: who = the Dev tab target box
+			local kind = string.match(tostring(data.value or ""), "^(%a+)")
 			if kind == "none" then
 				for _, k in ipairs({ "Conqueror", "Armament", "Observation" }) do
-					R.TokiService.Remove(target, k)
+					R.TokiService.Remove(player, k)
 				end
-				return true, "Toki removed from " .. target.Name
+				return true, "Toki removed"
 			end
-			if not R.TokiService.Grant(target, kind, "dev") then
+			if not R.TokiService.Grant(player, kind, "dev") then
 				return false, "Unknown Toki or already has it"
 			end
-			return true, kind .. " Toki given to " .. target.Name
+			return true, kind .. " Toki given"
 		elseif data.cmd == "removefruit" then
 			if not R.FruitService.RemoveFruit(player) then
 				return false, "No fruit to remove"
@@ -319,7 +294,7 @@ function GW.Start()
 		elseif data.cmd == "spawnfruit" then
 			R.FruitService.SpawnTreeFruit() -- alert only if the tester holds the Fruit Notifier (v0.25.61)
 		elseif data.cmd == "models" then
-			local n = R.AssetService.Gallery(player)
+			local n = R.AssetService.Gallery(caller)
 			local failed = {}
 			for name in pairs(R.AssetService.Failed) do
 				table.insert(failed, name)
@@ -464,7 +439,7 @@ function GW.Start()
 			if tostring(data.value) == "clear" then
 				return true
 			end
-			local c = player.Character
+			local c = caller.Character
 			local root = c and c:FindFirstChild("HumanoidRootPart")
 			if not root then
 				return false, "no character"
@@ -567,6 +542,63 @@ function GW.Start()
 			R.PlayerService.MarkDirty(player)
 		end
 		return true, "ok"
+	end
+	-- commands that act on the world (or on the caller's own spot): the target box is ignored for them
+	local WORLD_CMDS = { gw_start = true, gw_end = true, spawnfruit = true, models = true, hitbox = true, redtide = true,
+		navdebug = true, vterrain = true, seaevent = true }
+	-- Dev tab target box: exact Name first, then exact DisplayName (case-insensitive), else a unique partial match
+	local function findPlayer(name)
+		name = string.lower(name)
+		local exact, partial = nil, {}
+		for _, pl in ipairs(Players:GetPlayers()) do
+			local n, d = string.lower(pl.Name), string.lower(pl.DisplayName)
+			if n == name then
+				return pl
+			elseif d == name then
+				exact = exact or pl
+			elseif string.find(n, name, 1, true) or string.find(d, name, 1, true) then
+				table.insert(partial, pl)
+			end
+		end
+		if exact then
+			return exact
+		elseif #partial == 1 then
+			return partial[1]
+		elseif #partial > 1 then
+			return nil, #partial .. " players match '" .. name .. "': type more of the name"
+		end
+		return nil, "Player not found: " .. name
+	end
+	Net.Handle("Admin", function(player, data)
+		if not (RunService:IsStudio() or player.UserId == game.CreatorId) then
+			return false, "no permission"
+		end
+		if type(data) ~= "table" or type(data.cmd) ~= "string" then
+			return false, "bad command"
+		end
+		local target = player
+		if data.target ~= nil and not WORLD_CMDS[data.cmd] then
+			if type(data.target) ~= "string" or #data.target > 40 then
+				return false, "bad target"
+			end
+			local name = string.gsub(string.gsub(data.target, "^%s*@?", ""), "%s+$", "")
+			if name ~= "" then
+				local found, err = findPlayer(name)
+				if not found then
+					return false, err
+				end
+				if not R.DataService.Get(found) then
+					return false, found.Name .. " is still loading"
+				end
+				target = found
+			end
+		end
+		local ok, msg = runAdmin(target, data, player)
+		if target ~= player and ok ~= false then
+			-- say who received it (msg "ok" / nil = plain "Done")
+			msg = ((msg and msg ~= "ok") and (tostring(msg) .. " ") or "Done ") .. "-> " .. target.DisplayName .. " (@" .. target.Name .. ")"
+		end
+		return ok, msg
 	end, 0.5)
 
 	task.spawn(function()

@@ -2006,3 +2006,17 @@ New version notes go at the END of the remake section.
     tools/test.luau now also checks the starter at crew 0. Not fixed (owner's call): the ship panel still shows
     SAIL - / SAIL + / FIRE and "READY - F / click water" on a boat with no sails and no guns, and W still raises
     the Sails attribute there.
+
+  * 0.1.112-remake (owner: "a box in the Developer tab to type a player's name so every dev command goes to THAT
+    player"): Settings -> Developer starts with "Target Player": a TextBox (module-level `devTarget` in Panels, kept
+    while the window reopens), a Me button (clears it) and a chip per other player in the server (refilled on
+    PlayerAdded/Removing). Every Dev button sends `{ cmd, value, target }` (target = box text, nil when empty).
+    Server (GuildWarService): the command chain is now `runAdmin(player, data, caller)` where `player` = the resolved
+    target; the `Admin` handler checks permission (Studio or CreatorId, unchanged), validates data (table, cmd string,
+    target string <= 40), resolves the target (exact Name, then exact DisplayName, case-insensitive, leading "@"
+    ignored, else a unique partial match; "N players match" / "Player not found: x"; profile must be loaded) and
+    appends "-> DisplayName (@Name)" to the reply when the target is someone else. `WORLD_CMDS` (gw_start, gw_end,
+    spawnfruit, models, hitbox, redtide, navdebug, vterrain, seaevent) ignore the target; vterrain and models use
+    `caller` (they build at / show around the developer). role / toki lost their "Kind:PlayerName" value form (the
+    target field covers it). A new Dev command that acts on a player just uses `player`; one that acts on the world
+    goes in WORLD_CMDS. tools/ui_harness.luau now also opens Settings -> Developer.

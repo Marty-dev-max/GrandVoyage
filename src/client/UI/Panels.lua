@@ -3888,6 +3888,7 @@ end
 -- ===================== SETTINGS =====================
 -- Anime-Vanguards-style: category sidebar on the left, toggle rows on the right
 local settingsCategory = "General"
+local devTarget = "" -- Dev tab target player (kept while the window is reopened; "" = yourself)
 function Panels.Settings(args)
 	if args and args.cat then
 		settingsCategory = (args.cat == "Hotkeys" or args.cat == "Developer") and args.cat or "General"
@@ -4008,6 +4009,65 @@ function Panels.Settings(args)
 			end
 		elseif settingsCategory == "Developer" then
 			UI.Text(list, "Only works in Studio or for the game's owner.", 13, T.TextSoft, "Semi")
+			-- 0.1.112 (owner): target player box. Empty = yourself; every player command below goes to this player
+			-- (world commands such as weather or the voxel island ignore it). Tap a name chip to fill it, Me to clear it.
+			UI.Section(list, "🎯", "Target Player", T.Accent)
+			local trow = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 44), Parent = list })
+			local tbox = New("TextBox", { Size = UDim2.new(1, -130, 1, 0), PlaceholderText = "Player name (empty = me)", Text = devTarget, ClearTextOnFocus = false,
+				FontFace = UI.Fonts.Bold, TextSize = 18, TextColor3 = D.text, PlaceholderColor3 = D.soft, BackgroundColor3 = D.pill, Parent = trow })
+			UI.Corner(tbox, 6)
+			UI.Stroke(tbox, D.line, 2)
+			UI.Pad(tbox, 8)
+			local who = UI.Text(list, "", 14, D.gold, "Semi", { Size = UDim2.new(1, -8, 0, 22) })
+			local chips = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), Parent = list })
+			New("UIGridLayout", { CellSize = UDim2.fromOffset(176, 40), CellPadding = UDim2.fromOffset(8, 8), Parent = chips })
+			local fillChips
+			local function setTarget(name)
+				devTarget = string.sub(name or "", 1, 40)
+				if tbox.Text ~= devTarget then
+					tbox.Text = devTarget
+				end
+				fillChips()
+			end
+			fillChips = function()
+				clear(chips)
+				local others = {}
+				for _, pl in ipairs(Players:GetPlayers()) do
+					if pl ~= player then
+						table.insert(others, pl)
+					end
+				end
+				table.sort(others, function(a, b)
+					return a.Name:lower() < b.Name:lower()
+				end)
+				chips.Size = UDim2.new(1, 0, 0, math.ceil(#others / 3) * 48)
+				who.Text = (devTarget == "" and "Commands go to: you" or ("Commands go to: " .. devTarget))
+					.. (#others == 0 and "   (no other players in this server)" or "   (tap a name below)")
+				local pick = devTarget:lower()
+				for _, pl in ipairs(others) do
+					local on = pick ~= "" and (pick == pl.Name:lower() or pick == pl.DisplayName:lower())
+					UI.Button(chips, pl.DisplayName, on and T.Accent or D.track, nil, function()
+						setTarget(pl.Name)
+					end)
+				end
+			end
+			local _, meh = UI.Button(trow, "Me", D.track, UDim2.fromOffset(120, 40), function()
+				setTarget("")
+			end)
+			meh.AnchorPoint = Vector2.new(1, 0)
+			meh.Position = UDim2.new(1, 0, 0, 0)
+			tbox.FocusLost:Connect(function()
+				setTarget((tbox.Text:gsub("^%s+", ""):gsub("%s+$", "")))
+			end)
+			setTarget(devTarget)
+			local conns = { Players.PlayerAdded:Connect(fillChips), Players.PlayerRemoving:Connect(function()
+				task.defer(fillChips)
+			end) }
+			chips.Destroying:Connect(function()
+				for _, c in ipairs(conns) do
+					c:Disconnect()
+				end
+			end)
 			local function devGrid(title, icon, color, buttons)
 				UI.Section(list, icon, title, color)
 				local rows = math.ceil(#buttons / 3)
@@ -4015,7 +4075,9 @@ function Panels.Settings(args)
 				New("UIGridLayout", { CellSize = UDim2.fromOffset(176, 46), CellPadding = UDim2.fromOffset(8, 8), Parent = grid })
 				for _, c in ipairs(buttons) do
 					UI.Button(grid, c[1], color, nil, function()
-						req("Admin", { cmd = c[2], value = c[3] })
+						-- the box text counts even if it was never unfocused (typed, then a command tapped)
+						local t = tbox.Text:gsub("^%s+", ""):gsub("%s+$", "")
+						req("Admin", { cmd = c[2], value = c[3], target = t ~= "" and string.sub(t, 1, 40) or nil })
 					end)
 				end
 			end

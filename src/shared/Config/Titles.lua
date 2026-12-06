@@ -102,6 +102,17 @@ add("TideBreaker", "Tidebreaker", "Legendary", "Special", { granted = true }, "H
 add("GrudgeSettled", "Grudge Settled", "Epic", "Special", { granted = true }, "Went back for the monsters that beat them, three times, and kept the trophies.")
 add("SeaForgives", "The Sea Forgives", "Epic", "Special", { granted = true }, "Settled three grudges and gave the trophies back to the waves.")
 add("MerchantsFriend", "Merchant's Friend", "Epic", "Special", { granted = true }, "Saved three merchants from raiders and got a talking shell for it.")
+-- 0.1.129 council (Config/Council): titles the Elder Tides may grant at their events
+add("TidesFavored", "Favored of the Tides", "Epic", "Special", { granted = true }, "Caught the eye of the Elder Tides.")
+add("CouncilChampion", "Council's Champion", "Legendary", "Special", { granted = true }, "Named champion by the Elder Tides.")
+add("EventideVictor", "Eventide Victor", "Epic", "Special", { granted = true }, "Won an event the Elder Tides called.")
+-- the ruler and the five seats: never owned (hidden in the Bag), shown on the nameplate only while unmasked / robed
+-- (TitleService asks CouncilService)
+local Council = require(script.Parent.Council)
+add(Council.SovereignTitleId, Council.Sovereign.title, "Secret", "Special", { granted = true }, "Rules the sea from the shadows.", { hidden = true, color = Council.Sovereign.color })
+for _, s in ipairs(Council.Seats) do
+	add(Council.SeatTitleId(s.id), s.name, Council.Tier, "Special", { granted = true }, "A seat of " .. Council.CouncilName .. ".", { hidden = true, color = s.color })
+end
 
 -- ===== Feats: every achievement title (ids = achievement ids, so old saves keep their equipped title) =====
 local Achievements = require(script.Parent.Achievements)

@@ -569,7 +569,7 @@ end
 local panels = {
 	{ "Inventory" }, { "Inventory", { select = "w", tab = "Detail" } }, { "Stats" }, { "TokiColor" }, { "Skills" }, { "Skills", { tab = "Sets" } }, { "JobMaster" }, { "Refine" }, { "Shop" }, { "Tavern" }, { "Shipwright" },
 	{ "Map" }, { "BossBoard" }, { "Guild", { tab = "crew" } }, { "Guild", { tab = "flag" } }, { "Dungeon", { dungeonId = "CircusTent" } }, { "Party" },
-	{ "Stall", { sellerId = 2 } }, { "StallSetup" }, { "PearlShop" }, { "PearlShop", { tab = "Benefits" } }, { "PearlShop", { tab = "Boosts" } }, { "Pets" }, { "Quests" }, { "Quests", { tab = "Ach" } }, { "Quests", { tab = "Story" } }, { "MenuHub" }, { "Settings" }, { "Settings", { tab = "Hotkeys", cat = "Hotkeys" } }, { "Settings", { tab = "Developer", cat = "Developer" } }, { "AutoBattle" }, { "Potion", { kind = "hp" } }, { "Potion", { kind = "sp" } },
+	{ "Stall", { sellerId = 2 } }, { "StallSetup" }, { "PearlShop" }, { "PearlShop", { tab = "Benefits" } }, { "PearlShop", { tab = "Boosts" } }, { "Pets" }, { "Quests" }, { "Quests", { tab = "Ach" } }, { "Quests", { tab = "Story" } }, { "MenuHub" }, { "Settings" }, { "Settings", { tab = "Hotkeys", cat = "Hotkeys" } }, { "Settings", { tab = "Developer", cat = "Developer" } }, { "Settings", { tab = "Council", cat = "Council" } }, { "AutoBattle" }, { "Potion", { kind = "hp" } }, { "Potion", { kind = "sp" } },
 }
 for _, p in panels do
 	step("CloseAll", UI.CloseAll)

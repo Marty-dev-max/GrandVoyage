@@ -79,6 +79,7 @@ local MobLifeCtl = require(script.Controllers.MobLife) -- U6: camp chatter bubbl
 local NpcTalkCtl = require(script.Controllers.NpcTalk) -- U7: NPC offers, bar rumors, the Informant, treasure X
 local CoastBatteriesCtl = require(script.Controllers.CoastBatteries) -- O8: fort guns turn, fire, dip their flags
 local RedTideCtl = require(script.Controllers.RedTide) -- U3: blood-red tint + red moon during the Red Tide
+local CouncilCtl = require(script.Controllers.Council) -- 0.1.129: own council state + the Sovereign's unmasking eclipse
 
 pcall(function()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
@@ -338,7 +339,7 @@ local handlers = {
 		end
 	end,
 	Announce = function(d)
-		UI.Announce(d.text, d.rarity or (d.kind == "mvp" and "Legendary") or (d.kind == "boss" and "Mythic") or nil)
+		UI.Announce(d.text, d.rarity or (d.kind == "mvp" and "Legendary") or (d.kind == "boss" and "Mythic") or nil, typeof(d.color) == "Color3" and d.color or nil)
 	end,
 	Banner = function(d)
 		-- short gameplay beats (waves, war start/end) use the green notice bar like Anime Vanguards
@@ -488,7 +489,7 @@ end)
 for _, c in ipairs({
 	{ "Sailing", Sailing }, { "Builder", Builder }, { "VFX", VFX }, { "Readability", Readability }, { "Swim", Swim },
 	{ "Pets", PetsCtl }, { "Titles", Titles }, { "Ocean", Ocean }, { "VoxelSea", VoxelSea }, { "Atmos", Atmos }, { "GrassField", GrassField },
-	{ "CreatureAnim", CreatureAnim }, { "CharAnim", CharAnim }, { "Interact", Interact }, { "ChartsView", ChartsView }, { "ShipBars", ShipBars }, { "Underwater", Underwater }, { "SerpentBody", SerpentBody }, { "Heritage", Heritage }, { "Flight", Flight }, { "Crosshair", Crosshair }, { "HeritageAnim", HeritageAnim }, { "QuestPath", QuestPath }, { "WorldCull", WorldCull }, { "FruitFX", FruitFX }, { "Footsteps", Footsteps }, { "ShiftLock", ShiftLock }, { "FruitAlert", FruitAlert }, { "NpcLife", NpcLife }, { "RecruitLife", RecruitLife }, { "Slingshot", Slingshot }, { "ShipBottle", ShipBottle }, { "HeldMap", HeldMap }, { "SeaMorale", SeaMorale }, { "TokiFX", TokiFX }, { "Sprint", Sprint }, { "Stamina", Stamina }, { "Guard", Guard }, { "HurtEdge", HurtEdge }, { "Parkour", Parkour }, { "IslandEnter", IslandEnter }, { "NpcZones", NpcZones }, { "Shields", Shields }, { "BossIntro", BossIntro }, { "PowerBoard", PowerBoard }, { "SailCloth", SailCloth }, { "Weather", WeatherCtl }, { "SeaEvents", SeaEventsCtl }, { "BountyHunt", BountyHuntCtl }, { "Rowing", Rowing }, { "Wake", Wake }, { "PhantomBlade", PhantomBlade }, { "ChestAura", ChestAura }, { "Backflow", Backflow }, { "SwingTrails", SwingTrails }, { "Locomotion", Locomotion }, { "LegendCompass", LegendCompass }, { "RedTide", RedTideCtl }, { "EchoConch", EchoConchCtl }, { "IslandEvents", IslandEventsCtl }, { "MobLife", MobLifeCtl }, { "NpcTalk", NpcTalkCtl }, { "CoastBatteries", CoastBatteriesCtl },
+	{ "CreatureAnim", CreatureAnim }, { "CharAnim", CharAnim }, { "Interact", Interact }, { "ChartsView", ChartsView }, { "ShipBars", ShipBars }, { "Underwater", Underwater }, { "SerpentBody", SerpentBody }, { "Heritage", Heritage }, { "Flight", Flight }, { "Crosshair", Crosshair }, { "HeritageAnim", HeritageAnim }, { "QuestPath", QuestPath }, { "WorldCull", WorldCull }, { "FruitFX", FruitFX }, { "Footsteps", Footsteps }, { "ShiftLock", ShiftLock }, { "FruitAlert", FruitAlert }, { "NpcLife", NpcLife }, { "RecruitLife", RecruitLife }, { "Slingshot", Slingshot }, { "ShipBottle", ShipBottle }, { "HeldMap", HeldMap }, { "SeaMorale", SeaMorale }, { "TokiFX", TokiFX }, { "Sprint", Sprint }, { "Stamina", Stamina }, { "Guard", Guard }, { "HurtEdge", HurtEdge }, { "Parkour", Parkour }, { "IslandEnter", IslandEnter }, { "NpcZones", NpcZones }, { "Shields", Shields }, { "BossIntro", BossIntro }, { "PowerBoard", PowerBoard }, { "SailCloth", SailCloth }, { "Weather", WeatherCtl }, { "SeaEvents", SeaEventsCtl }, { "BountyHunt", BountyHuntCtl }, { "Rowing", Rowing }, { "Wake", Wake }, { "PhantomBlade", PhantomBlade }, { "ChestAura", ChestAura }, { "Backflow", Backflow }, { "SwingTrails", SwingTrails }, { "Locomotion", Locomotion }, { "LegendCompass", LegendCompass }, { "RedTide", RedTideCtl }, { "EchoConch", EchoConchCtl }, { "IslandEvents", IslandEventsCtl }, { "MobLife", MobLifeCtl }, { "NpcTalk", NpcTalkCtl }, { "CoastBatteries", CoastBatteriesCtl }, { "Council", CouncilCtl },
 }) do
 	task.spawn(start, c[1], c[2])
 end

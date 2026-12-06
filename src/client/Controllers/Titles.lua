@@ -25,7 +25,8 @@ local function make(pl, head)
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "GV_Nameplate"
 	bb.Size = UDim2.fromOffset(260, title and 64 or 36)
-	bb.StudsOffsetWorldSpace = Vector3.new(0, 2.4, 0)
+	local crowned = pl.Character ~= nil and pl.Character:FindFirstChild("CouncilCrown") ~= nil -- 0.1.129: the ruler's floating crown sits above the head
+	bb.StudsOffsetWorldSpace = Vector3.new(0, crowned and 3.7 or 2.4, 0)
 	bb.MaxDistance = 110
 	bb.LightInfluence = 0
 	bb.AlwaysOnTop = false
@@ -44,7 +45,7 @@ local function make(pl, head)
 		st.Color = EDGE
 		st.Thickness = 2
 		st.Parent = t
-		TitleStyle.Apply(t, tier)
+		TitleStyle.Apply(t, tier, pl:GetAttribute("TitleColor"))
 	end
 	local row = Instance.new("Frame")
 	row.BackgroundTransparency = 1
@@ -97,7 +98,7 @@ local function make(pl, head)
 	name.TextColor3 = Color3.new(1, 1, 1)
 	name.Parent = row
 	if title then
-		TitleStyle.Apply(name, tier) -- the name wears the title's color too
+		TitleStyle.Apply(name, tier, pl:GetAttribute("TitleColor")) -- the name wears the title's color too
 	end
 	local ns = Instance.new("UIStroke")
 	ns.Color = EDGE
@@ -108,7 +109,7 @@ local function make(pl, head)
 end
 
 local function keyOf(pl)
-	return tostring(pl:GetAttribute("Title")) .. "|" .. tostring(pl:GetAttribute("TitleRarity")) .. "|" .. tostring(pl:GetAttribute("Level")) .. "|" .. tostring(pl:GetAttribute("WorldFirsts"))
+	return tostring(pl:GetAttribute("Title")) .. "|" .. tostring(pl:GetAttribute("TitleRarity")) .. "|" .. tostring(pl:GetAttribute("Level")) .. "|" .. tostring(pl:GetAttribute("WorldFirsts")) .. "|" .. tostring(pl:GetAttribute("TitleColor")) .. "|" .. tostring(pl.Character ~= nil and pl.Character:FindFirstChild("CouncilCrown") ~= nil)
 end
 
 function Titles.Start()
@@ -121,7 +122,7 @@ function Titles.Start()
 			if pl then
 				local title, tier = pl:GetAttribute("Title"), pl:GetAttribute("TitleRarity")
 				if title then
-					local color = Titles.Look(tier)
+					local color = pl:GetAttribute("TitleColor") or Titles.Look(tier) -- (0.1.129 council seat / ruler color)
 					local hex = color:ToHex()
 					props.PrefixText = string.format('<font color="#%s">[%s]</font> <font color="#%s">%s</font>', hex, title, hex, message.PrefixText)
 				end

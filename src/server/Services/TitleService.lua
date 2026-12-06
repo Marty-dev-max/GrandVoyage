@@ -54,9 +54,15 @@ function TS.SetAttributes(player, p)
 	if t and not TS.Has(p, t.id) then
 		t = nil
 	end
+	-- 0.1.129 council: while unmasked (the ruler) / robed (an Elder) the role's title shows instead, in its own color
+	local ov = R and R.CouncilService and R.CouncilService.TitleOverride(player)
+	if ov then
+		t = ov
+	end
 	player:SetAttribute("Title", t and t.name or nil)
 	player:SetAttribute("TitleRarity", t and t.tier or nil)
 	player:SetAttribute("TitleId", t and t.id or nil)
+	player:SetAttribute("TitleColor", ov and ov.color or nil)
 	-- 0.1.101 World Firsts held (gold "1ST" badge on the nameplate)
 	local wf = 0
 	for tid, on in pairs(p.titles or {}) do

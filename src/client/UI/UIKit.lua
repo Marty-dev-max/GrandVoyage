@@ -2059,19 +2059,20 @@ local announcing = false
 -- v0.25.2 (owner): server-wide news (boss up, fruit spawned, rare rolls...) goes into the chat as a colored
 -- system line instead of the banner at the top (it covered the compass and the target's HP bar). The banner is
 -- only the fallback when the new chat is not available.
-function UI.Announce(text, rarityId)
+-- color (0.1.129 council): the line's color instead of the tier's (an Elder seat, the Sovereign's dark gold)
+function UI.Announce(text, rarityId, color)
 	local ok = pcall(function()
 		local channels = game:GetService("TextChatService"):FindFirstChild("TextChannels")
 		local general = channels and channels:FindFirstChild("RBXGeneral")
 		assert(general, "no chat channel")
 		local tier = rarityId and Rarity.Get(rarityId)
 		local clean = tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
-		general:DisplaySystemMessage(UI.Colored("📢 " .. clean, tier and tier.color or T.Gold))
+		general:DisplaySystemMessage(UI.Colored("📢 " .. clean, color or (tier and tier.color) or T.Gold))
 	end)
 	if ok then
 		return
 	end
-	table.insert(announceQueue, { text = text, rarity = rarityId })
+	table.insert(announceQueue, { text = text, rarity = rarityId, color = color })
 	if announcing then
 		return
 	end
@@ -2081,8 +2082,8 @@ function UI.Announce(text, rarityId)
 			local a = table.remove(announceQueue, 1)
 			local tier = a.rarity and Rarity.Get(a.rarity)
 			announceText.Text = "📢 " .. a.text
-			announceText.TextColor3 = tier and tier.color or T.Gold
-			annStroke.Color = tier and tier.color or T.Gold
+			announceText.TextColor3 = a.color or (tier and tier.color) or T.Gold
+			annStroke.Color = a.color or (tier and tier.color) or T.Gold
 			annGrad.Color = ColorSequence.new(T.PanelTop, T.PanelDeep)
 			announceBar.Visible = true
 			UI.Pop(announceBar, 0.8)

@@ -61,6 +61,28 @@ function Boss.RespawnAllNow()
 	return n
 end
 
+-- 0.1.129 council: raise one fallen boss now (random). Returns its island id + name, or nil + why
+function Boss.CallNow()
+	local down = {}
+	for _, island in ipairs(Islands.List) do
+		local st = state[island.id]
+		if st and not st.alive then
+			table.insert(down, island)
+		end
+	end
+	if #down == 0 then
+		return nil, "every island boss is already out"
+	end
+	local island = down[math.random(#down)]
+	spawnBoss(island)
+	return island.id, island.name
+end
+
+function Boss.IsAlive(islandId)
+	local st = state[islandId or ""]
+	return st ~= nil and st.alive == true
+end
+
 -- how many bosses are down right now (the Store refuses Boss Respawn at 0)
 function Boss.DownCount()
 	local n = 0

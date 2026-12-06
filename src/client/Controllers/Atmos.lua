@@ -75,6 +75,13 @@ function Atmos.Flash(k)
 	flashK = math.max(flashK, k or 1)
 end
 
+-- 0.1.129 council (Controllers/Council): 0 = normal .. 1 = the dark-gold eclipse while the Tidecrown Sovereign unmasks
+local eclipseK = 0
+local ECLIPSE = { bright = 0.12, amb = C(44, 32, 12), atm = C(40, 28, 8), dens = 0.52, haze = 2.6, tint = C(255, 210, 140), sat = -0.35, con = 0.28, cb = -0.14 }
+function Atmos.SetEclipse(k)
+	eclipseK = math.clamp(k or 0, 0, 1)
+end
+
 local function lerp(a, b, k)
 	if typeof(a) == "Color3" then
 		return a:Lerp(b, k)
@@ -311,6 +318,17 @@ function Atmos.Start()
 			end
 			flashK *= 0.45 -- a flash dies within a few 0.1 s steps
 		end
+		if eclipseK > 0.01 then
+			Lighting.Brightness = lerp(Lighting.Brightness, ECLIPSE.bright, eclipseK)
+			Lighting.Ambient = Lighting.Ambient:Lerp(ECLIPSE.amb, eclipseK)
+			Lighting.OutdoorAmbient = Lighting.OutdoorAmbient:Lerp(ECLIPSE.amb, eclipseK)
+			if atm then
+				atm.Color = atm.Color:Lerp(ECLIPSE.atm, eclipseK)
+				atm.Density = lerp(atm.Density, ECLIPSE.dens, eclipseK)
+				atm.Haze = lerp(atm.Haze, ECLIPSE.haze, eclipseK)
+				atm.Glare = lerp(atm.Glare, 0, eclipseK)
+			end
+		end
 		if atm and uwK > 0.01 then
 			atm.Color = atm.Color:Lerp(UW.atm, uwK)
 			atm.Decay = atm.Decay:Lerp(UW.decay, uwK)
@@ -331,6 +349,12 @@ function Atmos.Start()
 				cc.Saturation = lerp(cc.Saturation, STORM.sat, s)
 				cc.Brightness = lerp(cc.Brightness, STORM.cb, s) + flashK * 0.25
 			end
+		end
+		if cc and eclipseK > 0.01 then
+			cc.TintColor = cc.TintColor:Lerp(ECLIPSE.tint, eclipseK)
+			cc.Saturation = lerp(cc.Saturation, ECLIPSE.sat, eclipseK)
+			cc.Contrast = lerp(cc.Contrast, ECLIPSE.con, eclipseK)
+			cc.Brightness = lerp(cc.Brightness, ECLIPSE.cb, eclipseK)
 		end
 		if bloom and bloom.Enabled then
 			bloom.Intensity = L.bloom

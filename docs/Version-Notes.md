@@ -2299,3 +2299,34 @@ New version notes go at the END of the remake section.
     for the stolen archive. NPCs live in the baked World and WORLD_VERSION was NOT bumped (lane S6 only): the owner
     must reopen the rebuilt place to see the new NPC. `tools/export_char.luau ... npc "Name"` dumps any ModelFactory
     NPC for render_parts.py. storyboard.py: actor `extra_pose` was ignored before (read `pose_extra`), now both work.
+  * 0.1.129-remake (owner: "plan and build" the world-ruler roles, docs/Plan-Council.md): `Config/Council` (names,
+    seat colors, cooldowns, event + grant whitelists, Forbidden titles), `Services/CouncilService` (one Net action
+    `Council` { op = state | mask | announce | event | grant | seat | info }, role checked on the server every call:
+    "sovereign" = Council.SovereignId, or any seat-less player in Studio; "elder" = seat in the server cache). Seats in
+    the global DataStore `GV_Council_r1` (+_studio) key "seats" (UpdateAsync; loaded at start + every 60 s + on the
+    MessagingService topic), log key "log" capped at 200 (memLog fallback when the store is out of reach). Own state
+    goes only to its owner (Push "Council"), so seats stay secret until robed. Unmask = reliable FX `SovereignRise`
+    (Controllers/Council -> `Atmos.SetEclipse` rise/hold/fall + Bell / ThunderCrack + banner) + Announce, at most one
+    ceremony per `Sovereign.ceremonyGap` (600 s). Looks are server-built (replicate): ParticleEmitters + PointLight in
+    the HumanoidRootPart and the `CouncilCrown` voxel model welded 1 stud above the (Voxel)Head; every piece carries
+    attr CouncilLook. Titles: `Sovereign` + `Elder_<seat>` (hidden, never owned) shown via `TitleService.SetAttributes`
+    override (`CouncilService.TitleOverride`) + attr `TitleColor` (TitleStyle.Apply 3rd arg; nameplate rises to 3.7
+    when the crown is on). Events: IslandEventService.StartEvent (island you stand on, else the busiest),
+    SeaEventService.Begin (new `SE.Current`), `BossService.CallNow` (a fallen boss, random) + `Boss.IsAlive`,
+    Red Tide (ruler only). Elder limits: announce 1/300 s (TextService broadcast filter), event 1/1800 s and none of
+    raid / sea event / Red Tide / council boss may be running, title grant 1/15 s from GrantTitles only. Cooldowns are
+    per server (memory). `GW.FindPlayer` exported for targets. UI: Settings -> Council (Panels.councilTab), Developer ->
+    Elder Council (seat chips with holders, Grant / Revoke via the Target Player box, log). UI.Announce takes a color.
+    tools/test.luau council section (5 unique seats with hidden Legendary titles, whitelist excludes Developer /
+    Sovereign / Elder_* / FourTempests / SevenPrivateers, IP terms); ui_harness opens Settings cat Council.
+    Crimson Wall Ward (owner add-on, Plan-Council sec 7): `Shared/Modules/WallWard.Check(pos)` = y > minHeight and
+    within faceMargin of the middle wall (x = WorldShape.West, crest / inside rock included) or Backflow Peak's face
+    (dist to Peak - MountR), not within canalWidth/2 + canalMargin of the Peak -> Mouth canal; the world-edge walls do
+    not count. `Services/WallWardService` ticks every 0.5 s: skips seated (ships), downed, 3 s after spawn, unmasked
+    Sovereign / robed Elders; reliable FX `WallWard` phase charge (spark 10 studs into the wall, 24 up) -> after 0.6 s
+    re-checks, then phase blast (Controllers/Council: black core Beam + violet-red lightning rim, smoke + spark burst,
+    ring, ChargeUp/FruitHum hum, ThunderCrack + Explosion, UI.Notice "The Wall does not permit you.") +
+    CombatService.DamagePlayer 40% max HP capped at HP-1 + Push Knock (power 150, out of the wall) + Push Stun 1.2 s;
+    4 s cooldown. Numbers in Config/Council WallWard. Admin `wallward` top | face (Dev tab Wall Ward). No map change.
+    The gate (`gateOffsetX`) is not built yet: add it as an exception in WallWard.Check when lane S6 builds it.
+    Not checked in Studio yet (a playtest was running).

@@ -3923,17 +3923,237 @@ end
 -- Anime-Vanguards-style: category sidebar on the left, toggle rows on the right
 local settingsCategory = "General"
 local devTarget = "" -- Dev tab target player (kept while the window is reopened; "" = yourself)
+
+-- ===================== COUNCIL (0.1.129, docs/Plan-Council.md) =====================
+-- Settings -> Council: only for the Tidecrown Sovereign and the five Elder seats (CouncilService checks every request
+-- on the server: this tab only shows the buttons). Mask / robe toggle, announce, world events, grant a Special title.
+local CouncilCfg = require(ReplicatedStorage.Shared.Config.Council)
+local CouncilCtl = require(script.Parent.Parent.Controllers.Council)
+local councilTitle = CouncilCfg.GrantTitles[1] -- picked title to grant (kept while the window is reopened)
+local councilGrantTo = ""
+
+local function councilTab(list, rerender)
+	local D = UI.Dark
+	local role = CouncilCtl.Role()
+	local st = CouncilCtl.State
+	if not role then
+		UI.Text(list, "You hold no seat of " .. CouncilCfg.CouncilName .. ".", 15, D.soft, "Semi")
+		return
+	end
+	local seat = role == "elder" and CouncilCfg.SeatById[st.seat or ""] or nil
+	local color = seat and seat.color or CouncilCfg.Sovereign.color
+	local name = seat and seat.name or CouncilCfg.Sovereign.title
+	local shownNow = st.shown == true
+	-- who you are + the mask / robe toggle
+	local head = New("Frame", { BackgroundColor3 = D.tab, Size = UDim2.new(1, -8, 0, 92), Parent = list })
+	UI.Corner(head, 6)
+	UI.Stroke(head, color, 2)
+	UI.Text(head, (seat and seat.icon or "👑") .. "  " .. name, 22, color, "Display", { Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -230, 0, 30), TextWrapped = false })
+	local status = role == "sovereign"
+			and (shownNow and "UNMASKED: crown, aura and your title for all to see." or "MASKED: you look like any other sailor.")
+		or (shownNow and "ROBED: your seat's title and aura are showing." or "MASKED: nobody knows you sit on the council.")
+	UI.Text(head, status, 14, D.text, "Semi", { Position = UDim2.fromOffset(14, 42), Size = UDim2.new(1, -230, 0, 44) })
+	local label = role == "sovereign" and (shownNow and "Put the mask on" or "Unmask") or (shownNow and "Hide the robe" or "Wear the robe")
+	local _, th = UI.Button(head, label, shownNow and D.track or color, UDim2.fromOffset(196, 52), function()
+		req("Council", { op = "mask", on = not shownNow })
+	end)
+	th.AnchorPoint = Vector2.new(1, 0.5)
+	th.Position = UDim2.new(1, -12, 0.5, -2)
+	if role == "sovereign" then
+		UI.Text(list, "The first unmask in " .. math.floor(CouncilCfg.Sovereign.ceremonyGap / 60) .. " minutes darkens every sky and tells the whole server.", 13, D.soft, "Semi", { Size = UDim2.new(1, -8, 0, 36) })
+	end
+	-- live cooldown lines (Elders only; the ruler has none)
+	local timers = {}
+	local function timerLine(key, what)
+		local t = UI.Text(list, "", 13, D.gold, "Semi", { Size = UDim2.new(1, -8, 0, 20) })
+		table.insert(timers, { t = t, key = key, what = what })
+	end
+	-- 1. announce
+	UI.Section(list, "📢", "Announce", color)
+	local arow = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 46), Parent = list })
+	local abox = New("TextBox", { Size = UDim2.new(1, -170, 1, 0), PlaceholderText = "A message for the whole server (" .. CouncilCfg.Announce.maxLen .. " max)", Text = "", ClearTextOnFocus = false,
+		FontFace = UI.Fonts.Bold, TextSize = 16, TextColor3 = D.text, PlaceholderColor3 = D.soft, BackgroundColor3 = D.pill, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = arow })
+	UI.Corner(abox, 6)
+	UI.Stroke(abox, D.line, 2)
+	UI.Pad(abox, 8)
+	local _, ah = UI.Button(arow, "Announce", color, UDim2.fromOffset(160, 42), function()
+		local text = string.sub(abox.Text, 1, CouncilCfg.Announce.maxLen * 4)
+		if req("Council", { op = "announce", text = text }).ok then
+			abox.Text = ""
+		end
+	end)
+	ah.AnchorPoint = Vector2.new(1, 0)
+	ah.Position = UDim2.new(1, 0, 0, 0)
+	if role == "elder" then
+		timerLine("ann", "Next announcement")
+	end
+	-- 2. world events
+	UI.Section(list, "🌊", "Call a World Event", color)
+	local evs = {}
+	for _, e in ipairs(CouncilCfg.Events) do
+		if role == "sovereign" or not e.sovereignOnly then
+			table.insert(evs, e)
+		end
+	end
+	local grid = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, math.ceil(#evs / 2) * 54), Parent = list })
+	New("UIGridLayout", { CellSize = UDim2.new(0.5, -8, 0, 46), CellPadding = UDim2.fromOffset(8, 8), Parent = grid })
+	for _, e in ipairs(evs) do
+		UI.Button(grid, e.name, color, nil, function()
+			req("Council", { op = "event", id = e.id })
+		end)
+	end
+	local lines = {}
+	for _, e in ipairs(evs) do
+		table.insert(lines, e.name .. ": " .. e.desc)
+	end
+	UI.Text(list, table.concat(lines, "\n"), 13, D.soft, "Semi", { Size = UDim2.new(1, -8, 0, #lines * 18 + 6) })
+	if role == "elder" then
+		UI.Text(list, "One event per " .. math.floor(CouncilCfg.EventCooldown / 60) .. " minutes, and only while no other world event runs.", 13, D.soft, "Semi", { Size = UDim2.new(1, -8, 0, 20) })
+		timerLine("ev", "Next world event")
+	end
+	-- 3. grant a Special title
+	UI.Section(list, "🏅", "Grant a Title", color)
+	local grow = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 46), Parent = list })
+	local gbox = New("TextBox", { Size = UDim2.new(1, -170, 1, 0), PlaceholderText = "Player name", Text = councilGrantTo, ClearTextOnFocus = false,
+		FontFace = UI.Fonts.Bold, TextSize = 16, TextColor3 = D.text, PlaceholderColor3 = D.soft, BackgroundColor3 = D.pill, TextXAlignment = Enum.TextXAlignment.Left, Parent = grow })
+	UI.Corner(gbox, 6)
+	UI.Stroke(gbox, D.line, 2)
+	UI.Pad(gbox, 8)
+	gbox.FocusLost:Connect(function()
+		councilGrantTo = string.sub(gbox.Text, 1, 40)
+	end)
+	local tgrid = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, math.ceil(#CouncilCfg.GrantTitles / 2) * 54), Parent = list })
+	New("UIGridLayout", { CellSize = UDim2.new(0.5, -8, 0, 46), CellPadding = UDim2.fromOffset(8, 8), Parent = tgrid })
+	for _, id in ipairs(CouncilCfg.GrantTitles) do
+		local t = TitlesCfg.ById[id]
+		if t then
+			local on = councilTitle == id
+			UI.Button(tgrid, t.name, on and Rarity.Get(t.tier).color or D.track, nil, function()
+				councilTitle = id
+				councilGrantTo = string.sub(gbox.Text, 1, 40)
+				rerender()
+			end)
+		end
+	end
+	local _, gh = UI.Button(grow, "Grant", color, UDim2.fromOffset(160, 42), function()
+		councilGrantTo = string.sub(gbox.Text, 1, 40)
+		req("Council", { op = "grant", title = councilTitle, target = string.sub((gbox.Text:gsub("^%s+", ""):gsub("%s+$", "")), 1, 40) }, "Equip")
+	end)
+	gh.AnchorPoint = Vector2.new(1, 0)
+	gh.Position = UDim2.new(1, 0, 0, 0)
+	UI.Text(list, "The council can never create items, money, Gems or EXP, change stats, or kick anyone. Every act goes into the Sovereign's log.", 13, D.soft, "Semi", { Size = UDim2.new(1, -8, 0, 40) })
+	-- keep the cooldown lines ticking; re-draw when the server pushes a new state
+	local alive = true
+	head.Destroying:Connect(function()
+		alive = false
+	end)
+	local off = CouncilCtl.OnChange(function()
+		if alive then
+			rerender()
+		end
+	end)
+	head.Destroying:Connect(off)
+	task.spawn(function()
+		while alive do
+			for _, tm in ipairs(timers) do
+				local left = CouncilCtl.Left(tm.key)
+				tm.t.Text = left > 0 and string.format("%s in %d:%02d", tm.what, math.floor(left / 60), left % 60) or (tm.what .. ": ready")
+			end
+			task.wait(1)
+		end
+	end)
+end
+
+-- Developer tab: seat the council (target box + seat) and read the log
+local councilSeatPick = CouncilCfg.Seats[1].id
+local function councilDev(list, targetText)
+	local D = UI.Dark
+	UI.Section(list, "👑", "Elder Council", CouncilCfg.Sovereign.color)
+	UI.Text(list, "Type a name in Target Player (or tap a chip), pick a seat, then Grant. Revoke empties the picked seat. Seats survive profile resets.", 13, D.soft, "Semi", { Size = UDim2.new(1, -8, 0, 40) })
+	local grid = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, math.ceil(#CouncilCfg.Seats / 3) * 62), Parent = list })
+	New("UIGridLayout", { CellSize = UDim2.fromOffset(176, 54), CellPadding = UDim2.fromOffset(8, 8), Parent = grid })
+	local chips = {}
+	local holders = {}
+	local function paint()
+		for id, b in pairs(chips) do
+			local s = CouncilCfg.SeatById[id]
+			local h = holders[id]
+			b.Text = s.icon .. " " .. s.id .. "\n" .. (h and (h.holder .. (h.online and " (here)" or "")) or "empty")
+			UI.SetButtonColor(b, councilSeatPick == id and s.color or D.track)
+		end
+	end
+	for _, s in ipairs(CouncilCfg.Seats) do
+		local b = UI.Button(grid, s.id, D.track, nil, function()
+			councilSeatPick = s.id
+			paint()
+		end)
+		b.TextSize = 13
+		chips[s.id] = b
+	end
+	local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 54), Parent = list })
+	New("UIGridLayout", { CellSize = UDim2.fromOffset(176, 46), CellPadding = UDim2.fromOffset(8, 8), Parent = row })
+	local logText
+	local function refresh(n)
+		local res = Net.Request("Council", { op = "info", n = n or 15 })
+		if not (res.ok and type(res.data) == "table") then
+			if logText then
+				logText.Text = "Log: " .. tostring(res.msg or "not available")
+			end
+			return
+		end
+		holders = {}
+		for _, s in ipairs(res.data.seats or {}) do
+			if s.holder then
+				holders[s.id] = s
+			end
+		end
+		paint()
+		if logText then
+			local out = {}
+			for _, e in ipairs(res.data.log or {}) do
+				table.insert(out, string.format("%s  %s [%s] %s %s", os.date("%d/%m %H:%M", e.t or 0), tostring(e.n), tostring(e.r), tostring(e.a), tostring(e.i or "")))
+			end
+			logText.Text = #out == 0 and "Log: empty" or ("Log (" .. #out .. " of " .. tostring(res.data.total) .. ", newest first):\n" .. table.concat(out, "\n"))
+			logText.Size = UDim2.new(1, -8, 0, math.max(1, #out + 1) * 17 + 8)
+		end
+	end
+	UI.Button(row, "Grant Seat", CouncilCfg.Sovereign.color, nil, function()
+		local t = targetText()
+		if t == "" then
+			UI.Toast("Type the player's name in Target Player first", "bad")
+			return
+		end
+		req("Council", { op = "seat", seat = councilSeatPick, target = t })
+		refresh()
+	end)
+	UI.Button(row, "Revoke Seat", T.Red, nil, function()
+		req("Council", { op = "seat", seat = councilSeatPick, revoke = true })
+		refresh()
+	end)
+	UI.Button(row, "Full Log (200)", D.track, nil, function()
+		refresh(CouncilCfg.LogKeep)
+	end)
+	logText = UI.Text(list, "Log: loading...", 12, D.text, "Semi", { Size = UDim2.new(1, -8, 0, 24), TextYAlignment = Enum.TextYAlignment.Top })
+	paint()
+	task.spawn(refresh)
+end
 function Panels.Settings(args)
 	if args and args.cat then
-		settingsCategory = (args.cat == "Hotkeys" or args.cat == "Developer") and args.cat or "General"
+		settingsCategory = (args.cat == "Hotkeys" or args.cat == "Developer" or args.cat == "Council") and args.cat or "General"
 	end
 	-- 0.1.77 (owner reference: GPO settings): one dark panel, a scrolling list cut into sections
 	-- (---- GRAPHICS ----, AUDIO, INTERFACE) with OFF / ON pills and slider bars; Hotkeys and Developer on tabs above
 	local win = UI.Window("Settings", "Settings", UDim2.fromOffset(660, 620), T.Accent, nil, { dark = true })
 	local D = UI.Dark
 	local cats = { "General", "Hotkeys" }
+	if CouncilCtl.Role() then -- 0.1.129: the Sovereign and the Elder seats
+		table.insert(cats, "Council")
+	end
 	if RunService:IsStudio() or game.CreatorId == player.UserId then
 		table.insert(cats, "Developer")
+	end
+	if not table.find(cats, settingsCategory) then
+		settingsCategory = "General"
 	end
 	local side = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), Parent = win.body })
 	UI.List(side, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Right)
@@ -4041,6 +4261,8 @@ function Panels.Settings(args)
 				h.AnchorPoint = Vector2.new(1, 0.5)
 				h.Position = UDim2.new(1, -6, 0.5, -2)
 			end
+		elseif settingsCategory == "Council" then
+			councilTab(list, render)
 		elseif settingsCategory == "Developer" then
 			UI.Text(list, "Only works in Studio or for the game's owner.", 13, T.TextSoft, "Semi")
 			-- 0.1.112 (owner): target player box. Empty = yourself; every player command below goes to this player
@@ -4115,6 +4337,9 @@ function Panels.Settings(args)
 					end)
 				end
 			end
+			councilDev(list, function()
+				return string.sub((tbox.Text:gsub("^%s+", ""):gsub("%s+$", "")), 1, 40)
+			end)
 			devGrid("Player", "🧪", T.Accent, { { "New Player", "resetall" }, { "Reset Lv1", "resetlevel" }, { "Lv70", "level" }, { "Job Lv.10", "joblevel" }, { "+1M " .. COIN, "beli" }, { "Materials", "items" }, { "New Weapons", "weapons" }, { "Boss Drops", "bossdrops" }, { "+1000 " .. PearlsCfg.Icon, "pearls" }, { "Next Quest", "questnext" } })
 			-- heritages (and their variants) to test on this character (respawns with the new look)
 			local LooksCfg = require(ReplicatedStorage.Shared.Config.Looks)
@@ -4154,6 +4379,8 @@ function Panels.Settings(args)
 				{ "Neutral", "coastbattery", "Neutral" }, { "Friendly", "coastbattery", "Friendly" }, { "Real standing", "coastbattery", "real" },
 				{ "Status", "coastbattery", "status" }, { "Sail to Bastion Rock", "coastbattery", "sail:BastionRock" },
 				{ "Sail to Shackle Reef", "coastbattery", "sail:ShackleReef" }, { "Rebuild guns", "coastbattery", "rebuild" } })
+			-- the Crimson Wall Ward (Plan-Council sec 7): put the target on the wall; masked = struck, unmasked / robed = passes
+			devGrid("Wall Ward", "🧱", T.Red, { { "Onto the wall crest", "wallward", "top" }, { "Wall face (mid-air)", "wallward", "face" } })
 			devGrid("Crew Flags (O9)", "🏴", T.Red, { { "Clear crew flag", "clearflag", "" }, { "Flag reports", "flagreports", "" } })
 			devGrid("World Firsts", "⭐", T.Gold, { { "Clear (Studio)", "wfclear", "" } })
 			devGrid("Veterans (U3)", "☠️", T.Red, { { "Nearest -> Veteran", "veteran", "" }, { "Red Tide 2 min", "redtide", "120" }, { "End Red Tide", "redtide", "off" } })

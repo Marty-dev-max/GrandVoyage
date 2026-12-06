@@ -461,6 +461,11 @@ function SE.Begin(kind)
 	return ev
 end
 
+-- 0.1.129 council: the running sea event (nil = none), so the Elder Tides call no second one
+function SE.Current()
+	return current
+end
+
 function SE.End()
 	if current then
 		finish("The sea event is over.")

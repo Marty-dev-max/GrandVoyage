@@ -120,6 +120,7 @@ Net.ReliableFX = {
 	ChestShake = true, ChestOpen = true, MobDeath = true, LevelUp = true, JobChange = true,
 	RefineSuccess = true, RefineFail = true, HeritageMode = true, WeaponDraw = true, ShipSink = true, Guard = true, MobTell = true,
 	BatteryShell = true, -- O8: a fort gun fires at your ship (warning shot or real shell; the landing marker is a Telegraph)
+	SovereignRise = true, WallWard = true, -- 0.1.129 council: the ruler unmasks (every sky darkens); the Crimson Wall Ward strikes
 }
 
 function Net.FX(kind, data, nearPos, radius)

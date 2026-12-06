@@ -606,6 +606,8 @@ function GW.Start()
 			p.quest.progress = 0
 			R.PlayerService.MarkDirty(player)
 			R.QuestService.Push(player, true)
+		elseif data.cmd == "wallward" then -- Crimson Wall Ward test: "top" (on the crest) | "face" (mid-air off the face)
+			return R.WallWardService.Teleport(player, tostring(data.value))
 		elseif data.cmd == "chestreset" then
 			local p = R.DataService.Get(player)
 			p.chests = {}
@@ -617,6 +619,7 @@ function GW.Start()
 	local WORLD_CMDS = { gw_start = true, gw_end = true, spawnfruit = true, models = true, hitbox = true, redtide = true,
 		navdebug = true, vterrain = true, seaevent = true }
 	-- Dev tab target box: exact Name first, then exact DisplayName (case-insensitive), else a unique partial match
+	-- (0.1.129: also GW.FindPlayer, used by CouncilService for seat / title targets)
 	local function findPlayer(name)
 		name = string.lower(name)
 		local exact, partial = nil, {}
@@ -639,6 +642,7 @@ function GW.Start()
 		end
 		return nil, "Player not found: " .. name
 	end
+	GW.FindPlayer = findPlayer
 	Net.Handle("Admin", function(player, data)
 		if not (RunService:IsStudio() or player.UserId == game.CreatorId) then
 			return false, "no permission"

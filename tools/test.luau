@@ -618,6 +618,71 @@ do
 	check(L({ owner = "Pirate", tier = -2, score = -90, test = 1 }) == 1, "Dev tab override wins")
 	print("  coast batteries:", errors == 0, #CBC.Forts .. " forts, " .. nGuns .. " guns")
 end
+-- 0.1.129 council (Config/Council, docs/Plan-Council.md): seats unique with titles, the grant whitelist holds only
+-- real Special titles and none of the restricted ones (Developer, the ruler, the Elder seats, the two big roles)
+do
+	local Council = req(Shared.Config.Council)
+	local Titles = req(Shared.Config.Titles)
+	local before = errors
+	check(#Council.Seats == 5, "council has 5 seats")
+	local seen = {}
+	for _, s in ipairs(Council.Seats) do
+		check(type(s.id) == "string" and not seen[s.id], "council seat id unique: " .. tostring(s.id))
+		seen[s.id] = true
+		local t = Titles.ById[Council.SeatTitleId(s.id)]
+		check(t ~= nil and t.tier == Council.Tier and t.hidden == true, "seat title " .. s.id .. " exists, " .. Council.Tier .. ", hidden")
+		check(typeof(s.color) == "Color3", "seat color " .. s.id)
+	end
+	local sov = Titles.ById[Council.SovereignTitleId]
+	check(sov ~= nil and sov.name == Council.Sovereign.title and sov.hidden == true, "Sovereign title from config, hidden")
+	local banned = { Developer = true, FourTempests = true, SevenPrivateers = true, [Council.SovereignTitleId] = true }
+	for _, id in ipairs(Council.Forbidden) do
+		banned[id] = true
+	end
+	for _, s in ipairs(Council.Seats) do
+		banned[Council.SeatTitleId(s.id)] = true
+	end
+	for _, id in ipairs(Council.GrantTitles) do
+		local t = Titles.ById[id]
+		check(t ~= nil and t.category == "Special" and t.need.granted == true, "council grant title " .. id .. " is a granted Special title")
+		check(not banned[id], "council grant whitelist holds restricted title " .. id)
+		check(string.sub(id, 1, 6) ~= "Elder_", "council grant whitelist holds a seat title " .. id)
+	end
+	local evSeen = {}
+	for _, e in ipairs(Council.Events) do
+		check(not evSeen[e.id], "council event id unique: " .. e.id)
+		evSeen[e.id] = true
+	end
+	check(Council.Announce.cooldown >= 300 and Council.EventCooldown >= 1800, "council cooldowns at least 5 / 30 min")
+	-- IP rule: none of the franchise's terms in any council name
+	local names = { Council.Sovereign.title, Council.CouncilName, Council.Sovereign.arrive }
+	for _, s in ipairs(Council.Seats) do
+		table.insert(names, s.name)
+	end
+	for _, n in ipairs(names) do
+		local low = string.lower(n)
+		for _, bad in ipairs({ "imu", "gorosei", "five elders", "empty throne", "hollow throne", "celestial dragon", "mary geoise", "mariejois" }) do
+			check(not string.find(low, bad, 1, true), "council name '" .. n .. "' uses a franchise term (" .. bad .. ")")
+		end
+	end
+	-- the Crimson Wall Ward (Shared/Modules/WallWard): which spots it strikes
+	local Ward = req(Shared.Modules.WallWard)
+	local G = req(Shared.Modules.WorldShape)
+	local V3 = roblox.Vector3.new
+	check(not Ward.Check(V3(0, 120, 0)), "ward: open sea 1 (Daybreak) is free")
+	check(not Ward.Check(V3(G.West + 10, 20, 0)), "ward: the rocks at the wall's foot are free")
+	local hit, dir = Ward.Check(V3(G.West + 10, 300, 0))
+	check(hit and dir and dir.X > 0.9, "ward: climbing the wall face is struck, pushed east")
+	check((Ward.Check(V3(G.West - 40, 2060, 0))), "ward: standing on the wall's crest is struck")
+	check(not Ward.Check(V3(G.West + 400, 300, 0)), "ward: flying high well off the wall is free")
+	local mid = G.Peak + G.MouthDir * (G.MountR * 0.6)
+	check(not Ward.Check(V3(mid.X, 900, mid.Y)), "ward: the Backflow Peak canal is always free")
+	local side = G.Peak + roblox.Vector2.new(-G.MouthDir.Y, G.MouthDir.X) * (G.MountR - 20)
+	check((Ward.Check(V3(side.X, 900, side.Y))), "ward: the mountain face beside the canal is struck")
+	local W = Council.WallWard
+	check(W.damagePct > 0 and W.damagePct < 1 and W.knock > 0 and W.charge > 0 and W.cooldown >= W.charge, "ward tuning sane")
+	print("  council:", errors == before, #Council.Seats .. " seats, " .. #Council.GrantTitles .. " grantable titles, wall ward")
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

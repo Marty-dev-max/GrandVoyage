@@ -11,21 +11,23 @@ function TitleStyle.Color(tier)
 	return Rarity.Get(tier or "Common").color
 end
 
--- style a TextLabel as this tier (safe to call again when the tier changes)
-function TitleStyle.Apply(label, tier)
+-- style a TextLabel as this tier (safe to call again when the tier changes). color (0.1.129 council seats / the
+-- ruler): shimmer in that color instead of the tier's, never the Secret color cycle
+function TitleStyle.Apply(label, tier, color)
 	local r = Rarity.Get(tier or "Common")
 	local old = label:FindFirstChild("TitleShimmer")
 	if old then
 		old:Destroy()
 	end
 	local fancy = (r.rank or 1) >= 5
-	label.TextColor3 = fancy and Color3.new(1, 1, 1) or r.color
+	local base = typeof(color) == "Color3" and color or r.color
+	label.TextColor3 = fancy and Color3.new(1, 1, 1) or base
 	if fancy then
 		local g = Instance.new("UIGradient")
 		g.Name = "TitleShimmer"
-		g.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, r.color), ColorSequenceKeypoint.new(0.5, r.color:Lerp(Color3.new(1, 1, 1), 0.65)), ColorSequenceKeypoint.new(1, r.color) })
+		g.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, base), ColorSequenceKeypoint.new(0.5, base:Lerp(Color3.new(1, 1, 1), 0.65)), ColorSequenceKeypoint.new(1, base) })
 		g.Parent = label
-		live[g] = { color = r.color, secret = tier == "Secret" }
+		live[g] = { color = base, secret = tier == "Secret" and base == r.color }
 	end
 end
 

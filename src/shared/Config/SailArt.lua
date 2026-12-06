@@ -394,7 +394,7 @@ A.Templates = {
 	{ id = "Crossbones", name = "Bones", art = Gen.Crossbones },
 	{ id = "Star", name = "Star", art = Gen.Star },
 }
--- 0.1.125 island flagpoles (Kit.Flag with an emblem; World/FlagDress picks one per flag at server start): each group
+-- 0.1.126 island flagpoles (Kit.Flag with an emblem; World/FlagDress picks one per flag at server start): each group
 -- flies its own mark on its own cloth colour (cloth = the flag part's colour in the world, for the previews)
 A.Island = {
 	Bandits = { name = "Mountain Bandits", art = Gen.Bandits, cloth = Color3.fromRGB(40, 40, 44) }, -- Daybreak camp + Bandit Hill

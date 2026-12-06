@@ -2274,3 +2274,14 @@ New version notes go at the END of the remake section.
     signal tower of Bastion Rock and the Rumhold chain across the bay + watchtower (move the gun spots in the config
     when O2 grows the island). tools/test.luau section 13; the gun models were built offline in Lune (all 10 face
     the sea). Not checked in Studio yet (the Studio was in another lane's playtest).
+  * 0.1.126-remake island flags (b8fe443, shares the number with O8; the note was left out of that commit): owner:
+    island pirate flags fly the new skull, each group its own mark. `SailArt.Island` { Bandits, Confetti, Shackles,
+    MarineFlag, Pirate } = { name, art (no field: the cloth shows), cloth }, drawn by tools/sailart.luau.
+    `World/FlagDress.Run(world)` (WorldBuilder, both return paths, pcall) finds Kit.Flag emblem flags in the baked
+    World (Fabric cloth 5:3.2 + the white cube the voxel pass made of the ball), destroys the cube and tags the cloth
+    "IslandFlag" with Emblem: blue cloth = MarineFlag, else by island folder (Daybreak Bandits, Marmalade Confetti,
+    ShackleReef Shackles), else Pirate. No WORLD_VERSION bump. SailCloth draws the emblem on both faces (SurfaceGui
+    GVFlagEmblem). Offline: 5 flags found on the baked map. Not checked in Studio yet.
+    Pitfall (b8fe443 wiped O8): worktrees share refs/remotes, so another session's fetch can move origin/remake
+    between your rebase and a `git reset --soft origin/remake`; the commit then carries an old tree and reverts
+    others' work. Also `reset --soft` keeps the OLD index: `git add` everything before committing.

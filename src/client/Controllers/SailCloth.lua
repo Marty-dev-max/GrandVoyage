@@ -238,7 +238,7 @@ local function drop(sail)
 	end
 end
 
--- 0.1.125: island flagpoles (World/FlagDress tags the cloth "IslandFlag", attribute Emblem = a SailArt.Island id):
+-- 0.1.126: island flagpoles (World/FlagDress tags the cloth "IslandFlag", attribute Emblem = a SailArt.Island id):
 -- the emblem square in the middle of both faces
 local function dressFlag(cloth)
 	local def = SailArt.Island[cloth:GetAttribute("Emblem") or ""] or SailArt.Island.Pirate

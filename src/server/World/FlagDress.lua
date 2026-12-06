@@ -1,4 +1,4 @@
--- FlagDress (0.1.125-remake, owner: island pirate flags fly the new skull, each group its own mark). Kit.Flag(...,
+-- FlagDress (0.1.126-remake, owner: island pirate flags fly the new skull, each group its own mark). Kit.Flag(...,
 -- emblem = true) built a cloth (5 x 3.2 x 0.15, Fabric, x WorldScale) with a white ball in the middle that the voxel
 -- pass turned into a white cube. At server start this finds those flags in the baked World (no world rebuild, so no
 -- WORLD_VERSION bump), removes the cube and tags the cloth "IslandFlag" with the attribute "Emblem" =

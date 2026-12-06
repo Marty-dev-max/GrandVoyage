@@ -498,7 +498,7 @@ do
 	for _, t in ipairs(SA.Templates) do
 		all["template " .. t.id] = t.art
 	end
-	for id, d in pairs(SA.Island) do -- 0.1.125 island flagpoles (World/FlagDress)
+	for id, d in pairs(SA.Island) do -- 0.1.126 island flagpoles (World/FlagDress)
 		all["island " .. id] = d.art
 		check(typeof(d.cloth) == "Color3" and type(d.name) == "string", "SailArt.Island " .. id .. " needs name + cloth")
 	end

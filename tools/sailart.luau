@@ -372,7 +372,7 @@ do -- the Marines' own mark: a navy anchor under a gold star (white sails, so no
 	add("MarineFlag", f)
 end
 
--- ===== island pirate flags (0.1.125): one mark per group, no field (the flag cloth shows through) =====
+-- ===== island pirate flags (0.1.126): one mark per group, no field (the flag cloth shows through) =====
 
 do -- Mountain Bandits (Daybreak camp + Bandit Hill): a skull masked by a red kerchief over crossed hatchets
 	local c = canvas("0")

@@ -55,9 +55,16 @@ local SegmentTierWeights = {
 	{ 0, 0.4, 0.6 },
 }
 
+-- 0.1.132 (owner): pirate ships fly the flag of the gang whose waters they sail in. Route island id -> a
+-- Config/SailArt Island id; a ship on stretch i belongs to the gang of island i or i + 1 (picked at random), and
+-- FreeChance of them are free pirates under the plain Jolly Roger (also every stretch with no gang near).
+local Gangs = { Daybreak = "Bandits", Marmalade = "Confetti", Honeyslope = "NightCats", Barracuda = "Armada", Mikan = "Sawtooth" }
+
 return {
 	Ships = Ships,
 	SegmentTierWeights = SegmentTierWeights,
+	Gangs = Gangs,
+	FreeChance = 0.2,
 	MaxPerSegment = 3,
 	SpawnInterval = 25,
 }

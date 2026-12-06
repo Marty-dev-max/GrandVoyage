@@ -524,6 +524,18 @@ do
 	check(SA.Index(old, 1, 3) == 1 and SA.Index(old, 31, 2) == 2, "SailArt.Index reads 16x16 strings on the 32 grid")
 	check(not SA.ValidNew(string.rep("g", 1024)) and not SA.ValidNew(string.rep("0", 1023)) and not SA.ValidNew(nil) and not SA.ValidNew(string.rep("A", 1024)), "ValidNew refuses bad strings")
 	check(SA.IsBlank(SA.Blank) and SA.Norm(SA.Blank) == SA.Blank, "blank flag")
+	-- 0.1.132 NPC pirate gangs: every gang island is on the route, its mark exists with a ship word + a hex sail
+	local NS = req(Shared.Config.NPCShips)
+	local onRoute = {}
+	for _, isl in ipairs(Islands.Route) do
+		onRoute[isl.id] = true
+	end
+	for islId, g in pairs(NS.Gangs) do
+		local d = SA.Island[g]
+		check(onRoute[islId] == true, "NPCShips.Gangs: " .. islId .. " is not a route island")
+		check(d ~= nil and type(d.ship) == "string" and type(d.sail) == "string" and #d.sail == 6 and not d.sail:find("[^0-9A-Fa-f]"), "NPCShips.Gangs " .. islId .. ": SailArt.Island " .. tostring(g) .. " needs ship + sail hex")
+	end
+	check(type(NS.FreeChance) == "number" and NS.FreeChance >= 0 and NS.FreeChance < 1, "NPCShips.FreeChance in [0, 1)")
 	print("  sail art:", errors == 0, #SA.Templates .. " templates")
 end
 -- 12) U7 living NPCs (NpcTalkService offline): offer items + costs exist, the `when` checks fire on the right state

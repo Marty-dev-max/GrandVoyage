@@ -2368,3 +2368,15 @@ New version notes go at the END of the remake section.
     the same style.shape. Checked the other calls: OnProvoke pack call = allies() (same zone / id, aggro only), MobLife
     Alarm = same zone, B.Noise = other groups only turn and look ("?", fight only if aggro by def), IslandEvent /
     Skirmish / welcome gangs spawn their own fighters, welcome grudge 4 provokes only that island's faction monsters.
+
+  * 0.1.132-remake (owner: "make the NPC pirate ships fly each group's flag"): NPC pirate ships fly their gang's mark.
+    `Config/NPCShips.Gangs` maps route island id -> a `SailArt.Island` id (Daybreak Bandits, Marmalade Confetti,
+    Honeyslope NightCats, Barracuda Armada, Mikan Sawtooth); ShipService `gangAt(pos, segment)` picks the gang of
+    route island seg or seg + 1 at random (event ships: seg = SeaZones.Segment(pos)), `FreeChance` 0.2 = a free pirate
+    under the plain Jolly Roger (also stretches with no gang: past Epilogue). The ship gets attrs Emblem (gang id),
+    SailColor (`SailArt.Island[g].sail` hex) and CrewName (gang name, shown by ShipBars), and its nameplate swaps
+    "Pirate" for `ship` ("Night Cat Brigantine"). SailCloth.emblemOf reads Emblem after a custom SailArt. New marks in
+    tools/sailart.luau: NightCats (gold slit cat eyes, whiskers, 3 claw gouges on the cranium), Armada (riveted iron
+    helmet, crossed iron cannons), Sawtooth (pink coral crown with a pearl, crossed sawfish blades; no shark imagery:
+    Islands-Concept IP note for Mikan). FlagDress BY_ISLAND also knows the 3 new gangs (those islands have no Kit.Flag
+    emblem flags yet). tools/test.luau section 11 checks Gangs. Not checked in Studio yet.

@@ -493,6 +493,145 @@ do -- Shackle Reef (the escaped prisoners of the wrecked prison hulk): a skull o
 	add("Shackles", c)
 end
 
+-- ===== NPC pirate gangs at sea (0.1.132): the same skull family, each gang its own mark =====
+
+-- a stroke that tapers to points at both ends (claw marks)
+local function taper(x0, y0, x1, y1, w)
+	local parts = {}
+	local steps = 10
+	for i = 0, steps - 1 do
+		local t0, t1 = i / steps, (i + 1) / steps
+		local r = math.max(0.35, w * math.sin((t0 + t1) * 0.5 * math.pi))
+		table.insert(parts, seg(x0 + (x1 - x0) * t0, y0 + (y1 - y0) * t0, x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1, r))
+	end
+	return mask(any(table.unpack(parts)))
+end
+
+do -- the Night Cat Pirates (Honeyslope): cat-eyed skull with whiskers, three claw gouges raked across the cranium
+	local c = canvas("0")
+	local head = skull(c, { highlight = false })
+	-- three bold gouges raked down-right over the cranium (2 px wide, 1 px of bone between)
+	for k = 0, 2 do
+		for t = 0, 6 do
+			for w = 0, 1 do
+				local x, y = 13 + k * 3 + t + w, 3 + t
+				if head[y * N + x + 1] and y < 10 then
+					set(c, x, y, "1")
+				end
+			end
+		end
+	end
+	-- whiskers: three a side, fanning out from the cheeks past the cranium
+	local wh = mask(any(
+		seg(7.6, 17.6, 1.2, 15.6, 0.5), seg(7.6, 19.0, 1.0, 19.4, 0.5), seg(7.8, 20.4, 1.6, 23.0, 0.5),
+		seg(24.4, 17.6, 30.8, 15.6, 0.5), seg(24.4, 19.0, 31.0, 19.4, 0.5), seg(24.2, 20.4, 30.4, 23.0, 0.5)))
+	wh = minus(wh, head)
+	paint(c, minus(grow(wh, 1), union(wh, head)), "1")
+	paint(c, wh, "2")
+	-- glowing cat eyes: gold irises with a slit pupil
+	for _, sx in ipairs({ -1, 1 }) do
+		local px = math.floor(CX + sx * 4.4)
+		paint(c, mask(ellipse(px + 0.5, 13.0, 1.9, 2.5)), "3")
+		for y = 11, 15 do
+			set(c, px, y, "1")
+		end
+		set(c, px + (sx < 0 and -1 or 1), 11, "d") -- glint
+	end
+	add("NightCats", c)
+end
+
+do -- the Armada (Barracuda): a skull in a riveted iron helmet over two crossed bronze cannons
+	local c = canvas("0")
+	local function cannon(bx, by, mx, my)
+		local dx, dy = mx - bx, my - by
+		local l = math.sqrt(dx * dx + dy * dy)
+		local ux, uy = dx / l, dy / l
+		local nx, ny = -uy, ux
+		local barrel = mask(any(seg(bx, by, mx, my, 2.0), ellipse(bx - ux * 1.2, by - uy * 1.2, 2.2, 2.2)))
+		local ring = mask(seg(mx - ux * 0.8 - nx * 2.6, my - uy * 0.8 - ny * 2.6, mx - ux * 0.8 + nx * 2.6, my - uy * 0.8 + ny * 2.6, 0.9))
+		local knob = mask(ellipse(bx - ux * 3.4, by - uy * 3.4, 1.1, 1.1))
+		local all = union(barrel, ring, knob)
+		paint(c, minus(grow(all, 1), all), "1")
+		paint(c, barrel, "c")
+		paint(c, ring, "3")
+		paint(c, knob, "3")
+		-- a shine along the barrel + the dark bore at the muzzle
+		for t = 0.05, 0.95, 0.08 do
+			local x, y = bx + dx * t - nx * 1.0, by + dy * t - ny * 1.0
+			if get(c, math.floor(x), math.floor(y)) == "c" then
+				set(c, math.floor(x), math.floor(y), "2")
+			end
+		end
+		paint(c, mask(ellipse(mx + ux * 0.2, my + uy * 0.2, 1.15, 1.15)), "1")
+	end
+	cannon(8.0, 26.0, 27.0, 4.5)
+	cannon(24.0, 26.0, 5.0, 4.5)
+	local head = skull(c, { dy = 2 })
+	-- the helmet: an iron dome over the cranium top, a wide brim and a comb ridge, rivets along the band
+	local dome = mask(function(px, py)
+		return ellipse(CX, 11.4, 9.6, 8.6)(px, py) and py < 9.2
+	end)
+	local brim = mask(rect(CX - 12, 8, CX + 11, 9))
+	local comb = mask(rect(CX - 1, 0, CX, 3))
+	local helm = union(dome, brim, comb)
+	paint(c, minus(grow(helm, 1), helm), "1")
+	paint(c, helm, "c")
+	for x = CX - 9, CX + 8 do -- band
+		set(c, x, 7, "1")
+	end
+	for _, x in ipairs({ CX - 8, CX - 4, CX + 3, CX + 7 }) do
+		set(c, x, 6, "2")
+	end
+	set(c, CX - 5, 3, "2") -- shine
+	set(c, CX - 6, 4, "2")
+	add("Armada", c)
+end
+
+do -- the Sawtooth crew (Mikan Isles): a skull crowned with coral over two crossed sawfish blades
+	local c = canvas("0")
+	local function saw(x0, y0, x1, y1)
+		local dx, dy = x1 - x0, y1 - y0
+		local l = math.sqrt(dx * dx + dy * dy)
+		local ux, uy = dx / l, dy / l
+		local nx, ny = -uy, ux
+		local parts = { seg(x0, y0, x1, y1, 1.4) }
+		-- teeth both sides every 3 px
+		for d = 3.0, l - 0.5, 3.0 do
+			for _, s in ipairs({ -1, 1 }) do
+				local bx, by = x0 + ux * d, y0 + uy * d
+				table.insert(parts, seg(bx + nx * s * 1.2, by + ny * s * 1.2, bx + nx * s * 3.0 + ux * 0.8, by + ny * s * 3.0 + uy * 0.8, 0.6))
+			end
+		end
+		local blade = mask(any(table.unpack(parts)))
+		local grip = mask(seg(x0 - ux * 3.0, y0 - uy * 3.0, x0 - ux * 0.4, y0 - uy * 0.4, 1.3))
+		local all = union(blade, grip)
+		paint(c, minus(grow(all, 1), all), "1")
+		paint(c, blade, "d")
+		paint(c, mask(seg(x0, y0, x1, y1, 0.5)), "2")
+		paint(c, grip, "b")
+	end
+	saw(6.5, 25.5, 28.0, 3.5)
+	saw(25.5, 25.5, 4.0, 3.5)
+	local head = skull(c, { dy = 2 })
+	-- coral crown: branching pink spikes out of a band on the brow, a pearl in the middle
+	local branches = mask(any(
+		seg(CX - 7, 6.5, CX - 9, 1.6, 0.8), seg(CX - 8.2, 3.6, CX - 10.6, 3.0, 0.6),
+		seg(CX - 3.5, 5.5, CX - 4, 0.6, 0.8), seg(CX - 3.8, 2.8, CX - 6, 1.6, 0.6),
+		seg(CX + 3, 5.5, CX + 3.5, 0.6, 0.8), seg(CX + 3.3, 2.8, CX + 5.5, 1.6, 0.6),
+		seg(CX + 6.5, 6.5, CX + 8.5, 1.6, 0.8), seg(CX + 7.7, 3.6, CX + 10.1, 3.0, 0.6)))
+	local band = mask(function(px, py)
+		return py > 4.6 and py < 7.4 and math.abs(px - CX) < 8.6
+	end)
+	local crown = union(branches, band)
+	paint(c, minus(grow(crown, 1), crown), "1")
+	paint(c, branches, "a")
+	paint(c, band, "6")
+	local pearl = mask(ellipse(CX, 5.4, 1.5, 1.5))
+	paint(c, minus(grow(pearl, 1), pearl), "1")
+	paint(c, pearl, "2")
+	add("Sawtooth", c)
+end
+
 -- ===== write SailArt.lua =====
 local function rowsOf(c)
 	local rows = {}
@@ -576,7 +715,7 @@ local list = {}
 for _, id in ipairs({ "Pirate", "Marine" }) do
 	table.insert(list, { id, A[id] })
 end
-for _, id in ipairs({ "Bandits", "Confetti", "Shackles", "MarineFlag" }) do
+for _, id in ipairs({ "Bandits", "Confetti", "Shackles", "NightCats", "Armada", "Sawtooth", "MarineFlag" }) do
 	table.insert(list, { id, A.Island[id].art, A.Island[id].cloth })
 end
 for _, t in ipairs(A.Templates) do

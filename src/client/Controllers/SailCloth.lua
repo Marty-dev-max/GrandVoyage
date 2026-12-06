@@ -46,6 +46,10 @@ local function emblemOf(st)
 	if custom and not SailArt.IsBlank(custom) then
 		return custom
 	end
+	local gang = ship and SailArt.Island[ship:GetAttribute("Emblem") or ""] -- 0.1.132: NPC pirate gangs
+	if gang then
+		return gang.art
+	end
 	local kind = st.sail:GetAttribute("Kind")
 	local faction = (kind ~= nil and kind ~= "") and kind or (ship and ship:GetAttribute("Faction"))
 	if faction == "Pirate" then

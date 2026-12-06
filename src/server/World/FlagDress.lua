@@ -9,7 +9,8 @@ local CollectionService = game:GetService("CollectionService")
 
 local FD = {}
 
-local BY_ISLAND = { Daybreak = "Bandits", Marmalade = "Confetti", ShackleReef = "Shackles" }
+local BY_ISLAND = { Daybreak = "Bandits", Marmalade = "Confetti", ShackleReef = "Shackles",
+	Honeyslope = "NightCats", Barracuda = "Armada", Mikan = "Sawtooth" } -- 0.1.132: the sea gangs' marks too
 
 local function emblemFor(cloth, island)
 	local c = cloth.Color

@@ -21,6 +21,7 @@ local Net = require(Shared.Modules.Net)
 local Recruits = require(Shared.Config.Recruits)
 local MasteryCfg = require(Shared.Config.Mastery)
 local Reach = require(Shared.Modules.Reach)
+local SailArt = require(Shared.Config.SailArt) -- 0.1.132: NPC pirate gangs
 local CollectionService = game:GetService("CollectionService")
 
 local Ship = {}
@@ -1775,8 +1776,27 @@ function addRecruits(ship, list) -- (forward-declared above Ship.Launch)
 	folder.Parent = ship.model
 end
 
+-- 0.1.132 (owner): the pirate gang of the waters at `pos` (Config/NPCShips Gangs), nil = a free pirate
+local function gangAt(pos, segment)
+	if math.random() < NPCShips.FreeChance then
+		return nil
+	end
+	local seg = segment or SeaZones.Segment(pos)
+	local picks = {}
+	for _, k in ipairs({ seg, seg + 1 }) do
+		local isl = Islands.Route[k]
+		local g = isl and NPCShips.Gangs[isl.id]
+		if g and SailArt.Island[g] then
+			table.insert(picks, g)
+		end
+	end
+	return picks[1] and picks[math.random(#picks)] or nil
+end
+
 local function spawnNPC(defId, pos, segment)
 	local def = NPCShips.Ships[defId]
+	local gang = def.faction == "Pirate" and gangAt(pos, segment) or nil
+	local gangDef = gang and SailArt.Island[gang]
 	local design = npcDesign(def)
 	local yaw = math.random() * math.pi * 2
 	local ship = buildShip(design, CFrame.new(pos.X, GameConfig.SeaLevel - G * 0.5, pos.Z) * CFrame.Angles(0, yaw, 0), { name = "NPC_" .. defId, colorFn = npcColor(def), hullStyle = HULL_STYLES[def.faction] or HULL_STYLES.None })
@@ -1796,6 +1816,11 @@ local function spawnNPC(defId, pos, segment)
 	if def.sailColor then
 		ship.model:SetAttribute("SailColor", def.sailColor)
 	end
+	if gangDef then -- the gang's mark on its own sail cloth, its name under the HP bar (ShipBars)
+		ship.model:SetAttribute("Emblem", gang)
+		ship.model:SetAttribute("SailColor", gangDef.sail)
+		ship.model:SetAttribute("CrewName", gangDef.name)
+	end
 	ship.model:SetAttribute("Tier", def.tier)
 	local bb = Instance.new("BillboardGui")
 	bb.Size = UDim2.fromOffset(260, 46)
@@ -1809,7 +1834,9 @@ local function spawnNPC(defId, pos, segment)
 	t.TextScaled = true
 	t.TextStrokeTransparency = 0.3
 	t.TextColor3 = def.faction == "Marine" and Color3.fromRGB(150, 200, 255) or def.faction == "Town" and Color3.fromRGB(255, 215, 110) or Color3.fromRGB(255, 110, 110)
-	t.Text = string.rep("★", def.tier) .. " " .. def.name .. " Lv." .. def.level
+	local shipName = gangDef and gangDef.ship and (def.name:gsub("^Pirate", gangDef.ship)) or def.name
+	ship.model:SetAttribute("ShipName", shipName)
+	t.Text = string.rep("★", def.tier) .. " " .. shipName .. " Lv." .. def.level
 	t.Parent = bb
 	setAttrs(ship)
 	return ship

@@ -39,7 +39,17 @@ for _, d in isl:GetDescendants() do
 				shape = d.Shape.Name
 			end
 			local c = d.Color
-			table.insert(out.parts, { shape = shape, cf = cfArr(d.CFrame), size = { d.Size.X, d.Size.Y, d.Size.Z }, color = { c.R, c.G, c.B }, mat = d.Material.Name, t = d.Transparency })
+			local entry = { shape = shape, cf = cfArr(d.CFrame), size = { d.Size.X, d.Size.Y, d.Size.Z }, color = { c.R, c.G, c.B }, mat = d.Material.Name, t = d.Transparency }
+			-- NPC bodies: storyboard.py drops them (its stand-in actors take their place)
+			local a = d.Parent
+			while a and a ~= isl do
+				if a:IsA("Model") and a:HasTag("NPC") then
+					entry.npc = a.Name
+					break
+				end
+				a = a.Parent
+			end
+			table.insert(out.parts, entry)
 		end
 	end
 end

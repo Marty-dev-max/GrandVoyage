@@ -1920,3 +1920,24 @@ New version notes go at the END of the remake section.
     story at its choice step (LS.Rewind), revokes the old ending's title / flag / rep; items + beli of an ending pay
     once (p.legend.paid["id:ending"]). Quests -> Legends: "Choose again" on finished stories with a choice.
     tools/test.luau section 6 runs the story machine offline (LegendService loaded with a stub Net / DayClock).
+
+  * 0.1.106-remake U3 Veteran Mobs + catalog #52 / #53 (docs/Plan-Legends.md sec 2; owner: anyone may kill a Veteran).
+    `Config/Veterans` (HpMult 2.5, Scale 1.25, DropMult 2, AccessoryMult 4, BeliMult 2, Grudge, RedTide) +
+    `Services/VeteranService` (registered after LegendService). Promote(mob, victim, tide): KnockdownService execute
+    kill (+ GiveUp -> OnGaveUp: the closest monster targeting the downed player) -> field monsters only (no boss / elite /
+    sea / crew / dungeon wave / surrendering or fleeing), one per spawn zone (mob.opts.zone) unless tide; maxHp x mult +
+    full heal, Model:ScaleTo (HipHeight scaled by hand when the rig kept it), red ParticleEmitter VeteranAura + PointLight,
+    plate Title "Veteran <name>", model attrs Veteran = "grudge" | "tide" + VeteranOf = victim names (MaxNames 2),
+    mob.lastBreath = true; MobBrain.canBreak excludes veterans (never flee / yield), MobTactics.cunning includes them
+    (guard break, feint, deflect). A second kill adds the name and makes a tide veteran permanent. MonsterService:
+    MS.UpdateBar export, non-boss loot rolls VeteranService.DropDef(def), die() -> OnKilled after rewards: legend event
+    "Veteran" (info.tide) for every damager, victims who helped get a GRUDGE (def.exp x Grudge.ExpMult, one more loot
+    roll, "GRUDGE SETTLED!" text, legend event "Grudge"). Client Readability: veteran plates always on, red title,
+    subtitle "Lv.x - killed A, B" / "- RED TIDE". Red Tide: first 25-45 min after start, then every 150-210 min, 10 min:
+    workspace attr RedTide = end os.time, sweep every 5 s promotes every eligible monster (HpMult 1.8, Scale 1.12), at the
+    end tide veterans that killed nobody are demoted (HP share kept). Controllers/RedTide = camera ColorCorrection red tint
+    + a neon red moon disc far off. Legends: kinds Veteran / Grudge, `tide` condition, sea-wide stories (island = nil:
+    rumors on every island); RedTide (5 tide veterans -> 15 more, title TideBreaker, 3 TidecoreShard), SeaRemembers
+    (1 grudge -> 2 more -> choice trophy GrudgeSettled / peace SeaForgives + Town 6). Dev tab "Veterans (U3)": nearest
+    monster -> Veteran (Admin `veteran`), Red Tide 2 min / end (Admin `redtide` n | off). tools/test.luau section 6
+    covers the tide-only count, the grudge story and DropDef.

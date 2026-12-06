@@ -12,9 +12,9 @@
    ต่อไป U3 Veteran Mobs → U4 Island Affinity → U5 อีเวนต์ปกป้อง + Echo Conch → U6 มอนมีชีวิต → U7 NPC มีชีวิต → U8 เขียน Scenario ที่เหลือ ~50 เรื่อง
 2. **R6 โลกมีชีวิต (docs/Plan-LivingWorld.md)**: L2-L4 ทำแล้วรอเทส · ยังไม่ทำ: ทหารเรือยิงช่วยเรา, ยามปิดประตูเมือง, ดนตรีบนเรือ, ลูกเรือคุยกัน
 3. **R5 โลก (docs/Plan-WorldMap.md)**: W1 ✅ · W2 ฝั่งไหลลงทะเล 2 → W3 เกาะทะเล 2 → W4 เมืองใต้ทะเล + ทางลอดใต้กำแพง → W5 ทะเล 3
-4. **R7 ผลไม้ v3**: ยังไม่เริ่ม (3 สาย Body/Element/Beast, Awakening, Talent ดัดแปลงท่า, Willpower ต้าน)
-5. **R8 เรือ v3**: ยังไม่เริ่ม (ความเสียหายแยกส่วน, จุดซ่อมบนเรือ, ความภักดีลูกเรือ NPC)
-6. งานย่อยค้าง: Mastery (Antidote รอสถานะผิดปกติ, Galley Stove, XP Gunner จากยิงใบเรือ, เรือ NPC ยังไม่โดนลม/พายุ), Bounce Gear 3/4 ยังไม่มีท่า/FX ของตัวเอง
+4. **R7 ผลไม้ v3**: แผนเขียนแล้ว `docs/Plan-Fruits-v3.md` (7 ธ.ค.) **รอเจ้าของตอบ 10 คำถามท้ายแผน** แล้วเลน S4 สร้างเฟส F1-F8 (3 สาย Body/Element/Beast + ผล Beast ใหม่, Mastery ปลดท่า + Fruit Points, Awakening, Talent ดัดแปลงท่า, Willpower ต้าน, จุดเกิดลับ, สายไม่กินผล Sea's Favor, เปลี่ยนชื่อเสี่ยง IP)
+5. **R8 เรือ v3**: แผนเขียนแล้ว `docs/Plan-Ships-v3.md` (7 ธ.ค.) **รอเจ้าของตอบ 10 คำถามท้ายแผน** แล้วเลน S5 สร้างเฟส N1-N7 (สถานะผิดปกติ + Antidote, ความเสียหายแยกส่วน, รูรั่ว + จุดซ่อม, เรือ NPC โดนลม/พายุ + หมดสภาพ, Galley Stove, ความภักดี + ท่าประสาน + กบฏ)
+6. งานย่อยค้าง: Mastery (Antidote รอสถานะผิดปกติ, Galley Stove, XP Gunner จากยิงใบเรือ, เรือ NPC ยังไม่โดนลม/พายุ), Bounce Gear 3/4 ยังไม่มีท่า/FX ของตัวเอง → ย้ายเข้าแผนแล้ว: Mastery ค้างอยู่ใน Plan-Ships-v3 (N1 Antidote, N2 XP Gunner, N4 เรือ NPC, N5 Galley Stove), Gear 3/4 อยู่ใน Plan-Fruits-v3 (F6, F8)
 7. เตรียมเปิดเกม: หน้าเกม (docs/gamepage), ลองซื้อจริง 1 รอบต่อสินค้า, ตั้ง R15, เปิด **Studio API access** (บอร์ด World First ต้องใช้)
 
 คำถามที่รอเจ้าของตอบ: ของ Robux/Gems เดิม (บูสต์ สลอต สปิน สี Toki) ขายต่อในรีเมคไหม · ทำอาหารพลาดให้ "ไหม้" เสียของไหม · ปืน Musket บนเกาะให้ XP Gunner ไหม

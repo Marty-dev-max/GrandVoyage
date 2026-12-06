@@ -223,6 +223,10 @@ function Build.gull(folder)
 			end
 		end
 		m.Parent = folder
+		local _, size0 = m:GetBoundingBox()
+		if size0.Y > 0 then -- the pet model is big: a beach gull stands about 1.4 studs tall (storyboard)
+			pcall(m.ScaleTo, m, m:GetScale() * 1.4 / size0.Y)
+		end
 		local cf, size = m:GetBoundingBox()
 		pivotAt(m, CFrame.new(cf.Position - V3(0, size.Y / 2, 0)) * cf.Rotation)
 		return m
@@ -544,22 +548,20 @@ local function run(def, ctx)
 	Tween(topBar, 0.5, { Position = UDim2.fromScale(0, 0) }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 	Tween(botBar, 0.5, { Position = UDim2.fromScale(0, 1) }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 	task.wait(0.36)
-	for _, g in ipairs(player.PlayerGui:GetChildren()) do
-		if g:IsA("ScreenGui") and g ~= gui and g.Enabled then
-			g.Enabled = false
-			table.insert(ctx.hiddenGuis, g)
-		end
-	end
-	table.insert(ctx.conns, player.PlayerGui.ChildAdded:Connect(function(g)
-		if g:IsA("ScreenGui") and g ~= gui then
-			task.defer(function()
-				if g.Parent and g.Enabled and ctx.folder then
-					g.Enabled = false
+	-- every frame: controllers switch their own ScreenGuis back on (SeaMorale saw the cutscene ship)
+	local hiddenSet = {}
+	local function hideGuis()
+		for _, g in ipairs(player.PlayerGui:GetChildren()) do
+			if g:IsA("ScreenGui") and g ~= gui and g.Enabled then
+				g.Enabled = false
+				if not hiddenSet[g] then
+					hiddenSet[g] = true
 					table.insert(ctx.hiddenGuis, g)
 				end
-			end)
+			end
 		end
-	end))
+	end
+	hideGuis()
 	for _, t in ipairs({ Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Chat, Enum.CoreGuiType.EmotesMenu }) do
 		local okGet, was = pcall(StarterGui.GetCoreGuiEnabled, StarterGui, t)
 		if okGet and was then
@@ -580,6 +582,9 @@ local function run(def, ctx)
 	local cc = New("ColorCorrectionEffect", { Name = "CutsceneCC", Enabled = false, Parent = Lighting })
 	local blur = New("BlurEffect", { Name = "CutsceneBlur", Size = 0, Enabled = false, Parent = Lighting })
 	ctx.fx = { cc, blur }
+	local fillPart = part(folder, CFrame.new(), V3(0.2, 0.2, 0.2), Color3.new(1, 1, 1))
+	fillPart.Transparency = 1
+	local fill = New("SpotLight", { Face = Enum.NormalId.Front, Angle = 70, Range = 60, Brightness = 0, Color = hex("a8c4ff"), Shadows = false, Parent = fillPart })
 
 	-- ---------------- cast: you + the NPCs (clones), streamed in first
 	local streamAt = {}
@@ -874,6 +879,9 @@ local function run(def, ctx)
 			cf = cf * CFrame.new(rnd:NextNumber(-0.35, 0.35), rnd:NextNumber(-0.35, 0.35), 0) * CFrame.Angles(0, 0, rad(rnd:NextNumber(-2, 2)))
 		end
 		cam.CFrame = cf
+		local night = s.def.clock and (s.def.clock >= 19 or s.def.clock < 5)
+		fill.Brightness = (night and not s.def.underwater) and (s.def.fill or 1.6) or 0
+		fillPart.CFrame = cf * CFrame.new(0, 1.5, 1)
 		cam.FieldOfView = (a[4] or 50) + ((b[4] or 50) - (a[4] or 50)) * k
 		if s.rainPart then
 			s.rainPart.CFrame = CFrame.new(pos + V3(0, 45, 0))
@@ -975,6 +983,7 @@ local function run(def, ctx)
 	local lastClock = os.clock()
 	while true do
 		RunService.RenderStepped:Wait()
+		hideGuis()
 		local now = os.clock()
 		local f = (now - t0) * FPS
 		if f >= def.frames then
@@ -1137,10 +1146,15 @@ function Cutscene.Start()
 			while Menu.IsOpen do
 				task.wait(0.25)
 			end
-			local char = player.Character or player.CharacterAdded:Wait()
+			-- a living, voxelized character (the hero is a copy of it; a dead one has nothing to copy)
 			local t0 = os.clock()
-			while not char:GetAttribute("Voxelized") and char.Parent and os.clock() - t0 < 10 do
-				task.wait(0.1)
+			while os.clock() - t0 < 30 do
+				local char = player.Character
+				local hum = char and char:FindFirstChildOfClass("Humanoid")
+				if hum and hum.Health > 0 and char:FindFirstChild("HumanoidRootPart") and char:GetAttribute("Voxelized") then
+					break
+				end
+				task.wait(0.2)
 			end
 			task.wait(0.6)
 			if player:GetAttribute("IntroOrigin") == origin then

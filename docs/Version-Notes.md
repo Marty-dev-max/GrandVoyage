@@ -2776,3 +2776,10 @@ New version notes go at the END of the remake section.
     (3) CrewPanel: the picked Rest / Passive (grey) looked darker than the unpicked buttons: the pick gets a gold
     rim (T.Focus). The Stand Down flag was blank only on its first load (asset fetch). Not checked: Gunner guards
     firing (GuardFire) - no Gunner was hired; the 3 fixes themselves (Studio ran the code before them).
+  * 0.1.153-remake (S7 C1 fixes after a partial Studio run of 0.1.145: the timeline ran to shot 5, then the playtest was
+    stopped from elsewhere). Hero missing: the intro started while the character was dead (respawn) and there was no
+    root to clone; Cutscene.Start now waits up to 30 s for a living, Voxelized character. Night shots were black
+    (storm night + no lights; the storyboard had lamps): a cool SpotLight rides 1.5 studs above the camera on night
+    shots (shot.fill brightness, default 1.6; off under water). Gull_1 is a big pet model: normalized to 1.4 studs
+    tall. GVMorale (SeaMorale) switched itself back on over the cutscene ship: every ScreenGui is re-hidden each frame
+    (each restored once at the end). Still NOT fully checked in Studio (shots 6-7 + card unseen).

@@ -101,9 +101,15 @@ function S.Compute(design, crew, bonus)
 	return r
 end
 
--- rowing power: benches with a rower each (crew), the best fully and each next one a bit less (v2 hulls)
+-- rowers at the oars: the crew, plus the captain when the helm IS an oar bench (rowHelm, the 0.1.100 rowboat).
+-- 0.1.111 (S2 QA): without the captain a new player (crew 0, no recruits yet) had MaxSpeed 0 in the starter rowboat.
+function S.Rowers(stats)
+	return math.min(stats.oars or 0, (stats.crew or 0) + (stats.rowHelm and 1 or 0))
+end
+
+-- rowing power: benches with a rower each, the best fully and each next one a bit less (v2 hulls)
 function S.RowPower(stats)
-	local n = math.min(stats.oars or 0, stats.crew or 0)
+	local n = S.Rowers(stats)
 	if not stats.oarList then
 		return n * (stats.oarPower or 0)
 	end
@@ -126,7 +132,7 @@ function S.Speed(stats, windFactor, extraBonus)
 	local v = cfg.MaxSpeed * t / (t + stats.weight * cfg.WeightDrag)
 	if row >= sail then
 		-- 0.1.100 (owner: the rowboat was far too fast for the strokes): oars alone top out at a rowing pace
-		v = math.min(v, cfg.RowMaxSpeed * (1 + 0.15 * math.max(0, math.min(stats.oars or 1, stats.crew or 1) - 1)))
+		v = math.min(v, cfg.RowMaxSpeed * (1 + 0.15 * math.max(0, S.Rowers(stats) - 1)))
 	end
 	return v
 end

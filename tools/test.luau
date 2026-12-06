@@ -83,6 +83,10 @@ local st = ShipStats.Compute(starter, 2, {})
 print(string.format("Starter ship: parts %d weight %d hp %d thrust %d cannons %d crewCap %d valid %s", st.partCount, st.weight, st.hp, st.thrust, #st.cannons, st.crewCap, tostring(st.valid)))
 print(string.format("  speed lane %.1f edge50%% %.1f calm %.1f  turn %.2f", ShipStats.Speed(st, 1), ShipStats.Speed(st, 0.5), ShipStats.Speed(st, 0), st.turnRate))
 check(st.valid, "starter ship invalid")
+-- 0.1.111: a brand-new player has crew 0 (no recruits yet): the captain alone must still row the starter
+local st0 = ShipStats.Compute(starter, 0, {})
+print(string.format("  starter with crew 0: speed lane %.1f", ShipStats.Speed(st0, 1)))
+check(ShipStats.Speed(st0, 1) > 0, "starter rowboat cannot move with crew 0")
 -- occupancy overlap check (v1 grid designs only: the v2 starter is a free-form hull with items, no grid cells)
 local occ = {}
 for _, p in ipairs(starter.parts or {}) do

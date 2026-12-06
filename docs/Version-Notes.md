@@ -1997,3 +1997,12 @@ New version notes go at the END of the remake section.
     Affinity (U4)) works on the island you stand on. Defend +15 / Villager -30 are in the table for U5 events.
     The 11 secret finishers of Trusted are U8. tools/test.luau section 7 runs AffinityService offline. Not checked in
     Studio yet (Studio was in another session's Play).
+
+  * 0.1.111-remake (S2 QA): the 0.1.100 starter rowboat did not move for a new player. ShipStats.RowPower used
+    min(oars, crew) and new profiles start with crew = 0 (v0.25.142: first sailors come from recruiting), so the Little
+    Dinghy had MaxSpeed 0 (seen in Studio: seated at the HelmSeat, W for 5 s, Speed 0 / MaxSpeed 0 / Crew 0; with the
+    Admin `crew 1` it rowed at 18 = RowMaxSpeed 12 x WorldScale). New ShipStats.Rowers(stats) = min(oars, crew + 1 when
+    rowHelm): the captain rows the bench the helm sits in. RowPower and the RowMaxSpeed cap both use it.
+    tools/test.luau now also checks the starter at crew 0. Not fixed (owner's call): the ship panel still shows
+    SAIL - / SAIL + / FIRE and "READY - F / click water" on a boat with no sails and no guns, and W still raises
+    the Sails attribute there.

@@ -760,6 +760,31 @@ local function manualTarget(screenPos)
 	return best
 end
 
+-- 0.1.133 projectiles: the world point a shot is aimed at: under the pointer (screenPos = InputObject.Position, inset
+-- excluded -> ScreenPointToRay), else the mouse / the screen center with Shift Lock or touch (aimInfo); the server
+-- traces the real flight (walls, drop) from there
+local function shotAim(screenPos)
+	local cam = workspace.CurrentCamera
+	local ray
+	if screenPos and cam then
+		ray = cam:ScreenPointToRay(screenPos.X, screenPos.Y)
+	elseif cam then
+		local vp = cam.ViewportSize
+		local pt = UserInputService.MouseEnabled and UserInputService:GetMouseLocation() or Vector2.new(vp.X / 2, vp.Y / 2)
+		ray = cam:ViewportPointToRay(pt.X, pt.Y)
+	end
+	if not ray then
+		return nil
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { char(), workspace:FindFirstChild("ClientFX"), workspace:FindFirstChild("VoxelFX"), workspace:FindFirstChild("ReadabilityFX") }
+	params.IgnoreWater = true
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * 600, params)
+	return hit and hit.Position or (ray.Origin + ray.Direction * 300)
+end
+Combat.ShotAim = shotAim
+
 -- one swing (rate-limited to your attack speed); screenPos = pointer position or nil (attack button)
 function Combat.ManualAttack(screenPos)
 	if State.auto or State.build.active or player:GetAttribute("Vending") or atHelm() then
@@ -767,6 +792,29 @@ function Combat.ManualAttack(screenPos)
 	end
 	local r, h = root(), hum()
 	if not r or not h or h.Health <= 0 then
+		return
+	end
+	-- 0.1.133: a shooting weapon fires where you point, target or not (the shot stops on walls, drops with range)
+	if WeaponInfo.ShotOf(State.profile) then
+		local d = State.derived
+		local interval = d and d.attackInterval or 1.2
+		if not m1Ready(interval) then
+			return
+		end
+		local picked = screenPos and Combat.PickMob(screenPos)
+		if picked and picked ~= State.target then
+			Combat.SetTarget(picked)
+		end
+		local aim = shotAim(screenPos)
+		if not aim and alive(State.target) then
+			aim = State.target.PrimaryPart and State.target.PrimaryPart.Position
+		end
+		if not aim then
+			return
+		end
+		local perfect = m1Swing(interval)
+		turnTo(r, Vector3.new(aim.X, r.Position.Y, aim.Z))
+		task.spawn(Net.Request, "Attack", { aim = aim, target = picked, perfect = perfect or nil })
 		return
 	end
 	local target = manualTarget(screenPos)

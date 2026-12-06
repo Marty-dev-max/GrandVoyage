@@ -396,7 +396,7 @@ function B.FoeStep(mob, now)
 			mob.lastAttack = now
 			MS.Swing(mob, f.root.Position, function()
 				MS.MobHit(mob, f)
-			end)
+			end, nil, f.model)
 		end
 	end
 	return true

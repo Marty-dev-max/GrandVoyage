@@ -7,9 +7,14 @@ local ItemDB = require(ReplicatedStorage.Shared.Modules.ItemDB)
 local Formulas = require(ReplicatedStorage.Shared.Modules.Formulas)
 local ClassesCfg = require(ReplicatedStorage.Shared.Config.Classes)
 local SwordStyles = require(ReplicatedStorage.Shared.Config.SwordStyles)
+local Projectiles = require(ReplicatedStorage.Shared.Config.Projectiles)
 
 local W = {}
-W.Range = { Fists = 8, Knuckles = 9, Sword = 10, DualSword = 9, TriSword = 10, Shoes = 9, Hammer = 10, Slingshot = 48, StormBaton = 10, MedKit = 26 }
+W.Range = { Fists = 8, Knuckles = 9, Sword = 10, DualSword = 9, TriSword = 10, Shoes = 9, Hammer = 10, StormBaton = 10 }
+-- 0.1.133: shooting weapons reach as far as their shot flies (Config/Projectiles; a gun item reaches farther: W.ShotOf)
+for wType, kind in pairs(Projectiles.ByWeapon) do
+	W.Range[wType] = Projectiles.Types[kind].range
+end
 
 -- v0.25.75 (owner: manual play first, the M1 rhythm matters): every weapon has its own tempo. quick = gap between
 -- hits of the 4-hit string (x attack interval), finish = the pause after the 4th, reset = how long the string waits
@@ -72,9 +77,17 @@ function W.ClassWeapon(p)
 	return cls and cls.weapons and cls.weapons[1] or "Knuckles"
 end
 
+-- 0.1.133: the projectile profile the equipped weapon fires (nil = melee) and its kind (Musket / Sling / Powder)
+function W.ShotOf(p)
+	local id = W.WeaponId(p)
+	local def = id and ItemDB.Get(id)
+	return Projectiles.For(W.TypeOf(p), def and def.name)
+end
+
 -- the range the client walks into (a little inside the server's limit so the hit is never refused)
 function W.ClientRange(p)
-	return (W.Range[W.TypeOf(p)] or 9) - 1
+	local shot = W.ShotOf(p)
+	return (shot and shot.range or W.Range[W.TypeOf(p)] or 9) - 1
 end
 
 return W

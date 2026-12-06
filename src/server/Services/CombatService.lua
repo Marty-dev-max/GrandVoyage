@@ -25,7 +25,8 @@ local AnimClips = require(Shared.Config.AnimClips)
 local AmmoCfg = require(Shared.Config.Ammo)
 -- ranged basic attacks: the shot flies this long after the release frame (matches VFX.Projectile durations)
 local CHARGE_BONUS = 0.6 -- full charge = x1.6 damage (client Combat CHARGE_TIME = 1.2 s)
-local SHOT_FLIGHT = { Slingshot = 0.18, MedKit = 0.2 }
+-- 0.1.133: shots are real projectiles (Config/Projectiles, Services/Shots): aimed, dropping, stopped by walls
+local Shots = require(script.Parent.Shots)
 -- v0.25.77 melee cleave: share of the hit the others in the arc take (heavy weapons sweep harder), and how many
 local CLEAVE = { Fists = 0.6, Knuckles = 0.6, Shoes = 0.7, Sword = 0.75, DualSword = 0.7, TriSword = 0.9, Hammer = 0.85, StormBaton = 0.7 }
 local CLEAVE_MAX = 4 -- (v0.25.51: the Navigator's baton is melee now)
@@ -857,13 +858,21 @@ local function setup()
 			return false
 		end
 		local target = resolveTarget(player, data.target)
-		if not target then
-			return false
-		end
 		local root = R.PlayerService.Root(player)
 		local wType = weaponType(player)
 		local range = WeaponRange[wType] or 10
-		if Reach.Gap(root.Position, target.model) > range + 4.5 then
+		-- 0.1.133 projectiles: a shooting weapon fires at the client's aim point (mouse / crosshair) with or without a
+		-- target; a locked target alone = aim at its body. The server traces the flight itself (walls, first body).
+		local shotCfg = WeaponInfo.ShotOf(R.DataService.Get(player))
+		local origin = root and Shots.Origin(root.Position)
+		local aim = shotCfg and origin and Shots.Aim(origin, data.aim)
+		if not root or not (target or aim) then
+			return false
+		end
+		if shotCfg then
+			range = shotCfg.range
+		end
+		if not aim and Reach.Gap(root.Position, target.model) > range + 4.5 then
 			return false, "Too far away"
 		end
 		lastAttack[player] = now
@@ -898,14 +907,47 @@ local function setup()
 		if perfect then
 			mult *= rh.Perfect * (flawless and rh.Flawless or 1)
 		end
+		-- 0.1.133: the shot flies its ballistic path from the shoulder: it hits the FIRST body on the way (the locked
+		-- target, any other monster / fair-game player, an NPC hull) or stops on a wall (no damage behind it)
+		local shot
+		if shotCfg then
+			local bodies = {}
+			if target then
+				table.insert(bodies, { t = target, model = target.model })
+			end
+			for _, tt in ipairs(inRadiusTargets(player, origin, range + 12)) do
+				local key = tt.mob or tt.player
+				if not target or key ~= (target.mob or target.player) then
+					tt.model = tt.mob and tt.mob.model or tt.player.Character
+					table.insert(bodies, { t = tt, model = tt.model })
+				end
+			end
+			shot = Shots.Fire(origin, aim or Shots.BodyAim(target.model), shotCfg, { bodies = bodies })
+			if shot.kind == "wall" and shot.inst then
+				local st = resolveTarget(player, shot.inst)
+				if st and st.kind == "ship" then
+					shot.kind, shot.body = "body", { t = st }
+				end
+			end
+			target = shot.kind == "body" and shot.body.t or nil
+		end
 		local riposte = R.GuardService.Riposte(player)
 		if riposte then
 			mult *= GameConfig.Guard.RiposteMult
-			Net.FX("Miss", { pos = target.pos + Vector3.new(0, 4, 0), text = "RIPOSTE!" }, target.pos, 200)
+			if target then
+				Net.FX("Miss", { pos = target.pos + Vector3.new(0, 4, 0), text = "RIPOSTE!" }, target.pos, 200)
+			end
 		end
-		Net.FX("BasicAttack", { from = root.Position, to = target.pos, weapon = wType, char = player.Character, combo = n, speed = speed, ammo = ammo and ammo.id, perfect = perfect or nil, flawless = flawless or nil, target = perfect and target.model or nil }, root.Position, 250)
+		local fx = { from = root.Position, to = target and target.pos, weapon = wType, char = player.Character, combo = n, speed = speed, ammo = ammo and ammo.id, perfect = (perfect and target) and true or nil, flawless = (flawless and target) and true or nil, target = (perfect and target) and target.model or nil }
+		if shot then
+			-- the client draws this exact path (Ballistics.Pos) and bursts where it ends: on the body, a wall, or in the air
+			fx.to, fx.o, fx.vel, fx.g, fx.t = shot.pos, shot.from, shot.vel, shot.g, shot.t
+			fx.hit = shot.kind == "body" or nil
+			fx.wall = shot.kind == "wall" and shot.normal or nil
+		end
+		Net.FX("BasicAttack", fx, root.Position, 250)
 		local hopts = ammo and { critBonus = ammo.critBonus, ignoreDef = ammo.ignoreDef, slow = ammo.slow, splash = ammo.splash, element = ammo.element, dot = ammo.dot } or {}
-		if not SHOT_FLIGHT[wType] and not ammo then
+		if not shotCfg and not ammo then
 			hopts.reach = range + 4.5 -- the same slack as the request check (ping), measured again on the strike frame
 		end
 		if wType == "MedKit" then
@@ -924,7 +966,9 @@ local function setup()
 			hopts.ignoreDef, hopts.riposte = true, true
 			hopts.knock, hopts.knockPower = hopts.knock or 4, math.max(hopts.knockPower or 0, 2) -- breaks a raised guard
 		end
-		hitLater(strike + (SHOT_FLIGHT[wType] or 0), player, target, mult, magic, hopts)
+		if target then
+			hitLater(strike + (shot and shot.t or 0), player, target, mult, magic, hopts)
+		end
 		-- v0.25.77 (owner: one hit at a time felt odd in a crowd): melee swings CLEAVE: every other enemy inside the
 		-- weapon's reach in front of you (a wide arc) takes CLEAVE of the hit, up to CLEAVE_MAX of them
 		local cleave = CLEAVE[wType]

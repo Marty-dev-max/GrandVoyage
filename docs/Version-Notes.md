@@ -2380,3 +2380,23 @@ New version notes go at the END of the remake section.
     helmet, crossed iron cannons), Sawtooth (pink coral crown with a pearl, crossed sawfish blades; no shark imagery:
     Islands-Concept IP note for Mikan). FlagDress BY_ISLAND also knows the 3 new gangs (those islands have no Kit.Flag
     emblem flags yet). tools/test.luau section 11 checks Gangs. Not checked in Studio yet.
+  * 0.1.133-remake (owner: shots went through walls, only flew at a locked target, felt short, all on one straight
+    line): every basic-attack shot is a real projectile. `Config/Projectiles` = profiles { speed, gravity, range, lob,
+    angle, hitRadius }: Musket (Slingshot-line items whose NAME has musket/pistol/gun/rifle, `Projectiles.Kind`) 230 /
+    14 / 90, Sling 125 / 62 / 66, Powder (MedKit) 62 / 110 / 34 lobbed at 48 deg, Mob 120 / 30 / 120. `WeaponInfo.Range`
+    for Slingshot / MedKit now comes from it; `WeaponInfo.ShotOf(p)` = the equipped weapon's profile (ClientRange
+    uses it). `Shared/Modules/Ballistics` (pure, Lune-checked: every profile lands < 0.1 stud from an in-range aim):
+    Pos/Vel, Solve (flat = keep speed, LOW angle onto the aim, out of reach = straight along the aim; lob = keep the
+    angle (raised for high aims) and solve the speed, capped), Trace (1/30 s steps, wall raycast per segment, bodies
+    sampled every 1.5 studs up to the wall, first hit wins). `Services/Shots` (plain module): Aim (client point,
+    finite, pulled in to MaxAim 600), BodyAim, Origin (root + MuzzleUp 1.5), Fire: Include raycast on Terrain /
+    World / Handmade / VoxelTerrainTest / Ships, passes through non-collide or near-invisible parts, skips the ship
+    you stand on (rails never block your own crew). CombatService Attack: shooting weapons accept `data.aim` (target
+    optional), bodies = the locked target + inRadiusTargets(range + 12); a wall hit on an NPC hull counts as hitting
+    the ship; damage only if a body was hit, at strike + flight; BasicAttack FX carries o / vel / g / t / hit / wall
+    (SHOT_FLIGHT removed). MonsterService.Swing(mob, toPos, onStrike, delay, targetModel): ranged shots leave 0.3 s
+    in toward the target's body THEN, onStrike only on a body hit after the flight; new FX `MobShot` (the MobAttack
+    FX no longer draws a projectile). MobBrain foe fights pass f.model. Client: `Combat.ManualAttack` with a shooting
+    weapon always sends Attack { aim (ScreenPointToRay of the click, else mouse / screen centre), target = picked };
+    VFX `flyShot` follows the server path (hand offset fades out over the flight) and `shotEnd` puffs on walls in the
+    wall's colour / fizzles out of range. Auto Battle still aims at the target's body. Not checked in Studio yet.

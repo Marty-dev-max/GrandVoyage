@@ -4,6 +4,7 @@ local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage.Shared.Modules.Net)
+local Ballistics = require(ReplicatedStorage.Shared.Modules.Ballistics)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Audio = require(script.Parent.Audio)
 local Settings = require(script.Parent.Settings)
@@ -1025,6 +1026,66 @@ local function hitPoint(d)
 	return d.to - (dir.Magnitude > 0.1 and dir.Unit * 1.2 or Vector3.zero), dir
 end
 
+-- 0.1.133 projectiles: fly a shot along the server's ballistic path (d.o, d.vel, d.g over d.t s, Shared/Modules/
+-- Ballistics). `from` = where it visibly leaves (hand / muzzle): that offset fades out over the flight so the shot
+-- leaves the hand and still ends exactly where the server's did. step(pos, dir) every frame, done(endPos, dir).
+-- Old FX without a path fly straight to d.to.
+local function flyShot(d, from, step, done)
+	local T, pathAt = 0.18, nil
+	if typeof(d.o) == "Vector3" and typeof(d.vel) == "Vector3" then
+		local g, off = tonumber(d.g) or 0, from - d.o
+		T = math.clamp(tonumber(d.t) or 0.2, 0.03, 4)
+		pathAt = function(k)
+			return Ballistics.Pos(d.o, d.vel, g, k * T) + off * (1 - k)
+		end
+	else
+		local to = typeof(d.to) == "Vector3" and d.to or from
+		pathAt = function(k)
+			return from:Lerp(to, k)
+		end
+	end
+	local t0, last = os.clock(), from
+	local dir = (pathAt(0.05) - from)
+	dir = dir.Magnitude > 1e-3 and dir.Unit or Vector3.zAxis
+	local conn
+	conn = game:GetService("RunService").RenderStepped:Connect(function()
+		local k = math.min(1, (os.clock() - t0) / T)
+		local pos = pathAt(k)
+		if (pos - last).Magnitude > 1e-3 then
+			dir = (pos - last).Unit
+		end
+		last = pos
+		step(pos, dir)
+		if k >= 1 then
+			conn:Disconnect()
+			done(pos, dir)
+		end
+	end)
+end
+
+-- where a shot ended: on a WALL = a dust puff in the wall's own colour + chips + a dull knock (returns false: no
+-- body impact), in the AIR (out of range) = a little fizzle (false), on a body = true (the caller plays its impact)
+local function shotEnd(d, at, _dir, c)
+	if d.hit or (d.o == nil and d.wall == nil) then
+		return true
+	end
+	if typeof(d.wall) == "Vector3" then
+		local n = d.wall
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { workspace:FindFirstChild("ClientFX"), workspace:FindFirstChild("VoxelFX") }
+		local hit = workspace:Raycast(at + n * 0.6, -n * 1.5, params)
+		local wc = hit and (hit.Instance == workspace.Terrain and Color3.fromRGB(150, 130, 105) or hit.Instance.Color) or Color3.fromRGB(150, 140, 125)
+		VFX.Smoke(at + n * 0.4, wc:Lerp(Color3.new(1, 1, 1), 0.35), 4, 1.3)
+		VFX.Sparks(at + n * 0.2, c, 5, 5)
+		Voxels.Blocks(at + n * 0.3, { count = 5, colors = { wc, wc:Lerp(Color3.new(0, 0, 0), 0.25) }, size = { 0.15, 0.3 }, speed = 8, up = 5, life = 0.5, collide = false })
+		Audio.Play("ShotHit", { pos = at, volume = 0.3, pitch = 0.7 + math.random() * 0.1 })
+		return false
+	end
+	VFX.Smoke(at, Color3.fromRGB(220, 215, 205), 2, 0.8) -- out of range: it just runs out of push
+	return false
+end
+
 -- per weapon, at the strike frame. n = which hit of the combo, fin = the last (finisher) hit
 local function isFin(weapon, n)
 	local w = AnimClips.Weapons[weapon]
@@ -1131,13 +1192,17 @@ local weaponFX = {
 			tr.FaceCamera = true
 			tr.Parent = ball
 		end
-		tween(ball, 0.18, { CFrame = CFrame.lookAt(d.to, d.to + dir) }, Enum.EasingStyle.Linear)
-		tween(glow, 0.18, { CFrame = CFrame.lookAt(d.to, d.to + dir) * CFrame.new(0, 0, 1.2) }, Enum.EasingStyle.Linear)
-		task.delay(0.18, function()
+		-- 0.1.133: the ball flies the server's ballistic path (aimed, dropping) and ends where the shot really ended
+		flyShot(d, muzzle, function(pos, vdir)
+			ball.CFrame = CFrame.lookAt(pos, pos + vdir)
+			glow.CFrame = ball.CFrame * CFrame.new(0, 0, 1.2)
+		end, function(at, vdir)
 			ball:Destroy()
 			glow:Destroy()
-			VFX.ImpactSplit(d.to, dir, Color3.fromRGB(255, 215, 120), 3.6)
-			Voxels.Blocks(d.to, { count = 4, colors = { Color3.fromRGB(70, 66, 72), Color3.fromRGB(150, 140, 130) }, size = 0.25, speed = 10, up = 6, life = 0.45, collide = false })
+			if shotEnd(d, at, vdir, Color3.fromRGB(255, 215, 120)) then
+				VFX.ImpactSplit(at, vdir, Color3.fromRGB(255, 215, 120), 3.6)
+				Voxels.Blocks(at, { count = 4, colors = { Color3.fromRGB(70, 66, 72), Color3.fromRGB(150, 140, 130) }, size = 0.25, speed = 10, up = 6, life = 0.45, collide = false })
+			end
 		end)
 	end,
 	StormBaton = function(d, n)
@@ -1160,21 +1225,18 @@ local weaponFX = {
 		local big = (n or 1) >= 4
 		local hand = typeof(d.char) == "Instance" and d.char:FindFirstChild("RightHand")
 		local from = hand and hand.Position or d.from + Vector3.new(0, 1, 0)
-		local to = d.to
 		local k0 = big and 1.4 or 1
 		local cloth = Color3.fromRGB(214, 190, 150)
 		local bag = part(Vector3.new(0.9, 0.8, 0.9) * k0, cloth, CFrame.new(from), nil, Enum.Material.Fabric, 0)
 		local neck = part(Vector3.new(0.45, 0.35, 0.45) * k0, cloth:Lerp(Color3.new(0, 0, 0), 0.2), CFrame.new(from), nil, Enum.Material.Fabric, 0)
 		local tie = part(Vector3.new(0.55, 0.12, 0.55) * k0, Color3.fromRGB(180, 60, 60), CFrame.new(from), nil, Enum.Material.SmoothPlastic, 0)
 		local mark = part(Vector3.new(0.92, 0.3, 0.3) * k0, dust, CFrame.new(from), nil, Enum.Material.Neon, 0)
-		local t, h = 0.2, math.clamp((to - from).Magnitude * 0.18, 1.5, 5)
+		-- 0.1.133: the pouch is lobbed along the server's high arc and bursts where it really lands (body, wall, ground)
 		local t0 = os.clock()
 		local lastPuff = 0
-		local conn
-		conn = game:GetService("RunService").RenderStepped:Connect(function()
-			local k = math.min(1, (os.clock() - t0) / t)
-			local p = from:Lerp(to, k) + Vector3.new(0, math.sin(k * math.pi) * h, 0)
-			local cf = CFrame.new(p) * CFrame.Angles(k * 9, k * 4, 0)
+		flyShot(d, from, function(p)
+			local k = os.clock() - t0
+			local cf = CFrame.new(p) * CFrame.Angles(k * 14, k * 6, 0)
 			bag.CFrame = cf
 			neck.CFrame = cf * CFrame.new(0, 0.55 * k0, 0)
 			tie.CFrame = cf * CFrame.new(0, 0.42 * k0, 0)
@@ -1183,16 +1245,16 @@ local weaponFX = {
 				lastPuff = os.clock()
 				Voxels.Pixels(p, { count = 2, colors = { dust, Color3.new(1, 1, 1) }, size = 0.2, speed = 1.5, gravity = 3, life = 0.35, glow = 1 })
 			end
-			if k >= 1 then
-				conn:Disconnect()
-				for _, q in ipairs({ bag, neck, tie, mark }) do
-					q:Destroy()
-				end
-				VFX.Smoke(to, dust, big and 14 or 9, big and 4.5 or 3.2)
-				VFX.Sparks(to, dust:Lerp(Color3.new(1, 1, 1), 0.3), 10, 6)
-				VFX.Flash(to, dust, big and 4.5 or 3)
-				Voxels.Blocks(to, { count = big and 7 or 4, colors = { cloth, dust }, size = { 0.2, 0.35 }, speed = 8, up = 6, collide = false, life = 0.45 })
+		end, function(at, vdir)
+			for _, q in ipairs({ bag, neck, tie, mark }) do
+				q:Destroy()
 			end
+			shotEnd(d, at, vdir, dust)
+			-- a powder bag always bursts into its cloud, on a body or on the ground
+			VFX.Smoke(at, dust, big and 14 or 9, big and 4.5 or 3.2)
+			VFX.Sparks(at, dust:Lerp(Color3.new(1, 1, 1), 0.3), 10, 6)
+			VFX.Flash(at, dust, big and 4.5 or 3)
+			Voxels.Blocks(at, { count = big and 7 or 4, colors = { cloth, dust }, size = { 0.2, 0.35 }, speed = 8, up = 6, collide = false, life = 0.45 })
 		end)
 	end,
 }
@@ -1910,14 +1972,43 @@ handlers.Reflect = function(d)
 end
 handlers.MobAttack = function(d)
 	tellGlow(d.model, Color3.fromRGB(255, 235, 120), d.ranged and 0.3 or strikeOf("Mon_Attack") + (tonumber(d.delay) or 0), false)
-	if d.ranged then
-		VFX.Projectile(d.from, d.to, Color3.fromRGB(255, 120, 120), 0.8, 0.28, 2)
-	else
+	if not d.ranged then -- (0.1.133: a ranged monster's shot flies in its own MobShot FX, on the server's path)
 		task.delay(strikeOf("Mon_Attack") + (tonumber(d.delay) or 0), function() -- delay: U2 slow wind-up (guard break / feint)
 			VFX.Impact(d.to, Color3.fromRGB(255, 150, 150), 3)
 			VFX.Sparks(d.to, Color3.fromRGB(255, 200, 200), 4, 6)
 		end)
 	end
+end
+-- 0.1.133: a monster's ranged shot (MonsterService.Swing -> Services/Shots): a red glowing ball with a comet trail on
+-- the traced ballistic path; it bursts on the body it hit, puffs on the wall that stopped it, or fizzles out of range
+handlers.MobShot = function(d)
+	if typeof(d.o) ~= "Vector3" then
+		return
+	end
+	local c = Color3.fromRGB(255, 120, 120)
+	local p = part(Vector3.one * 0.8, c, CFrame.new(d.o), Enum.PartType.Ball, Enum.Material.Neon, 0)
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Position, a1.Position = Vector3.new(0, 0.32, 0), Vector3.new(0, -0.32, 0)
+	a0.Parent, a1.Parent = p, p
+	local tr = Instance.new("Trail")
+	tr.Attachment0, tr.Attachment1 = a0, a1
+	tr.Color = ColorSequence.new(Color3.fromRGB(255, 220, 200), c)
+	tr.Transparency = NumberSequence.new(0.1, 1)
+	tr.WidthScale = NumberSequence.new(1, 0.2)
+	tr.Lifetime = 0.22
+	tr.LightEmission = 1
+	tr.LightInfluence = 0
+	tr.FaceCamera = true
+	tr.Parent = p
+	flyShot(d, d.o, function(pos)
+		p.CFrame = CFrame.new(pos)
+	end, function(at, dir)
+		p:Destroy()
+		if shotEnd(d, at, dir, c) then
+			VFX.Impact(at, Color3.fromRGB(255, 150, 150), 3)
+			VFX.Sparks(at, Color3.fromRGB(255, 200, 200), 4, 6)
+		end
+	end)
 end
 -- a monster appears (MonsterService.Spawn, v0.25.1): it fades in while cubes fly together into it and a pixel column
 -- rises from the ground

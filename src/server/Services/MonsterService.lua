@@ -21,6 +21,8 @@ local Tac = require(script.Parent.MobTactics) -- U2: guard break, feint, leap, d
 local Life = require(script.Parent.MobLife) -- U6 Legends: camp routines, alarm whistle, Elite Commander, skirmishes
 local Moves = require(script.Parent.BossMoves) -- C3: named boss moves with frame data (Config/BossMoves)
 local HitboxDebug = require(script.Parent.HitboxDebug) -- 0.1.96: Dev tab Hitboxes
+local Shots = require(script.Parent.Shots) -- 0.1.133: ranged attacks fly real projectiles (stop on walls)
+local ProjCfg = require(Shared.Config.Projectiles)
 -- 0.1.87 color cues: the specials (charges, slams, sweeps, bites) are PURPLE = dodge only (no parry, no block)
 local UNPARRY = { unparryable = true }
 local ST = GameConfig.Stance
@@ -1641,7 +1643,8 @@ end
 
 -- one attack: swing clip + MobAttack FX, `onStrike` runs on the clip's strike frame (if the monster still lives).
 -- delay (U2 guard break / feint): the wind-up plays slower so the strike lands `delay` s later
-function MS.Swing(mob, toPos, onStrike, delay)
+-- targetModel (ranged, 0.1.133): the body the shot flies at (traced against walls); nil = at toPos
+function MS.Swing(mob, toPos, onStrike, delay, targetModel)
 	local ranged = mob.def.attackRange > 15
 	delay = not ranged and delay or 0
 	Net.FX("MobAttack", { model = mob.model, to = toPos, ranged = ranged, from = mob.root.Position, delay = delay > 0 and delay or nil }, mob.root.Position, 200)
@@ -1658,7 +1661,28 @@ function MS.Swing(mob, toPos, onStrike, delay)
 			end)
 		end
 	end
-	task.delay(ranged and 0.3 or strike + delay, function()
+	if ranged then
+		-- 0.1.133: a monster's shot is a real projectile too (Services/Shots): it leaves 0.3 s in, flies toward the
+		-- target's body as it is THEN, and stops on the first wall (no hit through walls); the client draws MobShot
+		task.delay(0.3, function()
+			if mob.dead or not mob.root then
+				return
+			end
+			local aim = targetModel and targetModel.Parent and Shots.BodyAim(targetModel) or toPos
+			local from = mob.root.Position + Vector3.new(0, 1, 0)
+			local shot = Shots.Fire(from, aim, ProjCfg.Types.Mob, { bodies = targetModel and { { model = targetModel } } or nil, skip = mob.model })
+			Net.FX("MobShot", { o = shot.from, vel = shot.vel, g = shot.g, t = shot.t, to = shot.pos, wall = shot.kind == "wall" and shot.normal or nil, hit = shot.kind == "body" or nil }, from, 220)
+			if shot.kind == "body" or (not targetModel and shot.kind == "none") then
+				task.delay(shot.t, function()
+					if not mob.dead then
+						onStrike()
+					end
+				end)
+			end
+		end)
+		return
+	end
+	task.delay(strike + delay, function()
 		if not mob.dead then
 			onStrike()
 		end
@@ -1792,7 +1816,7 @@ local function step(mob, now)
 					elseif tr then
 						Net.FX("Miss", { pos = tr.Position + Vector3.new(0, 3, 0) }, tr.Position, 150)
 					end
-				end, sw and sw.delay)
+				end, sw and sw.delay, target and target.Character)
 				if sw and sw.delay then
 					mob.lastAttack = now + sw.delay -- the slow swing counts toward the next one
 				end

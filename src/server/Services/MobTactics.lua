@@ -6,6 +6,7 @@
 --   Feint: the player parried Feint.Parries times lately -> the next swing winds up Feint.Delay s slower.
 --   Leap (gap closer): a melee field monster jumps at a player who kites or shoots from Leap.Min..Max studs.
 --   Deflect: humanoids swat ranged hits from the front ("DEFLECT!"), then stay open for Deflect.Cooldown s.
+--   Dodge (0.1.95): field monsters Dodge.Level+ sometimes hop back out of a light melee hit ("DODGE!", no damage).
 --   Pack: Pack.Min+ field monsters on one player take turns (Pack.Attackers swing at once); one flanker circles to the
 --     player's back (a guard only covers the front) and may strike from there; the others circle at Pack.Ring.
 local Players = game:GetService("Players")
@@ -112,6 +113,35 @@ function T.Deflect(mob, player)
 	local at = mob.root.Position + mob.root.CFrame.LookVector * 1.8 + Vector3.new(0, 1.5, 0)
 	Net.FX("Guard", { kind = "block", pos = at }, at, 200)
 	say(mob, "DEFLECT!")
+	return true
+end
+
+-- ===== Dodge (0.1.95, Combat v4: monsters dodge too; called by MS.Guard after Deflect) =====
+-- a light melee hit on a free field monster: Dodge.Chance (elites Dodge.Elite) it hops Dodge.Dist back (MS.Knockback
+-- keeps it off cliffs, walls and the sea) and takes nothing. Never mid-swing, open, staggered or right after a dodge.
+function T.Dodge(mob, player, heavy)
+	local D = A.Dodge
+	local d, now = mob.def, os.clock()
+	if heavy or not D or mob.dead or not mob.root or d.isBoss or (d.level or 0) < D.Level or not melee(mob) then
+		return false
+	end
+	if (d.style and (d.style.scale or 1) >= 2) or mob.sea or mob.chain or d.static or mob.opts.static then
+		return false
+	end
+	if now < (mob.dodgeReady or 0) or now < (mob.knockUntil or 0) or now - (mob.lastAttack or 0) < D.Committed
+		or now < (mob.openUntil or 0) or now < (mob.staggerUntil or 0) or math.random() > (d.mini and D.Elite or D.Chance) then
+		return false
+	end
+	local root = R.PlayerService.Root(player)
+	if not root or Reach.Gap(root.Position, mob.model) > A.RangedDist then
+		return false -- shots and far skills are Deflect's business
+	end
+	mob.dodgeReady = now + D.Cooldown
+	R.MonsterService.Knockback(mob, root.Position, D.Dist, 1, D.Time)
+	if (mob.knockUntil or 0) <= now then
+		return false -- no room behind it (wall, cliff, sea): it takes the hit
+	end
+	say(mob, "DODGE!")
 	return true
 end
 

@@ -578,8 +578,8 @@ local function hitTarget(attacker, target, mult, magic, opts)
 		-- remake R6: a humanoid holding its guard takes a front blow at Block.Mult (heavy hits break the guard)
 		local guarded
 		dmg, guarded = R.MonsterService.Guard(mob, attacker, dmg, (opts.knockPower or 0) >= 2)
-		if guarded == "deflect" then
-			R.MonsterService.Provoke(mob, attacker) -- U2: swatted a ranged hit away (MobTactics.Deflect)
+		if guarded == "deflect" or guarded == "dodge" then
+			R.MonsterService.Provoke(mob, attacker) -- U2: swatted a ranged hit away (Deflect) / hopped out of it (Dodge)
 			return
 		end
 		R.MonsterService.Damage(mob, dmg, attacker, isCrit, opts.element, match)

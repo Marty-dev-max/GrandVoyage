@@ -1800,3 +1800,11 @@ New version notes go at the END of the remake section.
     MS.Swing for every melee / ranged swing, MobBrain fights, ShipService crews) glows yellow until the strike (ranged
     0.3 s) without replacing a tell already showing; MobTell forces its color (red break / purple dodge wins).
     MonsterService plain-swing MobTell is back to boss / elite only (energy + star), so no double highlight.
+
+  * 0.1.95-remake (owner "continue": Combat backlog, monsters dodging): MobTactics `T.Dodge(mob, player, heavy)`,
+    called by MS.Guard after Deflect (returns 0, "dodge"; CombatService.hitTarget treats it like "deflect": Provoke,
+    no damage / stance). GameConfig.MobAI.Adapt.Dodge { Level 8, Chance 0.12, Elite 0.25, Dist 7, Time 0.22,
+    Committed 0.7, Cooldown 4 }. Not: heavy hits (knockPower >= 2), bosses, style.scale >= 2, ranged mobs, hits from
+    beyond RangedDist, sea / chain / static mobs, within Committed s of its own swing, open (openUntil), staggered,
+    knocked back, on cooldown. The hop is MS.Knockback from the attacker (walls / cliffs / sea checks); no room =
+    takes the hit. Offline mock self-test in the session scratchpad (dodge_test.luau).

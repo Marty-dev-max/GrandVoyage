@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.94-remake",
+	Version = "0.1.95-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -288,6 +288,9 @@ local GameConfig = {
 			Leap = { Min = 14, Max = 40, Far = 22, Tell = 0.35, Air = 0.55, Cooldown = 6 },
 			-- Deflect: humanoids Level+ swat ranged hits from the front (Chance), then stay open Cooldown s
 			Deflect = { Level = 10, Chance = 0.45, Cooldown = 2.5 },
+			-- 0.1.95 Dodge: field monsters Level+ hop Dist studs back out of a light melee hit (Elite = mini bosses);
+			-- never within Committed s of their own swing, then not again for Cooldown s
+			Dodge = { Level = 8, Chance = 0.12, Elite = 0.25, Dist = 7, Time = 0.22, Committed = 0.7, Cooldown = 4 },
 			-- Pack: Min+ field monsters on one player = only Attackers swing at once (a turn lasts Hold s, then Rest s
 			-- before that monster may take another), one flanker circles behind (Flank studs back), the rest circle at Ring
 			Pack = { Min = 3, Attackers = 2, Hold = 3, Rest = 1.5, Flank = 5, Ring = 11, Radius = 30 },

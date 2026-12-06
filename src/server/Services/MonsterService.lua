@@ -658,6 +658,10 @@ function MS.Guard(mob, attacker, dmg, heavy)
 	if ok and swatted then
 		return 0, "deflect"
 	end
+	local okD, dodged = pcall(Tac.Dodge, mob, attacker, heavy)
+	if okD and dodged then
+		return 0, "dodge"
+	end
 	return Brain.Guard(mob, attacker, dmg, heavy)
 end
 

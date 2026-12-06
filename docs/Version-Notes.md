@@ -2216,3 +2216,33 @@ New version notes go at the END of the remake section.
     tools/test.luau section 12; ui_harness opens the Informant (no dig / with dig). Not checked in Studio yet.
   * 0.1.124-remake (S2 QA note on 0.1.121): `ReportCrewFlag` refuses your own crew's flag ("That is your own crew's
     flag"); CF.ViewWindow hides Report when the flag is your crew's.
+  * 0.1.125-remake (owner: trails follow each weapon's real swing, basic + skills, layered): `Shared/Modules/SwingPlan`
+    (pure, Lune-tested) reads a clip: striking limb = limb group that turns most in the 0.15 s before `strike`; a
+    weapon type in Plan.HAND_WEAPON (Sword/Hammer/StormBaton right hand, DualSword/TriSword both) always wins over a
+    bare hand (blade = true), feet stay feet, Shoes turns a hand pick into the foot; clip `trailLimbs` overrides
+    (handstand spins), `trail = false` = none (Sling_Shoot, Skill_Cast/Bless/PowerUp, Bounce buffs). Windows = the
+    CUTS: key segments of that limb (+ torso, rotation deltas wrapped like the Animator's short-way blend) as fast as
+    the reference cut (the segment holding `strike`) and same direction (cos >= 0.25) chained to it, plus separate
+    repeats (cos >= 0.75, speed >= 0.5: flurries / gatling / twin cuts); +0.05 s follow-through. `wave` = clip.wave
+    or the weapon's combo finisher. `Controllers/SwingTrails` rewritten: polls track.TimePosition each RenderStepped
+    (hitstop / speed / crossfade safe), blade anchors from the GVWeapon model in that hand (bounding-box long axis,
+    far end = tip), a guessed DRAWN line until the drawn weapon replicates (first swing), then re-anchors. Layers:
+    white core (45..100% of the blade), colored slash (15..110%), haze (-5..122%), px sparks; trails are parented to
+    their attachments now (they piled up on the limb before). Color = the weapon's own: blade spec most colorful of
+    wrap/guard/pommel/edge(glow)/blade, else the model's most colorful sizeable part, glowified (s 0.35..0.85, v>=0.95,
+    gray steel -> cool steel). Arc flash when a cut ends: tip samples Catmull-Rom smoothed, camera-facing Beam chain
+    on Terrain attachments, crescent width profile, white core + colored rim, quad-out fade 0.24 s (0.32 big).
+    Strike glint at the tip. Ground wave at strike when plan.wave or a heavy Skill FX arrived for that char (sk.heavy,
+    kind AoE, fx Smash/Explosion/Tornado, mult >= 2.5; consumed by the next strike): raycast under the tip, flat
+    ring in the weapon color + white ring, 12 dust puffs rolling out in the ground's color, Voxels.Blocks.
+    VFX.weaponFX: fixed-angle VFX.Slash crescents removed for Sword/DualSword/Shoes (+ TriSword hand blade; the
+    phantom blade keeps its violet cut), Hammer/Baton finisher rings removed (the ground wave replaces them).
+    AnimClips: HeavyFor per weapon (Sword_Slash, Dual_Cross, Hammer_Smash, Baton_Slam4, Cook_AxeKick, else
+    Brawler_Hook), Weapons.Sword Dash/Ranged = Sword_Thrust/Sword_Slash, Hammer Dash/Ranged = Hammer_Sweep, Baton
+    AoE/Dash = Baton_Slam4/Baton_Swing2 (server skillStrike uses the same lookup), IronVerdict anim Hammer_Smash.
+    Key fixes: Baton_Rise3 (right arm -30 -> 160 = 190 deg blended BACKWARDS over the head) and Blaze_Twister (198)
+    got a pass key (per-key `ease = "Linear"`, new in AnimBuild) + `preview = true` until re-uploaded; strikes moved
+    onto keys: Baton_Twirl 0.14, Cook_Tempest 0.22, Slick_Spin 0.2, Bounce_PumpUp 0.48. `tools/swing_audit.luau`
+    prints every weapon's combo + skill clips with limb / windows / wave and fails on a bare-hand trail while a
+    weapon is held, a finisher without a wave, a strike off a key, or a > 180 deg turn between keys.
+    Checked: swing_audit, tools/build.sh, ui_harness. Not checked in Studio (a Play was running).

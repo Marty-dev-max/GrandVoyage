@@ -19,7 +19,7 @@ local function add(weapon, skills)
 end
 
 add("Blade_BreakwaterAxe", {
-	{ id = "IronVerdict", name = "Iron Verdict", kind = "Melee", sp = 16, cd = 6, range = 10, mult = 3.0, stun = 1.2, fx = "Smash", desc = "Raise the axe overhead and bring it down like a sentence: one huge chop that stuns." },
+	{ id = "IronVerdict", name = "Iron Verdict", anim = "Hammer_Smash", kind = "Melee", sp = 16, cd = 6, range = 10, mult = 3.0, stun = 1.2, fx = "Smash", desc = "Raise the axe overhead and bring it down like a sentence: one huge chop that stuns." },
 	{ id = "BreakwaterWhirl", name = "Breakwater Whirl", kind = "AoE", sp = 22, cd = 9, range = 0, radius = 14, mult = 0.8, hits = 3, hitEvery = 0.18, fx = "Tornado", desc = "Swing the axe round three times like a wave breaking on the wall." },
 })
 add("Blade_JesterKnife", {

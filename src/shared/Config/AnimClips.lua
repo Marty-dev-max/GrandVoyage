@@ -50,7 +50,7 @@ C.Brawler_Hook = { rig = "R15", priority = "Action", strike = 0.12, keys = {
 	{ t = 0.12, pose = with(GUARD, { LeftUpperArm = { 80, 0, -70 }, LeftLowerArm = { 85, 0, 0 }, UpperTorso = { -10, -45, 0 }, LowerTorso = { 0, -12, 0 } }) },
 	{ t = 0.32, pose = GUARD },
 } }
-C.Brawler_Uppercut = { rig = "R15", priority = "Action", strike = 0.18, keys = {
+C.Brawler_Uppercut = { rig = "R15", priority = "Action", strike = 0.18, wave = true, keys = {
 	{ t = 0, pose = GUARD },
 	{ t = 0.09, pose = { RightUpperArm = { 10, 0, 15 }, RightLowerArm = { 105, 0, 0 }, LeftUpperArm = { 45, 0, -20 }, LeftLowerArm = { 110, 0, 0 },
 		UpperTorso = { 12, -28, 0 }, LowerTorso = { 0, 0, 0, 0, -0.55, 0 },
@@ -141,7 +141,7 @@ C.Cook_AxeKick = { rig = "R15", priority = "Action", strike = 0.22, keys = {
 	{ t = 0.22, pose = with(TKD, { LowerTorso = { 0, -15, 0, 0, -0.45, -0.3 }, RightUpperLeg = { 25, 0, 0 }, RightLowerLeg = { -10, 0, 0 }, UpperTorso = { -18, 0, 0 } }) },
 	{ t = 0.44, pose = TKD },
 } }
-C.Cook_FlyingKick = { rig = "R15", priority = "Action2", strike = 0.32, keys = {
+C.Cook_FlyingKick = { rig = "R15", priority = "Action2", strike = 0.32, wave = true, keys = {
 	{ t = 0, pose = TKD },
 	{ t = 0.1, pose = with(TKD, { LowerTorso = { 0, -20, 0, 0, -0.7, 0 }, LeftUpperLeg = { 50, 0, 0 }, LeftLowerLeg = { -90, 0, 0 }, RightUpperLeg = { 50, 0, 0 }, RightLowerLeg = { -90, 0, 0 } }) },
 	{ t = 0.22, pose = with(TKD, { LowerTorso = { 0, 60, 0, 0, 1.8, -0.6 }, LeftUpperLeg = { 85, 0, 0 }, LeftLowerLeg = { -125, 0, 0 }, RightUpperLeg = { 60, 0, 45 }, RightLowerLeg = { -120, 0, 0 } }) },
@@ -237,7 +237,7 @@ C.Hammer_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.6, k
 	{ t = 0.8, pose = with(SHOULDER, { UpperTorso = { 4, 8, 0 } }) },
 	{ t = 1.6, pose = SHOULDER },
 } }
-C.Hammer_Smash = { rig = "R15", priority = "Action", strike = 0.26, keys = {
+C.Hammer_Smash = { rig = "R15", priority = "Action", strike = 0.26, wave = true, keys = {
 	{ t = 0, pose = SHOULDER },
 	{ t = 0.15, pose = { RightUpperArm = { 170, 0, 8 }, RightLowerArm = { 30, 0, 0 }, LeftUpperArm = { 165, 0, -8 }, LeftLowerArm = { 30, 0, 0 }, UpperTorso = { 16, 0, 0 } } },
 	{ t = 0.26, pose = { RightUpperArm = { 55, 0, 0 }, RightLowerArm = { 5, 0, 0 }, LeftUpperArm = { 50, 0, 0 }, LeftLowerArm = { 5, 0, 0 }, UpperTorso = { -32, 0, 0 },
@@ -254,7 +254,7 @@ C.Hammer_Sweep = { rig = "R15", priority = "Action", strike = 0.2, keys = {
 -- ===== Sniper (Slingshot): draw and release =====
 local SLING_READY = { LeftUpperArm = { 40, 0, -10 }, LeftLowerArm = { 30, 0, 0 }, RightUpperArm = { 20, 0, 10 }, RightLowerArm = { 50, 0, 0 } }
 C.Sling_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.4, keys = { { t = 0, pose = SLING_READY }, { t = 0.7, pose = with(SLING_READY, { UpperTorso = { 3, 0, 0 } }) }, { t = 1.4, pose = SLING_READY } } }
-C.Sling_Shoot = { rig = "R15", priority = "Action", strike = 0.13, keys = {
+C.Sling_Shoot = { rig = "R15", priority = "Action", strike = 0.13, trail = false, keys = {
 	{ t = 0, pose = SLING_READY },
 	{ t = 0.1, pose = { LeftUpperArm = { 90, 0, 0 }, LeftLowerArm = { 0, 0, 0 }, RightUpperArm = { 85, 0, -32 }, RightLowerArm = { 125, 0, 0 }, UpperTorso = { 0, -25, 0 }, Head = { 0, 20, 0 } } },
 	{ t = 0.13, pose = { LeftUpperArm = { 92, 0, 0 }, LeftLowerArm = { 0, 0, 0 }, RightUpperArm = { 70, 0, 25 }, RightLowerArm = { 50, 0, 0 }, UpperTorso = { 4, -25, 0 }, Head = { 0, 20, 0 } } },
@@ -280,34 +280,34 @@ C.Med_Toss = { rig = "R15", priority = "Action", strike = 0.17, keys = {
 } }
 
 -- ===== skills (shared by every class) =====
-C.Skill_Spin = { rig = "R15", priority = "Action", strike = 0.2, keys = {
+C.Skill_Spin = { rig = "R15", priority = "Action", strike = 0.2, wave = true, keys = {
 	{ t = 0 },
 	{ t = 0.1, pose = { LowerTorso = { 0, -120, 0 }, RightUpperArm = { 0, 0, 85 }, LeftUpperArm = { 0, 0, -85 }, RightUpperLeg = { 0, 0, 25 } } },
 	{ t = 0.2, pose = { LowerTorso = { 0, -240, 0 }, RightUpperArm = { 0, 0, 85 }, LeftUpperArm = { 0, 0, -85 }, RightUpperLeg = { 0, 0, 25 } } },
 	{ t = 0.3, pose = { LowerTorso = { 0, -359, 0 }, RightUpperArm = { 0, 0, 85 }, LeftUpperArm = { 0, 0, -85 } } },
 	{ t = 0.45 },
 } }
-C.Skill_GroundPunch = { rig = "R15", priority = "Action", strike = 0.24, keys = {
+C.Skill_GroundPunch = { rig = "R15", priority = "Action", strike = 0.24, wave = true, keys = {
 	{ t = 0 },
 	{ t = 0.14, pose = { RightUpperArm = { 175, 0, 15 }, RightLowerArm = { 20, 0, 0 }, UpperTorso = { 18, 0, 0 }, LowerTorso = { 0, 0, 0, 0, 0.4, 0 } } },
 	{ t = 0.24, pose = { RightUpperArm = { 70, 0, 0 }, RightLowerArm = { 0, 0, 0 }, UpperTorso = { -40, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -1.0, 0 },
 		RightUpperLeg = { 45, 0, 0 }, RightLowerLeg = { -70, 0, 0 }, LeftUpperLeg = { 10, 0, 0 }, LeftLowerLeg = { -80, 0, 0 } } },
 	{ t = 0.55 },
 } }
-C.Skill_Cast = { rig = "R15", priority = "Action", strike = 0.3, keys = {
+C.Skill_Cast = { rig = "R15", priority = "Action", strike = 0.3, trail = false, keys = {
 	{ t = 0 },
 	{ t = 0.15, pose = { RightUpperArm = { 150, 0, 20 }, LeftUpperArm = { 150, 0, -20 }, UpperTorso = { 14, 0, 0 }, Head = { 14, 0, 0 } } },
 	{ t = 0.3, pose = { RightUpperArm = { 88, 0, 5 }, LeftUpperArm = { 88, 0, -5 }, UpperTorso = { -14, 0, 0 } } },
 	{ t = 0.58 },
 } }
-C.Skill_PowerUp = { rig = "R15", priority = "Action", strike = 0.2, keys = {
+C.Skill_PowerUp = { rig = "R15", priority = "Action", strike = 0.2, trail = false, keys = {
 	{ t = 0 },
 	{ t = 0.2, pose = { RightUpperArm = { 20, 0, 70 }, LeftUpperArm = { 20, 0, -70 }, RightLowerArm = { 100, 0, 0 }, LeftLowerArm = { 100, 0, 0 },
 		UpperTorso = { 12, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -0.35, 0 }, RightUpperLeg = { 15, 0, 15 }, LeftUpperLeg = { 15, 0, -15 }, RightLowerLeg = { -20, 0, 0 }, LeftLowerLeg = { -20, 0, 0 } } },
 	{ t = 0.55, pose = { RightUpperArm = { 15, 0, 60 }, LeftUpperArm = { 15, 0, -60 }, RightLowerArm = { 110, 0, 0 }, LeftLowerArm = { 110, 0, 0 }, UpperTorso = { 16, 0, 0 }, Head = { 15, 0, 0 } } },
 	{ t = 0.8 },
 } }
-C.Skill_Bless = { rig = "R15", priority = "Action", strike = 0.25, keys = {
+C.Skill_Bless = { rig = "R15", priority = "Action", strike = 0.25, trail = false, keys = {
 	{ t = 0 },
 	{ t = 0.25, pose = { RightUpperArm = { 150, 0, 35 }, LeftUpperArm = { 150, 0, -35 }, RightLowerArm = { 10, 0, 0 }, LeftLowerArm = { 10, 0, 0 }, UpperTorso = { 10, 0, 0 }, Head = { 20, 0, 0 } } },
 	{ t = 0.6, pose = { RightUpperArm = { 140, 0, 45 }, LeftUpperArm = { 140, 0, -45 }, UpperTorso = { 8, 0, 0 }, Head = { 15, 0, 0 } } },
@@ -519,7 +519,7 @@ C.Bounce_Cannon = { rig = "R15", priority = "Action", strike = 0.1, keys = {
 -- Balloon Body: a huge breath in (lean back, arms out), then puffed up with the arms held wide
 local PUFFED = { RightUpperArm = { 8, 0, 70 }, LeftUpperArm = { 8, 0, -70 }, RightLowerArm = { 20, 0, 0 }, LeftLowerArm = { 20, 0, 0 },
 	UpperTorso = { 6, 0, 0 }, Head = { 8, 0, 0 }, RightUpperLeg = { 0, 0, 14 }, LeftUpperLeg = { 0, 0, -14 } }
-C.Bounce_Balloon = { rig = "R15", priority = "Action", strike = 0.45, keys = {
+C.Bounce_Balloon = { rig = "R15", priority = "Action", strike = 0.45, trail = false, keys = {
 	{ t = 0 },
 	{ t = 0.28, pose = { UpperTorso = { 22, 0, 0 }, Head = { 26, 0, 0 }, RightUpperArm = { -10, 0, 38 }, LeftUpperArm = { -10, 0, -38 },
 		RightLowerArm = { 30, 0, 0 }, LeftLowerArm = { 30, 0, 0 }, LowerTorso = { 0, 0, 0, 0, 0.1, 0 } } },
@@ -531,7 +531,7 @@ C.Bounce_Balloon = { rig = "R15", priority = "Action", strike = 0.45, keys = {
 local PUMP = with(CROUCH, { RightUpperArm = { -18, 0, 28 }, LeftUpperArm = { -18, 0, -28 }, RightLowerArm = { 95, 0, 0 }, LeftLowerArm = { 95, 0, 0 },
 	UpperTorso = { -22, 0, 0 }, Head = { 18, 0, 0 } })
 local PUMP_DEEP = with(PUMP, { LowerTorso = { 0, 0, 0, 0, -0.6, 0 }, RightUpperLeg = { 40, 0, 8 }, LeftUpperLeg = { 40, 0, -8 }, RightLowerLeg = { -60, 0, 0 }, LeftLowerLeg = { -60, 0, 0 }, UpperTorso = { -30, 0, 0 } })
-C.Bounce_PumpUp = { rig = "R15", priority = "Action", strike = 0.5, keys = {
+C.Bounce_PumpUp = { rig = "R15", priority = "Action", strike = 0.48, trail = false, keys = {
 	{ t = 0 },
 	{ t = 0.12, pose = PUMP }, { t = 0.24, pose = PUMP_DEEP }, { t = 0.36, pose = PUMP }, { t = 0.48, pose = PUMP_DEEP },
 	{ t = 0.62, pose = { RightUpperArm = { 0, 0, 88 }, LeftUpperArm = { 0, 0, -88 }, RightLowerArm = { 0, 0, 100 }, LeftLowerArm = { 0, 0, -100 },
@@ -574,9 +574,12 @@ C.Blaze_Fist = { rig = "R15", priority = "Action", strike = 0.08, keys = {
 -- Flame Twister: a crouch, then the right hand thrust up at the sky (the twister rises from the ground)
 local SKY = { RightUpperArm = { 178, 0, 8 }, RightLowerArm = { 0, 0, 0 }, LeftUpperArm = { 25, 0, -55 }, LeftLowerArm = { 30, 0, 0 },
 	UpperTorso = { 12, 0, 0 }, Head = { 24, 0, 0 }, RightUpperLeg = { 0, 0, 10 }, LeftUpperLeg = { 0, 0, -10 } }
-C.Blaze_Twister = { rig = "R15", priority = "Action", strike = 0.3, keys = {
+-- 0.1.122: -20 -> 178 in one key turned the arm backwards (short-way blend): a pass key in front keeps it forward
+C.Blaze_Twister = { rig = "R15", priority = "Action", strike = 0.3, preview = true, keys = {
 	{ t = 0 },
-	{ t = 0.16, pose = with(CROUCH, { RightUpperArm = { -20, 0, 20 }, LeftUpperArm = { -20, 0, -20 }, UpperTorso = { -18, 0, 0 } }) },
+	{ t = 0.16, ease = "Linear", pose = with(CROUCH, { RightUpperArm = { -20, 0, 20 }, LeftUpperArm = { -20, 0, -20 }, UpperTorso = { -18, 0, 0 } }) },
+	{ t = 0.23, ease = "Linear", pose = { RightUpperArm = { 80, 0, 14 }, LeftUpperArm = { 2, 0, -38 }, LeftLowerArm = { 15, 0, 0 }, UpperTorso = { -3, 0, 0 }, Head = { 12, 0, 0 },
+		RightUpperLeg = { 11, 0, 5 }, RightLowerLeg = { -15, 0, 0 }, LeftUpperLeg = { 11, 0, -5 }, LeftLowerLeg = { -15, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -0.17, 0 } } },
 	{ t = 0.3, pose = SKY },
 	{ t = 0.75, pose = with(SKY, { RightUpperArm = { 174, 0, 12 } }) },
 	{ t = 0.95 },
@@ -648,13 +651,18 @@ C.Baton_Swing2 = { rig = "R15", priority = "Action", strike = 0.15, keys = { -- 
 	{ t = 0.15, pose = { RightUpperArm = { 85, 0, -50 }, RightLowerArm = { 10, 0, 0 }, LeftUpperArm = { 82, 0, -30 }, LeftLowerArm = { 25, 0, 0 }, UpperTorso = { -8, -48, 0 }, LowerTorso = { 0, -18, 0 } } },
 	{ t = 0.4, pose = STAFF },
 } }
-C.Baton_Rise3 = { rig = "R15", priority = "Action", strike = 0.16, keys = { -- low to high rising swing
+-- 0.1.122: the right arm went -30 -> 160 in one key (190 deg): the Animator blends the short way, so it swung BACK over
+-- the head while the left arm rose in front. A pass key in front (both arms level) makes the rise go forward; the
+-- wind-up and pass keys ease Linear so the swing does not stop halfway. `preview` until it is uploaded again.
+C.Baton_Rise3 = { rig = "R15", priority = "Action", strike = 0.16, preview = true, keys = { -- low to high rising swing
 	{ t = 0, pose = STAFF },
-	{ t = 0.08, pose = with(CROUCH, { RightUpperArm = { -30, 0, 25 }, RightLowerArm = { 20, 0, 0 }, LeftUpperArm = { -20, 0, 35 }, LeftLowerArm = { 30, 0, 0 }, UpperTorso = { -20, 20, 0 } }) },
+	{ t = 0.08, ease = "Linear", pose = with(CROUCH, { RightUpperArm = { -30, 0, 25 }, RightLowerArm = { 20, 0, 0 }, LeftUpperArm = { -20, 0, 35 }, LeftLowerArm = { 30, 0, 0 }, UpperTorso = { -20, 20, 0 } }) },
+	{ t = 0.12, ease = "Linear", pose = { RightUpperArm = { 65, 0, 18 }, RightLowerArm = { 15, 0, 0 }, LeftUpperArm = { 65, 0, 30 }, LeftLowerArm = { 28, 0, 0 }, UpperTorso = { -3, 5, 0 },
+		LowerTorso = { 0, 0, 0, 0, -0.1, 0 }, RightUpperLeg = { 11, 0, 0 }, RightLowerLeg = { -15, 0, 0 }, LeftUpperLeg = { 11, 0, 0 }, LeftLowerLeg = { -15, 0, 0 } } },
 	{ t = 0.16, pose = { RightUpperArm = { 160, 0, 10 }, RightLowerArm = { 10, 0, 0 }, LeftUpperArm = { 150, 0, 25 }, LeftLowerArm = { 25, 0, 0 }, UpperTorso = { 14, -10, 0 }, Head = { 10, 0, 0 }, LowerTorso = { 0, 0, 0, 0, 0.15, 0 } } },
 	{ t = 0.42, pose = STAFF },
 } }
-C.Baton_Slam4 = { rig = "R15", priority = "Action", strike = 0.24, keys = { -- the finisher: a huge two-hand overhead slam
+C.Baton_Slam4 = { rig = "R15", priority = "Action", strike = 0.24, wave = true, keys = { -- the finisher: a huge two-hand overhead slam
 	{ t = 0, pose = STAFF },
 	{ t = 0.14, pose = with(TWO_UP, { RightUpperArm = { 175, 0, 8 }, LeftUpperArm = { 170, 0, 12 }, UpperTorso = { 16, 0, 0 }, Head = { 14, 0, 0 }, LowerTorso = { 0, 0, 0, 0, 0.25, 0 } }) },
 	{ t = 0.24, pose = { RightUpperArm = { 40, 0, -8 }, LeftUpperArm = { 42, 0, 12 }, RightLowerArm = { 0, 0, 0 }, LeftLowerArm = { 10, 0, 0 }, UpperTorso = { -40, 0, 0 },
@@ -663,7 +671,7 @@ C.Baton_Slam4 = { rig = "R15", priority = "Action", strike = 0.24, keys = { -- t
 } }
 -- Baton Flurry: the baton whirled round you three times (three hits)
 local TWIRL = { RightUpperArm = { 80, 0, 70 }, RightLowerArm = { 0, 0, 0 }, LeftUpperArm = { 40, 0, -50 }, LowerTorso = { 0, 0, 0, 0, -0.2, 0 }, RightUpperLeg = { 10, 0, 12 }, LeftUpperLeg = { 10, 0, -12 } }
-C.Baton_Twirl = { rig = "R15", priority = "Action", strike = 0.12, keys = {
+C.Baton_Twirl = { rig = "R15", priority = "Action", strike = 0.14, keys = {
 	{ t = 0, pose = STAFF },
 	{ t = 0.06, pose = TWIRL },
 	{ t = 0.14, pose = with(TWIRL, { LowerTorso = { 0, -120, 0, 0, -0.2, 0 } }) },
@@ -694,7 +702,7 @@ do
 		table.insert(keys, { t = 0.12 + i * 0.1, pose = h })
 	end
 	table.insert(keys, { t = 1.12 })
-	C.Cook_Tempest = { rig = "R15", priority = "Action", strike = 0.2, keys = keys }
+	C.Cook_Tempest = { rig = "R15", priority = "Action", strike = 0.22, wave = true, trailLimbs = { "RightFoot", "LeftFoot" }, keys = keys }
 end
 -- ===== v0.25.77 Blaze Inferno (owner): both arms up feeding a giant fireball, then hurled forward =====
 local BALL_UP = { RightUpperArm = { 170, 0, 18 }, LeftUpperArm = { 170, 0, -18 }, RightLowerArm = { 25, 0, 0 }, LeftLowerArm = { 25, 0, 0 }, UpperTorso = { 14, 0, 0 }, Head = { 22, 0, 0 },
@@ -869,7 +877,7 @@ do
 		table.insert(keys, { t = 0.1 + i * 0.1, pose = h })
 	end
 	table.insert(keys, { t = 1.1 })
-	C.Slick_Spin = { rig = "R15", priority = "Action", strike = 0.25, keys = keys }
+	C.Slick_Spin = { rig = "R15", priority = "Action", strike = 0.2, trailLimbs = { "RightFoot", "LeftFoot" }, keys = keys }
 end
 -- Oil Slick: a low backhand sweep across the body that flings the oil out at the spot
 C.Slick_Pour = { rig = "R15", priority = "Action", strike = 0.22, keys = {
@@ -898,18 +906,23 @@ C.Weapons = {
 	-- bare hands (no weapon equipped): simple jab-cross punches, no stance
 	Fists = { combo = { "Brawler_Jab", "Brawler_Cross", "Brawler_Jab", "Brawler_Hook" }, Melee = "Brawler_Uppercut", AoE = "Skill_GroundPunch" },
 	Shoes = { combo = { "Cook_FrontKick", "Cook_SideKick", "Cook_BackKick", "Cook_AxeKick" }, stance = "Cook_Stance", Melee = "Cook_FlyingKick", AoE = "Skill_Spin" },
-	Sword = { combo = { "Sword_Slash", "Sword_Backhand", "Sword_Slash", "Sword_Thrust" }, stance = "Sword_Stance", Melee = "Sword_Thrust", AoE = "Skill_Spin" },
+	-- 0.1.122: weapon users swing their weapon for every skill kind (a Dash or a Ranged slash fell back to Brawler_Cross /
+	-- Skill_Cast: a punch / a cast with a sword in hand, the trail had nothing to follow)
+	Sword = { combo = { "Sword_Slash", "Sword_Backhand", "Sword_Slash", "Sword_Thrust" }, stance = "Sword_Stance", Melee = "Sword_Thrust", AoE = "Skill_Spin", Dash = "Sword_Thrust", Ranged = "Sword_Slash" },
 	DualSword = { combo = { "Dual_SlashR", "Dual_SlashL", "Dual_SlashR", "Dual_Cross" }, stance = "Dual_Stance", Melee = "Dual_Flurry", AoE = "Skill_Spin", Ranged = "Dual_Cross", Dash = "Dual_Cross" },
 	-- 0.1.57 Phantom Edge: the twin cuts, then a spinning finisher with the floating blade
 	TriSword = { combo = { "Dual_SlashR", "Dual_SlashL", "Dual_Cross", "Skill_Spin" }, stance = "Dual_Stance", Melee = "Dual_Flurry", AoE = "Skill_Spin", Ranged = "Dual_Cross", Dash = "Dual_Cross" },
-	Hammer = { combo = { "Hammer_Sweep", "Hammer_Sweep", "Hammer_Sweep", "Hammer_Smash" }, stance = "Hammer_Stance", Melee = "Hammer_Smash", AoE = "Hammer_Smash" },
+	Hammer = { combo = { "Hammer_Sweep", "Hammer_Sweep", "Hammer_Sweep", "Hammer_Smash" }, stance = "Hammer_Stance", Melee = "Hammer_Smash", AoE = "Hammer_Smash", Dash = "Hammer_Sweep", Ranged = "Hammer_Sweep" },
 	Slingshot = { combo = { "Sling_Shoot", "Sling_Shoot", "Sling_Shoot", "Sling_Shoot" }, stance = "Sling_Stance", Ranged = "Sling_Shoot", Melee = "Sling_Shoot" },
-	StormBaton = { combo = { "Baton_Smash1", "Baton_Swing2", "Baton_Rise3", "Baton_Slam4" }, stance = "Baton_Stance", Ranged = "Baton_Smash1", Melee = "Baton_Smash1" },
+	StormBaton = { combo = { "Baton_Smash1", "Baton_Swing2", "Baton_Rise3", "Baton_Slam4" }, stance = "Baton_Stance", Ranged = "Baton_Smash1", Melee = "Baton_Smash1", AoE = "Baton_Slam4", Dash = "Baton_Swing2" },
 	MedKit = { combo = { "Med_Toss", "Med_Toss", "Med_Toss", "Med_Toss" }, Ranged = "Med_Toss", Melee = "Med_Toss" },
 }
 -- Heavy Attack (the starter skill): a big kick for kick fighters, a big punch for everyone else
+-- 0.1.122 (owner: the trail sat on the fist while a weapon was held): a weapon user's Heavy Attack is a big swing of
+-- that weapon, not the left hook every class threw before
+local HEAVY = { Shoes = "Cook_AxeKick", Sword = "Sword_Slash", DualSword = "Dual_Cross", TriSword = "Dual_Cross", Hammer = "Hammer_Smash", StormBaton = "Baton_Slam4" }
 function C.HeavyFor(weaponType)
-	return weaponType == "Shoes" and "Cook_AxeKick" or "Brawler_Hook"
+	return HEAVY[weaponType or ""] or "Brawler_Hook"
 end
 C.SkillKinds = { Melee = "Brawler_Uppercut", Dash = "Brawler_Cross", Ranged = "Skill_Cast", AoE = "Skill_GroundPunch", GroundAoE = "Skill_Cast",
 	Heal = "Skill_Bless", PartyHeal = "Skill_Bless", Buff = "Skill_PowerUp", PartyBuff = "Skill_PowerUp" }

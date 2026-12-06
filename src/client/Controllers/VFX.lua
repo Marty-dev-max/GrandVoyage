@@ -1032,8 +1032,8 @@ local function isFin(weapon, n)
 end
 local weaponFX = {
 	Sword = function(d, n)
-		-- slashes: a crescent + a bright cut line through the target (the thrust finisher pierces instead)
-		local cf = CFrame.lookAt(d.from, d.to) * CFrame.new(0, 0, -3)
+		-- a bright cut line through the target (the thrust finisher pierces instead). 0.1.122: the crescent stamped
+		-- at a fixed angle is gone: Controllers/SwingTrails draws the arc along the blade's real path
 		local at, dir = hitPoint(d)
 		local steel = Color3.fromRGB(200, 232, 255)
 		if isFin("Sword", n) then
@@ -1042,24 +1042,18 @@ local weaponFX = {
 			VFX.Shockwave(at, dir, Color3.fromRGB(225, 242, 255), 5.5)
 			VFX.SliceLine(at, dir, steel)
 		else
-			VFX.Slash(n == 2 and cf * CFrame.Angles(0, 0, math.pi * 0.85) or cf, Color3.fromRGB(190, 230, 255), 7.5)
 			VFX.SliceLine(at, dir, steel)
 		end
 	end,
 	-- remake 0.1.56 Dual Katana: odd hits cut from the right, even from the left; the finisher is an X of two cuts
+	-- (0.1.122: the X of crescents comes from SwingTrails now: both blades leave their own arcs)
 	DualSword = function(d, n)
-		local cf = CFrame.lookAt(d.from, d.to) * CFrame.new(0, 0, -3)
 		local at, dir = hitPoint(d)
 		local steel = Color3.fromRGB(170, 255, 230)
 		if isFin("DualSword", n) then
-			VFX.Slash(cf * CFrame.Angles(0, 0, math.pi * 0.25), steel, 8.5)
-			VFX.Slash(cf * CFrame.Angles(0, 0, -math.pi * 0.25), steel, 8.5)
 			VFX.Impact(at, steel, 5)
-			VFX.SliceLine(at, dir, steel)
-		else
-			VFX.Slash(n % 2 == 0 and cf * CFrame.Angles(0, 0, math.pi * 0.85) or cf, Color3.fromRGB(160, 245, 225), 6.5)
-			VFX.SliceLine(at, dir, steel)
 		end
+		VFX.SliceLine(at, dir, steel)
 	end,
 	-- 0.1.57 Phantom Edge: the twin cuts plus a violet cut from the floating blade; the finisher = a ring of three cuts
 	TriSword = function(d, n)
@@ -1072,8 +1066,7 @@ local weaponFX = {
 			end
 			VFX.Impact(at, ghost, 6)
 		else
-			VFX.Slash(n % 2 == 0 and cf * CFrame.Angles(0, 0, math.pi * 0.85) or cf, Color3.fromRGB(190, 225, 255), 6.5)
-			VFX.Slash(cf * CFrame.Angles(0, 0, math.pi * 0.5), ghost, 5.5)
+			VFX.Slash(cf * CFrame.Angles(0, 0, math.pi * 0.5), ghost, 5.5) -- the floating blade's cut (the hand blades trail)
 		end
 		VFX.SliceLine(at, dir, ghost)
 	end,
@@ -1081,7 +1074,9 @@ local weaponFX = {
 		local at, dir = hitPoint(d)
 		local fin = isFin("Hammer", n) or n == 1
 		VFX.ImpactSplit(at, dir, Color3.fromRGB(255, 205, 120), fin and 7 or 5.5)
-		VFX.Ring(d.to - Vector3.new(0, 2.5, 0), 8, Color3.fromRGB(255, 210, 140), 0.35)
+		if not isFin("Hammer", n) then -- the finisher smash gets SwingTrails' ground wave where the head lands
+			VFX.Ring(d.to - Vector3.new(0, 2.5, 0), 8, Color3.fromRGB(255, 210, 140), 0.35)
+		end
 		VFX.Crack(d.to - Vector3.new(0, 2.4, 0), 4)
 		VFX.Smoke(d.to - Vector3.new(0, 2, 0), Color3.fromRGB(210, 195, 170), 5, 2.6)
 	end,
@@ -1099,8 +1094,7 @@ local weaponFX = {
 	Shoes = function(d, n)
 		local c = Color3.fromRGB(255, 190, 90)
 		local fin = isFin("Shoes", n)
-		VFX.Slash(CFrame.lookAt(d.from, d.to) * CFrame.new(0, -1.5, -3) * CFrame.Angles(0, 0, math.pi / 2), c, fin and 8 or 6)
-		local at, dir = hitPoint(d)
+		local at, dir = hitPoint(d) -- (0.1.122: the kick's arc is SwingTrails' foot trail, no stamped crescent)
 		VFX.ImpactSplit(at, dir, c, fin and 6 or 4)
 		if fin then
 			VFX.Crack(d.to - Vector3.new(0, 2.4, 0), 3.5)
@@ -1155,8 +1149,7 @@ local weaponFX = {
 		local c = Color3.fromRGB(190, 170, 255)
 		VFX.ImpactSplit(at, dir, c, (n or 1) >= 4 and 6 or 4)
 		Voxels.Blocks(at, { count = 5, colors = { Color3.fromRGB(150, 130, 110), c }, size = { 0.2, 0.4 }, speed = 9, up = 6, collide = false, life = 0.4 })
-		if (n or 1) >= 4 then
-			VFX.Ring(at - Vector3.new(0, 2.5, 0), 8, c, 0.4)
+		if (n or 1) >= 4 then -- (the ground wave of the slam comes from SwingTrails)
 			VFX.Crack(at - Vector3.new(0, 2.6, 0), 4)
 		end
 	end,

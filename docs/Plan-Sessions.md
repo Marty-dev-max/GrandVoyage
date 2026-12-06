@@ -13,13 +13,14 @@
 | **S4 ผลไม้ v3 (R7)** | ขั้น 1 ✅ (7 ธ.ค.): แผน **`docs/Plan-Fruits-v3.md`** รอเจ้าของตอบ 10 คำถามท้ายแผน · ขั้น 2: สร้างตามเฟส **F1 → F8** ของแผน (F1 สาย + ชื่อ IP + Willpower ต้าน → F2 Mastery v3 + Fruit Points → F3 การ์ด Talent ผล → F4 จุดเกิด + ดรอปบอส → F5 สายไม่กินผล → F6 ท่า Mastery 75 → F7 ผล Beast → F8 Awakening) | `FruitService`, `Config/Fruits`, `Config/FruitSpots` (ใหม่), `Controllers/FruitFX`, hook ใน `TalentService` / `CombatService` / `SkillTree` | ขั้น 2 | ใหญ่ |
 | **S5 เรือ v3 (R8) + Mastery ค้าง** | ขั้น 1 ✅ (7 ธ.ค.): แผน **`docs/Plan-Ships-v3.md`** รอเจ้าของตอบ 10 คำถามท้ายแผน · ขั้น 2: สร้างตามเฟส **N1 → N7** ของแผน (N1 สถานะผิดปกติผู้เล่น + Antidote → N2 ความเสียหายแยกส่วน + Chain Shot + XP Gunner → N3 รูรั่ว + จุดซ่อม → N4 เรือ NPC โดนลม / พายุ + หมดสภาพ ROB / RELEASE → N5 Galley Stove + Larder → N6 ความภักดีลูกเรือ → N7 ท่าประสาน + กบฏ) | `ShipService`, `ShipHull`, `ShipStats`, `ShipyardService`, `SeaEventService`, `MasteryService`, `CookService`, `RecruitService`, `StatusService` (ใหม่) | ขั้น 2 | ใหญ่ |
 | **S6 โลก R5** | W2 ฝั่งไหลลงทะเล 2 → W3 เกาะทะเล 2 → W4 เมืองใต้ทะเล + ทางลอดใต้กำแพง → W5 ทะเล 3 | `World/*`, `Shared/Modules/WorldShape`, `WorldBuilder.WORLD_VERSION` (เลนนี้คนเดียวที่ขึ้น WORLD_VERSION) | หนัก (ถ่ายมุมสูง) | ใหญ่สุด |
+| **S7 เรื่อง + คัตซีน + Tutorial** (เปิด 7 ธ.ค.) | ตาม **`docs/Plan-OriginCutscenes.md`**: C0 ภาพ storyboard (เรนเดอร์ Blender) → C1 ระบบคัตซีน + Castaway → C2 อีก 4 เรื่อง → C3 Tutorial บนเกาะ Origin (= ช่วงแรกของ O4, ประสานกับ S3) | `Controllers/Cutscene` (ใหม่), `Config/Cutscenes` (ใหม่), `Controllers/TutorialHints` (ใหม่), `Config/TutorialSpots` (ใหม่), `UI/Menu` (จุดเรียกคัตซีน), `OriginService` (seenIntro); ท่าใหม่ใน `Config/AnimClips` ส่ง S1 อัปโหลด | C1 ขึ้นไป | ใหญ่ |
 | **เจ้าของ (ไม่ใช่ session)** | เทสในเกม (ฟีล, 2 บัญชี, มือถือ), Publish, เปิด Studio API access, ตอบ 3 คำถาม (ของ Robux/Gems เดิม, อาหารไหม้, Musket ให้ XP Gunner), ลองซื้อจริง, หน้าเกม, Kimodo | - | - | - |
 
 งานเพิ่ม (7 ธ.ค., `docs/Plan-Origins-v2.md`, เจ้าของเลือกแล้ว: บอร์ด Trials + เกาะโจร Rumhold = เกาะเกิด Outlaw: ช่วง Lv 50-70, เนื้อเรื่อง 3 บทของแต่ละ Origin, ตลาดมืด):
 **S3** รับ O1 บอร์ด Trials (อนุมัติแล้ว เริ่มได้เลย), O3 ร้านเกาะโจร, O4 บท 1-2 ของ Origin, O5 Echo Conch สาย Haven (หลัง U5), O6 บท 3 · **S6** รับ O2 ขยาย Shackle Reef เป็น Rumhold (แทรกก่อน W2 ได้)
 
 งานเพิ่ม (7 ธ.ค., `docs/Plan-OriginCutscenes.md`, **รอเจ้าของอนุมัติ** 7 คำถามท้ายแผน): คัตซีนเปิดเรื่อง 5 Origin (storyboard 24 FPS) + Tutorial หลังคัตซีนบนเกาะ Origin
-เฟส C0 ภาพ storyboard → C1 ระบบคัตซีน + Castaway → C2 อีก 4 เรื่อง → C3 Tutorial (= ช่วงแรกของ O4) · เสนอเปิดเลนใหม่ **S7 เรื่อง + คัตซีน + Tutorial** (ท่า / โมเดลของประกอบส่ง S1)
+เฟส C0 ภาพ storyboard → C1 ระบบคัตซีน + Castaway → C2 อีก 4 เรื่อง → C3 Tutorial (= ช่วงแรกของ O4) · เลน **S7** (เปิดแล้ว 7 ธ.ค., เริ่ม C0)
 
 ## ลำดับรอบ (wave)
 

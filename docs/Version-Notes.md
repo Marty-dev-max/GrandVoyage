@@ -2074,3 +2074,8 @@ New version notes go at the END of the remake section.
   hotbar while the humanoid sits in a HelmSeat. Same buttons on every ship: no sails (attr HasSails false) -> ROW - /
   OARS / ROW + (they set the rowing pace), no cannons -> grey "NO GUNS" + "NO CANNONS ON THIS SHIP" (replaces the
   0.1.114 hiding).
+
+* 0.1.117-remake: the 0.1.116 helm bar sat top centre on PC: buildHud read the camera viewport before the window was
+  sized. `placeHelm` now picks the spot each time the bar shows (PC: bottom centre; phone / width < 1100: top centre at
+  108 px / UI.GetScale(), under the MORALE meter). Checked in Studio: bottom centre, hotbar hidden at the helm and back
+  (Visible) on deck, no Output errors.

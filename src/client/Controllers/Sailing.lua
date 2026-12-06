@@ -109,6 +109,13 @@ local function panel(name, props)
 end
 
 local HELM_W = 500 -- inner width of the helm bar
+-- bottom centre on PC; phones and small windows put it top centre under the MORALE meter (its own ScreenGui at
+-- y 64..98 px), clear of the thumbstick and the jump button. Read when it shows: at start the viewport is not sized yet
+local function placeHelm(helm)
+	local low = not UI.IsMobile and workspace.CurrentCamera.ViewportSize.X >= 1100
+	helm.AnchorPoint = Vector2.new(0.5, low and 1 or 0)
+	helm.Position = low and UDim2.new(0.5, 0, 1, -14) or UDim2.new(0.5, 0, 0, math.ceil(108 / UI.GetScale()))
+end
 local function buildHud()
 	-- STATUS (remake: x 62 keeps it right of the HP / SP / EXP tubes bottom-left)
 	local f = panel("ShipHUD", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 62, 1, -192), Size = UDim2.fromOffset(300, 0), AutomaticSize = Enum.AutomaticSize.Y })
@@ -121,11 +128,8 @@ local function buildHud()
 	UI.Stroke(zone, T.Edge, 2)
 	local zoneText = UI.Text(zone, "", 13, T.Text, "Bold", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center })
 
-	-- HELM (phones / small windows: top centre under the morale meter, clear of the thumbstick and the jump button)
-	local low = not UI.IsMobile and workspace.CurrentCamera.ViewportSize.X >= 1100
+	-- HELM (placed each time it shows: placeHelm)
 	local helm = panel("ShipHelm", {
-		AnchorPoint = Vector2.new(0.5, low and 1 or 0),
-		Position = low and UDim2.new(0.5, 0, 1, -14) or UDim2.new(0.5, 0, 0, 160),
 		Size = UDim2.fromOffset(HELM_W + 16, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 	})
@@ -367,6 +371,7 @@ local function updateHud(ship)
 	hud.frame.Visible = show
 	hud.acts.Visible = show
 	if atHelm and not hud.helm.Visible then
+		placeHelm(hud.helm)
 		UI.Pop(hud.helm, 0.7)
 	end
 	hud.helm.Visible = atHelm

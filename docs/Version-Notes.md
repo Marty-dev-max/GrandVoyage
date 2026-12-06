@@ -1821,3 +1821,15 @@ New version notes go at the END of the remake section.
     ForgeScene anvil, InventoryService ledger flag, WeaponService via BLADE_MODE.Hammer = "drawn" for both the hand and
     the back mount; plain hammers have no spec and keep the template). UI.CharacterView holds it too (Hammer added to
     the held-blade types). The back-mount lift floor is now LowerTorso.Y - 1.1 (upper thigh). Pose-rendered offline.
+
+  * 0.1.98-remake U1 Legends slice 1 (docs/Plan-Legends.md sec 1): `Config/Legends` (5 Daybreak stories: TigerOath,
+    MonkeyBanana, BanditOut, BoarParry, RagmawMercy; conditions kind/target/count/flawless/night/resetOn, steps goal|choice,
+    endings title/items/beli/rep/flag, self-test asserts) + `Services/LegendService` (registered in init.server.lua;
+    pure `LS.Apply` / `LS.Choose` / `LS.View` state machine on p.legend = counters/active/done/flags, tested offline in
+    Lune; pushes LegendUnlock / Legends / LegendEnd; requests LegendChoose, LegendView). Events: MonsterService kill
+    loop (flawless = the mob never hurt that player: `mob.hurt[pl]`, set in CombatService.MonsterHit after DamagePlayer,
+    cleared wherever damageBy resets), parry branch of MonsterHit, MobBrain.B.Deed spared/robbed -> Spare/Rob,
+    PlayerService hum.Died -> Die; a hit (block included) fires Hit. Night = new `Shared/Modules/DayClock` (Atmos uses
+    it too, dev SetClock override stays client-only, so the server always uses the real clock). 9 granted Special
+    titles in Config/Titles, item StripedFang. Client: gold UNIQUE SCENARIO banner + intro toast, Quests -> Legends tab
+    (State.legends, State.onLegends re-render). Not checked in Studio yet.

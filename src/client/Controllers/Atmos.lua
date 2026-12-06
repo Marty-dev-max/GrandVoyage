@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local SeaZones = require(ReplicatedStorage.Shared.Modules.SeaZones)
+local DayClock = require(ReplicatedStorage.Shared.Modules.DayClock)
 local Tex = require(ReplicatedStorage.Shared.Config.Textures)
 
 local Atmos = {}
@@ -39,18 +40,12 @@ local function clockNow()
 	if overrideClock then
 		return overrideClock
 	end
-	local cfg = GameConfig.DayNight
-	local phase = (workspace:GetServerTimeNow() / (cfg.CycleMinutes * 60)) % 1
-	if phase < cfg.DayShare then
-		return 6 + 12 * (phase / cfg.DayShare)
-	end
-	return (18 + 12 * ((phase - cfg.DayShare) / (1 - cfg.DayShare))) % 24
+	return DayClock.Clock()
 end
 Atmos.Clock = clockNow
 
 function Atmos.IsNight()
-	local c = clockNow()
-	return c < 6.2 or c > 18.6
+	return DayClock.IsNightAt(clockNow())
 end
 
 function Atmos.SetClock(c)

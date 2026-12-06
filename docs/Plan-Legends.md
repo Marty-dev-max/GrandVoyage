@@ -266,7 +266,7 @@ L.Scenarios.TigerOath = {
 
 | เฟส | อะไร | ขนาด |
 |---|---|---|
-| U1 | `Config/Legends` + `LegendService` (trigger, step, ทางเลือก, ending, flags, เซฟ, หน้าต่าง Legends + ป้าย UNIQUE SCENARIO) + 5 เรื่องของ Daybreak | ใหญ่ |
+| U1 (ชิ้นแรก ✅ 0.1.98: 5 เรื่อง Daybreak, ป้าย, แท็บ Legends; ยังเหลือ: คำใบ้, จุด Arrive/เข็มทิศ Rowan, รีเซ็ตทางเลือกด้วย Gem, World First) | `Config/Legends` + `LegendService` (trigger, step, ทางเลือก, ending, flags, เซฟ, หน้าต่าง Legends + ป้าย UNIQUE SCENARIO) + 5 เรื่องของ Daybreak | ใหญ่ |
 | U2 | Adaptive AI: tally ผู้เล่น, Guard Break, Feint, Gap Closer, Deflect, โทเค็นโจมตี, presser/flanker | ใหญ่ |
 | U3 | Veteran Mobs + Scenario 52-53 | กลาง |
 | U4 | Island Affinity + หน้า Standing + ส่วนลด + จุดเกิด + ร้านลับ | กลาง |

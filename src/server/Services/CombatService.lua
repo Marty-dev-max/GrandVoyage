@@ -363,6 +363,7 @@ function Combat.MonsterHit(mob, player, mult, opts)
 		if (d.parryHeal or 0) > 0 then
 			Combat.HealPlayer(player, (R.PlayerService.Humanoid(player) or { MaxHealth = 0 }).MaxHealth * d.parryHeal)
 		end
+		R.LegendService.Event(player, "Parry", mob.def.id) -- U1 Legends: parry streaks
 		return "parry" -- C3 BossMoves: reflect / Unique Scenario hooks
 	elseif not guarded then
 		return
@@ -370,6 +371,9 @@ function Combat.MonsterHit(mob, player, mult, opts)
 	local raw = dmg
 	dmg = guarded
 	Combat.DamagePlayer(player, dmg, crit and { crit = true } or nil)
+	mob.hurt = mob.hurt or {} -- U1 Legends: a "flawless" kill needs this monster to never hurt you
+	mob.hurt[player] = true
+	R.LegendService.Event(player, "Hit", mob.def.id)
 	if gk == "block" then
 		-- 0.1.83 talents Thornhide / Living Fortress / Bastion Oath: part of the blocked blow goes back
 		if (d.reflectBlock or 0) > 0 and not mob.dead then

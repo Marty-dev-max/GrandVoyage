@@ -87,6 +87,16 @@ add("Founder", "Founding Crew", "Legendary", "Special", { granted = true }, "Sai
 add("FourTempests", "Four Tempests", "Mythic", "Special", { granted = true }, "One of the four pirates the whole sea fears.")
 add("SevenPrivateers", "Seven Privateers", "Legendary", "Special", { granted = true }, "A licensed pirate: the navy looks the other way.")
 add("Developer", "Shipwright of Worlds", "Secret", "Special", { granted = true }, "Built this sea.")
+-- U1 Legends (Config/Legends endings): one title per hidden story ending
+add("Tigerfriend", "Tigerfriend", "Epic", "Special", { granted = true }, "Spared the Striped King of Daybreak.")
+add("Fangtaker", "Fangtaker", "Epic", "Special", { granted = true }, "Took the Striped King's fang.")
+add("Monkeyfriend", "Monkeyfriend", "Rare", "Special", { granted = true }, "Let the Monkey King keep his banana.")
+add("BananaBaron", "Banana Baron", "Rare", "Special", { granted = true }, "Took back the golden banana.")
+add("SecondChances", "Second Chances", "Epic", "Special", { granted = true }, "Helped a bandit leave the gang.")
+add("OutlawsMentor", "Outlaw's Mentor", "Epic", "Special", { granted = true }, "Taught a runaway bandit to fight.")
+add("Boarbreaker", "Boarbreaker", "Epic", "Special", { granted = true }, "Parried the meadow herd into respect.")
+add("MercifulBlade", "Merciful Blade", "Legendary", "Special", { granted = true }, "Beat Ragmaw untouched, then let him go.")
+add("BountyBringer", "Bounty Bringer", "Legendary", "Special", { granted = true }, "Beat Ragmaw untouched and turned him in.")
 
 -- ===== Feats: every achievement title (ids = achievement ids, so old saves keep their equipped title) =====
 local Achievements = require(script.Parent.Achievements)

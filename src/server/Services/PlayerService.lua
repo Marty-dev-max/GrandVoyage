@@ -603,6 +603,7 @@ local function onCharacter(player, char)
 		player:SetAttribute("SP", d.maxSp)
 	end
 	hum.Died:Connect(function()
+		pcall(R.LegendService.Event, player, "Die") -- U1 Legends: streaks break
 		-- Death penalty: lose 1% EXP (Ragnarok-style)
 		local loss = math.floor(Formulas.BaseExpToNext(p.baseLevel) * 0.01)
 		p.baseExp = math.max(0, p.baseExp - loss)

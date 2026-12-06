@@ -4300,7 +4300,7 @@ function Panels.Quests(args)
 		if not p then
 			return
 		end
-		UI.TabBar(tabs, { { "Hunts", "⚔️", "Hunts", T.Orange }, { "Story", "📖", "Story", T.Gold }, { "Daily", "📅", "Daily", T.Green }, { "Ach", "🏆", "Achievements", T.Purple } }, tab, function(id)
+		UI.TabBar(tabs, { { "Hunts", "⚔️", "Hunts", T.Orange }, { "Story", "📖", "Story", T.Gold }, { "Daily", "📅", "Daily", T.Green }, { "Ach", "🏆", "Achievements", T.Purple }, { "Legends", "⭐", "Legends", T.Gold } }, tab, function(id)
 			tab = id
 			render()
 		end, 40)
@@ -4369,6 +4369,62 @@ function Panels.Quests(args)
 			end)
 			h.AnchorPoint = Vector2.new(1, 0.5)
 			h.Position = UDim2.new(1, -16, 0.5, 0)
+		elseif tab == "Legends" then
+			-- U1 Unique Scenarios (LegendService): only stories you found show; the rest stay a count, no hints
+			State.onLegends = function()
+				if body:IsDescendantOf(game) and tab == "Legends" then
+					render()
+				end
+			end
+			local lv = State.legends
+			if not lv then
+				task.spawn(function()
+					local res = Net.Request("LegendView")
+					if res.ok and res.data then
+						State.legends = res.data
+						State.onLegends()
+					end
+				end)
+				UI.Text(body, "Loading legends...", 15, T.TextSoft, "Semi")
+				return
+			end
+			local TIER = { "Rare", "Epic", "Legendary" }
+			UI.Section(body, "⭐", "Unique Scenarios", T.Gold, #lv.done .. " found & finished  •  " .. lv.hidden .. " still hidden")
+			if #lv.active == 0 and #lv.done == 0 then
+				UI.Text(body, "No legend has found you yet. They start from what you do, not from a quest board.", 16, T.TextSoft, "Semi")
+			end
+			for _, a in ipairs(lv.active) do
+				local card = New("Frame", { Size = UDim2.new(1, -12, 0, a.choices and 150 or 120), BackgroundColor3 = Color3.new(1, 1, 1), Parent = body })
+				UI.Corner(card, 12)
+				UI.RarityStyle(card, TIER[a.tier or 1] or "Rare")
+				local chip = UI.IconChip(card, a.icon or "⭐", Rarity.Get(TIER[a.tier or 1] or "Rare").color, 52)
+				chip.Position = UDim2.fromOffset(12, 12)
+				chip.ZIndex = 4
+				UI.Text(card, a.name, 19, T.Text, "Display", { Position = UDim2.fromOffset(76, 8), Size = UDim2.new(1, -90, 0, 24), ZIndex = 4, TextWrapped = false })
+				UI.Text(card, a.intro or "", 13, T.TextSoft, "Semi", { Position = UDim2.fromOffset(76, 32), Size = UDim2.new(1, -90, 0, 30), ZIndex = 4 })
+				UI.Text(card, a.text or "", 15, T.Gold, "Bold", { Position = UDim2.fromOffset(76, 64), Size = UDim2.new(1, -90, 0, 22), ZIndex = 4 })
+				if a.need then
+					local bar = UI.Bar(card, T.Gold, UDim2.new(1, -100, 0, 16), a.n .. " / " .. a.need, 0)
+					bar.back.Position = UDim2.fromOffset(76, 92)
+					bar.back.ZIndex = 4
+					bar:Set(a.n / a.need)
+				end
+				for i, c in ipairs(a.choices or {}) do
+					local _, h = UI.Button(card, c.label, T.Gold, UDim2.fromOffset(210, 42), function()
+						req("LegendChoose", { id = a.id, choice = c.id }, "RarityEpic")
+					end)
+					h.Position = UDim2.fromOffset(76 + (i - 1) * 222, 94)
+					h.ZIndex = 5
+				end
+			end
+			for _, dn in ipairs(lv.done) do
+				local card = UI.Card(body, UDim2.new(1, -12, 0, 70), T.Panel)
+				local chip = UI.IconChip(card, dn.icon or "⭐", T.Grey, 44)
+				chip.Position = UDim2.fromOffset(12, 13)
+				local t = dn.title and TitlesCfg.ById[dn.title]
+				UI.Text(card, dn.name .. "  ✓" .. (t and ('  <font color="#FFD54A">title: ' .. t.name .. "</font>") or ""), 17, T.Text, "Display", { Position = UDim2.fromOffset(68, 6), Size = UDim2.new(1, -80, 0, 22), TextWrapped = false })
+				UI.Text(card, dn.text or "", 13, T.TextSoft, "Semi", { Position = UDim2.fromOffset(68, 32), Size = UDim2.new(1, -80, 0, 32) })
+			end
 		elseif tab == "Ach" then
 			local st = p.ach or {}
 			local done, claimedN = st.done or {}, st.claimed or {}

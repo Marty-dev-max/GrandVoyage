@@ -284,6 +284,7 @@ local mats = {
 	{ "CrabShell", "Crab Shell", 10, "Common" },
 	{ "MonkeyFur", "Monkey Fur", 12, "Common" },
 	{ "TigerPelt", "Tiger Pelt", 16, "Common" },
+	{ "StripedFang", "Striped King's Fang", 8000, "Epic", "A great fang from the jungle's old king (Legend: Oath of the Striped King)" },
 	{ "BoarTusk", "Boar Tusk", 15, "Common" },
 	{ "MarineBadge", "Marine Badge", 40, "Common" },
 	{ "ClownPaint", "Clown Paint", 60, "Common" },

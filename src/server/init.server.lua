@@ -42,6 +42,7 @@ local order = {
 	"PetService",
 	"ProgressService",
 	"TitleService",
+	"LegendService",
 	"MarineService",
 }
 for _, name in ipairs(order) do

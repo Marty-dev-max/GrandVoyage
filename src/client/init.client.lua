@@ -353,6 +353,20 @@ local handlers = {
 		local Rarity = require(ReplicatedStorage.Shared.Modules.Rarity)
 		UI.Banner("New Title!", "« " .. tostring(d.name) .. " »  •  wear it from your Bag", Rarity.Get(d.tier or "Rare").color, d.tier)
 	end,
+	-- U1 Legends (LegendService): a hidden story unlocked / moved on / ended
+	LegendUnlock = function(d)
+		UI.Banner("UNIQUE SCENARIO", tostring(d.icon or "⭐") .. "  " .. tostring(d.name) .. "  •  Quests -> Legends", UI.Theme.Gold, "Legendary")
+		UI.Toast(tostring(d.intro or ""), "good")
+	end,
+	Legends = function(d)
+		State.legends = d
+		if State.onLegends then
+			State.onLegends()
+		end
+	end,
+	LegendEnd = function(d)
+		UI.Toast(tostring(d.icon or "⭐") .. " " .. tostring(d.name) .. ": " .. tostring(d.text or ""), "good")
+	end,
 	PearlGain = function(d)
 		UI.Toast("+" .. d.amount .. " 💎 Gems" .. (d.capped and "  (daily cap reached)" or ""), "good")
 	end,

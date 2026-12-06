@@ -528,6 +528,7 @@ local function rewards(mob, o)
 			local share = math.clamp(dmg / mob.maxHp, 0, 1) * (1 - CE.HitShare) * levelMult(pl, def) -- the rest came per hit
 			R.PartyService.ShareExp(pl, def.exp * share, def.jobExp * share, mob.root.Position, rewardSrc)
 			R.QuestService.Event(pl, "Kill", def.id)
+			R.LegendService.Event(pl, "Kill", def.id, { flawless = not (mob.hurt and mob.hurt[pl]) }) -- U1 Legends
 			local pp = R.PlayerService.Profile(pl) -- v0.25.127 Index: defeated count per monster
 			if pp then
 				pp.index = pp.index or {}
@@ -833,6 +834,7 @@ function MS.Remove(mob)
 		return
 	end
 	mob.damageBy = {}
+	mob.hurt = nil
 	die(mob, nil)
 end
 
@@ -855,6 +857,7 @@ end
 function MS.Kill(mob)
 	mob.opts.noRespawn = true
 	mob.damageBy = {}
+	mob.hurt = nil
 	die(mob, nil)
 end
 
@@ -1532,6 +1535,7 @@ local function seaStep(mob, now)
 			mob.model:SetAttribute("SeaState", "hidden") -- client BossIntro
 			mob.hp = mob.maxHp
 			mob.damageBy = {}
+			mob.hurt = nil
 			mob.target = nil
 			updateBar(mob)
 			root.CFrame = CFrame.new(home.X, mob.hiddenY, home.Z)
@@ -1729,6 +1733,7 @@ local function step(mob, now)
 		if mob.hp < mob.maxHp and (mob.root.Position - mob.home).Magnitude < 20 then
 			mob.hp = math.min(mob.maxHp, mob.hp + mob.maxHp * 0.05)
 			mob.damageBy = {}
+			mob.hurt = nil
 			updateBar(mob)
 		end
 		Brain.Calm(mob, now) -- morale comes back, the low-HP retreat may happen again once healed

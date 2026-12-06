@@ -644,7 +644,7 @@ end
 -- icon name for an item definition (Config/Items)
 local ITEM_ICON = {
 	MeatOnBone = "meat_s", RoastShank = "meat_m", BigFeast = "meat_l", TangerineJuice = "grog_s", SeaGrog = "grog_m", CaptainsKeg = "grog_l", RepairKit = "repairkit", PatchPlanks = "wood", Bandage = "medkit", RefineGuard = "charm",
-	RawMeat = "meat", FreshFish = "sharkfin", Tangerine = "juice", Spice = "flame", GrilledFish = "meat_s", FishStew = "potion", PepperSkewer = "meat_m", LeviathanFeast = "meat_l",
+	RawMeat = "meat", FreshFish = "fish", Tangerine = "juice", Spice = "flame", GrilledFish = "meat_s", FishStew = "potion", PepperSkewer = "meat_m", LeviathanFeast = "meat_l",
 	CaptainsLog = "book", SeaEgg = "egg", GoldenEgg = "golden_egg", SeaBait = "bait", Wood = "wood", TreasureWood = "wood_gold",
 	SailCloth = "cloth", SteelOre = "ore", TidecoreShard = "shard", PureTidecore = "shard_pure",
 	TreasureMap = "map", WantedPoster = "poster", MarineBadge = "badge", CompassCharm = "charm",
@@ -656,8 +656,9 @@ local ITEM_ICON = {
 	LeviathanScale = "scale", SeaCompass = "compass", RowanCompass = "compass", SeastoneBracer = "charm", SeastoneShackle = "charm",
 	GullFeather = "gull_feather", CutPurse = "cut_purse", RustyShackle = "rusty_shackle", RelicShard = "relic_shard", -- R5 0.1.28
 	TideRune = "tide_rune", -- R4 0.1.55
+	StripedFang = "striped_fang", -- 0.1.108 (was the ore fallback)
 }
-local WEAPON_ICON = { Sword = "sword", Knuckles = "knuckles", Slingshot = "slingshot", Shoes = "boots", StormBaton = "staff", MedKit = "medkit", Hammer = "hammer", DualSword = "dual_swords", TriSword = "tri_swords" }
+local WEAPON_ICON = { Sword = "sword", Knuckles = "knuckles", Slingshot = "musket", Shoes = "boots", StormBaton = "staff", MedKit = "medkit", Hammer = "hammer", DualSword = "dual_swords", TriSword = "tri_swords" }
 local KIND_ICON = { Armor = "armor", Headgear = "hat", Accessory = "charm", Card = "card", Egg = "egg", Consumable = "potion", Material = "ore" }
 function UI.ItemIconName(def)
 	if not def then

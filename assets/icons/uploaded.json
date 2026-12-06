@@ -3,6 +3,14 @@
   "id": "138235652302130",
   "sha1": "f31af314ccc82e4776227f56d77c662e2aada5f9"
  },
+ "acc_AnchorBangle": {
+  "id": "129409002908877",
+  "sha1": "26adc2bdd4b49482eda47a18f4b9aa77e868fdd3"
+ },
+ "acc_ArmadaPlate": {
+  "id": "108461753533391",
+  "sha1": "bc61f672ec500fb88b25d94e3d0bdcff4a5e08b6"
+ },
  "acc_Bandana": {
   "id": "81120670367183",
   "sha1": "ca0e5a9d039e53381b1651f5e722806b9ce50f22"
@@ -87,6 +95,10 @@
   "id": "115750448867935",
   "sha1": "d5765f60bea61a173d5b125653d1085c7a2c4207"
  },
+ "acc_HushglassSpecs": {
+  "id": "133929439228963",
+  "sha1": "fc874d44b7c802387176c77559d62acaddac3ef4"
+ },
  "acc_HypnoGoggles": {
   "id": "81951452750854",
   "sha1": "700d6ffa03323ea33bb4e66e43cf642aae6e966e"
@@ -159,6 +171,10 @@
   "id": "125062906386075",
   "sha1": "deda6be7cefc4a22c4af6017efd3daf5d31f2344"
  },
+ "acc_StillhandWatch": {
+  "id": "118487678918824",
+  "sha1": "d64676c8d172c6c2a45f081329b9dd320432a942"
+ },
  "acc_SunHat": {
   "id": "88720607026868",
   "sha1": "61a5bc23dcb0be8a8f301bfc74ff4e049ffd8867"
@@ -174,6 +190,10 @@
  "acc_TinCrown": {
   "id": "102835508655996",
   "sha1": "2cf1ed807debecc00e217917e12930b306b7518b"
+ },
+ "acc_TumblerAnklet": {
+  "id": "108885874047899",
+  "sha1": "458f3ccc81c8baae6e678ebd842a0b7c8a8753b6"
  },
  "acc_WardenKeyRing": {
   "id": "135793014495520",
@@ -306,6 +326,10 @@
  "egg": {
   "id": "120604240312908",
   "sha1": "d5f6a75c39febe684142372f0eaeef0991529c5a"
+ },
+ "fish": {
+  "id": "107219163933271",
+  "sha1": "e311871eb000b64db8db2699138cfecb8bea6749"
  },
  "flag": {
   "id": "113052914813742",
@@ -495,6 +519,10 @@
   "id": "83727864939043",
   "sha1": "179bf8c91045336abc172311d3dddbac07cd226c"
  },
+ "musket": {
+  "id": "139782644115394",
+  "sha1": "61995f78ba5c9e175552ad3435fbd94eb64b4285"
+ },
  "musket_ball": {
   "id": "133750806196847",
   "sha1": "12230e0a097dcdef64e9caa3ece47a868da4157d"
@@ -604,8 +632,8 @@
   "sha1": "da2a1805c91ba1c5e23788611606b7067ba72241"
  },
  "slingshot": {
-  "id": "134469979826050",
-  "sha1": "f4a0d2220f1d7d21d33428ee86c2e30b5b1b1198"
+  "id": "133581375956234",
+  "sha1": "61995f78ba5c9e175552ad3435fbd94eb64b4285"
  },
  "st_boss_respawn": {
   "id": "129864691793071",
@@ -662,6 +690,10 @@
  "stats": {
   "id": "130586972412915",
   "sha1": "fd5614338874f3d4303e0b839fbd0d97facf6adb"
+ },
+ "striped_fang": {
+  "id": "101808886898164",
+  "sha1": "81d94f784f5344beb5e43f695368406963669322"
  },
  "sword": {
   "id": "139690158198555",
@@ -792,24 +824,24 @@
   "sha1": "992032a13a6b68da254e85cb41ddd02ae4e0cd32"
  },
  "w_Slingshot_Grand": {
-  "id": "119795941845212",
-  "sha1": "eb4873225907ae0476f9f73868f79d678eeb66f2"
+  "id": "140499627551179",
+  "sha1": "1d067fa7e0feaa3fb2ab2db11f0d543274f3a56a"
  },
  "w_Slingshot_Keen": {
-  "id": "85025315616993",
-  "sha1": "1064ebde7f61d599514c57fe763c4da8be0fe073"
+  "id": "106979049539274",
+  "sha1": "b303bb77da8776c40701804c6e1f86e59971b5fd"
  },
  "w_Slingshot_Master": {
-  "id": "125826923985501",
-  "sha1": "0082ea46a6a3b2205293db19067fe0d401a9053b"
+  "id": "94692757897259",
+  "sha1": "78873490bbf4ab50138f82c689024512d245ed58"
  },
  "w_Slingshot_Plain": {
-  "id": "87997914235982",
-  "sha1": "4de247e69a3caa9c78b67ba1378eb703d99cd5e4"
+  "id": "91324927640223",
+  "sha1": "5f78b8850f2cee05762b3bff891cf9e109237dc4"
  },
  "w_Slingshot_Supreme": {
-  "id": "75232373983582",
-  "sha1": "ce08213d801d8843cb3608da2864046c578a4069"
+  "id": "71424936157926",
+  "sha1": "a8b192f2976a0521f64efa2e839511fd2bfa7f6e"
  },
  "w_StormBaton_Grand": {
   "id": "103920645339911",

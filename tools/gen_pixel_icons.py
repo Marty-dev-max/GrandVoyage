@@ -1504,6 +1504,148 @@ def tide_rune(s):
 ICONS.update({'tide_rune': tide_rune})
 
 
+# ---------- 0.1.108-remake (S1 assets): icons that were still borrowed ----------
+# Fresh Fish showed a shark fin, Striped King's Fang fell back to ore, every musket grade + the musket card drew a
+# slingshot, and the 0.1.92 mini boss pieces had no acc_ icon (hand-drawn here like the R5 ones: no lune export).
+def fish(s):
+    body, back, belly = (120, 170, 215), (70, 112, 170), (220, 236, 245)
+    s.poly([(24, 16), (30, 9), (30, 23)], back)  # tail
+    s.poly([(26, 16), (29, 12), (29, 20)], lerp(back, WHITE, 0.2))
+    s.oval(14, 16, 11, 7, body)
+    s.poly([(7, 11), (14, 6), (20, 10)], back)  # dorsal fin
+    s.poly([(6, 18), (22, 18), (18, 22), (9, 22)], belly)
+    s.poly([(13, 20), (17, 25), (19, 20)], back)  # belly fin
+    s.px(7, 14, DARK, False)  # eye
+    s.px(6, 13, WHITE, True)
+    s.line([(11, 11), (11, 20)], lerp(body, DARK, 0.25), 1, True)  # gill line
+    for x in (15, 19):
+        s.px(x, 13, lerp(body, WHITE, 0.5), True)
+
+
+def striped_fang(s):
+    ivory, ivory_d, orange, black = (246, 238, 214), (206, 194, 164), (232, 138, 48), (44, 34, 34)
+    s.poly([(5, 29), (15, 29), (19, 22), (24, 13), (28, 3), (22, 9), (15, 16), (9, 22)], ivory)
+    s.poly([(15, 29), (19, 22), (24, 13), (28, 3), (25, 13), (21, 23)], ivory_d)
+    for k, c in enumerate((orange, black, orange)):  # tiger stripes round the root
+        y = 27 - k * 3
+        s.poly([(5 + k * 2, y + 1), (8 + k * 2, y - 2), (16 + k * 1.5, y - 2), (15 + k * 1.5, y + 1)], c)
+    s.line([(12, 19), (21, 10)], WHITE, 1, True)  # shine
+    sparkle(s, 27, 25, YEL, 1)
+
+
+def musket_gun(s, stock, barrel, band, lock=IRON):
+    """a musket lying corner to corner: wooden butt bottom-left, long barrel to the muzzle top-right"""
+    stock_d = lerp(stock, DARK, 0.3)
+    s.line([(12, 20), (28, 4)], barrel, 3)  # barrel
+    s.rect(27, 3, 29, 5, lerp(barrel, DARK, 0.35))  # muzzle
+    s.line([(12, 21), (22, 11)], stock, 3)  # forestock under the barrel
+    s.poly([(1, 27), (4, 31), (16, 22), (15, 17), (11, 18)], stock)  # butt + wrist
+    s.poly([(1, 27), (4, 31), (6, 29), (3, 26)], stock_d)  # butt plate
+    s.rect(12, 15, 15, 17, lock)  # lock plate + hammer
+    s.line([(12, 15), (10, 12)], lock, 1)
+    s.arc(14, 22, 2, 20, 160, lock, 1, False)  # trigger guard
+    for t in (0.45, 0.75):  # barrel bands
+        x, y = 12 + 16 * t, 20 - 16 * t
+        s.line([(x - 1, y - 1), (x + 1, y + 1)], band, 2)
+    s.line([(14, 17), (26, 5)], lerp(barrel, WHITE, 0.45), 1, True)  # shine along the barrel
+
+
+def w_musket(g):
+    # grades keep the old Slingshot line themes (Twig, Brass, Falcon, Stardrop, Skybreaker)
+    stock, barrel, band = [((200, 160, 110), IRON, (150, 90, 70)), (WOOD, STEEL, (225, 175, 70)),
+                           ((150, 95, 55), STEEL, (245, 240, 225)), ((110, 90, 220), (213, 220, 245), GOLD),
+                           ((245, 240, 230), (90, 90, 136), CYAN)][g - 1]
+
+    def draw(s):
+        musket_gun(s, stock, barrel, band, GOLD_D if g >= 4 else IRON)
+        if g == 3:  # Falcon: a feather tied under the muzzle
+            s.poly([(23, 10), (27, 13), (25, 18), (21, 14)], (245, 240, 225))
+            s.line([(23, 11), (24, 16)], BROWN, 1, True)
+        if g == 4:  # Stardrop: a star set in the stock
+            star(s, 8, 25, 4, 2, 5, YEL)
+        if g == 5:  # Skybreaker
+            bolt(s, 9, 24, 0.3, YEL)
+        tier_fx(s, g)
+    return draw
+
+
+def musket(s):
+    musket_gun(s, WOOD, STEEL, (150, 90, 70))
+
+
+def acc_armada_plate(s):
+    gilt, gilt_d, rivet = (230, 190, 70), (150, 112, 40), (90, 80, 70)
+    s.poly([(8, 8), (24, 8), (26, 14), (25, 27), (16, 30), (7, 27), (6, 14)], gilt)  # breastplate
+    s.poly([(16, 8), (24, 8), (26, 14), (25, 27), (16, 30)], lerp(gilt, gilt_d, 0.35))
+    s.oval(6, 10, 5, 4, gilt)  # pauldrons
+    s.oval(26, 10, 5, 4, gilt)
+    s.rect(1, 12, 11, 13, gilt_d)
+    s.rect(21, 12, 31, 13, gilt_d)
+    s.rect(15, 9, 17, 28, gilt_d)  # dark ridge down the middle
+    s.rect(11, 6, 21, 8, gilt_d)  # collar
+    for x, y in ((11, 13), (21, 13), (11, 22), (21, 22)):
+        s.px(x, y, rivet, False)
+    s.line([(9, 10), (13, 10)], WHITE, 1, True)
+
+
+def acc_silent_specs(s):
+    frame, lens = (40, 34, 30), (225, 240, 250)
+    for cx in (9, 23):
+        s.oval(cx, 16, 7, 7, frame)
+        s.oval(cx, 16, 5, 5, lens)
+        s.px(cx - 2, 13, WHITE, True)
+        s.px(cx - 3, 14, WHITE, True)
+    s.rect(14, 14, 18, 15, frame)  # bridge
+    s.line([(2, 14), (0, 12)], frame, 1)  # arms
+    s.line([(30, 14), (31, 12)], frame, 1)
+
+
+def acc_bell_anklet(s):
+    band, trim, bell = (120, 60, 170), (240, 200, 80), (250, 205, 70)
+    s.oval(16, 13, 13, 6, band)
+    s.oval(16, 13, 9, 3, (0, 0, 0))  # the hole (black = cleared)
+    s.arc(16, 13, 11, 0, 180, trim, 1, True)
+    for x in (8, 16, 24):  # three bells hanging off the front
+        s.rect(x - 1, 18, x + 1, 19, trim)
+        s.oval(x, 23, 3, 3, bell)
+        s.rect(x - 3, 24, x + 3, 25, lerp(bell, DARK, 0.25))
+        s.px(x, 26, DARK, False)
+        s.px(x - 1, 22, WHITE, True)
+
+
+def acc_anchor_bangle(s):
+    iron, iron_d, bronze = (90, 94, 104), (60, 64, 72), (176, 128, 70)
+    s.oval(16, 10, 13, 7, iron)
+    s.oval(16, 10, 9, 4, (0, 0, 0))
+    s.arc(16, 10, 11, 10, 170, bronze, 1, True)  # bronze rim
+    s.rect(14, 16, 18, 19, iron_d)  # the anchor link hanging below
+    s.arc(16, 24, 5, 0, 360, iron, 2, False)
+    s.oval(16, 24, 2, 2, (0, 0, 0))
+    s.px(12, 22, WHITE, True)
+
+
+def acc_still_watch(s):
+    gold, gold_d, face, hand = (235, 195, 80), (170, 130, 45), (248, 244, 230), (30, 26, 36)
+    s.line([(18, 5), (24, 2), (30, 4)], (220, 180, 70), 1, False)  # chain
+    s.rect(15, 4, 18, 7, gold)  # crown
+    s.oval(16, 18, 11, 11, gold)
+    s.oval(16, 18, 8, 8, face)
+    s.arc(16, 18, 10, 40, 140, gold_d, 1, True)
+    s.line([(16, 18), (16, 12)], hand, 1, False)  # stopped hands
+    s.line([(16, 18), (20, 18)], hand, 1, False)
+    for x, y in ((16, 11), (23, 18), (16, 25), (9, 18)):
+        s.px(x, y, gold_d, False)
+    s.px(11, 12, WHITE, True)
+
+
+ICONS.update({'fish': fish, 'striped_fang': striped_fang, 'slingshot': musket, 'musket': musket,
+              'acc_ArmadaPlate': acc_armada_plate, 'acc_HushglassSpecs': acc_silent_specs,
+              'acc_TumblerAnklet': acc_bell_anklet, 'acc_AnchorBangle': acc_anchor_bangle,
+              'acc_StillhandWatch': acc_still_watch})
+for _i, _g in enumerate(GRADES):
+    ICONS['w_Slingshot_%s' % _g] = w_musket(_i + 1)
+
+
 def render(name):
     spr = Spr()
     ICONS[name](spr)
@@ -1525,6 +1667,23 @@ def render(name):
 def main():
     os.makedirs(OUT, exist_ok=True)
     names = sorted(ICONS)
+    # --only a,b,c: write just these PNGs (+ a small sheet of them in assets/icons_only_sheet.png), so an upload
+    # does not re-send icons whose PNGs differ only by rendering noise
+    if '--only' in sys.argv:
+        only = sys.argv[sys.argv.index('--only') + 1].split(',')
+        missing = [n for n in only if n not in ICONS]
+        assert not missing, 'no recipe for ' + ', '.join(missing)
+        for n in only:
+            render(n).save(os.path.join(OUT, n + '.png'))
+        sheet = Image.new('RGB', (len(only) * 110, 130), (44, 46, 64))
+        d = ImageDraw.Draw(sheet)
+        for i, n in enumerate(only):
+            im = render(n).resize((96, 96), Image.NEAREST)
+            sheet.paste(im, (i * 110 + 7, 4), im)
+            d.text((i * 110 + 7, 104), n[:16], fill=(220, 220, 230))
+        sheet.save(os.path.join(os.path.dirname(__file__), '..', 'assets', 'icons_only_sheet.png'))
+        print('wrote', len(only), 'pixel icons')
+        return
     for n in names:
         render(n).save(os.path.join(OUT, n + '.png'))
     cols, cell = 10, 120

@@ -1948,3 +1948,20 @@ New version notes go at the END of the remake section.
     the "Lv." line on every plate. HUD: the heritage-mode slot showed "V" and its tooltip said [V], but R1 moved Race
     to "Seven" (V = Skill 3); the Race and Dash slot key caps + tooltips now read Hotkeys.Label and follow
     Hotkeys.Changed.
+  * 0.1.108-remake S1 assets (docs/Plan-Sessions.md lane S1). Animations: every AnimClips entry already had an id
+    (Guard_Block / Parkour_* / Row* / Mob_Yield / Slick_* since 0.1.44); only Hurt + Mon_Hit (reworked 0.1.61) were
+    stale: re-uploaded, `preview` flags removed. Note: `lune run tools/build_anims.luau` on Windows makes 9 other
+    clips (Brawler_Cross, Sword_Slash, ...) hash-differ from assets/anims/uploaded.json although their clip data is
+    unchanged (pose child order from pairs()): do not re-upload them for that, check the clip's git history first.
+    Pixel icons (gen_pixel_icons.py, new `--only a,b` flag renders just those names + assets/icons_only_sheet.png):
+    fish (FreshFish, was sharkfin), striped_fang (StripedFang, was the ore fallback), musket_gun() -> `musket` +
+    `slingshot` (same art: every use is a musket now) + w_Slingshot_<grade> (old line themes Twig/Brass/Falcon/
+    Stardrop/Skybreaker), UIKit WEAPON_ICON Slingshot = "musket"; hand-drawn acc_ for the 0.1.92 pieces ArmadaPlate,
+    HushglassSpecs, TumblerAnklet, AnchorBangle, StillhandWatch. IconVoxels regenerated. Owner's PC toolchain (owner
+    OK 6 Dec): Lune 0.8.9 = C:\GrandVoyage\tools\bin\lune.exe (gitignored), Python 3.12.8 embeddable + Pillow 13 =
+    %LOCALAPPDATA%\gv-pylib\python\python.exe (gv-pylib is in python312._pth, no PYTHONPATH needed). Uploads go
+    through Studio MCP open_cloud_invoke POST /assets/v1/assets (Animation / Image / Audio) from folders the owner
+    approved in Assistant Settings -> MCP Permissions (this worktree's assets\anims, icons, sfx); the local http +
+    upload_image route is refused by the safety check as a way around that approval. Sounds: quota reopens
+    21:47 UTC, uploaded in the next version; Narr_Fruit* regen + own SliceCut/HammerThud/CannonBlast skipped
+    (ElevenLabs MCP did not connect).

@@ -490,6 +490,11 @@ function NT.OnTalk(player, entry)
 		view(player, entry.island)
 		return
 	end
+	local haven = T.Haven and T.Haven[entry.role] -- O2: Rumhold's Black Market / Fence / chief (shops = O3)
+	if haven then
+		say(player, entry.model, haven[math.random(1, #haven)], 0.3)
+		return
+	end
 	if not T.Rumor.Roles[entry.role] then
 		return
 	end

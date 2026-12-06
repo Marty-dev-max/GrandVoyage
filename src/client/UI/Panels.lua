@@ -4378,7 +4378,7 @@ function Panels.Settings(args)
 			devGrid("Coast Batteries: test (O8)", "💣", T.Red, { { "Hostile", "coastbattery", "Hostile" }, { "Unfriendly", "coastbattery", "Unfriendly" },
 				{ "Neutral", "coastbattery", "Neutral" }, { "Friendly", "coastbattery", "Friendly" }, { "Real standing", "coastbattery", "real" },
 				{ "Status", "coastbattery", "status" }, { "Sail to Bastion Rock", "coastbattery", "sail:BastionRock" },
-				{ "Sail to Shackle Reef", "coastbattery", "sail:ShackleReef" }, { "Rebuild guns", "coastbattery", "rebuild" } })
+				{ "Sail to Rumhold", "coastbattery", "sail:ShackleReef" }, { "Rebuild guns", "coastbattery", "rebuild" } })
 			-- the Crimson Wall Ward (Plan-Council sec 7): put the target on the wall; masked = struck, unmasked / robed = passes
 			devGrid("Wall Ward", "🧱", T.Red, { { "Onto the wall crest", "wallward", "top" }, { "Wall face (mid-air)", "wallward", "face" } })
 			devGrid("Crew Flags (O9)", "🏴", T.Red, { { "Clear crew flag", "clearflag", "" }, { "Flag reports", "flagreports", "" } })

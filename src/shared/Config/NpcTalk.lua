@@ -99,4 +99,21 @@ T.Informant = {
 	Lines = { "Information's my trade. Maps, whispers... what'll it be?", "Psst. You look like someone who digs." },
 }
 
+-- O2 0.1.129: what the Rumhold haven NPCs say when you talk to them, until their shops open (phase O3, lane S3:
+-- Black Market + Fence stock and prices by Pirates standing). Role -> lines (one picked at random, a speech bubble).
+T.Haven = {
+	BlackMarket = {
+		"Gunpowder, blades, things the Marines would rather you didn't own. The crates are still at sea. Come back soon.",
+		"No questions asked, no receipts given. Stock arrives with the next tide.",
+	},
+	Fence = {
+		"Plunder? I pay better than any town clerk. Bring me what you took and I'll make it coin. Soon.",
+		"Cargo, jewels, a captain's spyglass... I don't ask whose it was.",
+	},
+	PirateChief = {
+		"So the reef spat out another runaway. Rumhold takes anyone who pulls their weight.",
+		"This bay is ours. Marines who sail in leave as driftwood. Mind you don't give me a reason.",
+	},
+}
+
 return T

@@ -41,7 +41,23 @@ function O.Radius(island, r: number, a: number): number
 	local R = r - 14 + r * math.max(0, bump)
 	local eastW = island.id == "Daybreak" and 1.05 or 0.35 -- Daybreak's stone quay spans +-0.5 rad
 	local keep = math.max(O.Near(a, 0, eastW), O.Near(a, math.pi, 0.35), O.Near(a, math.pi / 2, 0.6))
-	return math.max(R, (r - 14) + 14 * math.min(1, keep * 2))
+	R = math.max(R, (r - 14) + 14 * math.min(1, keep * 2))
+	-- 0.1.129 (O2 Rumhold): island.bay = { angle, width (rad), depth (x r) } cuts a round-bottomed bay into the coast
+	local bay = island.bay
+	if bay then
+		local t = O.Near(a, bay.angle, bay.width)
+		if t > 0 then
+			local u = 1 - t -- 0 on the bay axis, 1 at its edge
+			R -= r * bay.depth * (1 - u * u * u) ^ 0.8
+		end
+	end
+	return R
+end
+
+-- 0.1.129: how far into an island's bay angle a is (1 on the axis, 0 outside), for beaches and cliffs
+function O.InBay(island, a: number): number
+	local bay = island.bay
+	return bay and O.Near(a, bay.angle, bay.width) or 0
 end
 
 -- sand beach width beyond the grass edge (0 = cliff straight into the sea)
@@ -50,7 +66,15 @@ function O.Beach(island, r: number, a: number): number
 		return 0
 	end
 	local p = phases(island)
-	return math.max(0, 26 * math.sin(4 * a + p[4]) + 10 * math.sin(7 * a + p[5]) - 4)
+	local w = math.max(0, 26 * math.sin(4 * a + p[4]) + 10 * math.sin(7 * a + p[5]) - 4)
+	local bay = island.bay
+	if bay then
+		-- cliffs straight into the water round the bay and its two headlands, a strip of sand at its head
+		local t = O.Near(a, bay.angle, bay.width * 1.6)
+		w *= 1 - math.min(1, t * 1.6)
+		w += 8 * O.Near(a, bay.angle, bay.width * 0.35)
+	end
+	return w
 end
 
 return O

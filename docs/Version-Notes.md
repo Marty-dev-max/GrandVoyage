@@ -2437,3 +2437,37 @@ New version notes go at the END of the remake section.
     every default key is unique), Titles nameplate red crossed-swords badge (`Icons.dual_swords`) while PvPOn, Shields
     = the safe shield now means PvP OFF or protected. Checked: test.luau, ui_harness desktop + phone, selene, an
     offline Lune sim of PvPService with a fake clock (15 checks). NOT checked in Studio (S2 had the playtest).
+   0.1.137-remake (O2, lane S6, owner 7 Dec "start O2 now", docs/Plan-Origins-v2.md sec 3): the Outlaw home island
+   grew into the pirate haven **Rumhold**. Config/Islands ShackleReef keeps its id (saves, quests, Welcome, batteries)
+   with name "Rumhold" / subtitle "Pirate Haven", radius 150 -> 260, x 1250 -> 1180 raw (edge ~240 studs from the east
+   world wall, WorldShape.East 2400; gaps to Smuggler's Hollow / Inkwell Isle stay > 370 raw), palette greener, mob
+   areas moved to the new wreck (HulkJailer (-24,-176), HulkWarden (4,-184)), Palm Grove (150,-40). NEW island field
+   `bay = { angle, width (rad), depth (x r) }`: Shared/Modules/IslandOutline.Radius cuts a round-bottomed bay into the
+   coast (after the dock / harbor keep), Beach is zeroed round the bay + its headlands (cliffs) with a sand strip at its
+   head, `O.InBay(island, a)`; the server terrain (VoxelBase shape / onLand), ctx.free and the client's far silhouettes
+   (WorldCull) all follow it. WorldBuilder.placeChests pulls the shore Wooden chests onto the land on bay islands only.
+   Layout (World/OriginIslands shackleReef, raw local, +Z = the bay facing Daybreak): bay head ~z 130, mouth ~z 230
+   (half-width ~115); headlands = L.Tiers (+-140, 194) r 44 h 15 + cap r 25 h 10 on the sea side (palms + bushes put
+   by hand: Tiers reserve their area from greenery); chief's rise (16, 28) r 26 h 10 + Kit.Stairs down toward the
+   square. Town: plank square (0, 99) with a well, benches, WANTED post; quay (0, 130) over the water with the RUMHOLD
+   gate arch + flag, bollards, a captured long gun aimed out of the bay; `oldShip` x3 (stepped hull blocks, stern
+   castle optional, stub masts, furled + torn sails; bows out to sea) lashed with gangplanks + ropes (decks at
+   GROUND +0.1 / -0.2 / +0.35 so nothing is coplanar); `stiltHouse` x4 (plank deck on non-colliding posts so VoxelBase
+   does not make low pads, Kit.House on top); red paper lanterns (`redLantern`, Neon + PointLight tagged TownLight on
+   every other one, `lanternLine` sags between masts / posts); `watchtower` on the west headland; `boomChain` across
+   the mouth at z 232 (non-colliding links, wooden floats, rock posts). Flags: `emblemFlag` builds the pole + cloth and
+   TAGS it IslandFlag with Emblem itself ("Pirate" in town, "Shackles" at the runaways' camp), so FlagDress skips them
+   (no white cube); the hulk's torn sail is a blue IslandFlag with Emblem "MarineFlag". Tip: the Marine prison hulk
+   (white hull, blue stripe, barnacle band, barred cells) at (-30, -222) on its side, foremast on the sand, chains;
+   `reef` = coral mounds (decor Slate, mostly just under the surface) + rock stacks as plain parts (EnvPart rocks in
+   the sea get dropped to the floor by VoxelBase). Camp + Rattle Jack (Guide = the Outlaw spawn, OriginService
+   SpawnCFrame) at (16, -102) facing the town, Trader (-14, -104), sand trail to the square with lantern posts.
+   NPC spots: Tavern "Drowned Lantern Barkeep" (hollow tavern, recruits), Blacksmith "Rogue Smith" (open forge with
+   coals + Fire), new roles `BlackMarket` "Black Market" (hollow shop), `Fence` "The Fence" (stilt house porch),
+   `PirateChief` "Chief Harrow Vane" (Lift = the rise). Talking to the new roles: Config/NpcTalk `T.Haven[role]`
+   lines through NpcTalkService.OnTalk (OpenUI ignores unknown panels); shops, prices by Pirates standing, entry rules =
+   O3 (lane S3). No safe zones added. Config/CoastBatteries Rumhold guns moved: cliffs (+-110, 212), wrecks (+-56, 256)
+   in the bay mouth, east cliff (236, -70), reef (-64, -268). VoxelBase ShackleReef peak 35 -> 46. WORLD_VERSION 63.
+   Renders (Blender, tools/blender/render_island.py ONLY=rumhold after island_local.py x 1770 z 630 yaw -1.9127):
+   docs/screenshots/rumhold_bay.jpg, rumhold_town.jpg, rumhold_wreck.jpg. Checked: tools/build.sh (tests + bake),
+   selene. NOT checked in Studio.

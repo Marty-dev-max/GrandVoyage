@@ -200,20 +200,24 @@ local Islands = {
 	{
 		id = "ShackleReef",
 		origin = "Outlaw",
-		name = "Shackle Reef",
-		subtitle = "Wreck of the Prison Hulk",
+		-- O2 0.1.129 (owner 7 Dec, docs/Plan-Origins-v2.md sec 3): the Outlaw home island grew into the pirate haven
+		-- Rumhold (id kept for saves / quests). The bay town faces Daybreak (+Z front); the Marine prison hulk still lies
+		-- on Shackle Reef at the far tip (-Z).
+		name = "Rumhold",
+		subtitle = "Pirate Haven",
 		layout = "ShackleReef",
-		x = 1250, z = 420, -- 0.1.64: was 1000, 300
-		radius = 150,
+		x = 1180, z = 420, -- 0.1.129: was 1250 (radius 150); moved west to keep ~240 studs of sea before the east world wall
+		radius = 260, -- 0.1.129: was 150
+		bay = { angle = math.pi / 2, width = 0.46, depth = 0.5 }, -- Shared/Modules/IslandOutline: the town bay in the front
 		levels = { 1, 5 },
-		palette = { sand = Color3.fromRGB(246, 230, 180), grass = Color3.fromRGB(110, 190, 96), dirt = Color3.fromRGB(150, 110, 76), accent = Color3.fromRGB(200, 70, 60), wall = Color3.fromRGB(200, 186, 160) },
+		palette = { sand = Color3.fromRGB(240, 222, 172), grass = Color3.fromRGB(108, 178, 92), dirt = Color3.fromRGB(150, 110, 76), accent = Color3.fromRGB(190, 50, 46), wall = Color3.fromRGB(176, 150, 118) },
 		theme = "PrisonWreck",
 		townRadius = 50,
 		spawns = {
-			{ offset = Vector2.new(-58, -66), radius = 18, monster = "HulkJailer", count = 5, area = "The Wreck" },
-			{ offset = Vector2.new(84, -36), radius = 16, monster = "ForestMonkey", count = 4, area = "Palm Grove" },
+			{ offset = Vector2.new(-24, -176), radius = 20, monster = "HulkJailer", count = 5, area = "The Wreck" },
+			{ offset = Vector2.new(150, -40), radius = 18, monster = "ForestMonkey", count = 4, area = "Palm Grove" },
 		},
-		minis = { { offset = Vector2.new(-30, -60), radius = 4, monster = "HulkWarden" } }, -- on the sand in front of the hulk (beside it = water)
+		minis = { { offset = Vector2.new(4, -184), radius = 4, monster = "HulkWarden" } }, -- on the sand in front of the hulk (beside it = water)
 	},
 	{
 		id = "InkwellIsle",

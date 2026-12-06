@@ -5,7 +5,7 @@
 -- Controllers/CoastBatteries (turrets track their Target, muzzle flash + smoke, flag dip).
 --
 -- Gun spots are island-LOCAL, unscaled and unturned: the same frame as World/OriginIslands.lua (x, z around the island
--- center, +Z = the front that faces Daybreak, shore at about the island's raw radius 150). WorldScale + the island's
+-- center, +Z = the front that faces Daybreak, shore at about the island's raw radius: 150, Rumhold 260). WorldScale + the island's
 -- yaw are applied at runtime, so O2 (Rumhold expansion, lane S6) can move a gun by editing its numbers here only.
 -- Not baked into the map: WorldBuilder.WORLD_VERSION does not change when this file does.
 local C = {}
@@ -55,12 +55,15 @@ C.Forts = {
 		},
 	},
 	{
-		-- Shackle Reef = the future Rumhold (O2): the guns stay here until lane S6 grows the island, then move with it
-		island = "ShackleReef", owner = "Pirate", name = "Shackle Reef", type = "Salvage",
+		-- Rumhold (id ShackleReef, O2 0.1.129: radius 260, the town bay in the front between two cliff headlands,
+		-- World/OriginIslands): guns on the headland cliffs and on wreck chunks either side of the bay mouth (the boom
+		-- chain runs between them at z 232), one on the east cliffs, one on the reef past the prison hulk at the tip
+		island = "ShackleReef", owner = "Pirate", name = "Rumhold", type = "Salvage",
 		guns = {
-			{ x = -62, z = 138, base = "wreck" }, { x = 66, z = 136, base = "wreck" }, -- the bay mouth
-			{ x = 134, z = -62, base = "cliff" }, -- the east cliffs
-			{ x = -112, z = -106, base = "wreck" }, -- out on the reef past the prison hulk
+			{ x = -110, z = 212, base = "cliff" }, { x = 110, z = 212, base = "cliff" }, -- the headlands over the bay mouth
+			{ x = -56, z = 256, base = "wreck" }, { x = 56, z = 256, base = "wreck" }, -- wreck chunks in the bay mouth
+			{ x = 236, z = -70, base = "cliff" }, -- the east cliffs
+			{ x = -64, z = -268, base = "wreck" }, -- out on the reef past the prison hulk
 		},
 	},
 }

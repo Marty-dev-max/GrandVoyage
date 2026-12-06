@@ -4,13 +4,15 @@
 -- the shipyard group (Shipwright, Tavern Keeper, Courier Gull Post) is placed and turned by WorldBuilder.
 --   Bastion Rock      (Marine Cadet)   the cadet academy on a rock plateau, a drill yard, supply sheds raided by thieves
 --   Smuggler's Hollow (Bounty Hunter)  a cave in a sea cliff over a wharf town: the Rusty Hook bar + a wanted wall
---   Shackle Reef      (Outlaw)         a prison hulk wrecked on the reef, the escapees' camp under the palms
+--   Rumhold           (Outlaw)         the pirate haven (0.1.129 O2, id ShackleReef): a bay town of lashed ships and
+--                                      stilt houses; the Marine prison hulk on Shackle Reef at the tip, the escapees' camp
 --   Inkwell Isle      (Relic Seeker)   a library on a hill with a reading tower, old ruins looted by tomb robbers
 -- Our own places and names.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Kit = require(script.Parent.Kit)
 local L = require(script.Parent.IslandLayouts)
+local Outline = require(ReplicatedStorage.Shared.Modules.IslandOutline)
 local P, Cyl, Ball = Kit.P, Kit.Cyl, Kit.Ball
 local M = Enum.Material
 
@@ -127,7 +129,8 @@ local function shoreRocks(ctx, n)
 		local x, z = math.cos(a) * d, math.sin(a) * d
 		local front = z > r - 40 and math.abs(x) < 30
 		local docks = math.abs(z) < 30 and math.abs(x) > r - 50
-		if not front and not docks then
+		local bay = Outline.InBay(ctx.island, a) > 0 -- 0.1.129: Rumhold's bay stays open water
+		if not front and not docks and not bay then
 			if i % 3 == 0 then
 				Kit.RockCluster(ctx.c + Vector3.new(x, -0.5, z), rng:NextNumber(6, 10))
 			else
@@ -283,62 +286,489 @@ local function smugglersHollow(ctx, api)
 end
 
 -- ===================================================================================================================
--- Shackle Reef (Outlaw): the prison hulk aground on the north-west reef, the escapees' camp in the palms
-local function hulk(ctx)
-	-- a long hull lying on its side in the sand, bow up, barred cell windows, a broken mast across the beach
-	local base = CFrame.new(ctx.at(-62, -110)) * CFrame.Angles(0, 0.5, 0) * CFrame.Angles(0, 0, 0.28)
-	local HULL, BAND = Color3.fromRGB(70, 56, 46), Color3.fromRGB(120, 40, 36)
-	for k = -4, 4 do
-		local w = 16 - math.abs(k) * 1.1
-		P(Vector3.new(w, 12, 6.2), HULL:Lerp(Color3.fromRGB(96, 78, 60), (k % 2) * 0.3), base * CFrame.new(0, 4, k * 6) * CFrame.Angles(k == 4 and 0.35 or 0, 0, 0), { material = M.WoodPlanks })
-		P(Vector3.new(w + 0.4, 1.2, 6.3), BAND, base * CFrame.new(0, 8.8, k * 6), decor({ material = M.WoodPlanks }))
-		if math.abs(k) <= 3 then
-			-- a cell window with iron bars on the high side
-			for bx = -1, 1 do
-				P(Vector3.new(0.25, 2.6, 0.25), IRON, base * CFrame.new(w / 2 + 0.2, 5, k * 6 + bx * 0.8), decor({ material = M.Metal, collide = false }))
-			end
-			P(Vector3.new(0.3, 2.8, 2.6), Color3.fromRGB(24, 20, 20), base * CFrame.new(w / 2 + 0.05, 5, k * 6), decor({ collide = false }))
-		end
-	end
-	-- the broken mast and its torn sail on the sand
-	local mast = CFrame.new(ctx.at(-30, -86)) * CFrame.Angles(0, -0.7, 0)
-	P(Vector3.new(1.8, 1.8, 34), Color3.fromRGB(110, 80, 56), mast * CFrame.new(0, 1, 0), { material = M.Wood })
-	P(Vector3.new(12, 0.3, 10), Color3.fromRGB(214, 204, 180), mast * CFrame.new(5, 0.3, -6) * CFrame.Angles(0, 0.3, 0), decor({ material = M.Plaster, collide = false }))
-	-- chains + an anchor half in the sand
-	for k = 0, 7 do
-		P(Vector3.new(0.5, 1.2, 1.6), IRON, CFrame.new(ctx.at(-82 + k * 1.4, -70 + k * 0.6) + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0.4, (k % 2) * math.pi / 2), decor({ material = M.Metal, collide = false }))
-	end
-	ctx.reserve(-62, -110, 30)
+-- Rumhold (Outlaw; O2 0.1.129, owner 7 Dec 2026, docs/Plan-Origins-v2.md sec 3): Shackle Reef grew into the pirate
+-- haven. Front (+Z, toward Daybreak) = the bay town: a bay cut into the cliffs (Islands `bay` -> IslandOutline), three
+-- old ships lashed together as docks, stilt houses over the water, red lanterns, the haven's skull flags and the NPC
+-- spots (Black Market, Fence, Smith, Tavern, the chief's hall on a rise). Back (-Z) = Shackle Reef: the wrecked Marine
+-- prison hulk (white hull, blue stripe, the Marine sail), the escapees' camp where Rattle Jack stands (Outlaw spawn),
+-- a coral reef. Shop contents are phase O3 (lane S3); the coast guns spawn at runtime from Config/CoastBatteries (O8).
+local RED = Color3.fromRGB(200, 40, 36)
+local FLAG_BLACK = Color3.fromRGB(32, 30, 34)
+local MARINE_BLUE = Color3.fromRGB(40, 90, 180)
+local PLANK = Color3.fromRGB(150, 110, 74)
+
+-- a flagpole whose cloth Controllers/SailCloth paints with a SailArt.Island emblem (tagged here, so FlagDress skips it)
+local function emblemFlag(pos, height, emblem, cloth, k)
+	k = k or 1
+	P(Vector3.new(0.6, height, 0.6), DARK, CFrame.new(pos + Vector3.new(0, height / 2, 0)), { material = M.Wood })
+	P(Vector3.new(1, 1, 1), IRON, CFrame.new(pos + Vector3.new(0, height + 0.4, 0)), decor({ material = M.Metal }))
+	local f = P(Vector3.new(5 * k, 3.2 * k, 0.15), cloth or FLAG_BLACK, CFrame.new(pos + Vector3.new(2.5 * k + 0.3, height - 1.8 * k, 0)), decor({ material = M.Fabric, collide = false }))
+	f:SetAttribute("Emblem", emblem or "Pirate")
+	CollectionService:AddTag(f, "IslandFlag")
+	return f
 end
 
-local function shackleReef(ctx, api)
-	hulk(ctx)
-	-- the escapees' camp: fire, lean-tos of driftwood and sailcloth, broken shackles
-	campfire(ctx, 6, 40)
+-- a red paper lantern hanging from pos (its cord top); light = a red glow at night (Atmos switches TownLight)
+local function redLantern(pos, light)
+	P(Vector3.new(0.15, 0.8, 0.15), DARK, CFrame.new(pos - Vector3.new(0, 0.4, 0)), decor({ collide = false, shadow = false }))
+	P(Vector3.new(1.5, 0.25, 1.5), DARK, CFrame.new(pos - Vector3.new(0, 0.9, 0)), decor({ collide = false }))
+	local b = P(Vector3.new(1.3, 1.6, 1.3), RED, CFrame.new(pos - Vector3.new(0, 1.85, 0)), decor({ material = M.Neon, collide = false }))
+	P(Vector3.new(1.5, 0.25, 1.5), DARK, CFrame.new(pos - Vector3.new(0, 2.8, 0)), decor({ collide = false }))
+	if light then
+		local l = Instance.new("PointLight")
+		l.Range = 16
+		l.Brightness = 1.4
+		l.Color = Color3.fromRGB(255, 96, 70)
+		l.Parent = b
+		CollectionService:AddTag(l, "TownLight")
+	end
+end
+
+-- a rope between two points with red lanterns hanging along its sag
+local function lanternLine(a, b, every)
+	local len = (b - a).Magnitude
+	local n = math.max(2, math.floor(len / (every or 6)))
+	local sag = math.min(3, len * 0.08)
+	local prev = a
+	for i = 1, n do
+		local t = i / n
+		local p = a:Lerp(b, t) - Vector3.new(0, math.sin(t * math.pi) * sag, 0)
+		local mid = (prev + p) / 2
+		P(Vector3.new(0.12, 0.12, (p - prev).Magnitude), Color3.fromRGB(60, 46, 36), CFrame.lookAt(mid, p), decor({ collide = false, shadow = false }))
+		if i < n then
+			redLantern(p, i % 2 == 1)
+		end
+		prev = p
+	end
+end
+
+-- a wooden post with a red lantern on an arm; returns the post top (for lantern lines)
+local function lanternPost(pos, h)
+	h = h or 7
+	P(Vector3.new(0.7, h, 0.7), DARK, CFrame.new(pos + Vector3.new(0, h / 2, 0)), { material = M.Wood })
+	P(Vector3.new(0.5, 0.5, 2.4), DARK, CFrame.new(pos + Vector3.new(0, h - 0.4, 1)), decor({ material = M.Wood }))
+	redLantern(pos + Vector3.new(0, h - 0.6, 2), true)
+	return pos + Vector3.new(0, h - 0.2, 0)
+end
+
+-- an old ship moored for good as a dock: cf = deck centre at deck height, -Z = the bow. Stepped hull blocks taper to
+-- bow and stern, a stern castle, stub masts with furled / torn sails. Returns the mast tops (lantern lines).
+local function oldShip(cf, n, beam, hull, band, opts)
+	opts = opts or {}
+	local seg = 6
+	for k = -n, n do
+		local t = math.abs(k) / (n + 0.6)
+		local w = beam * (1 - t * t * 0.6)
+		local c = cf * CFrame.new(0, 0, k * seg)
+		P(Vector3.new(w, 9, seg + 0.05), hull:Lerp(Color3.fromRGB(58, 44, 34), (k % 2) * 0.18), c * CFrame.new(0, -5, 0), { material = M.WoodPlanks })
+		P(Vector3.new(w + 0.3, 1, seg + 0.1), band, c * CFrame.new(0, -1.4, 0), decor({ material = M.WoodPlanks }))
+		P(Vector3.new(w + 0.2, 1.6, seg + 0.1), Color3.fromRGB(84, 98, 82), c * CFrame.new(0, -8.4, 0), decor({ material = M.Slate })) -- weed + barnacles
+		P(Vector3.new(w - 1.4, 0.5, seg), Color3.fromRGB(176, 134, 90):Lerp(Color3.fromRGB(150, 110, 74), (k % 2) * 0.5), c * CFrame.new(0, -0.25, 0), { material = M.WoodPlanks })
+		for _, sx in ipairs({ -1, 1 }) do
+			P(Vector3.new(0.7, 1.4, seg + 0.05), hull:Lerp(Color3.new(0, 0, 0), 0.2), c * CFrame.new(sx * (w / 2 - 0.35), 0.7, 0), { material = M.Wood })
+		end
+	end
+	-- prow + bowsprit
+	local bow = cf * CFrame.new(0, 0, -(n + 0.5) * seg - 1.5)
+	P(Vector3.new(beam * 0.3, 10, 3), hull, bow * CFrame.new(0, -4, 0), { material = M.WoodPlanks })
+	P(Vector3.new(1.2, 1.2, 14), DARK, bow * CFrame.new(0, 2, -5) * CFrame.Angles(math.rad(18), 0, 0), decor({ material = M.Wood }))
+	-- stern castle with a door, windows and a lantern (castle = false: a flush deck, boarded from the stern)
+	local sternZ = (n - 0.6) * seg
+	local sw = beam * 0.72
+	if opts.castle ~= false then
+	P(Vector3.new(sw, 4.6, 9), hull:Lerp(Color3.fromRGB(120, 86, 56), 0.4), cf * CFrame.new(0, 2.3, sternZ), { material = M.WoodPlanks })
+	P(Vector3.new(sw + 1, 0.6, 10), DARK, cf * CFrame.new(0, 4.9, sternZ), { material = M.Wood })
+	P(Vector3.new(2.6, 3.4, 0.3), Color3.fromRGB(40, 30, 26), cf * CFrame.new(0, 1.7, sternZ - 4.6), decor({ collide = false }))
+	for _, sx in ipairs({ -1, 1 }) do
+		P(Vector3.new(1.8, 1.4, 0.3), Color3.fromRGB(255, 190, 120), cf * CFrame.new(sx * sw * 0.3, 2.8, sternZ + 4.6), decor({ material = M.Neon, collide = false }))
+	end
+	redLantern((cf * CFrame.new(sw / 2 - 0.6, 5.2, sternZ - 4.8)).Position, false)
+	end
+	-- masts
+	local tops = {}
+	for i, mz in ipairs(opts.masts or { -seg }) do
+		local h = (opts.broken and i == 1) and 9 or 20
+		local foot = (cf * CFrame.new(0, 0, mz)).Position
+		Cyl(h, 1.5, Color3.fromRGB(110, 80, 56), foot + Vector3.new(0, h / 2, 0), { material = M.Wood })
+		if h > 10 then
+			local yard = cf * CFrame.new(0, h - 4, mz)
+			P(Vector3.new(beam + 2, 0.7, 0.7), DARK, yard, decor({ material = M.Wood }))
+			-- a furled sail along the yard, a torn one below it
+			P(Vector3.new(beam, 1.4, 1.4), Color3.fromRGB(214, 200, 170), yard * CFrame.new(0, -0.9, 0), decor({ material = M.Fabric, collide = false }))
+			P(Vector3.new(beam * 0.55, 6, 0.2), Color3.fromRGB(200, 186, 156), yard * CFrame.new(-beam * 0.18, -4.6, 0) * CFrame.Angles(0, 0, 0.08), decor({ material = M.Fabric, collide = false }))
+		end
+		table.insert(tops, foot + Vector3.new(0, h - 1, 0))
+	end
+	return tops
+end
+
+-- a house on stilts over the water's edge: plank deck at GROUND on posts, a small timber house, a ladder
+local function stiltHouse(ctx, x, z, face, w, d, wall, roof, sign)
+	local at = Vector3.new(ctx.c.X + x, GROUND, z)
+	local cf = CFrame.lookAt(at, Vector3.new(ctx.c.X + face.X, GROUND, face.Y))
+	P(Vector3.new(w + 5, 0.8, d + 5), PLANK, cf * CFrame.new(0, -0.4, 1), { material = M.WoodPlanks })
+	for _, sx in ipairs({ -1, 0, 1 }) do
+		for _, sz in ipairs({ -1, 1 }) do
+			P(Vector3.new(1.1, 13, 1.1), DARK, cf * CFrame.new(sx * (w / 2 + 2), -6.9, 1 + sz * (d / 2 + 2)), decor({ material = M.Wood, collide = false }))
+		end
+	end
+	for _, sx in ipairs({ -1, 1 }) do -- a rail along the porch
+		P(Vector3.new(0.4, 1.2, 0.4), DARK, cf * CFrame.new(sx * (w / 2 + 2.2), 0.6, -(d / 2 + 2.2)), decor({ material = M.Wood }))
+	end
+	Kit.House(cf * CFrame.new(0, 0, 1.5), w, d, wall, roof, { floors = 1, floorHeight = 9, trim = DARK, timber = true, sign = sign })
+	redLantern((cf * CFrame.new(w / 2 - 0.5, 7.6, -d / 2 + 0.6)).Position, true)
+	ctx.reserve(x, z, math.max(w, d) / 2 + 4)
+	return cf
+end
+
+-- the smith's open forge: lean-to on posts, stone hearth with glowing coals, chimney, anvil, quench barrel
+local function forge(ctx, x, z, face)
+	local at = ctx.at(x, z)
+	local cf = CFrame.lookAt(at, ctx.at(face.X, face.Y))
+	for _, c in ipairs({ { -6, -4, 9 }, { 6, -4, 9 }, { -6, 4, 7 }, { 6, 4, 7 } }) do
+		P(Vector3.new(0.9, c[3], 0.9), DARK, cf * CFrame.new(c[1], c[3] / 2, c[2]), { material = M.Wood })
+	end
+	P(Vector3.new(14, 0.6, 11), Color3.fromRGB(110, 46, 40), cf * CFrame.new(0, 8.2, 0) * CFrame.Angles(math.rad(-10), 0, 0), { material = M.WoodPlanks })
+	P(Vector3.new(6, 3, 4), Color3.fromRGB(120, 112, 104), cf * CFrame.new(0, 1.5, 2.6), { material = M.Cobblestone })
+	local coals = P(Vector3.new(4.4, 0.4, 2.8), Color3.fromRGB(255, 120, 40), cf * CFrame.new(0, 3.1, 2.6), decor({ material = M.Neon, collide = false }))
+	local fire = Instance.new("Fire")
+	fire.Size = 3
+	fire.Heat = 6
+	fire.Parent = coals
+	local light = Instance.new("PointLight")
+	light.Range = 20
+	light.Brightness = 1.6
+	light.Color = Color3.fromRGB(255, 140, 70)
+	light.Parent = coals
+	P(Vector3.new(2.6, 10, 2.6), Color3.fromRGB(104, 98, 92), cf * CFrame.new(0, 5, 4.4), { material = M.Cobblestone })
+	P(Vector3.new(1.2, 2, 1.2), IRON, cf * CFrame.new(-3.4, 1, -1.6), { material = M.Metal })
+	P(Vector3.new(3.2, 0.9, 1.4), IRON, cf * CFrame.new(-3.4, 2.4, -1.6), { material = M.Metal })
+	Kit.Barrel((cf * CFrame.new(4.2, 0, -1.4)).Position)
+	Kit.Sign("FORGE", cf * CFrame.new(0, 9.4, -5.8), Vector2.new(7, 1.8), Color3.fromRGB(255, 200, 140), Color3.fromRGB(60, 40, 32))
+	ctx.reserve(x, z, 10)
+	return cf
+end
+
+-- a wooden lookout tower (four legs, braces, a railed platform, a roof, a ladder); returns the platform centre
+local function watchtower(pos, h)
+	for _, c in ipairs({ { -3.2, -3.2 }, { 3.2, -3.2 }, { -3.2, 3.2 }, { 3.2, 3.2 } }) do
+		P(Vector3.new(1, h + 6, 1), DARK, CFrame.new(pos + Vector3.new(c[1], (h + 6) / 2, c[2])), { material = M.Wood })
+	end
+	for _, y in ipairs({ h * 0.35, h * 0.7 }) do
+		for _, s in ipairs({ -1, 1 }) do
+			P(Vector3.new(7.4, 0.5, 0.5), WOOD, CFrame.new(pos + Vector3.new(0, y, s * 3.2)), decor({ material = M.Wood }))
+			P(Vector3.new(0.5, 0.5, 7.4), WOOD, CFrame.new(pos + Vector3.new(s * 3.2, y, 0)), decor({ material = M.Wood }))
+		end
+	end
+	P(Vector3.new(9.5, 0.8, 9.5), PLANK, CFrame.new(pos + Vector3.new(0, h, 0)), { material = M.WoodPlanks })
+	for _, s in ipairs({ -1, 1 }) do
+		P(Vector3.new(9.5, 1, 0.4), WOOD, CFrame.new(pos + Vector3.new(0, h + 1.4, s * 4.6)), { material = M.Wood })
+		P(Vector3.new(0.4, 1, 9.5), WOOD, CFrame.new(pos + Vector3.new(s * 4.6, h + 1.4, 0)), { material = M.Wood })
+	end
+	P(Vector3.new(10.5, 0.7, 10.5), Color3.fromRGB(110, 46, 40), CFrame.new(pos + Vector3.new(0, h + 6.2, 0)), { material = M.WoodPlanks })
+	P(Vector3.new(6, 1.4, 6), Color3.fromRGB(96, 40, 36), CFrame.new(pos + Vector3.new(0, h + 7.2, 0)), decor({ material = M.WoodPlanks }))
+	for y = 1.5, h - 1, 1.6 do -- ladder rungs on the town side
+		P(Vector3.new(2.4, 0.3, 0.3), DARK, CFrame.new(pos + Vector3.new(0, y, 3.8)), decor({ material = M.Wood }))
+	end
+	redLantern(pos + Vector3.new(4.4, h + 5.6, 4.4), true)
+	return pos + Vector3.new(0, h, 0)
+end
+
+-- the boom chain across the bay mouth: iron links sagging into the water between two rock posts, wooden floats
+local function boomChain(ctx, a, b)
+	local pa, pb = ctx.c + Vector3.new(a.X, 3.4, a.Y), ctx.c + Vector3.new(b.X, 3.4, b.Y)
+	local dir = pb - pa
+	local n = math.floor(dir.Magnitude / 1.7)
+	for i = 0, n do
+		local t = i / n
+		local p = pa:Lerp(pb, t) - Vector3.new(0, math.sin(t * math.pi) * 3.8, 0)
+		P(Vector3.new(0.45, 1, 1.9), IRON, CFrame.lookAt(p, p + dir) * CFrame.Angles(0, 0, (i % 2) * math.pi / 2), decor({ material = M.Metal, collide = false, shadow = false }))
+	end
+	for k = 1, 5 do
+		local p = pa:Lerp(pb, k / 6)
+		Cyl(2.4, 3, Color3.fromRGB(120, 80, 50), Vector3.new(p.X, 0.5, p.Z), decor({ material = M.Wood, collide = false }))
+	end
+	for _, p in ipairs({ pa, pb }) do
+		P(Vector3.new(4, 9, 4), Color3.fromRGB(110, 104, 98), CFrame.new(Vector3.new(p.X, 1, p.Z)), { material = M.Rock })
+		P(Vector3.new(1.4, 1.4, 1.4), IRON, CFrame.new(p + Vector3.new(0, 2.4, 0)), decor({ material = M.Metal }))
+	end
+end
+
+-- the reef past the tip: coral heads breaking the surface and dark rocks in the shallows (plain parts: EnvPart rocks
+-- would be dropped to the sea floor by VoxelBase)
+local function reef(ctx)
 	local rng = Kit.rng
-	for _, t in ipairs({ { -14, 28, 0.6 }, { 24, 26, -0.6 }, { 4, 18, 0 } }) do
-		local cf = CFrame.lookAt(ctx.at(t[1], t[2]), ctx.at(6, 40))
-		P(Vector3.new(7, 0.4, 6), Color3.fromRGB(214, 200, 170), cf * CFrame.new(0, 2.6, 1.2) * CFrame.Angles(math.rad(48), 0, 0), { material = M.Plaster })
+	local CORAL = { Color3.fromRGB(214, 120, 112), Color3.fromRGB(222, 160, 96), Color3.fromRGB(164, 116, 178), Color3.fromRGB(108, 172, 164) }
+	for i = 1, 16 do
+		local a = -math.pi / 2 + rng:NextNumber(-0.75, 0.75)
+		local d = ctx.r + rng:NextNumber(0, 46)
+		local p = ctx.c + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+		if i % 4 == 0 then -- a dark rock stack breaking the surface
+			local s = rng:NextNumber(6, 11)
+			P(Vector3.new(s, s * 0.8, s * 0.9), Color3.fromRGB(96, 92, 88):Lerp(Color3.fromRGB(70, 84, 76), rng:NextNumber()), CFrame.new(p + Vector3.new(0, s * 0.12 - 1, 0)) * CFrame.Angles(0, rng:NextNumber(0, 3), rng:NextNumber(-0.15, 0.15)), { material = M.Rock })
+		else -- a coral head: a mound of knobs, mostly just under the water, a few tips above it
+			local col = CORAL[rng:NextInteger(1, #CORAL)]
+			for k = 1, 7 do
+				local top = k <= 2 and rng:NextNumber(0.2, 1.2) or rng:NextNumber(-1.6, -0.4)
+				local sx, sz = rng:NextNumber(2.4, 5), rng:NextNumber(2.4, 5)
+				P(Vector3.new(sx, 4, sz), col:Lerp(Color3.fromRGB(240, 230, 210), rng:NextNumber(0, 0.2)), CFrame.new(p + Vector3.new(rng:NextNumber(-5, 5), top - 2, rng:NextNumber(-5, 5))) * CFrame.Angles(0, rng:NextNumber(0, 3), 0), decor({ material = M.Slate, collide = false }))
+			end
+		end
+	end
+end
+
+-- the Marine prison hulk aground on the reef (S7 cutscene: a Marine prison ship): white hull with a blue stripe lying on
+-- its side, barred cell windows, the stump of the mainmast still flying the torn Marine sail, the foremast on the sand
+local function hulk(ctx)
+	local base = CFrame.new(ctx.at(-30, -222)) * CFrame.Angles(0, 0.5, 0) * CFrame.Angles(0, 0, 0.28)
+	local WHITE, GREY, BLUE = Color3.fromRGB(232, 232, 226), Color3.fromRGB(206, 210, 206), Color3.fromRGB(44, 80, 160)
+	for k = -5, 5 do
+		local w = 18 - math.abs(k) * 1.15
+		local c = base * CFrame.new(0, 0, k * 6)
+		P(Vector3.new(w, 13, 6.2), WHITE:Lerp(GREY, (k % 2) * 0.6), c * CFrame.new(0, 4.5, 0) * CFrame.Angles(k == 5 and 0.35 or 0, 0, 0), { material = M.WoodPlanks })
+		P(Vector3.new(w + 0.4, 1.4, 6.3), BLUE, c * CFrame.new(0, 8.6, 0), decor({ material = M.WoodPlanks }))
+		P(Vector3.new(w + 0.3, 2.4, 6.3), Color3.fromRGB(96, 110, 92), c * CFrame.new(0, -1.2, 0), decor({ material = M.Slate }))
+		if math.abs(k) <= 4 then
+			for bx = -1, 1 do -- a cell window with iron bars on the high side
+				P(Vector3.new(0.25, 2.6, 0.25), IRON, c * CFrame.new(w / 2 + 0.2, 5, bx * 0.8), decor({ material = M.Metal, collide = false }))
+			end
+			P(Vector3.new(0.3, 2.8, 2.6), Color3.fromRGB(24, 20, 20), c * CFrame.new(w / 2 + 0.05, 5, 0), decor({ collide = false }))
+		end
+	end
+	-- the mainmast stump with its yard and the torn Marine sail (anchor + star painted by SailCloth)
+	local mast = base * CFrame.new(-1, 11, 4)
+	P(Vector3.new(1.7, 18, 1.7), Color3.fromRGB(120, 88, 60), mast * CFrame.new(0, 9, 0), { material = M.Wood })
+	P(Vector3.new(15, 0.8, 0.8), DARK, mast * CFrame.new(0, 16.4, 0), decor({ material = M.Wood }))
+	local sail = P(Vector3.new(12.5, 8, 0.2), MARINE_BLUE, mast * CFrame.new(0, 11.8, 0.6), decor({ material = M.Fabric, collide = false }))
+	sail:SetAttribute("Emblem", "MarineFlag")
+	CollectionService:AddTag(sail, "IslandFlag")
+	-- the broken foremast across the sand, a white sail with a blue stripe dragged under it
+	local fore = CFrame.new(ctx.at(6, -196)) * CFrame.Angles(0, -0.7, 0)
+	P(Vector3.new(1.8, 1.8, 36), Color3.fromRGB(120, 88, 60), fore * CFrame.new(0, 1, 0), { material = M.Wood })
+	P(Vector3.new(12, 0.3, 10), Color3.fromRGB(236, 234, 226), fore * CFrame.new(5, 0.3, -6) * CFrame.Angles(0, 0.3, 0), decor({ material = M.Fabric, collide = false }))
+	P(Vector3.new(12.1, 0.32, 2), BLUE, fore * CFrame.new(5, 0.32, -6) * CFrame.Angles(0, 0.3, 0), decor({ material = M.Fabric, collide = false }))
+	-- chains + broken shackles half in the sand
+	for k = 0, 9 do
+		P(Vector3.new(0.5, 1.2, 1.6), IRON, CFrame.new(ctx.at(-62 + k * 1.4, -184 + k * 0.6) + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0.4, (k % 2) * math.pi / 2), decor({ material = M.Metal, collide = false }))
+	end
+	ctx.reserve(-30, -222, 36)
+end
+
+-- the escapees' camp between the wreck and the town: fire, lean-tos of driftwood and sailcloth, the runaways' flag
+local function camp(ctx, cx, cz)
+	campfire(ctx, cx, cz)
+	local rng = Kit.rng
+	for _, t in ipairs({ { -20, -10 }, { 18, -12 }, { -2, -22 } }) do
+		local cf = CFrame.lookAt(ctx.at(cx + t[1], cz + t[2]), ctx.at(cx, cz))
+		P(Vector3.new(7, 0.4, 6), Color3.fromRGB(214, 200, 170), cf * CFrame.new(0, 2.6, 1.2) * CFrame.Angles(math.rad(48), 0, 0), { material = M.Fabric })
 		for _, sx in ipairs({ -3.2, 3.2 }) do
 			P(Vector3.new(0.6, 4.6, 0.6), WOOD, cf * CFrame.new(sx, 2.3, -0.6), { material = M.Wood })
 		end
-		ctx.reserve(t[1], t[2], 6)
+		ctx.reserve(cx + t[1], cz + t[2], 6)
 	end
 	for k = 0, 2 do
-		local p = ctx.at(-4 + k * 3, 52)
+		local p = ctx.at(cx - 10 + k * 3, cz + 12)
 		Cyl(0.4, 1.6, IRON, p + Vector3.new(0, 0.3, 0), decor({ material = M.Metal, collide = false }))
 		P(Vector3.new(0.4, 0.4, 2.2), IRON, CFrame.new(p + Vector3.new(0.9, 0.3, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), decor({ material = M.Metal, collide = false }))
 	end
-	Kit.Flag(ctx.at(-22, 44), Color3.fromRGB(30, 30, 34), 12, true)
-	Kit.Junk(ctx.at(30, 52), 5)
-	guide(ctx, api, 6, 58, v(6, 100))
-	trader(ctx, api, 26, 76, v(0, 76))
-	path(ctx, { v(0, 134), v(4, 96), v(6, 66) }, 7, Color3.fromRGB(236, 214, 160), M.Sand)
-	path(ctx, { v(-6, 34), v(-30, 0), v(-44, -36) }, 6, Color3.fromRGB(236, 214, 160), M.Sand)
-	jetty(ctx)
-	spawnPoint(ctx, 0, 112)
-	greenery(ctx, 60, "palm")
-	shoreRocks(ctx, 30)
+	emblemFlag(ctx.at(cx - 26, cz + 4), 12, "Shackles")
+	Kit.Junk(ctx.at(cx + 26, cz + 6), 5)
+end
+
+local function shackleReef(ctx, api)
+	local cx = ctx.c.X
+	local function at(x, z, y)
+		return Vector3.new(cx + x, y or GROUND, z)
+	end
+	-- the rise for the chief's hall + the two headlands framing the bay (cliffs straight into the water)
+	L.Tiers(ctx, {
+		{ x = 16, z = 28, r = 26, h = 10, force = true },
+		{ x = -140, z = 194, r = 44, h = 15, force = true, cap = { dx = -14, dz = 8, r = 25, h = 10 } },
+		{ x = 140, z = 194, r = 44, h = 15, force = true, cap = { dx = 14, dz = 8, r = 25, h = 10 } },
+	})
+
+	-- ===== the town: a plank square at the bay head, the quay over the water =====
+	P(Vector3.new(44, 0.5, 30), Color3.fromRGB(138, 100, 66), CFrame.new(at(0, 99, GROUND - 0.2)), { material = M.WoodPlanks })
+	P(Vector3.new(60, 0.8, 32), PLANK, CFrame.new(at(0, 130, GROUND - 0.45)), { material = M.WoodPlanks })
+	for x = -27, 27, 9 do
+		for _, z in ipairs({ 122, 134, 145 }) do
+			P(Vector3.new(1.4, 14, 1.4), DARK, CFrame.new(at(x, z, GROUND - 7.6)), decor({ material = M.Wood, collide = false }))
+		end
+	end
+	for _, x in ipairs({ -28, -14, 14, 28 }) do -- mooring bollards on the quay edge
+		Cyl(1.6, 1.4, DARK, at(x, 145, GROUND + 0.8), { material = M.Wood })
+	end
+	ctx.reserve(0, 112, 34)
+	-- the gate arch on the quay: RUMHOLD for every ship sailing in, the haven's flag on top
+	for _, sx in ipairs({ -1, 1 }) do
+		P(Vector3.new(1.6, 12, 1.6), DARK, CFrame.new(at(sx * 10, 140, GROUND + 6)), { material = M.Wood })
+	end
+	P(Vector3.new(23, 1.4, 1.8), DARK, CFrame.new(at(0, 140, GROUND + 12.4)), { material = M.Wood })
+	Kit.Sign("RUMHOLD", CFrame.new(at(0, 140.6, GROUND + 10)), Vector2.new(15, 3.2), Color3.fromRGB(255, 214, 150), Color3.fromRGB(64, 30, 28))
+	emblemFlag(at(-11, 140, GROUND + 13), 8, "Pirate", nil, 1.3)
+	lanternLine(at(-10, 140, GROUND + 11.6), at(-27, 146, GROUND + 7), 5)
+	lanternLine(at(10, 140, GROUND + 11.6), at(27, 146, GROUND + 7), 5)
+	for _, x in ipairs({ -27, 27 }) do
+		lanternPost(at(x, 146), 7)
+	end
+	local well = at(0, 96)
+	Cyl(2.6, 7, Color3.fromRGB(120, 112, 104), well + Vector3.new(0, 1.3, 0), { material = M.Cobblestone })
+	Cyl(0.3, 5.6, Color3.fromRGB(40, 60, 70), well + Vector3.new(0, 2.5, 0), decor({ collide = false }))
+	for _, sx in ipairs({ -1, 1 }) do
+		P(Vector3.new(0.6, 6, 0.6), DARK, CFrame.new(well + Vector3.new(sx * 3.2, 3, 0)), { material = M.Wood })
+	end
+	P(Vector3.new(7.4, 0.6, 0.6), DARK, CFrame.new(well + Vector3.new(0, 5.8, 0)), decor({ material = M.Wood }))
+	P(Vector3.new(1.2, 1.4, 1.2), Color3.fromRGB(120, 86, 56), CFrame.new(well + Vector3.new(0, 4.4, 0)), decor({ material = M.Wood, collide = false }))
+	for _, b in ipairs({ { -11, 0, math.pi / 2 }, { 11, 0, math.pi / 2 }, { 0, -10, 0 } }) do
+		Kit.Bench(CFrame.new(at(b[1], 96 + b[2])) * CFrame.Angles(0, b[3], 0))
+	end
+	local gunCf = CFrame.lookAt(at(16, 140), at(16, 200))
+	P(Vector3.new(4, 1.6, 5.4), WOOD, gunCf * CFrame.new(0, 1.2, 0), { material = M.Wood })
+	Kit.CylCF(8, 1.7, IRON, gunCf * CFrame.new(0, 2.6, -2.4) * CFrame.Angles(math.rad(90) + math.rad(6), 0, 0), { material = M.Metal })
+	for k, o in ipairs({ { 0, 0, 0 }, { 1.1, 0, 0 }, { 0.55, 0, 0.95 }, { 0.55, 0.9, 0.32 } }) do
+		Ball(1.1, Color3.fromRGB(40, 40, 44), (gunCf * CFrame.new(3.6 + o[1], 0.55 + o[2], 2 + o[3])).Position, decor({ material = M.Metal, collide = k == 1 }))
+	end
+	Kit.PostSign("WANTED", at(-20, 110), Vector3.new(0, 0, 1), 5)
+	for _, p in ipairs({ v(-24, 120), v(22, 124), v(-18, 136), v(26, 134) }) do
+		if p.X < 0 then
+			Kit.CrateStack(at(p.X, p.Y))
+		else
+			Kit.Barrel(at(p.X, p.Y, GROUND + 0.5))
+		end
+	end
+
+	-- ===== three old ships lashed together as the haven's docks =====
+	local deck = GROUND + 0.1
+	local shipA = CFrame.new(at(0, 178, deck)) * CFrame.Angles(0, math.pi, 0) -- bows out to sea
+	local topsA = oldShip(shipA, 4, 15, Color3.fromRGB(92, 64, 46), Color3.fromRGB(150, 44, 38), { masts = { -12, 8 }, castle = false })
+	local shipB = CFrame.new(at(-34, 196, deck - 0.3)) * CFrame.Angles(0, math.pi + 0.14, 0)
+	local topsB = oldShip(shipB, 3, 13, Color3.fromRGB(70, 74, 82), Color3.fromRGB(196, 160, 70), { masts = { -4 }, broken = true })
+	local shipC = CFrame.new(at(36, 200, deck + 0.25)) * CFrame.Angles(0, math.pi - 0.16, 0)
+	local topsC = oldShip(shipC, 3, 13, Color3.fromRGB(110, 70, 50), Color3.fromRGB(40, 40, 44), { masts = { -6 } })
+	-- gangplanks: quay -> ship A's stern, ship A <-> B and C (lashed with ropes)
+	local function plank(a, b, w)
+		local mid = (a + b) / 2
+		P(Vector3.new(w or 4, 0.5, (b - a).Magnitude + 1), Color3.fromRGB(160, 120, 80), CFrame.lookAt(mid + Vector3.new(0, 0.15, 0), b + Vector3.new(0, 0.15, 0)), { material = M.WoodPlanks })
+	end
+	plank(at(0, 145, GROUND - 0.1), at(0, 151.5, deck), 5)
+	plank(at(-6.2, 192, deck), at(-26.5, 192, deck - 0.3), 4)
+	plank(at(6.2, 194, deck), at(28.5, 194, deck + 0.25), 4)
+	for _, z in ipairs({ 184, 200 }) do -- lashing ropes between the hulls
+		for _, sx in ipairs({ -1, 1 }) do
+			local a = at(sx * 6.5, z, deck + 1)
+			local b = at(sx * 27.5, z + 4, deck + 1)
+			local mid = (a + b) / 2
+			P(Vector3.new(0.2, 0.2, (b - a).Magnitude), Color3.fromRGB(196, 170, 120), CFrame.lookAt(mid, b), decor({ collide = false, shadow = false }))
+		end
+	end
+	lanternLine(topsA[1], topsB[1], 6)
+	lanternLine(topsA[2], topsC[1], 6)
+	lanternLine(topsA[1], topsA[2], 5)
+	lanternLine(at(-27, 146, GROUND + 6.6), topsA[2] - Vector3.new(0, 8, 0), 6)
+	emblemFlag(topsA[1] + Vector3.new(0, 1, 0), 6, "Pirate", nil, 1.4)
+	emblemFlag(topsC[1] + Vector3.new(0, 1, 0), 5, "Pirate")
+	for _, p in ipairs({ v(-3, 186), v(3, 160), v(-36, 186), v(38, 210) }) do
+		Kit.Barrel(at(p.X, p.Y, deck + 0.5))
+	end
+	Kit.CrateStack(at(-4, 170, deck))
+
+	-- ===== stilt houses round the bay, boardwalks back to the quay =====
+	local WALLS = { Color3.fromRGB(170, 128, 88), Color3.fromRGB(120, 96, 76), Color3.fromRGB(184, 160, 120), Color3.fromRGB(140, 104, 70) }
+	local ROOFS = { Color3.fromRGB(150, 44, 38), Color3.fromRGB(70, 60, 64), Color3.fromRGB(110, 40, 36), Color3.fromRGB(86, 70, 58) }
+	stiltHouse(ctx, -60, 166, v(0, 170), 12, 10, WALLS[1], ROOFS[1])
+	stiltHouse(ctx, -80, 198, v(0, 200), 12, 10, WALLS[2], ROOFS[2])
+	local fenceCf = stiltHouse(ctx, 60, 164, v(0, 168), 13, 10, WALLS[3], ROOFS[3], "FENCE")
+	stiltHouse(ctx, 82, 198, v(0, 200), 11, 9, WALLS[4], ROOFS[4])
+	local BOARD = Color3.fromRGB(160, 118, 78)
+	path(ctx, { v(-30, 140), v(-52, 158) }, 5, BOARD, M.WoodPlanks)
+	path(ctx, { v(-64, 175), v(-74, 190) }, 4, BOARD, M.WoodPlanks)
+	path(ctx, { v(30, 140), v(52, 156) }, 5, BOARD, M.WoodPlanks)
+	path(ctx, { v(66, 174), v(76, 190) }, 4, BOARD, M.WoodPlanks)
+
+	-- ===== NPC spots (O2: spots, roles, talk lines; the shops themselves are phase O3) =====
+	-- Tavern: hollow timber hall west of the square, the barkeep inside (recruit crew + rumors)
+	local tavAt = ctx.at(-52, 98)
+	Kit.House(CFrame.lookAt(tavAt, at(0, 98, tavAt.Y)), 22, 16, Color3.fromRGB(150, 110, 78), Color3.fromRGB(120, 40, 36), {
+		floors = 1, floorHeight = 11, hollow = "tavern", sign = "THE DROWNED LANTERN", trim = DARK, timber = true,
+	})
+	ctx.reserve(-52, 98, 15)
+	local tavSpot = v(-52, 98) + v(-1, 0) * Kit.InteriorSpot(16)
+	api.npc(ctx, "Tavern", "Drowned Lantern Barkeep", Color3.fromRGB(200, 90, 90), "bandana", tavSpot.X, tavSpot.Y, { SubTitle = "Tavern & Crew", Lift = tavAt.Y + 1.4 - GROUND }, v(0, 98))
+	-- Black Market: a dark hall east of the square (stock = O3), two stalls of contraband outside
+	local bmAt = ctx.at(52, 98)
+	Kit.House(CFrame.lookAt(bmAt, at(0, 98, bmAt.Y)), 22, 16, Color3.fromRGB(96, 76, 66), Color3.fromRGB(56, 40, 52), {
+		floors = 1, floorHeight = 11, hollow = "shop", sign = "BLACK MARKET", trim = Color3.fromRGB(40, 30, 30), timber = true,
+	})
+	ctx.reserve(52, 98, 15)
+	local bmSpot = v(52, 98) + v(1, 0) * Kit.InteriorSpot(16)
+	api.npc(ctx, "BlackMarket", "Black Market", Color3.fromRGB(150, 90, 200), "bandana", bmSpot.X, bmSpot.Y, { SubTitle = "Contraband", Lift = bmAt.Y + 1.4 - GROUND }, v(0, 98))
+	Kit.Stall(CFrame.lookAt(ctx.at(30, 82), ctx.at(0, 96)), RED)
+	Kit.Stall(CFrame.lookAt(ctx.at(32, 116), ctx.at(0, 104)), Color3.fromRGB(60, 50, 60))
+	-- Fence: on the porch of the east stilt house over the water (buys plunder, O3)
+	local fp = (fenceCf * CFrame.new(0, 0, -5.2)).Position
+	api.npc(ctx, "Fence", "The Fence", Color3.fromRGB(200, 170, 90), nil, fp.X - cx, fp.Z, { SubTitle = "Buys Plunder" }, v(0, 160))
+	-- Smith: the open forge on the west shore of the bay head
+	local fcf = forge(ctx, -54, 128, v(0, 120))
+	local sp = (fcf * CFrame.new(0, 0, -7.5)).Position
+	api.npc(ctx, "Blacksmith", "Rogue Smith", Color3.fromRGB(110, 90, 80), "bandana", sp.X - cx, sp.Z, { SubTitle = "Refine & Cards" }, v(0, 120))
+	-- the chief's hall on the rise behind the square, stairs down to the town, the haven's big flag
+	local top = ctx.at(16, 24)
+	Kit.House(CFrame.lookAt(top, top + Vector3.new(0, 0, 1)), 26, 16, Color3.fromRGB(120, 88, 64), Color3.fromRGB(130, 36, 34), {
+		floors = 2, floorHeight = 10, trim = DARK, timber = true, sign = "CHIEF'S HALL", stone = Color3.fromRGB(110, 104, 98),
+	})
+	local rise = top.Y - GROUND
+	if rise > 0.5 then
+		local run = math.ceil(rise / 1.25) * 2.3
+		Kit.Stairs(at(16, 28 + 26 + 1 + run), Vector3.new(0, 0, -1), rise, 10, Color3.fromRGB(150, 120, 90))
+		ctx.reserve(16, 28 + 26 + run / 2, run / 2 + 5)
+	end
+	api.npc(ctx, "PirateChief", "Chief Harrow Vane", Color3.fromRGB(220, 60, 50), "captain", 16, 42, { SubTitle = "Chief of Rumhold", Lift = rise }, v(16, 100))
+	emblemFlag(top + Vector3.new(-17, 0, 4), 20, "Pirate", nil, 1.6)
+	lanternPost(top + Vector3.new(-7, 0, 14), 6)
+	lanternPost(top + Vector3.new(7, 0, 14), 6)
+
+	-- ===== the headlands: a lookout tower west, the haven flag east, the boom chain across the bay mouth =====
+	local west = ctx.at(-154, 202)
+	watchtower(west, 16)
+	emblemFlag(west + Vector3.new(0, 23.6, 0), 8, "Pirate", nil, 1.4)
+	emblemFlag(ctx.at(154, 204), 18, "Pirate", nil, 2)
+	ctx.reserve(-154, 202, 8)
+	ctx.reserve(154, 204, 4)
+	-- palms + scrub on the headland shelves (L.Tiers reserved them, so greenery() leaves them bare)
+	local hrng = Kit.rng
+	for _, sx in ipairs({ -1, 1 }) do
+		for _ = 1, 7 do
+			local a, d = hrng:NextNumber(0, math.pi * 2), hrng:NextNumber(8, 38)
+			local x, z = sx * 140 + math.cos(a) * d, 194 + math.sin(a) * d
+			local gun = (x - sx * 110) ^ 2 + (z - 212) ^ 2 < 14 * 14
+			local tower = (x - sx * 154) ^ 2 + (z - 203) ^ 2 < 9 * 9
+			if not gun and not tower and math.sqrt(x * x + z * z) < 238 then
+				if hrng:NextNumber() < 0.6 then
+					Kit.Palm(ctx.at(x, z))
+				else
+					Kit.Bush(ctx.at(x, z), hrng:NextNumber(3, 5))
+				end
+			end
+		end
+	end
+	boomChain(ctx, v(-104, 232), v(104, 232))
+
+	-- ===== Shackle Reef at the far tip, the escapees' camp (Rattle Jack = the Outlaw spawn), the trail to town =====
+	hulk(ctx)
+	reef(ctx)
+	camp(ctx, 16, -122)
+	guide(ctx, api, 16, -102, v(16, -40))
+	trader(ctx, api, -14, -104, v(16, -112))
+	local TRAIL = Color3.fromRGB(224, 200, 150)
+	path(ctx, { v(16, -96), v(4, -52), v(-34, -6), v(-44, 44), v(-30, 82), v(-12, 92) }, 7, TRAIL, M.Sand)
+	path(ctx, { v(10, -140), v(4, -176) }, 6, TRAIL, M.Sand)
+	for _, p in ipairs({ v(10, -60), v(-30, -2), v(-36, 50) }) do
+		lanternPost(ctx.at(p.X, p.Y), 7)
+	end
+	spawnPoint(ctx, 0, 104)
+	greenery(ctx, 90, "palm")
+	greenery(ctx, 40, "mixed")
+	shoreRocks(ctx, 50)
 end
 
 -- ===================================================================================================================

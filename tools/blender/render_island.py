@@ -314,6 +314,16 @@ if _os.environ.get("ONLY") == "marm":
     shot("square", (40, 40, 16), (0, 108, 15), lens=26)                # the town hall square + clock tower
     shot("ship", (70, -235, 34), (0, -302, 14), lens=30)               # the circus ship at anchor + pier
     raise SystemExit
+if _os.environ.get("ONLY") == "rumhold":
+    # Rumhold (O2 0.1.129) after tools/island_local.py: island-local x WorldScale 1.5, the bay = Roblox +Z = -Y here
+    scene.render.resolution_x, scene.render.resolution_y = 1200, 1200
+    shot("top", (0, 0, 1100), (0, 0.001, 0), ortho=860)
+    scene.render.resolution_x, scene.render.resolution_y = 1600, 1000
+    shot("bay", (150, -720, 150), (0, -250, 12), lens=30)               # sailing in: the bay between the cliffs
+    shot("town", (-60, -330, 40), (20, -150, 14), lens=26)            # off ship A's bow: quay, gate, square, hall
+    shot("docks", (130, -200, 60), (0, -280, 8), lens=28)              # the lashed ships + stilt houses from the east
+    shot("wreck", (70, 500, 60), (-45, 330, 8), lens=30)               # Shackle Reef from the sea: the Marine prison hulk + reef
+    raise SystemExit
 if _os.environ.get("ONLY") == "close":
     scene.render.resolution_x, scene.render.resolution_y = 1200, 800
     shot("close", (150, -60, 40), (70, 0, 12), lens=35)

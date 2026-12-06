@@ -275,7 +275,7 @@ L.Scenarios.TigerOath = {
 | U5 ✅ (0.1.118) | อีเวนต์ปกป้องบนเกาะ + NPC จำเรา + Echo Conch (ร้านทางไกล + ช่องคุยที่กรองแล้ว + โมเดลปู) | ใหญ่ |
 | U6 ✅ (0.1.120) | มอนมีชีวิต: ลาดตระเวน/พัก/นอน, ทยอยมาช่วย, Escalation, Skirmish | กลาง |
 | U7 ✅ (0.1.123) | NPC: ท่า idle อาชีพ, ข้อเสนอตามบริบท, ข่าวลือ, คนขายข่าว + แผนที่สมบัติ | กลาง |
-| U8 ⏳ (0.1.140 ชุด 1: Conch Bay + Marmalade + Honeyslope 11 เรื่อง · 0.1.146 ชุด 2: Barracuda + Mikan + Epilogue 12 เรื่อง + เงื่อนไข fruit, เงื่อนไข weapon / within / noPotion / noSkill / gap + เป้าหมายส่งของ) | เขียนข้อมูล Scenario ที่เหลือ (~50 เรื่อง) ทีละเกาะ + มินิบอสลับ/ท่าจบลับ | ใหญ่ (ข้อมูล) |
+| U8 ⏳ (0.1.140 ชุด 1: Conch Bay + Marmalade + Honeyslope 11 เรื่อง · 0.1.146 ชุด 2: Barracuda + Mikan + Epilogue 12 เรื่อง + เงื่อนไข fruit, เงื่อนไข weapon / within / noPotion / noSkill / gap + เป้าหมายส่งของ · 0.1.151 ชุด 3: Bastion Rock + Smuggler's Hollow + Shackle Reef + Inkwell Isle + Whetstone 15 เรื่อง (รวม 47)) | เขียนข้อมูล Scenario ที่เหลือ (~50 เรื่อง) ทีละเกาะ + มินิบอสลับ/ท่าจบลับ | ใหญ่ (ข้อมูล) |
 
 ---
 

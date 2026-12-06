@@ -2750,3 +2750,15 @@ New version notes go at the END of the remake section.
    `UI.Dark` palette retinted navy (was neutral grey), so it matches every window. Before/after:
    docs/screenshots/ui-cleanup/ (pc-/phone- shop, pearlshop, quests, settings, guild-crew, skills, refine).
    Checked: tools/test.luau, UI harness PC + phone (no runtime errors), selene 0 errors. NOT checked in Studio.
+  * 0.1.151-remake (U8 batch 3, owner "Yes batch 3"): 15 more Unique Scenarios (47 now) for the Origin islands and
+    Whetstone: Bastion Rock (#30 InstructorDrill, #31 GullThiefRing, #32 DesertersLetter), Smuggler's Hollow (#33
+    WharfKingDebt, #34 RatTunnels, #35 OldGaffBottle), Shackle Reef (#36 Jailbreak, #37 WardensKeys, #38
+    PrisonerKnows), Inkwell Isle (#39 InkKingTomb, #40 GraveRobberRegret, #41 DiggerDeepestHole), Whetstone (#42
+    RoninHundredDuels, #43 BladeChoseYou, #44 IronreedRival); 17 Special titles; 9 spots (BastionRock SupplySheds /
+    CliffPines / AcademyGate, SmugglersHollow BackWharf / Scrub, ShackleReef Wreck at the 0.1.129 hulk (-24, -176),
+    InkwellIsle OldRuins / InkWoods, Whetstone Glade). Data only, no engine change: uses the batch 1-2 filters
+    (within, flawless, noPotion, night, resetOn Die), Deliver to a spot (GullThiefRing) and to a Guide (OldGaffBottle,
+    parts from four islands), Arrive on three islands in one step (PrisonerKnows), Talk to the SwordMaster role at
+    night (IronreedRival). Plan changes: stealth is not tracked (night / flawless instead); new skills as rewards are
+    not built (titles, Sword_Master / Sword_Grand, materials, TreasureMap instead). GraveRobberRegret "keep" sets the
+    GraveCursed flag (nothing reads it yet). test.luau section 15's generic loop covers them. Not checked in Studio.

@@ -44,6 +44,9 @@ L.Order = { "TigerOath", "MonkeyBanana", "BanditOut", "BoarParry", "RagmawMercy"
 	-- U8 batch 2 (0.1.146)
 	"StarvedLastMeal", "ChefSecretRecipe", "GunnerMisfire", "AdmiralSecondFleet", "OrangeGroveDebt", "GrannyRindMap",
 	"BrawlerOfTheDeep", "OverlordSaw", "MistWalker", "BountyHunterCode", "CommodoreSeastone", "HarborMasterLedger",
+	-- U8 batch 3 (0.1.151)
+	"InstructorDrill", "GullThiefRing", "DesertersLetter", "WharfKingDebt", "RatTunnels", "OldGaffBottle", "Jailbreak", "WardensKeys",
+	"PrisonerKnows", "InkKingTomb", "GraveRobberRegret", "DiggerDeepestHole", "RoninHundredDuels", "BladeChoseYou", "IronreedRival",
 }
 
 -- hidden places, in the island's own layout numbers (World/<Island>.lua: X / Z from the center, before the island is
@@ -81,6 +84,16 @@ L.Spots = {
 	["Epilogue:MistGround"] = { island = "Epilogue", x = 170, z = -160, r = 30 },
 	["Epilogue:BellTower"] = { island = "Epilogue", x = 0, z = 0, r = 12 }, -- the bell tower in the central square
 	["Epilogue:Scaffold"] = { island = "Epilogue", x = 0, z = -215, r = 20 }, -- the old execution platform (Mist Commodore)
+	-- U8 batch 3 (0.1.151): the Origin islands + Whetstone
+	["BastionRock:SupplySheds"] = { island = "BastionRock", x = -82, z = 58, r = 18 },
+	["BastionRock:CliffPines"] = { island = "BastionRock", x = -92, z = -46, r = 16 },
+	["BastionRock:AcademyGate"] = { island = "BastionRock", x = 0, z = 120, r = 14 }, -- the foot of the academy path
+	["SmugglersHollow:BackWharf"] = { island = "SmugglersHollow", x = 70, z = 52, r = 18 },
+	["SmugglersHollow:Scrub"] = { island = "SmugglersHollow", x = -84, z = 34, r = 16 },
+	["ShackleReef:Wreck"] = { island = "ShackleReef", x = -24, z = -176, r = 22 }, -- the prison hulk (0.1.129 Rumhold layout)
+	["InkwellIsle:OldRuins"] = { island = "InkwellIsle", x = 76, z = -58, r = 20 },
+	["InkwellIsle:InkWoods"] = { island = "InkwellIsle", x = -86, z = -30, r = 16 },
+	["Whetstone:Glade"] = { island = "Whetstone", x = 84, z = 30, r = 18 }, -- the Duelists' Glade
 }
 
 -- world position (Vector2 x, z) + radius of a spot: island center + layout offset x WorldScale, turned like the island
@@ -623,6 +636,245 @@ L.Scenarios = {
 		},
 		endings = {
 			done = { text = "Vane turns his ledger around: your name, in red ink, at the top of a page headed 'Keepers of the Harbor'.", title = "HarborWarden", items = { { "TreasureWood", 1 } }, rep = { Town = 8 }, beli = 6000 },
+		},
+	},
+	-- ===== U8 batch 3 (0.1.151): the Origin islands + Whetstone Isle (catalog #30-44) =====
+	-- catalog #30: Instructor Halyard's final drill (Halyard does not fight: a speed drill on the gull thieves instead)
+	InstructorDrill = {
+		name = "Instructor's Final Drill", island = "BastionRock", tier = 1, icon = "🎖️", at = "BastionRock:SupplySheds",
+		hints = { "Halyard only says 'well done' to a cadet who beats the gull boss without one peck.", "The instructor keeps a stopwatch in his pocket. He times everything. Especially thieves." },
+		clues = { "Beat the gull boss at the supply sheds without getting hurt once. Halyard will have a drill for you." },
+		trigger = { { kind = "Kill", target = "GullBoss", flawless = true } },
+		intro = "The gull boss went down without one peck on you. Instructor Halyard clicks his stopwatch: 'Not bad, cadet. Now the real drill.'",
+		steps = {
+			{ text = "The drill: beat 10 Gull Thieves, each inside 6 seconds of your first hit", goal = { kind = "Kill", target = "GullThief", count = 10, within = 6 } },
+			{ text = "Report to Instructor Halyard", goal = { kind = "Talk", target = "Guide", island = "BastionRock" } },
+		},
+		endings = {
+			done = { text = "Halyard pins a feather to your collar: 'Top of the class. Don't let it go to your head.'", title = "TopCadet", items = { { "GullFeatherCap", 1 } }, rep = { Marine = 4 }, beli = 600 },
+		},
+	},
+	-- catalog #31: where the gulls take what they steal
+	GullThiefRing = {
+		name = "Gull Thief Ring", island = "BastionRock", tier = 1, icon = "🪶", at = "BastionRock:CliffPines",
+		hints = { "Ever wonder where the gulls take everything they steal? They roost somewhere up in the pines.", "Beat the big gull and the rest fly home in a panic. Follow them after dark." },
+		clues = { "Beat the gull boss, then go up to the cliff pines at night." },
+		trigger = { { kind = "Kill", target = "GullBoss" }, { kind = "Arrive", target = "BastionRock:CliffPines", night = true } },
+		intro = "Up in the dark pines the gulls are squabbling over a huge nest. It glitters: buttons, coins, a whole bandana.",
+		steps = {
+			{ text = "Distract them: bring 3 Raw Meat to the cliff pines", goal = { kind = "Deliver", target = "BastionRock:CliffPines", items = { { "RawMeat", 3 } } } },
+		},
+		endings = {
+			done = { text = "While the gulls fight over the meat you empty the nest: half the academy's missing stores.", title = "GullWhisperer", items = { { "Bandana", 1 }, { "MeatOnBone", 5 }, { "GullFeather", 10 } }, beli = 800 },
+		},
+	},
+	-- catalog #32: a letter in a bottle at the academy gate
+	DesertersLetter = {
+		name = "Deserter's Letter", island = "BastionRock", tier = 1, icon = "✉️", at = "BastionRock:AcademyGate",
+		hints = { "Bottles wash up below the academy steps at night. Most are empty. Not all.", "Somebody in the academy wants out. They're too scared to say it aloud." },
+		clues = { "Walk down to the academy gate after dark and look at what the tide brought in." },
+		trigger = { { kind = "Arrive", target = "BastionRock:AcademyGate", night = true } },
+		intro = "A bottle rolls against your boot at the academy gate. The letter inside is signed by a cadet: 'I can't stay. Help me get off this rock.'",
+		steps = {
+			{ text = "The cadet is hiding by the sheds, waiting for your answer.", choice = {
+				{ id = "help", label = "Help them slip away on a boat", ending = "help" },
+				{ id = "report", label = "Hand the letter to Halyard", ending = "report" },
+			} },
+		},
+		endings = {
+			help = { text = "A small boat rows out before dawn. You never learn their name, but someone out there owes you one.", title = "RunawaysFriend", rep = { Pirate = 5, Marine = -3 }, beli = 400 },
+			report = { text = "Halyard reads the letter twice and sighs. 'Better here than lost at sea.' He shakes your hand.", rep = { Marine = 8 }, beli = 1000 },
+		},
+	},
+	-- catalog #33: you robbed the Wharf King, he comes back with friends
+	WharfKingDebt = {
+		name = "Wharf King's Debt", island = "SmugglersHollow", tier = 2, icon = "👑", at = "SmugglersHollow:BackWharf",
+		hints = { "Rob the Wharf King and you'll get his purse. You'll also get his whole crew, later.", "That tin crown never forgets who took it off his head." },
+		clues = { "Beat the Wharf King and ROB him when he yields. Then watch your back on the wharf." },
+		trigger = { { kind = "Rob", target = "WharfKing" } },
+		intro = "You robbed the Wharf King blind. By sundown his rats are whispering on every pier: he wants it all back, with interest.",
+		steps = {
+			{ text = "The ambush: beat 8 Dock Rats without going down", goal = { kind = "Kill", target = "DockRat", count = 8, resetOn = "Die" } },
+			{ text = "The Wharf King's crew is scattered. He offers terms.", choice = {
+				{ id = "take", label = "Take over his wharf", ending = "take" },
+				{ id = "square", label = "Call it square and shake on it", ending = "square" },
+			} },
+		},
+		endings = {
+			take = { text = "You put his tin crown on your own head. The dock rats bow, mostly sarcastically.", title = "WharfBoss", items = { { "TinCrown", 1 } }, rep = { Pirate = 6 }, beli = 1200 },
+			square = { text = "He spits in his palm and shakes. 'You're all right. For a thief.' His rats leave you alone after that.", items = { { "CutPurse", 5 } }, rep = { Pirate = 3, Town = 4 }, beli = 800 },
+		},
+	},
+	-- catalog #34: follow a spared dock rat into the tunnels
+	RatTunnels = {
+		name = "Rat Tunnels", island = "SmugglersHollow", tier = 1, icon = "🐀", at = "SmugglersHollow:BackWharf",
+		hints = { "Dock rats always run the same way when they give up. Down, under the planks.", "There's a tunnel under the wharf. Only the rats know where it comes out." },
+		clues = { "Spare three Dock Rats, then look for where they come out: the scrub, after dark." },
+		trigger = { { kind = "Spare", target = "DockRat", count = 3 } },
+		intro = "The rats you spared scurried under the wharf planks. You hear them scrabbling away, inland.",
+		steps = {
+			{ text = "Find where the tunnel comes out: the scrub, at night", goal = { kind = "Arrive", target = "SmugglersHollow:Scrub", night = true } },
+		},
+		endings = {
+			done = { text = "A hatch in the scrub, and under it a smuggler's larder nobody's touched in years.", title = "TunnelRat", items = { { "Spice", 3 }, { "FreshFish", 5 } }, beli = 600 },
+		},
+	},
+	-- catalog #35: Old Gaff's ship in a bottle
+	OldGaffBottle = {
+		name = "Old Gaff's Ship in a Bottle", island = "SmugglersHollow", tier = 2, icon = "🍾",
+		hints = { "Old Gaff's been building one ship in a bottle for forty years. He's missing four pieces, one from each big island.", "Gaff only tells his bottle story to someone who's knocked the Wharf King down." },
+		clues = { "Beat the Wharf King, then talk to Old Gaff." },
+		trigger = { { kind = "Kill", target = "WharfKing" }, { kind = "Talk", target = "Guide", island = "SmugglersHollow" } },
+		intro = "Old Gaff shows you a bottle with a half-built ship inside. 'Four pieces left. A badge, a dab of paint, a claw and a fin. One from each island down the route.'",
+		steps = {
+			{ text = "Bring Old Gaff 2 Marine Badges, 2 Clown Paint, 2 Cat Claws and 2 Sharkfolk Fins",
+				goal = { kind = "Deliver", target = "Guide", island = "SmugglersHollow", items = { { "MarineBadge", 2 }, { "ClownPaint", 2 }, { "CatClaw", 2 }, { "SharkfolkFin", 2 } } } },
+		},
+		endings = {
+			done = { text = "Gaff slides the last piece in with tweezers and laughs until he coughs. He gives you the plans for the real thing.", title = "BottleWright", items = { { "TreasureWood", 2 } }, rep = { Town = 6 }, beli = 5000 },
+		},
+	},
+	-- catalog #36: break the prisoners out of the hulk
+	Jailbreak = {
+		name = "Jailbreak", island = "ShackleReef", tier = 2, icon = "🔓", at = "ShackleReef:Wreck",
+		hints = { "The hulk's jailers sleep light, but they do sleep. Night is when the cells get quiet.", "Some of the prisoners in that wreck never did anything. Ask Rattle Jack." },
+		clues = { "Beat ten Hulk Jailers at night. Then the warden's keys are all that stands between you and the cells." },
+		trigger = { { kind = "Kill", target = "HulkJailer", count = 10, night = true } },
+		intro = "Ten jailers down in the dark. From inside the wreck, hands reach through the bars: 'The warden has the keys!'",
+		steps = {
+			{ text = "Take the keys: beat the Hulk Warden at night", goal = { kind = "Kill", target = "HulkWarden", night = true } },
+			{ text = "The keys turn. Whose cells do you open?", choice = {
+				{ id = "all", label = "Open every cell", ending = "all" },
+				{ id = "framed", label = "Free only the ones who were framed", ending = "framed" },
+			} },
+		},
+		endings = {
+			all = { text = "Prisoners pour out onto the sand, whooping. Every pirate on the sea will hear about this by morning.", title = "Jailbreaker", rep = { Pirate = 10, Marine = -10 }, beli = 1000 },
+			framed = { text = "You read the files by lantern light and open three cells. The three walk out quietly and thank you by name.", title = "FairJudge", rep = { Town = 8 }, beli = 1000 },
+		},
+	},
+	-- catalog #37: the warden's chains never touched you
+	WardensKeys = {
+		name = "Warden's Keys", island = "ShackleReef", tier = 2, icon = "🗝️", at = "ShackleReef:Wreck",
+		hints = { "The warden swings his chains like a sail in a gale. Touch nothing and he'll start to respect you.", "Nobody's ever beaten the warden without a single chain-bruise. That's the whole story." },
+		clues = { "Beat the Hulk Warden without letting him hurt you once." },
+		trigger = { { kind = "Kill", target = "HulkWarden", flawless = true } },
+		intro = "Not one chain touched you. The warden sits up in the sand, rattling with laughter: 'Again! Do that again and the keys are yours.'",
+		steps = {
+			{ text = "Again: beat the Hulk Warden without being hurt and without a potion", goal = { kind = "Kill", target = "HulkWarden", flawless = true, noPotion = true } },
+		},
+		endings = {
+			done = { text = "He tosses you his great ring of keys. 'Never seen chains miss that much. They're yours.'", title = "Keybreaker", items = { { "WardenKeyRing", 1 }, { "RustyShackle", 5 } }, beli = 1200 },
+		},
+	},
+	-- catalog #38: an old prisoner's riddle in three pieces, one on each Origin island
+	PrisonerKnows = {
+		name = "The Prisoner Who Knows", island = "ShackleReef", tier = 2, icon = "🧩",
+		hints = { "There's an old prisoner on the hulk who talks in riddles. He only trusts people who show his jailers mercy.", "Three pieces of one secret, scattered over three little islands. That's what the old man mutters." },
+		clues = { "Spare three Hulk Jailers. The old prisoner will hear of it." },
+		trigger = { { kind = "Spare", target = "HulkJailer", count = 3 } },
+		intro = "An old prisoner presses a scrap into your hand: 'The ruins of ink, the rats' back wharf, the gulls' sheds. Stand in all three, then come tell Rattle Jack.'",
+		steps = {
+			{ text = "First piece: the old ruins of Inkwell Isle", goal = { kind = "Arrive", target = "InkwellIsle:OldRuins" } },
+			{ text = "Second piece: the back wharf of Smuggler's Hollow", goal = { kind = "Arrive", target = "SmugglersHollow:BackWharf" } },
+			{ text = "Third piece: the supply sheds of Bastion Rock", goal = { kind = "Arrive", target = "BastionRock:SupplySheds" } },
+			{ text = "Tell Rattle Jack on Shackle Reef what the three pieces say", goal = { kind = "Talk", target = "Guide", island = "ShackleReef" } },
+		},
+		endings = {
+			done = { text = "Rattle Jack puts the three pieces together and goes pale: two treasure marks, and the old man's real name.", title = "RiddleSolver", items = { { "TreasureMap", 2 } }, beli = 2000 },
+		},
+	},
+	-- catalog #39: torchlight in the ink tomb
+	InkKingTomb = {
+		name = "Tomb of the Ink King", island = "InkwellIsle", tier = 1, icon = "🕯️", at = "InkwellIsle:OldRuins",
+		hints = { "The ruins' walls are covered in pictures you can only see at night, when the robbers light their torches.", "The old Ink King left a map on his tomb walls. It glows when the robbers aren't around to see it." },
+		clues = { "Clear five Tomb Robbers out of the old ruins at night. The walls will show you the way." },
+		trigger = { { kind = "Kill", target = "TombRobber", count = 5, night = true }, { kind = "Arrive", target = "InkwellIsle:OldRuins", night = true } },
+		intro = "With the robbers gone, the ruin walls glow faintly in the dark: a painted map, pointing into the Ink Woods.",
+		steps = {
+			{ text = "Follow the glowing map into the Ink Woods, before dawn", goal = { kind = "Arrive", target = "InkwellIsle:InkWoods", night = true } },
+		},
+		endings = {
+			done = { text = "Under a twisted ink tree: the Ink King's sealed coffer. Inside, relics and an old charm that hums toward secrets.", title = "InkReader", items = { { "RelicShard", 6 }, { "CompassCharm", 1 } }, beli = 800 },
+		},
+	},
+	-- catalog #40: a robber who wants to put it back
+	GraveRobberRegret = {
+		name = "Grave Robber's Regret", island = "InkwellIsle", tier = 1, icon = "⚱️",
+		hints = { "Not every tomb robber sleeps well. Spare a few and one of them will want to talk.", "There's a robber in the ruins who's been trying to give something back for weeks." },
+		clues = { "Spare three Tomb Robbers when they yield." },
+		trigger = { { kind = "Spare", target = "TombRobber", count = 3 } },
+		intro = "The last robber you spared won't leave. He holds out a bundle: 'I took it from the old king's grave. It's been whispering at me every night since.'",
+		steps = {
+			{ text = "What do you do with the bundle?", choice = {
+				{ id = "return", label = "Put it back in the grave", ending = "giveback" },
+				{ id = "keep", label = "Keep it", ending = "keep" },
+			} },
+		},
+		endings = {
+			giveback = { text = "The whispering stops the moment it touches the grave. Professor Quill hears about it and beams.", title = "GraveKeeper", items = { { "DustGoggles", 1 } }, rep = { Town = 8 }, beli = 500 },
+			keep = { text = "It's worth a fortune. It still whispers, though. Sometimes you think it says your name.", beli = 3000, flag = "GraveCursed" },
+		},
+	},
+	-- catalog #41: beat the digger fast, down in his own pit
+	DiggerDeepestHole = {
+		name = "Digger's Deepest Hole", island = "InkwellIsle", tier = 2, icon = "⛏️", at = "InkwellIsle:OldRuins",
+		hints = { "The Tomb Digger fights best in a long brawl. Finish him fast and clean and he'll show you how deep he's dug.", "Forty-five seconds. That's how long the digger says anyone's lasted in his pit." },
+		clues = { "Beat the Tomb Digger inside 45 seconds without getting hurt." },
+		trigger = { { kind = "Kill", target = "TombDigger", flawless = true, within = 45 } },
+		intro = "Down in forty-five seconds, not a scratch on you. The digger wipes his goggles: 'Do it in thirty and I'll show you the bottom.'",
+		steps = {
+			{ text = "Thirty seconds: beat the Tomb Digger inside 30 seconds without getting hurt", goal = { kind = "Kill", target = "TombDigger", flawless = true, within = 30 } },
+		},
+		endings = {
+			done = { text = "He leads you down a ladder that goes on forever. At the bottom: a chamber of relics, and his spare goggles.", title = "PitFighter", items = { { "DustGoggles", 1 }, { "RelicShard", 8 } }, beli = 1500 },
+		},
+	},
+	-- catalog #42: a hundred duels, none of them touched you
+	RoninHundredDuels = {
+		name = "Ronin's Hundred Duels", island = "Whetstone", tier = 3, icon = "⚔️", at = "Whetstone:Glade",
+		hints = { "The duelists in the glade keep score. A hundred wins where nobody touched you, that's the old record.", "Master Ironreed says a true duelist is never touched. Nobody believes him. Prove him right." },
+		clues = { "Win twenty-five duels in the glade, each one without the Ronin Duelist ever hurting you." },
+		trigger = { { kind = "Kill", target = "RoninDuelist", count = 25, flawless = true } },
+		intro = "Twenty-five duels and not a single cut. The duelists have started carving tally marks for you on the glade's old post.",
+		steps = {
+			{ text = "Finish the hundred: 75 more Ronin Duelists, each without being hurt", goal = { kind = "Kill", target = "RoninDuelist", count = 75, flawless = true } },
+		},
+		endings = {
+			done = { text = "One hundred marks on the post. Master Ironreed comes down to the glade himself and hands you a blade from his own rack.", title = "HundredDuels", items = { { "Sword_Master", 1 }, { "TideRune", 3 } }, beli = 8000 },
+		},
+	},
+	-- catalog #43: the sword in the stone only answers a master of the parry
+	BladeChoseYou = {
+		name = "The Blade That Chose You", island = "Whetstone", tier = 3, icon = "🗡️", at = "Whetstone:Glade",
+		hints = { "There's a blade stuck in a rock in the glade. Strong arms can't pull it. Patient ones can.", "Five hundred. That's how many blows you'll have turned aside before the stone lets go." },
+		clues = { "Parry five hundred blows in your life as a fighter, anywhere, against anything. Then visit the stone in the glade." },
+		trigger = { { kind = "Parry", count = 500 } },
+		intro = "Five hundred blows turned aside. Far away on Whetstone Isle, the blade in the glade's stone hums for the first time in a century.",
+		steps = {
+			{ text = "Go to the stone in the Duelists' Glade on Whetstone Isle", goal = { kind = "Arrive", target = "Whetstone:Glade" } },
+		},
+		endings = {
+			done = { text = "You close your hand on the hilt and it slides out like it was waiting for you.", title = "ChosenBlade", items = { { "Sword_Grand", 1 } }, beli = 6000 },
+		},
+	},
+	-- catalog #44: a stranger challenges Ironreed (storms are not tracked: at night)
+	IronreedRival = {
+		name = "Ironreed's Rival", island = "Whetstone", tier = 2, icon = "🌩️",
+		hints = { "A stranger has been asking for Master Ironreed. Only ever after dark.", "Ironreed won't talk about his old rival. Ask him at night, when he can't sleep." },
+		clues = { "Win ten duels in the glade, then visit Master Ironreed at night." },
+		trigger = { { kind = "Kill", target = "RoninDuelist", count = 10 }, { kind = "Talk", target = "SwordMaster", island = "Whetstone", night = true } },
+		intro = "Ironreed is pacing in the dark. 'He's back. My old rival, the one who left the dojo. He wants a duel at dawn, and I'm not the man I was.'",
+		steps = {
+			{ text = "Prepare for dawn: beat 10 Ronin Duelists to sharpen up", goal = { kind = "Kill", target = "RoninDuelist", count = 10 } },
+			{ text = "Dawn. Both swordsmen look at you. Whose side are you on?", choice = {
+				{ id = "master", label = "Stand with Master Ironreed", ending = "master" },
+				{ id = "stranger", label = "Stand with the stranger", ending = "stranger" },
+			} },
+		},
+		endings = {
+			master = { text = "The stranger bows out. Ironreed shows you a cut he hasn't taught anyone in twenty years.", title = "IronreedsSecond", items = { { "TideRune", 2 } }, beli = 3000 },
+			stranger = { text = "Ironreed loses and laughs about it. The stranger tosses you his blade and walks off the island.", title = "StrangersBlade", items = { { "Sword_Keen", 1 } }, beli = 3000 },
 		},
 	},
 }

@@ -142,6 +142,8 @@ function T.Dodge(mob, player, heavy)
 		return false -- no room behind it (wall, cliff, sea): it takes the hit
 	end
 	say(mob, "DODGE!")
+	-- 0.1.99 (owner: the dodge was hard to see): every client tumbles a copy of it backward (VFX MobRoll)
+	Net.FX("MobRoll", { model = mob.model, dir = 1, time = 0.42 }, mob.root.Position, 200)
 	return true
 end
 
@@ -221,6 +223,9 @@ function T.Leap(mob, troot, player, dist, now)
 		-- driven by a LinearVelocity on a ballistic arc (the humanoid's own air control would eat a plain velocity),
 		-- like MS.Knockback; lands 4 studs short of the player
 		local root = mob.root
+		if not (mob.def.isBoss or (mob.def.style and (mob.def.style.scale or 1) >= 2)) then
+			Net.FX("MobRoll", { model = mob.model, dir = -1, time = L.Air }, root.Position, 200) -- 0.1.99: a forward flip in the air
+		end
 		local go = d.Unit * math.max(0, d.Magnitude - 4) / L.Air
 		local up = workspace.Gravity * L.Air * 0.5
 		root.CFrame = CFrame.lookAt(root.Position, root.Position + d)

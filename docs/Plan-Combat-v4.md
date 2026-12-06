@@ -53,6 +53,19 @@ OPEN for `recovery` s ("OPENING!"): hits fill its stance x2. A stagger cancels t
 Captain Confetti keeps his Split-fruit specials, sea bosses theirs. A parry of a named move sends
 `QuestService.Event(player, "ParryMove", moveId)` for the Unique Scenarios (U1) to listen to later.
 
+## Proposal: signature skills for boss weapons (6 Dec 2026, owner asked for a proposal first, GPO-style)
+
+Each boss weapon puts 2 of its own skills into the Arts set (the rest stay the sword moves): skill 1 works when equipped,
+skill 2 unlocks after 100 kills with that weapon (per item, like GPO weapon moves). Names are ours (no anime names).
+
+| Weapon (boss) | Skill 1 | Skill 2 | Passive |
+|---|---|---|---|
+| Breakwater Axe (Axe-Arm Captain) | Iron Verdict: jump chop, ground crack in a line, big stance damage | Breakwater Whirl: 3-hit spin that pulls enemies in | heavy hits stagger |
+| Jester's Carving Knife (Captain Confetti) | Knife Fan: throws 5 knives in a fan | Curtain Call: vanish in confetti, reappear behind the target and slash | crits +5% |
+| Silent Claws (Silent Claw Captain) | Silent Steps: 3 blink dashes that slash everything on the way | Glasses Push: 0.4 s counter stance, a hit = slip behind and slash | dash i-frames +0.05 s |
+| Armada Maul (Iron Armada Admiral) | Bulwark Slam: leap slam, shockwave knockdown | Iron Wall: raise the maul as a shield 2 s, blocks shots from the front and sends them back | posture cut |
+| Shark Saw (Sawtooth Overlord) | Shark Dash: torpedo lunge through a line, x1.5 when you start in water | Gnashing Spin: 4-hit grinding spin, bleed | bleed on every 3rd hit |
+
 ## Next (needs owner's OK)
 
 - (done in 0.1.92: Parry = Still-Hand Pocket Watch, Agile = Tumbler's Bell Anklet `dashCut`, Heavy = Anchorweight Bangle) **C2 accessories by play style**: Parry build (`parryAdd` +0.05 s, `parryHeal` HP per parry: both stats already

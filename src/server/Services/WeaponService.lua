@@ -196,10 +196,12 @@ local function dress(char, wType, out)
 			end
 		end
 	elseif not out and (form == "Axe" or form == "Saw") then
-		-- 0.1.92: the last turn lays the flat against the back (it stuck out edge-first before)
-		list = { { "UpperTorso", "SwordSheathedB", CFrame.new(0, 0.1, 0.68) * A(0, 0, rad(40)) * A(rad(90), 0, 0) * A(0, 0, rad(90)) } }
+		-- 0.1.92: the last turn lays the flat against the back (it stuck out edge-first before). 0.1.99 (owner): the
+		-- handle points up over the RIGHT shoulder (the head rests by the left hip), so the right hand reaches for it;
+		-- a second one (Twin Blades) mirrors it over the left shoulder. Checked in back-view pose renders.
+		list = { { "UpperTorso", "SwordSheathedB", CFrame.new(0, 0.1, 0.68) * A(0, 0, rad(-40)) * A(rad(-90), 0, 0) * A(0, 0, rad(-90)) } }
 		if wType ~= "Sword" then
-			table.insert(list, { "UpperTorso", "SwordSheathedR", CFrame.new(0, 0.1, 0.8) * A(0, 0, rad(-40)) * A(rad(90), 0, 0) * A(0, 0, rad(-90)) })
+			table.insert(list, { "UpperTorso", "SwordSheathedR", CFrame.new(0, 0.1, 0.8) * A(0, 0, rad(40)) * A(rad(-90), 0, 0) * A(0, 0, rad(90)) })
 		end
 	end
 	mount(char, list, "GVWeapon", spec)

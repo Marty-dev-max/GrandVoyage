@@ -1833,3 +1833,15 @@ New version notes go at the END of the remake section.
     it too, dev SetClock override stays client-only, so the server always uses the real clock). 9 granted Special
     titles in Config/Titles, item StripedFang. Client: gold UNIQUE SCENARIO banner + intro toast, Quests -> Legends tab
     (State.legends, State.onLegends re-render). Not checked in Studio yet.
+
+  * 0.1.99-remake: floating chest lids fixed: ChestShake (client timer, m:PivotTo every frame, PivotTo(base) at the
+    end) overlapped the server ChestOpen / Profile repaint, so its last PivotTo carried the opened lid off the box.
+    `VFX.ChestSettle(m)` stops a shake and restores the box; ChestOpen and UI/Quest paintChests call it first. Lid
+    swings carry a `LidBusy` attribute (a second opener during someone else's swing no longer poses the lid from its
+    open pose = flipped); your own open during another's swing just keeps it open. `MobRoll` FX (unreliable, cosmetic):
+    MobTactics.Dodge (dir 1, backward roll, 0.42 s) and Leap (dir -1, forward flip for L.Air; not bosses / scale >= 2);
+    the client hides the real parts (LocalTransparencyModifier) and spins anchored clones around the bbox centre
+    following the root, lifted so the long side clears the ground, dust at both ends. Axe / Saw back mount flipped: handle up
+    over the right shoulder (A(0,0,-40)*A(-90,0,0)*A(0,0,-90), twin mirrored), checked in back-view pose renders.
+    Owner: boss gear is Rare for now + short names (Shark Saw = Reefgnasher id; "Kiribachi" is a One Piece name, not
+    used), ids unchanged. Proposals written: World First (Plan-Legends 9c), boss weapon signature skills (Plan-Combat-v4).

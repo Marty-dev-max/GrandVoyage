@@ -1539,12 +1539,27 @@ end
 handlers.PetHit = function(d)
 	VFX.Projectile(d.from, d.to, Color3.fromRGB(150, 255, 190), 0.6, 0.25, 2)
 end
+-- 0.1.99 (owner: chest lids left floating): the shake ran on a client timer while the server's ChestOpen (and the
+-- Profile repaint in UI/Quest) posed the lid at about the same moment; the shake's last PivotTo(base) then carried the
+-- already-opened lid off the box. Anything that poses the lid calls VFX.ChestSettle first: shake stopped, box at rest.
+local chestShakes = {}
+function VFX.ChestSettle(m)
+	local s = chestShakes[m]
+	if s then
+		chestShakes[m] = nil
+		s.conn:Disconnect()
+		if m.Parent then
+			m:PivotTo(s.base)
+		end
+	end
+end
 handlers.ChestShake = function(d)
 	-- before it opens: the chest wobbles harder and harder while coins rattle inside
 	local m = d.model
-	if typeof(m) ~= "Instance" or not m:IsA("Model") then
+	if typeof(m) ~= "Instance" or not m:IsA("Model") or m:GetAttribute("LidOpen") or m:GetAttribute("LidBusy") then
 		return
 	end
+	VFX.ChestSettle(m)
 	local base = m:GetPivot()
 	local t = tonumber(d.time) or 0.85
 	ChestAura.Charge(m, t) -- 0.1.63: the aura swells while it rattles
@@ -1553,16 +1568,14 @@ handlers.ChestShake = function(d)
 	conn = game:GetService("RunService").RenderStepped:Connect(function()
 		local k = (os.clock() - t0) / t
 		if k >= 1 or not m.Parent then
-			conn:Disconnect()
-			if m.Parent then
-				m:PivotTo(base)
-			end
+			VFX.ChestSettle(m)
 			return
 		end
 		local amp = 0.05 + k * 0.16
 		local w = os.clock() * 38
 		m:PivotTo(base * CFrame.new(0, math.abs(math.sin(w * 0.5)) * amp * 0.6, 0) * CFrame.Angles(0, 0, math.sin(w) * amp) * CFrame.Angles(math.sin(w * 1.3) * amp * 0.5, 0, 0))
 	end)
+	chestShakes[m] = { conn = conn, base = base }
 	VFX.Sparks(d.pos + Vector3.new(0, 1.5, 0), Color3.fromRGB(255, 220, 120), 4, 3)
 end
 -- v0.25.113 (owner): the padlock flips off and drops, the lid swings up on its hinge and real coins pop out and bounce.
@@ -1601,10 +1614,17 @@ handlers.ChestOpen = function(d)
 	local c = Rarity.Get(d.rarity).color:Lerp(Color3.fromRGB(255, 215, 90), 0.5)
 	local base = d.pos + Vector3.new(0, 1.5, 0)
 	local m = d.model
+	if typeof(m) == "Instance" then
+		VFX.ChestSettle(m)
+	end
 	local lid = typeof(m) == "Instance" and m:FindFirstChild("Lid")
 	local hinge = lid and lid:GetAttribute("Hinge")
 	local mine = d.by == game:GetService("Players").LocalPlayer.UserId
-	if lid and typeof(hinge) == "CFrame" and not m:GetAttribute("LidOpen") then
+	if mine and lid and m:GetAttribute("LidBusy") then
+		m:SetAttribute("LidOpen", true) -- already swinging for someone else: it just stays open now
+	end
+	if lid and typeof(hinge) == "CFrame" and not m:GetAttribute("LidOpen") and not m:GetAttribute("LidBusy") then
+		m:SetAttribute("LidBusy", true) -- a second opener during the swing would pose the lid from its open pose (flipped)
 		local parts, rel = {}, {}
 		for _, p in ipairs(lid:GetDescendants()) do
 			if p:IsA("BasePart") then
@@ -1664,10 +1684,15 @@ handlers.ChestOpen = function(d)
 			end
 			chestPose(parts, rel, hinge, math.rad(105))
 			if mine or m:GetAttribute("ShownOpen") then
+				m:SetAttribute("LidBusy", nil)
 				return
 			end
 			-- someone else's loot: close it again and put the padlock back
 			task.wait(3)
+			if m:GetAttribute("ShownOpen") or m:GetAttribute("LidOpen") then -- you opened it meanwhile
+				m:SetAttribute("LidBusy", nil)
+				return
+			end
 			t0 = os.clock()
 			while os.clock() - t0 < 0.4 do
 				chestPose(parts, rel, hinge, math.rad(105) * (1 - (os.clock() - t0) / 0.4))
@@ -1678,6 +1703,7 @@ handlers.ChestOpen = function(d)
 			for _, p in ipairs(lparts) do
 				p.LocalTransparencyModifier = 0
 			end
+			m:SetAttribute("LidBusy", nil)
 		end)
 	else
 		chestCoins(d.pos + Vector3.new(0, 2.4, 0), 12)
@@ -1726,6 +1752,84 @@ local function tellGlow(model, c, dur, force)
 	dur = math.max(0.15, dur)
 	TweenService:Create(hl, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
 	Debris:AddItem(hl, dur + 0.05)
+end
+-- 0.1.99 (owner: a monster's dodge was hard to see, "make it roll"): MobTactics sends MobRoll on a dodge hop (dir 1 =
+-- backward roll) and a gap-closing leap (dir -1 = forward flip). Monsters are server-driven, so each client hides
+-- the real parts for the roll (LocalTransparencyModifier) and spins an anchored copy around the body centre that
+-- follows the real root; dust kicks up at both ends. Works for every monster model, no animation asset.
+local rolling = {}
+handlers.MobRoll = function(d)
+	local m = d.model
+	local root = typeof(m) == "Instance" and m:FindFirstChild("HumanoidRootPart")
+	if not root or rolling[m] then
+		return
+	end
+	local ok, bcf, bsize = pcall(m.GetBoundingBox, m)
+	if not ok then
+		return
+	end
+	local dur = math.clamp(tonumber(d.time) or 0.4, 0.2, 1)
+	local dir = d.dir == -1 and -1 or 1
+	local rootCf = root.CFrame
+	local center = rootCf.Rotation + bcf.Position
+	local toCenter = rootCf:ToObjectSpace(center)
+	local hidden, copies, rel = {}, {}, {}
+	local holder = Instance.new("Model")
+	holder.Name = "MobRollCopy"
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") and p ~= root and p.Transparency < 1 and p.LocalTransparencyModifier < 1 then
+			local c = p:Clone()
+			for _, ch in ipairs(c:GetDescendants()) do
+				if ch:IsA("JointInstance") or ch:IsA("Constraint") or ch:IsA("Script") or ch:IsA("LocalScript") or ch:IsA("Attachment") then
+					ch:Destroy()
+				end
+			end
+			c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch = true, false, false, false
+			c.Parent = holder
+			table.insert(copies, c)
+			table.insert(rel, center:ToObjectSpace(p.CFrame))
+			table.insert(hidden, p)
+			p.LocalTransparencyModifier = 1
+		end
+	end
+	if #copies == 0 then
+		return
+	end
+	rolling[m] = true
+	holder.Parent = workspace
+	local lift = math.max(0, math.max(bsize.Y, bsize.Z) - bsize.Y) * 0.5 + 0.4 -- the long side must clear the ground
+	local dust = Color3.fromRGB(205, 190, 160)
+	VFX.Smoke(center.Position - Vector3.new(0, bsize.Y * 0.45, 0), dust, 5, 3)
+	local t0 = os.clock()
+	local conn
+	local function finish()
+		conn:Disconnect()
+		rolling[m] = nil
+		holder:Destroy()
+		for _, p in ipairs(hidden) do
+			if p.Parent then
+				p.LocalTransparencyModifier = 0
+			end
+		end
+		if root.Parent then
+			VFX.Smoke(root.Position - Vector3.new(0, bsize.Y * 0.4, 0), dust, 4, 2.5)
+		end
+	end
+	conn = game:GetService("RunService").RenderStepped:Connect(function()
+		local k = (os.clock() - t0) / dur
+		if k >= 1 or not root.Parent then
+			finish()
+			return
+		end
+		local e = 1 - (1 - k) ^ 2 -- fast start, soft landing
+		local cur = root.CFrame * toCenter + Vector3.new(0, math.sin(k * math.pi) * lift, 0)
+		local spin = cur * CFrame.Angles(dir * e * math.pi * 2, 0, 0)
+		local cfs = {}
+		for i, r in ipairs(rel) do
+			cfs[i] = spin * r
+		end
+		workspace:BulkMoveTo(copies, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end)
 end
 handlers.MobAttack = function(d)
 	tellGlow(d.model, Color3.fromRGB(255, 235, 120), d.ranged and 0.3 or strikeOf("Mon_Attack") + (tonumber(d.delay) or 0), false)

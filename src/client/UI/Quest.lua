@@ -519,7 +519,8 @@ local function paintChests()
 				prompt.Enabled = false
 			end
 			-- v0.25.113: the lid Model swings up around its Hinge, the padlock is gone (VFX ChestOpen animates it first)
-			if not m:GetAttribute("LidOpen") then
+			if not m:GetAttribute("LidOpen") and not m:GetAttribute("LidBusy") then
+				require(script.Parent.Parent.Controllers.VFX).ChestSettle(m) -- a running shake would carry the lid off
 				local lid = m:FindFirstChild("Lid")
 				local hinge = lid and lid:GetAttribute("Hinge")
 				if lid and lid:IsA("Model") and typeof(hinge) == "CFrame" then

@@ -451,6 +451,44 @@ do
 		print("  island events:", errors == 0, "Daybreak raiders", hum[1] and hum[1].id, beast[1] and beast[1].id)
 	end
 end
+-- 10) U6 living monsters (MobLife offline): config items + squad models exist, the commander is tougher and
+-- whistles its own kind, a squad wears the enemy's look with the camp's numbers and no loot
+do
+	local ML = req(Shared.Config.MobLife)
+	local Fac = req(Shared.Config.Factions)
+	for _, id in ipairs(ML.Escalate.Accessories) do
+		local def = ItemDB.Get(id)
+		check(def ~= nil and def.slot == "accessory", "MobLife commander accessory " .. id .. " is not an accessory")
+	end
+	for f, sq in pairs(ML.Skirmish.Squads) do
+		check(Monsters[sq.model] ~= nil and Fac.Of[sq.model] == f, "MobLife squad " .. f .. ": " .. sq.model .. " missing or of another faction")
+	end
+	local SSS = place:GetService("ServerScriptService")
+	local lsvc = SSS:FindFirstChild("MobLife", true)
+	local ok, Life = pcall(function()
+		local env = setmetatable({ script = lsvc, game = place, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2,
+			require = function(m)
+				if m.Name == "Net" then return { Handle = function() end, Push = function() end, FX = function() end } end
+				if m.Name == "MobNav" then return {} end
+				return req(m)
+			end }, { __index = getfenv() })
+		return luau.load(lsvc.Source, { debugName = "MobLife", environment = env })()
+	end)
+	check(ok, "MobLife does not load offline: " .. tostring(Life))
+	if ok then
+		local base = Monsters.MountainBandit
+		local c = Life.CommanderDef(base)
+		check(c.hp == base.hp * ML.Escalate.HpMult and c.level == base.level + ML.Escalate.LevelAdd and c.mini == "summon" and c.summon == base.id, "CommanderDef numbers")
+		check(c.name == "Mountain Bandit Commander" and Life.CommanderDef(Monsters.WildBoar).name == "Alpha Wild Boar", "CommanderDef names")
+		check(#c.drops == #base.drops + 1 and #base.drops == #Monsters.MountainBandit.drops and base.mini == nil, "CommanderDef must not touch the base def")
+		local acc = c.drops[#c.drops][1]
+		check(ItemDB.Get(acc) and (ItemDB.Get(acc).reqLevel or 1) <= c.level + 5, "commander accessory too high: " .. tostring(acc))
+		local sq = Life.SquadDef(base, "Marine")
+		check(sq and sq.id == "MarineElite" and sq.level == base.level and sq.hp == base.hp and #sq.drops == 0 and sq.card == nil and not sq.aggro, "SquadDef")
+		check(Monsters.MarineElite.level ~= base.level and #Monsters.MarineElite.drops > 0, "SquadDef must not touch the template")
+		print("  living monsters:", errors == 0, c.name, "drop", acc)
+	end
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

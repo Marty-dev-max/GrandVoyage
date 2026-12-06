@@ -12,7 +12,7 @@ local IslandEvents = {}
 local player = Players.LocalPlayer
 local PREFIX = "IslandEvent_"
 
-local COLORS = { ShopRaid = Color3.fromRGB(255, 120, 90), FarmRaid = Color3.fromRGB(150, 220, 90), DockRaid = Color3.fromRGB(120, 180, 255) }
+local COLORS = { ShopRaid = Color3.fromRGB(255, 120, 90), FarmRaid = Color3.fromRGB(150, 220, 90), DockRaid = Color3.fromRGB(120, 180, 255), Skirmish = Color3.fromRGB(235, 90, 200) }
 IslandEvents.COLORS = COLORS
 
 local shown = {} -- island -> { id, ev, folder, info }
@@ -105,7 +105,7 @@ local function refresh(island)
 	shown[island] = { id = ev.id, ev = ev, folder = folder, info = info }
 	if player:GetAttribute("OnIsland") == island and ev.ends - workspace:GetServerTimeNow() > 20 then
 		local isl = Islands.ById[island]
-		UI.Banner(ev.name, (isl and isl.name or "The island") .. " needs you: beat every raider in time", COLORS[ev.kind])
+		UI.Banner(ev.name, ev.kind == "Skirmish" and "Marines and pirates clash: help a side" or ((isl and isl.name or "The island") .. " needs you: beat every raider in time"), COLORS[ev.kind])
 	end
 end
 

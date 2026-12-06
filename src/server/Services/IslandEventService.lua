@@ -235,6 +235,9 @@ function IE.StartEvent(islandId, kind)
 	if running[islandId] then
 		return nil, "an event is already running there"
 	end
+	if R.MonsterService.Life and R.MonsterService.Life.SkirmishOn(islandId) then
+		return nil, "a skirmish is running there" -- (U6: it uses the same IslandEvent_<island> attribute)
+	end
 	local kinds = kind and { kind } or table.clone(Cfg.Order)
 	if not kind then
 		for i = #kinds, 2, -1 do

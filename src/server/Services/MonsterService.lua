@@ -18,6 +18,7 @@ local ModelFactory = require(script.Parent.Parent.World.ModelFactory)
 local Brain = require(script.Parent.MobBrain) -- remake R6: senses, allies, guard, morale
 local Nav = require(script.Parent.MobNav) -- remake: shortcut / path / stuck / separation (recast-navigation skill)
 local Tac = require(script.Parent.MobTactics) -- U2: guard break, feint, leap, deflect, pack turns
+local Life = require(script.Parent.MobLife) -- U6 Legends: camp routines, alarm whistle, Elite Commander, skirmishes
 local Moves = require(script.Parent.BossMoves) -- C3: named boss moves with frame data (Config/BossMoves)
 local HitboxDebug = require(script.Parent.HitboxDebug) -- 0.1.96: Dev tab Hitboxes
 -- 0.1.87 color cues: the specials (charges, slams, sweeps, bites) are PURPLE = dodge only (no parry, no block)
@@ -36,6 +37,8 @@ function MS.Init(registry)
 	Brain.Init(registry, MS, mobs)
 	Tac.Init(registry, Brain, mobs)
 	Moves.Init(registry, MS)
+	Life.Init(registry, MS, mobs, Brain)
+	MS.Life = Life
 	Nav.Init(mobs)
 	folder = Instance.new("Folder")
 	folder.Name = "Monsters"
@@ -610,6 +613,7 @@ local function die(mob, killer)
 		pcall(R.VeteranService.OnKilled, mob, top) -- U3 Legends: Veteran kill events + grudges
 	end
 	pcall(Brain.OnDeath, mob, top or killer)
+	pcall(Life.OnDeath, mob, top) -- U6: ground clears (Elite Commander), skirmish sides
 	if top and not mob.opts.model then
 		pcall(R.RepService.OnKill, top, def) -- remake R6 L2: the faction remembers (ship crew count with the ship)
 	end
@@ -1810,6 +1814,9 @@ local function step(mob, now)
 		if mob.hum and math.abs(mob.hum.WalkSpeed - def.moveSpeed * GameConfig.MobAI.ChaseMult) < 0.01 then
 			mob.hum.WalkSpeed = def.moveSpeed -- back to a stroll
 		end
+		if Life.Idle(mob, now) then
+			return -- U6: a camp routine (patrol, rest, train, chat, sleep) or a skirmish squad marching
+		end
 		-- the walk goes through MobNav (around walls / houses, stuck = give up and pick another spot)
 		if mob.hum and mob.wanderGoal and Nav.Go(mob, mob.wanderGoal, now) ~= "moving" then
 			mob.wanderGoal = nil
@@ -1868,6 +1875,7 @@ function MS.Start()
 		return MS.Yield(mob, player, data.rob == true)
 	end, 0.5)
 	MS.SpawnIslandMobs()
+	Life.Start()
 	task.spawn(function()
 		local wake2, sleep2 = DORM.Wake * DORM.Wake, DORM.Sleep * DORM.Sleep
 		local spots = {}

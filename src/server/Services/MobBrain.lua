@@ -131,7 +131,8 @@ end
 
 local function sightOf(mob, mult)
 	local base = mob.def.aggroRadius or 26
-	return base * A.SightMult * (mult or 1), base * A.Near
+	local k = mob.drowsy or 1 -- U6: asleep in camp (MobLife) = sees you much later
+	return base * A.SightMult * (mult or 1) * k, base * A.Near * k
 end
 
 local function inCone(mob, root)
@@ -231,7 +232,7 @@ function B.Sense(mob, now)
 			local d = flat(root.Position - mob.root.Position).Magnitude
 			if wantsFight(mob, pl) and d < (bestD or math.huge) and sees(mob, pl, root) then
 				best, bestD = pl, d
-			elseif d <= A.HearRadius and d < (heardD or math.huge) then
+			elseif d <= A.HearRadius * (mob.drowsy or 1) and d < (heardD or math.huge) then
 				local v = root.AssemblyLinearVelocity
 				if flat(v).Magnitude > A.HearSpeed then
 					heard, heardD = pl, d
@@ -414,6 +415,13 @@ function B.OnProvoke(mob, player)
 	if ratio > MO.OutclassRatio and not mob.sizedUp then
 		mob.sizedUp = true
 		lower(mob, MO.Outclassed * math.min(2, ratio / MO.OutclassRatio))
+	end
+	-- U6: a camp member whistles first, its mates then come one at a time (MobLife.Alarm); beasts keep the pack call
+	local okL, handled = pcall(function()
+		return MS.Life.Alarm(mob, player)
+	end)
+	if okL and handled then
+		return
 	end
 	-- the pack joins in (aggressive ones only: passive herds were the "mobbed new players" problem of v0.25.4)
 	for _, o in ipairs(allies(mob, A.CallRadius)) do

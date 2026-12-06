@@ -9,7 +9,6 @@
     "ShackleReef": { "x": 1250, "z": 420 },
     "InkwellIsle": { "x": 850, "z": 1150 }
   },
-  "player_note": "Actors with \"player\": true are the PLAYER'S OWN CREATED CHARACTER (owner, 7 Dec, plan question 3): in C1 build them as a clone of the character just created (look + chosen weapon), not a fixed model. cast.hero below is only the stand-in look used for the C0 stills; per-story cast.hero overrides are stand-in outfits too.",
   "cast": {
     "hero": { "skin": "#e8b48c", "hair": "#4a2e1c", "shirt": "#ece4d0", "pants": "#34405e", "shoes": "#5a3c28", "sash": "#b8322a", "boots": true, "hip_sword": true },
     "rowan": { "skin": "#d9a07a", "hair": "#e8e8e8", "hair_style": "bald_sides", "beard": "#ececec", "coat": "#e2b83a", "shirt": "#6a5a48", "pants": "#3a3a40", "shoes": "#2a2420", "boots": true, "hat": "sou", "build": 1.08, "brows": "#e0e0e0", "mouth": "smile" },
@@ -56,7 +55,7 @@
             { "id": "ship", "kind": "ship", "at": [0, 3.0, 0], "abs": true, "yaw": 35, "rot": [9, 0, 20], "opt": { "hull": "#4a3428", "broken_mast": true, "torn_sail": true } }
           ],
           "actors": [
-            { "id": "hero", "player": true, "on": "ship", "at": [4.6, 0.2, 2], "yaw": -90, "pose": "grip_rail", "look": { "mouth": "o" } }
+            { "id": "hero", "on": "ship", "at": [4.6, 0.2, 2], "yaw": -90, "pose": "grip_rail", "look": { "mouth": "o" } }
           ],
           "cam": { "on": "ship", "pos": [10.5, 4.6, -3.5], "look": [3.0, 7.0, 3.5], "fov": 55 }
         },
@@ -69,7 +68,7 @@
             { "id": "ship", "kind": "ship", "at": [0, 3.0, 0], "abs": true, "yaw": 35, "rot": [9, 0, 20], "opt": { "hull": "#4a3428", "broken_mast": true, "torn_sail": true } }
           ],
           "actors": [
-            { "id": "hero", "player": true, "on": "ship", "at": [10.5, 1.5, 1.5], "yaw": -90, "pose": "fall", "look": { "mouth": "o" } }
+            { "id": "hero", "on": "ship", "at": [10.5, 1.5, 1.5], "yaw": -90, "pose": "fall", "look": { "mouth": "o" } }
           ],
           "cam": { "on": "ship", "pos": [19, 2.5, -8], "look": [10.5, 3.5, 1.5], "fov": 50, "roll": -8 }
         },
@@ -82,7 +81,7 @@
             { "kind": "pendant", "at": [0.6, -11.4, -1.4], "abs": true, "yaw": 20, "rot": [20, 0, 10] }
           ],
           "actors": [
-            { "id": "hero", "player": true, "at": [0.2, -9.4, 2.6], "abs": true, "yaw": 0, "pose": "swim_reach", "look": { "pendant": false, "mouth": "o" } }
+            { "id": "hero", "at": [0.2, -9.4, 2.6], "abs": true, "yaw": 0, "pose": "swim_reach", "look": { "pendant": false, "mouth": "o" } }
           ],
           "cam": { "pos": [-1.5, -17.5, -3.5], "look": [0.4, -9.5, 0.6], "fov": 60 }
         },
@@ -95,7 +94,7 @@
             { "kind": "debris", "at": [-6, 0, -6], "opt": { "seed": 2, "n": 5 } }
           ],
           "actors": [
-            { "id": "hero", "player": true, "at": [0, 0, 0], "face": [10, 10], "pose": "prone", "look": { "eyes_closed": true } }
+            { "id": "hero", "at": [0, 0, 0], "face": [10, 10], "pose": "prone", "look": { "eyes_closed": true } }
           ],
           "cam": { "pos": [-24, 9, -12], "look": [2, 1.5, 2], "fov": 40 }
         },
@@ -106,7 +105,7 @@
           "env": { "sea": "dawn" },
           "props": [ { "kind": "gull", "mode": "stand", "at": [-1.6, 0, 3.0], "face": [1.5, 1.2], "scale": 0.75 } ],
           "actors": [
-            { "id": "hero", "player": true, "at": [0, 0, 0], "face": [10, 10], "pose": "prone", "look": { "eyes_closed": true } },
+            { "id": "hero", "at": [0, 0, 0], "face": [10, 10], "pose": "prone", "look": { "eyes_closed": true } },
             { "id": "rowan", "at": [5.6, 0, 5.6], "face": [2.2, 2.2], "pose": "lean_look", "hold": { "R": "lantern" } }
           ],
           "cam": { "pos": [1.0, 0.8, 9.0], "look": [5.0, 2.8, 5.0], "fov": 62, "snap": true }
@@ -150,7 +149,7 @@
             { "id": "c4", "cast": "cadet", "at": [1.5, 0, 0], "yaw": 0, "pose": "drill_strike", "hold": { "R": "baton" } },
             { "id": "c5", "cast": "cadet", "at": [6, 0, 0], "yaw": 0, "pose": "drill_strike", "hold": { "R": "baton" } },
             { "id": "c6", "cast": "cadet", "at": [10.5, 0, 0], "yaw": 0, "pose": "drill_strike", "hold": { "R": "baton" } },
-            { "id": "hero", "player": true, "at": [15, 0, 0], "yaw": 0, "pose": "drill_late", "hold": { "R": "baton" }, "look": { "mouth": "o" } },
+            { "id": "hero", "at": [15, 0, 0], "yaw": 0, "pose": "drill_late", "hold": { "R": "baton" }, "look": { "mouth": "o" } },
             { "id": "halyard", "at": [-18, 0, -7], "face": [0, 0], "pose": "inspect" }
           ],
           "cam": { "pos": [23, 3.4, -9], "look": [4, 3.4, 0.5], "fov": 40 }
@@ -163,7 +162,7 @@
             { "id": "c4", "cast": "cadet", "at": [1.5, 0, 0], "yaw": 0, "pose": "attention", "hold": { "R": "baton" } },
             { "id": "c5", "cast": "cadet", "at": [6, 0, 0], "yaw": 0, "pose": "attention", "hold": { "R": "baton" } },
             { "id": "c6", "cast": "cadet", "at": [10.5, 0, 0], "yaw": 0, "pose": "attention", "hold": { "R": "baton" } },
-            { "id": "hero", "player": true, "at": [15, 0, 0], "yaw": 0, "pose": "attention", "hold": { "R": "baton" } },
+            { "id": "hero", "at": [15, 0, 0], "yaw": 0, "pose": "attention", "hold": { "R": "baton" } },
             { "id": "halyard", "at": [15, 0, -2.8], "yaw": 180, "pose": "inspect" }
           ],
           "cam": { "pos": [23, 5.0, -5], "look": [14.2, 4.6, -0.6], "fov": 38, "dof": true, "fstop": 4 }
@@ -190,7 +189,7 @@
           ],
           "actors": [
             { "id": "registrar", "at": [0, 0, -2.6], "yaw": 180, "pose": "give", "look": { "mouth": "o" } },
-            { "id": "hero", "player": true, "at": [0, 0, 2.4], "yaw": 0, "pose": "receive", "look": { "mouth": "o" } }
+            { "id": "hero", "at": [0, 0, 2.4], "yaw": 0, "pose": "receive", "look": { "mouth": "o" } }
           ],
           "cam": { "pos": [9.5, 5.2, 1.0], "look": [0, 4.2, 0], "fov": 44 }
         },
@@ -199,7 +198,7 @@
           "anchor": [-40, 80], "light": "morning",
           "props": [ { "kind": "gull", "mode": "fly", "carry": "envelope", "at": [-26, 13, 15], "face": [-45, 24], "rot": [8, 0, -15], "scale": 1.3 } ],
           "actors": [
-            { "id": "hero", "player": true, "at": [-12, 0, 6], "face": [-26, 15], "pose": "run", "look": { "mouth": "o" } },
+            { "id": "hero", "at": [-12, 0, 6], "face": [-26, 15], "pose": "run", "look": { "mouth": "o" } },
             { "id": "halyard", "at": [3, 0, -3], "face": [-12, 6], "pose": "facepalm" }
           ],
           "cam": { "pos": [9, 5, -9], "look": [-18, 6.5, 10], "fov": 52, "roll": -7 }
@@ -209,7 +208,7 @@
           "card": true,
           "anchor": [-58, 84], "light": "morning",
           "props": [ { "kind": "gull", "mode": "fly", "carry": "envelope", "at": [-5, 11, 2], "face": [-12, 4], "rot": [10, 0, 10], "scale": 1.3 } ],
-          "actors": [ { "id": "hero", "player": true, "at": [0, 0, 0], "face": [-6, 2], "pose": "leap", "look": { "mouth": "o" } } ],
+          "actors": [ { "id": "hero", "at": [0, 0, 0], "face": [-6, 2], "pose": "leap", "look": { "mouth": "o" } } ],
           "cam": { "pos": [4.5, 1.4, -8], "look": [-1.5, 5.6, 0.5], "fov": 46 }
         }
       ]
@@ -230,7 +229,7 @@
             { "id": "cave", "kind": "sea_cave", "at": [0, 0, 0], "abs": true, "face": [-40, -160], "opt": { "length": 64 } },
             { "id": "boat", "kind": "rowboat", "on": "cave", "at": [0, 0.7, -16], "yaw": 0, "opt": { "lantern": true } }
           ],
-          "actors": [ { "id": "hero", "player": true, "on": "boat", "at": [0, 0.45, 1.2], "yaw": 180, "pose": "row" } ],
+          "actors": [ { "id": "hero", "on": "boat", "at": [0, 0.45, 1.2], "yaw": 180, "pose": "row" } ],
           "lights": [
             { "on": "cave", "at": [-9, 4.3, -4], "energy": 260 }, { "on": "cave", "at": [9, 4.3, -16], "energy": 260 },
             { "on": "cave", "at": [-9, 4.3, -28], "energy": 260 }, { "on": "cave", "at": [9, 4.3, -40], "energy": 260 },
@@ -249,7 +248,7 @@
             { "id": "seller2", "cast": "folk2", "at": [24, 0, 4], "face": [16, 4], "pose": "haggle" },
             { "id": "pair1", "cast": "folk2", "at": [3, 0, -8], "face": [6, -11], "pose": "hooded_lean" },
             { "id": "pair2", "cast": "folk1", "at": [6, 0, -11], "face": [3, -8], "pose": "haggle" },
-            { "id": "hero", "player": true, "at": [-1, 0, 14], "face": [0, -10], "pose": "walk" }
+            { "id": "hero", "at": [-1, 0, 14], "face": [0, -10], "pose": "walk" }
           ],
           "lights": [
             { "at": [-12, 6, -27], "energy": 900 }, { "at": [12, 6, 24], "energy": 900 }, { "at": [-12, 6, 48], "energy": 700 },
@@ -279,7 +278,7 @@
             { "kind": "poster", "on": "board", "at": [1.5, 2.6, -0.1], "opt": { "face": "captain", "amount": "9,000" } },
             { "kind": "poster", "on": "board", "at": [4.5, 2.6, -0.1], "opt": { "face": "red", "amount": "2,200" } }
           ],
-          "actors": [ { "id": "hero", "player": true, "on": "board", "at": [-5.5, 0, -5.5], "yaw": 165, "pose": "idle" } ],
+          "actors": [ { "id": "hero", "on": "board", "at": [-5.5, 0, -5.5], "yaw": 165, "pose": "idle" } ],
           "lights": [ { "on": "board", "at": [0, 13, -5], "energy": 1400 }, { "on": "board", "at": [-9, 4, -8], "energy": 400 } ],
           "cam": { "on": "board", "pos": [-8.5, 7.6, -11.5], "look": [0.5, 6.0, 0], "fov": 46 }
         },
@@ -314,7 +313,7 @@
           ],
           "actors": [
             { "id": "gaff", "at": [0, 0, -2.4], "yaw": 180, "pose": "grin" },
-            { "id": "hero", "player": true, "at": [-0.4, 0, 2.3], "yaw": 0, "pose": "idle" }
+            { "id": "hero", "at": [-0.4, 0, 2.3], "yaw": 0, "pose": "idle" }
           ],
           "lights": [ { "at": [0.6, 7.5, -0.4], "energy": 450, "color": "#ffb060" }, { "at": [-3, 6, 3], "energy": 200 } ],
           "cam": { "pos": [-3.5, 5.4, 4.0], "look": [0, 4.6, -2.4], "fov": 38, "dof": true, "fstop": 4 }
@@ -333,7 +332,7 @@
           ],
           "actors": [
             { "id": "gaff", "on": "board", "at": [-2.6, 0, -2.2], "yaw": 160, "pose": "hammer", "hold": { "R": "hammer" } },
-            { "id": "hero", "player": true, "on": "board", "at": [2.4, 0, -2.6], "yaw": 215, "pose": "pull_poster" }
+            { "id": "hero", "on": "board", "at": [2.4, 0, -2.6], "yaw": 215, "pose": "pull_poster" }
           ],
           "lights": [ { "on": "board", "at": [0, 12, -6], "energy": 1500 }, { "on": "board", "at": [0, 5, -9], "energy": 350 } ],
           "cam": { "on": "board", "pos": [0.8, 6.4, -12.5], "look": [-0.2, 4.8, 0], "fov": 44 }
@@ -344,7 +343,7 @@
           "anchor": [0, 72], "light": "night_lamps",
           "env": { "sea": "night" },
           "actors": [
-            { "id": "hero", "player": true, "at": [0, 0, 0], "yaw": 180, "pose": "walk_away", "hold": { "L": "poster_item", "optL": { "face": "red", "amount": "2,000", "tilt": 10 } } }
+            { "id": "hero", "at": [0, 0, 0], "yaw": 180, "pose": "walk_away", "hold": { "L": "poster_item", "optL": { "face": "red", "amount": "2,000", "tilt": 10 } } }
           ],
           "lights": [ { "at": [12, 6, 48], "energy": 900 }, { "at": [-12, 6, 72], "energy": 900 }, { "at": [-3, 6, -3], "energy": 500 } ],
           "cam": { "pos": [3.5, 4.4, -10.5], "look": [-0.2, 3.2, 4], "fov": 46 }
@@ -378,7 +377,7 @@
             { "kind": "chain_wall", "on": "cell", "at": [2.4, 3.2, 4.1], "opt": { "n": 9 } }
           ],
           "actors": [
-            { "id": "hero", "player": true, "on": "cell", "at": [0.9, 0, 2.0], "yaw": 0, "pose": "sit_slump" },
+            { "id": "hero", "on": "cell", "at": [0.9, 0, 2.0], "yaw": 0, "pose": "sit_slump" },
             { "id": "jailer", "on": "cell", "at": [-1.5, 0, -8.0], "yaw": -90, "pose": "patrol", "hold": { "L": "lantern", "R": "club" } }
           ],
           "lights": [ { "on": "cell", "at": [-1.0, 4.2, -7.4], "energy": 700, "color": "#ffb060" }, { "on": "cell", "at": [0.5, 7.0, 1.5], "energy": 160, "color": "#8a9ac0" } ],
@@ -393,7 +392,7 @@
             { "id": "cell", "kind": "cell", "at": [0, 0, 0], "abs": true, "yaw": 0, "opt": { "door": "closed" } }
           ],
           "actors": [
-            { "id": "hero", "player": true, "on": "cell", "at": [-1.6, 0, -2.6], "yaw": 0, "pose": "thrown", "look": { "mouth": "o" } },
+            { "id": "hero", "on": "cell", "at": [-1.6, 0, -2.6], "yaw": 0, "pose": "thrown", "look": { "mouth": "o" } },
             { "id": "jailer", "on": "cell", "at": [2.0, 0, -8.5], "yaw": -60, "pose": "fall", "hold": { "L": "lantern" }, "look": { "mouth": "o" } }
           ],
           "lights": [ { "on": "cell", "at": [2.0, 4.0, -7.6], "energy": 600, "color": "#ffb060" }, { "on": "cell", "at": [0, 7.0, 0], "energy": 300, "color": "#ffd8a0" } ],
@@ -409,7 +408,7 @@
             { "kind": "lantern", "on": "cell", "at": [2.8, 1.65, -7.2] }
           ],
           "actors": [
-            { "id": "hero", "player": true, "on": "cell", "at": [0.4, 0, -0.2], "yaw": 0, "pose": "sit" },
+            { "id": "hero", "on": "cell", "at": [0.4, 0, -0.2], "yaw": 0, "pose": "sit" },
             { "id": "jailer", "on": "cell", "at": [-0.5, 0, -10], "yaw": 70, "pose": "knocked_out", "look": { "eyes_closed": true } }
           ],
           "lights": [ { "on": "cell", "at": [2.6, 2.0, -6.4], "energy": 350, "color": "#ffb060" }, { "on": "cell", "at": [0, 6.5, -2], "energy": 250, "color": "#ffd8a0" } ],
@@ -425,7 +424,7 @@
             { "kind": "shack_lights", "at": [-110, 6, 95], "abs": true, "face": [0, 0], "scale": 1.3 },
             { "kind": "skull_flag", "at": [-92, 0, 80], "abs": true, "face": [0, 0], "scale": 1.5 }
           ],
-          "actors": [ { "id": "hero", "player": true, "on": "ship", "at": [3.4, 0.25, 8.0], "yaw": 0, "pose": "look_out" } ],
+          "actors": [ { "id": "hero", "on": "ship", "at": [3.4, 0.25, 8.0], "yaw": 0, "pose": "look_out" } ],
           "lights": [ { "at": [-110, 30, 95], "energy": 60000, "color": "#ff9a50", "radius": 8 }, { "on": "ship", "at": [3.4, 9, 11], "energy": 350, "color": "#9ab4ff" } ],
           "cam": { "on": "ship", "pos": [6.5, 7.5, 20], "look": [0.5, 4.5, -24], "fov": 46 }
         },
@@ -460,7 +459,7 @@
             { "kind": "paper_ball", "at": [-4.5, 5.2, -0.8], "abs": true },
             { "kind": "ship", "at": [-70, -9.5, -30], "abs": true, "face": [-200, -60], "rot": [6, 0, 13], "opt": { "hull": "#3a2e28", "band": "#6a2420", "cages": true, "broken_mast": true, "lanterns": false } }
           ],
-          "actors": [ { "id": "hero", "player": true, "at": [0, 0, 0], "face": [-10, -1], "pose": "throw", "look": { "shackles": false, "mouth": "smile" } } ],
+          "actors": [ { "id": "hero", "at": [0, 0, 0], "face": [-10, -1], "pose": "throw", "look": { "shackles": false, "mouth": "smile" } } ],
           "lights": [ { "at": [3, 7, 3], "energy": 300, "color": "#ffd0a0" } ],
           "cam": { "pos": [7.5, 6.2, 5.5], "look": [-6, 4.4, -1.5], "fov": 46 }
         }
@@ -493,7 +492,7 @@
           ],
           "actors": [
             { "id": "librarian", "at": [2, 0, 3.4], "abs": true, "yaw": 0, "pose": "stamp", "hold": { "R": "stamp" } },
-            { "id": "hero", "player": true, "at": [-0.6, 0, -1.6], "abs": true, "face": [2, 2], "pose": "sheepish", "look": { "mouth": "smile", "blush": true } }
+            { "id": "hero", "at": [-0.6, 0, -1.6], "abs": true, "face": [2, 2], "pose": "sheepish", "look": { "mouth": "smile", "blush": true } }
           ],
           "lights": [ { "at": [0, 10.5, 0], "energy": 900, "color": "#ffc070", "radius": 1.5 }, { "at": [-6, 6, -5], "energy": 250, "color": "#ffc070" } ],
           "cam": { "pos": [-6.5, 5.2, 2.5], "look": [1.0, 3.8, 0.8], "fov": 46 }
@@ -508,7 +507,7 @@
             { "kind": "map", "on": "table", "at": [0, 2.76, 0.1], "yaw": 180 },
             { "kind": "candle", "on": "table", "at": [-2.0, 2.75, -0.9], "light": { "at": [0, 1.3, 0], "energy": 50, "color": "#ffb060" } }
           ],
-          "actors": [ { "id": "hero", "player": true, "on": "table", "at": [0, 0, 2.1], "yaw": 0, "pose": "hands_on_map", "look": { "mouth": "o" } } ],
+          "actors": [ { "id": "hero", "on": "table", "at": [0, 0, 2.1], "yaw": 0, "pose": "hands_on_map", "look": { "mouth": "o" } } ],
           "lights": [ { "at": [-3, 9, 2], "energy": 500, "color": "#ffc070" } ],
           "cam": { "on": "table", "pos": [3.6, 6.8, -1.2], "look": [0, 2.8, 0.3], "fov": 42, "dof": true, "fstop": 4 }
         },
@@ -539,7 +538,7 @@
           ],
           "actors": [
             { "id": "robber", "at": [10.0, 0.2, -1.2], "abs": true, "yaw": -90, "pose": "leap_window", "hold": { "R": "map_half", "optR": { "half": "R" } } },
-            { "id": "hero", "player": true, "at": [5.6, 0, -0.8], "abs": true, "yaw": -90, "pose": "grab_back", "hold": { "L": "map_half", "optL": { "half": "L" } }, "look": { "mouth": "o" } }
+            { "id": "hero", "at": [5.6, 0, -0.8], "abs": true, "yaw": -90, "pose": "grab_back", "hold": { "L": "map_half", "optL": { "half": "L" } }, "look": { "mouth": "o" } }
           ],
           "lights": [ { "at": [17, 9, -1], "energy": 2200, "color": "#7a9cff", "radius": 2 }, { "at": [-4, 9, -6], "energy": 350, "color": "#ffb060" } ],
           "cam": { "pos": [2.0, 4.8, -8.0], "look": [8.6, 4.6, -1.0], "fov": 52, "roll": 11 }
@@ -552,7 +551,7 @@
           "props": [ { "id": "room", "kind": "library_room", "at": [0, 0, 0], "abs": true, "yaw": 0, "opt": { "window": "broken" } } ],
           "actors": [
             { "id": "sage", "at": [-1.0, 0, 1.6], "abs": true, "yaw": 0, "pose": "hand_over", "hold": { "R": "map_half", "optR": { "half": "L" } } },
-            { "id": "hero", "player": true, "at": [-1.0, 0, -1.9], "abs": true, "yaw": 180, "pose": "receive", "look": { "mouth": "flat" } }
+            { "id": "hero", "at": [-1.0, 0, -1.9], "abs": true, "yaw": 180, "pose": "receive", "look": { "mouth": "flat" } }
           ],
           "lights": [ { "at": [-4, 10, -6], "energy": 900, "color": "#ffc070", "radius": 1.5 }, { "at": [10, 6, -1], "energy": 500, "color": "#7a9cff" }, { "at": [-1, 7, -5], "energy": 400, "color": "#ffd0a0" } ],
           "cam": { "pos": [3.8, 6.4, 4.5], "look": [-1.2, 4.6, -1.9], "fov": 40, "dof": true, "fstop": 4 }
@@ -563,7 +562,7 @@
           "anchor": [0, -26], "light": "dusk_ink",
           "env": { "sea": "dusk", "window_glow": 9,
                    "fx": [ { "kind": "papers", "at": [0, 0, 2], "opt": { "n": 12, "seed": 3 } } ] },
-          "actors": [ { "id": "hero", "player": true, "at": [0, 0, 4], "yaw": 180, "pose": "run", "hold": { "L": "map_half", "optL": { "half": "L" } } } ],
+          "actors": [ { "id": "hero", "at": [0, 0, 4], "yaw": 180, "pose": "run", "hold": { "L": "map_half", "optL": { "half": "L" } } } ],
           "lights": [ { "at": [0, 6, -14], "energy": 2500, "color": "#ffb060", "radius": 3 }, { "at": [5, 7, 10], "energy": 600, "color": "#a0b0ff" } ],
           "cam": { "pos": [3.4, 3.6, 17], "look": [0, 4.2, 0], "fov": 40 }
         }

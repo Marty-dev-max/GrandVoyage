@@ -2118,3 +2118,34 @@ New version notes go at the END of the remake section.
     owner picked the "Don" title himself, name is ours), its cape item "Admiral's Crimson Cape" -> "Gorrack's Crimson
     Cape"; `SawtoothOverlord` "Sawtooth Overlord" -> **"Sawtooth"**. Also the Armada Maul / Reefgnasher / Sawfin Helm
     descriptions and the Iron Tide Trial text. Fleet name "Iron Armada" kept. Plan: docs/Plan-Origins-v2.md sec 5.1.
+
+* 0.1.120-remake (S3, Plan-Legends U6, sec 6): living monsters. Config/MobLife (Routine, Alarm, Escalate, Skirmish) +
+  Services/MobLife, a plain module like MobBrain: MonsterService requires it (Life.Init(registry, MS, mobs, Brain),
+  MS.Life = Life, Life.Start after SpawnIslandMobs) and calls Life.Idle in the idle branch of step (after the
+  walk-speed reset; true = skip the plain wander) and Life.OnDeath in die (after Brain.OnDeath). MobBrain: OnProvoke
+  calls MS.Life.Alarm before the old pack call (true = skip it); sightOf and the hearing radius x mob.drowsy.
+  Routine (humanoid camp members only: mob.zone, not noRespawn / mini / veteran, shape humanoid | fishman): camp per
+  zone table, built lazily: campfire (logs, stones, neon flame + PointLight) + straw dummy in workspace.CampProps
+  (no collide / query), a patrol ring of PatrolPoints, seats around the fire by uid. Day: weighted pick (patrol 3,
+  rest 3, train 2, chat 2) for ActFor 14-26 s; one trainer at a time (MS.Swing at the dummy); chat/rest lines as FX
+  "MobTalk". Night (DayClock or Dev force): one sentry patrols, the rest sleep at their seat with mob.drowsy 0.4.
+  Model attribute Routine. Alarm (camp members): the provoked one stands whistling AL.WindUp 1.8 s (knockUntil, FX
+  "MobWhistle"); dead before the end = nobody comes; else up to 6 aggressive camp mates (target nil, not busy) are
+  provoked one by one 1.5-3 s apart; the camp stays alarmed Hold 25 s (helpers' own OnProvoke returns early).
+  Beasts and others keep the old pack call. Escalation (every zone): a "clear" = player kills at a ground equal to
+  its group size (most members seen alive together; respawns are 8 s, so "all dead at once" almost never happened);
+  3 clears in 10 min -> after 6 s Life.SpawnCommander: CommanderDef = base clone, "<name> Commander" / "Alpha
+  <name>", Lv +3, HP x4, ATK x1.4, EXP/job x6, beli x5, card x3, mini "summon" with summon = base.id (gold ELITE
+  plate, whistles 2 of its kind, never yields), + one accessory from ES.Accessories (reqLevel <= level + 5, top 3)
+  at 35%, ScaleTo x1.3, noRespawn, same zone. Skirmish: per island FirstAfter 5-9 min / Every 15-25 min while
+  players stand there and no IslandEventService event runs: SquadDef = the enemy faction's model (Marine ->
+  MarineElite "Marine Trooper", Pirate -> ArmadaRaider "Pirate Raider") with the camp monster's level / hp / atk /
+  def / exp / jobExp / beli, no drops / card, aggro false; 3 +1 per extra player (max 6) spawn StartOut 35 studs
+  outside the camp, home = camp center (clash leash), zone = a new table (not allies of the camp); MobBrain.FoeStep
+  does the fighting. Published on the same attribute as U5 (`IslandEvent_<island>`, kind "Skirmish", ids from
+  100001; IE.StartEvent refuses an island with a skirmish). Ends when a side is gone or after 240 s (more alive
+  wins, tie = camp); squad leftovers MS.Vanish; helpers of the winner (per-death damageBy tally) get the EXP of every
+  fallen fighter + RepService.Add winner +3. Client Controllers/MobLife: MobTalk bubbles, MobWhistle (red bubble,
+  MobAlert + high Bell), "z Z z" over Routine sleep models within 110 studs; IslandEvents color + banner for
+  Skirmish. Admin `moblife` day | night | clock | commander | skirmish (Dev tab Living Monsters (U6)). No sit / sleep
+  clips yet (they stand by the fire). tools/test.luau section 10. Not checked in Studio yet.

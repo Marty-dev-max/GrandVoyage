@@ -443,6 +443,8 @@ function GW.Start()
 			R.QuestService.Check(player)
 			R.QuestService.Push(player, v == "open")
 			return true
+		elseif data.cmd == "moblife" then -- U6 Legends: "day" | "night" | "clock" (camp routine), "commander" (nearest ground), "skirmish" (this island)
+			return R.MonsterService.Life.Dev(player, tostring(data.value))
 		elseif data.cmd == "islandevent" then -- U5 Legends: "ShopRaid" / "FarmRaid" / "DockRaid" / "random" on the island you stand on; "win" = beat it now
 			local root = R.PlayerService.Root(player)
 			local id = root and R.AffinityService.IslandAt(root.Position)

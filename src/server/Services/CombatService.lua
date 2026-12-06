@@ -9,6 +9,7 @@ local MasteryCfg = require(Shared.Config.Mastery)
 local TalentsCfg = require(Shared.Config.Talents)
 local SkillTree = require(Shared.Config.SkillTree)
 local Reach = require(ReplicatedStorage.Shared.Modules.Reach)
+local HitboxDebug = require(script.Parent.HitboxDebug)
 local Formulas = require(Shared.Modules.Formulas)
 local Net = require(Shared.Modules.Net)
 local GameConfig = require(Shared.Config.GameConfig)
@@ -670,7 +671,11 @@ local function hitLater(delay, attacker, target, mult, magic, opts)
 		if opts and opts.reach then
 			local root = R.PlayerService.Root(attacker)
 			local model = target.model or (target.mob and target.mob.model)
-			if root and model and model.Parent and Reach.Gap(root.Position, model) > opts.reach then
+			local far = root and model and model.Parent and Reach.Gap(root.Position, model) > opts.reach
+			if root and model then
+				HitboxDebug.Point(root.Position, opts.reach, model, not far)
+			end
+			if far then
 				local at = model:GetPivot().Position
 				Net.FX("Miss", { pos = at + Vector3.new(0, 3, 0) }, at, 200)
 				return

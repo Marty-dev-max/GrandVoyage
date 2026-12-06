@@ -61,5 +61,8 @@ Captain Confetti keeps his Split-fruit specials, sea bosses theirs. A parry of a
 - (done in 0.1.91, see above) C3 boss move sets with frame data: each boss gets named moves (wind-up 0.5-1.2 s with its color, active 0.1-0.3 s,
   recovery 0.8-1.5 s), e.g. Axe-Arm Captain: yellow horizontal sweep, red leaping slam (a parry on impact reflects
   damage and counts toward its Unique Scenario); Silent Claw: red crouch, 3 quick dashes to parry 1-2-3 by sound.
+- (done in 0.1.96) Hitbox view: Dev tab -> Hitboxes (Services/HitboxDebug): on every melee strike check the target's
+  body box (yellow) + the attacker's reach ball (green hit / red miss); a monster strike = its box grown by its reach
+  (orange) + the player's point.
 - (done in 0.1.95) Monsters dodging players: field monsters Lv8+ (not bosses / giants) hop 7 studs back out of a
   light melee hit 12% of the time (elites 25%), "DODGE!", no damage; never a heavy hit, mid-swing or within 4 s.

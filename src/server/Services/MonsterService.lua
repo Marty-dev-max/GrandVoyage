@@ -17,6 +17,7 @@ local Brain = require(script.Parent.MobBrain) -- remake R6: senses, allies, guar
 local Nav = require(script.Parent.MobNav) -- remake: shortcut / path / stuck / separation (recast-navigation skill)
 local Tac = require(script.Parent.MobTactics) -- U2: guard break, feint, leap, deflect, pack turns
 local Moves = require(script.Parent.BossMoves) -- C3: named boss moves with frame data (Config/BossMoves)
+local HitboxDebug = require(script.Parent.HitboxDebug) -- 0.1.96: Dev tab Hitboxes
 -- 0.1.87 color cues: the specials (charges, slams, sweeps, bites) are PURPLE = dodge only (no parry, no block)
 local UNPARRY = { unparryable = true }
 local ST = GameConfig.Stance
@@ -1698,6 +1699,9 @@ local function step(mob, now)
 				MS.Swing(mob, troot.Position, function()
 					-- 0.1.87: only lands if the target is still in reach on the strike frame (stepped / dashed out = miss)
 					local tr = target and R.PlayerService.Root(target)
+					if tr and def.attackRange <= 15 then
+						HitboxDebug.Zone(mob.model, def.attackRange + 3, tr.Position, Reach.Gap(tr.Position, mob.model) <= def.attackRange + 3)
+					end
 					if tr and (def.attackRange > 15 or Reach.Gap(tr.Position, mob.model) <= def.attackRange + 3) then
 						R.CombatService.MonsterHit(mob, target, sw and sw.mult or 1, sw and sw.hit)
 					elseif tr then

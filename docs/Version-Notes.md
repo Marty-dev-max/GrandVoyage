@@ -1808,3 +1808,9 @@ New version notes go at the END of the remake section.
     beyond RangedDist, sea / chain / static mobs, within Committed s of its own swing, open (openUntil), staggered,
     knocked back, on cooldown. The hop is MS.Knockback from the attacker (walls / cliffs / sea checks); no room =
     takes the hit. Offline mock self-test in the session scratchpad (dodge_test.luau).
+
+  * 0.1.96-remake (Combat backlog: hitbox view): plain module `Services/HitboxDebug` (HD.On, HD.Set, HD.Point,
+    HD.Zone; ForceField parts in workspace.HitboxDebug, life 0.6 s, server-wide). CombatService.hitLater draws
+    HD.Point(attacker root, opts.reach, model, hit) on every melee strike-frame reach check; MonsterService plain
+    melee swing draws HD.Zone(mob box grown by attackRange + 3, player root, hit). Admin cmd "hitbox" on|off, Dev tab
+    grid "Hitboxes". Boss moves are not drawn here: their telegraphs already are the exact hit shapes.

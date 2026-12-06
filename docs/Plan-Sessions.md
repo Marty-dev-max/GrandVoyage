@@ -45,3 +45,5 @@
 10. **ก่อน push ทุกครั้ง** (เพิ่ม 8 ธ.ค. หลัง b8fe443 ลบ O8 ทั้งชุดเพราะ commit จากไฟล์ชุดเก่า): `git fetch origin` → rebase บน `origin/remake` → ดู `git diff --stat origin/remake..HEAD`
     ต้องเห็นแค่ไฟล์ที่ตัวเองแก้: ถ้ามีไฟล์ของเลนอื่นถูกลบ / ย้อน (โดยเฉพาะ `GameConfig.Version` ถอยหลัง) ห้าม push ให้แก้ก่อน
     ห้าม `git add -A` จาก worktree ที่ยังไม่ได้ rebase และห้ามก๊อปไฟล์ทั้งไฟล์จาก branch เก่ามาทับ
+    ห้าม `git reset --soft origin/remake` เพื่อรวม commit: worktree ทุกอันใช้ `origin/remake` ร่วมกัน session อื่น fetch แล้วมันขยับได้ระหว่างทาง
+    (สาเหตุของ b8fe443) → รวมด้วย `git reset --soft <sha ที่ rebase ไว้จริง>` แล้ว fetch + rebase + `diff --stat` อีกรอบก่อน push

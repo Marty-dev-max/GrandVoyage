@@ -29,6 +29,9 @@ local function eligible(mob)
 	if not d or mob.dead or not mob.root or not mob.model or not mob.hum then
 		return false
 	end
+	if mob.state == "surrender" or mob.state == "flee" or mob.state == "leave" then
+		return false -- it already gave up (MobBrain)
+	end
 	return not (d.isBoss or d.mini or d.isLeviathan or d.static or d.serpent or mob.sea or mob.chain
 		or mob.opts.static or mob.opts.model or mob.opts.seaBoss or mob.opts.onDeath or mob.opts.noRespawn)
 end

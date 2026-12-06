@@ -234,9 +234,34 @@ local function showX()
 	local m = Instance.new("Model")
 	m.Name = "TreasureX"
 	local red = Color3.fromRGB(220, 40, 40)
+	local strokes = {}
 	for _, a in ipairs({ 45, -45 }) do
-		part({ Name = "Stroke", Size = Vector3.new(0.9, 0.15, 6), Color = red, Material = Enum.Material.SmoothPlastic, CFrame = CFrame.new(pos + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, math.rad(a), 0), Parent = m })
+		table.insert(strokes, part({ Name = "Stroke", Size = Vector3.new(0.9, 0.15, 6), Color = red, Material = Enum.Material.SmoothPlastic, CFrame = CFrame.new(pos + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, math.rad(a), 0), Parent = m }))
 	end
+	-- 0.1.130 (S2 QA): the server floors the spot's Y (grass top 15.25 -> 15), which buried the strokes up to 1 stud
+	-- under the ground. Snap them onto the real top with a short ray (a 4-stud window: no tree canopies); retried
+	-- from the Heartbeat below while WorldCull still has the island's ground stashed.
+	local snapped = false
+	local function snap()
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		local skip = { m }
+		for _, pl in ipairs(Players:GetPlayers()) do
+			if pl.Character then
+				table.insert(skip, pl.Character)
+			end
+		end
+		params.FilterDescendantsInstances = skip
+		local hit = workspace:Raycast(pos + Vector3.new(0, 2.5, 0), Vector3.new(0, -4, 0), params)
+		if not hit then
+			return
+		end
+		snapped = true
+		for i, s in ipairs(strokes) do
+			s.CFrame = CFrame.new(pos.X, hit.Position.Y + 0.08, pos.Z) * CFrame.Angles(0, math.rad(i == 1 and 45 or -45), 0)
+		end
+	end
+	snap()
 	local pillar = part({ Name = "Pillar", Shape = Enum.PartType.Cylinder, Size = Vector3.new(80, 1.6, 1.6), Color = tier == "Golden" and Color3.fromRGB(255, 210, 80) or Color3.fromRGB(255, 120, 90),
 		Material = Enum.Material.Neon, Transparency = 0.55, CFrame = CFrame.new(pos + Vector3.new(0, 40, 0)) * CFrame.Angles(0, 0, math.rad(90)), Parent = m })
 	local anchor = part({ Name = "DigSpot", Size = Vector3.new(2, 1, 2), Transparency = 1, CFrame = CFrame.new(pos + Vector3.new(0, 1, 0)), Parent = m })
@@ -261,6 +286,9 @@ local function showX()
 			return
 		end
 		acc = 0
+		if not snapped then
+			snap()
+		end
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if root then
 			label.Text = "X  " .. math.floor((root.Position - pos).Magnitude) .. "m"

@@ -2330,3 +2330,9 @@ New version notes go at the END of the remake section.
     4 s cooldown. Numbers in Config/Council WallWard. Admin `wallward` top | face (Dev tab Wall Ward). No map change.
     The gate (`gateOffsetX`) is not built yet: add it as an exception in WallWard.Check when lane S6 builds it.
     Not checked in Studio yet (a playtest was running).
+  * 0.1.130-remake (S2 QA on 0.1.123): the treasure X's red strokes were buried. NpcTalkService.setDig stores the spot
+    with math.floor (grass top 15.25 -> y 15) and Controllers/NpcTalk drew the strokes at y + 0.08, so they sat 0.1 to
+    1 stud under the ground (seen in Studio twice: stroke tops 15.155 / 7.15 under grass 15.25 / 7.25). showX now
+    snaps the strokes onto the real top with a short ray (from y + 2.5 down 4, excluding characters and the X model,
+    so no tree canopy), retried every Heartbeat tick (0.3 s) until it hits while WorldCull still has the ground
+    stashed. Pillar, prompt and the server's dig range check are unchanged.

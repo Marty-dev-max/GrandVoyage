@@ -42,3 +42,6 @@
 7. `WORLD_VERSION` ขึ้นได้แค่ S6 (S2 แก้แมพจุดเล็กได้ถ้าจำเป็น แต่ต้องเขียนบอกใน progress.md)
 8. เครื่องนี้ไม่มี git identity: commit ด้วย `git -c user.name=Claude -c user.email=noreply@anthropic.com commit ...`
 9. ชื่อทุกอย่างเป็นของเราเอง (ห้ามชื่อ One Piece) และกฎอื่นทั้งหมดใน `CLAUDE.md` ยังใช้
+10. **ก่อน push ทุกครั้ง** (เพิ่ม 8 ธ.ค. หลัง b8fe443 ลบ O8 ทั้งชุดเพราะ commit จากไฟล์ชุดเก่า): `git fetch origin` → rebase บน `origin/remake` → ดู `git diff --stat origin/remake..HEAD`
+    ต้องเห็นแค่ไฟล์ที่ตัวเองแก้: ถ้ามีไฟล์ของเลนอื่นถูกลบ / ย้อน (โดยเฉพาะ `GameConfig.Version` ถอยหลัง) ห้าม push ให้แก้ก่อน
+    ห้าม `git add -A` จาก worktree ที่ยังไม่ได้ rebase และห้ามก๊อปไฟล์ทั้งไฟล์จาก branch เก่ามาทับ

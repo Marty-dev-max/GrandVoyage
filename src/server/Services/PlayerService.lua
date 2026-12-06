@@ -435,6 +435,9 @@ function PS.GiveExp(player, base, job, pos, src)
 		end
 		if p.baseLevel >= GameConfig.MaxBaseLevel then
 			p.baseExp = 0
+			if leveled then
+				R.WorldFirstService.Claim(player, "MaxLevel") -- 0.1.101
+			end
 		end
 	end
 	if leveled then

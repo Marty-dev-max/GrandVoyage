@@ -173,6 +173,7 @@ local function grantEnding(player, id, endingId)
 	if e.title then
 		R.TitleService.Grant(player, e.title)
 	end
+	R.WorldFirstService.Claim(player, "Legend_" .. id)
 	Net.Push(player, "Loot", { beli = e.beli, items = got })
 	Net.Push(player, "LegendEnd", { id = id, name = Legends.Scenarios[id].name, icon = Legends.Scenarios[id].icon, text = e.text })
 end

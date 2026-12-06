@@ -354,6 +354,9 @@ local handlers = {
 		UI.Banner("New Title!", "« " .. tostring(d.name) .. " »  •  wear it from your Bag", Rarity.Get(d.tier or "Rare").color, d.tier)
 	end,
 	-- U1 Legends (LegendService): a hidden story unlocked / moved on / ended
+	WorldFirst = function(d) -- 0.1.101: someone in the whole game did it first
+		UI.Banner("WORLD FIRST!", tostring(d.name) .. "  •  " .. tostring(d.label), UI.Theme.Gold, "Mythic")
+	end,
 	LegendUnlock = function(d)
 		UI.Banner("UNIQUE SCENARIO", tostring(d.icon or "⭐") .. "  " .. tostring(d.name) .. "  •  Quests -> Legends", UI.Theme.Gold, "Legendary")
 		UI.Toast(tostring(d.intro or ""), "good")

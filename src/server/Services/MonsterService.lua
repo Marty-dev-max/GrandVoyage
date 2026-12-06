@@ -446,6 +446,9 @@ local function rollDrops(player, def, mult, pos)
 		if R.InventoryService.AddItem(player, def.card, 1) then
 			table.insert(got, { id = def.card, qty = 1, card = true })
 			Net.PushAll("Announce", { text = "✨ " .. player.DisplayName .. " obtained " .. ItemDB.Get(def.card).name .. "!", kind = "card", rarity = ItemDB.Get(def.card).rarity })
+			if ItemDB.Get(def.card).rarity == "Mythic" then
+				R.WorldFirstService.Claim(player, "MythicCard")
+			end
 		end
 	end
 	local beli = def.beli and math.random(def.beli[1], def.beli[2]) or 0
@@ -547,6 +550,9 @@ local function rewards(mob, o)
 		end
 	end
 	if top then
+		if def.isBoss then
+			R.WorldFirstService.Claim(top, "Boss_" .. def.id) -- 0.1.101: the MVP of the first kill in the whole game
+		end
 		if not o.noDrops then
 			if (def.isBoss or GearSets.ByBoss[def.id]) and not o.to then -- 0.1.71: set mini bosses too
 				-- R4 boss farm: PERSONAL loot. Everyone with GearSets.MinShare of its HP rolls the whole table (set

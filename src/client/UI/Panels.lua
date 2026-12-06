@@ -403,8 +403,8 @@ function Panels.Inventory(args)
 			titlePicker = nil
 		end, 0)
 		for k, t in ipairs(TitlesCfg.List) do
-			if t.category == titleCat then
-				local owned = p.titles and p.titles[t.id] == true
+			local owned = p.titles and p.titles[t.id] == true
+			if t.category == titleCat and (owned or not t.hidden) then
 				local tier = Rarity.Get(t.tier)
 				row(t.name, tier.color, string.upper(t.tier) .. "  •  " .. (t.soon and not owned and "coming with the next sea" or t.desc), owned, current == t.id, function()
 					req("SetTitle", { id = t.id }, "Equip")
@@ -4029,6 +4029,7 @@ function Panels.Settings(args)
 			devGrid("Voxel Terrain", "🗺️", T.Green, { { "Island seed 7", "vterrain", "7" }, { "Island seed 1", "vterrain", "1" }, { "Random Island", "vterrain", "random" },
 				{ "Big Island (450)", "vterrain", "7:450" }, { "Small Island (180)", "vterrain", "3:180" }, { "Remove Island", "vterrain", "clear" } })
 			devGrid("Monster Paths", "🧭", T.Green, { { "Show Paths", "navdebug", "on" }, { "Hide Paths", "navdebug", "off" } })
+			devGrid("World Firsts", "⭐", T.Gold, { { "Clear (Studio)", "wfclear", "" } })
 			devGrid("Hitboxes", "🎯", T.Gold, { { "Show Hitboxes", "hitbox", "on" }, { "Hide Hitboxes", "hitbox", "off" } })
 			devGrid("Pets & World", "🐾", T.Green, { { "Eggs + Bait", "eggs" }, { "Pet +15 Lv", "petlevel" }, { "Reset Chests", "chestreset" }, { "Model Gallery", "models" }, { "Guild War", "gw_start" }, { "End War", "gw_end" } })
 			-- time of day preview (client only)
@@ -4424,6 +4425,23 @@ function Panels.Quests(args)
 				local t = dn.title and TitlesCfg.ById[dn.title]
 				UI.Text(card, dn.name .. "  ✓" .. (t and ('  <font color="#FFD54A">title: ' .. t.name .. "</font>") or ""), 17, T.Text, "Display", { Position = UDim2.fromOffset(68, 6), Size = UDim2.new(1, -80, 0, 22), TextWrapped = false })
 				UI.Text(card, dn.text or "", 13, T.TextSoft, "Semi", { Position = UDim2.fromOffset(68, 32), Size = UDim2.new(1, -80, 0, 32) })
+			end
+			-- 0.1.101 Hall of Firsts (WorldFirstService): who did it first in the whole game
+			UI.Section(body, "🏆", "Hall of Firsts", T.Gold, "first in the whole game = World First title, next 9 = Pioneer")
+			if not State.worldFirsts then
+				State.worldFirsts = {}
+				task.spawn(function()
+					local res = Net.Request("WorldFirsts")
+					if res.ok and type(res.data) == "table" then
+						State.worldFirsts = res.data
+						State.onLegends()
+					end
+				end)
+			end
+			for _, e in ipairs(State.worldFirsts) do
+				local row = UI.Card(body, UDim2.new(1, -12, 0, 34), T.Panel)
+				local who = e.holder and ('<font color="#FFD54A">' .. e.holder .. "</font>  +" .. math.max(0, e.n - 1) .. " pioneers") or "nobody yet"
+				UI.Text(row, e.label .. "   " .. who, 15, T.Text, "Semi", { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0), TextWrapped = false })
 			end
 		elseif tab == "Ach" then
 			local st = p.ach or {}

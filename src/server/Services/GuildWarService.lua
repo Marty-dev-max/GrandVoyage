@@ -407,6 +407,8 @@ function GW.Start()
 		elseif data.cmd == "hitbox" then -- 0.1.96 Combat: strike checks drawn (HitboxDebug): body boxes, reach balls, mob strike zones
 			require(script.Parent.HitboxDebug).Set(tostring(data.value) == "on")
 			return true
+		elseif data.cmd == "wfclear" then -- 0.1.101: wipe the Studio World First store + your own claims
+			return R.WorldFirstService.Clear(player)
 		elseif data.cmd == "navdebug" then -- remake: MobNav paths drawn as neon dots (blue walk, orange jump) + model attr Nav
 			local Nav = require(script.Parent.MobNav)
 			Nav.SetDebug(tostring(data.value) == "on")

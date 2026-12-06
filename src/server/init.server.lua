@@ -42,6 +42,7 @@ local order = {
 	"PetService",
 	"ProgressService",
 	"TitleService",
+	"WorldFirstService",
 	"LegendService",
 	"MarineService",
 }

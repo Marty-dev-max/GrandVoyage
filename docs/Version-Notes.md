@@ -1856,3 +1856,18 @@ New version notes go at the END of the remake section.
     skips Brain.Busy (surrender / flee / leave). Dash refused while Downed (client Combat.Dash + server Dash handler).
     MobRoll `dive` share: the leap is a head-first dive to 75 degrees over L.Air, then a 285 degree tuck roll in 0.32 s;
     the dodge roll eases with smootherstep.
+
+  * 0.1.101-remake World Firsts (owner pick A, counted across the whole game): `Config/WorldFirsts` (Legend_<id> per
+    Legends.Order, Boss_<id> per isBoss monster by level, MaxLevel, MythicCard; Keep 10), Titles generates
+    WF_<key> "World First: <label>" (Mythic) + PI_<key> "Pioneer: <label>" (Epic), category Firsts, `hidden` = the Bag
+    picker lists them only once owned. `Services/WorldFirstService`: DataStore GV_WorldFirst_r1 (+_studio in Studio),
+    one key per feat = ordered list { u, n, t } capped at Keep (UpdateAsync, WF.Insert pure); p.worldFirsts[key] = rank
+    (-1 in flight, 0 = list full, nil again on a store error so the next event retries). Rank 1: title + MessagingService
+    topic GV_WorldFirst_r1 -> PushAll "WorldFirst" banner in every server (local PushAll if publish fails). Hooks:
+    LegendService.grantEnding, MonsterService rewards (boss MVP = top damager), PlayerService GiveExp reaching
+    MaxBaseLevel, Mythic card drop. TitleService.SetAttributes sets player attr WorldFirsts (WF_ titles owned) ->
+    gold "1ST" badge on the nameplate (Controllers/Titles). Board cache refreshed every 300 s, request `WorldFirsts`
+    (WF.View: label, holder, n). Map: Daybreak `board()` helper builds PowerBoard + the new FirstsBoard (tag, part
+    "Board") on the old Job Master spot facing the fountain (WORLD_VERSION 62); Controllers/PowerBoard dresses it and
+    polls every 60 s. Quests -> Legends shows a Hall of Firsts list. Dev tab World Firsts -> Clear (Admin wfclear,
+    Studio store only). Studio needs "Enable Studio Access to API Services" for the store.

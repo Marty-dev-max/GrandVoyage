@@ -24,7 +24,7 @@ local function add(id, name, tier, category, need, desc, extra)
 	T.ById[id] = t
 end
 
-T.Categories = { "Voyage", "Pirate", "Marine", "Class", "Fruit", "Feats", "Special" }
+T.Categories = { "Voyage", "Pirate", "Marine", "Class", "Fruit", "Feats", "Special", "Firsts" }
 T.Default = "Greenhorn"
 
 -- ===== Voyage (base level, sea by sea) =====
@@ -104,6 +104,14 @@ for _, a in ipairs(Achievements.List) do
 	if a.title and not T.ById[a.id] then
 		add(a.id, a.title, a.rarity or "Rare", "Feats", { achievement = a.id }, a.desc)
 	end
+end
+
+-- ===== Firsts (0.1.101, Config/WorldFirsts): one holder in the whole game per "World First", up to Keep "Pioneers".
+-- hidden = the Bag lists them only once owned (dozens of locked ones would bury the rest)
+local WorldFirsts = require(script.Parent.WorldFirsts)
+for _, e in ipairs(WorldFirsts.List) do
+	add("WF_" .. e.key, "World First: " .. e.label, "Mythic", "Firsts", { granted = true }, "The very first in the whole sea: " .. e.label .. ".", { hidden = true })
+	add("PI_" .. e.key, "Pioneer: " .. e.label, "Epic", "Firsts", { granted = true }, "Among the first " .. WorldFirsts.Keep .. " in the whole sea: " .. e.label .. ".", { hidden = true })
 end
 
 return T

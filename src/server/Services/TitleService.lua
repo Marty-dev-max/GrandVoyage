@@ -57,6 +57,14 @@ function TS.SetAttributes(player, p)
 	player:SetAttribute("Title", t and t.name or nil)
 	player:SetAttribute("TitleRarity", t and t.tier or nil)
 	player:SetAttribute("TitleId", t and t.id or nil)
+	-- 0.1.101 World Firsts held (gold "1ST" badge on the nameplate)
+	local wf = 0
+	for tid, on in pairs(p.titles or {}) do
+		if on == true and string.sub(tid, 1, 3) == "WF_" then
+			wf += 1
+		end
+	end
+	player:SetAttribute("WorldFirsts", wf > 0 and wf or nil)
 end
 
 -- check every title; tell the player about new ones

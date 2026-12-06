@@ -3,6 +3,8 @@
 -- two columns of 25, refreshed every few seconds; your own row is gold.
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Net = require(ReplicatedStorage.Shared.Modules.Net)
 
 local PowerBoard = {}
 
@@ -117,6 +119,70 @@ function dress(board)
 	table.insert(boards, b)
 end
 
+-- 0.1.101 Hall of Firsts (tag "FirstsBoard", WorldFirstService): each feat and who did it first in the whole game
+local firsts = {} -- { [key] = { holder label, count label } }
+local function dressFirsts(board)
+	if board:GetAttribute("HasFirstsList") then
+		return
+	end
+	board:SetAttribute("HasFirstsList", true)
+	local sg = Instance.new("SurfaceGui")
+	sg.Name = "FirstsBoard"
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = PPS
+	sg.LightInfluence = 0.15
+	sg.MaxDistance = 120
+	sg.Adornee = board
+	sg.ResetOnSpawn = false
+	sg:SetAttribute("PxKeep", true)
+	sg.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.BackgroundColor3 = Color3.fromRGB(34, 26, 20)
+	frame.BorderSizePixel = 0
+	frame.Parent = sg
+	local function label(text, size, color, pos, sz, align)
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.GothamBold
+		t.Text, t.TextSize, t.TextColor3 = text, size, color
+		t.TextXAlignment = align or Enum.TextXAlignment.Left
+		t.TextTruncate = Enum.TextTruncate.AtEnd
+		t.Position, t.Size = pos, sz
+		t.Parent = frame
+		return t
+	end
+	label("HALL OF FIRSTS", 20, Color3.fromRGB(255, 210, 90), UDim2.fromOffset(0, 6), UDim2.new(1, 0, 0, 22), Enum.TextXAlignment.Center)
+	label("FIRST IN THE WHOLE SEA", 8, Color3.fromRGB(220, 200, 170), UDim2.fromOffset(0, 30), UDim2.new(1, 0, 0, 10), Enum.TextXAlignment.Center)
+	local list = require(ReplicatedStorage.Shared.Config.WorldFirsts).List
+	local top0 = 46
+	local rowH = math.floor((board.Size.Y * PPS - top0 - 6) / #list)
+	for i, e in ipairs(list) do
+		local y = top0 + (i - 1) * rowH
+		local fs = math.min(12, rowH - 4)
+		label(e.label, fs, Color3.new(1, 1, 1), UDim2.fromOffset(8, y), UDim2.new(0.5, -8, 0, rowH), nil)
+		local who = label("nobody yet", fs, Color3.fromRGB(150, 140, 130), UDim2.new(0.5, 0, 0, y), UDim2.new(0.5, -8, 0, rowH), Enum.TextXAlignment.Right)
+		firsts[e.key] = firsts[e.key] or {}
+		table.insert(firsts[e.key], who)
+	end
+end
+
+local function refreshFirsts()
+	if not next(firsts) then
+		return
+	end
+	local res = Net.Request("WorldFirsts")
+	if not (res and res.ok and type(res.data) == "table") then
+		return
+	end
+	for _, e in ipairs(res.data) do
+		for _, who in ipairs(firsts[e.key] or {}) do
+			who.Text = e.holder and (e.holder .. (e.n > 1 and ("  +" .. (e.n - 1)) or "")) or "nobody yet"
+			who.TextColor3 = e.holder and Color3.fromRGB(255, 210, 90) or Color3.fromRGB(150, 140, 130)
+		end
+	end
+end
+
 local function refresh()
 	local list = {}
 	for _, pl in ipairs(Players:GetPlayers()) do
@@ -157,6 +223,24 @@ function PowerBoard.Start()
 	end
 	CollectionService:GetInstanceAddedSignal("PowerBoard"):Connect(function(m)
 		task.defer(dressModel, m)
+	end)
+	local function dressFirstsModel(m)
+		local b = m:FindFirstChild("Board")
+		if b and b:IsA("BasePart") then
+			dressFirsts(b)
+		end
+	end
+	for _, m in ipairs(CollectionService:GetTagged("FirstsBoard")) do
+		dressFirstsModel(m)
+	end
+	CollectionService:GetInstanceAddedSignal("FirstsBoard"):Connect(function(m)
+		task.defer(dressFirstsModel, m)
+	end)
+	task.spawn(function()
+		while true do
+			pcall(refreshFirsts)
+			task.wait(60)
+		end
 	end)
 	for _, m in ipairs(CollectionService:GetTagged("NPC")) do
 		build(m)

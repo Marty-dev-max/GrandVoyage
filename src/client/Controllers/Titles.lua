@@ -57,6 +57,20 @@ local function make(pl, head)
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
 	list.Padding = UDim.new(0, 5)
 	list.Parent = row
+	if pl:GetAttribute("WorldFirsts") then -- 0.1.101: holds a World First title
+		local wf = Instance.new("TextLabel")
+		wf.Size = UDim2.fromOffset(0, 20)
+		wf.AutomaticSize = Enum.AutomaticSize.X
+		wf.BackgroundColor3 = Color3.fromRGB(255, 200, 70)
+		wf.FontFace = FONT
+		wf.TextSize = 10
+		wf.TextColor3 = EDGE
+		wf.Text = " 1ST "
+		wf.Parent = row
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 6)
+		c.Parent = wf
+	end
 	local lv = pl:GetAttribute("Level")
 	if lv then
 		local badge = Instance.new("TextLabel")
@@ -94,7 +108,7 @@ local function make(pl, head)
 end
 
 local function keyOf(pl)
-	return tostring(pl:GetAttribute("Title")) .. "|" .. tostring(pl:GetAttribute("TitleRarity")) .. "|" .. tostring(pl:GetAttribute("Level"))
+	return tostring(pl:GetAttribute("Title")) .. "|" .. tostring(pl:GetAttribute("TitleRarity")) .. "|" .. tostring(pl:GetAttribute("Level")) .. "|" .. tostring(pl:GetAttribute("WorldFirsts"))
 end
 
 function Titles.Start()

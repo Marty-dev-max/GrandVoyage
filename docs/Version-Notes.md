@@ -2110,7 +2110,7 @@ New version notes go at the END of the remake section.
   thread, SEND) / Shop (+10% prices, BUY 1/5, ammo 20/60); ConchMsg = Bell + CardChime, shell shakes (C0) + glows
   (Highlight + light), a BillboardGui bubble beside the shell in your own PlayerGui (tap = answer); others' ConchRing =
   glow + shake only. HideChat: ChatWindowConfiguration + ChatInputBarConfiguration disabled while HasConch (only for
-  conch holders: owner to confirm). Admin `islandevent` ShopRaid | FarmRaid | DockRaid | random | win (IE.DevWin);
+  conch holders: owner confirmed 7 Dec; players without a conch keep the normal chat). Admin `islandevent` ShopRaid | FarmRaid | DockRaid | random | win (IE.DevWin);
   Dev tab Island Events (U5) (+ Give / Take Echo Conch via `give`). tools/test.luau section 6 (MerchantSaved) + 9;
   ui_harness opens the conch window (Talk + Shop). Not checked in Studio yet.
   * 0.1.119-remake (owner, 7 Dec): boss display names only (ids, saves, cards, gear sets unchanged):

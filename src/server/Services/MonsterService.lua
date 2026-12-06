@@ -693,7 +693,48 @@ end
 -- Attacked (hit or miss) while not fighting anyone: the monster startles ("!" pops over its head with a gasp, MobAlert FX),
 -- snaps around to face the attacker and charges in at double speed for a moment, then fights as usual (owner, v0.22.3).
 local CHARGE_TIME, CHARGE_SPEED = 1.6, 2
+-- 0.1.113 dormancy (GameConfig.MobAI.Dormant): far from every player a monster stops simulating
+local DORM = GameConfig.MobAI.Dormant
+local function canSleep(mob)
+	return not (mob.dead or mob.sea or mob.chain or mob.def.static or mob.opts.static or not mob.hum or mob.target
+		or (mob.knockUntil and os.clock() < mob.knockUntil) or (mob.nav and mob.nav.climbing) or Brain.Busy(mob))
+end
+
+local function sleep(mob)
+	local root = mob.root
+	if mob.dormant or not root or not root.Parent then
+		return
+	end
+	mob.dormant = true
+	Nav.Halt(mob)
+	mob.wanderGoal = nil
+	mob.hum:MoveTo(root.Position)
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.Anchored = true
+	if mob.walkTrack then
+		mob.walkW = 0
+		mob.walkTrack:AdjustWeight(0.01, 0.2)
+	end
+end
+
+local function wake(mob)
+	if not mob.dormant then
+		return
+	end
+	mob.dormant = false
+	local root = mob.root
+	if root and root.Parent and not mob.dead then
+		root.Anchored = false
+		pcall(function()
+			root:SetNetworkOwner(nil)
+		end)
+	end
+	mob.nextWander = os.clock() + math.random() * 3
+end
+MS.Wake = wake
+
 function MS.Provoke(mob, player)
+	wake(mob)
 	if mob.dead or not player or mob.target ~= nil or not mob.root then
 		return
 	end
@@ -738,6 +779,7 @@ function MS.Damage(mob, amount, player, crit, kind, match)
 	if mob.dead then
 		return
 	end
+	wake(mob)
 	if mob.opts.canDamage and player and not mob.opts.canDamage(player) then
 		Net.FX("Miss", { pos = mob.root.Position + Vector3.new(0, 4, 0), text = "IMMUNE" }, mob.root.Position, 200)
 		return
@@ -785,6 +827,7 @@ local knockParams = RaycastParams.new()
 knockParams.FilterType = Enum.RaycastFilterType.Exclude
 -- durOverride (v0.25.77): a longer slide for long pulls (Smoke Grip), so the speed stays sane
 function MS.Knockback(mob, fromPos, dist, power, durOverride)
+	wake(mob)
 	if mob.dead or not mob.root or not mob.hum or mob.sea or mob.chain or mob.def.static or mob.opts.static then
 		return
 	end
@@ -1826,12 +1869,43 @@ function MS.Start()
 	end, 0.5)
 	MS.SpawnIslandMobs()
 	task.spawn(function()
+		local wake2, sleep2 = DORM.Wake * DORM.Wake, DORM.Sleep * DORM.Sleep
+		local spots = {}
 		while true do
 			local now = os.clock()
+			table.clear(spots)
+			for _, pl in ipairs(Players:GetPlayers()) do
+				local ch = pl.Character
+				local pr = ch and ch.PrimaryPart
+				if pr then
+					table.insert(spots, pr.Position)
+				end
+			end
 			for _, mob in pairs(mobs) do
-				local ok, err = pcall(step, mob, now)
-				if not ok then
-					warn("[MonsterService]", err)
+				local root = mob.root
+				if root and not mob.dead then
+					local best = math.huge
+					local p = root.Position
+					for _, s in ipairs(spots) do
+						local d = p - s
+						local d2 = d.X * d.X + d.Y * d.Y + d.Z * d.Z
+						if d2 < best then
+							best = d2
+						end
+					end
+					if mob.dormant then
+						if best < wake2 then
+							wake(mob)
+						end
+					elseif best > sleep2 and canSleep(mob) then
+						sleep(mob)
+					end
+				end
+				if not mob.dormant then
+					local ok, err = pcall(step, mob, now)
+					if not ok then
+						warn("[MonsterService]", err)
+					end
 				end
 			end
 			task.wait(0.2)

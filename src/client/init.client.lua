@@ -297,16 +297,30 @@ local handlers = {
 		end)
 	end,
 	Profile = function(d)
-		State.profile = d.profile
-		State.derived = d.derived
-		if not settingsLoaded and d.profile.settings then
+		-- 0.1.113: `partial` pushes carry only the fields that changed (PlayerService.sync), merged in here
+		if d.partial and State.profile then
+			for k, v in pairs(d.profile or {}) do
+				State.profile[k] = v
+			end
+			for _, k in ipairs(d.cleared or {}) do
+				State.profile[k] = nil
+			end
+			if d.derived ~= nil then
+				State.derived = d.derived
+			end
+		else
+			State.profile = d.profile
+			State.derived = d.derived
+		end
+		local prof = State.profile
+		if not settingsLoaded and prof.settings then
 			settingsLoaded = true
-			Settings.Load(d.profile.settings.client)
+			Settings.Load(prof.settings.client)
 		end
-		if lastLevel and d.profile.baseLevel > lastLevel then
-			UI.Banner("Level Up!", "Base Lv." .. d.profile.baseLevel .. "  •  +stat points", UI.Theme.Gold, "Legendary")
+		if lastLevel and (prof.baseLevel or 0) > lastLevel then
+			UI.Banner("Level Up!", "Base Lv." .. prof.baseLevel .. "  •  +stat points", UI.Theme.Gold, "Legendary")
 		end
-		lastLevel = d.profile.baseLevel
+		lastLevel = prof.baseLevel
 		State.Fire("profile")
 	end,
 	Toast = function(d)

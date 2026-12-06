@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
 
 local Shared = ReplicatedStorage.Shared
 local Accessory = require(game:GetService("ReplicatedStorage").Shared.Modules.Accessory)
@@ -310,66 +311,106 @@ function PS.MarkDirty(player)
 	dirty[player] = true
 end
 
+-- 0.1.113 (owner: lag with 2-3 players): the whole profile (7.7 KB JSON for a fresh character, more with a big Bag)
+-- went out up to 4x a second while fighting (every hit's EXP marks it dirty). Now only the top-level fields whose JSON
+-- changed since the last push are sent (`partial`, plus `cleared` for fields that became nil); the first push after a
+-- load / slot switch is whole. The client merges partial pushes into State.profile (init.client Profile).
+local sentJson = {} -- player -> { ref = profile table, keys = { key -> json }, derived = json }
+local function encode(v)
+	local ok, s = pcall(HttpService.JSONEncode, HttpService, v)
+	return ok and s or nil
+end
+
 local function sync(player)
 	local p = PS.Profile(player)
 	if not p then
 		return
 	end
 	PS.SetAttributes(player)
-	Net.Push(player, "Profile", {
-		profile = {
-			class = p.class,
-			baseLevel = p.baseLevel,
-			jobLevel = p.jobLevel,
-			statPoints = p.statPoints,
-			skillPoints = p.skillPoints,
-			stats = p.stats,
-			skills = p.skills,
-			skillNodes = p.skillNodes or {}, -- 0.1.84 Skill Tree
-			skillBar = p.skillBar,
-			itemBar = p.itemBar,
-			titles = p.titles,
-			ammo = p.ammo,
-			autoSkills = p.autoSkills,
-			inventory = p.inventory,
-			index = p.index,
-			weaponKills = p.weaponKills, -- 0.1.102 boss weapon signature skill 2
-			bossSeals = p.bossSeals, -- R4 boss farm (Index > Sets)
-			equipment = p.equipment,
-			beli = p.beli,
-			faction = p.faction,
-			guildId = p.guildId,
-			bounty = p.bounty,
-			ships = p.ships,
-			activeShip = p.activeShip,
-			shipSunk = p.shipSunk,
-			crew = p.crew,
-			recruits = p.recruits,
-			unlocked = p.unlocked,
-			chests = p.chests,
-			classProgress = p.classProgress,
-			fruit = p.fruit,
-			toki = p.toki,
-			tokiColorPick = p.tokiColorPick,
-			pets = p.pets,
-			activePet = p.activePet,
-			perks = p.perks,
-			daily = p.daily,
-			hunt = p.hunt,
-			ach = p.ach,
-			title = p.title,
-			pearls = p.pearls,
-			pearlsBound = p.pearlsBound,
-			expBoostUntil = p.expBoostUntil,
-			classSwitches = p.classSwitches,
-			mastery = p.mastery, -- Mastery v2: the Cook window reads the Cook level
-			swordStyle = p.swordStyle, -- 0.1.57: WeaponInfo.TypeOf on the client (sword style) + Panels.SwordMaster
-			swordStyles = p.swordStyles,
-			swordTrials = p.swordTrials,
-			settings = p.settings,
-		},
-		derived = derived[player],
-	})
+	local full = {
+		class = p.class,
+		baseLevel = p.baseLevel,
+		jobLevel = p.jobLevel,
+		statPoints = p.statPoints,
+		skillPoints = p.skillPoints,
+		stats = p.stats,
+		skills = p.skills,
+		skillNodes = p.skillNodes or {}, -- 0.1.84 Skill Tree
+		skillBar = p.skillBar,
+		itemBar = p.itemBar,
+		titles = p.titles,
+		ammo = p.ammo,
+		autoSkills = p.autoSkills,
+		inventory = p.inventory,
+		index = p.index,
+		weaponKills = p.weaponKills, -- 0.1.102 boss weapon signature skill 2
+		bossSeals = p.bossSeals, -- R4 boss farm (Index > Sets)
+		equipment = p.equipment,
+		beli = p.beli,
+		faction = p.faction,
+		guildId = p.guildId,
+		bounty = p.bounty,
+		ships = p.ships,
+		activeShip = p.activeShip,
+		shipSunk = p.shipSunk,
+		crew = p.crew,
+		recruits = p.recruits,
+		unlocked = p.unlocked,
+		chests = p.chests,
+		classProgress = p.classProgress,
+		fruit = p.fruit,
+		toki = p.toki,
+		tokiColorPick = p.tokiColorPick,
+		pets = p.pets,
+		activePet = p.activePet,
+		perks = p.perks,
+		daily = p.daily,
+		hunt = p.hunt,
+		ach = p.ach,
+		title = p.title,
+		pearls = p.pearls,
+		pearlsBound = p.pearlsBound,
+		expBoostUntil = p.expBoostUntil,
+		classSwitches = p.classSwitches,
+		mastery = p.mastery, -- Mastery v2: the Cook window reads the Cook level
+		swordStyle = p.swordStyle, -- 0.1.57: WeaponInfo.TypeOf on the client (sword style) + Panels.SwordMaster
+		swordStyles = p.swordStyles,
+		swordTrials = p.swordTrials,
+		settings = p.settings,
+	}
+	local last = sentJson[player]
+	local now = { ref = p, keys = {}, derived = encode(derived[player]) }
+	for k, v in pairs(full) do
+		now.keys[k] = encode(v)
+	end
+	sentJson[player] = now
+	if not last or last.ref ~= p then
+		Net.Push(player, "Profile", { profile = full, derived = derived[player] })
+	else
+		local changed, cleared, any = {}, {}, false
+		for k, v in pairs(full) do
+			local j = now.keys[k]
+			if j == nil or j ~= last.keys[k] then
+				changed[k] = v
+				any = true
+			end
+		end
+		for k in pairs(last.keys) do
+			if full[k] == nil then
+				table.insert(cleared, k)
+				any = true
+			end
+		end
+		local dj = now.derived == nil or now.derived ~= last.derived
+		if any or dj then -- else nothing the client shows changed (quest / progress checks below still run)
+			Net.Push(player, "Profile", {
+				partial = true,
+				profile = changed,
+				cleared = #cleared > 0 and cleared or nil,
+				derived = dj and derived[player] or nil,
+			})
+		end
+	end
 	if R.QuestService then
 		task.spawn(R.QuestService.Check, player)
 	end
@@ -849,6 +890,7 @@ local function setupMenuHandlers()
 		R.DataService.Release(player) -- saves (and frees the session lock)
 		derived[player] = nil
 		dirty[player] = nil
+		sentJson[player] = nil
 		for _, a in ipairs({ "Slot", "Heritage", "HeritageMode", "BoostExp", "BoostDrop", "BoostFruit" }) do
 			player:SetAttribute(a, nil)
 		end
@@ -1344,6 +1386,7 @@ function PS.Start()
 		R.DataService.Release(player)
 		derived[player] = nil
 		dirty[player] = nil
+		sentJson[player] = nil
 	end)
 	-- Debounced profile sync to the client
 	task.spawn(function()

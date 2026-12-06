@@ -359,10 +359,138 @@ do -- the Marines' own mark: a navy anchor under a gold star (white sails, so no
 			return py > 21.2 and py < 26 and qx > CX - 11.6 and qx < CX - 7.3 and (py - 21.2) > -(qx - (CX - 9.5)) * 1.1 - 0.4 and (py - 21.2) > (qx - (CX - 9.5)) * 1.6 - 0.4
 		end
 	))
-	local crown = mask(ellipse(CX, 28.3, 1.8, 1.2))
+		local crown = mask(ellipse(CX, 28.3, 1.8, 1.2))
 	local anchor = union(ring, shank, stock, arms, fl, crown)
 	paint(c, anchor, "4")
 	add("Marine", c)
+	-- island flagpoles: the same mark in white on the Marines' blue cloth, outlined so it reads at a distance
+	local f = canvas("0")
+	paint(f, minus(grow(st, 1), st), "4")
+	paint(f, st, "3")
+	paint(f, minus(grow(anchor, 1), anchor), "4")
+	paint(f, anchor, "2")
+	add("MarineFlag", f)
+end
+
+-- ===== island pirate flags (0.1.125): one mark per group, no field (the flag cloth shows through) =====
+
+do -- Mountain Bandits (Daybreak camp + Bandit Hill): a skull masked by a red kerchief over crossed hatchets
+	local c = canvas("0")
+	local function hatchet(hx, hy, tx, ty, side)
+		local dx, dy = tx - hx, ty - hy
+		local l = math.sqrt(dx * dx + dy * dy)
+		local ux, uy = dx / l, dy / l
+		local nx, ny = -uy * side, ux * side
+		local handle = mask(seg(hx, hy, tx, ty, 1.05))
+		local hcx, hcy = tx - ux * 1.6 + nx * 2.3, ty - uy * 1.6 + ny * 2.3
+		local head = mask(any(ellipse(hcx, hcy, 2.9, 2.9), seg(tx - ux * 1.6, ty - uy * 1.6, hcx, hcy, 1.3)))
+		local all = union(handle, head)
+		paint(c, minus(grow(all, 1), all), "1")
+		paint(c, handle, "b")
+		paint(c, head, "c")
+		-- the bright cutting edge
+		for i = 1, N * N do
+			local x, y = (i - 1) % N + 0.5, (i - 1) // N + 0.5
+			if head[i] and ((x - hcx) * nx + (y - hcy) * ny) > 1.0 then
+				c[i] = "2"
+			end
+		end
+	end
+	hatchet(5.5, 27.5, 27.0, 4.5, 1)
+	hatchet(26.5, 27.5, 5.0, 4.5, -1)
+	local head = skull(c)
+	-- kerchief tied over the nose and mouth: a red triangle down to a point under the chin, white dots
+	local kerchief = mask(function(px, py)
+		return py > 16.2 and py < 28 and math.abs(px - CX) <= 9.3 - math.max(0, py - 19.5) * 1.05
+	end)
+	paint(c, minus(grow(kerchief, 1), union(kerchief, minus(head, kerchief))), "1")
+	paint(c, kerchief, "5")
+	for _, d in ipairs({ { 12, 18 }, { 16, 18 }, { 20, 18 }, { 10, 20 }, { 14, 21 }, { 18, 21 }, { 22, 20 }, { 16, 24 }, { 12, 23 }, { 20, 23 } }) do
+		if kerchief[d[2] * N + d[1] + 1] then
+			set(c, d[1], d[2], "2")
+		end
+	end
+	for x = 0, N - 1 do -- the top hem
+		if kerchief[16 * N + x + 1] then
+			set(c, x, 16, "f")
+		end
+	end
+	add("Bandits", c)
+end
+
+do -- the Confetti Crew (Marmalade's circus pirates): a clown skull in a tall striped top hat, confetti all round
+	local c = canvas("0")
+	local head = skull(c, { dy = 3 })
+	local crown = mask(rect(CX - 5, 0, CX + 4, 6))
+	local brim = mask(rect(CX - 8, 6, CX + 7, 7))
+	local hat = union(crown, brim)
+	paint(c, minus(grow(hat, 1), hat), "1")
+	paint(c, hat, "3")
+	for y = 0, 6 do -- red stripes up the crown
+		for _, x in ipairs({ CX - 4, CX - 1, CX + 2 }) do
+			set(c, x, y, "5")
+		end
+	end
+	for x = CX - 5, CX + 4 do -- band
+		set(c, x, 5, "9")
+	end
+	-- red clown nose over the little nose
+	local nose = mask(ellipse(CX, 20.0, 1.9, 1.7))
+	paint(c, minus(grow(nose, 1), nose), "1")
+	paint(c, nose, "5")
+	set(c, CX - 1, 19, "a")
+	-- confetti: little 2-pixel bits in party colours
+	local bits = { { 2, 3, "a", 1, 0 }, { 5, 9, "8", 0, 1 }, { 3, 15, "7", 1, 0 }, { 6, 21, "3", 0, 1 }, { 2, 26, "a", 1, 1 }, { 7, 29, "6", 1, 0 },
+		{ 28, 2, "8", 1, 0 }, { 25, 8, "7", 0, 1 }, { 28, 14, "a", 1, 1 }, { 25, 21, "6", 1, 0 }, { 29, 25, "3", 0, 1 }, { 23, 29, "8", 1, 0 },
+		{ 10, 2, "6", 0, 1 }, { 21, 1, "a", 1, 0 }, { 13, 30, "7", 1, 0 }, { 18, 30, "3", 0, 1 } }
+	for _, b in ipairs(bits) do
+		if not head[b[2] * N + b[1] + 1] and get(c, b[1], b[2]) == "0" then
+			set(c, b[1], b[2], b[3])
+			if get(c, b[1] + b[4], b[2] + b[5]) == "0" then
+				set(c, b[1] + b[4], b[2] + b[5], b[3])
+			end
+		end
+	end
+	add("Confetti", c)
+end
+
+do -- Shackle Reef (the escaped prisoners of the wrecked prison hulk): a skull over a chain snapped in the middle,
+	-- an open iron cuff at each end
+	local c = canvas("0")
+	skull(c, { dy = -2 })
+	local function link(cx, cy)
+		return function(px, py)
+			local d = math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2)
+			return d <= 1.9 and d >= 0.7
+		end
+	end
+	local links = {}
+	for _, sx in ipairs({ -1, 1 }) do
+		-- from the cuff toward the middle, sagging; the last link is the snapped one
+		for k = 0, 3 do
+			local x = CX + sx * (11.2 - k * 2.6)
+			local y = 25.0 + math.sin((k + 1) / 5 * math.pi * 0.5) * 3.2
+			table.insert(links, link(x, y))
+		end
+	end
+	local chain = mask(any(table.unpack(links)))
+	local function cuff(cx, cy)
+		return mask(function(px, py)
+			local d = math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2)
+			return d <= 3.7 and d >= 2.1 and py > cy - 1.2 -- a U open at the top
+		end)
+	end
+	local cuffs = union(cuff(CX - 12.2, 22.2), cuff(CX + 12.2, 22.2))
+	local all = union(chain, cuffs)
+	paint(c, minus(grow(all, 1), all), "1")
+	paint(c, chain, "c")
+	paint(c, cuffs, "c")
+	-- the cuffs' hinge pins and the bright snapped ends
+	for _, sx in ipairs({ -1, 1 }) do
+		set(c, math.floor(CX + sx * 12.2 + (sx < 0 and -1 or 0)), 25, "2")
+		set(c, math.floor(CX + sx * 3.4 + (sx < 0 and -1 or 0)), 29, "2")
+	end
+	add("Shackles", c)
 end
 
 -- ===== write SailArt.lua =====
@@ -448,6 +576,9 @@ local list = {}
 for _, id in ipairs({ "Pirate", "Marine" }) do
 	table.insert(list, { id, A[id] })
 end
+for _, id in ipairs({ "Bandits", "Confetti", "Shackles", "MarineFlag" }) do
+	table.insert(list, { id, A.Island[id].art, A.Island[id].cloth })
+end
 for _, t in ipairs(A.Templates) do
 	if t.id ~= "Pirate" then
 		table.insert(list, { t.id, t.art })
@@ -474,6 +605,9 @@ writePng(outDir .. "/sailart_sheet.png", W, H, function(x, y)
 				local cr, cg, cb = colorAt(item[2], gx, gy)
 				if cr then
 					return cr, cg, cb
+				end
+				if item[3] then
+					return math.floor(item[3].R * 255 + 0.5), math.floor(item[3].G * 255 + 0.5), math.floor(item[3].B * 255 + 0.5)
 				end
 				return SAIL[1], SAIL[2], SAIL[3]
 			end

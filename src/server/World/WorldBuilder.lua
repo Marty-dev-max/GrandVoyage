@@ -1505,6 +1505,7 @@ function WB.Build()
 	end
 	if keep then
 		WB.RemoveStaleMaps(keep)
+		pcall(require(script.Parent.FlagDress).Run, keep) -- 0.1.125: island flags fly their group's emblem
 		return keep
 	end
 	local world = Instance.new("Model")
@@ -1539,6 +1540,7 @@ function WB.Build()
 	setupLighting()
 	world.Parent = workspace
 	WB.RemoveStaleMaps(world)
+	pcall(require(script.Parent.FlagDress).Run, world) -- 0.1.125: island flags fly their group's emblem
 	return world
 end
 

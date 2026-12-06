@@ -238,6 +238,34 @@ local function drop(sail)
 	end
 end
 
+-- 0.1.125: island flagpoles (World/FlagDress tags the cloth "IslandFlag", attribute Emblem = a SailArt.Island id):
+-- the emblem square in the middle of both faces
+local function dressFlag(cloth)
+	local def = SailArt.Island[cloth:GetAttribute("Emblem") or ""] or SailArt.Island.Pirate
+	if not (def and def.art) or cloth:FindFirstChild("GVFlagEmblem") then
+		return
+	end
+	for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
+		local gui = Instance.new("SurfaceGui")
+		gui.Name = "GVFlagEmblem"
+		gui.Face = face
+		gui.LightInfluence = 1
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 24
+		local sq = Instance.new("Frame")
+		sq.BackgroundTransparency = 1
+		sq.AnchorPoint = Vector2.new(0.5, 0.5)
+		sq.Position = UDim2.fromScale(0.5, 0.5)
+		sq.Size = UDim2.fromScale(0.94, 0.94)
+		local ar = Instance.new("UIAspectRatioConstraint")
+		ar.AspectRatio = 1
+		ar.Parent = sq
+		sq.Parent = gui
+		drawArt(sq, def.art)
+		gui.Parent = cloth
+	end
+end
+
 function SailCloth.Rebuild(sail)
 	drop(sail)
 	if sail:IsDescendantOf(workspace) then
@@ -267,6 +295,20 @@ function SailCloth.Start()
 	CollectionService:GetInstanceRemovedSignal("ShipSail"):Connect(drop)
 	for _, s in ipairs(CollectionService:GetTagged("ShipSail")) do
 		added(s)
+	end
+	local function flagAdded(cloth)
+		if cloth:IsA("BasePart") then
+			task.defer(function()
+				local ok, err = pcall(dressFlag, cloth)
+				if not ok then
+					warn("[SailCloth] flag", err)
+				end
+			end)
+		end
+	end
+	CollectionService:GetInstanceAddedSignal("IslandFlag"):Connect(flagAdded)
+	for _, f in ipairs(CollectionService:GetTagged("IslandFlag")) do
+		flagAdded(f)
 	end
 	-- furl / unfurl toward the ship's sail level; a sail that left the world is dropped
 	local acc = 0

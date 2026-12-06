@@ -495,8 +495,6 @@ function GW.Start()
 		elseif data.cmd == "flagreports" then
 			local list = R.GuildService.FlagReports(6)
 			return true, #list == 0 and "No flag reports" or table.concat(list, "\n")
-		elseif data.cmd == "coastbattery" then -- O8: "Friendly|Neutral|Unfriendly|Hostile" test standing, "real", "rebuild", "status", "sail:<IslandId>"
-			return R.CoastBatteryService.Admin(player, data.value)
 		elseif data.cmd == "navdebug" then -- remake: MobNav paths drawn as neon dots (blue walk, orange jump) + model attr Nav
 			local Nav = require(script.Parent.MobNav)
 			Nav.SetDebug(tostring(data.value) == "on")

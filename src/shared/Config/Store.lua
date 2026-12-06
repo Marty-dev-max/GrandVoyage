@@ -10,6 +10,9 @@ return {
 		{ id = "ResetStats", name = "Reset Stats", icon = "st_reset_stats", gems = 200, robux = 79, productId = 3733424822, desc = "Get back every stat point you spent and plan your build again." },
 		-- 0.1.83 (owner): forget every Talent card, all picks come back (TalentService.Reset). productId 0 = Gems only for now
 		{ id = "ResetTalents", name = "Talent Reset", icon = "st_reset_stats", gems = 300, robux = 99, productId = 0, desc = "Forget every Talent card you hold and pick them again, one per level." },
+		-- U1 Legends (owner 4 Dec: a story's choice can be undone with Gems, like Talent Reset): kept as a token, spent in
+		-- Quests -> Legends on the finished story you want to choose again (LegendService "LegendRewind")
+		{ id = "LegendRewind", name = "Legend Rewind", icon = "st_reset_stats", gems = 250, robux = 79, productId = 0, desc = "Reopen the choice of one finished Unique Scenario and choose again (Quests -> Legends)." },
 		{ id = "BossRespawn", name = "Boss Respawn", icon = "st_boss_respawn", gems = 400, robux = 149, productId = 3733424831, desc = "Every defeated MVP boss on this server comes back now." },
 		-- v0.25.72 (owner): pick your own Toki color (forever, this character; you must have that Toki). Panels.TokiColor
 		{ id = "TokiColorConqueror", name = "Conqueror Toki Color", icon = "toki_conq", gems = 320, robux = 129, productId = 3734898364, tokiColor = "Conqueror", desc = "Pick any color for your Conqueror Toki, forever (needs the Conqueror Toki)." },

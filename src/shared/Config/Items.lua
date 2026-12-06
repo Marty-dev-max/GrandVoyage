@@ -363,6 +363,10 @@ end
 -- story key item (quest T12): the next island's name only shows once your compass points to it (owner, v0.22.4)
 add("SeaCompass", { name = "Sea Compass", kind = "Material", price = 0, stack = true, rarity = "Epic", key = true,
 	desc = "An old brass compass. Each time you finish an island's story, it points to the next port and reveals its name." })
+-- U1 Legends (Rowan's Old Compass story): while you carry it, a small compass on the HUD points at the nearest legend you
+-- have not found yet (Controllers/LegendCompass, leads from LegendService) and shakes when one starts close by
+add("RowanCompass", { name = "Rowan's Old Compass", kind = "Material", price = 0, stack = true, rarity = "Epic", key = true,
+	desc = "Rowan's battered brass compass. It never points north: it points at hidden stories nearby, and trembles when one is close." })
 
 -- ===== Cursed Fruits (uneaten: tradable items) =====
 local Fruits = require(script.Parent.Fruits)

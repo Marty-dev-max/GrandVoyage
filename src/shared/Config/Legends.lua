@@ -5,7 +5,10 @@
 -- A condition (trigger entries and step goals use the same shape):
 --   kind    = "Kill" | "Parry" | "Spare" | "Rob"   (events: MonsterService kill, a parry of that monster's blow,
 --             MobBrain deeds on a monster that surrendered)
+--             | "Arrive" (target = a spot id in L.Spots: you walked into it; LegendService checks every 2 s)
+--             | "Talk"   (target = NPC role, `island` = where: you talked to that NPC)
 --   target  = monster id (nil = any)        count = how many (default 1)
+--   island  = only counts on that island (Talk)
 --   flawless = true -> a Kill only counts if that monster never hurt you in the fight
 --   night   = true -> only counts at night (Shared/Modules/DayClock)
 --   resetOn = "Hit" | "Die" -> the count drops to 0 when a monster hurts you / when you are knocked out (streaks)
@@ -13,13 +16,50 @@
 -- steps   = in order: { text, goal = condition } or { text, choice = { { id, label, ending } } }; after the last
 --           goal step with no choice, `ending` (default "done") is reached.
 -- endings = { text, title = Titles id (granted, Special), items = { { id, n } }, beli, rep = { Faction = n }, flag }
+-- hints   = half-told rumors (never the answer): Rowan / the Tavern Keeper of that island tell one when you talk to
+--           them while the story is still hidden (LegendService.Rumor)
+-- at      = the spot where the story starts (L.Spots): Rowan's Old Compass points at it while the story is hidden
+-- A story with a choice step can be chosen again with a Legend Rewind (Store, Gems): the old ending's title, flag and
+-- reputation are taken back; the items / beli of an ending are paid only the first time you reach it.
+local Islands = require(script.Parent.Islands)
+
 local L = {}
 
-L.Order = { "TigerOath", "MonkeyBanana", "BanditOut", "BoarParry", "RagmawMercy" }
+L.Order = { "TigerOath", "MonkeyBanana", "BanditOut", "BoarParry", "RagmawMercy", "RowanCompass" }
+
+-- hidden places, in the island's own layout numbers (World/<Island>.lua: X / Z from the center, before the island is
+-- scaled and turned) so they stay on the same rock when the map moves. r = how close counts as "there".
+L.Spots = {
+	["Daybreak:TigerDen"] = { island = "Daybreak", x = -145, z = -100, r = 34 },
+	["Daybreak:MonkeyGrove"] = { island = "Daybreak", x = -150, z = 88, r = 32 },
+	["Daybreak:BoarMeadow"] = { island = "Daybreak", x = 75, z = -155, r = 36 },
+	["Daybreak:BanditHill"] = { island = "Daybreak", x = -30, z = -105, r = 26 },
+	-- Rowan's Old Compass: the four far corners of the island (next to the corner chests and the lighthouse rock)
+	["Daybreak:Lighthouse"] = { island = "Daybreak", x = 150, z = 172, r = 26 },
+	["Daybreak:NorthWoods"] = { island = "Daybreak", x = -192, z = 118, r = 22 },
+	["Daybreak:SouthWoods"] = { island = "Daybreak", x = -186, z = -124, r = 22 },
+	["Daybreak:FarFields"] = { island = "Daybreak", x = 140, z = -112, r = 28 },
+}
+
+-- world position (Vector2 x, z) + radius of a spot: island center + layout offset x WorldScale, turned like the island
+function L.SpotPos(id)
+	local sp = L.Spots[id]
+	local isl = sp and Islands.ById[sp.island]
+	if not isl then
+		return nil
+	end
+	local S = Islands.Scale or 1
+	local v = Vector2.new(sp.x, sp.z) * S
+	local yaw = isl.yaw or 0
+	local c, s = math.cos(yaw), math.sin(yaw)
+	v = Vector2.new(c * v.X + s * v.Y, -s * v.X + c * v.Y)
+	return Vector2.new(isl.x, isl.z or 0) + v, sp.r * S
+end
 
 L.Scenarios = {
 	TigerOath = {
-		name = "Oath of the Striped King", island = "Daybreak", tier = 2, icon = "🐯",
+		name = "Oath of the Striped King", island = "Daybreak", tier = 2, icon = "🐯", at = "Daybreak:TigerDen",
+		hints = { "They say the old tiger only shows itself to someone its claws have never touched.", "Tigers hunt by moonlight. So does whoever they fear." },
 		trigger = { { kind = "Kill", target = "JungleTiger", count = 3, flawless = true, night = true } },
 		intro = "Three tigers fell under the moon without a single claw touching you. Somewhere in the jungle, an old king is watching.",
 		steps = {
@@ -36,7 +76,8 @@ L.Scenarios = {
 		},
 	},
 	MonkeyBanana = {
-		name = "The Monkey King's Banana", island = "Daybreak", tier = 1, icon = "🐒",
+		name = "The Monkey King's Banana", island = "Daybreak", tier = 1, icon = "🐒", at = "Daybreak:MonkeyGrove",
+		hints = { "Those grove monkeys respect stubborn folk. Fall down out there and they forget your face.", "Somebody in that grove wears a crown of banana leaves. Only the tireless ever see him." },
 		trigger = { { kind = "Kill", target = "ForestMonkey", count = 30, resetOn = "Die" } },
 		intro = "Thirty monkeys and you never went down. A big grey monkey snatched your snacks and ran off laughing!",
 		steps = {
@@ -52,7 +93,8 @@ L.Scenarios = {
 		},
 	},
 	BanditOut = {
-		name = "The Bandit Who Wanted Out", island = "Daybreak", tier = 2, icon = "🏳️",
+		name = "The Bandit Who Wanted Out", island = "Daybreak", tier = 2, icon = "🏳️", at = "Daybreak:BanditHill",
+		hints = { "Not every bandit on that hill wants to be there. Show them mercy and word gets around." },
 		trigger = { { kind = "Spare", target = "MountainBandit", count = 5 } },
 		intro = "Word spreads on the mountain: you spare those who yield. One bandit wants to leave the gang for good.",
 		steps = {
@@ -69,7 +111,8 @@ L.Scenarios = {
 		},
 	},
 	BoarParry = {
-		name = "The Boar That Never Falls", island = "Daybreak", tier = 2, icon = "🐗",
+		name = "The Boar That Never Falls", island = "Daybreak", tier = 2, icon = "🐗", at = "Daybreak:BoarMeadow",
+		hints = { "A boar charge is a fine thing to turn aside, if you can keep your nerve for a long, long while." },
 		trigger = { { kind = "Parry", target = "WildBoar", count = 10, resetOn = "Hit" } },
 		intro = "Ten boar charges turned aside in a row. The meadow herd has started to watch you warily.",
 		steps = {
@@ -81,7 +124,8 @@ L.Scenarios = {
 		},
 	},
 	RagmawMercy = {
-		name = "Ragmaw's Last Stand", island = "Daybreak", tier = 3, icon = "⚔️",
+		name = "Ragmaw's Last Stand", island = "Daybreak", tier = 3, icon = "⚔️", at = "Daybreak:BanditHill",
+		hints = { "Ragmaw has never lost a fight he could feel. Beat him clean and you might hear him laugh." },
 		trigger = { { kind = "Kill", target = "BanditChief", flawless = true } },
 		intro = "You beat Bandit Chief Ragmaw without taking a single hit. On his knees, he finally laughs: 'Who ARE you?'",
 		steps = {
@@ -95,20 +139,62 @@ L.Scenarios = {
 			bounty = { text = "The Marines drag him away. Your name goes up on their board of heroes.", title = "BountyBringer", rep = { Marine = 12 }, beli = 8000 },
 		},
 	},
+	-- catalog #4: stand on all four far corners of Daybreak, tell Rowan, get the compass that points at hidden stories
+	-- (Controllers/LegendCompass draws it while you carry RowanCompass; LegendService sends the leads)
+	RowanCompass = {
+		name = "Rowan's Old Compass", island = "Daybreak", tier = 1, icon = "🧭",
+		hints = { "Thirty years on this rock and I still haven't seen every corner of it. Have you?", "The lighthouse keeps one corner. The woods and the fields keep the other three." },
+		trigger = {
+			{ kind = "Arrive", target = "Daybreak:Lighthouse" },
+			{ kind = "Arrive", target = "Daybreak:NorthWoods" },
+			{ kind = "Arrive", target = "Daybreak:SouthWoods" },
+			{ kind = "Arrive", target = "Daybreak:FarFields" },
+		},
+		intro = "You have stood on all four far corners of Daybreak. Old Rowan will want to hear about this.",
+		steps = {
+			{ text = "Tell Rowan at the jungle camp what you found", goal = { kind = "Talk", target = "Guide", island = "Daybreak" }, ending = "done" },
+		},
+		endings = {
+			done = { text = "Rowan grins and presses his old brass compass into your hand: 'It never points north. It points at stories.'", title = "Wayfarer", items = { { "RowanCompass", 1 } }, beli = 600 },
+		},
+	},
 }
 
 -- self-test (runs wherever this is required): every story is reachable and ends
-local KINDS = { Kill = true, Parry = true, Spare = true, Rob = true }
+local KINDS = { Kill = true, Parry = true, Spare = true, Rob = true, Arrive = true, Talk = true }
+local function checkCond(id, c)
+	assert(KINDS[c.kind], "Legends " .. id .. ": bad kind " .. tostring(c.kind))
+	if c.kind == "Arrive" then
+		assert(L.Spots[c.target or ""], "Legends " .. id .. ": Arrive at an unknown spot " .. tostring(c.target))
+	elseif c.kind == "Talk" then
+		assert(c.target and Islands.ById[c.island or ""], "Legends " .. id .. ": Talk needs an NPC role and a real island")
+	end
+end
+for spotId, sp in pairs(L.Spots) do
+	assert(Islands.ById[sp.island] and (sp.r or 0) > 0, "Legends spot " .. spotId .. ": bad island or radius")
+	assert(spotId:sub(1, #sp.island + 1) == sp.island .. ":", "Legends spot " .. spotId .. ": id must start with its island")
+	assert(L.SpotPos(spotId), "Legends spot " .. spotId .. ": no position")
+end
+local seen = {}
 for _, id in ipairs(L.Order) do
 	local s = L.Scenarios[id]
 	assert(s and s.name and #s.trigger > 0 and #s.steps > 0, "Legends " .. id .. ": incomplete")
+	assert(not seen[id], "Legends " .. id .. ": listed twice in Order")
+	seen[id] = true
+	assert(Islands.ById[s.island or ""], "Legends " .. id .. ": unknown island")
+	assert(type(s.hints) == "table" and #s.hints > 0, "Legends " .. id .. ": needs at least one hint")
+	for _, h in ipairs(s.hints) do
+		assert(type(h) == "string" and #h > 10, "Legends " .. id .. ": empty hint")
+	end
+	assert(s.at == nil or L.Spots[s.at], "Legends " .. id .. ": `at` is an unknown spot")
 	for _, c in ipairs(s.trigger) do
-		assert(KINDS[c.kind], "Legends " .. id .. ": bad trigger kind")
+		checkCond(id, c)
 	end
 	for i, st in ipairs(s.steps) do
 		assert(st.text and (st.goal or st.choice), "Legends " .. id .. ": step " .. i .. " has no goal or choice")
+		assert(not (st.goal and st.choice), "Legends " .. id .. ": step " .. i .. " has both a goal and a choice")
 		if st.goal then
-			assert(KINDS[st.goal.kind], "Legends " .. id .. ": bad goal kind")
+			checkCond(id, st.goal)
 		end
 		for _, c in ipairs(st.choice or {}) do
 			assert(s.endings[c.ending], "Legends " .. id .. ": choice to a missing ending " .. tostring(c.ending))
@@ -117,6 +203,20 @@ for _, id in ipairs(L.Order) do
 			assert(s.endings[st.ending or "done"], "Legends " .. id .. ": last goal step needs an ending")
 		end
 	end
+end
+for id in pairs(L.Scenarios) do
+	assert(seen[id], "Legends " .. id .. ": missing from Order")
+end
+
+-- the step index of a story's choice (nil = no choice: a Legend Rewind cannot reopen it)
+function L.ChoiceStep(id)
+	local sc = L.Scenarios[id]
+	for i, st in ipairs(sc and sc.steps or {}) do
+		if st.choice then
+			return i
+		end
+	end
+	return nil
 end
 
 return L

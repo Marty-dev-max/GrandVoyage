@@ -1554,6 +1554,13 @@ local function talkTo(player, entry)
 		Net.Push(player, "Toast", { text = "\"We don't serve your kind here. Out, before I call the guards!\"", kind = "bad" })
 		return
 	end
+	-- U1 Legends: Talk goals + rumors about hidden stories (Rowan, the Tavern Keeper)
+	if R and R.LegendService and R.LegendService.OnTalk then
+		local ok, err = pcall(R.LegendService.OnTalk, player, entry.role, entry.island)
+		if not ok then
+			warn("[WorldBuilder] legend talk:", err)
+		end
+	end
 	if entry.role ~= "Guide" then
 		Net.Push(player, "OpenUI", { panel = entry.role, island = entry.island, dungeonId = entry.model:GetAttribute("DungeonId") })
 	end

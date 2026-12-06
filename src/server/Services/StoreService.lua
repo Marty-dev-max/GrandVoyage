@@ -95,6 +95,13 @@ local function grant(to, it, fromName)
 			p.storeTokens.ResetTalents = (p.storeTokens.ResetTalents or 0) + 1
 			msg = "Talent Reset saved for later"
 		end
+	elseif it.id == "LegendRewind" then
+		-- U1: a token, spent on the story you pick in Quests -> Legends (LegendService "LegendRewind")
+		p.storeTokens.LegendRewind = (p.storeTokens.LegendRewind or 0) + 1
+		msg = "Legend Rewind ready (" .. p.storeTokens.LegendRewind .. "): pick a finished story in Quests -> Legends"
+		if R.LegendService and R.LegendService.Refresh then
+			R.LegendService.Refresh(to)
+		end
 	elseif it.id == "FruitRemover" then
 		if p.fruit and R.FruitService.RemoveFruit then
 			R.FruitService.RemoveFruit(to)
@@ -139,6 +146,12 @@ local function uselessNow(it, to)
 		local p = R.DataService.Get(to)
 		if not p or #(p.talents or {}) == 0 then
 			return "No Talent cards to reset yet"
+		end
+	end
+	if it.id == "LegendRewind" and to then
+		local p = R.DataService.Get(to)
+		if not p or not (R.LegendService and R.LegendService.CanRewindAny(p)) then
+			return "No finished Unique Scenario with a choice yet (Quests -> Legends)"
 		end
 	end
 	-- a Toki color needs that Toki, and only once

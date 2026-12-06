@@ -1,7 +1,12 @@
 -- U1 Legends = Unique Scenarios (docs/Plan-Legends.md sec 1, data in Config/Legends). Watches what players really do
 -- (LS.Event from MonsterService kills, CombatService parries / hits, MobBrain deeds, deaths), unlocks a hidden story
 -- when its trigger is met (gold UNIQUE SCENARIO banner), walks its steps and grants the chosen ending.
--- Save: p.legend = { counters = { [key] = n }, active = { [id] = { step, n } }, done = { [id] = endingId }, flags = {} }
+-- Save: p.legend = { counters = { [key] = n }, active = { [id] = { step, n } }, done = { [id] = endingId }, flags = {},
+--   paid = { ["id:ending"] = true } (items / beli already given for that ending), hintIx = n (rumor rotation) }
+-- U1 leftovers (0.1.104): Arrive spots (Legends.Spots, checked every 2 s), Talk goals + rumors (WorldBuilder talkTo ->
+-- LS.OnTalk), Rowan's Old Compass leads (`leads` in the view while you carry RowanCompass), Legend Rewind (Store token,
+-- request LegendRewind: back to the story's choice, the old ending's title / flag / rep taken back).
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Legends = require(Shared.Config.Legends)
@@ -11,6 +16,10 @@ local DayClock = require(Shared.Modules.DayClock)
 local LS = {}
 local R
 
+local RUMOR_ROLES = { Guide = true, Tavern = true }
+local RUMOR_COOLDOWN = 40 -- seconds between two rumors for one player
+local COMPASS = "RowanCompass"
+
 local function stateOf(p)
 	p.legend = p.legend or {}
 	local s = p.legend
@@ -18,12 +27,16 @@ local function stateOf(p)
 	s.active = s.active or {}
 	s.done = s.done or {}
 	s.flags = s.flags or {}
+	s.paid = s.paid or {}
 	return s
 end
 
 -- does event (kind, target, info) count for condition c?
 function LS.Matches(c, kind, target, info, night)
 	if c.kind ~= kind or (c.target and c.target ~= target) then
+		return false
+	end
+	if c.island and not (info and info.island == c.island) then
 		return false
 	end
 	if c.flawless and not (info and info.flawless) then
@@ -123,10 +136,77 @@ function LS.Choose(s, id, choiceId)
 	return nil
 end
 
+-- Legend Rewind on a finished story: back to its choice step. Returns the old ending id or nil (not finished / no
+-- choice). The old ending counts as paid so choosing it again later never pays its items twice.
+function LS.Rewind(s, id)
+	local old = s.done[id]
+	local step = Legends.ChoiceStep(id)
+	if not (old and step) then
+		return nil
+	end
+	s.paid[id .. ":" .. old] = true
+	s.done[id] = nil
+	s.active[id] = { step = step, n = 0 }
+	return old
+end
+
+function LS.CanRewindAny(p)
+	local s = stateOf(p)
+	for id in pairs(s.done) do
+		if Legends.ChoiceStep(id) then
+			return true
+		end
+	end
+	return false
+end
+
+-- where Rowan's Old Compass points: stories you have not found (their `at` spot) and active steps that ask you to go
+-- somewhere (Arrive goals). Returns { { x, z, r } } in world studs.
+function LS.Leads(s)
+	local out = {}
+	local function add(spotId)
+		local pos, r = Legends.SpotPos(spotId)
+		if pos then
+			table.insert(out, { x = math.floor(pos.X), z = math.floor(pos.Y), r = math.floor(r) })
+		end
+	end
+	for _, id in ipairs(Legends.Order) do
+		local sc = Legends.Scenarios[id]
+		if not s.done[id] then
+			local a = s.active[id]
+			local st = a and sc.steps[a.step]
+			if st and st.goal and st.goal.kind == "Arrive" then
+				add(st.goal.target)
+			elseif not a and sc.at then
+				add(sc.at)
+			end
+		end
+	end
+	return out
+end
+
+-- the next rumor about a story still hidden on this island (rotates through them), or nil
+function LS.NextHint(s, islandId)
+	local pool = {}
+	for _, id in ipairs(Legends.Order) do
+		local sc = Legends.Scenarios[id]
+		if sc.island == islandId and not s.done[id] and not s.active[id] then
+			for _, h in ipairs(sc.hints or {}) do
+				table.insert(pool, h)
+			end
+		end
+	end
+	if #pool == 0 then
+		return nil
+	end
+	s.hintIx = ((s.hintIx or 0) % #pool) + 1
+	return pool[s.hintIx]
+end
+
 -- for the Quests -> Legends tab: only stories you found; the rest is a count
 function LS.View(p)
 	local s = stateOf(p)
-	local v = { active = {}, done = {}, hidden = 0 }
+	local v = { active = {}, done = {}, hidden = 0, rewinds = p.storeTokens and p.storeTokens.LegendRewind or 0 }
 	for _, id in ipairs(Legends.Order) do
 		local sc = Legends.Scenarios[id]
 		local a = s.active[id]
@@ -143,7 +223,7 @@ function LS.View(p)
 			})
 		elseif s.done[id] then
 			local e = sc.endings[s.done[id]]
-			table.insert(v.done, { id = id, name = sc.name, icon = sc.icon, tier = sc.tier, text = e and e.text, title = e and e.title })
+			table.insert(v.done, { id = id, name = sc.name, icon = sc.icon, tier = sc.tier, text = e and e.text, title = e and e.title, canRewind = Legends.ChoiceStep(id) ~= nil })
 		else
 			v.hidden += 1
 		end
@@ -153,29 +233,80 @@ end
 
 local function grantEnding(player, id, endingId)
 	local e = Legends.Scenarios[id].endings[endingId]
-	if not e then
+	local p = R.PlayerService.Profile(player)
+	if not (e and p) then
 		return
 	end
-	if e.beli then
-		R.PlayerService.AddBeli(player, e.beli)
-	end
+	local s = stateOf(p)
+	-- items / beli only the first time this ending is reached (a Legend Rewind must not farm them)
+	local key = id .. ":" .. endingId
+	local pay = not s.paid[key]
+	s.paid[key] = true
 	local got = {}
-	for _, it in ipairs(e.items or {}) do
-		R.InventoryService.AddItem(player, it[1], it[2])
-		table.insert(got, { id = it[1], qty = it[2] })
+	if pay then
+		if e.beli then
+			R.PlayerService.AddBeli(player, e.beli)
+		end
+		for _, it in ipairs(e.items or {}) do
+			R.InventoryService.AddItem(player, it[1], it[2])
+			table.insert(got, { id = it[1], qty = it[2] })
+		end
 	end
 	if e.rep then
 		pcall(R.RepService.Add, player, e.rep)
 	end
 	if e.flag then
-		stateOf(R.PlayerService.Profile(player)).flags[e.flag] = true
+		s.flags[e.flag] = true
 	end
 	if e.title then
 		R.TitleService.Grant(player, e.title)
 	end
 	R.WorldFirstService.Claim(player, "Legend_" .. id)
-	Net.Push(player, "Loot", { beli = e.beli, items = got })
+	if pay then
+		Net.Push(player, "Loot", { beli = e.beli, items = got })
+	end
 	Net.Push(player, "LegendEnd", { id = id, name = Legends.Scenarios[id].name, icon = Legends.Scenarios[id].icon, text = e.text })
+end
+
+-- Legend Rewind: what the old ending gave that belongs to the choice is taken back (title, flag, reputation)
+local function revokeEnding(player, p, id, endingId)
+	local e = Legends.Scenarios[id].endings[endingId]
+	if not e then
+		return
+	end
+	if e.flag then
+		stateOf(p).flags[e.flag] = nil
+	end
+	if e.rep then
+		local back = {}
+		for f, n in pairs(e.rep) do
+			back[f] = -n
+		end
+		pcall(R.RepService.Add, player, back)
+	end
+	if e.title and p.titles then
+		p.titles[e.title] = nil
+		if p.title == e.title then
+			p.title = nil
+		end
+		pcall(R.TitleService.SetAttributes, player, p)
+	end
+end
+
+-- the view the client gets (with the compass leads while you carry Rowan's Old Compass)
+local function viewFor(player, p)
+	local v = LS.View(p)
+	if R.InventoryService.Count(player, COMPASS) > 0 then
+		v.leads = LS.Leads(stateOf(p))
+	end
+	return v
+end
+
+function LS.Refresh(player)
+	local p = R.PlayerService.Profile(player)
+	if p then
+		Net.Push(player, "Legends", viewFor(player, p))
+	end
 end
 
 local function pushAll(player, p, results)
@@ -187,11 +318,11 @@ local function pushAll(player, p, results)
 			grantEnding(player, r[2], r[3])
 		end
 	end
-	Net.Push(player, "Legends", LS.View(p))
+	Net.Push(player, "Legends", viewFor(player, p))
 	R.PlayerService.MarkDirty(player)
 end
 
--- kind = Kill | Parry | Spare | Rob | Hit | Die; info.flawless for kills
+-- kind = Kill | Parry | Spare | Rob | Hit | Die | Arrive | Talk; info.flawless for kills, info.island for Talk
 function LS.Event(player, kind, target, info)
 	local p = R.PlayerService.Profile(player)
 	if not p then
@@ -200,13 +331,70 @@ function LS.Event(player, kind, target, info)
 	local results = LS.Apply(stateOf(p), kind, target, info, DayClock.IsNight())
 	if #results > 0 then
 		pushAll(player, p, results)
-	elseif kind ~= "Hit" and kind ~= "Die" and next(p.legend.active) then
-		Net.Push(player, "Legends", LS.View(p)) -- progress on an active step
+	elseif kind ~= "Hit" and kind ~= "Die" and kind ~= "Arrive" and kind ~= "Talk" and next(p.legend.active) then
+		Net.Push(player, "Legends", viewFor(player, p)) -- progress on an active step
+	end
+end
+
+-- an NPC "Talk" prompt (WorldBuilder talkTo): Talk goals, then maybe a rumor about a story still hidden here
+local lastRumor = {}
+function LS.OnTalk(player, role, islandId)
+	if type(role) ~= "string" or type(islandId) ~= "string" then
+		return
+	end
+	LS.Event(player, "Talk", role, { island = islandId })
+	if not RUMOR_ROLES[role] then
+		return
+	end
+	local now = os.clock()
+	if lastRumor[player] and now - lastRumor[player] < RUMOR_COOLDOWN then
+		return
+	end
+	local p = R.PlayerService.Profile(player)
+	local hint = p and LS.NextHint(stateOf(p), islandId)
+	if hint then
+		lastRumor[player] = now
+		local who = role == "Guide" and "Rowan" or "The Tavern Keeper"
+		if role == "Guide" then
+			local Quests = require(Shared.Config.Quests)
+			who = Quests.Guide[islandId] or who
+		end
+		task.delay(1.2, function() -- after the quest dialog / shop window opens
+			if player.Parent then
+				Net.Push(player, "Toast", { text = "💬 " .. who .. " leans in: \"" .. hint .. "\"", kind = "info" })
+			end
+		end)
 	end
 end
 
 function LS.Init(registry)
 	R = registry
+end
+
+-- Arrive spots: fire once when a player walks into one (standing there does not fire again)
+local inside = {} -- player -> { [spotId] = true }
+local spotList = {}
+for id in pairs(Legends.Spots) do
+	local pos, r = Legends.SpotPos(id)
+	table.insert(spotList, { id = id, pos = pos, r = r })
+end
+local function checkSpots(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local here = inside[player] or {}
+	inside[player] = here
+	local flat = Vector2.new(root.Position.X, root.Position.Z)
+	for _, sp in ipairs(spotList) do
+		local isIn = (flat - sp.pos).Magnitude <= sp.r
+		if isIn and not here[sp.id] then
+			here[sp.id] = true
+			LS.Event(player, "Arrive", sp.id)
+		elseif not isIn and here[sp.id] and (flat - sp.pos).Magnitude > sp.r + 10 then
+			here[sp.id] = nil -- a little slack so walking along the edge does not flicker
+		end
+	end
 end
 
 function LS.Start()
@@ -220,7 +408,7 @@ function LS.Start()
 			return false
 		end
 		grantEnding(player, data.id, endingId)
-		Net.Push(player, "Legends", LS.View(p))
+		Net.Push(player, "Legends", viewFor(player, p))
 		R.PlayerService.MarkDirty(player)
 		return true
 	end, 0.5)
@@ -229,8 +417,55 @@ function LS.Start()
 		if not p then
 			return false
 		end
-		return true, nil, LS.View(p)
+		return true, nil, viewFor(player, p)
 	end, 0.5)
+	-- spend a Legend Rewind token (Store) on a finished story with a choice
+	Net.Handle("LegendRewind", function(player, data)
+		local p = R.PlayerService.Profile(player)
+		if not (p and type(data) == "table" and type(data.id) == "string" and Legends.Scenarios[data.id]) then
+			return false
+		end
+		p.storeTokens = p.storeTokens or {}
+		if (p.storeTokens.LegendRewind or 0) <= 0 then
+			return false, "Buy a Legend Rewind in the Store first (Gems)"
+		end
+		local s = stateOf(p)
+		local old = LS.Rewind(s, data.id)
+		if not old then
+			return false, "That story has no choice to make again"
+		end
+		p.storeTokens.LegendRewind -= 1
+		revokeEnding(player, p, data.id, old)
+		R.PlayerService.Notify(player, "⏪ " .. Legends.Scenarios[data.id].name .. ": choose again in Quests -> Legends", "good")
+		Net.Push(player, "Legends", viewFor(player, p))
+		R.PlayerService.MarkDirty(player)
+		return true
+	end, 1)
+	-- the compass appears / its leads refresh when you get it (and on join)
+	R.DataService.Loaded:Connect(function(player)
+		task.delay(2, function()
+			if player.Parent then
+				LS.Refresh(player)
+			end
+		end)
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		inside[player] = nil
+		lastRumor[player] = nil
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(2)
+			for _, player in ipairs(Players:GetPlayers()) do
+				if R.PlayerService.Profile(player) then
+					local ok, err = pcall(checkSpots, player)
+					if not ok then
+						warn("[LegendService] spot check:", err)
+					end
+				end
+			end
+		end
+	end)
 end
 
 return LS

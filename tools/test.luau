@@ -126,6 +126,68 @@ do
 		errors += 1
 	end
 end
+-- 6) U1 Legends (Config/Legends asserts its own shape when required): rewards point at real things, the hidden spots lie
+-- on their island, and the story state machine (LegendService.Apply / Choose / Rewind / Leads) runs offline
+do
+	local Legends = req(Shared.Config.Legends)
+	local Titles = req(Shared.Config.Titles)
+	for id, sc in pairs(Legends.Scenarios) do
+		for eid, e in pairs(sc.endings) do
+			check(e.title == nil or Titles.ById[e.title] ~= nil, "Legends " .. id .. "." .. eid .. ": unknown title " .. tostring(e.title))
+			for _, it in ipairs(e.items or {}) do
+				check(ItemDB.Get(it[1]) ~= nil, "Legends " .. id .. "." .. eid .. ": unknown item " .. tostring(it[1]))
+			end
+		end
+	end
+	for spotId, sp in pairs(Legends.Spots) do
+		local pos = Legends.SpotPos(spotId)
+		local isl = Islands.ById[sp.island]
+		local d = (pos - roblox.Vector2.new(isl.x, isl.z or 0)).Magnitude
+		check(d < isl.radius, "Legends spot " .. spotId .. " is off its island (" .. math.floor(d) .. " > " .. isl.radius .. ")")
+	end
+	-- the service is server code: give it a stand-in Net / DayClock so only the pure state machine is exercised
+	local SSS = place:GetService("ServerScriptService")
+	local svc = SSS:FindFirstChild("LegendService", true)
+	local ok, LS = pcall(function()
+		local stub = { Handle = function() end, Push = function() end }
+		local env = setmetatable({ script = svc, game = place, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2,
+			require = function(m)
+				if m.Name == "Net" then return stub end
+				if m.Name == "DayClock" then return { IsNight = function() return false end } end
+				return req(m)
+			end }, { __index = getfenv() })
+		return luau.load(svc.Source, { debugName = "LegendService", environment = env })()
+	end)
+	check(ok, "LegendService does not load offline: " .. tostring(LS))
+	if ok then
+		local s = { counters = {}, active = {}, done = {}, flags = {}, paid = {} }
+		local spots = { "Daybreak:Lighthouse", "Daybreak:NorthWoods", "Daybreak:SouthWoods" }
+		for _, sp in ipairs(spots) do
+			LS.Apply(s, "Arrive", sp, nil, false)
+		end
+		check(s.active.RowanCompass == nil, "RowanCompass unlocked before the 4th corner")
+		local out = LS.Apply(s, "Arrive", "Daybreak:FarFields", nil, false)
+		check(out[1] and out[1][1] == "unlock" and out[1][2] == "RowanCompass", "RowanCompass did not unlock on the 4th corner")
+		LS.Apply(s, "Talk", "Guide", { island = "ConchBay" }, false)
+		check(s.active.RowanCompass ~= nil, "talking to another island's guide finished RowanCompass")
+		out = LS.Apply(s, "Talk", "Guide", { island = "Daybreak" }, false)
+		check(s.done.RowanCompass == "done" and out[1] and out[1][1] == "ending", "telling Rowan did not end RowanCompass")
+		local leads = LS.Leads(s)
+		check(#leads == 5, "compass leads: expected one per hidden Daybreak story (5), got " .. #leads)
+		-- a story with a choice: BanditOut (spare 5 bandits), choose, rewind, choose the other way
+		for _ = 1, 5 do
+			LS.Apply(s, "Spare", "MountainBandit", nil, false)
+		end
+		check(s.active.BanditOut ~= nil, "BanditOut did not unlock after 5 spares")
+		check(LS.Choose(s, "BanditOut", "harbor") == "harbor" and s.done.BanditOut == "harbor", "BanditOut choice failed")
+		check(LS.Rewind(s, "BanditOut") == "harbor" and s.active.BanditOut and s.paid["BanditOut:harbor"], "Legend Rewind did not reopen BanditOut")
+		check(LS.Choose(s, "BanditOut", "train") == "train", "BanditOut second choice failed")
+		check(LS.Rewind(s, "RowanCompass") == nil, "a story without a choice must not rewind")
+		local hint = LS.NextHint(s, "Daybreak")
+		check(type(hint) == "string", "no rumor for Daybreak's hidden stories")
+		print("  legends state machine:", errors == 0)
+	end
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

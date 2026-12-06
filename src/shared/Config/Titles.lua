@@ -97,6 +97,7 @@ add("OutlawsMentor", "Outlaw's Mentor", "Epic", "Special", { granted = true }, "
 add("Boarbreaker", "Boarbreaker", "Epic", "Special", { granted = true }, "Parried the meadow herd into respect.")
 add("MercifulBlade", "Merciful Blade", "Legendary", "Special", { granted = true }, "Beat Ragmaw untouched, then let him go.")
 add("BountyBringer", "Bounty Bringer", "Legendary", "Special", { granted = true }, "Beat Ragmaw untouched and turned him in.")
+add("Wayfarer", "Wayfarer", "Rare", "Special", { granted = true }, "Stood on every far corner of Daybreak and heard Rowan's story.")
 
 -- ===== Feats: every achievement title (ids = achievement ids, so old saves keep their equipped title) =====
 local Achievements = require(script.Parent.Achievements)

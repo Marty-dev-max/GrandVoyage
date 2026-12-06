@@ -4424,7 +4424,20 @@ function Panels.Quests(args)
 				chip.Position = UDim2.fromOffset(12, 13)
 				local t = dn.title and TitlesCfg.ById[dn.title]
 				UI.Text(card, dn.name .. "  ✓" .. (t and ('  <font color="#FFD54A">title: ' .. t.name .. "</font>") or ""), 17, T.Text, "Display", { Position = UDim2.fromOffset(68, 6), Size = UDim2.new(1, -80, 0, 22), TextWrapped = false })
-				UI.Text(card, dn.text or "", 13, T.TextSoft, "Semi", { Position = UDim2.fromOffset(68, 32), Size = UDim2.new(1, -80, 0, 32) })
+				UI.Text(card, dn.text or "", 13, T.TextSoft, "Semi", { Position = UDim2.fromOffset(68, 32), Size = UDim2.new(1, -(dn.canRewind and 260 or 80), 0, 32) })
+				-- 0.1.104 Legend Rewind (Store token): reopen this story's choice
+				if dn.canRewind then
+					local have = lv.rewinds or 0
+					local _, h = UI.Button(card, have > 0 and ("Choose again (" .. have .. ")") or "Choose again", have > 0 and T.Gold or T.Grey, UDim2.fromOffset(170, 40), function()
+						if have > 0 then
+							req("LegendRewind", { id = dn.id }, "RarityEpic")
+						else
+							UI.Toast("Buy a Legend Rewind in the Store (Gems), then choose again here", "info")
+						end
+					end)
+					h.AnchorPoint = Vector2.new(1, 0.5)
+					h.Position = UDim2.new(1, -12, 0.5, 0)
+				end
 			end
 			-- 0.1.101 Hall of Firsts (WorldFirstService): who did it first in the whole game
 			UI.Section(body, "🏆", "Hall of Firsts", T.Gold, "first in the whole game = World First title, next 9 = Pioneer")

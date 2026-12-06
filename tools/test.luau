@@ -853,6 +853,8 @@ do
 	check(Look.Keep("Pat_Spots__2", { pattern = "Spots" }) and not Look.Keep("Pat_Bands", { pattern = "Spots" }), "BeastLook.Keep pattern variants")
 	check(Look.Keep("Jaw_Teeth_Fang__1", { teeth = "Fang" }) and not Look.Keep("Jaw_Teeth_Peg", { teeth = "Fang" }), "BeastLook.Keep teeth variants")
 	check(Look.ZoneOf("Jaw_BellyDk__3") == "BellyDk" and Look.IsJaw("Jaw_Base") and not Look.IsJaw("Base__1"), "BeastLook.ZoneOf / IsJaw")
+	-- uploaded Seg / Tail parts carry Blender's ".001" / ".002" suffix
+	check(Look.ZoneOf("Base.001") == "Base" and Look.ZoneOf("BellyDk__2.002") == "BellyDk" and Look.Keep("Pat_Bands.002", { pattern = "Bands" }) and not Look.Keep("Pat_Spots.001", { pattern = "Bands" }), "BeastLook drops Blender .00n suffixes")
 end
 -- 15) U8 Legends batch 1: the new fight conditions (weapon / within / noPotion / noSkill / gap) and Deliver goals run
 -- through the pure state machine, and every story of the batch can unlock

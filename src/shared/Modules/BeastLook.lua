@@ -61,9 +61,13 @@ function L.Roll(speciesId, seed)
 	return look
 end
 
--- "Jaw_Teeth_Fang__2" -> core "Teeth_Fang", jaw true
+-- "Jaw_Teeth_Fang__2" -> core "Teeth_Fang", jaw true. Blender's duplicate-name suffix (".001", ".002": the Seg and
+-- Tail pieces are built in the same scene as the Head, so their uploaded parts are named "Base.001", "Pat_Bands.002")
+-- is dropped too, before or after the chunk suffix.
 local function core(name)
-	local n = string.gsub(name, "__%d+$", "")
+	local n = string.gsub(name, "%.%d+$", "")
+	n = string.gsub(n, "__%d+$", "")
+	n = string.gsub(n, "%.%d+$", "")
 	local jaw = string.sub(n, 1, 4) == "Jaw_"
 	if jaw then
 		n = string.sub(n, 5)

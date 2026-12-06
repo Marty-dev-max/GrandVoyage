@@ -2574,3 +2574,13 @@ New version notes go at the END of the remake section.
    cellScale; `Inventory` totals snapshot. Before/after: docs/screenshots/ui-cleanup/ (pc-*/phone-*, hud,
    inventory-detail, stats). Checked: tools/test.luau, UI harness PC + phone (no runtime errors), selene 0 errors.
    NOT checked in Studio. Phase 2 (every other window) follows in later versions.
+
+   0.1.142-remake (Sea Beasts mesh upload, after 0.1.139): the 6 pieces were uploaded through the Studio MCP
+   (open_cloud_invoke POST /assets/v1/assets, creator user 1527424396; the owner approved the worktree folder
+   assets/models3d in Assistant Settings -> MCP Permissions) and written into Config/Models.lua by hand (sorted, the
+   same format as upload_models.py): Beast_Bramblejaw_Head/Seg/Tail, Beast_Lanternmaw_Head/Seg/Tail. AssetService
+   loads them into Assets.SeaBeasts/<Id>_<Piece>, and BeastBody uses them instead of the block fallback.
+   Pitfall: sea_beasts.py builds the Seg and Tail in the same Blender scene as the Head, so their objects are named
+   "Base.001" / "Pat_Bands.002". BeastLook.core now drops a trailing ".00n" before and after the "__n" chunk suffix
+   (test.luau checks it); otherwise those parts went untinted and every pattern stayed. Checked: selene,
+   tools/build.sh. NOT checked in Studio.

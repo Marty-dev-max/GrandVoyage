@@ -351,7 +351,7 @@ function CF.ViewWindow(id)
 	UI.List(win.body, nil, 10, Enum.HorizontalAlignment.Center)
 	local s = CF.SailView(win.body, UDim2.fromOffset(260, 220), d.art)
 	s.LayoutOrder = 1
-	if d.art then
+	if d.art and player:GetAttribute("GuildId") ~= d.id then -- 0.1.124: no Report on your own crew's flag
 		local _, h = UI.Button(win.body, "Report flag", T.Red, UDim2.fromOffset(220, 46), function()
 			UI.Confirm("Report the flag of " .. d.name .. "? (rude words, someone else's logo)", function()
 				req("ReportCrewFlag", { id = d.id })

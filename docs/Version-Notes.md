@@ -2214,3 +2214,5 @@ New version notes go at the END of the remake section.
     the old wave on top (waves only when the gesture is mostly off). Block posing like breath/wave (NPCs have no rig).
     Admin `npctalk` "offer <id>" | "dig [tier]" | "rumor" | "informant" | "reset" (Dev tab Living NPCs (U7)).
     tools/test.luau section 12; ui_harness opens the Informant (no dig / with dig). Not checked in Studio yet.
+  * 0.1.124-remake (S2 QA note on 0.1.121): `ReportCrewFlag` refuses your own crew's flag ("That is your own crew's
+    flag"); CF.ViewWindow hides Report when the flag is your crew's.

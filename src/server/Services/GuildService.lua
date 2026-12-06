@@ -514,6 +514,9 @@ function GS.Start()
 		if not (g and g.flag) then
 			return false, "That crew has no flag"
 		end
+		if player:GetAttribute("GuildId") == g.id then -- 0.1.124 (S2 QA): not your own crew's flag (the leader repaints it)
+			return false, "That is your own crew's flag"
+		end
 		local key = player.UserId .. ":" .. g.id
 		if reported[key] then
 			return false, "You already reported this flag"

@@ -2733,3 +2733,9 @@ New version notes go at the END of the remake section.
     assets/sfx/uploaded.json, uploaded through Studio MCP open_cloud_invoke (assetType Audio) after the quota reset.
     Still open: Narr_Fruit* (regenerate with the milder DEEPEN first; FruitAlert keeps the TTS line while the ids are
     empty) and own SliceCut / HammerThud / CannonBlast: both need ElevenLabs, whose MCP did not connect here.
+  * 0.1.149-remake (S2 QA, Studio run of 0.1.125-0.1.137): `Controllers/Sailing` clamps the ship HP shown on the
+    ship panel at 0 (flood ticks drive the `HP` attribute below 0 while the hull sinks: "-38 / 1,550").
+    `CoastBatteryService.Admin` "sail:<IslandId>" launches 300 WORLD studs past the shore (shore = raw radius through
+    C.WorldXZ, then out along center -> shore): the old `raw radius + 330` went through Islands.Scale too and, after
+    Rumhold grew (0.1.137), put the test ship 508+ studs from every gun (Salvage range 460) so nothing fired.
+    Checked offline in Studio (nearest gun 317 Rumhold / 340 Bastion Rock); the new spot itself not launched in Play.

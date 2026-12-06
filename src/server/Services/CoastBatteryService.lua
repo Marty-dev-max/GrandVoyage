@@ -654,7 +654,12 @@ function CB.Admin(player, value)
 			return false, "not loaded"
 		end
 		-- a launch spot out at sea in front of the island (+Z side, toward Daybreak), bow pointing at the island
-		local fx, fz = worldXZ(fort.island, 0, (fort.island.raw and fort.island.raw.radius or 150) + 330)
+		-- S2 QA: 300 WORLD studs past the shore (inside FireZone / WarnZone, guns in range); the old raw +330 was
+		-- scaled by Islands.Scale too and put the ship 508+ studs from every Rumhold gun (range 460): nothing fired
+		local sx, sz = worldXZ(fort.island, 0, fort.island.raw and fort.island.raw.radius or 150)
+		local out = Vector3.new(sx - fort.center.X, 0, sz - fort.center.Z)
+		out = out.Magnitude > 0.01 and out.Unit or Vector3.zAxis
+		local fx, fz = sx + out.X * 300, sz + out.Z * 300
 		local away = Vector3.new(fx - fort.center.X, 0, fz - fort.center.Z)
 		local yaw = math.atan2(away.X, away.Z) -- the bow faces -away (fwd = (-sin yaw, -cos yaw))
 		R.ShipService.DespawnShipOf(player)

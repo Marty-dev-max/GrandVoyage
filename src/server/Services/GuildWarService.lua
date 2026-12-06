@@ -45,6 +45,11 @@ local function inFort(player)
 	return false
 end
 
+-- 0.1.136: PvPService forces PvP ON for a guild member inside a fort zone while the war runs
+function GW.InWarZone(player)
+	return active and player:GetAttribute("GuildId") ~= nil and inFort(player)
+end
+
 function GW.CanFight(a, b)
 	if not active then
 		return false

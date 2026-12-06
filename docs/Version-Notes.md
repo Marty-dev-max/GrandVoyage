@@ -2412,3 +2412,28 @@ New version notes go at the END of the remake section.
     hair, and the quill now sticks out of the afro (right side) instead of hiding behind the ear. Storyboard cast
     `professor` uses the new storyboard.py hair_style "afro" (voxel ball, face open, hair2 flecks); Relic Seeker shots
     3/5/7 and professor_quill.png re-rendered. Baked World NPC: reopen the rebuilt place to see it (no WORLD_VERSION bump).
+  * 0.1.136-remake (owner 7 Dec: "safe zones everywhere; normal islands and the sea should have none, it is about
+    turning PvP on or off"): PvP ON / OFF replaces the NPC safe bubbles (`GameConfig.PvPOpen.SafeRadius` 45 around any
+    NPC is GONE; `WorldBuilder.NearAnyNPC` is no longer read by PvP). `Services/PvPService` keeps per player:
+    settings.pvp (saved; nil = PvPOpen.Default false), offAt (ON -> OFF lands OffDelay 20 s after the later of the
+    request and the last PvP damage; `PvP.NoteDamage(attacker, victim)` from CombatService.DamagePlayer (info.killer)
+    and ShipService.DamageShip (player-owned ship hit by a player) pushes a running countdown back), protectUntil
+    (RespawnProtect 10 s on every CharacterAdded, cleared by any attack request via Net.AfterHandle: Attack / Swing /
+    CastSkill / Sling / ChannelStart / StairsStart / FireCannons / FireSpecial, or by dealing PvP damage) and
+    outlawUntil (`PvP.MarkOutlaw(player[, s])`, ForceOutlaw 600 s: sinking a Town convoy in OnShipSunk, ROB in
+    WelcomeService.Choose). Forced ON (`PvP.ForcedReason`): bounty >= ForceBounty (test: <= Bounties.MinBounty, so a
+    WANTED target is always huntable), `GuildWarService.InWarZone` (new: war active + GuildId + inside a fort),
+    outlaw, and `PvP.AddForceRule(name, fn)` rules (registered: "Grudge" = standing on a Config/Welcome island whose
+    WelcomeService.Grudge >= W.Hunt). Safe (`PvP.SafeReason`): respawn protection, `PvPOpen.SafeZones` (only the
+    Daybreak plaza, raw radius 42 x WorldScale = 63 studs around the turned `town` offset = world (-90, 0)), and the
+    Origin home islands while `PvP.TutorialSource(player)` returns true (hook, default false: the tutorial is not
+    built). Player attrs: PvPWant, PvPOn (effective ON, incl. countdown / forced), PvPForced, PvPSafe, PvPOffAt and
+    PvPProtectEnd (server time, workspace:GetServerTimeNow), PvPOk = ON and not safe (CanFight + client targeting +
+    Shields read it). Request `SetPvP { on = bool }` (0.5 s): ON instant, OFF starts the countdown; asking ON during the
+    countdown cancels it. Ships: `PvP.ShipsHostile` = both captains PvPOk (+ PvPMinLevel 20 kept, party excluded);
+    the old "Marine vs Pirate always" rule is gone. NPC ships / coast batteries / sea beasts never go through it.
+    Client: HUD PvP slot (makeSlot on the main row, LayoutOrder -2, left of Race/Dash; red when ON, sweep + seconds
+    while counting down, label ON / OFF / FORCED / SAFE, tooltip says why), Hotkeys action "PvP" = L (test.luau checks
+    every default key is unique), Titles nameplate red crossed-swords badge (`Icons.dual_swords`) while PvPOn, Shields
+    = the safe shield now means PvP OFF or protected. Checked: test.luau, ui_harness desktop + phone, selene, an
+    offline Lune sim of PvPService with a fake clock (15 checks). NOT checked in Studio (S2 had the playtest).

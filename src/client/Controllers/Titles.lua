@@ -1,6 +1,7 @@
 -- Titles (client): every player's overhead nameplate and chat color.
 --  * Nameplate: the equipped title (tier color; Legendary+ shimmer, Secret cycles colors) over the player's name in the
---    game font, with a level badge. Roblox's own name tag is hidden so there is only one.
+--    game font, with a level badge. Roblox's own name tag is hidden so there is only one. A red crossed-swords
+--    badge marks a player with PvP ON (attr PvPOn, 0.1.136).
 --  * Chat: messages are prefixed with the title, and the name takes the title's color (TextChatService).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -8,6 +9,7 @@ local TextChatService = game:GetService("TextChatService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Rarity = require(ReplicatedStorage.Shared.Modules.Rarity)
 local TitleStyle = require(script.Parent.Parent.UI.TitleStyle)
+local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 
 local Titles = {}
 local shown = {} -- player -> { gui, key, head, grad }
@@ -72,6 +74,28 @@ local function make(pl, head)
 		c.CornerRadius = UDim.new(0, 6)
 		c.Parent = wf
 	end
+	if pl:GetAttribute("PvPOn") then -- 0.1.136: crossed swords = this player has PvP ON (PvPService)
+		local mark = Instance.new("Frame")
+		mark.Name = "PvPMark"
+		mark.Size = UDim2.fromOffset(24, 20)
+		mark.BackgroundColor3 = Color3.fromRGB(200, 48, 48)
+		mark.Parent = row
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 6)
+		c.Parent = mark
+		local ms = Instance.new("UIStroke")
+		ms.Color = EDGE
+		ms.Thickness = 1.5
+		ms.Parent = mark
+		local img = Instance.new("ImageLabel")
+		img.BackgroundTransparency = 1
+		img.AnchorPoint = Vector2.new(0.5, 0.5)
+		img.Position = UDim2.fromScale(0.5, 0.5)
+		img.Size = UDim2.fromOffset(18, 18)
+		img.ScaleType = Enum.ScaleType.Fit
+		img.Image = Icons.dual_swords or ""
+		img.Parent = mark
+	end
 	local lv = pl:GetAttribute("Level")
 	if lv then
 		local badge = Instance.new("TextLabel")
@@ -109,7 +133,7 @@ local function make(pl, head)
 end
 
 local function keyOf(pl)
-	return tostring(pl:GetAttribute("Title")) .. "|" .. tostring(pl:GetAttribute("TitleRarity")) .. "|" .. tostring(pl:GetAttribute("Level")) .. "|" .. tostring(pl:GetAttribute("WorldFirsts")) .. "|" .. tostring(pl:GetAttribute("TitleColor")) .. "|" .. tostring(pl.Character ~= nil and pl.Character:FindFirstChild("CouncilCrown") ~= nil)
+	return tostring(pl:GetAttribute("Title")) .. "|" .. tostring(pl:GetAttribute("TitleRarity")) .. "|" .. tostring(pl:GetAttribute("Level")) .. "|" .. tostring(pl:GetAttribute("WorldFirsts")) .. "|" .. tostring(pl:GetAttribute("TitleColor")) .. "|" .. tostring(pl.Character ~= nil and pl.Character:FindFirstChild("CouncilCrown") ~= nil) .. "|" .. tostring(pl:GetAttribute("PvPOn"))
 end
 
 function Titles.Start()

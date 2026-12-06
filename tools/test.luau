@@ -740,6 +740,40 @@ do
 		print("  outsider welcome:", errors == 0, "Lv30 gang stats from", s30.id)
 	end
 end
+-- 0.1.136 PvP ON / OFF (GameConfig.PvPOpen, Services/PvPService): no NPC safe bubbles, a few hub plazas only
+do
+	local P = GameConfig.PvPOpen
+	local B = req(Shared.Config.Bounties)
+	check(P.SafeRadius == nil, "PvPOpen.SafeRadius is gone (no safe bubble around every NPC)")
+	check(type(P.Default) == "boolean", "PvPOpen.Default must be a boolean")
+	check(P.Default == false, "new characters start with PvP OFF")
+	check(type(P.OffDelay) == "number" and P.OffDelay > 0 and P.OffDelay <= 60, "PvPOpen.OffDelay 1..60 s")
+	check(type(P.RespawnProtect) == "number" and P.RespawnProtect >= 0 and P.RespawnProtect <= 30, "PvPOpen.RespawnProtect 0..30 s")
+	check(type(P.ForceOutlaw) == "number" and P.ForceOutlaw > 0, "PvPOpen.ForceOutlaw > 0")
+	check(type(P.ForceBounty) == "number" and P.ForceBounty <= B.MinBounty, "PvPOpen.ForceBounty <= Bounties.MinBounty (a WANTED target must be huntable)")
+	check(type(P.SafeZones) == "table" and #P.SafeZones <= 4, "PvPOpen.SafeZones: at most a few hub plazas")
+	for i, z in ipairs(P.SafeZones or {}) do
+		local isl = Islands.ById[z.island]
+		check(isl ~= nil, "PvPOpen.SafeZones[" .. i .. "] names a missing island " .. tostring(z.island))
+		check(isl == nil or (not isl.origin and type(z.radius) == "number" and z.radius > 0 and z.radius * (GameConfig.WorldScale or 1) < isl.radius * 0.5), "PvPOpen.SafeZones[" .. i .. "] must be a small plaza on a route island")
+	end
+	-- the PvP key: bound, and no other default hotkey takes it (Controllers/Hotkeys, read as text: it needs the client)
+	local sps = place:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts")
+	local hkMod = sps and sps:FindFirstChild("Hotkeys", true)
+	check(hkMod ~= nil, "Controllers/Hotkeys not found in the place")
+	if hkMod then
+		local seen, pvpKey = {}, nil
+		for id, key in string.gmatch(hkMod.Source, '{%s*"(%w+)",%s*"[^"]*",%s*"(%w+)"%s*}') do
+			check(seen[key] == nil, "hotkey " .. key .. " is the default of both " .. tostring(seen[key]) .. " and " .. id)
+			seen[key] = id
+			if id == "PvP" then
+				pvpKey = key
+			end
+		end
+		check(pvpKey ~= nil, "Hotkeys has no PvP action")
+	end
+	print("  pvp toggle:", errors == 0, #(P.SafeZones or {}) .. " safe plazas")
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

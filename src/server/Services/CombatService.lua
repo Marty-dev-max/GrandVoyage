@@ -175,6 +175,9 @@ function Combat.DamagePlayer(player, amount, info)
 	if player:GetAttribute("Invulnerable") or R.KnockdownService.IsDowned(player) then
 		return
 	end
+	if info and info.killer and info.killer ~= player then
+		R.PvPService.NoteDamage(info.killer, player) -- 0.1.136: keeps both in PvP combat (a PvP OFF waits for it)
+	end
 	-- v0.25.14: a lethal monster hit knocks you DOWN (KnockdownService); PvP (info.killer) still kills,
 	-- v0.25.129: except a Marine with Seastone gear on a Pirate: down, so they can be cuffed (MarineService)
 	local cuff = info and info.killer and (R.MarineService.CanCuff(info.killer, player) or R.PvPService.DownsInstead(player, info.killer))

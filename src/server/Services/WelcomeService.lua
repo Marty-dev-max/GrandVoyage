@@ -294,6 +294,7 @@ function WS.Choose(player, rob)
 		R.PlayerService.AddBeli(player, purse)
 		R.RepService.Add(player, { [c.faction] = W.Rob.Rep, Town = W.Rob.Town })
 		setGrudge(player, g.island, now + 1)
+		pcall(R.PvPService.MarkOutlaw, player) -- 0.1.136: robbing = PvP forced ON for PvPOpen.ForceOutlaw s
 		R.PlayerService.Notify(player, "Robbed the welcome party (+" .. purse .. "). " .. c.name .. " won't forget: grudge " .. math.min(W.Max, now + 1) .. "/" .. W.Max, "bad")
 	else
 		R.RepService.Add(player, { [c.faction] = W.Release.Rep })

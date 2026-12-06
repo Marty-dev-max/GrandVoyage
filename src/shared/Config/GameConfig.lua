@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.135-remake",
+	Version = "0.1.136-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -138,10 +138,29 @@ local GameConfig = {
 
 	-- ===== PvP / Guild =====
 	PvPMinLevel = 20,
-	-- 0.1.44 (owner playtest: friends could not hit each other): OPEN PvP outside safe zones (remake, Deepwoken feel).
-	-- Safe = within SafeRadius of any NPC (towns, shops, docks) or below MinLevel. A lethal open-world hit knocks the
-	-- victim DOWN (KnockdownService: crewmates revive, will power) instead of killing; arena + duels keep their rules.
-	PvPOpen = { Enabled = true, MinLevel = 1, SafeRadius = 45, Down = true },
+	-- 0.1.44 (owner playtest: friends could not hit each other): OPEN PvP (remake, Deepwoken feel). A lethal open-world
+	-- hit knocks the victim DOWN (KnockdownService: crewmates revive, will power) instead of killing.
+	-- 0.1.136 (owner, 7 Dec: "safe zones everywhere; islands and the sea should have none, it is
+	-- about turning PvP on or off"): no more safe bubble around every NPC. Each player picks PvP ON / OFF (HUD slot
+	-- left of Dash, key L; saved in settings.pvp). Two players can fight only when both are PvPOk = ON, not protected,
+	-- outside the few SafeZones (Services/PvPService). Duels, the arena and guild-war forts keep their own rules.
+	PvPOpen = {
+		Enabled = true,
+		MinLevel = 1,
+		Down = true, -- a lethal open-world PvP blow knocks down instead of killing (KnockdownService)
+		Default = false, -- a character with no saved choice starts with PvP OFF
+		OffDelay = 20, -- ON -> OFF: s with no PvP damage dealt or taken (countdown on the button); OFF -> ON is instant
+		RespawnProtect = 10, -- s of protection after every spawn / respawn, ended early by attacking
+		ForceBounty = 20000, -- a bounty at or above this forces PvP ON (= Bounties.MinBounty: WANTED targets are huntable)
+		ForceOutlaw = 10 * 60, -- s of forced PvP ON after robbing a town (sinking a merchant convoy) or a player
+		ForceGuildWar = true, -- a guild member inside a fort zone during a guild war is forced ON
+		OriginTutorialSafe = true, -- hook: the Origin home islands are safe while PvPService.TutorialSource says so
+		-- the only safe ground in the world: the core plaza of the main hub towns. radius in RAW studs (x WorldScale),
+		-- centered on the island's town plaza (Islands `town` offset, else the island center)
+		SafeZones = {
+			{ island = "Daybreak", radius = 42 }, -- the windmill plaza inside the paved street ring (World/Daybreak STREET_IN)
+		},
+	},
 	GuildCreateCost = 50000,
 	GuildCreateLevel = 20,
 	GuildMaxMembers = 30,

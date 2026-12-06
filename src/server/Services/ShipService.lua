@@ -534,6 +534,9 @@ function Ship.DamageShip(ship, dmg, srcShip, player, noFlood)
 	local key = player or (srcShip and srcShip.owner)
 	if key then
 		ship.damageBy[key] = (ship.damageBy[key] or 0) + dmg
+		if ship.owner and key ~= ship.owner then
+			R.PvPService.NoteDamage(key, ship.owner) -- 0.1.136: player ship hit by a player = PvP combat for both captains
+		end
 	end
 	if srcShip and ship.npc and srcShip.owner and not ship.target then
 		ship.target = srcShip

@@ -1,6 +1,6 @@
 -- Shields (client, 0.1.79-remake, owner): pixel-art shields drawn over a character's chest.
---  * SAFE: a blue / white quartered shield while the player is in a safe zone (no PvPOk attribute: near an NPC,
---    PvPService), pops in when you arrive.
+--  * SAFE: a blue / white quartered shield while the player cannot be fought (no PvPOk attribute, PvPService):
+--    PvP OFF, respawn protection, or a hub plaza safe zone (0.1.136: no more safe bubbles around NPCs).
 --  * BLOCK: a bigger grey shield while the character holds Block (char attribute Blocking). It empties from the top
 --    as the server's Posture (GuardService) fills, so you see how many more blows it takes; each blow shakes it.
 -- Drawn for every player (other players' shields tell you who is safe / guarding).

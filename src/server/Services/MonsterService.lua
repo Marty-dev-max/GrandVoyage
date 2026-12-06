@@ -167,19 +167,21 @@ local function makeBar(mob)
 	if res then
 		chip("ResistChip", res, 1, Color3.fromRGB(235, 80, 80), "-")
 	end
-	if weak or res then
-		-- the plate grows a row on top for the chips (a BillboardGui clips everything outside its box)
-		local title, sub = bb:FindFirstChild("Title"), bb:FindFirstChild("Subtitle")
-		if title then
-			title.Position = UDim2.fromScale(0, CHIP_ROW)
-			title.Size = UDim2.fromScale(1, 0.55 * (1 - CHIP_ROW))
-		end
-		if sub then
-			sub.Position = UDim2.fromScale(0, CHIP_ROW + 0.55 * (1 - CHIP_ROW))
-			sub.Size = UDim2.fromScale(1, 0.4 * (1 - CHIP_ROW))
-		end
+	-- the plate grows a row on top for the chips (a BillboardGui clips everything outside its box); 0.1.107 (S2 QA):
+	-- the bottom BAR_ROOM px belong to the HP + stance bars (CreatureAnim moves the HP bar to -15, stance at -4), the
+	-- name and "Lv." stay above them (the bar used to cover the level line)
+	local BAR_ROOM = 17
+	local top = (weak or res) and CHIP_ROW or 0
+	local title, sub = bb:FindFirstChild("Title"), bb:FindFirstChild("Subtitle")
+	if title then
+		title.Position = UDim2.fromScale(0, top)
+		title.Size = UDim2.new(1, 0, 0.55 * (1 - top), -BAR_ROOM * 0.55)
 	end
-	bb.Size = UDim2.fromOffset(mob.def.isBoss and 260 or elite and 210 or 170, (weak or res) and math.floor(68 / (1 - CHIP_ROW)) or 68)
+	if sub then
+		sub.Position = UDim2.new(0, 0, top + 0.55 * (1 - top), -BAR_ROOM * 0.55)
+		sub.Size = UDim2.new(1, 0, 0.4 * (1 - top), -BAR_ROOM * 0.4)
+	end
+	bb.Size = UDim2.fromOffset(mob.def.isBoss and 260 or elite and 210 or 170, math.floor((68 + BAR_ROOM) / (1 - top)))
 	bb.MaxDistance = mob.def.isBoss and 260 or elite and 160 or 110
 	local back = Instance.new("Frame")
 	back.Name = "HPBack"

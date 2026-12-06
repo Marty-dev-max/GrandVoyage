@@ -1941,3 +1941,10 @@ New version notes go at the END of the remake section.
     (1 grudge -> 2 more -> choice trophy GrudgeSettled / peace SeaForgives + Town 6). Dev tab "Veterans (U3)": nearest
     monster -> Veteran (Admin `veteran`), Red Tide 2 min / end (Admin `redtide` n | off). tools/test.luau section 6
     covers the tide-only count, the grudge story and DropDef.
+
+  * 0.1.107-remake (S2 QA fixes): MonsterService makeBar always lays the plate out with BAR_ROOM = 17 px kept free at
+    the bottom (Title / Subtitle sizes are scale - offset, plate height (68 + 17) / (1 - top), top = CHIP_ROW only with
+    damage-type chips): the HP bar (CreatureAnim juiceBar moves it to 1,-15, 11 px) and the stance bar (1,-4) covered
+    the "Lv." line on every plate. HUD: the heritage-mode slot showed "V" and its tooltip said [V], but R1 moved Race
+    to "Seven" (V = Skill 3); the Race and Dash slot key caps + tooltips now read Hotkeys.Label and follow
+    Hotkeys.Changed.

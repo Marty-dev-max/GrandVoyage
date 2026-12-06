@@ -952,7 +952,7 @@ local function buildSkillBar()
 	end
 
 	-- Dash (Q) opens the bar; AUTO sits at the far end (after the ammo button for slingshot users)
-	local dash = makeSlot(main, "Q", 0)
+	local dash = makeSlot(main, Hotkeys.Label("Dash"), 0)
 	dash.name.Text = "DASH"
 	dash.name.TextSize = 13
 	UI.Icon(dash.slot, "dash", 34, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), ZIndex = 3 })
@@ -963,13 +963,18 @@ local function buildSkillBar()
 		Combat.Dash()
 	end)
 	UI.Tooltip(dash.slot, function()
-		return "<b>Dash</b>  [Q]\nA quick burst the way you move (or face). " .. GameConfig.Dash.Cooldown .. "s cooldown.", T.Ocean
+		return "<b>Dash</b>  [" .. Hotkeys.Label("Dash") .. "]\nA quick burst the way you move (or face). " .. GameConfig.Dash.Cooldown .. "s cooldown.", T.Ocean
 	end)
 	HUD.dashSlot = dash
 	-- the second row starts where the skills start (under it sits the Dash button)
 	New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(SLOT, SLOT), LayoutOrder = 0, Parent = second })
-	-- heritage mode (Cinderwing FLAME / CALM, key V; G is the Guild window): a fire slot left of Dash, lit or dark; hidden for other heritages
-	local her = makeSlot(main, "V", -1)
+	-- heritage mode (Cinderwing FLAME / CALM, the Race key: 7 since R1 gave V to skill 3; G is the Guild window): a fire
+	-- slot left of Dash, lit or dark; hidden for other heritages. 0.1.107: key caps follow Hotkeys (they said V / Q fixed)
+	local her = makeSlot(main, Hotkeys.Label("Race"), -1)
+	Hotkeys.Changed.Event:Connect(function()
+		her.key.Text = Hotkeys.Label("Race")
+		dash.key.Text = Hotkeys.Label("Dash")
+	end)
 	her.name.Text = "FLAME"
 	her.name.TextSize = 12
 	her.name.Position = UDim2.new(0, 3, 1, -20)
@@ -1003,7 +1008,7 @@ local function buildSkillBar()
 		end)
 	end)
 	UI.Tooltip(her.slot, function()
-		return "<b>Race mode</b>  [V]\nFLAME: +25% ATK/MATK.  CALM: +20% speed, +10% FLEE.", T.Orange
+		return "<b>Race mode</b>  [" .. Hotkeys.Label("Race") .. "]\nFLAME: +25% ATK/MATK.  CALM: +20% speed, +10% FLEE.", T.Orange
 	end)
 	player:GetAttributeChangedSignal("Heritage"):Connect(refreshHeritage)
 	player:GetAttributeChangedSignal("HeritageMode"):Connect(refreshHeritage)

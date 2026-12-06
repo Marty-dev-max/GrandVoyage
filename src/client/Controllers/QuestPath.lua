@@ -19,6 +19,7 @@
 --    The arrow's heading eases toward the aim (no snapping) with a small dead zone.
 --  * 0.1.143 (owner): a pixel map-pin marker floats over the objective (BillboardGui, AlwaysOnTop, scroll icon + distance),
 --    seen from afar; it fades out when you are within MARK_NEAR studs and back in past MARK_FAR.
+--    0.1.154: drawn on its own ScreenGui at the objective's screen point (an AlwaysOnTop BillboardGui never drew here).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local PathfindingService = game:GetService("PathfindingService")
@@ -269,25 +270,28 @@ local PIN = {
 }
 local PIN_COLORS = { O = Color3.fromRGB(26, 18, 8), G = Color3.fromRGB(214, 138, 18), Y = Color3.fromRGB(255, 212, 60) }
 local PX = 4
-local mark -- { anchor, bb, fades = { {obj, prop, base} }, dist, shown }
+local mark -- { gui, bb (holder frame), scale, fades = { {obj, prop, base} }, dist, shown }
+-- 0.1.154 (Studio check): an AlwaysOnTop BillboardGui never drew in this game (seen in Play: an AlwaysOnTop test
+-- square did not draw, the same square with AlwaysOnTop = false did; Sailing's range tag hit the same in v0.25.156)
+-- and without AlwaysOnTop the trees hide the pin. So the pin is a plain frame on its own ScreenGui, moved to the
+-- objective's screen point every frame. Cutscene hides every ScreenGui each frame: never force Enabled back on here.
 local function buildMarker()
-	local anchor = Instance.new("Part")
-	anchor.Name = "QuestMarkAnchor"
-	anchor.Anchored, anchor.CanCollide, anchor.CanQuery, anchor.CanTouch, anchor.CastShadow = true, false, false, false, false
-	anchor.Transparency = 1
-	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
-	anchor.CFrame = CFrame.new(0, -500, 0)
-	anchor.Parent = folder
 	local w, h = #PIN[1], #PIN
-	local bb = Instance.new("BillboardGui")
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "GVQuestPin"
+	gui.IgnoreGuiInset = true -- WorldToViewportPoint coordinates
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = -1 -- under the HUD and its windows
+	gui.Parent = player:WaitForChild("PlayerGui")
+	local bb = Instance.new("Frame")
 	bb.Name = "QuestMarker"
+	bb.BackgroundTransparency = 1
+	bb.AnchorPoint = Vector2.new(0.5, 1) -- the pin's tip sits on the spot
 	bb.Size = UDim2.fromOffset(w * PX + 40, h * PX + 26)
-	bb.SizeOffset = Vector2.new(0, 0.5) -- the pin's tip sits on the spot
-	bb.AlwaysOnTop = true
-	bb.LightInfluence = 0
-	bb.Enabled = false
-	bb.Adornee = anchor
-	bb.Parent = anchor
+	bb.Visible = false
+	bb.Parent = gui
+	local scale = Instance.new("UIScale")
+	scale.Parent = bb
 	local fades = {}
 	local pin = Instance.new("Frame")
 	pin.BackgroundTransparency = 1
@@ -347,7 +351,7 @@ local function buildMarker()
 			table.insert(fades, { d, "Transparency", d.Transparency })
 		end
 	end
-	mark = { anchor = anchor, bb = bb, fades = fades, dist = dist, shown = 0, applied = -1, ground = nil, groundFor = nil, topAt = 0, top = nil, text = 0 }
+	mark = { gui = gui, bb = bb, scale = scale, onScreen = false, fades = fades, dist = dist, shown = 0, applied = -1, ground = nil, groundFor = nil, topAt = 0, top = nil, text = 0 }
 end
 
 local function setMarkAlpha(a)
@@ -358,14 +362,13 @@ local function setMarkAlpha(a)
 	for _, f in ipairs(mark.fades) do
 		f[1][f[2]] = 1 - (1 - f[3]) * a
 	end
-	mark.bb.Enabled = a > 0.01
 end
 
 local function updateMarker(dt, target, from, on)
 	if not on or not target then
 		mark.shown = 0
 		setMarkAlpha(0)
-		mark.anchor.CFrame = CFrame.new(0, -500, 0)
+		mark.bb.Visible = false
 		return
 	end
 	-- where to float: over the locked monster, else above the ground (or NPC) under the target
@@ -386,12 +389,17 @@ local function updateMarker(dt, target, from, on)
 		end
 		spot = (mark.ground or target) + Vector3.new(0, 7, 0)
 	end
-	spot += Vector3.new(0, math.sin(now * 2.2) * 0.35, 0)
-	mark.anchor.CFrame = CFrame.new(spot)
 	local d = flat(target - from).Magnitude
 	local want = math.clamp((d - MARK_NEAR) / (MARK_FAR - MARK_NEAR), 0, 1)
 	mark.shown += (want - mark.shown) * (1 - math.exp(-dt * 6))
 	setMarkAlpha(mark.shown)
+	-- on screen: the spot's viewport point (behind the camera = hidden; Readability's edge arrows cover off-screen)
+	local cam = workspace.CurrentCamera
+	local sp, inView = cam:WorldToViewportPoint(spot)
+	local rootScale = UI.Root and UI.Root:FindFirstChildOfClass("UIScale")
+	mark.scale.Scale = rootScale and rootScale.Scale or 1
+	mark.bb.Visible = inView and sp.Z > 0 and mark.shown > 0.01
+	mark.bb.Position = UDim2.fromOffset(sp.X, sp.Y + math.sin(now * 2.2) * 3)
 	mark.text -= dt
 	if mark.text <= 0 then
 		mark.text = 0.2

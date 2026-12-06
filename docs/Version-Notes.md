@@ -2783,3 +2783,15 @@ New version notes go at the END of the remake section.
     shots (shot.fill brightness, default 1.6; off under water). Gull_1 is a big pet model: normalized to 1.4 studs
     tall. GVMorale (SeaMorale) switched itself back on over the cutscene ship: every ScreenGui is re-hidden each frame
     (each restored once at the end). Still NOT fully checked in Studio (shots 6-7 + card unseen).
+  * 0.1.154-remake (Studio check of 0.1.143 on 0.1.149, Daybreak "Talk to Rowan"): ARROW OK: walking 140 studs
+    away and back the arrow followed the path bends and never pointed backward (one 86 deg swing over 0.3 s while
+    re-pathing as the walk started); the old fade numbers were right (a 0.97 at 38 studs, 0.27 at 28, gone by 17).
+    PIN DID NOT DRAW: `AlwaysOnTop = true` BillboardGuis never draw in this game (an execute_luau test square
+    adorned above your own character stayed invisible, the same square with AlwaysOnTop = false showed; Sailing's
+    range tag hit the same in v0.25.156; working billboards like Titles / ShipBars all use AlwaysOnTop = false), and
+    without AlwaysOnTop the trees hide it. QuestPath's pin is now a frame on its own ScreenGui `GVQuestPin`
+    (IgnoreGuiInset, DisplayOrder -1 = under the HUD and windows) placed at WorldToViewportPoint(spot) every frame,
+    hidden behind the camera (Readability edge arrows cover off-screen), UIScale = UI.Root's; visibility via the
+    frame's Visible only (Cutscene disables every ScreenGui each frame). A ScreenGui test square at the pin spot drew
+    in front of tree trunks in Play. Not re-checked in Studio with the real pin. Suspect: Controllers/Shields uses
+    AlwaysOnTop = true too (SAFE / BLOCK shields may be invisible).

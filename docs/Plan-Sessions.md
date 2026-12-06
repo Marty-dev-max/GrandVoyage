@@ -47,3 +47,7 @@
     ห้าม `git add -A` จาก worktree ที่ยังไม่ได้ rebase และห้ามก๊อปไฟล์ทั้งไฟล์จาก branch เก่ามาทับ
     ห้าม `git reset --soft origin/remake` เพื่อรวม commit: worktree ทุกอันใช้ `origin/remake` ร่วมกัน session อื่น fetch แล้วมันขยับได้ระหว่างทาง
     (สาเหตุของ b8fe443) → รวมด้วย `git reset --soft <sha ที่ rebase ไว้จริง>` แล้ว fetch + rebase + `diff --stat` อีกรอบก่อน push
+11. **Studio ใช้ได้ทีละเลน** (เพิ่ม 7 ธ.ค.: เส้นลูกศรเควส, S7, CR1 และ S2 กด Play ทับกันจน S2 เทสไม่ได้): ก่อน `start_stop_play`,
+    user input หรือ `execute_luau` ที่แก้ของ ให้อ่าน `studio-lock.md` ในโฟลเดอร์ shared notes ถ้ามีเลนอื่นถือ (HOLDER) อยู่ ห้ามหยุด
+    Play ของเขา ให้ทำงาน offline ไปก่อน; ถือได้ครั้งละ ~30 นาที เขียนชื่อตัวเองเป็น HOLDER ตอนเริ่ม เสร็จแล้วหยุด Play ให้ Studio
+    กลับเป็น Edit เปลี่ยน HOLDER เป็น "free" แล้วส่งข้อความบอกเลนถัดไปใน QUEUE (คิวตั้งโดยแชทวางแผนหลัก)

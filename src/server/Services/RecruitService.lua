@@ -1098,6 +1098,9 @@ local function status(player)
 		local v = vitalOf(player, r)
 		local down = os.clock() < v.downUntil
 		local f = followers[player] and followers[player][r.seed]
+		if f and r.order ~= "follow" and r.order ~= "hold" then
+			f = nil -- (just ordered away: the land unit leaves on the next follow tick)
+		end
 		local where
 		if r.order == "rest" then
 			where = "Resting at the tavern"

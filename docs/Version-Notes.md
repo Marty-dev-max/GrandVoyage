@@ -2762,3 +2762,17 @@ New version notes go at the END of the remake section.
     night (IronreedRival). Plan changes: stealth is not tracked (night / flawless instead); new skills as rewards are
     not built (titles, Sword_Master / Sword_Grand, materials, TreasureMap instead). GraveRobberRegret "keep" sets the
     GraveCursed flag (nothing reads it yet). test.luau section 15's generic loop covers them. Not checked in Studio.
+  * 0.1.152-remake (CR1 Studio check of 0.1.144, in the owner's Studio on 0.1.145 / 0.1.149): hired 5 sailors at the
+    Daybreak + Marmalade taverns (Admin `crew` reset the bunk count between hires, set back to 5 after), then checked
+    the window (`;` tap), orders, stances, the follow cap of 4 ("Only 4 sailors can follow you..."), bad payloads (all
+    refused), the hold-to-open command wheel (release on Hold Here = followers hold), saves across a rejoin, and on
+    a ship launched at the Daybreak dock: followers + guards board with the captain; captain ashore = the 2 guards
+    stay on deck, followers come ashore; Admin shiphurt -> "Your ship is under attack! 2 sailors guarding it" once
+    (the 2nd hit inside AlertEvery stays quiet); guards set to Rest -> deck empties and the window turns red ("Nobody
+    guards your ship! ... Ship hull 77%"). Fixed: (1) `RecruitLife` stepped a follower only within RANGE of the
+    camera measured from its LAST spot, so one left behind by a teleport / fast travel never caught up (stuck on
+    Daybreak while the captain stood on Marmalade): followers now always step. (2) `RecruitService.status` read the
+    land unit of a sailor just ordered to Guard / Rest ("Following you" until the next follow tick): ignored now.
+    (3) CrewPanel: the picked Rest / Passive (grey) looked darker than the unpicked buttons: the pick gets a gold
+    rim (T.Focus). The Stand Down flag was blank only on its first load (asset fetch). Not checked: Gunner guards
+    firing (GuardFire) - no Gunner was hired; the 3 fixes themselves (Studio ran the code before them).

@@ -201,7 +201,9 @@ function RecruitLife.Start()
 				st = build(m) or false
 				states[m] = st
 			end
-			if st and st.root.Parent and (cam.CFrame.Position - st.pos).Magnitude < RANGE then
+			-- followers always step (few of them): measured from their last spot, one left behind by a teleport / fast
+			-- travel was out of RANGE and never caught up (Studio check 0.1.150: stuck on Daybreak while you were on Marmalade)
+			if st and st.root.Parent and (st.follow or (cam.CFrame.Position - st.pos).Magnitude < RANGE) then
 				step(st, math.min(dt, 0.1), me)
 			end
 		end

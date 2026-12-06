@@ -57,6 +57,14 @@ local function choiceRow(parent, y, title, opts, current, onPick)
 		h.Position = UDim2.fromOffset(222 + (i - 1) * 122, y)
 		if not on then
 			btn.TextColor3 = T.TextSoft
+		else
+			-- Studio check 0.1.150: grey picks (Rest / Passive) read darker than the unpicked buttons: gold rim on the pick
+			local s = btn:FindFirstChildOfClass("UIStroke")
+			if s then
+				s.Color, s.Thickness, s.Transparency = T.Focus, 2, 0
+			else
+				UI.Stroke(btn, T.Focus, 2)
+			end
 		end
 		UI.Tooltip(btn, function()
 			return "<b>" .. o.label .. "</b>  " .. o.tip, o.color

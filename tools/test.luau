@@ -571,6 +571,49 @@ do
 		print("  living NPCs:", errors == 0, #NTC.Offers, "offers")
 	end
 end
+-- 13) O8 coast batteries: every fort's island exists, its owner is a real faction with an enemy, gun types + bases are
+-- known, the guns sit near the shore; the island-local -> world transform matches Islands' own turned offsets;
+-- the hostility table (Friendly+/same side never fires, Neutral tracks, Unfriendly warns, Hostile fires)
+do
+	local CBC = req(Shared.Config.CoastBatteries)
+	local Fac = req(Shared.Config.Factions)
+	local nGuns = 0
+	for _, f in ipairs(CBC.Forts) do
+		local isl = Islands.ById[f.island]
+		check(isl ~= nil, "CoastBatteries: island " .. tostring(f.island) .. " does not exist")
+		check(Fac.Info[f.owner] ~= nil and Fac.Enemy[f.owner] ~= nil and f.owner ~= "Town", "CoastBatteries " .. tostring(f.island) .. ": owner " .. tostring(f.owner) .. " is not Marine / Pirate")
+		local T = CBC.Types[f.type]
+		check(T ~= nil and T.hp > 0 and T.damage > 0 and T.shells >= 1 and T.reload > 0 and T.range > CBC.CloseZone, "CoastBatteries " .. tostring(f.island) .. ": bad type " .. tostring(f.type))
+		check(#f.guns > 0, "CoastBatteries " .. tostring(f.island) .. " has no guns")
+		for i, g in ipairs(f.guns) do
+			nGuns += 1
+			check(g.base == "wall" or g.base == "wreck" or g.base == "cliff", "CoastBatteries " .. f.island .. " gun " .. i .. ": base " .. tostring(g.base))
+			if isl and isl.raw then
+				local d = math.sqrt(g.x * g.x + g.z * g.z)
+				check(d > isl.raw.radius * 0.8 and d < isl.raw.radius * 1.25, "CoastBatteries " .. f.island .. " gun " .. i .. " is not by the shore (" .. math.floor(d) .. ")")
+			end
+		end
+		if isl and isl.localOffsets and isl.localOffsets.spawns[1] then
+			local raw = isl.raw.spawns[1].offset
+			local wx, wz = CBC.WorldXZ(isl, raw.X, raw.Y, Islands.Scale)
+			local want = isl.spawns[1].offset
+			check(math.abs(wx - isl.x - want.X) < 0.01 and math.abs(wz - (isl.z or 0) - want.Y) < 0.01, "CoastBatteries.WorldXZ disagrees with Islands' turned offsets on " .. f.island)
+		end
+	end
+	local L = CBC.Level
+	check(L({ owner = "Marine", tier = 1, score = 30 }) == 0, "Friendly standing: no fire")
+	check(L({ owner = "Marine", tier = -2, score = -90, shipFaction = "Marine" }) == 0, "same side: never fires")
+	check(L({ owner = "Marine", tier = 0, score = 0 }) == 1, "Neutral: tracks only")
+	check(L({ owner = "Marine", tier = 0, score = -15 }) == 2, "low Neutral = Unfriendly: warning shot")
+	check(L({ owner = "Marine", tier = -1, score = -40 }) == 3 and L({ owner = "Marine", tier = -2, score = -80 }) == 3, "Hostile / Hated: fire")
+	check(L({ owner = "Pirate", tier = 0, score = 0, shipFaction = "Marine", enemy = "Pirate" }) == 1, "enemy flag only counts for the fort's enemy")
+	check(L({ owner = "Pirate", tier = 0, score = 0, shipFaction = "Marine", enemy = "Marine" }) == 2, "Neutral ship under the enemy flag is warned")
+	check(L({ owner = "Pirate", tier = 1, score = 30, shipFaction = "Marine", enemy = "Marine" }) == 0, "Friendly+ never fires, flag or not")
+	check(L({ owner = "Pirate", tier = 0, score = 0, grudge = 4 }) == 3 and L({ owner = "Pirate", tier = 0, score = 0, grudge = 3 }) == 1, "O7 grudge step 4 = fire")
+	check(L({ owner = "Pirate", tier = 1, score = 30, raised = 3 }) == 3, "attacking a battery makes it fire back")
+	check(L({ owner = "Pirate", tier = -2, score = -90, test = 1 }) == 1, "Dev tab override wins")
+	print("  coast batteries:", errors == 0, #CBC.Forts .. " forts, " .. nGuns .. " guns")
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

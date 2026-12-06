@@ -4148,6 +4148,12 @@ function Panels.Settings(args)
 			devGrid("Voxel Terrain", "🗺️", T.Green, { { "Island seed 7", "vterrain", "7" }, { "Island seed 1", "vterrain", "1" }, { "Random Island", "vterrain", "random" },
 				{ "Big Island (450)", "vterrain", "7:450" }, { "Small Island (180)", "vterrain", "3:180" }, { "Remove Island", "vterrain", "clear" } })
 			devGrid("Monster Paths", "🧭", T.Green, { { "Show Paths", "navdebug", "on" }, { "Hide Paths", "navdebug", "off" } })
+			-- O8: how the fort guns treat YOU (every fort, overrides your real standing until "Real standing"); "Sail to" launches
+			-- your ship out at sea in front of that island, bow pointing in
+			devGrid("Coast Batteries: test (O8)", "💣", T.Red, { { "Hostile", "coastbattery", "Hostile" }, { "Unfriendly", "coastbattery", "Unfriendly" },
+				{ "Neutral", "coastbattery", "Neutral" }, { "Friendly", "coastbattery", "Friendly" }, { "Real standing", "coastbattery", "real" },
+				{ "Status", "coastbattery", "status" }, { "Sail to Bastion Rock", "coastbattery", "sail:BastionRock" },
+				{ "Sail to Shackle Reef", "coastbattery", "sail:ShackleReef" }, { "Rebuild guns", "coastbattery", "rebuild" } })
 			devGrid("Crew Flags (O9)", "🏴", T.Red, { { "Clear crew flag", "clearflag", "" }, { "Flag reports", "flagreports", "" } })
 			devGrid("World Firsts", "⭐", T.Gold, { { "Clear (Studio)", "wfclear", "" } })
 			devGrid("Veterans (U3)", "☠️", T.Red, { { "Nearest -> Veteran", "veteran", "" }, { "Red Tide 2 min", "redtide", "120" }, { "End Red Tide", "redtide", "off" } })

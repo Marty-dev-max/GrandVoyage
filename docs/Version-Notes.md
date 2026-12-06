@@ -2246,3 +2246,30 @@ New version notes go at the END of the remake section.
     prints every weapon's combo + skill clips with limb / windows / wave and fails on a bare-hand trail while a
     weapon is held, a finisher without a wave, a strike off a key, or a > 180 deg turn between keys.
     Checked: swing_audit, tools/build.sh, ui_harness. Not checked in Studio (a Play was running).
+  * 0.1.126-remake (O8 coast batteries, Plan-Origins-v2 sec 3.2, owner 7 Dec): `Config/CoastBatteries` (forts: island,
+    owner Marine/Pirate, gun type Dome/Salvage, gun spots in ISLAND-LOCAL RAW coords like World/OriginIslands, +Z = the
+    front toward Daybreak; `C.WorldXZ` = WorldBuilder.placeIsland's scale + yaw; `C.Level` = the pure hostility rule)
+    + `Services/CoastBatteryService` (registry after SeaEventService) spawns the guns at runtime in
+    workspace.CoastBatteries 3 s after start (ground by raycast on World/Handmade, EnvProps skipped; deck = max(ground,
+    sea+4) + lift; base column down to sea-8), NOT baked, no WORLD_VERSION bump. Models: tag CoastBattery, attrs
+    Owner/Island/RestYaw/Gun/Dead, ObjectValue Target, sub-model "Turret" (CanCollide off, WorldPivot = deck, barrels
+    along -Z), Flag/FlagMark parts. Levels: 0 Friendly (tier >= 1 or ship attr Faction == owner) = BatterySalute FX
+    (flag dip) + toast, 1 Neutral = Target only, 2 Unfriendly (Neutral with score <= -10, or Neutral under the
+    fort's enemy flag Factions.Enemy) = one warning shell C.WarnAhead past the bow (no damage, "TURN BACK!" to the
+    crew, again after WarnAgain s) + real fire inside CloseZone 150 off the shore, 3 Hostile/Hated = fire inside
+    FireZone 400 off the shore; "off the shore" = flat distance to the island center - island.radius. Only player
+    ships, not test sails, bow within 55 deg of the center (or inside InnerZone 60 = the harbor). Shells: lead x0.8 +
+    scatter, slow lob (ShellSpeed 95), Telegraph circle (dodge, sea) + reliable `BatteryShell` FX (Net.ReliableFX),
+    hit = deck footprint within SplashRadius/2 -> ShipService.DamageShip(damage + pct x maxHp). Guns have HP: player
+    cannonballs via ShipService impact() -> CB.CannonHit, melee via CombatService Swing -> CB.MeleeHit; any hit =
+    aggro (CB.Raise: that owner's guns fire at you AggroSeconds, any standing); destroyed = turret flies off, base
+    darkens + Smoke, every hitter RepService.Add {owner = -12}, rebuild after 600 s; untouched 120 s = full HP.
+    O7 hook: `CB.SetGrudgeSource(fn(player, islandId) -> 0..4)` (4 = fire), `CB.Hostility(player, owner, islandId,
+    shipFaction)`. Client `Controllers/CoastBatteries`: turrets within 900 studs turn toward Target (1.6 rad/s,
+    PivotTo), recoil on BatteryShell, muzzle flash + smoke + Cannon sound + VFX.Projectile arc, flag tween on
+    BatterySalute. Admin `coastbattery` "Friendly|Neutral|Unfriendly|Hostile" (in-memory override for every fort,
+    no save change) | "real" | "status" | "rebuild" | "sail:<IslandId>" (relaunch the active ship ~330 raw studs off
+    the front, bow in); Dev tab "Coast Batteries: test (O8)". Left for lane S6: the real harbor wall / sea gate /
+    signal tower of Bastion Rock and the Rumhold chain across the bay + watchtower (move the gun spots in the config
+    when O2 grows the island). tools/test.luau section 13; the gun models were built offline in Lune (all 10 face
+    the sea). Not checked in Studio yet (the Studio was in another lane's playtest).

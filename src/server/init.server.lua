@@ -32,6 +32,7 @@ local order = {
 	"ShipService",
 	"RecruitService",
 	"SeaEventService",
+	"CoastBatteryService", -- O8: fort guns of Bastion Rock / Shackle Reef shell unwelcome ships (Config/CoastBatteries)
 	"BountyService",
 	"MarketService",
 	"QuestService",

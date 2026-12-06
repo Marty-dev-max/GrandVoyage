@@ -1768,8 +1768,9 @@ handlers.MobRoll = function(d)
 	if not ok then
 		return
 	end
-	local dur = math.clamp(tonumber(d.time) or 0.4, 0.2, 1)
+	local dur = math.clamp(tonumber(d.time) or 0.4, 0.2, 1.2)
 	local dir = d.dir == -1 and -1 or 1
+	local dive = tonumber(d.dive) -- share of the time spent diving (forward roll after a leap), nil = a plain roll
 	local rootCf = root.CFrame
 	local center = rootCf.Rotation + bcf.Position
 	local toCenter = rootCf:ToObjectSpace(center)
@@ -1821,9 +1822,25 @@ handlers.MobRoll = function(d)
 			finish()
 			return
 		end
-		local e = 1 - (1 - k) ^ 2 -- fast start, soft landing
-		local cur = root.CFrame * toCenter + Vector3.new(0, math.sin(k * math.pi) * lift, 0)
-		local spin = cur * CFrame.Angles(dir * e * math.pi * 2, 0, 0)
+		local a, up
+		if dive and dive > 0 and dive < 1 then
+			-- 0.1.100: stretch out head first (to ~75 degrees) while it flies, then tuck and roll the rest on landing
+			if k < dive then
+				local u = k / dive
+				a = math.rad(75) * (u * u * (3 - 2 * u))
+				up = 0
+			else
+				local u = (k - dive) / (1 - dive)
+				a = math.rad(75) + math.rad(285) * (1 - (1 - u) ^ 3)
+				up = math.sin(u * math.pi) * lift
+			end
+		else
+			local u = k * k * k * (k * (k * 6 - 15) + 10) -- smootherstep: eases in and out
+			a = u * math.pi * 2
+			up = math.sin(k * math.pi) * lift
+		end
+		local cur = root.CFrame * toCenter + Vector3.new(0, up, 0)
+		local spin = cur * CFrame.Angles(dir * a, 0, 0)
 		local cfs = {}
 		for i, r in ipairs(rel) do
 			cfs[i] = spin * r

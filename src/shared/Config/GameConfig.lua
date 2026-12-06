@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.99-remake",
+	Version = "0.1.100-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -120,6 +120,7 @@ local GameConfig = {
 		PlotSize = Vector3.new(9, 6, 21), -- shipyard plot cells X,Y,Z
 		MaxParts = 320, -- v0.25.150: the Galleon preset is ~250 parts
 		MaxSpeed = 78,
+		RowMaxSpeed = 12, -- 0.1.100: oars only (studs/s, ~19 studs a 1.6 s stroke = 3/4 of the rowboat); +15% per extra manned bench
 		WeightDrag = 0.04, -- v0.25.93 (owner): speed comes mostly from sails, weight matters less
 		BaseTurnRate = 0.7, -- radians/second
 		BaseCrewCapacity = 2,

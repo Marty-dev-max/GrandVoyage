@@ -118,11 +118,17 @@ end
 function S.Speed(stats, windFactor, extraBonus)
 	local sail = stats.thrust * windFactor * (1 + stats.speedBonus + (extraBonus or 0))
 	local oarFactor = windFactor <= 0.01 and 0.4 or 1
-	local t = math.max(sail, S.RowPower(stats) * oarFactor) -- v0.25.153 (#26): the stronger drive wins, not both
+	local row = S.RowPower(stats) * oarFactor
+	local t = math.max(sail, row) -- v0.25.153 (#26): the stronger drive wins, not both
 	if t <= 0 then
 		return 0
 	end
-	return cfg.MaxSpeed * t / (t + stats.weight * cfg.WeightDrag)
+	local v = cfg.MaxSpeed * t / (t + stats.weight * cfg.WeightDrag)
+	if row >= sail then
+		-- 0.1.100 (owner: the rowboat was far too fast for the strokes): oars alone top out at a rowing pace
+		v = math.min(v, cfg.RowMaxSpeed * (1 + 0.15 * math.max(0, math.min(stats.oars or 1, stats.crew or 1) - 1)))
+	end
+	return v
 end
 
 -- Starter ship for new players (v0.25.152: a free-form v2 dinghy, Config/ShipPresets)

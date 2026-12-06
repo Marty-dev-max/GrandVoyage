@@ -259,9 +259,13 @@ function DataService.Load(player, slot)
 		end
 	end
 	-- v0.24.0: the old 5 x 11 starter "dinghy" was the size of a sloop; swap it for the new small one
+	-- 0.1.100: an untouched starter with a sail + guns becomes the plain stern-bench rowboat (same name)
 	for i, sh in ipairs(data.ships or {}) do
 		if sh.name == "Little Dinghy" and #(sh.parts or {}) == 63 then
 			data.ships[i] = ShipStats.StarterDesign()
+		elseif Presets.IsOldStarter(sh) then
+			local nd = Presets.Starter(sh.name)
+			data.ships[i] = nd
 		end
 	end
 	if not loadedOk then

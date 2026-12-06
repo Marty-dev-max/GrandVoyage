@@ -224,6 +224,152 @@ end
 -- The server keeps the (anchored) body ~2.6 s for this; every move here is local to this client.
 CreatureAnim.Shatter = shatter
 
+-- 0.1.100 (owner: deaths looked stiff, "make it ragdoll"): a LOCAL physics copy of the body. The server anchors the
+-- dead monster; each client hides it and drops a copy: the Body (or the biggest part) is the core, every limb the
+-- rig hangs on a Motor6D (Leg*, Arm*, Wing*, Tail*, Head) swings on a ball socket at that same joint, everything else
+-- (jaw, face plates, horns, gear) is welded to the head or the body. Limbs never collide with each other
+-- (NoCollisionConstraint), so the sockets can't explode. After it settles it dissolves into blocks like before.
+local LIMB = { Leg = true, Arm = true, Win = true, Tai = true }
+local function ragdollDeath(model, color, boss, dir)
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return false
+	end
+	local motorOf = {}
+	for _, m in ipairs(root:GetChildren()) do
+		if m:IsA("Motor6D") and m.Part1 then
+			motorOf[m.Part1] = m
+		end
+	end
+	local parts, core, coreVol = {}, nil, -1
+	for _, p in ipairs(model:GetChildren()) do
+		if p:IsA("BasePart") and seen(p) then
+			table.insert(parts, p)
+			local v = p.Size.X * p.Size.Y * p.Size.Z
+			if p.Name == "Body" then
+				core, coreVol = p, math.huge
+			elseif p.Transparency < 1 and v > coreVol then
+				core, coreVol = p, v
+			end
+		end
+	end
+	if not core or #parts < 2 then
+		return false
+	end
+	local head = model:FindFirstChild("Head")
+	local keep = { SpecialMesh = true, Decal = true, Texture = true, SurfaceAppearance = true }
+	local holder = Instance.new("Model")
+	holder.Name = "MobRagdoll"
+	local copy, physics = {}, {}
+	for _, p in ipairs(parts) do
+		local was = p.Archivable
+		p.Archivable = true
+		local c = p:Clone()
+		p.Archivable = was
+		if c then
+			for _, ch in ipairs(c:GetChildren()) do
+				if not keep[ch.ClassName] then
+					ch:Destroy()
+				end
+			end
+			c.Anchored = false
+			c.CanQuery, c.CanTouch = false, false
+			c.CFrame = p.CFrame
+			c.LocalTransparencyModifier = 0
+			c.Parent = holder
+			copy[p] = c
+		end
+		hide(p)
+	end
+	local function isLimb(p)
+		return p == head or LIMB[string.sub(p.Name, 1, 3)] == true
+	end
+	for p, c in pairs(copy) do
+		if p == core or (isLimb(p) and motorOf[p]) then
+			c.CanCollide = p.Transparency < 1
+			c.CustomPhysicalProperties = PhysicalProperties.new(1.2, 0.7, 0.1)
+			table.insert(physics, c)
+			if p ~= core then
+				local joint = root.CFrame * motorOf[p].C0
+				local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+				a0.CFrame = copy[core].CFrame:ToObjectSpace(joint)
+				a1.CFrame = c.CFrame:ToObjectSpace(joint)
+				a0.Parent, a1.Parent = copy[core], c
+				local bs = Instance.new("BallSocketConstraint")
+				bs.Attachment0, bs.Attachment1 = a0, a1
+				bs.LimitsEnabled = true
+				bs.UpperAngle = p == head and 35 or 60
+				bs.TwistLimitsEnabled = true
+				bs.TwistLowerAngle, bs.TwistUpperAngle = -25, 25
+				bs.Parent = c
+			end
+		else
+			-- face plates, jaw, horns, gear: ride on the head if they sit on it, else on the body
+			local on = core
+			if head and copy[head] then
+				local rel = head.CFrame:PointToObjectSpace(p.Position)
+				local h = head.Size / 2 + Vector3.one * 0.6
+				if math.abs(rel.X) <= h.X and math.abs(rel.Y) <= h.Y and math.abs(rel.Z) <= h.Z then
+					on = head
+				end
+			end
+			c.CanCollide = false
+			c.Massless = true
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = copy[on], c
+			w.Parent = c
+		end
+	end
+	for i = 1, #physics do
+		for j = i + 1, #physics do
+			local nc = Instance.new("NoCollisionConstraint")
+			nc.Part0, nc.Part1 = physics[i], physics[j]
+			nc.Parent = physics[i]
+		end
+	end
+	holder.Parent = workspace
+	-- a shove from the blow (camera side when unknown) and a tip over
+	local push = (dir.Magnitude > 0.01 and dir.Unit or Vector3.xAxis)
+	for _, c in ipairs(physics) do
+		c.AssemblyLinearVelocity = push * (boss and 4 or 7) + Vector3.new(0, boss and 4 or 6, 0)
+	end
+	copy[core].AssemblyAngularVelocity = Vector3.yAxis:Cross(push).Unit * (boss and 1.5 or 3)
+	-- keep the real (anchored) model hidden until the server removes it
+	task.spawn(function()
+		while model.Parent do
+			for _, p in ipairs(parts) do
+				hide(p)
+			end
+			task.wait(0.1)
+		end
+	end)
+	task.delay(boss and 2.6 or 1.7, function()
+		if not holder.Parent then
+			return
+		end
+		for _ = 1, 2 do
+			local hl = Instance.new("Highlight")
+			hl.FillColor = Color3.new(1, 1, 1)
+			hl.FillTransparency = 0.35
+			hl.OutlineTransparency = 1
+			hl.DepthMode = Enum.HighlightDepthMode.Occluded
+			hl.Adornee = holder
+			hl.Parent = holder
+			task.wait(0.08)
+			hl:Destroy()
+			task.wait(0.1)
+		end
+		local cf2, size2 = holder:GetBoundingBox()
+		local vol = size2.X * size2.Y * size2.Z
+		local blockSize = math.clamp(math.min(size2.X, size2.Y, size2.Z) / 4, 0.3, boss and 2.2 or 0.9)
+		local cols = { color, color:Lerp(Color3.new(0, 0, 0), 0.3), color:Lerp(Color3.new(1, 1, 1), 0.25) }
+		Voxels.Blocks(cf2.Position, { count = math.clamp(math.floor(vol / (blockSize ^ 3) / 6), 10, boss and 60 or 26), colors = cols, size = { blockSize * 0.7, blockSize * 1.2 }, speed = boss and 16 or 8, up = boss and 14 or 9, spread = math.max(size2.X, size2.Z) * 0.3, life = 0.9 })
+		Voxels.Pixels(cf2.Position, { count = boss and 90 or 40, colors = cols, size = boss and 0.8 or 0.3, speed = boss and 22 or 12, gravity = -4, up = 6, life = 0.9, spread = math.max(size2.X, size2.Z) * 0.6 })
+		holder:Destroy()
+	end)
+	return true
+end
+
 local function deathFall(model, color, boss)
 	if not model.Parent then
 		return
@@ -250,6 +396,15 @@ local function deathFall(model, color, boss)
 	local right = cam and cam.CFrame.RightVector or Vector3.xAxis
 	local dir = Vector3.new(right.X, 0, right.Z)
 	dir = (dir.Magnitude > 0.01 and dir.Unit or Vector3.xAxis) * (math.random() < 0.5 and -1 or 1)
+	if not serpent then
+		local okR, did = pcall(ragdollDeath, model, color, boss, dir)
+		if okR and did then
+			return
+		end
+		if not okR then
+			warn("[CreatureAnim] ragdoll death: " .. tostring(did))
+		end
+	end
 	local axis = Vector3.yAxis:Cross(dir).Unit
 	local reach = math.max(bsize.X, bsize.Z) * 0.35
 	local pivot = base + dir * reach

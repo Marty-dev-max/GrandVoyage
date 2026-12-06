@@ -122,7 +122,8 @@ end
 function T.Dodge(mob, player, heavy)
 	local D = A.Dodge
 	local d, now = mob.def, os.clock()
-	if heavy or not D or mob.dead or not mob.root or d.isBoss or (d.level or 0) < D.Level or not melee(mob) then
+	-- 0.1.100 (owner): a monster that gave up (surrender / flee / leave = Brain.Busy) never rolls away
+	if heavy or not D or mob.dead or not mob.root or d.isBoss or (d.level or 0) < D.Level or not melee(mob) or Brain.Busy(mob) then
 		return false
 	end
 	if (d.style and (d.style.scale or 1) >= 2) or mob.sea or mob.chain or d.static or mob.opts.static then
@@ -224,7 +225,8 @@ function T.Leap(mob, troot, player, dist, now)
 		-- like MS.Knockback; lands 4 studs short of the player
 		local root = mob.root
 		if not (mob.def.isBoss or (mob.def.style and (mob.def.style.scale or 1) >= 2)) then
-			Net.FX("MobRoll", { model = mob.model, dir = -1, time = L.Air }, root.Position, 200) -- 0.1.99: a forward flip in the air
+			-- 0.1.100 (owner: it read as a front flip): a dive, arms first, over the jump, then a quick roll on landing
+			Net.FX("MobRoll", { model = mob.model, dir = -1, time = L.Air + 0.32, dive = L.Air / (L.Air + 0.32) }, root.Position, 200)
 		end
 		local go = d.Unit * math.max(0, d.Magnitude - 4) / L.Air
 		local up = workspace.Gravity * L.Air * 0.5

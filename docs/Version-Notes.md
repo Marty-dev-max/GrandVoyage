@@ -1845,3 +1845,14 @@ New version notes go at the END of the remake section.
     over the right shoulder (A(0,0,-40)*A(-90,0,0)*A(0,0,-90), twin mirrored), checked in back-view pose renders.
     Owner: boss gear is Rare for now + short names (Shark Saw = Reefgnasher id; "Kiribachi" is a One Piece name, not
     used), ids unchanged. Proposals written: World First (Plan-Legends 9c), boss weapon signature skills (Plan-Combat-v4).
+
+  * 0.1.100-remake: starter = ShipPresets rowboat (Little Dinghy hull, OarBench at z 6 = stern, a barrel, no mast /
+    guns; the Dinghy preset keeps them); DataService swaps an untouched old starter (`ShipPresets.IsOldStarter`: items
+    exactly the old dinghy's). ShipStats.Speed: when oars win, capped at Ship.RowMaxSpeed 12 (+15% per extra manned
+    bench) to match the 1.6 s Row stroke. CreatureAnim `ragdollDeath`: local physics copy (Body or the biggest part =
+    core; Head / Leg* / Arm* / Win* / Tai* with a root Motor6D swing on BallSockets at that motor's joint; other parts
+    welded to the head when inside its box, else to the core; NoCollisionConstraint between all physics parts), shove +
+    tip, dissolve after 1.7 s (boss 2.6); serpents keep the old fall; any error falls back to the old fall. MobTactics.Dodge
+    skips Brain.Busy (surrender / flee / leave). Dash refused while Downed (client Combat.Dash + server Dash handler).
+    MobRoll `dive` share: the leap is a head-first dive to 75 degrees over L.Air, then a 285 degree tuck roll in 0.32 s;
+    the dodge roll eases with smootherstep.

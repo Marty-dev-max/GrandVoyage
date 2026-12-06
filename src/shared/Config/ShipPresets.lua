@@ -114,11 +114,38 @@ end
 
 -- the free starter boat. v0.25.154: paid = its cost but all of it a gift (before, paid = {} billed the WHOLE boat on
 -- the first SAVE after adding one part); taking it apart still refunds nothing (ShipHull.Delta)
+-- 0.1.100 (owner): the first boat is a plain rowboat: no sail, no guns, the oar bench at the stern (you add a mast and
+-- guns at the Shipwright later). The bought Dinghy preset keeps them.
+local function rowboat(name)
+	local d = new(name or "Little Dinghy", {
+		{ 0, 4.5, 4, "F" }, { 11, 5.5, 4.5, "U" }, { 15, 5.5, 4.5, "U" }, { 17, 4.5, 4.5, "U" },
+		{ 20, 4, 4.5, "U" }, { 22, 3, 4, "U" }, { 24, 2.5, 3.5, "U" }, { 26, 1.5, 3, "V" },
+	}, { bow = 0, stern = 1, wall = 1.5, material = "Pine" })
+	d.add("OarBench", 0, 0, 6)
+	d.add("Barrel", -2, 0, 19)
+	return finish(d)
+end
+
 function P.Starter(name)
-	local d = dinghy(name or "Little Dinghy")
+	local d = rowboat(name)
 	d.paid = ShipHull.Cost(d)
 	d.gift = table.clone(d.paid)
 	return d
+end
+
+-- a starter saved before 0.1.100, never changed by its owner (exactly the old dinghy's items): DataService swaps it
+local OLD_STARTER = dinghy()
+function P.IsOldStarter(d)
+	if type(d) ~= "table" or d.v ~= 2 or type(d.items) ~= "table" or #d.items ~= #OLD_STARTER.items then
+		return false
+	end
+	for i, it in ipairs(OLD_STARTER.items) do
+		local o = d.items[i]
+		if type(o) ~= "table" or o.id ~= it.id or o.x ~= it.x or o.z ~= it.z then
+			return false
+		end
+	end
+	return true
 end
 
 -- v0.25.154 (owner: "rebuild the ships we have"): old grid ships (v1) and the lumpy hulls fitted from them

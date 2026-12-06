@@ -991,8 +991,8 @@ function Combat.Dash()
 	if not r or not h or h.Health <= 0 or os.clock() < Combat.dashReadyAt then
 		return
 	end
-	if h.Sit or h:GetState() == Enum.HumanoidStateType.Swimming or h:GetAttribute("Stunned") then
-		return
+	if h.Sit or h:GetState() == Enum.HumanoidStateType.Swimming or h:GetAttribute("Stunned") or (h.Parent and h.Parent:GetAttribute("Downed")) then
+		return -- 0.1.100 (owner): no dash while knocked down
 	end
 	-- remake R1 parkour: the dash key just before a big landing = a roll (no stamina); no dash off a wall
 	local Parkour = require(script.Parent.Parkour)

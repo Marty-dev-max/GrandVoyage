@@ -936,7 +936,7 @@ local function setup()
 			return false
 		end
 		local root = R.PlayerService.Root(player)
-		if not root or not alive(player) or typeof(data.dir) ~= "Vector3" then
+		if not root or not alive(player) or typeof(data.dir) ~= "Vector3" or R.KnockdownService.IsDowned(player) then
 			return false
 		end
 		lastDash[player] = now

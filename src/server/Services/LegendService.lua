@@ -70,6 +70,9 @@ function LS.Matches(c, kind, target, info, night)
 	if c.noSkill and not (info and info.noSkill) then
 		return false
 	end
+	if c.fruit and not (info and info.fruit) then
+		return false
+	end
 	if c.gap and not (info and info.gap and info.gap >= c.gap) then
 		return false
 	end
@@ -361,6 +364,7 @@ end
 local function killInfo(player, p, info)
 	info = info or {}
 	info.weapon = WeaponInfo.TypeOf(p)
+	info.fruit = p.fruit and p.fruit.id or nil -- U8: a Cursed Fruit user (Commodore's Seastone)
 	if info.since then
 		info.secs = os.clock() - info.since
 		info.noPotion = (lastUse[player] or -math.huge) < info.since

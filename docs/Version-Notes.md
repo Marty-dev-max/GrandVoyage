@@ -2695,3 +2695,15 @@ New version notes go at the END of the remake section.
     Studio-only until uploaded): Cut_GripRail, Cut_Thrown, Cut_Sink, Cut_SwimReach, Cut_Prone (actor laid flat with
     rot -90 + lift), Cut_LeanLook, Cut_OfferHand; Loco_Walk for Rowan's walk-in.
     Checked: build.sh (ALL CHECKS PASSED), UI harness (no runtime errors). NOT checked in Studio yet.
+  * 0.1.146-remake (U8 batch 2, owner "Yes, batch 2"): 12 more Unique Scenarios (32 now) for Barracuda (#18
+    StarvedLastMeal, #19 ChefSecretRecipe, #20 GunnerMisfire, #21 AdmiralSecondFleet), Mikan (#22 OrangeGroveDebt, #23
+    GrannyRindMap, #24 BrawlerOfTheDeep, #25 OverlordSaw) and Epilogue (#26 MistWalker, #27 BountyHunterCode, #28
+    CommodoreSeastone, #29 HarborMasterLedger); 12 Special titles (Unbound is Mythic); 10 spots on the islands' spawn /
+    boss offsets + Epilogue's bell tower (0, 0). New Kill filter `fruit = true` (killInfo sets info.fruit from p.fruit).
+    IslandEventService now reports the island with "Defend" ({ island = islandId }), so a Defend condition can ask for
+    one island (Chef's Secret Recipe, Harbor Master's Ledger). Talk works as a trigger with `night` (Granny Rind's map).
+    Two stories hand out a TreasureMap (decoded by the U7 Informant). Plan changes: underwater fights are not tracked,
+    so Brawler of the Deep is fists / feet only; the ship's HP in the Admiral fight is not tracked, so his second fleet
+    = save 2 convoys (SeaEventService Defend); the Chef's permanent buff and the harbor master's private dock are not
+    built (dishes / coin / titles instead). test.luau section 15 now unlocks every U8 story generically (Order 10..n)
+    and checks the fruit / island / night-Talk filters. Not checked in Studio.

@@ -5,7 +5,6 @@
 -- CF.ViewWindow(id) shows another crew's flag with a Report button ("ReportCrewFlag").
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
-local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SailArt = require(ReplicatedStorage.Shared.Config.SailArt)
 local Net = require(ReplicatedStorage.Shared.Modules.Net)
@@ -179,15 +178,12 @@ function CF.Tab(area, g)
 			end
 		end
 	end
-	-- screen point (InputObject.Position: below the top bar) -> grid cell
+	-- screen point -> grid cell. 0.1.122 (S2 QA, checked in Studio): InputObject.Position and AbsolutePosition share one
+	-- space (both below the top bar) even in an IgnoreGuiInset ScreenGui, so NO GuiInset here: adding it painted every
+	-- stroke 58 px below the cursor. (The inset matters only for camera rays: Camera:ViewportPointToRay.)
 	local function cellAt(pos)
 		local ok, cx, cy = pcall(function()
-			local gui = canvas:FindFirstAncestorOfClass("ScreenGui")
-			local p = Vector2.new(pos.X, pos.Y)
-			if gui and gui.IgnoreGuiInset then
-				p += GuiService:GetGuiInset()
-			end
-			local rel = p - canvas.AbsolutePosition
+			local rel = Vector2.new(pos.X, pos.Y) - canvas.AbsolutePosition
 			local s = canvas.AbsoluteSize
 			return math.floor(rel.X / s.X * N), math.floor(rel.Y / s.Y * N)
 		end)

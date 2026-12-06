@@ -4,7 +4,7 @@
 -- Crewmates are put in one party as they come online; leaders/members invite online players by name.
 -- 0.1.120 (O9) crew flags: the leader paints a 32 x 32 flag (Crew -> Flag, "SetCrewFlag", Config/SailArt) saved as
 -- g.flag; every crewmate's ship at sea gets it as the ship attribute "SailArt" (Marines never: theirs is the fleet's
--- mark) and the crew name as "Crew" (Controllers/ShipBars). Anyone may report a flag ("ReportCrewFlag" -> the
+-- mark) and the crew name as "CrewName" (Controllers/ShipBars). Anyone may report a flag ("ReportCrewFlag" -> the
 -- "flagreports" log); Admin "clearflag" resets one.
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
@@ -75,7 +75,8 @@ function GS.ShipFlag(model, player)
 	if g and not (g.members and g.members[tostring(player.UserId)]) then
 		g = nil
 	end
-	model:SetAttribute("Crew", g and g.name or nil)
+	-- 0.1.122 (S2 QA): "CrewName", not "Crew": ShipService setAttrs writes the deckhand COUNT to "Crew" every update
+	model:SetAttribute("CrewName", g and g.name or nil)
 	local art = g and p.faction ~= "Marine" and SailArt.ValidNew(g.flag) and g.flag or nil
 	model:SetAttribute("SailArt", art)
 end

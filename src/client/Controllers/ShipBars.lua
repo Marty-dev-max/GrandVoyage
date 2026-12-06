@@ -2,7 +2,7 @@
 -- Reads the ship model's HP / MaxHP attributes (ShipService.setAttrs). Enemy and NPC ships always show theirs within
 -- range; your own ship shows it for a while after it takes damage (the sailing HUD has the full readout).
 -- Same feel as the monster bars: fast drop, a red chunk that drains after a beat, white flash + shake on hits.
--- 0.1.120 (O9): the ship's crew name (attribute "Crew", GuildService.ShipFlag) under the bar, in the side's colour,
+-- 0.1.120 (O9): the ship's crew name (attribute "CrewName" since 0.1.122, GuildService.ShipFlag) under the bar, in the side's colour,
 -- so you can tell from afar which crew a ship sails for (its sails fly the crew flag).
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -99,7 +99,7 @@ local function update(ship)
 	local ratio = math.clamp(hp / max, 0, 1)
 	local own = ship:GetAttribute("OwnerId") == player.UserId
 	st.label.Text = string.format("%d / %d", math.max(0, math.floor(hp)), math.floor(max))
-	local crewName = ship:GetAttribute("Crew")
+	local crewName = ship:GetAttribute("CrewName")
 	local side = ship:GetAttribute("Faction")
 	st.crew.Text = type(crewName) == "string" and ("~ " .. crewName .. " ~") or ""
 	st.crew.TextColor3 = side == "Pirate" and Color3.fromRGB(255, 130, 130) or (side == "Marine" and Color3.fromRGB(140, 200, 255) or Color3.new(1, 1, 1))
@@ -137,7 +137,7 @@ local function watch(ship)
 	ship:GetAttributeChangedSignal("MaxHP"):Connect(function()
 		update(ship)
 	end)
-	ship:GetAttributeChangedSignal("Crew"):Connect(function()
+	ship:GetAttributeChangedSignal("CrewName"):Connect(function()
 		update(ship)
 	end)
 end

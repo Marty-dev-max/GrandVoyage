@@ -2175,3 +2175,10 @@ New version notes go at the END of the remake section.
     the side's colour (attr Crew). Island pirate flags (Kit.Flag) keep the white ball: the new emblem there needs a
     WORLD_VERSION bump (lane S6). tools/test.luau section 11; ui_harness opens Guild tab crew + flag. Not checked in
     Studio yet.
+
+* 0.1.122-remake (S2 QA of 0.1.121 in Studio): (1) `UI/CrewFlag` cellAt no longer adds GuiService:GetGuiInset():
+  measured in Studio, InputObject.Position (400) and the canvas AbsolutePosition (173, drawn at screen 231) share one
+  space even inside the IgnoreGuiInset ScreenGui; the inset only matters for camera rays (ViewportPointToRay).
+  Strokes landed 58 px below the cursor. (2) GuildService.ShipFlag writes the crew name to ship attr `CrewName`
+  (ShipBars reads + listens to it): "Crew" is the deckhand count that ShipService setAttrs rewrites every update, so
+  the plate showed "~ 0 ~" / nothing. Everything else on the 0.1.121 checklist passed (see progress.md row).

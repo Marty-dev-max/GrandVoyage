@@ -856,7 +856,7 @@ do
 	-- uploaded Seg / Tail parts carry Blender's ".001" / ".002" suffix
 	check(Look.ZoneOf("Base.001") == "Base" and Look.ZoneOf("BellyDk__2.002") == "BellyDk" and Look.Keep("Pat_Bands.002", { pattern = "Bands" }) and not Look.Keep("Pat_Spots.001", { pattern = "Bands" }), "BeastLook drops Blender .00n suffixes")
 end
--- 15) U8 Legends batch 1: the new fight conditions (weapon / within / noPotion / noSkill / gap) and Deliver goals run
+-- 15) U8 Legends (batch 1 + 2): the new fight conditions (weapon / within / noPotion / noSkill / gap) and Deliver goals run
 -- through the pure state machine, and every story of the batch can unlock
 do
 	local Legends = req(Shared.Config.Legends)
@@ -882,6 +882,11 @@ do
 		check(not M({ kind = "Kill", within = 60 }, "Kill", "X", {}, false), "within needs a fight start")
 		check(M({ kind = "Kill", noPotion = true, gap = 3 }, "Kill", "X", { noPotion = true, gap = 4 }, false), "noPotion + gap")
 		check(not M({ kind = "Kill", gap = 3 }, "Kill", "X", { gap = 2 }, false) and not M({ kind = "Kill", noSkill = true }, "Kill", "X", { noSkill = false }, false), "gap / noSkill refuse")
+		check(M({ kind = "Kill", fruit = true }, "Kill", "X", { fruit = "Blaze" }, false) and not M({ kind = "Kill", fruit = true }, "Kill", "X", {}, false), "fruit filter")
+		local dEpi = { kind = "Defend", targets = { "DockRaid", "ShopRaid" }, island = "Epilogue" }
+		check(M(dEpi, "Defend", "ShopRaid", { island = "Epilogue" }, false) and not M(dEpi, "Defend", "ShopRaid", { island = "Mikan" }, false), "Defend island filter")
+		check(M({ kind = "Talk", target = "Guide", island = "Mikan", night = true }, "Talk", "Guide", { island = "Mikan" }, true)
+			and not M({ kind = "Talk", target = "Guide", island = "Mikan", night = true }, "Talk", "Guide", { island = "Mikan" }, false), "night Talk")
 		-- Deliver: WolfKennel unlocks at night on its spot, its Deliver step counts the "Deliver" event of that spot
 		local s = { counters = {}, active = {}, done = {}, flags = {}, paid = {} }
 		LS.Apply(s, "Arrive", "ConchBay:Kennel", nil, false)
@@ -895,14 +900,15 @@ do
 		LS.Apply(s, "Deliver", "ConchBay:Kennel", nil, false)
 		check(s.active.WolfKennel.step == 2, "the kennel Deliver did not count")
 		check(LS.Choose(s, "WolfKennel", "free") == "free", "WolfKennel choice")
-		-- every story of the batch can unlock from its trigger alone (fight info that satisfies every filter)
-		local good = { weapon = "Fists", secs = 30, noPotion = true, noSkill = true, gap = 9, flawless = true }
-		for _, id in ipairs({ "RecruitCantShoot", "EnsignLedger", "AxeArmRematch", "LionWontPerform", "ClownWithoutPaint", "ConfettiEncore",
-			"CatNeverSleeps", "NannyClove", "HypnoPendulum", "SilentClawGlove" }) do
+		-- every U8 story (Order after the 9 of U1-U5) can unlock from its trigger alone (info that satisfies every filter)
+		for i = 10, #Legends.Order do
+			local id = Legends.Order[i]
 			local st = { counters = {}, active = {}, done = {}, flags = {}, paid = {} }
 			for _, c in ipairs(Legends.Scenarios[id].trigger) do
+				local good = { weapon = type(c.weapon) == "table" and c.weapon[1] or c.weapon or "Fists", secs = 5, noPotion = true,
+					noSkill = true, gap = 9, flawless = true, fruit = "Blaze", island = c.island }
 				for _ = 1, c.count or 1 do
-					LS.Apply(st, c.kind, c.target, good, true)
+					LS.Apply(st, c.kind, c.target or (c.targets and c.targets[1]), good, true)
 				end
 			end
 			check(st.active[id] ~= nil, "U8 story " .. id .. " does not unlock from its own trigger")

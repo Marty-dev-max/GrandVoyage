@@ -190,7 +190,7 @@ function IE.Reward(pl, islandId, kind, exp, beli)
 	R.PlayerService.MarkDirty(pl)
 	pcall(R.AffinityService.Add, pl, islandId, require(Shared.Config.Affinity).Gain.Defend, "defended the island")
 	pcall(R.RepService.Add, pl, { Town = Cfg.Town })
-	pcall(R.LegendService.Event, pl, "Defend", kind) -- "The Merchant You Saved" and later stories
+	pcall(R.LegendService.Event, pl, "Defend", kind, { island = islandId }) -- "The Merchant You Saved" and later stories (U8: + island)
 end
 
 -- a remembered NPC greets you (WorldBuilder talkTo); true = it remembers you

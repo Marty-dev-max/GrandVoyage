@@ -18,7 +18,8 @@
 --   resetOn = "Hit" | "Die" -> the count drops to 0 when a monster hurts you / when you are knocked out (streaks)
 --   U8 (Kill only): weapon = "Fists" | "Sword" | ... (or a list: WeaponInfo.TypeOf at the kill), within = seconds from
 --             your first hit to the kill, noPotion / noSkill = true (no item used / no skill cast since your first
---             hit), gap = n (the monster was at least n levels above you)
+--             hit), gap = n (the monster was at least n levels above you),
+--             fruit = true (you have eaten a Cursed Fruit)
 --   | "Deliver" (step goals only): items = { { id, n } } handed over when you walk into spot `target`, or talk to NPC
 --             role `target` on `island`; the items are taken from your bag
 -- trigger = list of conditions, ALL needed (each keeps its own count; counts run from the first time you play).
@@ -40,6 +41,9 @@ L.Order = { "TigerOath", "MonkeyBanana", "BanditOut", "BoarParry", "RagmawMercy"
 	-- U8 batch 1 (0.1.140)
 	"RecruitCantShoot", "WolfKennel", "EnsignLedger", "AxeArmRematch", "LionWontPerform", "ClownWithoutPaint", "ConfettiEncore",
 	"CatNeverSleeps", "NannyClove", "HypnoPendulum", "SilentClawGlove",
+	-- U8 batch 2 (0.1.145)
+	"StarvedLastMeal", "ChefSecretRecipe", "GunnerMisfire", "AdmiralSecondFleet", "OrangeGroveDebt", "GrannyRindMap",
+	"BrawlerOfTheDeep", "OverlordSaw", "MistWalker", "BountyHunterCode", "CommodoreSeastone", "HarborMasterLedger",
 }
 
 -- hidden places, in the island's own layout numbers (World/<Island>.lua: X / Z from the center, before the island is
@@ -66,6 +70,17 @@ L.Spots = {
 	["Honeyslope:ThugHollow"] = { island = "Honeyslope", x = 125, z = 125, r = 28 },
 	["Honeyslope:ClawLair"] = { island = "Honeyslope", x = 145, z = -120, r = 22 }, -- Silent Claw's lair
 	["Honeyslope:Village"] = { island = "Honeyslope", x = 0, z = 165, r = 30 }, -- the shops at the top of the slope
+	-- U8 batch 2 (0.1.145)
+	["Barracuda:StarvedDeck"] = { island = "Barracuda", x = 84, z = 70, r = 20 },
+	["Barracuda:GunDeck"] = { island = "Barracuda", x = 0, z = -100, r = 20 },
+	["Mikan:SharkGrounds"] = { island = "Mikan", x = -135, z = 120, r = 30 },
+	["Mikan:SawCamp"] = { island = "Mikan", x = 135, z = 120, r = 30 },
+	["Mikan:OctoReef"] = { island = "Mikan", x = -90, z = -120, r = 28 },
+	["Mikan:Palace"] = { island = "Mikan", x = 20, z = -140, r = 22 }, -- Sawtooth's courtyard
+	["Epilogue:HunterRow"] = { island = "Epilogue", x = -160, z = 150, r = 30 },
+	["Epilogue:MistGround"] = { island = "Epilogue", x = 170, z = -160, r = 30 },
+	["Epilogue:BellTower"] = { island = "Epilogue", x = 0, z = 0, r = 12 }, -- the bell tower in the central square
+	["Epilogue:Scaffold"] = { island = "Epilogue", x = 0, z = -215, r = 20 }, -- the old execution platform (Mist Commodore)
 }
 
 -- world position (Vector2 x, z) + radius of a spot: island center + layout offset x WorldScale, turned like the island
@@ -426,6 +441,190 @@ L.Scenarios = {
 			done = { text = "He hands you the glove's twin, a blade hidden in it. 'Silence suits you.'", title = "QuietFist", items = { { "Blade_Hushclaw", 1 }, { "TidecoreShard", 3 } }, beli = 10000 },
 		},
 	},
+	-- ===== U8 batch 2 (0.1.145): Barracuda Bistro, Mikan Isles, Epilogue Town (catalog #18-29) =====
+	-- catalog #18: feed the starving pirates instead of robbing them
+	StarvedLastMeal = {
+		name = "Starving Pirate's Last Meal", island = "Barracuda", tier = 2, icon = "🍲", at = "Barracuda:StarvedDeck",
+		hints = { "Those starved fellows on the bistro deck would trade their own mothers for a hot meal. Some trade better things.", "Rob a hungry man and you get his knife. Feed him and you get his story." },
+		clues = { "Spare three of the Starved Pirates when they give up. Then bring them a real meal on their deck." },
+		trigger = { { kind = "Spare", target = "StarvedPirate", count = 3 } },
+		intro = "Three starving pirates threw down their knives and you let them live. The oldest one can't stop staring at your food bag.",
+		steps = {
+			{ text = "Feed them: bring 1 Pirate Feast and 3 Grilled Fish to the starved pirates' deck",
+				goal = { kind = "Deliver", target = "Barracuda:StarvedDeck", items = { { "BigFeast", 1 }, { "GrilledFish", 3 } } } },
+		},
+		endings = {
+			done = { text = "Between mouthfuls the old pirate scratches a map on a napkin: the warship that sank under them, and what it carried.", title = "MercyCook", items = { { "TreasureMap", 1 } }, rep = { Town = 6 }, beli = 2000 },
+		},
+	},
+	-- catalog #19: Head Chef Gusto's secret menu, for whoever saved his kitchen
+	ChefSecretRecipe = {
+		name = "Chef's Secret Recipe", island = "Barracuda", tier = 2, icon = "👨‍🍳",
+		hints = { "Gusto has a dish he's never served. Says he'll only cook it for someone who's fought for his kitchen.", "Raiders hit the bistro now and then. Gusto never forgets a face that chased them off." },
+		clues = { "Save the Barracuda Bistro from raiders, then ask Gusto about his secret menu." },
+		trigger = { { kind = "Defend", targets = { "ShopRaid", "FarmRaid", "DockRaid" }, island = "Barracuda" } },
+		intro = "Gusto wipes his hands and lowers his voice: 'You saved my kitchen. Bring me the four flavours of this sea and I'll cook you the dish nobody has tasted.'",
+		steps = {
+			{ text = "Bring Head Chef Gusto 3 Tangerine Juice, 4 Boar Tusks, 4 Sharkfolk Fins and 5 Grilled Fish",
+				goal = { kind = "Deliver", target = "Guide", island = "Barracuda", items = { { "TangerineJuice", 3 }, { "BoarTusk", 4 }, { "SharkfolkFin", 4 }, { "GrilledFish", 5 } } } },
+		},
+		endings = {
+			done = { text = "The kitchen fills with smoke and citrus. Gusto packs you a crate of his best and kisses his fingers: 'Never tell anyone.'", title = "Gourmet", items = { { "PepperSkewer", 10 }, { "LeviathanFeast", 2 } }, rep = { Town = 6 }, beli = 2500 },
+		},
+	},
+	-- catalog #20: rush the gunners before they can fire twice
+	GunnerMisfire = {
+		name = "Gunner's Misfire", island = "Barracuda", tier = 2, icon = "💥", at = "Barracuda:GunDeck",
+		hints = { "An Armored Gunner needs a long breath to reload. Close the gap in that breath and he's just a man in a tin can.", "Fast hands beat slow powder. Ask anyone who's rushed the gun deck." },
+		clues = { "Take down five Armored Gunners, each one inside ten seconds of your first hit." },
+		trigger = { { kind = "Kill", target = "ArmoredGunner", count = 5, within = 10 } },
+		intro = "Five gunners down before they could reload twice. The rest of the gun deck has started aiming at you first.",
+		steps = {
+			{ text = "Rush them: 6 Armored Gunners in a row, each inside 8 seconds (getting hurt resets it)",
+				goal = { kind = "Kill", target = "ArmoredGunner", count = 6, within = 8, resetOn = "Hit" } },
+		},
+		endings = {
+			done = { text = "The last gunner's powder flashes in the pan. Misfire. You keep his whole kit.", title = "Misfire", items = { { "Gunpowder", 10 }, { "IronIngot", 5 } }, beli = 4000 },
+		},
+	},
+	-- catalog #21: Don Gorrack's second fleet hunts the convoys
+	AdmiralSecondFleet = {
+		name = "The Admiral's Second Fleet", island = "Barracuda", tier = 3, icon = "⚓",
+		hints = { "Don Gorrack boasts he has a second fleet. Beat him clean and you'll find out if he's lying.", "Old Gorrack drinks his courage. So should you? Better not." },
+		clues = { "Sink Don Gorrack without drinking a single potion in the fight. Then watch the merchant lanes." },
+		trigger = { { kind = "Kill", target = "ArmadaAdmiral", noPotion = true } },
+		intro = "Don Gorrack goes down cursing: 'My second fleet will hunt every merchant on this sea!' He wasn't lying.",
+		steps = {
+			{ text = "Gorrack's second fleet is hunting the convoys: save 2 merchant convoys at sea",
+				goal = { kind = "Defend", target = "Convoy", count = 2 } },
+		},
+		endings = {
+			done = { text = "The second fleet scatters for good. Merchants raise a cup to you in every port.", title = "FleetBreaker", items = { { "AdmiralCrown", 1 }, { "PureTidecore", 1 } }, rep = { Town = 8 }, beli = 9000 },
+		},
+	},
+	-- catalog #22: the grove farmers' tribute
+	OrangeGroveDebt = {
+		name = "Debt of the Orange Grove", island = "Mikan", tier = 2, icon = "🍊", at = "Mikan:SawCamp",
+		hints = { "The Sawfolk come down the hill every week with empty sacks and go back up with full ones. Ask the farmers why.", "Granny Rind knows every coin the groves have ever paid. Ask her where they went." },
+		clues = { "Beat a dozen Sawfolk Raiders. The purses they carry belong to the grove farmers." },
+		trigger = { { kind = "Kill", target = "SawfolkRaider", count = 12 } },
+		intro = "The Sawfolk you beat were carrying fat purses stitched with orange leaves: the grove farmers' tribute.",
+		steps = {
+			{ text = "Take the purses to Granny Rind", goal = { kind = "Talk", target = "Guide", island = "Mikan" } },
+			{ text = "Granny counts the purses with shaking hands. They're yours if you want them.", choice = {
+				{ id = "return", label = "Give it all back to the farmers", ending = "giveback" },
+				{ id = "keep", label = "Keep the purses", ending = "keep" },
+			} },
+		},
+		endings = {
+			giveback = { text = "The farmers press tangerines into your arms until you can't carry more. The groves will remember.", title = "GroveGuardian", items = { { "TangerineJuice", 10 } }, rep = { Town = 12 }, beli = 1500 },
+			keep = { text = "Granny says nothing. She doesn't have to. The farmers look away when you pass.", rep = { Pirate = 6, Town = -8 }, beli = 7000, flag = "GroveTithe" },
+		},
+	},
+	-- catalog #23: the map tattooed on Granny Rind's hand
+	GrannyRindMap = {
+		name = "Granny Rind's Map Tattoo", island = "Mikan", tier = 1, icon = "🗺️", at = "Mikan:OctoReef",
+		hints = { "Granny Rind never rolls her sleeves up in daylight. After dark is another story.", "Ever looked at the back of Granny's hand? Neither has anyone else. Visit her late." },
+		clues = { "Talk to Granny Rind after dark." },
+		trigger = { { kind = "Talk", target = "Guide", island = "Mikan", night = true } },
+		intro = "Past midnight Granny Rind rolls up her sleeve. The back of her hand is a faded tattooed map, with an X out on the octofolk reef.",
+		steps = {
+			{ text = "Follow the tattoo: reach the octofolk reef while it is still dark", goal = { kind = "Arrive", target = "Mikan:OctoReef", night = true } },
+		},
+		endings = {
+			done = { text = "Wedged between the reef rocks: a sealed tin with a waxed map inside, and a note in Granny's hand: 'Took you long enough.'", title = "TattooReader", items = { { "TreasureMap", 1 }, { "TidecoreShard", 2 } }, beli = 1500 },
+		},
+	},
+	-- catalog #24: fists against the fishmen (underwater fights are not tracked: bare-handed instead)
+	BrawlerOfTheDeep = {
+		name = "Brawler of the Deep", island = "Mikan", tier = 2, icon = "🦈", at = "Mikan:SharkGrounds",
+		hints = { "The Sharkfolk only respect one kind of fight: fin against fist. Bring a blade and they laugh at you.", "Punch a shark on the nose, they say. Nobody says how many times." },
+		clues = { "Beat ten Sharkfolk Brawlers with your fists or your feet, no blade, no gun." },
+		trigger = { { kind = "Kill", target = "SharkfolkBrawler", count = 10, weapon = { "Fists", "Knuckles", "Shoes" } } },
+		intro = "Ten Sharkfolk knocked out by bare hands and feet. Their champion swims up to the shallows, grinning with every tooth.",
+		steps = {
+			{ text = "Fin against fist: 5 Sharkfolk Brawlers in a row, fists or feet only, without being hurt (a hit resets it)",
+				goal = { kind = "Kill", target = "SharkfolkBrawler", count = 5, weapon = { "Fists", "Knuckles", "Shoes" }, flawless = true, resetOn = "Hit" } },
+		},
+		endings = {
+			done = { text = "The champion bumps your fist with his fin and hangs a tooth on a cord around your neck.", title = "Reefbrawler", items = { { "SharkToothNecklace", 1 }, { "SharkfolkFin", 10 } }, beli = 4000 },
+		},
+	},
+	-- catalog #25: parry Sawtooth's saw until it breaks
+	OverlordSaw = {
+		name = "Overlord's Saw", island = "Mikan", tier = 3, icon = "🪚", at = "Mikan:Palace",
+		hints = { "Sawtooth's blade has turned aside a hundred swords. Turn it aside often enough and it might be the saw that breaks.", "Steel tires too. Ask a blacksmith." },
+		clues = { "Parry Sawtooth's swings six times in a row without getting hurt." },
+		trigger = { { kind = "Parry", target = "SawtoothOverlord", count = 6, resetOn = "Hit" } },
+		intro = "Six of Sawtooth's swings turned aside, and there's a hairline crack in his great saw now. He saw it too.",
+		steps = {
+			{ text = "Break it: defeat Sawtooth without drinking a single potion", goal = { kind = "Kill", target = "SawtoothOverlord", noPotion = true } },
+		},
+		endings = {
+			done = { text = "The saw snaps in two with a sound like a ship's keel splitting. You keep the toothed half.", title = "Sawbreaker", items = { { "Blade_Reefgnasher", 1 }, { "PureTidecore", 2 } }, beli = 12000 },
+		},
+	},
+	-- catalog #26: through the fog to the bell tower
+	MistWalker = {
+		name = "Mist Walker", island = "Epilogue", tier = 2, icon = "🌫️", at = "Epilogue:MistGround",
+		hints = { "The Mist Squad sees everything in their fog. Everything that lets them land a blow.", "The old bell tower's been locked for years. Some say it opens for whoever walks out of the mist untouched." },
+		clues = { "Beat eight Mist Squad Soldiers at night, each one without it ever hurting you. Then go to the bell tower." },
+		trigger = { { kind = "Kill", target = "MistSoldier", count = 8, night = true, flawless = true } },
+		intro = "Eight soldiers of the mist fell without touching you. Somewhere in the fog, a lock clicks open.",
+		steps = {
+			{ text = "Walk out of the mist to the bell tower in the town square, still at night",
+				goal = { kind = "Arrive", target = "Epilogue:BellTower", night = true } },
+		},
+		endings = {
+			done = { text = "The bell tower door hangs open. Inside, dusty crates of the old garrison's pay, and the bell rings once by itself.", title = "MistWalker", items = { { "TreasureWood", 2 }, { "PureTidecore", 1 } }, beli = 5000 },
+		},
+	},
+	-- catalog #27: spare the bounty hunters, or turn them in
+	BountyHunterCode = {
+		name = "Bounty Hunter's Code", island = "Epilogue", tier = 2, icon = "📜", at = "Epilogue:HunterRow",
+		hints = { "Bounty hunters live by a code: a life spared is a debt. Most people never find out what they pay with.", "Beat a hunter and let him walk. Do it three times and the whole guild hears about it." },
+		clues = { "Spare three Bounty Hunters when they give up." },
+		trigger = { { kind = "Spare", target = "BountyHunter", count = 3 } },
+		intro = "Three hunters owe you their lives. Their guild master wants a word: 'By the Code, we settle debts. How do you want paid?'",
+		steps = {
+			{ text = "The guild master offers you the Code's payment.", choice = {
+				{ id = "code", label = "Take the Code: they stop hunting you", ending = "code" },
+				{ id = "turn", label = "Sell their guild out to the Marines", ending = "turn" },
+			} },
+		},
+		endings = {
+			code = { text = "Your poster comes down from their board. They slip you the names of the hunters who won't honour it.", title = "HuntersCode", items = { { "WantedPoster", 5 } }, rep = { Pirate = 6, Town = 4 }, beli = 3000 },
+			turn = { text = "The Marines raid the guild hall at dawn. The reward is fat. The hunters who got away will remember.", rep = { Marine = 10, Pirate = -6 }, beli = 9000, flag = "HuntersBetrayed" },
+		},
+	},
+	-- catalog #28: beat the Mist Commodore as a fruit user (his seastone keeps cutting your power)
+	CommodoreSeastone = {
+		name = "Commodore's Seastone", island = "Epilogue", tier = 4, icon = "⛓️", at = "Epilogue:Scaffold",
+		hints = { "The Commodore carries seastone. A fruit user who beats him anyway... I'd buy that one a drink.", "Power that keeps slipping away from you is still power, if you're stubborn enough." },
+		clues = { "Beat the Mist Commodore while you've eaten a Cursed Fruit." },
+		trigger = { { kind = "Kill", target = "MistCommodore", fruit = true } },
+		intro = "You beat the Mist Commodore with a Cursed Fruit in your belly and his seastone at your throat. He wants to see it again.",
+		steps = {
+			{ text = "Again, fruit and all, and this time without a single potion", goal = { kind = "Kill", target = "MistCommodore", fruit = true, noPotion = true } },
+		},
+		endings = {
+			done = { text = "The Commodore unclasps his seastone cuff and drops it at your feet. 'Keep it. It never stopped you anyway.'", title = "Unbound", items = { { "PureTidecore", 3 } }, beli = 20000 },
+		},
+	},
+	-- catalog #29: Harbor Master Vane's ledger (the private dock is not built: a title + coin instead)
+	HarborMasterLedger = {
+		name = "Harbor Master's Ledger", island = "Epilogue", tier = 2, icon = "🚢",
+		hints = { "Vane writes down every ship that comes in safe. He writes down who kept them safe, too.", "Raiders hit Epilogue's docks and shops sometimes. Vane's ledger has a column for heroes." },
+		clues = { "Save Epilogue Town from raiders twice, then go see Harbor Master Vane." },
+		trigger = { { kind = "Defend", targets = { "DockRaid", "ShopRaid", "FarmRaid" }, island = "Epilogue", count = 2 } },
+		intro = "Twice you've driven raiders out of Epilogue. Harbor Master Vane has been writing your name in his ledger.",
+		steps = {
+			{ text = "Visit Harbor Master Vane", goal = { kind = "Talk", target = "Guide", island = "Epilogue" } },
+		},
+		endings = {
+			done = { text = "Vane turns his ledger around: your name, in red ink, at the top of a page headed 'Keepers of the Harbor'.", title = "HarborWarden", items = { { "TreasureWood", 1 } }, rep = { Town = 8 }, beli = 6000 },
+		},
+	},
 }
 
 -- self-test (runs wherever this is required): every story is reachable and ends
@@ -443,7 +642,7 @@ local function checkCond(id, c, isStep)
 		assert(L.Spots[c.target or ""] or (c.target and Islands.ById[c.island or ""]), "Legends " .. id .. ": Deliver needs a spot, or an NPC role + island")
 		assert(not (L.Spots[c.target or ""] and c.island), "Legends " .. id .. ": a Deliver spot takes no island")
 	end
-	if c.weapon or c.within or c.noPotion or c.noSkill or c.gap then
+	if c.weapon or c.within or c.noPotion or c.noSkill or c.gap or c.fruit then
 		assert(c.kind == "Kill", "Legends " .. id .. ": weapon / within / noPotion / noSkill / gap only work on a Kill")
 	end
 	for _, w in ipairs(type(c.weapon) == "table" and c.weapon or { c.weapon }) do

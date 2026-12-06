@@ -222,7 +222,6 @@ local function buildShip(design, cf, opts)
 		lastVolley = 0,
 		buffs = {},
 		damageBy = {},
-		seaKings = {},
 		cannons = cannonParts,
 		specials = specialParts,
 		seat = model:FindFirstChild("HelmSeat", true),
@@ -330,11 +329,7 @@ end
 
 local function despawn(ship)
 	ships[ship.id] = nil
-	for _, sk in ipairs(ship.seaKings) do
-		if not sk.dead then
-			R.MonsterService.Kill(sk)
-		end
-	end
+	pcall(R.SeaBeastService.ShipGone, ship) -- Sea Beasts v2: its beast looks for another ship or dives away
 	if ship.model then
 		ship.model:Destroy()
 	end
@@ -2115,64 +2110,23 @@ local function crewStep(ship, dt, now)
 	end
 end
 
--- ===== Leviathans in the Doldrums =====
-local function updateSeaKings(ship, dt)
-	for i = #ship.seaKings, 1, -1 do
-		local sk = ship.seaKings[i]
-		if sk.dead or not sk.model.Parent then
-			table.remove(ship.seaKings, i)
-		else
-			sk.angle = (sk.angle or 0) + dt * 0.5
-			local r = ship.radius + 26
-			local base = ship.root.Position
-			local bob = math.sin(os.clock() * 2 + sk.uid) * 3
-			local p = Vector3.new(base.X + math.cos(sk.angle) * r, 6 + bob, base.Z + math.sin(sk.angle) * r)
-			sk.model:PivotTo(CFrame.lookAt(p, Vector3.new(base.X, p.Y, base.Z)))
-			sk.biteTimer = (sk.biteTimer or 2) - dt
-			if sk.biteTimer <= 0 then
-				sk.biteTimer = 3
-				Net.FX("MobAttack", { model = sk.model, to = base, from = p, ranged = false }, base, 400)
-				Ship.DamageShip(ship, GameConfig.CalmBelt.SeaKingDamagePerHit * (1 + ship.calmTime / 30), nil, nil)
-			end
-		end
-	end
-end
-
+-- ===== the Doldrums =====
+-- Sea Beasts v2 (owner, 7 Dec 2026): no more "a placeholder Leviathan every 4 s". After SeaBeasts.Encounter.Delay s
+-- in the Doldrums ONE real sea beast boss rises for the ship (Services/SeaBeastService, roster + random look), with a
+-- cooldown after it is killed or dives away.
 local function calmBeltTick(ship)
 	if ship.zone == "CalmBelt" then
 		ship.calmTime += 1
 		ship.outCalmTime = 0
 		if ship.owner then
-			toast(ship.owner, "⚠️ You entered the Doldrums! No wind, and Leviathans are coming!", "bad", "calm")
-		end
-		if ship.calmTime % GameConfig.CalmBelt.SeaKingSpawnInterval == 0 and #ship.seaKings < GameConfig.CalmBelt.MaxSeaKingsPerShip then
-			local a = math.random() * math.pi * 2
-			local p = ship.root.Position + Vector3.new(math.cos(a) * 60, -10, math.sin(a) * 60)
-			local sk = R.MonsterService.Spawn("Leviathan", p, { static = true, noRespawn = true })
-			if sk then
-				for _, d in ipairs(sk.model:GetDescendants()) do
-					if d:IsA("BasePart") then
-						d.Anchored = true
-					end
-				end
-				sk.angle = a
-				table.insert(ship.seaKings, sk)
-				Net.FX("SeaKingRise", { pos = p }, p, 600)
-			end
+			toast(ship.owner, "⚠️ You entered the Doldrums! No wind, and sea beasts hunt here!", "bad", "calm")
 		end
 	else
 		ship.calmTime = 0
-		if #ship.seaKings > 0 then
-			ship.outCalmTime += 1
-			if ship.outCalmTime > 8 then
-				for _, sk in ipairs(ship.seaKings) do
-					if not sk.dead then
-						R.MonsterService.Kill(sk)
-					end
-				end
-				ship.seaKings = {}
-			end
-		end
+	end
+	local ok, err = pcall(R.SeaBeastService.CalmTick, ship)
+	if not ok then
+		warn("[ShipService] sea beasts:", err)
 	end
 end
 
@@ -2345,6 +2299,32 @@ local function stepShip(ship, dt, now)
 			else
 				vel += fwd * Weather.Whirl.Pull * ship.whirlK -- out of the dead middle
 			end
+		end
+	end
+	-- Sea Beasts v2 (SeaBeastService): held in a beast's jaws (Swallow), sucked toward its mouth (Gulp), shoved by its
+	-- wave / spat out. Each expires by itself.
+	local bHold, bPull, bPush = ship.beastHold, ship.beastPull, ship.beastPush
+	if bHold then
+		if now < bHold.untilT then
+			vel = Vector3.new(bHold.pos.X - pos.X, 0, bHold.pos.Z - pos.Z) * 2
+			ship.speed = 0
+		else
+			ship.beastHold = nil
+		end
+	end
+	if bPull then
+		local to = Vector3.new(bPull.pos.X - pos.X, 0, bPull.pos.Z - pos.Z)
+		if now < bPull.untilT and to.Magnitude > 3 then
+			vel += to.Unit * bPull.speed * SCALE
+		elseif now >= bPull.untilT then
+			ship.beastPull = nil
+		end
+	end
+	if bPush then
+		if now < bPush.untilT then
+			vel += bPush.dir * bPush.speed * SCALE * math.clamp((bPush.untilT - now) / (bPush.time or 1), 0, 1)
+		else
+			ship.beastPush = nil
 		end
 	end
 	-- World bounds (W1): the Crimson Wall on the west, the world-edge walls north and east, Backflow Peak in the south-west
@@ -2865,9 +2845,6 @@ function Ship.Start()
 					if not okC then
 						warn("[ShipService] crew:", errC)
 					end
-				end
-				if #ship.seaKings > 0 then
-					updateSeaKings(ship, dt)
 				end
 			end
 		end

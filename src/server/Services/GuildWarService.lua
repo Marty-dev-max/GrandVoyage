@@ -508,6 +508,76 @@ function GW.Start()
 			local Nav = require(script.Parent.MobNav)
 			Nav.SetDebug(tostring(data.value) == "on")
 			return true
+		elseif data.cmd == "seabeast" then
+			-- Sea Beasts v2 (SeaBeastService): "Bramblejaw" | "Lanternmaw" | "random" (+ ":shiny" / ":albino" / ":sea2" /
+			-- ":sea3") = a real fight near your ship (or you); "gallery" = both species side by side, harmless, 2 min;
+			-- "phase2" | "phase3" | "exposed" | "move:<Move>" on the nearest; "clear" removes them all
+			local SBS = R.SeaBeastService
+			local SBC = require(game:GetService("ReplicatedStorage").Shared.Config.SeaBeasts)
+			local v = tostring(data.value or "random")
+			local c = caller.Character
+			local root = c and c:FindFirstChild("HumanoidRootPart")
+			if not root then
+				return false, "no character"
+			end
+			if v == "clear" then
+				SBS.Clear()
+				return true, "sea beasts cleared"
+			end
+			local near = SBS.Nearest(root.Position)
+			if v == "phase2" or v == "phase3" then
+				if not near then
+					return false, "no sea beast"
+				end
+				SBS.SetPhase(near, v == "phase2" and 2 or 3)
+				return true
+			elseif v == "exposed" then
+				if not near then
+					return false, "no sea beast"
+				end
+				SBS.Expose(near, 6)
+				return true
+			end
+			local mv = v:match("^move:(%a+)$")
+			if mv then
+				if not near then
+					return false, "no sea beast"
+				end
+				SBS.ForceMove(near, mv)
+				return true, "move " .. mv
+			end
+			local ship = R.ShipService.GetShipOf(caller)
+			local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+			look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
+			local sea = Vector3.new(root.Position.X, GameConfig.SeaLevel, root.Position.Z)
+			if v == "gallery" then
+				local side = Vector3.new(-look.Z, 0, look.X)
+				for i, id in ipairs(SBC.Order) do
+					local at = sea + look * 260 + side * (i - (#SBC.Order + 1) / 2) * 320
+					local b = SBS.Spawn(id, at, { display = true, focus = caller })
+					if b then
+						task.delay(120, function()
+							if not b.dead then
+								SBS.Dive(b, "silent")
+							end
+						end)
+					end
+				end
+				return true, "gallery: " .. #SBC.Order .. " beasts for 2 minutes"
+			end
+			local id, opt = v:match("^(%a+):?(%a*)$")
+			if id == "random" or not SBC.Species[id or ""] then
+				id = SBS.WeightedSpecies("Doldrums")
+			end
+			opt = string.lower(opt or "")
+			local rare = opt == "shiny" and "Shiny" or opt == "albino" and "Albino" or nil
+			local tier = opt == "sea2" and "Sea2" or opt == "sea3" and "Sea3" or "Doldrums"
+			local at = (ship and ship.root.Position or sea) + look * (SBC.Encounter.SpawnDist + (ship and ship.radius or 0))
+			local b, err = SBS.Spawn(id, Vector3.new(at.X, GameConfig.SeaLevel, at.Z), { ship = ship, focus = caller, rare = rare, tier = tier })
+			if not b then
+				return false, err
+			end
+			return true, string.format("%s (%s, %s%s) seed %d", id, tier, b.look.palette, b.look.rare and " RARE" or "", b.seed)
 		elseif data.cmd == "vterrain" then -- remake: Veloren-style voxel island test (World/VoxelIsland): "seed[:radius]" | "random" | "clear"
 			local old = workspace:FindFirstChild("VoxelTerrainTest")
 			if old then
@@ -624,7 +694,7 @@ function GW.Start()
 	end
 	-- commands that act on the world (or on the caller's own spot): the target box is ignored for them
 	local WORLD_CMDS = { gw_start = true, gw_end = true, spawnfruit = true, models = true, hitbox = true, redtide = true,
-		navdebug = true, vterrain = true, seaevent = true }
+		navdebug = true, vterrain = true, seaevent = true, seabeast = true }
 	-- Dev tab target box: exact Name first, then exact DisplayName (case-insensitive), else a unique partial match
 	-- (0.1.129: also GW.FindPlayer, used by CouncilService for seat / title targets)
 	local function findPlayer(name)

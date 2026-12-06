@@ -67,6 +67,8 @@ card("MistCommodore", "accessory", { shipSpeed = 0.1, flee = 30, FRU = 8 }, "Shi
 card("RingMaster", "accessory", { expPct = 0.1, WIL = 5 }, "EXP +10%, WIL +5", "Epic")
 card("DepthsWarden", "armor", { hpPct = 0.12, mdef = 15 }, "Max HP +12%, MDEF +15", "Epic")
 card("Leviathan", "weapon", { atkPct = 0.12, shipHp = 0.1 }, "ATK +12%, Ship HP +10%", "Mythic")
+card("BeastBramblejaw", "weapon", { dmgVsBoss = 0.12, cannonDamage = 0.1 }, "Damage vs bosses +12%, Cannon damage +10%", "Mythic")
+card("BeastLanternmaw", "armor", { shipHp = 0.18, hpPct = 0.06 }, "Ship HP +18%, Max HP +6%", "Mythic")
 -- Captain cards from tier-3 NPC ships
 card("MarineCaptain", "armor", { shipHp = 0.12, VIT = 5 }, "Ship HP +12%, VIT +5", "Mythic")
 card("PirateCaptain", "weapon", { cannonDamage = 0.15, WIL = 5 }, "Cannon damage +15%, WIL +5", "Mythic")

@@ -5,6 +5,7 @@
 --   Fruits/<FruitId>         (FruitService world fruit, inventory 3D showcase)
 --   Env/<Kind>_<n>           (stylized trees/bushes/boulders/cliffs; DressWorld swaps the World's placeholder props)
 --   Monsters/<MonsterId>     (ModelFactory.Monster; "Mon_<MonsterId>" models, wrapped in HumanoidRootPart + Humanoid)
+--   SeaBeasts/<Species>_<Piece> (Controllers/BeastBody: "Beast_<Species>_<Head|Seg|Tail>", one MeshPart per color zone)
 -- Every model is normalized here: one Model, anchored non-colliding parts, pivot at the bounding-box center,
 -- scaled so its largest side is SIZE studs. Loading needs the asset owner = the game owner (it is: Treezaa2).
 local InsertService = game:GetService("InsertService")
@@ -21,6 +22,8 @@ local PET_SIZE = { 2.6, 3.3, 4.2 }
 local PET_SIZE_MULT = { Leviathan = 1.25, Puffer = 0.9 }
 local FRUIT_SIZE = 2.6
 local MonstersCfg = require(ReplicatedStorage.Shared.Config.Monsters)
+local SeaBeastsCfg = require(ReplicatedStorage.Shared.Config.SeaBeasts)
+local SeaBeastVox = require(ReplicatedStorage.Shared.Config.SeaBeastVox)
 -- explicit sizes (longest side); otherwise size = base-by-shape x the monster's style.scale
 local MONSTER_SIZE = { BaySerpent = 35, Leviathan = 46, FortCore = 20 }
 -- Bay Serpent body pieces (tools/blender/serpent.py, same scale as the 35-stud head): longest side in studs
@@ -60,6 +63,17 @@ AS.WEAPONS = {
 local ENV_HEIGHT = 10 -- Env models are normalized to this height with the pivot at the bottom center
 
 local function target(name)
+	-- Sea Beasts v2 (tools/blender/sea_beasts.py): Beast_<Species>_<Head|Seg|Tail>, sized from the voxel counts so the
+	-- pieces of one beast keep their proportions (Config/SeaBeastVox x Config/SeaBeasts voxel)
+	local bsp, bpiece = string.match(name, "^Beast_(%w+)_(%w+)$")
+	if bsp then
+		local vox = SeaBeastVox[bsp] and SeaBeastVox[bsp][bpiece]
+		local sp = SeaBeastsCfg.Species[bsp]
+		if vox and sp then
+			return "SeaBeasts", bsp .. "_" .. bpiece, math.max(vox.size[1], vox.size[2], vox.size[3]) * sp.voxel
+		end
+		return nil
+	end
 	local wep = string.match(name, "^Wep_(%w+)$")
 	if wep then
 		return "Weapons", wep, (AS.WEAPONS[wep] or { size = 3 }).size

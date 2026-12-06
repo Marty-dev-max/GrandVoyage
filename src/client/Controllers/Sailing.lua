@@ -85,7 +85,7 @@ local zoneInfo = {
 	Lane = { text = "🌬️ OPEN SEA  •  strong wind", color = T.Ocean },
 	Edge = { text = "⚠️ NEAR THE " .. string.upper(Islands.CalmName) .. "  •  wind fading", color = T.Orange },
 	GrandCurrent = { text = "🌊 " .. string.upper(Islands.RedLine.nextSea), color = T.Purple },
-	CalmBelt = { text = "☠️ " .. string.upper(Islands.CalmName) .. "  •  NO WIND! LEVIATHANS!", color = T.Red },
+	CalmBelt = { text = "☠️ " .. string.upper(Islands.CalmName) .. "  •  NO WIND! SEA BEASTS!", color = T.Red },
 	RedLine = { text = "⛰️ " .. string.upper(Islands.RedLine.name), color = T.Purple },
 }
 
@@ -627,7 +627,7 @@ function Sailing.FireAtNearest(what)
 	local mobs = workspace:FindFirstChild("Monsters")
 	if mobs then
 		for _, m in ipairs(mobs:GetChildren()) do
-			if m.PrimaryPart and m:GetAttribute("MonsterId") == "Leviathan" then
+			if m.PrimaryPart and (m:GetAttribute("MonsterId") == "Leviathan" or m:GetAttribute("SeaBeast")) and not m:GetAttribute("Dead") then
 				local d = (m.PrimaryPart.Position - pos).Magnitude
 				if d < bestD then
 					best, bestD = m.PrimaryPart.Position, d

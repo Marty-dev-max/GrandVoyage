@@ -30,6 +30,7 @@ local order = {
 	"GuildWarService",
 	"ShipyardService",
 	"ShipService",
+	"SeaBeastService", -- Sea Beasts v2: Doldrums boss beasts (Config/SeaBeasts)
 	"RecruitService",
 	"SeaEventService",
 	"CoastBatteryService", -- O8: fort guns of Bastion Rock / Shackle Reef shell unwelcome ships (Config/CoastBatteries)

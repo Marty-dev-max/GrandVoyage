@@ -804,6 +804,13 @@ function MS.Damage(mob, amount, player, crit, kind, match)
 	if mob.state == "surrender" and os.clock() - (mob.surrenderAt or 0) < GameConfig.MobAI.Surrender.Grace then
 		return
 	end
+	if mob.opts.onDamage then
+		-- Sea Beasts v2 (SeaBeastService): exposed head / lure weak point multipliers, escape + stagger counters
+		local ok, v = pcall(mob.opts.onDamage, mob, amount, player, kind)
+		if ok and type(v) == "number" then
+			amount = v
+		end
+	end
 	amount = math.floor(amount)
 	local dealt = math.clamp(amount, 0, math.max(0, mob.hp))
 	mob.hp -= amount

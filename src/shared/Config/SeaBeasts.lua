@@ -1,7 +1,8 @@
--- Sea Beasts v2 (docs/Plan-SeaBeasts.md): giant sea monsters of the Doldrums (and seas 2-3 later).
--- Models: tools/blender/sea_beasts.py -> Beast_<Id>.glb, one untextured MeshPart per color zone, tinted per spawn by
--- Shared/Modules/BeastLook from a seed (palette + pattern + teeth + pupils + rare Shiny / Albino).
--- Player-facing name of the zone is "the Doldrums"; never "Calm Belt" / "Sea King" on screen.
+-- Sea Beasts v2 (docs/Plan-SeaBeasts.md, owner 7 Dec 2026): giant boss beasts of the Doldrums (and seas 2-3 later).
+-- Real boss fights like the Bay Serpent but much harder: a full body (head + chained segments + tail, Modules/SerpentChain),
+-- their own telegraphed kit, 3 phases, weak points, Swallow. Server: Services/SeaBeastService. Client: Controllers/BeastBody
+-- draws the whole beast locally from Assets.SeaBeasts (tools/blender/sea_beasts.py) and tints it from the spawn's seed
+-- (Shared/Modules/BeastLook). Player-facing name of the zone: "the Doldrums" (never "Calm Belt" / "Sea King").
 -- tools/blender/sea_beasts.py parses the pal(...) lines below for its previews: keep them one per line, hex colors.
 local SB = {}
 
@@ -26,7 +27,7 @@ pal("Slate", 9, { base = "#6c7b8c", belly = "#eef2f4", pat = "#2f3a48", accent =
 pal("Tangerine", 7, { base = "#ff9a2e", belly = "#fff1c9", pat = "#3a6bd6", accent = "#ffe45e" })
 pal("Rose", 7, { base = "#d65a8a", belly = "#ffe6f0", pat = "#42204f", accent = "#9fe870" })
 pal("Seafoam", 7, { base = "#5fa8ff", belly = "#f0f8ff", pat = "#ffffff", accent = "#ff6b6b" })
--- rare looks (never rolled by weight: BeastLook picks them by Rare chances)
+-- rare looks (never rolled by weight: BeastLook picks them by SB.Rare)
 pal("Shiny", 0, { base = "#f5c542", belly = "#fff6c8", pat = "#ffffff", accent = "#ff9f1c", pupil = "#3a2200", glow = "#fff6a0" })
 pal("Albino", 0, { base = "#f7f1e8", belly = "#ffffff", pat = "#efd6d6", accent = "#f6c1c8", pupil = "#e2384d", mouth = "#b03a52" })
 
@@ -38,58 +39,101 @@ SB.Rare = { { id = "Albino", oneIn = 128 }, { id = "Shiny", oneIn = 64 } }
 SB.SizeJitter = 0.08 -- each spawn is +-8% in size
 
 -- ===== species =====
--- height = studs above the water when standing (Doldrums tier); tiers multiply it.
--- moves: Bite (lunge bite) / Tail (slam circle on deck) / Spit (water jet) / Roar (stun everyone in a big ring)
--- patterns / teeth / pupils = what this species may roll (nil = all); palettes = allowed palette ids (nil = all common)
--- monster = the Config/Monsters id (HP, ATK, drops); model = Config/Models name
+-- voxel = studs per voxel of the generated pieces (Config/SeaBeastVox has their sizes + marker points)
+-- swim / rear = head center height above the sea while circling / when it rears up to strike (studs, x size)
+-- body = the SerpentChain spec in studs at size 1 (segments, spacing, shrink per segment, radius, tailLength)
+-- orbit = how far from the ship's center it circles (+ the ship's radius)
+-- kit = moves per phase (a move listed twice is picked twice as often); interval = seconds between moves (phase 1)
+-- jawOpen = how far the jaw drops (radians); monster = Config/Monsters id (HP, ATK, drops, card)
 SB.Species = {}
 SB.Order = {}
 local function species(id, def)
 	def.id = id
-	def.model = def.model or ("Beast_" .. id)
 	def.monster = def.monster or ("Beast" .. id)
 	SB.Species[id] = def
 	table.insert(SB.Order, id)
 end
 
-species("Bramblejaw", { name = "Bramblejaw", height = 90, weight = 10, tiers = { "Doldrums", "Sea2" },
-	moves = { "Bite", "Bite", "Tail", "Roar" }, teeth = { "Fang", "Peg" },
-	blurb = "A long eel with a crooked underbite. Its lower teeth stand outside its lips." })
-species("Lanternmaw", { name = "Lanternmaw", height = 75, weight = 8, tiers = { "Doldrums", "Sea2", "Sea3" },
-	moves = { "Bite", "Spit", "Roar" }, glow = true,
-	blurb = "A head as big as a house, a glowing lure and the widest mouth in the Doldrums." })
-species("Grumblehulk", { name = "Grumblehulk", height = 80, weight = 9, tiers = { "Doldrums", "Sea2" },
-	moves = { "Bite", "Spit", "Spit", "Tail" }, patterns = { "Stripes", "Bands", "Spots", "Speckle" }, teeth = { "Peg" },
-	blurb = "A block-headed whale with a checkerboard grin and barnacles for a hat." })
-species("Crownshell", { name = "Crownshell Drake", height = 88, weight = 7, tiers = { "Doldrums", "Sea2", "Sea3" },
-	moves = { "Bite", "Tail", "Tail", "Roar" },
-	blurb = "An armored sea drake with a crown of horns and two pincers as big as ships." })
-species("Frillfin", { name = "Frillfin Wyrm", height = 100, weight = 7, tiers = { "Doldrums", "Sea3" },
-	moves = { "Spit", "Bite", "Roar", "Spit" },
-	blurb = "A towering sea dragon that fans out a frill of spines before it roars." })
+species("Bramblejaw", {
+	name = "Bramblejaw", voxel = 0.75, weight = 10, tiers = { "Doldrums", "Sea2" },
+	swim = 26, rear = 62, orbit = 95, jawOpen = 0.55,
+	body = { segments = 14, spacing = 15, shrink = 0.03, radius = 9.4, tailLength = 55 },
+	kit = { { "Bite", "Bite", "Coil" }, { "Bite", "Coil", "Roar", "Crush" }, { "Bite", "Roar", "Crush", "Swallow", "Swallow" } },
+	interval = 6.5,
+	blurb = "A long eel with a crooked underbite. After a lunge its head is stuck on the water: hit it then.",
+})
+species("Lanternmaw", {
+	name = "Lanternmaw", voxel = 0.85, weight = 8, tiers = { "Doldrums", "Sea2", "Sea3" },
+	swim = 34, rear = 50, orbit = 110, jawOpen = 0.6, lure = true,
+	body = { segments = 5, spacing = 29, shrink = 0.1, radius = 23, tailLength = 65 },
+	kit = { { "Bite", "Lure", "Lure" }, { "Bite", "Lure", "Gulp", "Wave" }, { "Gulp", "Wave", "Barrage", "Swallow", "Lure" } },
+	interval = 7,
+	blurb = "A head as big as a house. Its glowing lure is its weak point: break the glow to stagger it.",
+})
 
--- size per tier (x height); Sea2 / Sea3 are for the next seas (world lane S6)
+-- size / strength per tier; Sea2 / Sea3 are for the next seas (world lane S6)
 SB.Tiers = {
 	Doldrums = { size = 1, hp = 1, atk = 1 },
 	Sea2 = { size = 1.3, hp = 2.2, atk = 1.6 },
 	Sea3 = { size = 1.65, hp = 4, atk = 2.4 },
 }
 
--- ===== behaviour numbers (SeaBeastService) =====
+-- phase thresholds (HP fraction), attack interval x speed, ship damage x ship
+SB.Phases = {
+	{ at = 1, speed = 1, ship = 1 },
+	{ at = 0.6, speed = 0.8, ship = 1.15 },
+	{ at = 0.3, speed = 0.65, ship = 1.3 },
+}
+SB.ExposedMult = 2 -- damage taken while Exposed (head stuck on the water / staggered)
+
+-- moves (studs and seconds at size 1; hit = x the beast's ATK on players; ship = fraction of the ship's max HP)
+SB.Moves = {
+	Bite = { tele = 1.2, length = 80, width = 20, hit = 1.8, ship = 0.1, exposed = 2.5 },
+	Coil = { tele = 1.3, radius = 30, hit = 1.5, ship = 0.07 },
+	Roar = { tele = 1.4, radius = 150, stun = 1.5 }, -- reaches the ship it circles (orbit ~95 + its radius)
+	-- Crush: it swims round the ship `tele` s (the body wraps it), then squeezes; breakFree x max HP dealt meanwhile = free
+	Crush = { tele = 3, hit = 1.3, ship = 0.14, slow = 6, breakFree = 0.01, exposed = 2.5 },
+	-- Swallow: ships up to maxRadius (x size) are held in the jaws `hold` s, gnaw x ship max HP every `tick`; deal
+	-- escape x the beast's max HP to break out (it is Exposed after), else the ship loses `fail`. Bigger ships: chomp.
+	Swallow = { tele = 2.4, maxRadius = 28, hold = 9, escape = 0.02, gnaw = 0.012, tick = 0.6, fail = 0.4, chomp = 0.16, exposed = 4 },
+	-- Lure: damage taken while it charges x weakMult; stagger x max HP of it = broken (Exposed); else a flash that
+	-- stuns everyone in `radius` who is looking at it
+	Lure = { tele = 1.8, radius = 70, stun = 2, weakMult = 1.8, stagger = 0.015, exposed = 3 },
+	Gulp = { tele = 3.5, pull = 170, pullSpeed = 26, radius = 34, hit = 2, ship = 0.16 },
+	-- Wave: knock = how hard players are thrown (off the deck); push = ships shoved away (studs/s)
+	Wave = { tele = 1.6, radius = 110, hit = 1.2, ship = 0.06, push = 40, knock = 120 },
+	Barrage = { tele = 1.6, count = 3, radius = 22, hit = 1.4, ship = 0.05 },
+}
+-- how each move is countered (Dev tab blurbs, the plan doc, tests: every kit move needs one)
+SB.Counter = {
+	Bite = "The line shows where it lunges. Its head then lies on the water: x2 damage.",
+	Coil = "The body slams down on the circle: get to the other side of the deck.",
+	Roar = "A shockwave across the water: jump as the ring closes.",
+	Crush = "It wraps round your ship: hit it hard to break free before it squeezes.",
+	Swallow = "Sail out of the circle! Caught: hit it hard to break out of the jaws.",
+	Lure = "Break the glowing lure (x1.8 damage) or turn your back before it flashes.",
+	Gulp = "It sucks ships in: sail away from the mouth.",
+	Wave = "The near side of the deck is washed off: move to the far side.",
+	Barrage = "Spit lands on the circles, one after the other: keep moving.",
+}
+
+-- ===== Doldrums encounter (replaces the old "a placeholder Leviathan every 4 s") =====
+SB.Encounter = {
+	Delay = 10, -- seconds a player ship must stay in the Doldrums before a beast comes
+	KillCooldown = 300, -- no new beast for that ship this long after killing one
+	FleeCooldown = 120, -- ... or after one dived away
+	MaxServer = 4,
+	SpawnDist = 140,
+	FollowOut = 30, -- it follows a ship out of the Doldrums this long, then dives away
+	GiveUp = 20, -- no ship near for this long = dive away (and heal)
+	Range = 420, -- a ship this close can be its target
+}
+
 SB.AI = {
-	RiseTime = 2.4, -- bubbles + shadow, then it climbs out of the sea
-	Standoff = 1.15, -- circles the ship at standoff x (ship radius + its own half width)
-	CircleSpeed = 0.18, -- radians per second
-	AttackEvery = { 5.5, 8 }, -- seconds between moves (random in range)
-	TelegraphTime = 1.3,
-	BiteWidth = 18,
-	TailRadius = 26,
-	SpitWidth = 12,
-	RoarRadius = 70,
-	RoarStun = 1.5,
-	ShipDamage = 90, -- per hit before the move multiplier (grows with time spent in the Doldrums: ShipService)
+	RiseTime = 2.4,
+	CircleSpeed = 0.16, -- radians per second around the ship
+	MaxVelocity = 46, -- AlignPosition cap while circling (studs/s); a lunge goes faster
 	DiveTime = 3,
-	TickRate = 30, -- pose updates per second
 }
 
 function SB.Hex(h)
@@ -97,7 +141,7 @@ function SB.Hex(h)
 	return Color3.fromRGB(tonumber(string.sub(h, 1, 2), 16), tonumber(string.sub(h, 3, 4), 16), tonumber(string.sub(h, 5, 6), 16))
 end
 
--- species that can appear in a tier, with their weights
+-- species that can appear in a tier
 function SB.Roster(tier)
 	local list = {}
 	for _, id in ipairs(SB.Order) do
@@ -110,6 +154,17 @@ function SB.Roster(tier)
 		end
 	end
 	return list
+end
+
+-- the phase for an HP fraction
+function SB.PhaseAt(frac)
+	local p = 1
+	for i, ph in ipairs(SB.Phases) do
+		if frac <= ph.at then
+			p = i
+		end
+	end
+	return p
 end
 
 return SB

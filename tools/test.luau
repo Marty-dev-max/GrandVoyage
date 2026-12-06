@@ -773,6 +773,79 @@ do
 		check(pvpKey ~= nil, "Hotkeys has no PvP action")
 	end
 	print("  pvp toggle:", errors == 0, #(P.SafeZones or {}) .. " safe plazas")
+-- Sea Beasts v2 (docs/Plan-SeaBeasts.md): every species has generated pieces, a monster def + Mythic card, valid
+-- palettes, a kit made of real moves (each with a counter), and BeastLook rolls the same look from the same seed
+do
+	local SB = req(Shared.Config.SeaBeasts)
+	local Vox = req(Shared.Config.SeaBeastVox)
+	local Look = req(Shared.Modules.BeastLook)
+	local Chain = req(Shared.Modules.SerpentChain)
+	local Cards = req(Shared.Config.Cards)
+	check(#SB.Order >= 2, "sea beasts: fewer than 2 species")
+	for _, id in ipairs(SB.PaletteOrder) do
+		local p = SB.Palettes[id]
+		for _, key in ipairs({ "base", "belly", "pat", "accent" }) do
+			check(type(p[key]) == "string" and string.match(p[key], "^#%x%x%x%x%x%x$") ~= nil, "sea beast palette " .. id .. "." .. key .. " not #rrggbb")
+		end
+	end
+	for _, r in ipairs(SB.Rare) do
+		check(SB.Palettes[r.id] ~= nil and SB.Palettes[r.id].weight == 0, "rare look " .. r.id .. " needs a weight-0 palette")
+	end
+	for _, id in ipairs(SB.Order) do
+		local sp = SB.Species[id]
+		local m = Monsters[sp.monster]
+		check(m ~= nil and m.isBoss and m.seaBeast and m.static, "sea beast " .. id .. " needs a static boss monster def " .. sp.monster)
+		check(m == nil or (m.hp >= 4 * (Monsters.BaySerpent and Monsters.BaySerpent.hp or 0)), "sea beast " .. id .. " must be much tougher than the Bay Serpent")
+		check(Cards == nil or ItemDB.Get(m and m.card or "") ~= nil, "sea beast " .. id .. " has no card")
+		for _, piece in ipairs({ "Head", "Seg", "Tail" }) do
+			check(Vox[id] and Vox[id][piece] and #Vox[id][piece].size == 3, "SeaBeastVox missing " .. id .. "." .. piece)
+		end
+		local marks = Vox[id] and Vox[id].Head.marks or {}
+		for _, mk in ipairs({ "Neck", "JawHinge", "Mouth", "EyeL", "EyeR" }) do
+			check(marks[mk] ~= nil, "SeaBeastVox " .. id .. " head has no " .. mk .. " marker")
+		end
+		check(not sp.lure or marks.Lure ~= nil, id .. " has a lure but no Lure marker")
+		check(#sp.kit == #SB.Phases, id .. " needs one kit per phase")
+		local moves = {}
+		for ph, list in ipairs(sp.kit) do
+			check(#list >= 3, id .. " phase " .. ph .. " kit too small")
+			for _, mv in ipairs(list) do
+				check(SB.Moves[mv] ~= nil, id .. " kit move " .. mv .. " is not in SeaBeasts.Moves")
+				check(SB.Counter[mv] ~= nil, id .. " kit move " .. mv .. " has no counter text")
+				moves[mv] = true
+			end
+		end
+		local count = 0
+		for _ in pairs(moves) do
+			count += 1
+		end
+		check(count >= 3 and count <= 6, id .. " should have 3-6 signature moves, has " .. count)
+		check(#SB.Roster(sp.tiers[1]) > 0, id .. " tier roster empty")
+		-- far bigger than the Bay Serpent: the reared head and the body length
+		local headH = Vox[id] and Vox[id].Head.size[2] * sp.voxel or 0
+		local len = Chain.Length({ segments = sp.body.segments, spacing = sp.body.spacing, shrink = sp.body.shrink, radius = sp.body.radius, tailLength = sp.body.tailLength })
+		check(headH >= 25 and len >= 180, string.format("%s too small (head %.0f, length %.0f)", id, headH, len))
+		-- the same seed = the same beast; different seeds vary
+		local a, b = Look.Roll(id, 12345), Look.Roll(id, 12345)
+		check(a.palette == b.palette and a.pattern == b.pattern and a.teeth == b.teeth and a.pupil == b.pupil and a.size == b.size, id .. " look roll not deterministic")
+		local seen = {}
+		for s = 1, 200 do
+			local l = Look.Roll(id, s * 7919)
+			seen[l.palette] = true
+			check(SB.Palettes[l.palette] ~= nil, id .. " rolled an unknown palette " .. tostring(l.palette))
+			check(math.abs(l.size - 1) <= SB.SizeJitter + 1e-6, id .. " size jitter out of range")
+		end
+		local nPal = 0
+		for _ in pairs(seen) do
+			nPal += 1
+		end
+		check(nPal >= 6, id .. " looks barely vary (" .. nPal .. " palettes in 200 rolls)")
+		print(string.format("  sea beast %s: HP %d, head %.0f studs, body %.0f studs, %d moves, %d palettes seen", id, m and m.hp or 0, headH, len, count, nPal))
+	end
+	check(SB.PhaseAt(1) == 1 and SB.PhaseAt(0.59) == 2 and SB.PhaseAt(0.29) == 3, "sea beast phases at 60% / 30%")
+	check(Look.Keep("Pat_Spots__2", { pattern = "Spots" }) and not Look.Keep("Pat_Bands", { pattern = "Spots" }), "BeastLook.Keep pattern variants")
+	check(Look.Keep("Jaw_Teeth_Fang__1", { teeth = "Fang" }) and not Look.Keep("Jaw_Teeth_Peg", { teeth = "Fang" }), "BeastLook.Keep teeth variants")
+	check(Look.ZoneOf("Jaw_BellyDk__3") == "BellyDk" and Look.IsJaw("Jaw_Base") and not Look.IsJaw("Base__1"), "BeastLook.ZoneOf / IsJaw")
 end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then

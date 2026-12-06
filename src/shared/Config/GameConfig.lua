@@ -52,10 +52,8 @@ local GameConfig = {
 	-- + WillPerWil x Willpower (capped at WillMax; remake: was LUK) to get up at once with WillHp of max HP
 	Knockdown = { Enabled = true, RecoverSeconds = 14, StandAt = 0.1, ExecuteWindup = 4, ReviveHold = 3, ReviveHp = 0.3,
 		WillBase = 0.1, WillPerWil = 0.005, WillMax = 0.6, WillHp = 0.5 },
+	-- the Doldrums (internal id CalmBelt). Its sea beast bosses: Config/SeaBeasts (Encounter) + Services/SeaBeastService
 	CalmBelt = {
-		SeaKingSpawnInterval = 4, -- seconds
-		MaxSeaKingsPerShip = 5,
-		SeaKingDamagePerHit = 90,
 		WindFactor = 0, -- sails do nothing in the Doldrums
 	},
 

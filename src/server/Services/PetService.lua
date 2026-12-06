@@ -256,7 +256,7 @@ function PetS.Start()
 		if not mob or mob.dead or not root then
 			return false, "No target"
 		end
-		local sp = Pets.ByMonster[mob.def.id]
+		local sp = Pets.ByMonster[mob.def.id] or (mob.def.seaBeast and Pets.ByMonster.Leviathan) -- Sea Beasts v2: the Doldrums beasts took over the Leviathans
 		if not sp then
 			return false, "This creature cannot be tamed"
 		end

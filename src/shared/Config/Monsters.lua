@@ -214,6 +214,17 @@ mob("Leviathan", { name = "Leviathan", level = 99, hp = 60000, atk = 900, def = 
 	style = { shape = "seaking", color = Color3.fromRGB(120, 60, 160), scale = 3 }, aggro = true, isLeviathan = true, cardChance = 0.005,
 	drops = { { "LeviathanScale", 0.8, 1, 3 }, { "TreasureWood", 0.05, 1, 1 } } })
 
+
+-- ===== Sea Beasts v2 (owner 7 Dec 2026): Doldrums bosses, Services/SeaBeastService (+ Config/SeaBeasts kits) =====
+-- Real bosses for a crew + a proper ship (Bay Serpent: Lv 12, 4,800 HP). static: the service drives them, not the AI.
+mob("BeastBramblejaw", { name = "Bramblejaw", level = 64, hp = 420000, atk = 520, def = 120, exp = 70000, jobExp = 48000, beli = { 40000, 65000 },
+	style = { shape = "seaking", color = Color3.fromRGB(63, 182, 196), scale = 3 }, aggro = true, isBoss = true, isLeviathan = true, seaBeast = true,
+	static = true, attackRange = 40, cardChance = 0.005,
+	drops = { { "LeviathanScale", 1, 3, 6 }, { "PureTidecore", 0.25, 1, 1 }, { "TreasureWood", 0.1, 1, 1 }, { "TidecoreShard", 0.8, 2, 4 } } })
+mob("BeastLanternmaw", { name = "Lanternmaw", level = 70, hp = 560000, atk = 580, def = 140, exp = 90000, jobExp = 62000, beli = { 50000, 80000 },
+	style = { shape = "seaking", color = Color3.fromRGB(33, 58, 107), scale = 3 }, aggro = true, isBoss = true, isLeviathan = true, seaBeast = true,
+	static = true, attackRange = 40, cardChance = 0.005,
+	drops = { { "LeviathanScale", 1, 4, 6 }, { "PureTidecore", 0.3, 1, 1 }, { "TreasureWood", 0.12, 1, 1 }, { "TidecoreShard", 0.8, 2, 4 } } })
 -- ===== Guild War core (Giant Signal Conch) =====
 mob("FortCore", { name = "Giant Signal Conch", level = 80, hp = 60000, atk = 0, def = 60, exp = 0, jobExp = 0,
 	style = { shape = "snail", color = Color3.fromRGB(120, 200, 120), scale = 3 }, static = true, isCore = true, cardChance = 0, card = false, drops = {} })
@@ -236,7 +247,7 @@ local STARS = {
 	ForestMonkey = 1, JungleTiger = 1, WildBoar = 1, GuardWolf = 1, CircusLion = 1,
 	BanditChief = 3, SpoiledEnsign = 3, BeastTamer = 3, GullBoss = 3, WharfKing = 3, HulkWarden = 3, TombDigger = 3,
 	ClawCat = 3, ArmoredGunner = 3, OctofolkBrute = 3, MarineElite = 3, MistSoldier = 3, BountyHunter = 3,
-	MistCommodore = 5, DepthsWarden = 5, Leviathan = 5,
+	MistCommodore = 5, DepthsWarden = 5, Leviathan = 5, BeastBramblejaw = 5, BeastLanternmaw = 5,
 }
 local STYLE = {
 	STR = { atk = 1.25, attackSpeed = 1.2 },

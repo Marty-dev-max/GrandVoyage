@@ -4372,6 +4372,16 @@ function Panels.Settings(args)
 			-- remake: Veloren-style voxel island (World/VoxelIsland) built in open sea ahead of you, then you land on it
 			devGrid("Voxel Terrain", "🗺️", T.Green, { { "Island seed 7", "vterrain", "7" }, { "Island seed 1", "vterrain", "1" }, { "Random Island", "vterrain", "random" },
 				{ "Big Island (450)", "vterrain", "7:450" }, { "Small Island (180)", "vterrain", "3:180" }, { "Remove Island", "vterrain", "clear" } })
+			-- Sea Beasts v2 (SeaBeastService): a real boss fight near your ship (or you), the gallery (both species, harmless,
+			-- 2 min), rare looks, next-sea tiers, phases and single moves on the nearest beast
+			devGrid("Sea Beasts", "🐉", T.Red, { { "Sea Beast Gallery", "seabeast", "gallery" }, { "Fight Bramblejaw", "seabeast", "Bramblejaw" },
+				{ "Fight Lanternmaw", "seabeast", "Lanternmaw" }, { "Random Beast", "seabeast", "random" }, { "Shiny Beast", "seabeast", "random:shiny" },
+				{ "Albino Beast", "seabeast", "random:albino" }, { "Sea 2 size", "seabeast", "random:sea2" }, { "Sea 3 size", "seabeast", "random:sea3" },
+				{ "Phase 2 (60%)", "seabeast", "phase2" }, { "Phase 3 (30%)", "seabeast", "phase3" }, { "Expose head", "seabeast", "exposed" },
+				{ "Move: Bite", "seabeast", "move:Bite" }, { "Move: Coil", "seabeast", "move:Coil" }, { "Move: Roar", "seabeast", "move:Roar" },
+				{ "Move: Crush", "seabeast", "move:Crush" }, { "Move: Swallow", "seabeast", "move:Swallow" }, { "Move: Lure", "seabeast", "move:Lure" },
+				{ "Move: Gulp", "seabeast", "move:Gulp" }, { "Move: Wave", "seabeast", "move:Wave" }, { "Move: Barrage", "seabeast", "move:Barrage" },
+				{ "Remove Beasts", "seabeast", "clear" } })
 			devGrid("Monster Paths", "🧭", T.Green, { { "Show Paths", "navdebug", "on" }, { "Hide Paths", "navdebug", "off" } })
 			-- O8: how the fort guns treat YOU (every fort, overrides your real standing until "Real standing"); "Sail to" launches
 			-- your ship out at sea in front of that island, bow pointing in

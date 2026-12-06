@@ -1,0 +1,36 @@
+# แผนแบ่งงานเป็น session (6 ธ.ค. 2026, หลัง 0.1.103-remake)
+
+ที่มาของรายการงาน: `progress.md` หัวข้อ "สรุปรวม 6 ธ.ค." (แผนที่เหลือ / ต้องแก้ / ยังไม่ได้เทส)
+ทุก session ทำบน branch `remake` เท่านั้น (ไม่แตะ `main`)
+
+## เลน (ประเภทงาน) และไฟล์ที่แต่ละเลนเป็นเจ้าของ
+
+| เลน | งาน | ไฟล์หลัก | ใช้ Studio | ขนาด |
+|---|---|---|---|---|
+| **S1 Assets** | อัปโหลดเสียงค้าง (RewardRare, RewardLegend, ShipCreakLoop, FruitSonarLoop, Narr_Fruit* ทำเสียงพากย์ใหม่ให้ชัดก่อน; เสียงของเราแทน SliceCut / HammerThud / CannonBlast), อัปโหลดท่า (Guard_Block, Parkour_*, Row / RowIdle, Mob_Yield, Slick_*), ไอคอนที่ยังยืม (วัตถุดิบ, ปืน, acc_ ของมินิบอส) | `Config/Sounds`, `Config/Animations`, `Config/Icons`, `tools/*`, `assets/*` | แค่ตอนอัปโหลด (open_cloud_invoke / upload_image) ไม่ต้อง Play | เล็ก-กลาง |
+| **S2 QA + บั๊ก** | ไล่เทสรายการ "ยังไม่ได้เทส" ที่เทสคนเดียวได้ด้วย Studio MCP แล้วแก้ที่พัง, ตัวเช็ควาร์ปฝั่งเซิร์ฟเวอร์ (พาร์คัวร์), ป้าย NPC "Choose a Class", เก็บ UI | แก้จุดเล็กได้ทุกไฟล์ (แก้น้อย push บ่อย) | **เจ้าของ Studio**: เล่นเทสได้ก่อนเลนอื่น | ต่อเนื่อง |
+| **S3 Legends + โลกมีชีวิต** | U1 ที่เหลือ (คำใบ้, จุด Arrive / เข็มทิศ Rowan, รีเซ็ตทางเลือกด้วย Gems) → U3 Veteran Mobs → U4 Island Affinity → U5 อีเวนต์ปกป้อง + Echo Conch → U6 มอนมีชีวิต → U7 NPC มีชีวิต → U8 Scenario ที่เหลือ ~50 เรื่อง; รวมของค้าง R6 (ทหารเรือยิงช่วย, ยามปิดประตูเมือง, ดนตรีบนเรือ, ลูกเรือคุยกัน) | `LegendService`, `Config/Legends`, `MobBrain`, `MobTactics`, `RepService`, `QuestService`, controllers ของ NPC | เทสท้ายแต่ละ U (ขอคิวจาก S2) | ใหญ่ (1 U = 1 เวอร์ชัน) |
+| **S4 ผลไม้ v3 (R7)** | ขั้น 1: เขียน `docs/Plan-Fruits-v3.md` ให้เจ้าของอนุมัติ (3 สาย Body / Element / Beast, Awakening, Talent ดัดแปลงท่า, Willpower ต้าน, แก้ชื่อหนี้ IP) · ขั้น 2: สร้างตามแผน | `FruitService`, `Config/Fruits`, `Controllers/FruitFX`, hook ใน `TalentService` / `CombatService` | ขั้น 2 | ใหญ่ |
+| **S5 เรือ v3 (R8) + Mastery ค้าง** | ขั้น 1: เขียน `docs/Plan-Ships-v3.md` (ความเสียหายแยกส่วน, จุดซ่อมบนเรือ, ความภักดีลูกเรือ NPC) · ขั้น 2: สร้าง + Galley Stove, XP Gunner จากยิงใบเรือ, เรือ NPC โดนลม / พายุ, Antidote (ต้องมีสถานะผิดปกติของผู้เล่นก่อน) | `ShipService`, `ShipHull`, `ShipyardService`, `SeaEventService`, `MasteryService`, `CookService`, `RecruitService` | ขั้น 2 | ใหญ่ |
+| **S6 โลก R5** | W2 ฝั่งไหลลงทะเล 2 → W3 เกาะทะเล 2 → W4 เมืองใต้ทะเล + ทางลอดใต้กำแพง → W5 ทะเล 3 | `World/*`, `Shared/Modules/WorldShape`, `WorldBuilder.WORLD_VERSION` (เลนนี้คนเดียวที่ขึ้น WORLD_VERSION) | หนัก (ถ่ายมุมสูง) | ใหญ่สุด |
+| **เจ้าของ (ไม่ใช่ session)** | เทสในเกม (ฟีล, 2 บัญชี, มือถือ), Publish, เปิด Studio API access, ตอบ 3 คำถาม (ของ Robux/Gems เดิม, อาหารไหม้, Musket ให้ XP Gunner), ลองซื้อจริง, หน้าเกม, Kimodo | - | - | - |
+
+## ลำดับรอบ (wave)
+
+- **รอบ 1 (เริ่มได้เลย, 4 session พร้อมกัน)**: S1 Assets · S2 QA + บั๊ก · S3 Legends (เริ่ม U1 ที่เหลือ) · S4 + S5 ขั้น 1 = session เดียวเขียนแผน 2 ฉบับ (แก้แค่ docs ไม่ชนใคร)
+- **รอบ 2 (หลังเจ้าของอนุมัติแผน R7 / R8)**: S4 ผลไม้ v3 · S5 เรือ v3 (S1 จบไปแล้ว, S2 และ S3 ทำต่อ)
+- **รอบ 3**: S6 โลก R5 (ใช้ Studio หนัก: เริ่มเมื่อ S2 เทสรายการค้างส่วนใหญ่จบแล้ว) + เตรียมเปิดเกม / เพลย์เทสกับเพื่อน
+- อย่ารันเกิน 4 session ที่เขียนโค้ดพร้อมกัน: ไฟล์ร้อน (`CombatService`, `MonsterService`, `ShipService`, `GameConfig`) ชนกันง่าย
+
+## กติการ่วมของทุก session
+
+1. ทำบน branch `claude/<ชื่อ>` แตกจาก `origin/remake`; ห้าม checkout `remake` หรือ `main` ใน worktree ของ session
+2. ก่อน push: `git fetch origin` แล้ว rebase บน `origin/remake`, push ด้วย `git push origin HEAD:remake` (ห้าม push ขึ้น main)
+3. เลขเวอร์ชัน: ขึ้นตอน push = เลขถัดจากที่อยู่บน `origin/remake` ตอนนั้น (ถ้าชนกัน คนที่ push ทีหลัง rebase แล้วขึ้นเลขถัดไป)
+4. `progress.md`: เพิ่มแถวของเวอร์ชันตัวเองในตารางรีเมค + อัปเดตหัวข้อสรุป 6 ธ.ค. ตามที่ทำเสร็จ; `docs/Version-Notes.md`: ต่อท้ายเท่านั้น
+5. `build/GrandVoyage.rbxl` (ไบนารี): ห้าม merge ถ้าชน ให้เอาของ `origin/remake` แล้วรัน `tools/build.sh` ใหม่หลัง rebase
+6. Studio มีตัวเดียว: ก่อนกด Play เช็ค `get_studio_state`; ถ้ากำลัง Play อยู่ = ของเจ้าของหรือ session อื่น ห้ามหยุด; S2 ได้คิวก่อน
+   เลนอื่นเทสด้วย `lune run tools/test.luau` / ui_harness / export + render ก่อน แล้วค่อยขอคิว Studio
+7. `WORLD_VERSION` ขึ้นได้แค่ S6 (S2 แก้แมพจุดเล็กได้ถ้าจำเป็น แต่ต้องเขียนบอกใน progress.md)
+8. เครื่องนี้ไม่มี git identity: commit ด้วย `git -c user.name=Claude -c user.email=noreply@anthropic.com commit ...`
+9. ชื่อทุกอย่างเป็นของเราเอง (ห้ามชื่อ One Piece) และกฎอื่นทั้งหมดใน `CLAUDE.md` ยังใช้

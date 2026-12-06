@@ -269,7 +269,36 @@ local function saw(m, spec)
 	block(m, "Edge", Vector3.new(0.09, 0.24, seg * 0.35), CFrame.new(0, ty + w / 2 + 0.2, z0 - len - seg * 0.2), edgeC)
 end
 
-local CUSTOM = { Axe = axe, Claw = claw, Saw = saw }
+-- 0.1.97 Armada Siege Maul: a long iron-collared haft, an eight-sided steel head (stacked crosswise blocks) with gold
+-- bands, a broad striking plate underneath (-Y) and a small anchor crown on top (our own Armada mark)
+local function maul(m, spec)
+	local steel, edgeC, gold, dark = hex(spec.blade), hex(spec.edge or spec.blade), hex(spec.pommel or spec.guard), hex(spec.guard)
+	block(m, "Grip", Vector3.new(0.24, 0.26, 4.2), CFrame.new(0, 0, -1.2), hex(spec.wrap), Enum.Material.Wood)
+	bands(m, spec, -0.1, 0.8, 5)
+	block(m, "Pommel", Vector3.new(0.34, 0.36, 0.2), CFrame.new(0, 0, 0.95), gold, Enum.Material.Metal)
+	for _, z in ipairs({ -2.35, -2.95 }) do
+		block(m, "Guard", Vector3.new(0.34, 0.36, 0.14), CFrame.new(0, 0, z), dark, Enum.Material.Metal) -- iron collars
+	end
+	local hz = -3.6
+	block(m, "Blade", Vector3.new(0.95, 1.9, 0.95), CFrame.new(0, 0, hz), steel, Enum.Material.Metal)
+	block(m, "Blade", Vector3.new(1.12, 1.5, 0.66), CFrame.new(0, 0, hz), steel, Enum.Material.Metal) -- chamfers: eight sides
+	block(m, "Blade", Vector3.new(0.66, 1.5, 1.12), CFrame.new(0, 0, hz), steel, Enum.Material.Metal)
+	for _, y in ipairs({ -0.5, 0.5 }) do
+		block(m, "Guard", Vector3.new(1.16, 0.14, 1.16), CFrame.new(0, y, hz), gold, Enum.Material.Metal)
+	end
+	block(m, "Edge", Vector3.new(1.08, 0.2, 1.08), CFrame.new(0, -1.02, hz), edgeC, Enum.Material.Metal) -- striking plate
+	block(m, "Guard", Vector3.new(0.7, 0.12, 0.7), CFrame.new(0, 1.0, hz), gold, Enum.Material.Metal) -- top cap
+	block(m, "Guard", Vector3.new(0.16, 0.42, 0.16), CFrame.new(0, 1.27, hz), gold, Enum.Material.Metal) -- anchor shank
+	block(m, "Guard", Vector3.new(0.62, 0.12, 0.14), CFrame.new(0, 1.42, hz), gold, Enum.Material.Metal) -- anchor stock
+	for _, x in ipairs({ -1, 1 }) do
+		block(m, "Guard", Vector3.new(0.12, 0.2, 0.14), CFrame.new(x * 0.27, 1.27, hz), gold, Enum.Material.Metal) -- flukes
+		for _, y in ipairs({ -0.2, 0.2 }) do
+			block(m, "Guard", Vector3.new(0.08, 0.12, 0.12), CFrame.new(x * 0.58, y, hz), dark) -- rivets
+		end
+	end
+end
+
+local CUSTOM = { Axe = axe, Claw = claw, Saw = saw, Maul = maul }
 
 -- mode: "drawn" (default) | "sheathed" | "scabbard" | "preview" (drawn, framed diagonally with the flat to the camera)
 function BladeModel.Build(spec, mode)

@@ -1814,3 +1814,10 @@ New version notes go at the END of the remake section.
     HD.Point(attacker root, opts.reach, model, hit) on every melee strike-frame reach check; MonsterService plain
     melee swing draws HD.Zone(mob box grown by attackRange + 3, player root, hit). Admin cmd "hitbox" on|off, Dev tab
     grid "Hitboxes". Boss moves are not drawn here: their telegraphs already are the exact hit shapes.
+
+  * 0.1.97-remake (Combat backlog: the Siege Maul's own model): BladeModel custom form "Maul" (haft 4.2 + collars,
+    eight-sided head of crossed blocks at z -3.6, gold bands, striking plate -Y, anchor crown +Y, rivets); grip at the
+    pivot like the other forms. Hammer_ArmadaMaul gets a `blade` spec, so every blade path builds it (item preview,
+    ForgeScene anvil, InventoryService ledger flag, WeaponService via BLADE_MODE.Hammer = "drawn" for both the hand and
+    the back mount; plain hammers have no spec and keep the template). UI.CharacterView holds it too (Hammer added to
+    the held-blade types). The back-mount lift floor is now LowerTorso.Y - 1.1 (upper thigh). Pose-rendered offline.

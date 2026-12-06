@@ -47,7 +47,7 @@ local HOLSTERED = {
 	TriSword = { { "LowerTorso", "SwordSheathed", CFrame.new(-1.1, -0.3, 0.35) * A(rad(-143), 0, 0) }, { "LowerTorso", "SwordSheathedR", CFrame.new(1.1, -0.3, 0.35) * A(rad(-143), 0, 0) },
 		{ "UpperTorso", "SwordSheathedB", CFrame.new(0, 0.1, 0.75) * A(0, 0, rad(40)) * A(rad(90), 0, 0) } }, -- the third across the back
 	-- hammer on the back: head down toward the ground, handle up by the right shoulder (where the right hand grabs it)
-	-- 0.1.93 (owner: the long Siege Maul's head sank into the ground): `true` = lifted until its lowest block is above the knees
+	-- 0.1.93 (owner: the long Siege Maul's head sank into the ground): `true` = lifted until its lowest block is above the thighs (0.1.97)
 	Hammer = { { "UpperTorso", "Hammer", CFrame.new(0.55, 0.75, 0.7) * A(0, 0, rad(-20)) * A(rad(-90), 0, 0) * A(0, 0, rad(90)), true } },
 	StormBaton = { { "LowerTorso", "StormBatonPack", CFrame.new(1.12, -0.35, 0.05) * A(rad(-90), 0, 0) } },
 	MedKit = { { "LowerTorso", "MedKit", CFrame.new(1.1, -0.35, -0.15) } },
@@ -94,7 +94,7 @@ local function weld(model, limb)
 end
 
 -- v0.25.104: swords are block models built from the equipped item's `blade` spec (every blade its own look)
-local BLADE_MODE = { Sword = "drawn", SwordSheathed = "sheathed", Scabbard = "scabbard", SwordL = "drawn", SwordSheathedR = "sheathed", ScabbardR = "scabbard", SwordF = "drawn", SwordSheathedB = "sheathed" }
+local BLADE_MODE = { Sword = "drawn", SwordSheathed = "sheathed", Scabbard = "scabbard", SwordL = "drawn", SwordSheathedR = "sheathed", ScabbardR = "scabbard", SwordF = "drawn", SwordSheathedB = "sheathed", Hammer = "drawn" } -- Hammer: only a hammer with a blade spec (0.1.97 Siege Maul)
 
 -- the Phantom Edge floating blade: see-through, no collisions, a violet glow
 local function phantom(w)
@@ -133,7 +133,7 @@ local function mount(char, list, tag, spec)
 						low = math.min(low, p.Position.Y - math.abs(c.RightVector.Y) * s.X - math.abs(c.UpVector.Y) * s.Y - math.abs(c.LookVector.Y) * s.Z)
 					end
 				end
-				local knee = hip.Position.Y - 1.6
+				local knee = hip.Position.Y - 1.1 -- 0.1.97: upper thigh (knee height still read as low)
 				if low < knee then
 					w:PivotTo(w:GetPivot() + Vector3.new(0, knee - low, 0))
 				end

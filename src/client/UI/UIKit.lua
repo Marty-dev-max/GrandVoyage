@@ -1350,7 +1350,7 @@ function UI.CharacterView(parent, props, opts)
 		}
 		local tpl = weaponType and UI.ModelAsset("Weapons", weaponType)
 		-- v0.25.104: hold the same blade the character carries (WeaponService sets WeaponItem)
-		local heldDef = (weaponType == "Sword" or weaponType == "DualSword" or weaponType == "TriSword") and require(ReplicatedStorage.Shared.Modules.ItemDB).Get(char:GetAttribute("WeaponItem") or "")
+		local heldDef = (weaponType == "Sword" or weaponType == "DualSword" or weaponType == "TriSword" or weaponType == "Hammer") and require(ReplicatedStorage.Shared.Modules.ItemDB).Get(char:GetAttribute("WeaponItem") or "")
 		if heldDef and heldDef.blade then
 			tpl = require(ReplicatedStorage.Shared.Modules.BladeModel).Build(heldDef.blade, "drawn")
 		end

@@ -614,7 +614,7 @@ local function die(mob, killer)
 	end
 	pcall(Brain.OnDeath, mob, top or killer)
 	pcall(Life.OnDeath, mob, top) -- U6: ground clears (Elite Commander), skirmish sides
-	if top and not mob.opts.model then
+	if top and not mob.opts.model and not mob.opts.noRep then -- O7: a welcome gang is a brawl, not a crime
 		pcall(R.RepService.OnKill, top, def) -- remake R6 L2: the faction remembers (ship crew count with the ship)
 	end
 	Net.FX("MobDeath", { pos = mob.root.Position, color = def.style.color, boss = def.isBoss, model = mob.model, split = mob.splitKill, splitDir = mob.splitDir }, mob.root.Position, 300)
@@ -669,18 +669,28 @@ end
 
 -- remake R6 surrender: the player who answered the prompt robs it (EXP + the loot, to them) or spares it (EXP only);
 -- what it still had left of its HP counts as their damage, then it runs off (MobBrain.Leave -> MS.Vanish)
-function MS.Yield(mob, player, rob)
+function MS.Yield(mob, player, rob, quiet)
 	if mob.dead or mob.state ~= "surrender" then
 		return false
+	end
+	-- O7: a welcome gang answers as one (WelcomeService); quiet = that call itself, no per-monster deed
+	if mob.opts.onYield and not quiet then
+		local r = mob.opts.onYield(mob, player, rob)
+		if r ~= nil then
+			return r
+		end
 	end
 	mob.damageBy[player] = (mob.damageBy[player] or 0) + math.max(0, mob.hp)
 	hitExp(mob, player, math.max(0, mob.hp))
 	Brain.Leave(mob, player, rob) -- state "leave" first: no second answer
 	rewards(mob, rob and { to = player } or { noDrops = true })
-	Brain.Deed(player, rob and "robbed" or "spared", mob.def)
+	if not quiet then
+		Brain.Deed(player, rob and "robbed" or "spared", mob.def)
+	end
 	return true
 end
 MS.Tac = Tac
+MS.Brain = Brain -- O7 WelcomeService: Surrender / Leave a whole gang
 -- CombatService.hitTarget, before the damage: a swatted ranged hit (U2 Deflect) = 0 + "deflect", else MobBrain's guard
 function MS.Guard(mob, attacker, dmg, heavy)
 	local ok, swatted = pcall(Tac.Deflect, mob, attacker)

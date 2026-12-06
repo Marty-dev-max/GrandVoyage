@@ -51,6 +51,7 @@ local order = {
 	"IslandEventService", -- U5: raids on islands + NPCs who remember you (Config/IslandEvents)
 	"EchoConchService", -- U5: the Echo Conch (whispers + remote shop, Config/EchoConch)
 	"NpcTalkService", -- U7: NPC offers, bar rumors, the Informant + treasure digs (Config/NpcTalk)
+	"WelcomeService", -- O7: outsiders landing on Rumhold / Bastion Rock meet a gang (Config/Welcome)
 	"MarineService",
 	"WallWardService", -- the Crimson Wall Ward (Config/Council WallWard, docs/Plan-Council.md sec 7)
 	"CouncilService", -- 0.1.129: the Tidecrown Sovereign + the Elder Tides (Config/Council, docs/Plan-Council.md)

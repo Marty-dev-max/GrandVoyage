@@ -683,6 +683,51 @@ do
 	check(W.damagePct > 0 and W.damagePct < 1 and W.knock > 0 and W.charge > 0 and W.cooldown >= W.charge, "ward tuning sane")
 	print("  council:", errors == before, #Council.Seats .. " seats, " .. #Council.GrantTitles .. " grantable titles, wall ward")
 end
+-- 14) O7 outsider welcome (WelcomeService offline): looks exist with the right faction, outsider rule, gang numbers
+-- follow the player's level, the grudge fades one level per game day
+do
+	local WC = req(Shared.Config.Welcome)
+	local Fac = req(Shared.Config.Factions)
+	local Origins = req(Shared.Config.Origins)
+	for id, c in pairs(WC.Islands) do
+		check(Islands.ById[id] ~= nil, "Welcome island missing: " .. id)
+		for _, role in ipairs({ "member", "gunner", "leader" }) do
+			local look = c[role].look
+			check(Monsters[look] ~= nil and Monsters[look].style.shape == "humanoid", "Welcome " .. id .. " " .. role .. " look " .. look)
+			check(Fac.Of[look] == c.faction, "Welcome " .. id .. " " .. role .. " look " .. look .. " is not " .. c.faction)
+		end
+		check(table.find(Origins.Order, c.origin) ~= nil, "Welcome " .. id .. " origin " .. c.origin)
+	end
+	for lv = 0, WC.Max do
+		check(WC.Gangs[lv] ~= nil, "Welcome gang for grudge " .. lv)
+	end
+	local SSS = place:GetService("ServerScriptService")
+	local svc = SSS:FindFirstChild("WelcomeService", true)
+	local ok, WS = pcall(function()
+		local env = setmetatable({ script = svc, game = place, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2,
+			require = function(m)
+				if m.Name == "Net" then return { Handle = function() end, Push = function() end, FX = function() end } end
+				return req(m)
+			end }, { __index = getfenv() })
+		return luau.load(svc.Source, { debugName = "WelcomeService", environment = env })()
+	end)
+	check(ok, "WelcomeService does not load offline: " .. tostring(WS))
+	if ok then
+		check(WS.IsOutsider({ origin = "Castaway" }, 0, "ShackleReef") and not WS.IsOutsider({ origin = "Outlaw" }, 0, "ShackleReef"), "Rumhold outsider = not Outlaw")
+		check(not WS.IsOutsider({ origin = "Castaway" }, 1, "ShackleReef") and WS.IsOutsider({ origin = "Outlaw" }, -1, "BastionRock"), "Friendly = local; Outlaw at Bastion = outsider")
+		check(not WS.IsOutsider({ origin = "MarineCadet" }, -2, "BastionRock") and not WS.IsOutsider({ origin = "Castaway" }, 0, "Daybreak"), "Cadet at Bastion / other islands")
+		local s1, s30 = WS.StatsFor(1), WS.StatsFor(30)
+		check(s1 and s30 and s30.level > s1.level and s30.level <= 30, "StatsFor follows the level")
+		local d = WS.GangDef("DockRat", "Dock Tough", 30, "member")
+		local l = WS.GangDef("WharfKing", "Dock Boss", 30, "leader")
+		check(d and d.level == s30.level and d.id == "DockRat" and d.card == nil and d.name == "Dock Tough", "GangDef member")
+		check(l and l.hp > d.hp and l.style.scale > Monsters.WharfKing.style.scale and Monsters.WharfKing.mini ~= nil and l.mini == nil, "GangDef leader (template untouched)")
+		local day = req(Shared.Config.GameConfig).DayNight.CycleMinutes * 60 * WC.DecayDays
+		check(WS.LevelOf({ lv = 3, at = 1000 }, 1000 + day * 0.5) == 3 and WS.LevelOf({ lv = 3, at = 1000 }, 1000 + day * 2.1) == 1 and WS.LevelOf({ lv = 2, at = 0 }, day * 9) == 0 and WS.LevelOf(nil) == 0, "grudge fades per game day")
+		check(WS.RansomPrice(2, 10) > WS.RansomPrice(1, 10), "ransom grows with the grudge")
+		print("  outsider welcome:", errors == 0, "Lv30 gang stats from", s30.id)
+	end
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

@@ -108,11 +108,16 @@ local function showCard(d)
 	})
 	UI.Corner(frame, 12)
 	UI.Stroke(frame, T.Trim, 2)
-	UI.Text(frame, titleOf(d.model), 15, T.Gold, "Bold", { Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 20), TextWrapped = false })
+	UI.Text(frame, d.title or titleOf(d.model), 15, T.Gold, "Bold", { Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 20), TextWrapped = false })
 	UI.Text(frame, d.text, 15, T.Text, "Semi", { Position = UDim2.fromOffset(14, 32), Size = UDim2.new(1, -28, 0, 48), TextYAlignment = Enum.TextYAlignment.Top })
 	local c = { gui = gui, frame = frame, id = d.id }
 	if d.button then
 		local _, yes = UI.Button(frame, d.button, T.Green, UDim2.new(0.62, -18, 0, 40), function()
+			if d.onYes then -- O7 NpcTalk.Card: another deal (ransom...)
+				d.onYes()
+				closeCard()
+				return
+			end
 			local r = req("NpcOfferTake", { id = d.id })
 			if r.ok then
 				Audio.Play("Purchase")
@@ -122,7 +127,9 @@ local function showCard(d)
 		yes.AnchorPoint = Vector2.new(0, 1)
 		yes.Position = UDim2.new(0, 14, 1, -10)
 		local _, no = UI.Button(frame, "No thanks", T.Grey, UDim2.new(0.38, -14, 0, 40), function()
-			Net.Request("NpcOfferSkip")
+			if not d.onYes then
+				Net.Request("NpcOfferSkip")
+			end
 			closeCard()
 		end)
 		no.AnchorPoint = Vector2.new(1, 1)
@@ -135,6 +142,22 @@ local function showCard(d)
 			closeCard()
 		end
 	end)
+end
+
+-- O7 (Controllers/Welcome): the same card for other deals: d = { model?, title?, text, button, seconds, onYes }
+function NpcTalk.Card(d)
+	showCard(d)
+end
+function NpcTalk.CloseCard()
+	closeCard()
+end
+
+-- O7 (Controllers/Welcome): the same card for other deals: d = { model?, title?, text, button, seconds, onYes }
+function NpcTalk.Card(d)
+	showCard(d)
+end
+function NpcTalk.CloseCard()
+	closeCard()
 end
 
 -- ===== Informant window =====

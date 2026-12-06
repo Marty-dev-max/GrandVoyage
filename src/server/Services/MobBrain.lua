@@ -441,10 +441,24 @@ function B.OnDeath(mob, killer)
 	end
 	local p = mob.root.Position
 	local leader = mob.def.mini ~= nil
+	-- 0.1.131 (owner: a monkey joined a human fight): only the chief's OWN kin react to its death: its group, its faction,
+	-- or beasts of the same shape (a monkey king's monkeys). Before, every thinking monster within LeaderRadius lost
+	-- heart AND was provoked at the killer, so wild animals near a slain mini boss charged in.
+	local myFaction = factionOf(mob)
+	local myShape = mob.def.style and mob.def.style.shape
+	local function kin(o)
+		if sameGroup(mob, o) then
+			return true
+		end
+		if myFaction then
+			return factionOf(o) == myFaction
+		end
+		return not humanoidLike(mob.def) and factionOf(o) == nil and o.def.style and o.def.style.shape == myShape
+	end
 	for _, o in pairs(mobs) do
 		if o ~= mob and not o.dead and o.root and uses(o) then
 			local d = (o.root.Position - p).Magnitude
-			if leader and d <= MO.LeaderRadius then
+			if leader and d <= MO.LeaderRadius and kin(o) then
 				lower(o, MO.LeaderDied)
 				if mob.def.mini and o.target == nil and killer then
 					MS.Provoke(o, killer) -- the chief is down: everyone turns on the one who did it

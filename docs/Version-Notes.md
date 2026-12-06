@@ -2336,3 +2336,35 @@ New version notes go at the END of the remake section.
     snaps the strokes onto the real top with a short ray (from y + 2.5 down 4, excluding characters and the X model,
     so no tree canopy), retried every Heartbeat tick (0.3 s) until it hits while WorldCull still has the ground
     stashed. Pillar, prompt and the server's dig range check are unchanged.
+  * 0.1.131-remake (O7, docs/Plan-Origins-v2.md sec 3.1, owner 7 Dec): outsider welcome. `Config/Welcome` +
+    `Services/WelcomeService` + client `Controllers/Welcome`. Tick 0.5 s per player: standing on land (FloorMaterial not
+    Air / Water, no SeatPart) on ShackleReef (Rumhold) or BastionRock starts a visit; after Delay 3 s an outsider
+    (`WS.IsOutsider(p, RepTier_<faction>, island)`: p.origin ~= the island's Origin and tier < FriendlyTier 1) meets a
+    gang sized by `W.Gangs[grudge]`. The first tick after joining only records where you stand (no welcome on spawn);
+    off the island LeaveAfter 12 s ends the visit (and disbands an unfinished gang). Gang mobs = MonsterService.Spawn
+    with `WS.GangDef(look, name, level, role)`: a clone of the look monster (id/style/drops kept, faction via
+    Factions.Of[look]) with the numbers of `WS.StatsFor(level)` (strongest ordinary humanoid at or under the player's
+    level), aggro off (only provoked at that player), no zone (no respawn), opts.noRep (MonsterService.die skips
+    RepService.OnKill), opts.onYield, opts.welcome = player, model attr WelcomeOf. Leader x2.2 HP x1.15 ATK x1.2 scale,
+    gunners attackRange 30. Grudge 3+: VeteranService.Promote(leader, nil, false). Grudge >= Hunt 4: island fighters of
+    that faction within HuntRadius 220 are provoked too, and O8 reads `WelcomeService.Grudge(player, islandId)`
+    (sent to the O8 session). Leader dead -> MonsterService.Brain.Surrender on every member left (new `MS.Brain`) +
+    push "WelcomeChoice" (floating ROB / RELEASE BillboardGui over one member, Active, in PlayerGui). Answer =
+    WelcomeChoice request or any member's own yield prompt (`MS.Yield(mob, player, rob, quiet)`: opts.onYield answers
+    for the gang; quiet = no per-monster Brain.Deed). ROB: each member's MS.Yield rob (loot + EXP) + purse
+    PurseLevel 25 x level x gang size, RepService.Add {faction -6, Town -2}, grudge +1 (max 4). RELEASE: faction +2,
+    a held grudge -1 (the apology). Grudge saved p.welcome[island] = { lv, at }, `WS.LevelOf(rec, now)` fades 1 per
+    DecayDays x GameConfig.DayNight.CycleMinutes of os.time; player attrs Grudge_<island>. While a grudge is held the
+    "WelcomeStart" push carries a ransom price (RansomPerLevel 400 x grudge x max(1, level / 5)); WelcomeRansom pays
+    it, clears the grudge and the gang walks off (Brain.Leave). Client reuses the U7 offer card (`NpcTalk.Card` /
+    `NpcTalk.CloseCard`, d.onYes) for the ransom and `NpcTalk.Bubble` for the leader's line. Admin `welcome`
+    "start" | "grudge <0-4>" | "leader" | "end" (Dev tab Outsider Welcome (O7)). No full apology quest yet (RELEASE +
+    ransom instead); Rumhold itself (O2) is not built, so the old Shackle Reef hosts it. tools/test.luau section 14.
+    Not checked in Studio yet.
+    Fix in the same version (owner: "a monkey shows up and hits too"): the cause was MobBrain.OnDeath. When a mini boss
+    (def.mini) died, EVERY thinking monster within Morale.LeaderRadius 150 lost LeaderDied morale and, if idle, was
+    provoked at the killer, whatever its species or faction (so Daybreak's ForestMonkeys charged after a nearby mini
+    fell). Now only the chief's kin react: same group (zone / id), same faction, or (a beast chief) unaligned beasts of
+    the same style.shape. Checked the other calls: OnProvoke pack call = allies() (same zone / id, aggro only), MobLife
+    Alarm = same zone, B.Noise = other groups only turn and look ("?", fight only if aggro by def), IslandEvent /
+    Skirmish / welcome gangs spawn their own fighters, welcome grudge 4 provokes only that island's faction monsters.

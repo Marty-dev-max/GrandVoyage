@@ -443,6 +443,8 @@ function GW.Start()
 			R.QuestService.Check(player)
 			R.QuestService.Push(player, v == "open")
 			return true
+		elseif data.cmd == "welcome" then -- O7: "start" | "grudge <0-4>" | "leader" | "end"
+			return R.WelcomeService.Dev(player, tostring(data.value))
 		elseif data.cmd == "npctalk" then -- U7 Legends: "offer <id>" | "dig [tier]" | "rumor" | "informant" | "reset"
 			return R.NpcTalkService.Dev(player, tostring(data.value))
 		elseif data.cmd == "moblife" then -- U6 Legends: "day" | "night" | "clock" (camp routine), "commander" (nearest ground), "skirmish" (this island)

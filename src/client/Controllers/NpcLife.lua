@@ -51,6 +51,51 @@ local function smooth(x)
 	return x * x * (3 - 2 * x)
 end
 
+-- U7 Legends (docs/Plan-Legends.md sec 7): profession idle gestures by the NPC Role, looped ~7 s on / 3 s off and
+-- blended in and out (none while it talks to you; the wave still comes on top). Each returns, per arm side (1 = right,
+-- -1 = left), { upper pitch (+ = forward), upper roll (+ side = out), fore bend (+ = forward), fore twist } in radians,
+-- plus lean (torso pitch, - = forward), yaw (glance) and bob (studs). Same block posing as the breath/wave: no rig.
+local function inward(side, a)
+	return -side * a
+end
+local GESTURES = {
+	Blacksmith = function(t) -- hammer on the anvil: slow lift, fast strike
+		local ph = (t % 1.1) / 1.1
+		local a = ph < 0.6 and smooth(ph / 0.6) or (ph < 0.7 and 1 - (ph - 0.6) / 0.1 or 0)
+		return { [1] = { 0.6 + 1.9 * a, 0.08, 0.4 + 0.6 * a, 0 }, [-1] = { 0.7, inward(-1, 0.1), 0.9, 0 }, lean = -0.06 - 0.06 * (1 - a), bob = ph >= 0.7 and ph < 0.78 and -0.04 or 0 }
+	end,
+	Shop = function(t) -- wipe the counter in circles
+		local w = t * 4
+		return { [1] = { 0.95 + 0.12 * math.sin(w), 0.05 + 0.22 * math.cos(w), 0.8, 0 }, [-1] = { 0.5, -0.1, 0.6, 0 }, lean = -0.07 }
+	end,
+	Tavern = function(t) -- polish a mug
+		return { [1] = { 0.75, inward(1, 0.2), 1.2 + 0.25 * math.sin(t * 7), 0.3 * math.cos(t * 7) }, [-1] = { 0.7, inward(-1, 0.25), 1.35, 0 }, lean = -0.04 }
+	end,
+	Lookout = function(t) -- spyglass to the eye, sweeping the horizon
+		return { [1] = { 1.75, inward(1, 0.25), 1.75, 0 }, [-1] = { 1.3, inward(-1, 0.2), 1.2, 0 }, yaw = 0.45 * math.sin(t * 0.6) }
+	end,
+	Shipwright = function(t) -- haul a rope hand over hand
+		local a, b = math.sin(t * 3), math.sin(t * 3 + math.pi)
+		return { [1] = { 0.9 + 0.45 * a, 0.05, 0.7 - 0.3 * a, 0 }, [-1] = { 0.9 + 0.45 * b, -0.05, 0.7 - 0.3 * b, 0 }, lean = -0.1 }
+	end,
+	Informant = function(t) -- arms crossed, quick glances over the shoulder
+		return { [1] = { 0.55, inward(1, 0.3), 1.7, 0 }, [-1] = { 0.6, inward(-1, 0.3), 1.65, 0 }, yaw = 0.55 * math.sin(t * 0.9) ^ 3 }
+	end,
+	Trader = function(t) -- count coins
+		return { [1] = { 0.75, inward(1, 0.12), 1.25 + 0.2 * math.max(0, math.sin(t * 8)), 0 }, [-1] = { 0.75, inward(-1, 0.12), 1.25, 0 }, lean = -0.05 }
+	end,
+	SwordMaster = function() -- hands clasped low behind, standing tall
+		return { [1] = { -0.45, inward(1, 0.22), 0.2, 0 }, [-1] = { -0.45, inward(-1, 0.22), 0.2, 0 }, lean = 0.03 }
+	end,
+	Dungeon = function(t) -- juggle
+		local a, b = math.max(0, math.sin(t * 5)), math.max(0, math.sin(t * 5 + math.pi))
+		return { [1] = { 0.8 + 0.35 * a, 0.1, 1.1 + 0.6 * a, 0 }, [-1] = { 0.8 + 0.35 * b, -0.1, 1.1 + 0.6 * b, 0 }, bob = 0.05 * math.abs(math.sin(t * 5)) }
+	end,
+}
+GESTURES.Guide = GESTURES.Lookout
+GESTURES.Marine = GESTURES.Lookout
+NpcLife.Gestures = GESTURES
+
 -- talking: the whole NPC turns toward your character (and back when the talk ends)
 function NpcLife.Face(model, on)
 	if model then
@@ -88,9 +133,15 @@ local function step(now, dt)
 				goalYaw = math.atan2(-to.X, -to.Z) -- the NPC looks down its -Z
 			end
 			st.yaw += (goalYaw - st.yaw) * math.min(1, dt * 6)
+			-- U7: the profession gesture fades in and out (7 s on, 3 s off), off while talking
+			local gfn = GESTURES[model:GetAttribute("Role") or ""]
+			local gGoal = gfn and not facing[model] and ((now + st.seed * 3) % 10) < 7 and 1 or 0
+			st.gk = (st.gk or 0) + (gGoal - (st.gk or 0)) * math.min(1, dt * 2.5)
+			local gk = st.gk
+			local gest = gfn and gk > 0.01 and gfn(now + st.seed) or nil
 			-- a wave every few seconds, more often with someone close (not while talking: they look at you instead)
 			if now >= st.nextWave then
-				st.waveStart = facing[model] and -10 or now
+				st.waveStart = (facing[model] or gk > 0.3) and -10 or now
 				local near = myRoot and (myRoot.Position - st.root.Position).Magnitude < 30
 				st.nextWave = now + (near and 4 or 7) + math.random() * 5
 			end
@@ -101,8 +152,8 @@ local function step(now, dt)
 			local t = now + st.seed
 			local breath = math.sin(t * 2.1)
 			local shift = math.sin(t * 0.7) * 0.035
-			local base = st.root * CFrame.Angles(0, st.yaw, 0)
-			local torso = base * CFrame.new(0, HIP_Y, 0) * CFrame.Angles(0.02 * breath, 0, shift) * CFrame.new(0, -HIP_Y + 0.04 * breath, 0)
+			local base = st.root * CFrame.Angles(0, st.yaw + (gest and gest.yaw or 0) * gk, 0)
+			local torso = base * CFrame.new(0, HIP_Y, 0) * CFrame.Angles(0.02 * breath + (gest and gest.lean or 0) * gk, 0, shift) * CFrame.new(0, -HIP_Y + 0.04 * breath + (gest and gest.bob or 0) * gk, 0)
 			local limb = {}
 			for _, side in ipairs({ -1, 1 }) do
 				local wave = side == 1 and env or 0
@@ -110,8 +161,21 @@ local function step(now, dt)
 				local elbow = Vector3.new(side * 1.5, ELBOW_Y, 0)
 				local hip = Vector3.new(side * 0.5, HIP_Y, 0)
 				local swing = 0.04 * math.sin(t * 2.1 + side) -- arms drift a touch with the breath
-				local upper = torso * CFrame.new(shoulder) * CFrame.Angles(swing, 0, side * (0.13 + 2.5 * wave)) * CFrame.new(-shoulder)
-				local fore = upper * CFrame.new(elbow) * CFrame.Angles(0.3 * (1 - wave), 0, math.sin(now * 9) * 0.45 * wave) * CFrame.new(-elbow)
+				-- rest pose, blended toward the gesture, then the wave on top (wave = 0 on the left arm)
+				local ux, uz, fx, fz = swing, side * 0.13, 0.3, 0
+				local g = gest and gest[side]
+				if g then
+					ux += (g[1] - ux) * gk
+					uz += (g[2] - uz) * gk
+					fx += (g[3] - fx) * gk
+					fz += ((g[4] or 0) - fz) * gk
+				end
+				ux += (swing - ux) * wave
+				uz += (side * 2.63 - uz) * wave
+				fx -= fx * wave
+				fz += (math.sin(now * 9) * 0.45 - fz) * wave
+				local upper = torso * CFrame.new(shoulder) * CFrame.Angles(ux, 0, uz) * CFrame.new(-shoulder)
+				local fore = upper * CFrame.new(elbow) * CFrame.Angles(fx, 0, fz) * CFrame.new(-elbow)
 				-- the leg on the side the weight moves to stays straight, the other one eases out
 				local leg = base * CFrame.new(hip) * CFrame.Angles(0, 0, side * (0.06 + shift * side * 0.8)) * CFrame.new(-hip)
 				limb[side] = { upper = upper, fore = fore, leg = leg }

@@ -264,6 +264,18 @@ local function allField()
 	return R.MonsterService.InRadius(Vector3.zero, math.huge)
 end
 
+-- U7 bar rumors: living Veterans that took somebody down (not the Red Tide softies): name, island, victims
+function VS.List()
+	local out = {}
+	for m in pairs(vets) do
+		local v = m.veteran
+		if v and not m.dead and m.root and #v.names > 0 then
+			table.insert(out, { name = m.def.name, island = islandName(m.root.Position), names = v.names })
+		end
+	end
+	return out
+end
+
 function VS.TideActive()
 	return os.time() < tideUntil
 end

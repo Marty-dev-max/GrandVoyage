@@ -619,6 +619,23 @@ do
 	end
 	step("CloseAll", UI.CloseAll)
 end
+-- U7: the Informant window (no dig yet, then with an X marked)
+do
+	local NTk = mod("Controllers.NpcTalk")
+	local view = { island = "Daybreak", islandName = "Daybreak Isle", chart = 520, maps = 2, hint = 600, clue = 15, line = "Information's my trade. Maps, whispers... what'll it be?" }
+	if step("Informant", function()
+		NTk.OpenInformant(view)
+	end) then
+		snapshot("informant")
+	end
+	view.dig = { island = "Daybreak", islandName = "Daybreak Isle", tier = "Golden" }
+	if step("Informant.Dig", function()
+		NTk.OpenInformant(view)
+	end) then
+		snapshot("informant_dig")
+	end
+	step("CloseAll", UI.CloseAll)
+end
 -- v0.25.43: an open stall's editor (listed items + bag + CLOSE STALL)
 step("CloseAll", UI.CloseAll)
 State.stall = { open = true, title = "Cheap Cards!", currency = "beli", items = { { index = 1, id = "SteelOre", qty = 5, price = 250 }, { index = 2, id = "PirateFeast", qty = 0, price = 900 } } }

@@ -471,6 +471,7 @@ local function setup()
 		end
 		local cls = Classes[p.class]
 		local chance = cfg.Chance[cur + 1] + (cls.passive and cls.passive.refineBonus or 0)
+			+ (R.NpcTalkService and R.NpcTalkService.RefineBonus(player, entry) or 0) -- U7: the Blacksmith's master's touch
 		local root = R.PlayerService.Root(player)
 		if math.random() < chance then
 			entry.refine = cur + 1

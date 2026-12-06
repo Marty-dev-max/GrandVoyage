@@ -2182,3 +2182,35 @@ New version notes go at the END of the remake section.
   Strokes landed 58 px below the cursor. (2) GuildService.ShipFlag writes the crew name to ship attr `CrewName`
   (ShipBars reads + listens to it): "Crew" is the deckhand count that ShipService setAttrs rewrites every update, so
   the plate showed "~ 0 ~" / nothing. Everything else on the 0.1.121 checklist passed (see progress.md row).
+  * 0.1.123-remake (U7 Legends, docs/Plan-Legends.md sec 7): living NPCs. `Config/NpcTalk` + `Services/NpcTalkService`
+    + client `Controllers/NpcTalk`. Offers: every Tick (1 s) each player vs the NPCs within Range 16 (WorldBuilder
+    `WB.NPCs()`): the first `T.Offers` entry whose roles + `when` fit (`NT.Check(offer, ctx)`, pure: hpBelow,
+    rarityAtLeast = Rarity rank of the equipped weapon, bountyAtLeast, shipBelow = own ship within 250 studs,
+    levelAtMost, noHealItems, once = p.npcTalk.once[id]) and is not resting (per-offer cooldown + Gap 25 s) is pushed
+    as "NpcOffer" { model, id, text, button?, seconds } (bubble + card; NpcOfferTake / NpcOfferSkip). Take re-checks
+    pending + distance + `when` before paying. Offers: Patch (Shop/Tavern, HP < 35%: 2 Roast Shank at half price),
+    Freebie (lv <= 12, no heal food, once: 3 Meat on the Bone), MasterTouch (Blacksmith, Epic+ weapon: pay 1,500 +
+    3 Steel Ore -> p.npcTalk.touch {uid, untilT, bonus 0.12}; InventoryService Refine adds
+    `NpcTalkService.RefineBonus(player, entry)` and uses it up), Wanted (Marine/Guide, bounty >= 5000: warning only),
+    Hull (Shipwright, own ship < 60%: Ship.Patch 50% for 1.5 Beli/HP). No fishing in the game, so no fisherman.
+    Rumors: WorldBuilder.talkTo -> `NT.OnTalk(player, entry)`: Tavern / Shop / Informant say `NT.Rumor()` (push
+    "NpcSay": bubble + toast, 30 s per player): last boss / mini boss kill within 1 h (`NT.NoteKill` from
+    MobLife.OnDeath, top = the biggest hitter), a living Veteran with victims (`VeteranService.List()`), a World First
+    holder (`WorldFirstService.View()`), else a quiet line; LegendService's Scenario hints (Guide / Tavern) unchanged.
+    Informant: `placeInformants` at Start puts one MF.NPC("Informant") per island next to its Tavern, else its Shop
+    (first free side among right / left / back-right / back-left at Offset 10 with ground within 1.6 of the anchor's
+    feet and no wall between), parented next to the anchor and registered with the new `WB.AddNPC(m)` (same entry +
+    Talk prompt as baked NPCs; nothing baked, no WORLD_VERSION bump). Window = push "InformantView" (InfoChart = Beli
+    400 x island level^0.6 -> a Silver dig, InfoDecode = uses 1 TreasureMap item -> a Golden dig, InfoHint {clear} =
+    `LegendService.NextHint(LS.StateOf(p), island, clear)` for 600 Beli / 15 Gems, said as a bubble). One dig per player:
+    p.npcTalk.dig {island,x,y,z,tier} from `NT.DigSpot` (raycast on World/Handmade, Normal.Y > 0.8, SpotMaterials,
+    above y 3, 45+ studs from every NPC), mirrored to player attr TreasureDig "x|y|z|tier|island". Client draws a red
+    X + 80-stud neon pillar + always-on-top "X 120m" marker + a hold Dig prompt (1.5 s); TreasureDig (server: within
+    DigRange + 4) pays Chests.Tiers[tier] at the island level x1.3 (chestPct talents + OriginService.RewardMult like
+    chests, never a TreasureMap back), FX "TreasureUp" (chest rises, dirt burst, ChestOpen + Coin), QuestService
+    "Treasure" event. Gestures: `Controllers/NpcLife` GESTURES by Role (Blacksmith hammer, Shop wipe, Tavern polish,
+    Guide/Marine spyglass sweep, Shipwright rope haul, Informant arms crossed + glances, Trader coin count, SwordMaster
+    hands low behind, Dungeon juggle), 7 s on / 3 s off per NPC (seeded), blended with st.gk, off while facing a talker,
+    the old wave on top (waves only when the gesture is mostly off). Block posing like breath/wave (NPCs have no rig).
+    Admin `npctalk` "offer <id>" | "dig [tier]" | "rumor" | "informant" | "reset" (Dev tab Living NPCs (U7)).
+    tools/test.luau section 12; ui_harness opens the Informant (no dig / with dig). Not checked in Studio yet.

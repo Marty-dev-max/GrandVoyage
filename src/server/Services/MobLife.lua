@@ -652,6 +652,9 @@ function Life.SkirmishOn(islandId)
 end
 
 function Life.OnDeath(mob, top)
+	if R.NpcTalkService then
+		pcall(R.NpcTalkService.NoteKill, mob, top) -- U7: the bar talks about the last boss kill
+	end
 	-- skirmish bookkeeping: who helped which side
 	local ev = mob.opts.skirmish
 	local helpedSide

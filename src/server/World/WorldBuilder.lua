@@ -1564,22 +1564,31 @@ local function talkTo(player, entry)
 	if R and R.IslandEventService then -- U5: an NPC you saved in an island event remembers you
 		pcall(R.IslandEventService.OnTalk, player, entry.role, entry.island)
 	end
+	if R and R.NpcTalkService then -- U7: world rumors at the bar, the Informant window
+		pcall(R.NpcTalkService.OnTalk, player, entry)
+	end
 	if entry.role ~= "Guide" then
 		Net.Push(player, "OpenUI", { panel = entry.role, island = entry.island, dungeonId = entry.model:GetAttribute("DungeonId") })
 	end
 end
 
+-- U7: an NPC placed after the map was read (the Informant): same entry + Talk prompt as the baked ones
+local function addEntry(m)
+	local prompt = m:FindFirstChildWhichIsA("ProximityPrompt", true)
+	local entry = { model = m, role = m:GetAttribute("Role"), island = m:GetAttribute("Island"), pos = m:GetPivot().Position }
+	table.insert(npcs, entry)
+	if prompt then
+		prompt.Triggered:Connect(function(player)
+			talkTo(player, entry)
+		end)
+	end
+	return entry
+end
+
 local function register()
 	npcs, plots, docks, spawns = {}, {}, {}, {}
 	for _, m in ipairs(CollectionService:GetTagged("NPC")) do
-		local prompt = m:FindFirstChildWhichIsA("ProximityPrompt", true)
-		local entry = { model = m, role = m:GetAttribute("Role"), island = m:GetAttribute("Island"), pos = m:GetPivot().Position }
-		table.insert(npcs, entry)
-		if prompt then
-			prompt.Triggered:Connect(function(player)
-				talkTo(player, entry)
-			end)
-		end
+		addEntry(m)
 	end
 	for _, p in ipairs(CollectionService:GetTagged("Plot")) do
 		local plot = { part = p, origin = p:GetAttribute("Origin"), standCf = p:GetAttribute("StandCf"), island = p:GetAttribute("Island") }
@@ -1627,6 +1636,14 @@ local function playerPos(player)
 	local c = player.Character
 	local root = c and c:FindFirstChild("HumanoidRootPart")
 	return root and root.Position
+end
+
+-- U7: add a runtime NPC (tagged "NPC", Role + Island attributes, a Talk prompt) to the list; every NPC entry
+function WB.AddNPC(m)
+	return addEntry(m)
+end
+function WB.NPCs()
+	return npcs
 end
 
 -- remake R2: the first NPC with that role on that island (OriginService start spots)

@@ -31,6 +31,8 @@ local function stateOf(p)
 	return s
 end
 
+LS.StateOf = stateOf -- U7: the Informant sells hints (NpcTalkService)
+
 -- does event (kind, target, info) count for condition c?
 function LS.Matches(c, kind, target, info, night)
 	if c.kind ~= kind or (c.target and c.target ~= target) then

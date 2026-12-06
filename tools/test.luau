@@ -522,6 +522,55 @@ do
 	check(SA.IsBlank(SA.Blank) and SA.Norm(SA.Blank) == SA.Blank, "blank flag")
 	print("  sail art:", errors == 0, #SA.Templates .. " templates")
 end
+-- 12) U7 living NPCs (NpcTalkService offline): offer items + costs exist, the `when` checks fire on the right state
+-- only, chest tiers of the Informant exist, rumor lines take the right number of fields
+do
+	local NTC = req(Shared.Config.NpcTalk)
+	local Chests = req(Shared.Config.Chests)
+	local seen = {}
+	for _, o in ipairs(NTC.Offers) do
+		check(not seen[o.id], "NpcTalk offer id twice: " .. o.id)
+		seen[o.id] = true
+		check(type(o.roles) == "table" and #o.roles > 0 and #o.lines > 0, "NpcTalk offer " .. o.id .. " needs roles + lines")
+		check(o.item == nil or ItemDB.Get(o.item) ~= nil, "NpcTalk offer item missing: " .. tostring(o.item))
+		for k in pairs(o.cost or {}) do
+			check(k == "beli" or ItemDB.Get(k) ~= nil, "NpcTalk offer cost item missing: " .. k)
+		end
+		check((o.item or o.cost or o.shipPatch) == nil or o.button ~= nil, "NpcTalk offer " .. o.id .. " sells something without a button")
+	end
+	check(Chests.Tiers[NTC.Informant.ChartTier] and Chests.Tiers[NTC.Informant.MapTier], "Informant chest tiers")
+	check(ItemDB.Get("TreasureMap") ~= nil, "TreasureMap item")
+	for kind, n in pairs({ Boss = 3, Veteran = 3, First = 2 }) do
+		for _, line in ipairs(NTC.Rumor.Lines[kind]) do
+			local _, c = string.gsub(line, "%%s", "")
+			check(c == n, "rumor line " .. kind .. " wants " .. n .. " fields: " .. line)
+		end
+	end
+	local SSS = place:GetService("ServerScriptService")
+	local svc = SSS:FindFirstChild("NpcTalkService", true)
+	local ok, NT = pcall(function()
+		local env = setmetatable({ script = svc, game = place, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2,
+			require = function(m)
+				if m.Name == "Net" then return { Handle = function() end, Push = function() end, FX = function() end } end
+				return req(m)
+			end }, { __index = getfenv() })
+		return luau.load(svc.Source, { debugName = "NpcTalkService", environment = env })()
+	end)
+	check(ok, "NpcTalkService does not load offline: " .. tostring(NT))
+	if ok then
+		local O = NT.OfferById
+		local calm = { hp = 0.9, rarity = 2, bounty = 0, level = 30, healItems = 4, once = {} }
+		for id, o in pairs(O) do
+			check(not NT.Check(o, calm), "offer " .. id .. " fires on a calm, healthy player")
+		end
+		check(NT.Check(O.Patch, { hp = 0.2 }) and not NT.Check(O.Patch, { hp = nil }), "Patch at low HP (not when dead / no hum)")
+		check(NT.Check(O.MasterTouch, { rarity = 4 }) and not NT.Check(O.MasterTouch, { rarity = 3 }), "MasterTouch at Epic+")
+		check(NT.Check(O.Wanted, { bounty = 9000 }), "Wanted at a high bounty")
+		check(NT.Check(O.Hull, { ship = 0.3 }) and not NT.Check(O.Hull, { ship = nil }), "Hull only with a ship nearby")
+		check(NT.Check(O.Freebie, { level = 3, healItems = 0, once = {} }) and not NT.Check(O.Freebie, { level = 3, healItems = 0, once = { Freebie = true } }), "Freebie only once")
+		print("  living NPCs:", errors == 0, #NTC.Offers, "offers")
+	end
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

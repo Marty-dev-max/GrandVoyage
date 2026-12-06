@@ -49,6 +49,7 @@ local order = {
 	"AffinityService", -- U4 (0.1.110): Island Affinity (Config/Affinity)
 	"IslandEventService", -- U5: raids on islands + NPCs who remember you (Config/IslandEvents)
 	"EchoConchService", -- U5: the Echo Conch (whispers + remote shop, Config/EchoConch)
+	"NpcTalkService", -- U7: NPC offers, bar rumors, the Informant + treasure digs (Config/NpcTalk)
 	"MarineService",
 }
 for _, name in ipairs(order) do

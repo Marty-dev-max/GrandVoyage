@@ -36,6 +36,9 @@ function LS.Matches(c, kind, target, info, night)
 	if c.kind ~= kind or (c.target and c.target ~= target) then
 		return false
 	end
+	if c.targets and not table.find(c.targets, target) then
+		return false
+	end
 	if c.island and not (info and info.island == c.island) then
 		return false
 	end

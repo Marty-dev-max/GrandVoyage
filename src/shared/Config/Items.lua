@@ -367,6 +367,10 @@ add("SeaCompass", { name = "Sea Compass", kind = "Material", price = 0, stack = 
 -- have not found yet (Controllers/LegendCompass, leads from LegendService) and shakes when one starts close by
 add("RowanCompass", { name = "Rowan's Old Compass", kind = "Material", price = 0, stack = true, rarity = "Epic", key = true,
 	desc = "Rowan's battered brass compass. It never points north: it points at hidden stories nearby, and trembles when one is close." })
+-- U5 (Legends): the Echo Conch, a little hermit crab in a horn-shaped shell that rides on your shoulder. Use it from the
+-- BASIC set: talk to one player at a time (filtered whispers) and order potions / ammo from anywhere (EchoConchService)
+add("EchoConch", { name = "Echo Conch", kind = "Material", price = 0, stack = true, rarity = "Epic", key = true,
+	desc = "A tiny hermit crab in a horn-shaped shell. Talk into it to reach one sailor anywhere on this sea, or call a shop for supplies. It rings when someone calls you." })
 
 -- ===== Cursed Fruits (uneaten: tradable items) =====
 local Fruits = require(script.Parent.Fruits)

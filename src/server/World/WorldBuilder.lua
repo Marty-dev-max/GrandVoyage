@@ -1561,6 +1561,9 @@ local function talkTo(player, entry)
 			warn("[WorldBuilder] legend talk:", err)
 		end
 	end
+	if R and R.IslandEventService then -- U5: an NPC you saved in an island event remembers you
+		pcall(R.IslandEventService.OnTalk, player, entry.role, entry.island)
+	end
 	if entry.role ~= "Guide" then
 		Net.Push(player, "OpenUI", { panel = entry.role, island = entry.island, dungeonId = entry.model:GetAttribute("DungeonId") })
 	end

@@ -564,6 +564,18 @@ local function setup()
 		if not def.stack then
 			qty = 1
 		end
+		-- U5: secret pieces sold for Gems (the Echo Conch): one each, paid with Gems (bought or earned)
+		local gems = secret and Affinity.SecretGems[def.id]
+		if gems then
+			if def.key and Inv.Count(player, def.id) > 0 then
+				return false, "You already have one"
+			end
+			if not R.PearlService.Spend(player, gems, "secret_" .. def.id, true) then
+				return false, "Not enough Gems"
+			end
+			Inv.AddItem(player, def.id, 1)
+			return true, "Bought " .. def.name
+		end
 		-- remake R6 L2: the townsfolk's view of you sets the price (Config/Factions ShopMult)
 		if not R.PlayerService.AddBeli(player, -R.RepService.Price(player, (def.price or 0) * (island and R.AffinityService.PriceMult(player, island) or 1)) * qty) then -- U4: Friendly+ island -15%
 			return false, "Not enough Doubloons"

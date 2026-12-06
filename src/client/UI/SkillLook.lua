@@ -22,6 +22,9 @@ function SkillLook.IconId(sk)
 	if sk.kind == "HeldMap" then
 		return UI.IconId("map")
 	end
+	if sk.kind == "EchoConch" then
+		return UI.IconId("crabshell")
+	end
 	if sk.id and SkillIcons[sk.id] then
 		return SkillIcons[sk.id]
 	end

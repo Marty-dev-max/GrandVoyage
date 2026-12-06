@@ -653,7 +653,7 @@ local ITEM_ICON = {
 	-- v0.25.3: monster materials get their own pixel icons
 	CrabShell = "crabshell", MonkeyFur = "monkeyfur", TigerPelt = "tigerpelt", BoarTusk = "boartusk", ClownPaint = "clownpaint",
 	CatClaw = "catclaw", ArmorRivet = "rivet", SharkfolkFin = "sharkfin", IronIngot = "ingot", Gunpowder = "gunpowder",
-	LeviathanScale = "scale", SeaCompass = "compass", RowanCompass = "compass", SeastoneBracer = "charm", SeastoneShackle = "charm",
+	LeviathanScale = "scale", SeaCompass = "compass", RowanCompass = "compass", EchoConch = "crabshell", SeastoneBracer = "charm", SeastoneShackle = "charm",
 	GullFeather = "gull_feather", CutPurse = "cut_purse", RustyShackle = "rusty_shackle", RelicShard = "relic_shard", -- R5 0.1.28
 	TideRune = "tide_rune", -- R4 0.1.55
 	StripedFang = "striped_fang", -- 0.1.108 (was the ore fallback)

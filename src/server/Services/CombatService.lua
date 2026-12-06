@@ -37,6 +37,11 @@ function Combat.Init(registry)
 	R = registry
 end
 
+-- U5: seconds since a monster or player last hurt you (Echo Conch shop: not while fighting)
+function Combat.HurtAgo(player)
+	return os.clock() - (lastHurt[player] or 0)
+end
+
 function Combat.GetBuffs(player)
 	local total = {}
 	local list = buffs[player]

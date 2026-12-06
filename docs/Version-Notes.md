@@ -2079,3 +2079,37 @@ New version notes go at the END of the remake section.
   sized. `placeHelm` now picks the spot each time the bar shows (PC: bottom centre; phone / width < 1100: top centre at
   108 px / UI.GetScale(), under the MORALE meter). Checked in Studio: bottom centre, hotbar hidden at the helm and back
   (Visible) on deck, no Output errors.
+
+* 0.1.118-remake (S3, Plan-Legends U5, sec 4 + 5 + 9 #4): island defense events, NPCs who remember you, Echo Conch.
+  Island events: Config/IslandEvents (FirstAfter 4-7 min, Every 12-18 min per island while players stand on it,
+  Duration 180 s, MaxAtOnce 3, Count base 3 + 1 per extra player max 7, HpMult 1.2, ExpMult 1.5, BeliPer 120 x avg
+  level, Town 2, MemoryDiscount 0.95). Kinds ShopRaid (role Shop, at the shop NPC, humanoid raiders), FarmRaid (role
+  Guide, at the monster ground nearest the island middle x 0.6, beasts), DockRaid (role Shipwright, at the island's
+  dock landCf, humanoid). Services/IslandEventService: raiders = the island's own spawn monsters (no boss / mini),
+  def cloned with aggro = true + aggroRadius >= 26, MS.Spawn noRespawn, zone = event spot; workspace attribute
+  "IslandEvent_<island>" = "id|kind|name|x|z|endsAt|note" (client Controllers/IslandEvents: beacon + tag + banner on
+  your island). All down in time = every player in damageBy gets EXP + Doubloons, AffinityService Gain.Defend, Town
+  +2, p.saved["<island>:<role>"] += 1 (first time: kind.gift), LegendService.Event(pl, "Defend", kind). Time up =
+  MS.Kill (no loot). Remembered NPC: WorldBuilder talkTo -> IE.OnTalk (one "You again!" toast per NPC per session);
+  AffinityService.PriceMult(player, island, role) = tier mult x IE.MemoryMult (Shop + Shipwright repair); the
+  IslandMult attribute includes the Shop memory. SeaEventService convoy defenders also fire "Defend" "Convoy".
+  Legends: trigger/goal `targets` (LegendService.Matches), new kind Defend, scenario MerchantSaved (#47, tier 2:
+  2 merchant saves of Convoy / ShopRaid / DockRaid unlock, 1 more ends: title MerchantsFriend, item EchoConch, Town 5,
+  2500). Affinity.SecretCommon adds EchoConch, Affinity.SecretGems { EchoConch = 400 }: ShopBuy sells it for Gems
+  (PearlService.Spend allowBound) to Trusted players who do not own one; Panels Shop draws a Gems card.
+  Echo Conch: Items EchoConch (key Material); Config/EchoConch (MaxLength 120, SendEvery 4, ExtraPrice 1.1,
+  NoShopAfterHit 5, HideChat, Stock = food/drink potions + Bandage + Ammo_Musket). Services/EchoConchService: player
+  attribute HasConch + part-built shell-with-crab "EchoConchModel" on the right shoulder (Weld "ConchWeld" so the
+  client can shake it, PointLight "Glow"), refreshed on CharacterAdded + every 3 s. ConchSend { to, text }: both
+  players need a conch, receiver's p.conchBlocked, TextChatService:CanUsersDirectChatAsync (Studio fallback allow),
+  TextService:FilterStringAsync(PrivateChat) + GetChatForUserAsync(receiver) -> Push "ConchMsg" + FX "ConchRing".
+  ConchShop { id, qty }: Stock only, CombatService.HurtAgo >= 5 s, Town Hated refused, RepService.Price(price x 1.1).
+  ConchBlock { userId } toggles p.conchBlocked; ConchWho lists conch holders. Basic skill set: Classes.EchoConch
+  (kind EchoConch, SkillSets adds it while the item is in the bag; Combat.CastSkill -> Controllers/EchoConch.Toggle,
+  excluded from Auto Battle; SkillLook icon crabshell). Controllers/EchoConch: window Talk (list + BLOCK, name box,
+  thread, SEND) / Shop (+10% prices, BUY 1/5, ammo 20/60); ConchMsg = Bell + CardChime, shell shakes (C0) + glows
+  (Highlight + light), a BillboardGui bubble beside the shell in your own PlayerGui (tap = answer); others' ConchRing =
+  glow + shake only. HideChat: ChatWindowConfiguration + ChatInputBarConfiguration disabled while HasConch (only for
+  conch holders: owner to confirm). Admin `islandevent` ShopRaid | FarmRaid | DockRaid | random | win (IE.DevWin);
+  Dev tab Island Events (U5) (+ Give / Take Echo Conch via `give`). tools/test.luau section 6 (MerchantSaved) + 9;
+  ui_harness opens the conch window (Talk + Shop). Not checked in Studio yet.

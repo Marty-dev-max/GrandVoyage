@@ -101,6 +101,7 @@ add("Wayfarer", "Wayfarer", "Rare", "Special", { granted = true }, "Stood on eve
 add("TideBreaker", "Tidebreaker", "Legendary", "Special", { granted = true }, "Hunted twenty beasts of the Red Tide.")
 add("GrudgeSettled", "Grudge Settled", "Epic", "Special", { granted = true }, "Went back for the monsters that beat them, three times, and kept the trophies.")
 add("SeaForgives", "The Sea Forgives", "Epic", "Special", { granted = true }, "Settled three grudges and gave the trophies back to the waves.")
+add("MerchantsFriend", "Merchant's Friend", "Epic", "Special", { granted = true }, "Saved three merchants from raiders and got a talking shell for it.")
 
 -- ===== Feats: every achievement title (ids = achievement ids, so old saves keep their equipped title) =====
 local Achievements = require(script.Parent.Achievements)

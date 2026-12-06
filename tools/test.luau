@@ -207,6 +207,16 @@ do
 		end
 		check(s.active.SeaRemembers and s.active.SeaRemembers.step == 2, "SeaRemembers did not reach its choice after 3 grudges")
 		check(LS.Choose(s, "SeaRemembers", "peace") == "peace", "SeaRemembers choice failed")
+		-- U5: only merchant saves count for MerchantSaved (beasts in the fields do not); 2 unlock it, the 3rd ends it
+		for _ = 1, 3 do
+			LS.Apply(s, "Defend", "FarmRaid", nil, false)
+		end
+		check(s.active.MerchantSaved == nil and s.done.MerchantSaved == nil, "FarmRaid counted for MerchantSaved")
+		LS.Apply(s, "Defend", "Convoy", nil, false)
+		LS.Apply(s, "Defend", "ShopRaid", nil, false)
+		check(s.active.MerchantSaved ~= nil, "MerchantSaved did not unlock after 2 merchant saves")
+		LS.Apply(s, "Defend", "DockRaid", nil, false)
+		check(s.done.MerchantSaved == "done", "MerchantSaved did not end on the 3rd save")
 		-- Veteran loot table: accessories x DropMult x AccessoryMult, the rest x DropMult, never above 1
 		local VC = req(Shared.Config.Veterans)
 		local vsvc = SSS:FindFirstChild("VeteranService", true)
@@ -236,6 +246,10 @@ do
 	for _, isl in ipairs(Islands.List) do
 		for _, id in ipairs(Aff.SecretList(isl.id)) do
 			local def = ItemDB.Get(id)
+			if Aff.SecretGems[id] then -- U5: a key item sold for Gems (the Echo Conch)
+				check(def ~= nil and def.key, "Affinity gem stock " .. id .. " is not a key item")
+				continue
+			end
 			check(def ~= nil and (def.slot == "accessory" or def.slot == "headgear" or def.slot == "armor"), "Affinity secret stock " .. isl.id .. ": " .. id .. " is not a wearable item")
 		end
 	end
@@ -395,6 +409,46 @@ do
 		end
 		check(last and last.trials and #last.trials == #Quests.Trials, "Quest push carries the trials board")
 		print("  trials board:", errors == 0, "EXP paid", exp)
+	end
+end
+-- 9) U5 island events + Echo Conch: config items exist, raiders come from the island's own grounds, a saved
+-- shopkeeper remembers you (IslandEventService offline)
+do
+	local IEC = req(Shared.Config.IslandEvents)
+	local ECC = req(Shared.Config.EchoConch)
+	for _, kind in ipairs(IEC.Order) do
+		local k = IEC.Kinds[kind]
+		check(k ~= nil and k.role and k.at and k.pick and k.line, "IslandEvents kind " .. kind .. " incomplete")
+		for _, it in ipairs(k and k.gift or {}) do
+			check(ItemDB.Get(it[1]) ~= nil, "IslandEvents " .. kind .. ": unknown gift " .. it[1])
+		end
+	end
+	for _, id in ipairs(ECC.Stock) do
+		local def = ItemDB.Get(id)
+		check(def ~= nil and (def.price or 0) > 0, "EchoConch stock: " .. id .. " missing or has no price")
+	end
+	check(ItemDB.Get("EchoConch") ~= nil, "no EchoConch item")
+	local SSS = place:GetService("ServerScriptService")
+	local isvc = SSS:FindFirstChild("IslandEventService", true)
+	local ok, IE = pcall(function()
+		local env = setmetatable({ script = isvc, game = place, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2,
+			require = function(m)
+				if m.Name == "Net" then return { Handle = function() end, Push = function() end } end
+				return req(m)
+			end }, { __index = getfenv() })
+		return luau.load(isvc.Source, { debugName = "IslandEventService", environment = env })()
+	end)
+	check(ok, "IslandEventService does not load offline: " .. tostring(IE))
+	if ok then
+		local db = Islands.ById.Daybreak
+		local hum, beast = IE.RaidersOf(db, "humanoid"), IE.RaidersOf(db, "beast")
+		check(#hum > 0 and #beast > 0, "Daybreak raiders: " .. #hum .. " humanoid, " .. #beast .. " beast")
+		for _, def in ipairs(hum) do
+			check(not def.isBoss, "a boss raids the shop: " .. def.id)
+		end
+		local p = { saved = { ["Daybreak:Shop"] = 1 } }
+		check(IE.MemoryMult(p, "Daybreak", "Shop") == IEC.MemoryDiscount and IE.MemoryMult(p, "ConchBay", "Shop") == 1 and IE.MemoryMult({}, "Daybreak", "Shop") == 1, "MemoryMult")
+		print("  island events:", errors == 0, "Daybreak raiders", hum[1] and hum[1].id, beast[1] and beast[1].id)
 	end
 end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))

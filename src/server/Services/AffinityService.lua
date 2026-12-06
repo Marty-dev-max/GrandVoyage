@@ -88,9 +88,20 @@ function AS.Tier(p, islandId)
 	return A.TierOf(AS.Score(p, islandId)).tier
 end
 
-function AS.PriceMult(player, islandId)
+-- role = the NPC selling ("Shop" default, "Shipwright" for repairs): one you saved in an island event (U5) adds its cut
+local function memory(p, islandId, role)
+	local ok, m = pcall(function()
+		return R.IslandEventService and R.IslandEventService.MemoryMult(p, islandId, role) or 1
+	end)
+	return ok and m or 1
+end
+
+function AS.PriceMult(player, islandId, role)
 	local p = R.PlayerService.Profile(player)
-	return p and A.PriceMult[AS.Tier(p, islandId)] or 1
+	if not p then
+		return 1
+	end
+	return (A.PriceMult[AS.Tier(p, islandId)] or 1) * memory(p, islandId, role)
 end
 
 -- the island you respawn on after a knock-out, if you picked a home port and it still trusts you
@@ -111,7 +122,7 @@ local function refreshHere(player, p, islandId)
 	player:SetAttribute("OnIsland", islandId)
 	local t = islandId and AS.Tier(p, islandId) or 0
 	player:SetAttribute("IslandTier", islandId and t or nil)
-	player:SetAttribute("IslandMult", islandId and (A.PriceMult[t] or 1) or nil)
+	player:SetAttribute("IslandMult", islandId and (A.PriceMult[t] or 1) * memory(p, islandId, "Shop") or nil)
 end
 
 -- change the score (n may be negative); `say` = toast the gain

@@ -2354,6 +2354,13 @@ function Panels.Shop()
 	table.insert(buys, { lookBtns[1], fee })
 	for order, it in ipairs(items) do
 		local def, id = it.def, it.def.id
+		local gems = it.i >= 1000 and AffinityCfg.SecretGems[id] -- U5: a secret piece sold for Gems (the Echo Conch)
+		if gems then
+			shopCard(grid, { def = def, order = order, price = PearlsCfg.Icon .. " " .. gems, buttons = { { "BUY", T.Purple, function()
+				req("ShopBuy", { id = id, qty = 1 }, "Purchase")
+			end } } })
+			continue
+		end
 		-- ammo comes in handfuls
 		local q1, q2 = 1, 10
 		if def.kind == "Ammo" then
@@ -4118,6 +4125,7 @@ function Panels.Settings(args)
 			devGrid("Veterans (U3)", "☠️", T.Red, { { "Nearest -> Veteran", "veteran", "" }, { "Red Tide 2 min", "redtide", "120" }, { "End Red Tide", "redtide", "off" } })
 			devGrid("Island Affinity (U4)", "🏝️", T.Green, { { "+20 here", "affinity", "20" }, { "-20 here", "affinity", "-20" }, { "Trusted here", "affinity", "trusted" }, { "Reset here", "affinity", "reset" } })
 			devGrid("Trials (O1)", "⚓", T.Gold, { { "Open board (E05)", "trials", "open" }, { "Pass next trial", "trials", "pass" }, { "Reset trials", "trials", "reset" } })
+			devGrid("Island Events (U5)", "🐚", T.Orange, { { "Shop raid here", "islandevent", "ShopRaid" }, { "Beasts here", "islandevent", "FarmRaid" }, { "Dock raid here", "islandevent", "DockRaid" }, { "Win it now", "islandevent", "win" }, { "Give Echo Conch", "give", "EchoConch:1" }, { "Take Echo Conch", "give", "EchoConch:-1" } })
 			devGrid("Hitboxes", "🎯", T.Gold, { { "Show Hitboxes", "hitbox", "on" }, { "Hide Hitboxes", "hitbox", "off" } })
 			devGrid("Pets & World", "🐾", T.Green, { { "Eggs + Bait", "eggs" }, { "Pet +15 Lv", "petlevel" }, { "Reset Chests", "chestreset" }, { "Model Gallery", "models" }, { "Guild War", "gw_start" }, { "End War", "gw_end" } })
 			-- time of day preview (client only)

@@ -57,6 +57,12 @@ function S.Skills(p, n)
 	elseif set.id == "Basic" then
 		add(ClassesCfg.ShipBottle, true) -- 0.1.48-remake: the ship lives in a bottle (always ready)
 		add(ClassesCfg.HeldMap, true) -- 0.1.68-remake: the sea chart (was the M key)
+		for _, e in ipairs(p.inventory or {}) do -- U5: carry an Echo Conch = it sits in the set
+			if e.id == "EchoConch" then
+				add(ClassesCfg.EchoConch, true)
+				break
+			end
+		end
 		for _, sk in ipairs(ClassesCfg.Classes.Common.skills) do
 			add(sk, (p.skills[sk.id] or 0) > 0)
 		end

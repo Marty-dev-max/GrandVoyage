@@ -603,6 +603,22 @@ do
 		snapshot("held_map", g)
 	end
 end
+-- U5: the Echo Conch window (Talk with one sailor listed + a thread, then the Shop tab)
+do
+	local EC = mod("Controllers.EchoConch")
+	fakeResponses.ConchWho = { ok = true, data = { { name = "seafriend01", display = "Sea Friend", id = 42 } } }
+	if step("EchoConch.Talk", function()
+		EC.Open("Talk")
+	end) then
+		snapshot("echo_conch_talk")
+	end
+	if step("EchoConch.Shop", function()
+		EC.Open("Shop")
+	end) then
+		snapshot("echo_conch_shop")
+	end
+	step("CloseAll", UI.CloseAll)
+end
 -- v0.25.43: an open stall's editor (listed items + bag + CLOSE STALL)
 step("CloseAll", UI.CloseAll)
 State.stall = { open = true, title = "Cheap Cards!", currency = "beli", items = { { index = 1, id = "SteelOre", qty = 5, price = 250 }, { index = 2, id = "PirateFeast", qty = 0, price = 900 } } }

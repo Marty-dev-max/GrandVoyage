@@ -126,6 +126,7 @@ local function startConvoy(pos, seg, tier)
 				giveReward(pl, rw, ev.merchant.root.Position)
 				pcall(R.RepService.Add, pl, c.rep)
 				R.PlayerService.Notify(pl, "The merchant thanks you for the rescue!", "good")
+				pcall(R.LegendService.Event, pl, "Defend", "Convoy") -- U5: "The Merchant You Saved"
 				table.insert(names, pl.DisplayName)
 			end
 		end

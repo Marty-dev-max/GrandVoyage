@@ -229,6 +229,10 @@ skillById[ShipBottle.id] = ShipBottle
 -- you (client Controllers/HeldMap), use it again = put it away. Never cast through CastSkill.
 local HeldMap = { id = "HeldMap", name = "Sea Chart", kind = "HeldMap", class = "Basic", sp = 0, cd = 0.6, range = 0, maxLevel = 1, desc = "Hold your sea chart up to read it. Islands you have found are drawn; the rest of the sea is under cloud." }
 skillById[HeldMap.id] = HeldMap
+-- U5 (Legends): the Echo Conch joins the BASIC set while you carry the item: use it = the talk / shop window
+-- (client Controllers/EchoConch, server EchoConchService). Never cast through CastSkill.
+local EchoConch = { id = "EchoConch", name = "Echo Conch", kind = "EchoConch", class = "Basic", sp = 0, cd = 0.5, range = 0, maxLevel = 1, desc = "Talk to one sailor anywhere on this sea, or call a shop for potions and ammo." }
+skillById[EchoConch.id] = EchoConch
 
 -- 0.1.102 boss weapon signature skills (Config/WeaponSkills, class = "Signature")
 for _, s in ipairs(require(script.Parent.WeaponSkills).List) do
@@ -246,6 +250,7 @@ return {
 	SkillById = skillById,
 	ShipBottle = ShipBottle,
 	HeldMap = HeldMap,
+	EchoConch = EchoConch,
 	FirstJobs = { "Brawler", "Swordsman", "Sniper", "Cook", "Navigator", "Doctor", "Shipwright" },
 	StarterClass = "Brawler",
 }

@@ -443,6 +443,21 @@ function GW.Start()
 			R.QuestService.Check(player)
 			R.QuestService.Push(player, v == "open")
 			return true
+		elseif data.cmd == "islandevent" then -- U5 Legends: "ShopRaid" / "FarmRaid" / "DockRaid" / "random" on the island you stand on; "win" = beat it now
+			local root = R.PlayerService.Root(player)
+			local id = root and R.AffinityService.IslandAt(root.Position)
+			if not id then
+				return false, "stand on an island"
+			end
+			local v = tostring(data.value)
+			if v == "win" then
+				return R.IslandEventService.DevWin(player, id)
+			end
+			local ev, why = R.IslandEventService.StartEvent(id, v ~= "random" and v or nil)
+			if not ev then
+				return false, why
+			end
+			return true, ev.name .. " on " .. id .. " (" .. #ev.mobs .. " raiders)"
 		elseif data.cmd == "affinity" then -- U4 Legends: Island Affinity of the island you stand on: "+n" / "-n" / "trusted" / "reset"
 			local root = R.PlayerService.Root(player)
 			local id = root and R.AffinityService.IslandAt(root.Position)

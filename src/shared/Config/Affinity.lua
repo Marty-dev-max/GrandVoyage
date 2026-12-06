@@ -58,7 +58,9 @@ A.TrustedNeeds = "Trusted needs: the island's story done + one of its Unique Sce
 
 -- Trusted only: the secret stock of that island's shop (accessories and wearables found nowhere else in a shop),
 -- bought in the Shop window at the item's own price (Doubloons) with the island's discount. Ids = Config/Items.
-A.SecretCommon = { "CompassCharm" }
+A.SecretCommon = { "CompassCharm", "EchoConch" }
+-- U5: pieces of the secret stock that cost Gems instead of Doubloons (the Echo Conch, docs/Plan-Legends.md sec 5)
+A.SecretGems = { EchoConch = 400 }
 A.Secret = {
 	Daybreak = { "BeardDark", "ChiefFurMantle" },
 	ConchBay = { "CapeNavy", "SunHat" },

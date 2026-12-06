@@ -8,7 +8,9 @@
 --             | "Arrive" (target = a spot id in L.Spots: you walked into it; LegendService checks every 2 s)
 --             | "Talk"   (target = NPC role, `island` = where: you talked to that NPC)
 --             | "Veteran" (you helped kill a Veteran monster, VeteranService) | "Grudge" (that Veteran had taken you down)
+--             | "Defend" (target = Convoy | ShopRaid | FarmRaid | DockRaid: you saved it, Sea / Island events)
 --   target  = monster id (nil = any)        count = how many (default 1)
+--   targets = a list instead of one target (any of them counts)
 --   island  = only counts on that island (Talk)
 --   tide    = true -> a Veteran only counts if it was raised by the Red Tide
 --   flawless = true -> a Kill only counts if that monster never hurt you in the fight
@@ -29,7 +31,7 @@ local Islands = require(script.Parent.Islands)
 
 local L = {}
 
-L.Order = { "TigerOath", "MonkeyBanana", "BanditOut", "BoarParry", "RagmawMercy", "RowanCompass", "RedTide", "SeaRemembers" }
+L.Order = { "TigerOath", "MonkeyBanana", "BanditOut", "BoarParry", "RagmawMercy", "RowanCompass", "RedTide", "SeaRemembers", "MerchantSaved" }
 
 -- hidden places, in the island's own layout numbers (World/<Island>.lua: X / Z from the center, before the island is
 -- scaled and turned) so they stay on the same rock when the map moves. r = how close counts as "there".
@@ -199,10 +201,25 @@ L.Scenarios = {
 			peace = { text = "You throw the trophies into the waves. Sailors call that luck, and the townsfolk like you for it.", title = "SeaForgives", rep = { Town = 6 }, beli = 3000 },
 		},
 	},
+	-- catalog #47 (U5): merchants remember who saved them (a convoy at sea, a raided shop, a supply ship at the docks:
+	-- SeaEventService / IslandEventService report "Defend"). The reward is the Echo Conch (Services/EchoConchService).
+	MerchantSaved = {
+		name = "The Merchant You Saved", tier = 2, icon = "🐚",
+		hints = { "Merchants never forget who stood between them and a raider. Most pay in coin. One pays in shells.", "A trader I know swears a shell on his shoulder talks to him. Says he'd give one to whoever saves his skin." },
+		trigger = { { kind = "Defend", targets = { "Convoy", "ShopRaid", "DockRaid" }, count = 2 } },
+		intro = "Two merchants owe you their goods. Word travels on the trade winds: a strange trader wants to meet their savior.",
+		steps = {
+			{ text = "Save a merchant once more: a convoy at sea, a raided shop or a supply ship at the docks",
+				goal = { kind = "Defend", targets = { "Convoy", "ShopRaid", "DockRaid" }, count = 1 }, ending = "done" },
+		},
+		endings = {
+			done = { text = "The trader presses a little horn-shaped shell into your hands. A tiny crab peeks out and waves its claw: \"Talk into it. Someone always answers.\"", title = "MerchantsFriend", items = { { "EchoConch", 1 } }, rep = { Town = 5 }, beli = 2500 },
+		},
+	},
 }
 
 -- self-test (runs wherever this is required): every story is reachable and ends
-local KINDS = { Kill = true, Parry = true, Spare = true, Rob = true, Arrive = true, Talk = true, Veteran = true, Grudge = true }
+local KINDS = { Kill = true, Parry = true, Spare = true, Rob = true, Arrive = true, Talk = true, Veteran = true, Grudge = true, Defend = true }
 local function checkCond(id, c)
 	assert(KINDS[c.kind], "Legends " .. id .. ": bad kind " .. tostring(c.kind))
 	if c.kind == "Arrive" then

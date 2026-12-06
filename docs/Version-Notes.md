@@ -1907,3 +1907,16 @@ New version notes go at the END of the remake section.
     with the module injected through execute_luau (Rojo serves the owner's folder): legit walk/dash/jump peak 102
     studs/s, no strike; client CFrame +300 = burst pull-back; WalkSpeed 140 for 4 s = sustained pull-back.
     The "Choose a Class" NPC plate (0.1.9 note) is gone: no NPC has a JobMaster role or a class text any more.
+  * 0.1.105-remake U1 leftovers (docs/Plan-Legends.md sec 1): Config/Legends gains `hints` (rumors), `at` (start
+    spot), `island` = nil for sea-wide stories, `L.Spots` (island layout X / Z before WorldScale + turn, `L.SpotPos`
+    applies both, `L.ChoiceStep`), condition kinds Arrive (target = spot id) and Talk (target = NPC role + `island`).
+    LegendService: Arrive = every 2 s, fired once on entering a spot (10 stud slack to leave); LS.OnTalk from
+    WorldBuilder talkTo (after the Hated-shop refusal): Talk event, then for Guide / Tavern a rumor toast 1.2 s later
+    (LS.NextHint rotates p.legend.hintIx over hidden stories of that island, 40 s cooldown). Story #6 RowanCompass
+    (4 corner spots -> tell Rowan) gives item RowanCompass (key, Epic) + title Wayfarer; while carried, the Legends view
+    carries `leads` (LS.Leads: `at` of stories not found + Arrive goals of active steps) and Controllers/LegendCompass
+    draws a brass dial mid-left (needle relative to the camera, trembles + gold rim within 45 studs). Legend Rewind:
+    Store Benefit LegendRewind (250 Gems, productId 0) = p.storeTokens.LegendRewind; request LegendRewind reopens the
+    story at its choice step (LS.Rewind), revokes the old ending's title / flag / rep; items + beli of an ending pay
+    once (p.legend.paid["id:ending"]). Quests -> Legends: "Choose again" on finished stories with a choice.
+    tools/test.luau section 6 runs the story machine offline (LegendService loaded with a stub Net / DayClock).

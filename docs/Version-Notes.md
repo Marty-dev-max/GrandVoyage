@@ -2400,3 +2400,9 @@ New version notes go at the END of the remake section.
     weapon always sends Attack { aim (ScreenPointToRay of the click, else mouse / screen centre), target = picked };
     VFX `flyShot` follows the server path (hand offset fades out over the flight) and `shotEnd` puffs on walls in the
     wall's colour / fizzles out of range. Auto Battle still aims at the target's body. Not checked in Studio yet.
+  * 0.1.134-remake (S2 QA, found while Studio-testing the 0.1.126 island flags with a scripted camera): WorldCull
+    flip-flopped the island under the character whenever the camera was far from it. The per-frame check shows a
+    hidden zone at once when the root (or cam.Focus) is within 120 studs, but the 1 s pass hid zones by cam.Focus
+    distance only, so Bastion Rock was hidden and re-shown every second (Output: dozens of "BastionRock out of view:
+    3923 parts stashed"). Cutscenes (C0), fly-overs and spectating move the camera like that. The 1 s pass now never
+    hides a zone whose edge is within 120 studs of the character's root. Nothing else changed.

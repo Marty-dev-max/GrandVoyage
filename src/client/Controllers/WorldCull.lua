@@ -349,7 +349,11 @@ function WC.Start()
 		for _, z in ipairs(zones) do
 			if not z.busy then
 				local d = Vector3.new(at.X - z.center.X, 0, at.Z - z.center.Z).Magnitude - z.radius
-				if not z.hidden and d > far then
+				-- 0.1.134 (S2 QA): never hide the island the character stands next to. The per-frame check above shows
+				-- it again at once (root within 120), so a camera far from the character (cutscene, fly-over,
+				-- spectating) hid + re-showed it every second: ~3,900 parts stashed per flip on Bastion Rock.
+				local near = root and Vector3.new(root.Position.X - z.center.X, 0, root.Position.Z - z.center.Z).Magnitude - z.radius < 120
+				if not z.hidden and d > far and not near then
 					task.spawn(hide, z)
 				elseif z.hidden and d < far - 70 then
 					task.spawn(show, z, false, at)

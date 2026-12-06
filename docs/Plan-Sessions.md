@@ -15,8 +15,8 @@
 | **S6 โลก R5** | W2 ฝั่งไหลลงทะเล 2 → W3 เกาะทะเล 2 → W4 เมืองใต้ทะเล + ทางลอดใต้กำแพง → W5 ทะเล 3 | `World/*`, `Shared/Modules/WorldShape`, `WorldBuilder.WORLD_VERSION` (เลนนี้คนเดียวที่ขึ้น WORLD_VERSION) | หนัก (ถ่ายมุมสูง) | ใหญ่สุด |
 | **เจ้าของ (ไม่ใช่ session)** | เทสในเกม (ฟีล, 2 บัญชี, มือถือ), Publish, เปิด Studio API access, ตอบ 3 คำถาม (ของ Robux/Gems เดิม, อาหารไหม้, Musket ให้ XP Gunner), ลองซื้อจริง, หน้าเกม, Kimodo | - | - | - |
 
-งานเพิ่ม (7 ธ.ค., รอเจ้าของอนุมัติ `docs/Plan-Origins-v2.md`: ช่วง Lv 50-70, เนื้อเรื่อง 3 บทของแต่ละ Origin, เกาะโจร Blackwake Haven + ตลาดมืด):
-**S3** รับ O1 บอร์ด Trials (ทำได้ทันทีหลังอนุมัติ), O3 ร้านเกาะโจร, O4 บท 1-2 ของ Origin, O5 Echo Conch สาย Haven (หลัง U5), O6 บท 3 · **S6** รับ O2 สร้างเกาะ Blackwake Haven
+งานเพิ่ม (7 ธ.ค., `docs/Plan-Origins-v2.md`, เจ้าของเลือกแล้ว: บอร์ด Trials + เกาะโจร Rumhold = เกาะเกิด Outlaw: ช่วง Lv 50-70, เนื้อเรื่อง 3 บทของแต่ละ Origin, ตลาดมืด):
+**S3** รับ O1 บอร์ด Trials (อนุมัติแล้ว เริ่มได้เลย), O3 ร้านเกาะโจร, O4 บท 1-2 ของ Origin, O5 Echo Conch สาย Haven (หลัง U5), O6 บท 3 · **S6** รับ O2 ขยาย Shackle Reef เป็น Rumhold (แทรกก่อน W2 ได้)
 
 ## ลำดับรอบ (wave)
 

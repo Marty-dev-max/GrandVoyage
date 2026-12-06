@@ -1965,3 +1965,12 @@ New version notes go at the END of the remake section.
     upload_image route is refused by the safety check as a way around that approval. Sounds: quota reopens
     21:47 UTC, uploaded in the next version; Narr_Fruit* regen + own SliceCut/HammerThud/CannonBlast skipped
     (ElevenLabs MCP did not connect).
+
+  * 0.1.109-remake (S2 QA): Settings -> Developer threw `Panels:4068 attempt to index function with 'preview'` (the
+    Kimodo Previews loop walks Anim.Clips = Config/AnimClips, which also holds the helper C.HeavyFor) and every Dev
+    section below it never drew. The loop now skips non-table entries. Any new pairs() over AnimClips needs the same
+    guard (tools/build_anims.luau already has it).
+    Also: WorldBuilder Crimson Wall used `pk.X * Vector3.xAxis + pk.Y * Vector3.zAxis` (2 lines); Lune's roblox lib
+    has no number * Vector3, so tools/bake.luau logged "Crimson Wall failed" and the baked build/GrandVoyage.rbxl had no
+    wall since 28 Nov (in Roblox it always built). Now Vector3.new(pk.X, 0, pk.Y): same parts, no WORLD_VERSION bump.
+    Write vectors as Vector3 * number in world code that Lune bakes.

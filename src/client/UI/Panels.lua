@@ -4065,7 +4065,7 @@ function Panels.Settings(args)
 			-- 0.1.45: Kimodo previews made on this PC (kimodo-gen.bat -> AnimClipsLocal.lua), one button each
 			local prev = {}
 			for name, clip in pairs(require(game:GetService("ReplicatedStorage").Shared.Modules.Anim).Clips) do
-				if clip.preview then
+				if type(clip) == "table" and clip.preview then -- (AnimClips also holds helpers such as HeavyFor)
 					table.insert(prev, name)
 				end
 			end

@@ -1204,7 +1204,7 @@ local function buildRedLine(world)
 				if top > 4 then
 					local base = math.clamp(top / PEAK, 0, 1)
 					local c = canyon and rock(0.05) or rock(math.clamp(base * 0.75 + rand:NextNumber(-0.15, 0.15), 0, 1))
-					local center = pk.X * Vector3.xAxis + pk.Y * Vector3.zAxis + u3 * u + v3 * v
+					local center = Vector3.new(pk.X, 0, pk.Y) + u3 * u + v3 * v -- (Lune has no number * Vector3: the bake skipped the wall)
 					local y0 = -40
 					-- tall columns break into two shades (an upper band), like the wall faces
 					if not canyon and top > 400 then
@@ -1280,7 +1280,7 @@ local function buildRedLine(world)
 				col = WATER[5 + (rand:NextNumber() < 0.6 and 1 or 0)]
 			end
 			local h = rise + 8
-			local center = pk.X * Vector3.xAxis + pk.Y * Vector3.zAxis + u3 * u + v3 * v + Vector3.new(0, top - h / 2, 0)
+			local center = Vector3.new(pk.X, 0, pk.Y) + u3 * u + v3 * v + Vector3.new(0, top - h / 2, 0)
 			block(Vector3.new(COLW, h, ROW), CFrame.fromMatrix(center, v3, Vector3.yAxis), col, { material = M.SmoothPlastic, collide = false, shadow = false, name = "Falls" })
 		end
 		u -= ROW
@@ -1289,7 +1289,7 @@ local function buildRedLine(world)
 	block(Vector3.new(rl.canalWidth, 6, r1 * 2), CFrame.fromMatrix(Vector3.new(pk.X, waterY(r1) - 3, pk.Y), v3, Vector3.yAxis), WATER[2], { material = M.SmoothPlastic, collide = false, name = "Falls" })
 	-- the rocks: red boulder clusters, the main block tagged ShipHazard (ShipService: ships that hit them take damage)
 	for _, rk in ipairs(rocks) do
-		local c3 = pk.X * Vector3.xAxis + pk.Y * Vector3.zAxis + u3 * rk.u + v3 * rk.v
+		local c3 = Vector3.new(pk.X, 0, pk.Y) + u3 * rk.u + v3 * rk.v
 		local hgt = rk.r * rand:NextNumber(1.3, 2)
 		local main = block(Vector3.new(rk.r * 2, hgt, rk.r * 1.8), CFrame.new(c3 + Vector3.new(0, rk.y - 8 + hgt / 2, 0)) * CFrame.Angles(0, rand:NextNumber(0, math.pi), 0), rock(rand:NextNumber(0.05, 0.45)), { name = "CanyonRock" })
 		main:SetAttribute("Radius", rk.r)

@@ -346,10 +346,14 @@ local NPC_LOOK = {
 		mouth = "Small Smile", hair1 = "6A3A2A", shirt1 = "2E6A5A", shirt2 = "E8D8A8", pants1 = "2A3A3A", shoes1 = "2A1E18",
 		shoes2 = "2A1E18", skin = "EABE96",
 	},
-	["Sage Quill"] = {
-		shirt = "Belted Tunic", pants = "Wide Hakama", shoes = "Slippers", hat = "none", hair = "Long Straight", eyes = "Calm",
-		mouth = "Small Smile", hair1 = "F0F0F4", shirt1 = "6E46A0", shirt2 = "E8D8A8", pants1 = "3C2A5A", shoes1 = "2A1E30",
-		shoes2 = "2A1E30", skin = "F6D0AA",
+	-- 0.1.128 (owner, Plan-OriginCutscenes 2.5): the Inkwell guide is a sea-going scholar, not a wizard. Tall, lean,
+	-- sun-tanned, bald crown with grey sides, faded navy long sea coat over a cream shirt, khaki trousers, travel boots;
+	-- the "professor" kit (voxelHat) adds round gold glasses, a short white moustache + beard, a quill behind the ear,
+	-- a satchel of notebooks and a brass spyglass at the belt.
+	["Professor Quill"] = {
+		shirt = "Captain Coat", pants = "Cargo", shoes = "Tall Boots", hat = "professor", hair = "Bald", eyes = "Calm",
+		mouth = "Small Smile", body = 3, hair1 = "A8A8B0", hair2 = "A8A8B0", shirt1 = "3E5272", shirt2 = "E8DCC0",
+		pants1 = "8A7A5A", pants2 = "6A5A40", shoes1 = "5A3C28", shoes2 = "3A2618", eyes1 = "5A6A80", skin = "BE8860",
 	},
 	["Lieutenant Pell"] = {
 		shirt = "Captain Coat", pants = "Long Pants", shoes = "Tall Boots", hat = "marine", hair = "Side Part",
@@ -448,6 +452,46 @@ local function voxelHat(model, kind)
 		blk(Vector3.new(0.3, 0.6, 0.15), Color3.fromRGB(170, 50, 60), Vector3.new(0.15, top - 0.85, 1.2))
 	elseif kind == "clown" then
 		blk(Vector3.new(0.45, 0.45, 0.45), Color3.fromRGB(255, 40, 40), Vector3.new(0, 5.35, -0.95))
+	elseif kind == "professor" then
+		-- head cube: centre y 5.54, 1.75 wide, front face at z -0.875 (-Z = face, +X = his right)
+		local gold, white, grey = Color3.fromRGB(214, 170, 60), Color3.fromRGB(240, 240, 236), Color3.fromRGB(168, 168, 176)
+		local function rot(size, color, cf, mat)
+			local b = part(model, Enum.PartType.Block, size, color, cf, { material = mat or Enum.Material.SmoothPlastic, name = "NpcHat" })
+			b.Anchored = true
+			return b
+		end
+		for _, sx in ipairs({ -1, 1 }) do -- grey hair over the ears + round gold glasses
+			blk(Vector3.new(0.16, 0.62, 1.3), grey, Vector3.new(sx * 0.9, 5.5, 0.15))
+			local ex, ey, z = sx * 0.42, 5.6, -0.92
+			-- round rims: four short sides + four corner blocks set inward (reads as a circle at voxel scale)
+			blk(Vector3.new(0.3, 0.07, 0.06), gold, Vector3.new(ex, ey + 0.27, z), Enum.Material.Metal)
+			blk(Vector3.new(0.3, 0.07, 0.06), gold, Vector3.new(ex, ey - 0.27, z), Enum.Material.Metal)
+			blk(Vector3.new(0.07, 0.3, 0.06), gold, Vector3.new(ex - 0.27, ey, z), Enum.Material.Metal)
+			blk(Vector3.new(0.07, 0.3, 0.06), gold, Vector3.new(ex + 0.27, ey, z), Enum.Material.Metal)
+			for _, c in ipairs({ { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } }) do
+				blk(Vector3.new(0.1, 0.1, 0.06), gold, Vector3.new(ex + c[1] * 0.2, ey + c[2] * 0.2, z), Enum.Material.Metal)
+			end
+			blk(Vector3.new(0.06, 0.06, 0.9), gold, Vector3.new(sx * 0.9, ey + 0.18, -0.45), Enum.Material.Metal) -- arm
+		end
+		blk(Vector3.new(1.62, 0.62, 0.14), grey, Vector3.new(0, 5.45, 0.9)) -- back of the head
+		blk(Vector3.new(0.2, 0.06, 0.06), gold, Vector3.new(0, 5.66, -0.92), Enum.Material.Metal) -- bridge
+		blk(Vector3.new(0.86, 0.15, 0.12), white, Vector3.new(0, 5.3, -0.93)) -- moustache
+		blk(Vector3.new(1.1, 0.3, 0.12), white, Vector3.new(0, 4.82, -0.92)) -- short beard
+		blk(Vector3.new(0.8, 0.2, 0.5), white, Vector3.new(0, 4.62, -0.72))
+		-- quill behind the right ear
+		rot(Vector3.new(0.08, 1.25, 0.3), Color3.fromRGB(246, 242, 226), CFrame.new(1.02, 6.2, 0.05) * CFrame.Angles(math.rad(22), 0, math.rad(-14)))
+		rot(Vector3.new(0.05, 0.35, 0.05), Color3.fromRGB(40, 36, 44), CFrame.new(1.0, 5.5, -0.2) * CFrame.Angles(math.rad(22), 0, math.rad(-14)))
+		-- satchel of notebooks on the back of the left hip, strap over the right shoulder (lean body: torso 1.6 x 0.78)
+		local leather = Color3.fromRGB(122, 82, 54)
+		blk(Vector3.new(0.95, 0.85, 0.42), leather, Vector3.new(-0.5, 2.95, 0.62), Enum.Material.Fabric)
+		blk(Vector3.new(0.99, 0.3, 0.46), leather:Lerp(Color3.new(0, 0, 0), 0.25), Vector3.new(-0.5, 3.3, 0.62), Enum.Material.Fabric)
+		blk(Vector3.new(0.75, 0.22, 0.3), Color3.fromRGB(232, 220, 190), Vector3.new(-0.5, 3.5, 0.62)) -- notebooks
+		rot(Vector3.new(0.18, 2.3, 0.06), leather, CFrame.new(0, 3.95, -0.44) * CFrame.Angles(0, 0, math.rad(-38)), Enum.Material.Fabric)
+		rot(Vector3.new(0.18, 2.3, 0.06), leather, CFrame.new(0, 3.95, 0.44) * CFrame.Angles(0, 0, math.rad(-38)), Enum.Material.Fabric)
+		-- brass spyglass at the belt (right side)
+		local brass = Color3.fromRGB(196, 150, 70)
+		rot(Vector3.new(0.26, 1.0, 0.26), brass, CFrame.new(0.42, 2.95, -0.5) * CFrame.Angles(0, 0, math.rad(75)), Enum.Material.Metal)
+		rot(Vector3.new(0.34, 0.2, 0.34), brass:Lerp(Color3.new(0, 0, 0), 0.3), CFrame.new(0.9, 3.08, -0.5) * CFrame.Angles(0, 0, math.rad(75)), Enum.Material.Metal)
 	end
 end
 

@@ -2285,3 +2285,17 @@ New version notes go at the END of the remake section.
     Pitfall (b8fe443 wiped O8): worktrees share refs/remotes, so another session's fetch can move origin/remake
     between your rebase and a `git reset --soft origin/remake`; the commit then carries an old tree and reverts
     others' work. Also `reset --soft` keeps the OLD index: `git add` everything before committing.
+
+  * 0.1.128-remake (owner answered every cutscene question, Plan-OriginCutscenes 1.1 / 2.4 / 2.5): C0 revision.
+    `docs/storyboards/shots.json` shots carry `pace` ("twos" = characters on 2s, camera always on 1s), `ones`
+    ([[from,to]] frame ranges where characters go on 1s) and `impact` (impact-frame numbers): C1 reads these.
+    Outlaw re-rendered: the prison ship is a MARINE ship (storyboard.py ship opts `emblem = "Marine"` parses
+    Config/SailArt.lua and paints the real emblem on each sail, `flag = "marine"`, `flag_torn`), Marine jailer,
+    the hero breaks out and punches the jailer (shot 4), warm lantern light in shots 2/4, poster `seal = "marine"`.
+    Relic Seeker rewritten (8 shots): rubbing + notebook, Professor Quill points, raid takes every book, robbers
+    in black against the moon, Quill saves only the hero's notebook. In game: NPC "Sage Quill" -> "Professor Quill"
+    (ModelFactory NPC_LOOK + voxelHat kind "professor": round gold glasses, white moustache + short beard, grey
+    sides, quill behind the ear, satchel, spyglass; NOT a wizard), Q.Guide.InkwellIsle + PR1-PR3 dialog rewritten
+    for the stolen archive. NPCs live in the baked World and WORLD_VERSION was NOT bumped (lane S6 only): the owner
+    must reopen the rebuilt place to see the new NPC. `tools/export_char.luau ... npc "Name"` dumps any ModelFactory
+    NPC for render_parts.py. storyboard.py: actor `extra_pose` was ignored before (read `pose_extra`), now both work.

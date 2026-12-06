@@ -19,6 +19,9 @@
     "gaff": { "skin": "#d49a78", "hair": "#8a8a8a", "hair_style": "bald_sides", "stubble": "#9a8a80", "vest": "#5a3c28", "shirt": "#c8b898", "pants": "#3a3028", "shoes": "#2a1e16", "boots": true, "hat": "bandana", "hat_color": "#7a2a24", "eyepatch": true, "mouth": "grin", "build": 1.25 },
     "rattle_jack": { "skin": "#c8906c", "hair": "#2a1e18", "hair_style": "long", "coat": "#1e1c22", "shirt": "#7a2a24", "pants": "#3a3430", "shoes": "#2a1e16", "boots": true, "hat": "bandana", "hat_color": "#b02a24", "chains": true, "mouth": "grin", "stubble": "#3a2a20" },
     "jailer": { "skin": "#d0a080", "coat": "#3a3c44", "shirt": "#5a5c64", "pants": "#2a2c34", "shoes": "#141414", "boots": true, "hat": "helmet", "moustache": "#3a2a20", "mouth": "frown", "build": 1.15, "hair_style": "none" },
+    "marine_jailer": { "skin": "#d0a080", "coat": "#f4f4f0", "shirt": "#2c468c", "pants": "#22305c", "shoes": "#141414", "boots": true, "hat": "cap", "collar": "#2c468c", "moustache": "#3a2a20", "mouth": "frown", "build": 1.15, "hair_style": "none" },
+    "professor": { "skin": "#b88660", "hair": "#a8a8b0", "hair_style": "bald_sides", "beard": "#f0f0ec", "beard_short": true, "glasses": "gold", "coat": "#3e5272", "shirt": "#e8dcc0", "waistcoat": "#7a6a4a", "pants": "#8a7a5a", "shoes": "#5a3c28", "boots": true, "satchel": "#7a5236", "ear_quill": true, "spyglass": true, "brows": "#d8d8d8", "mouth": "smile" },
+    "silhouette": { "skin": "#050507", "shirt": "#050507", "pants": "#050507", "shoes": "#050507", "hat": "hood", "hat_color": "#050507", "hair_style": "none", "back": "shovel" },
     "sage": { "skin": "#e6bc98", "hair": "#f0f0f0", "hair_style": "long", "beard": "#f4f4f4", "beard_long": true, "robe": "#4a2a6a", "shirt": "#d8c8a8", "hat": "sage", "hat_color": "#3a2050", "brows": "#f0f0f0", "mouth": "smile" },
     "librarian": { "skin": "#f0caa8", "hair": "#a8a8b0", "hair_style": "bun", "vest": "#6a4a8a", "shirt": "#e8dcc8", "pants": "#3a2e44", "glasses": true, "mouth": "frown" },
     "robber": { "skin": "#c09070", "shirt": "#7a6a52", "pants": "#5a4a3a", "shoes": "#3a2a1e", "boots": true, "hat": "hood", "hat_color": "#5a4a38", "mask": "#4a3a2a", "goggles": true, "back": "shovel", "hair_style": "none" },
@@ -38,7 +41,7 @@
       "cast": { "hero": { "shirt": "#e2d8c0", "sash": "#b8322a", "pendant": true } },
       "shots": [
         {
-          "n": 1, "from": 0, "to": 96, "camera_th": "มุมกว้างกลางทะเล กลางคืน", "action_th": "ฟ้าแลบ เห็นเรือสินค้าลำหนึ่งโคลงในคลื่นยักษ์", "sound_th": "ฟ้าร้อง, ลมพายุ",
+          "n": 1, "from": 0, "to": 96, "pace": "twos", "ones": [], "impact": [40], "camera_th": "มุมกว้างกลางทะเล กลางคืน", "action_th": "ฟ้าแลบ เห็นเรือสินค้าลำหนึ่งโคลงในคลื่นยักษ์", "sound_th": "ฟ้าร้อง, ลมพายุ",
           "anchor": [-420, -160], "light": "night_storm",
           "env": { "island": false, "sea": "storm", "rain": true, "flash": true, "lightning": [70, 150, -170], "clouds": true },
           "props": [
@@ -49,7 +52,7 @@
           "cam": { "pos": [-66, 12, 46], "look": [0, 9, 0], "fov": 42 }
         },
         {
-          "n": 2, "from": 96, "to": 168, "camera_th": "ใกล้บนดาดฟ้า", "action_th": "ฮีโร่เกาะราวเรือ เสากระโดงแตกดังเปรี๊ยะ ใบเรือขาด", "sound_th": "ไม้แตก",
+          "n": 2, "from": 96, "to": 168, "pace": "twos", "ones": [[128, 140]], "impact": [132], "camera_th": "ใกล้บนดาดฟ้า", "action_th": "ฮีโร่เกาะราวเรือ เสากระโดงแตกดังเปรี๊ยะ ใบเรือขาด", "sound_th": "ไม้แตก",
           "anchor": [-420, -160], "light": "night_storm",
           "env": { "island": false, "sea": "storm", "rain": true, "flash": true, "lightning": [-60, 150, -120], "clouds": true },
           "props": [
@@ -61,7 +64,7 @@
           "cam": { "on": "ship", "pos": [10.5, 4.6, -3.5], "look": [3.0, 7.0, 3.5], "fov": 55 }
         },
         {
-          "n": 3, "from": 168, "to": 240, "camera_th": "ตามตัวฮีโร่ สโลว์ 50%", "action_th": "คลื่นซัดฮีโร่ตกเรือ", "sound_th": "ตูม → เสียงอู้อี้ใต้น้ำ",
+          "n": 3, "from": 168, "to": 240, "pace": "twos", "ones": [[168, 200]], "impact": [176], "camera_th": "ตามตัวฮีโร่ สโลว์ 50%", "action_th": "คลื่นซัดฮีโร่ตกเรือ", "sound_th": "ตูม → เสียงอู้อี้ใต้น้ำ",
           "anchor": [-420, -160], "light": "night_storm",
           "env": { "island": false, "sea": "storm", "rain": true, "flash": true, "clouds": true,
                    "fx": [ { "kind": "splash", "on": "ship", "at": [11, -2, 3], "opt": { "r": 4, "h": 6, "n": 45 } } ] },
@@ -74,7 +77,7 @@
           "cam": { "on": "ship", "pos": [19, 2.5, -8], "look": [10.5, 3.5, 1.5], "fov": 50, "roll": -8 }
         },
         {
-          "n": 4, "from": 240, "to": 360, "camera_th": "ใต้น้ำ มองขึ้น", "action_th": "สร้อยจี้รูปเข็มทิศหลุดจากคอ จมลง มือฮีโร่คว้าทัน → จอค่อยๆ ดำ", "sound_th": "ฟองอากาศ, เพลงเงียบ",
+          "n": 4, "from": 240, "to": 360, "pace": "twos", "ones": [[300, 316]], "impact": [], "camera_th": "ใต้น้ำ มองขึ้น", "action_th": "สร้อยจี้รูปเข็มทิศหลุดจากคอ จมลง มือฮีโร่คว้าทัน → จอค่อยๆ ดำ", "sound_th": "ฟองอากาศ, เพลงเงียบ",
           "anchor": [-420, -160], "light": "underwater", "post": { "fade": 0.45 },
           "env": { "island": false, "sea": "underwater", "fog_size": 300,
                    "fx": [ { "kind": "bubbles", "at": [0, -12, 0], "abs": true, "opt": { "n": 60 } } ] },
@@ -87,7 +90,7 @@
           "cam": { "pos": [-1.5, -17.5, -3.5], "look": [0.4, -9.5, 0.6], "fov": 60 }
         },
         {
-          "n": 5, "from": 360, "to": 456, "camera_th": "มุมกว้าง รุ่งเช้า หาด Daybreak", "action_th": "ฮีโร่นอนคว่ำบนทราย คลื่นซัดเท้า นกนางนวลเดินดู", "sound_th": "คลื่นเบาๆ, นก",
+          "n": 5, "from": 360, "to": 456, "pace": "twos", "ones": [], "impact": [], "camera_th": "มุมกว้าง รุ่งเช้า หาด Daybreak", "action_th": "ฮีโร่นอนคว่ำบนทราย คลื่นซัดเท้า นกนางนวลเดินดู", "sound_th": "คลื่นเบาๆ, นก",
           "anchor": [-213, -97], "light": "dawn",
           "env": { "sea": "dawn" },
           "props": [
@@ -100,7 +103,7 @@
           "cam": { "pos": [-24, 9, -12], "look": [2, 1.5, 2], "fov": 40 }
         },
         {
-          "n": 6, "from": 456, "to": 576, "camera_th": "มุมต่ำจากพื้นทราย", "action_th": "รองเท้าบู๊ต + ตะเกียงของ Rowan เดินเข้ามา ก้มลงมอง", "sound_th": "เสียงฝีเท้าบนทราย",
+          "n": 6, "from": 456, "to": 576, "pace": "twos", "ones": [], "impact": [], "camera_th": "มุมต่ำจากพื้นทราย", "action_th": "รองเท้าบู๊ต + ตะเกียงของ Rowan เดินเข้ามา ก้มลงมอง", "sound_th": "เสียงฝีเท้าบนทราย",
           "who": "Rowan", "line": "Still breathing? Then the sea isn't done with you yet.",
           "anchor": [-213, -97], "light": "dawn",
           "env": { "sea": "dawn" },
@@ -112,7 +115,7 @@
           "cam": { "pos": [1.0, 0.8, 9.0], "look": [5.0, 2.8, 5.0], "fov": 62, "snap": true }
         },
         {
-          "n": 7, "from": 576, "to": 648, "camera_th": "มุมมองฮีโร่ ภาพเบลอแล้วชัด", "action_th": "ลืมตา เห็นหน้า Rowan ยื่นมือมา → การ์ดชื่อ", "sound_th": "เพลงธีม Castaway เข้า",
+          "n": 7, "from": 576, "to": 648, "pace": "twos", "ones": [], "impact": [], "camera_th": "มุมมองฮีโร่ ภาพเบลอแล้วชัด", "action_th": "ลืมตา เห็นหน้า Rowan ยื่นมือมา → การ์ดชื่อ", "sound_th": "เพลงธีม Castaway เข้า",
           "card": true,
           "anchor": [-213, -97], "light": "dawn",
           "env": { "sea": "dawn" },
@@ -132,7 +135,7 @@
       "cast": { "hero": { "shirt": "#f4f4f0", "pants": "#f4f4f0", "shoes": "#1a1a1a", "collar": "#b8322a", "sash": "#2c468c", "hip_sword": true } },
       "shots": [
         {
-          "n": 1, "from": 0, "to": 96, "camera_th": "มุมกว้าง ป้อมหินบนผา พระอาทิตย์ขึ้น", "action_th": "ธงทหารเรือของเรา (สมอ + คลื่น) ชักขึ้นเสา", "sound_th": "แตรปลุก",
+          "n": 1, "from": 0, "to": 96, "pace": "twos", "ones": [], "impact": [], "camera_th": "มุมกว้าง ป้อมหินบนผา พระอาทิตย์ขึ้น", "action_th": "ธงทหารเรือของเรา (สมอ + คลื่น) ชักขึ้นเสา", "sound_th": "แตรปลุก",
           "anchor": [0, -32], "light": "sunrise",
           "props": [ { "kind": "marine_flag", "at": [1.5, 0, 0], "yaw": 180, "opt": { "pole": 27, "flag_y": 19 } } ],
           "actors": [
@@ -141,7 +144,7 @@
           "cam": { "pos": [30, -12, 96], "look": [0, 12, -12], "fov": 40 }
         },
         {
-          "n": 2, "from": 96, "to": 168, "camera_th": "แพนตามแถวนักเรียน", "action_th": "นักเรียนฝึกฟาดกระบองพร้อมกัน ตัดภาพเข้าฮีโร่ท้ายแถว", "sound_th": "\"HUT!\" พร้อมกัน",
+          "n": 2, "from": 96, "to": 168, "pace": "twos", "ones": [[120, 140]], "impact": [126], "camera_th": "แพนตามแถวนักเรียน", "action_th": "นักเรียนฝึกฟาดกระบองพร้อมกัน ตัดภาพเข้าฮีโร่ท้ายแถว", "sound_th": "\"HUT!\" พร้อมกัน",
           "anchor": [0, 40], "light": "sunrise",
           "actors": [
             { "id": "c1", "cast": "cadet", "at": [-12, 0, 0], "yaw": 0, "pose": "drill_strike", "hold": { "R": "baton" } },
@@ -156,7 +159,7 @@
           "cam": { "pos": [23, 3.4, -9], "look": [4, 3.4, 0.5], "fov": 40 }
         },
         {
-          "n": 3, "from": 168, "to": 264, "camera_th": "ระดับสายตา เดินตาม Instructor Halyard", "action_th": "ครูฝึกเดินตรวจแถว หยุดตรงหน้าฮีโร่", "sound_th": "ฝีเท้าบู๊ต",
+          "n": 3, "from": 168, "to": 264, "pace": "twos", "ones": [], "impact": [], "camera_th": "ระดับสายตา เดินตาม Instructor Halyard", "action_th": "ครูฝึกเดินตรวจแถว หยุดตรงหน้าฮีโร่", "sound_th": "ฝีเท้าบู๊ต",
           "who": "Halyard", "line": "Last day, cadet. Don't make it your worst.",
           "anchor": [0, 40], "light": "sunrise",
           "actors": [
@@ -169,7 +172,7 @@
           "cam": { "pos": [23, 5.0, -5], "look": [14.2, 4.6, -0.6], "fov": 38, "dof": true, "fstop": 4 }
         },
         {
-          "n": 4, "from": 264, "to": 336, "camera_th": "ใกล้บนโต๊ะ", "action_th": "Registrar ประทับตราขี้ผึ้งลงซองคำสั่ง (ตราสมอของเรา)", "sound_th": "ตราปั๊ม \"ตึง\"",
+          "n": 4, "from": 264, "to": 336, "pace": "twos", "ones": [[292, 304]], "impact": [300], "camera_th": "ใกล้บนโต๊ะ", "action_th": "Registrar ประทับตราขี้ผึ้งลงซองคำสั่ง (ตราสมอของเรา)", "sound_th": "ตราปั๊ม \"ตึง\"",
           "anchor": [-12, 64], "light": "morning",
           "props": [
             { "id": "table", "kind": "table", "at": [0, 0, 0], "yaw": 0, "opt": { "w": 5, "d": 3 } },
@@ -181,7 +184,7 @@
           "cam": { "pos": [2.2, 5.2, 3.2], "look": [0, 3.0, 0.2], "fov": 36, "dof": true, "fstop": 3.5 }
         },
         {
-          "n": 5, "from": 336, "to": 384, "camera_th": "ใกล้ที่มือ", "action_th": "ยื่นซองให้ฮีโร่ → นกนางนวลโฉบลงมาคาบซองไป", "sound_th": "นกร้อง",
+          "n": 5, "from": 336, "to": 384, "pace": "twos", "ones": [[350, 372]], "impact": [356], "camera_th": "ใกล้ที่มือ", "action_th": "ยื่นซองให้ฮีโร่ → นกนางนวลโฉบลงมาคาบซองไป", "sound_th": "นกร้อง",
           "who": "Hero", "line": "Hey!",
           "anchor": [-12, 64], "light": "morning",
           "props": [
@@ -195,7 +198,7 @@
           "cam": { "pos": [9.5, 5.2, 1.0], "look": [0, 4.2, 0], "fov": 44 }
         },
         {
-          "n": 6, "from": 384, "to": 504, "camera_th": "กล้องสะบัด (whip pan) ตามนก", "action_th": "นกบินข้ามกำแพงไปโกดังเสบียง ฮีโร่วิ่งตาม ครูฝึกเอามือกุมหน้า", "sound_th": "เพลงตลกสั้น",
+          "n": 6, "from": 384, "to": 504, "pace": "twos", "ones": [[384, 440]], "impact": [], "camera_th": "กล้องสะบัด (whip pan) ตามนก", "action_th": "นกบินข้ามกำแพงไปโกดังเสบียง ฮีโร่วิ่งตาม ครูฝึกเอามือกุมหน้า", "sound_th": "เพลงตลกสั้น",
           "anchor": [-40, 80], "light": "morning",
           "props": [ { "kind": "gull", "mode": "fly", "carry": "envelope", "at": [-26, 13, 15], "face": [-45, 24], "rot": [8, 0, -15], "scale": 1.3 } ],
           "actors": [
@@ -205,7 +208,7 @@
           "cam": { "pos": [9, 5, -9], "look": [-18, 6.5, 10], "fov": 52, "roll": -7 }
         },
         {
-          "n": 7, "from": 504, "to": 576, "camera_th": "หยุดภาพฮีโร่กลางกระโดด", "action_th": "การ์ดชื่อ", "sound_th": "เพลงจบ + ภาพค้าง",
+          "n": 7, "from": 504, "to": 576, "pace": "twos", "ones": [[504, 520]], "impact": [520], "camera_th": "หยุดภาพฮีโร่กลางกระโดด", "action_th": "การ์ดชื่อ", "sound_th": "เพลงจบ + ภาพค้าง",
           "card": true,
           "anchor": [-58, 84], "light": "morning",
           "props": [ { "kind": "gull", "mode": "fly", "carry": "envelope", "at": [-5, 11, 2], "face": [-12, 4], "rot": [10, 0, 10], "scale": 1.3 } ],
@@ -223,7 +226,7 @@
       "cast": { "hero": { "coat": "#6a4a32", "shirt": "#d8ccb0", "sash": "#3a2a1e", "hip_sword": true } },
       "shots": [
         {
-          "n": 1, "from": 0, "to": 96, "camera_th": "ท้ายเรือพาย มองไปข้างหน้า", "action_th": "เรือพายลอดอุโมงค์ถ้ำทะเล ตะเกียงแขวนเป็นทาง", "sound_th": "น้ำหยด, ฝีพาย",
+          "n": 1, "from": 0, "to": 96, "pace": "twos", "ones": [], "impact": [], "camera_th": "ท้ายเรือพาย มองไปข้างหน้า", "action_th": "เรือพายลอดอุโมงค์ถ้ำทะเล ตะเกียงแขวนเป็นทาง", "sound_th": "น้ำหยด, ฝีพาย",
           "anchor": [40, 262], "anchor_y": 0, "light": "night_lamps",
           "env": { "sea": "night" },
           "props": [
@@ -239,7 +242,7 @@
           "cam": { "on": "cave", "pos": [0.6, 4.0, -5], "look": [0, 2.8, -40], "fov": 50 }
         },
         {
-          "n": 2, "from": 96, "to": 168, "camera_th": "มุมกว้าง ท่าเรือในถ้ำ", "action_th": "ตลาดเถื่อน คนคลุมหัวต่อราคากัน", "sound_th": "เสียงจอแจ",
+          "n": 2, "from": 96, "to": 168, "pace": "twos", "ones": [], "impact": [], "camera_th": "มุมกว้าง ท่าเรือในถ้ำ", "action_th": "ตลาดเถื่อน คนคลุมหัวต่อราคากัน", "sound_th": "เสียงจอแจ",
           "anchor": [0, 88], "light": "night_lamps",
           "env": { "sea": "night" },
           "actors": [
@@ -258,7 +261,7 @@
           "cam": { "pos": [-2, 13, 36], "look": [-1, 3, -12], "fov": 52 }
         },
         {
-          "n": 3, "from": 168, "to": 288, "camera_th": "แพนช้าข้าม Bounty Board", "action_th": "ใบประกาศเต็มกระดาน (หน้ากัปตันของเราเอง เงาไว้บางใบ = เป้าในอนาคต)", "sound_th": "กระดาษพลิ้ว",
+          "n": 3, "from": 168, "to": 288, "pace": "twos", "ones": [], "impact": [], "camera_th": "แพนช้าข้าม Bounty Board", "action_th": "ใบประกาศเต็มกระดาน (หน้ากัปตันของเราเอง เงาไว้บางใบ = เป้าในอนาคต)", "sound_th": "กระดาษพลิ้ว",
           "anchor": [30, 28], "light": "night_lamps",
           "env": { "sea": "night" },
           "props": [
@@ -284,7 +287,7 @@
           "cam": { "on": "board", "pos": [-8.5, 7.6, -11.5], "look": [0.5, 6.0, 0], "fov": 46 }
         },
         {
-          "n": 4, "from": 288, "to": 360, "camera_th": "ใกล้บนโต๊ะ Old Gaff", "action_th": "Gaff นับเหรียญ → ถุงหนักของฮีโร่ตกลงโต๊ะ เหรียญกระเด็น", "sound_th": "\"ตุ้บ\"",
+          "n": 4, "from": 288, "to": 360, "pace": "twos", "ones": [[310, 330]], "impact": [318], "camera_th": "ใกล้บนโต๊ะ Old Gaff", "action_th": "Gaff นับเหรียญ → ถุงหนักของฮีโร่ตกลงโต๊ะ เหรียญกระเด็น", "sound_th": "\"ตุ้บ\"",
           "anchor": [12, 50], "light": "night_lamps",
           "env": { "sea": "night" },
           "props": [
@@ -301,7 +304,7 @@
           "cam": { "pos": [3.2, 5.0, 3.0], "look": [0.2, 3.0, 0], "fov": 40, "dof": true, "fstop": 4 }
         },
         {
-          "n": 5, "from": 360, "to": 456, "camera_th": "ข้ามไหล่ฮีโร่ มองหน้า Gaff", "action_th": "Gaff ยิ้มเห็นฟันทอง", "sound_th": "เสียงหัวเราะต่ำ",
+          "n": 5, "from": 360, "to": 456, "pace": "twos", "ones": [], "impact": [], "camera_th": "ข้ามไหล่ฮีโร่ มองหน้า Gaff", "action_th": "Gaff ยิ้มเห็นฟันทอง", "sound_th": "เสียงหัวเราะต่ำ",
           "who": "Old Gaff", "line": "Small fry. Big heads pay big.",
           "anchor": [12, 50], "light": "night_lamps",
           "env": { "sea": "night" },
@@ -320,7 +323,7 @@
           "cam": { "pos": [-3.5, 5.4, 4.0], "look": [0, 4.6, -2.4], "fov": 38, "dof": true, "fstop": 4 }
         },
         {
-          "n": 6, "from": 456, "to": 528, "camera_th": "ใกล้ที่ใบประกาศ", "action_th": "Gaff ตอกใบประกาศใหม่ลงกระดาน ฮีโร่ดึงออกมาถือ", "sound_th": "ตอกตะปู",
+          "n": 6, "from": 456, "to": 528, "pace": "twos", "ones": [[462, 474]], "impact": [470], "camera_th": "ใกล้ที่ใบประกาศ", "action_th": "Gaff ตอกใบประกาศใหม่ลงกระดาน ฮีโร่ดึงออกมาถือ", "sound_th": "ตอกตะปู",
           "anchor": [30, 28], "light": "night_lamps",
           "env": { "sea": "night" },
           "props": [
@@ -339,7 +342,7 @@
           "cam": { "on": "board", "pos": [0.8, 6.4, -12.5], "look": [-0.2, 4.8, 0], "fov": 44 }
         },
         {
-          "n": 7, "from": 528, "to": 600, "camera_th": "ฮีโร่หันหลังเดินออก ใบประกาศในมือ", "action_th": "การ์ดชื่อ", "sound_th": "เพลงธีม Bounty Hunter",
+          "n": 7, "from": 528, "to": 600, "pace": "twos", "ones": [], "impact": [], "camera_th": "ฮีโร่หันหลังเดินออก ใบประกาศในมือ", "action_th": "การ์ดชื่อ", "sound_th": "เพลงธีม Bounty Hunter",
           "card": true,
           "anchor": [0, 72], "light": "night_lamps",
           "env": { "sea": "night" },
@@ -358,34 +361,37 @@
       "frames": 720,
       "card": { "title": "OUTLAW", "line": "The law threw away the key. You found it." },
       "cast": { "hero": { "shirt": "#b8b4a8", "stripes": "#4a4a50", "pants": "#6a6a64", "shoes": "#4a4038", "boots": false, "shackles": true, "hip_sword": false, "sash": "#5a5048" } },
+      "note_th": "แก้ตามเจ้าของ 7 ธ.ค. (Plan-OriginCutscenes 2.4): เรือคุกเป็นเรือทหารเรือ (ตัวเรือขาวคาดน้ำเงิน ใบเรือลาย SailArt.Marine สมอ + ดาว), ผู้คุมใส่เครื่องแบบทหารเรือ, ฮีโร่แหกคุกเองและล้มผู้คุมในช็อต 4",
       "shots": [
         {
-          "n": 1, "from": 0, "to": 96, "camera_th": "มุมกว้าง พายุกลางคืน", "action_th": "เรือคุก (ตัวเรือมีกรงเหล็ก โซ่พาด) ฝ่าคลื่น", "sound_th": "ฟ้าร้อง, โซ่กระทบ",
+          "n": 1, "from": 0, "to": 96, "pace": "twos", "ones": [], "impact": [], "camera_th": "มุมกว้าง พายุกลางคืน ไฟสายฟ้า", "action_th": "เรือคุกทหารเรือ (ใบลายสมอ + ดาว ธงทหารเรือสะบัด, ตะเกียงท้ายเรือ) ฝ่าคลื่น", "sound_th": "ฟ้าร้อง, โซ่กระทบ",
           "anchor": [-150, -260], "light": "night_storm",
           "env": { "island": false, "sea": "storm", "rain": true, "flash": true, "lightning": [-60, 150, -160], "clouds": true },
           "props": [
-            { "id": "ship", "kind": "ship", "at": [0, 3.0, 0], "abs": true, "yaw": 20, "rot": [7, 0, -15], "opt": { "hull": "#3a2e28", "band": "#6a2420", "cages": true } }
+            { "id": "ship", "kind": "ship", "at": [0, 3.0, 0], "abs": true, "yaw": 150, "rot": [7, 0, -15], "opt": { "hull": "#e8e8e4", "band": "#2850b4", "sail": "#f4f2ea", "emblem": "Marine", "flag": "marine", "cages": true } }
           ],
           "cam": { "pos": [-56, 13, 44], "look": [0, 8, 0], "fov": 42 }
         },
         {
-          "n": 2, "from": 96, "to": 192, "camera_th": "ในห้องขัง แสงตะเกียงลอดลูกกรง", "action_th": "ฮีโร่นั่งก้มหน้า ข้อมือล่ามโซ่ ผู้คุมเดินผ่าน", "sound_th": "น้ำหยด, ฝีเท้า",
+          "n": 2, "from": 96, "to": 192, "pace": "twos", "ones": [], "impact": [], "camera_th": "ในท้องเรือ ข้ามไหล่ผู้คุม แสงตะเกียงอุ่นหน้าห้องขังส่องหน้าฮีโร่", "action_th": "ฮีโร่นั่งในกรง ข้อมือล่ามโซ่ ผู้คุมทหารเรือเดินตรวจ ชี้กระบองใส่", "sound_th": "น้ำหยด, ฝีเท้า",
+          "who": "Marine Jailer", "line": "Enjoy the ride. Next stop's the gallows.",
           "anchor": [0, 0], "anchor_y": 0, "light": "interior_lamp",
           "env": { "island": false, "sea": "none" },
           "props": [
             { "id": "cell", "kind": "cell", "at": [0, 0, 0], "abs": true, "yaw": 0, "opt": { "door": "closed" } },
             { "kind": "chain_wall", "on": "cell", "at": [-0.6, 3.2, 4.1], "opt": { "n": 9 } },
-            { "kind": "chain_wall", "on": "cell", "at": [2.4, 3.2, 4.1], "opt": { "n": 9 } }
+            { "kind": "chain_wall", "on": "cell", "at": [2.4, 3.2, 4.1], "opt": { "n": 9 } },
+            { "kind": "lantern", "on": "cell", "at": [4.3, 5.6, -5.0] }
           ],
           "actors": [
-            { "id": "hero", "player": true, "on": "cell", "at": [0.9, 0, 2.0], "yaw": 0, "pose": "sit_slump" },
-            { "id": "jailer", "on": "cell", "at": [-1.5, 0, -8.0], "yaw": -90, "pose": "patrol", "hold": { "L": "lantern", "R": "club" } }
+            { "id": "hero", "player": true, "on": "cell", "at": [0.9, 0, 1.2], "yaw": 0, "pose": "sit_slump", "extra_pose": { "head": [5, 0, 0] } },
+            { "id": "jailer", "cast": "marine_jailer", "on": "cell", "at": [-0.6, 0, -7.0], "face": [0.9, 1.2], "pose": "point", "hold": { "R": "baton" } }
           ],
-          "lights": [ { "on": "cell", "at": [-1.0, 4.2, -7.4], "energy": 700, "color": "#ffb060" }, { "on": "cell", "at": [0.5, 7.0, 1.5], "energy": 160, "color": "#8a9ac0" } ],
-          "cam": { "on": "cell", "pos": [-4.2, 5.6, 4.0], "look": [0.2, 2.2, -3.0], "fov": 52 }
+          "lights": [ { "on": "cell", "at": [4.3, 4.4, -5.4], "energy": 900, "color": "#ffb060" }, { "on": "cell", "at": [0.6, 4.6, -2.0], "energy": 1000, "color": "#ffb060" }, { "on": "cell", "at": [3.0, 6.0, -9.5], "energy": 700, "color": "#ffc888" }, { "on": "cell", "at": [0.5, 7.0, 0.5], "energy": 160, "color": "#8a9ac0" } ],
+          "cam": { "on": "cell", "pos": [4.5, 5.4, -12.4], "look": [0.0, 3.0, 0.5], "fov": 52 }
         },
         {
-          "n": 3, "from": 192, "to": 240, "camera_th": "กล้องสั่นแรง เอียงทั้งฉาก", "action_th": "เรือชนแนวปะการัง ทุกอย่างลื่นไปข้างหนึ่ง", "sound_th": "ครืน! ไม้แตก",
+          "n": 3, "from": 192, "to": 240, "pace": "twos", "ones": [], "impact": [196], "camera_th": "กล้องสั่นแรง เอียงทั้งฉาก (impact frame เฟรม 196)", "action_th": "เรือชนแนวปะการัง ทุกอย่างลื่นไปข้างหนึ่ง ผู้คุมล้มหัวกระแทกกรง", "sound_th": "ครืน! ไม้แตก",
           "anchor": [0, 0], "anchor_y": 0, "light": "interior_lamp",
           "env": { "island": false, "sea": "none",
                    "fx": [ { "kind": "dust", "on": "cell", "at": [0, 0, -1], "opt": { "n": 18 } } ] },
@@ -394,33 +400,33 @@
           ],
           "actors": [
             { "id": "hero", "player": true, "on": "cell", "at": [-1.6, 0, -2.6], "yaw": 0, "pose": "thrown", "look": { "mouth": "o" } },
-            { "id": "jailer", "on": "cell", "at": [2.0, 0, -8.5], "yaw": -60, "pose": "fall", "hold": { "L": "lantern" }, "look": { "mouth": "o" } }
+            { "id": "jailer", "cast": "marine_jailer", "on": "cell", "at": [1.6, 0, -5.4], "yaw": -60, "pose": "fall", "hold": { "L": "lantern" }, "look": { "mouth": "o" } }
           ],
           "lights": [ { "on": "cell", "at": [2.0, 4.0, -7.6], "energy": 600, "color": "#ffb060" }, { "on": "cell", "at": [0, 7.0, 0], "energy": 300, "color": "#ffd8a0" } ],
           "cam": { "on": "cell", "pos": [3.6, 4.0, 3.4], "look": [-0.8, 3.0, -4], "fov": 54, "roll": 17 }
         },
         {
-          "n": 4, "from": 240, "to": 336, "camera_th": "ใกล้ที่พื้น", "action_th": "ประตูกรงหลุด ผู้คุมล้มหมดสติ พวงกุญแจไถลมาหยุดที่เท้าฮีโร่", "sound_th": "กุญแจกระทบพื้น",
+          "n": 4, "from": 240, "to": 336, "pace": "twos", "ones": [[300, 330]], "impact": [318], "camera_th": "ใกล้ที่พื้น → ระดับตา ไฟตะเกียงที่ตกพื้นส่องจากล่าง (ภาพนี้ = เฟรม 318 ตอนสวนหมัด)", "action_th": "ฮีโร่เกี่ยวพวงกุญแจมาไขกุญแจกรงเอง ผู้คุมลุกขึ้นง้างกระบอง → ฮีโร่หลบแล้วสวนกลับ ผู้คุมล้ม", "sound_th": "กุญแจกระทบพื้น, ตุ้บ!",
           "anchor": [0, 0], "anchor_y": 0, "light": "interior_lamp",
           "env": { "island": false, "sea": "none" },
           "props": [
             { "id": "cell", "kind": "cell", "at": [0, 0, 0], "abs": true, "yaw": 0, "opt": { "door": "open" } },
-            { "kind": "keyring", "on": "cell", "at": [0.4, 0.06, -3.6], "yaw": 30 },
-            { "kind": "lantern", "on": "cell", "at": [2.8, 1.65, -7.2] }
+            { "kind": "keyring", "on": "cell", "at": [-0.6, 0.06, -5.2], "yaw": 30 },
+            { "kind": "lantern", "on": "cell", "at": [2.6, 1.65, -7.4] }
           ],
           "actors": [
-            { "id": "hero", "player": true, "on": "cell", "at": [0.4, 0, -0.2], "yaw": 0, "pose": "sit" },
-            { "id": "jailer", "on": "cell", "at": [-0.5, 0, -10], "yaw": 70, "pose": "knocked_out", "look": { "eyes_closed": true } }
+            { "id": "hero", "player": true, "on": "cell", "at": [0.2, 0, -6.4], "yaw": 0, "pose": "punch", "look": { "mouth": "frown" } },
+            { "id": "jailer", "cast": "marine_jailer", "on": "cell", "at": [0.4, 0, -8.6], "yaw": 180, "pose": "reel", "hold": { "R": "baton" }, "look": { "mouth": "o" } }
           ],
-          "lights": [ { "on": "cell", "at": [2.6, 2.0, -6.4], "energy": 350, "color": "#ffb060" }, { "on": "cell", "at": [0, 6.5, -2], "energy": 250, "color": "#ffd8a0" } ],
-          "cam": { "on": "cell", "pos": [-1.8, 0.8, -6.2], "look": [0.4, 0.7, -2.6], "fov": 46, "dof": true, "fstop": 2.8 }
+          "lights": [ { "on": "cell", "at": [2.4, 0.9, -7.2], "energy": 700, "color": "#ffb060" }, { "on": "cell", "at": [-2, 6.0, -6], "energy": 220, "color": "#ffd8a0" } ],
+          "cam": { "on": "cell", "pos": [8.0, 4.6, -11.0], "look": [0.3, 3.0, -7.2], "fov": 52 }
         },
         {
-          "n": 5, "from": 336, "to": 456, "camera_th": "ตามหลังฮีโร่ปีนบันไดขึ้นดาดฟ้าเอียง → เปิดกว้าง", "action_th": "ฝน เห็นแสงไฟเมือง Rumhold อีกฝั่งแนวปะการัง ธงหัวกะโหลกของเกาะ", "sound_th": "เพลงธีมโจรเริ่ม",
+          "n": 5, "from": 336, "to": 456, "pace": "twos", "ones": [], "impact": [], "camera_th": "ตามหลังฮีโร่ปีนบันไดขึ้นดาดฟ้าเอียง → เปิดกว้าง (กล้อง ones ลื่น)", "action_th": "ฝน ธงทหารเรือขาดวิ่นตามลม, อีกฝั่งแนวปะการังเห็นไฟเมือง Rumhold + ธงหัวกะโหลกของเกาะ", "sound_th": "เพลงธีมโจรเริ่ม",
           "anchor": [-95, -150], "anchor_y": 0, "light": "storm_flash",
           "env": { "sea": "night", "rain": true },
           "props": [
-            { "id": "ship", "kind": "ship", "at": [0, 1.5, 0], "abs": true, "face": [-110, 90], "rot": [6, 0, 13], "opt": { "hull": "#3a2e28", "band": "#6a2420", "cages": true, "broken_mast": true, "lanterns": false } },
+            { "id": "ship", "kind": "ship", "at": [0, 1.5, 0], "abs": true, "face": [-110, 90], "rot": [6, 0, 13], "opt": { "hull": "#e8e8e4", "band": "#2850b4", "sail": "#e8e6de", "emblem": "Marine", "flag": "marine", "flag_torn": true, "cages": true, "broken_mast": true, "lanterns": false } },
             { "kind": "ladder", "on": "ship", "at": [3.5, -3.6, 10], "opt": { "h": 4.5 } },
             { "kind": "shack_lights", "at": [-110, 6, 95], "abs": true, "face": [0, 0], "scale": 1.3 },
             { "kind": "skull_flag", "at": [-92, 0, 80], "abs": true, "face": [0, 0], "scale": 1.5 }
@@ -430,7 +436,7 @@
           "cam": { "on": "ship", "pos": [6.5, 7.5, 20], "look": [0.5, 4.5, -24], "fov": 46 }
         },
         {
-          "n": 6, "from": 456, "to": 576, "camera_th": "มุมต่ำ Rattle Jack บนโขดหิน", "action_th": "ชูตะเกียง โบกให้ตามมา", "sound_th": "ฝน, ตะเกียงไหว",
+          "n": 6, "from": 456, "to": 576, "pace": "twos", "ones": [], "impact": [], "camera_th": "มุมต่ำ Rattle Jack บนโขดหิน", "action_th": "ชูตะเกียง โบกให้ตามมา", "sound_th": "ฝน, ตะเกียงไหว",
           "who": "Rattle Jack", "line": "Lookin' for a way out? Rumhold takes anyone the law won't.",
           "anchor": [-70, -80], "light": "storm_flash",
           "env": { "sea": "night", "rain": true },
@@ -440,25 +446,26 @@
           "cam": { "pos": [-3.6, 1.6, 9.5], "look": [0, 8.0, 0], "fov": 50 }
         },
         {
-          "n": 7, "from": 576, "to": 648, "camera_th": "ใกล้ที่เสาไม้", "action_th": "ใบประกาศเปียกฝนหน้าฮีโร่ \"5,000\" ถูกลมพัดมาแปะเสา", "sound_th": "กระดาษตบเสา",
+          "n": 7, "from": 576, "to": 648, "pace": "twos", "ones": [], "impact": [], "camera_th": "ที่เสาไม้ (กว้างพอเห็นมือฮีโร่ + เสา + ฝน ไม่ใช่ใบประกาศเต็มจอ)", "action_th": "ใบประกาศเปียกฝน ตราสมอทหารเรือ หน้าฮีโร่ \"5,000\" ถูกลมพัดมาแปะเสา ฮีโร่เอื้อมมือไปจับ", "sound_th": "กระดาษตบเสา",
           "anchor": [-92, -80], "light": "night_storm",
           "env": { "sea": "night", "rain": true, "rain_n": 900 },
           "props": [
             { "id": "post", "kind": "post", "at": [0, 0, 0], "yaw": 0 },
-            { "kind": "poster", "on": "post", "at": [0.1, 4.1, -0.56], "rot": [0, 0, -9], "opt": { "face": "hero", "wet": true, "amount": "5,000" } },
-            { "kind": "lantern", "at": [2.2, 6.2, -1.6] }
+            { "kind": "poster", "on": "post", "at": [0.1, 3.3, -0.56], "rot": [0, 0, -9], "opt": { "face": "hero", "wet": true, "amount": "5,000", "seal": "marine" } },
+            { "kind": "lantern", "on": "post", "at": [-0.9, 5.8, -0.2] }
           ],
-          "lights": [ { "at": [1.5, 6.5, -3.5], "energy": 300, "color": "#ffb060" } ],
-          "cam": { "on": "post", "pos": [1.4, 4.4, -4.6], "look": [0, 4.0, 0], "fov": 36 }
+          "actors": [ { "id": "hero", "player": true, "on": "post", "at": [2.3, 0, -1.9], "face": [0.1, -0.6], "pose": "pull_poster", "look": { "shackles": true } } ],
+          "lights": [ { "on": "post", "at": [-1.2, 5.2, -1.2], "energy": 140, "color": "#ffb060" }, { "on": "post", "at": [1.0, 6.5, -4.5], "energy": 200, "color": "#ffd0a0" } ],
+          "cam": { "on": "post", "pos": [-3.4, 5.0, -10.8], "look": [0.9, 3.8, -0.6], "fov": 44 }
         },
         {
-          "n": 8, "from": 648, "to": 720, "camera_th": "ฮีโร่ดึงใบประกาศออก ขยำ โยนทิ้งทะเล", "action_th": "การ์ดชื่อ", "sound_th": "กระดาษลงน้ำ, เพลงธีมโจร",
+          "n": 8, "from": 648, "to": 720, "pace": "twos", "ones": [[650, 662]], "impact": [], "camera_th": "ฮีโร่ดึงใบประกาศออก ขยำ โยนทิ้งทะเล (ones 650-662 ตอนเหวี่ยง)", "action_th": "การ์ดชื่อ", "sound_th": "กระดาษลงน้ำ, เพลงธีมโจร",
           "card": true,
           "anchor": [-86, -86], "light": "night_storm",
           "env": { "sea": "night", "rain": true },
           "props": [
             { "kind": "paper_ball", "at": [-4.5, 5.2, -0.8], "abs": true },
-            { "kind": "ship", "at": [-70, -9.5, -30], "abs": true, "face": [-200, -60], "rot": [6, 0, 13], "opt": { "hull": "#3a2e28", "band": "#6a2420", "cages": true, "broken_mast": true, "lanterns": false } }
+            { "kind": "ship", "at": [-70, -9.5, -30], "abs": true, "face": [-200, -60], "rot": [6, 0, 13], "opt": { "hull": "#e8e8e4", "band": "#2850b4", "sail": "#e8e6de", "emblem": "Marine", "flag": "marine", "flag_torn": true, "cages": true, "broken_mast": true, "lanterns": false } }
           ],
           "actors": [ { "id": "hero", "player": true, "at": [0, 0, 0], "face": [-10, -1], "pose": "throw", "look": { "shackles": false, "mouth": "smile" } } ],
           "lights": [ { "at": [3, 7, 3], "energy": 300, "color": "#ffd0a0" } ],
@@ -468,102 +475,128 @@
     },
     {
       "origin": "RelicSeeker",
-      "title_th": "แผนที่ครึ่งหนึ่ง",
+      "title_th": "ความรู้ที่ถูกขโมย",
       "island": "InkwellIsle",
       "frames": 576,
       "card": { "title": "RELIC SEEKER", "line": "The sea remembers what people forget." },
       "cast": { "hero": { "vest": "#4a6a3a", "shirt": "#e8dcc0", "satchel": "#7a5236", "sash": "#3a2a1e", "hip_sword": true } },
+      "note_th": "เขียนใหม่ตามเจ้าของ 7 ธ.ค. (Plan-OriginCutscenes 2.5): ฮีโร่เป็นนักเรียนถอดอักษรโบราณจากภาพถูหิน, Tomb Robbers ปล้นทั้งหอสมุด เอาหนังสือ + แผ่นจารึกไปหมด, ศาสตราจารย์ Quill เก็บได้แค่สมุดจดของฮีโร่",
       "shots": [
         {
-          "n": 1, "from": 0, "to": 96, "camera_th": "มุมกว้าง หอสมุดบนผา ฟ้าสีน้ำหมึกตอนพลบค่ำ", "action_th": "หน้าต่างเรืองแสงเทียน", "sound_th": "ลมทะเล, ระฆังลม",
+          "n": 1, "from": 0, "to": 72, "pace": "twos", "ones": [], "impact": [], "camera_th": "มุมกว้าง หอสมุดบนผา ฟ้าสีน้ำหมึกตอนพลบค่ำ", "action_th": "หน้าต่างเรืองแสงเทียน", "sound_th": "ลมทะเล, ระฆังลม",
           "anchor": [0, -44], "anchor_y": 31.25, "light": "dusk_ink",
           "env": { "sea": "dusk", "window_glow": 9 },
           "lights": [ { "at": [0, 6, 0], "energy": 2500, "color": "#ffb060", "radius": 3 }, { "at": [0, 20, 0], "energy": 2500, "color": "#ffb060", "radius": 3 }, { "at": [36, 30, -27], "energy": 2500, "color": "#ffb060", "radius": 3 } ],
           "cam": { "pos": [34, 4, 104], "look": [2, 16, 0], "fov": 42 }
         },
         {
-          "n": 2, "from": 96, "to": 168, "camera_th": "ในห้อง ชั้นหนังสือสูง", "action_th": "บรรณารักษ์ปั๊ม \"OVERDUE\" ลงหนังสือ ฮีโร่ยิ้มแห้ง", "sound_th": "ปั๊ม \"ปึง\" (ตลก)",
-          "anchor": [0, 0], "anchor_y": 0, "light": "interior_lamp",
-          "env": { "island": false, "sea": "none" },
-          "props": [
-            { "id": "room", "kind": "library_room", "at": [0, 0, 0], "abs": true, "yaw": 0 },
-            { "id": "desk", "kind": "table", "at": [2, 0, 1.2], "abs": true, "yaw": 0, "opt": { "w": 5, "d": 2.6 } },
-            { "kind": "book_flat", "on": "desk", "at": [-0.4, 2.75, 0], "yaw": 15, "opt": { "stamp": "OVERDUE", "stamp_rot": -12 } },
-            { "kind": "candle", "on": "desk", "at": [1.8, 2.75, -0.5], "light": { "at": [0, 1.3, 0], "energy": 60, "color": "#ffb060" } }
-          ],
-          "actors": [
-            { "id": "librarian", "at": [2, 0, 3.4], "abs": true, "yaw": 0, "pose": "stamp", "hold": { "R": "stamp" } },
-            { "id": "hero", "player": true, "at": [-0.6, 0, -1.6], "abs": true, "face": [2, 2], "pose": "sheepish", "look": { "mouth": "smile", "blush": true } }
-          ],
-          "lights": [ { "at": [0, 10.5, 0], "energy": 900, "color": "#ffc070", "radius": 1.5 }, { "at": [-6, 6, -5], "energy": 250, "color": "#ffc070" } ],
-          "cam": { "pos": [-6.5, 5.2, 2.5], "look": [1.0, 3.8, 0.8], "fov": 46 }
-        },
-        {
-          "n": 3, "from": 168, "to": 264, "camera_th": "ใกล้บนโต๊ะ", "action_th": "ฮีโร่คลี่แผนที่โบราณ เส้นเรืองแสงชี้ลงใต้ Daybreak", "sound_th": "เสียงเรืองแสงวิ้ง",
+          "n": 2, "from": 72, "to": 168, "pace": "twos", "ones": [], "impact": [], "camera_th": "ใกล้บนโต๊ะ แสงเทียน", "action_th": "ฮีโร่ส่องแว่นขยายถอดอักษรโบราณจากภาพถูหิน จดลงสมุด", "sound_th": "ปากกาขีดกระดาษ, เทียนไหว",
           "anchor": [0, 0], "anchor_y": 0, "light": "interior_lamp",
           "env": { "island": false, "sea": "none" },
           "props": [
             { "id": "room", "kind": "library_room", "at": [0, 0, 0], "abs": true, "yaw": 0 },
             { "id": "table", "kind": "table", "at": [-3, 0, 0], "abs": true, "yaw": 0, "opt": { "w": 5, "d": 3.2 } },
-            { "kind": "map", "on": "table", "at": [0, 2.76, 0.1], "yaw": 180 },
-            { "kind": "candle", "on": "table", "at": [-2.0, 2.75, -0.9], "light": { "at": [0, 1.3, 0], "energy": 50, "color": "#ffb060" } }
+            { "kind": "rubbing", "on": "table", "at": [-0.4, 2.76, 0.0], "yaw": 180, "opt": { "seed": 5 } },
+            { "kind": "notebook_open", "on": "table", "at": [1.5, 2.76, 0.8], "yaw": 165 },
+            { "kind": "quill", "on": "table", "at": [1.9, 2.9, 0.4], "yaw": 40 },
+            { "kind": "candle", "on": "table", "at": [-2.0, 2.75, -0.9], "light": { "at": [0, 1.3, 0], "energy": 60, "color": "#ffb060" } }
           ],
-          "actors": [ { "id": "hero", "player": true, "on": "table", "at": [0, 0, 2.1], "yaw": 0, "pose": "hands_on_map", "look": { "mouth": "o" } } ],
-          "lights": [ { "at": [-3, 9, 2], "energy": 500, "color": "#ffc070" } ],
-          "cam": { "on": "table", "pos": [3.6, 6.8, -1.2], "look": [0, 2.8, 0.3], "fov": 42, "dof": true, "fstop": 4 }
+          "actors": [ { "id": "hero", "player": true, "on": "table", "at": [0, 0, 2.1], "yaw": 0, "pose": "magnify", "extra_pose": { "head": [-28, 0, 0] }, "hold": { "R": "magnifier" }, "look": { "mouth": "flat" } } ],
+          "lights": [ { "at": [-3, 9, 2], "energy": 500, "color": "#ffc070" }, { "on": "table", "at": [1.2, 4.6, -0.4], "energy": 260, "color": "#ffc888" } ],
+          "cam": { "on": "table", "pos": [3.8, 5.4, -3.4], "look": [0.2, 3.8, 1.4], "fov": 46, "dof": true, "fstop": 5 }
         },
         {
-          "n": 4, "from": 264, "to": 312, "camera_th": "หน้าต่าง", "action_th": "เทียนดับวูบ เงาคนนอกหน้าต่าง", "sound_th": "เงียบกริบ",
+          "n": 3, "from": 168, "to": 240, "pace": "twos", "ones": [], "impact": [], "camera_th": "ข้ามไหล่ศาสตราจารย์ Quill ไปหาฮีโร่ แผนที่บนผนังด้านหลัง", "action_th": "ศาสตราจารย์ชี้ลงภาพถูหิน อักษรตัวหนึ่งเรืองแสง เส้นบนแผนที่ผนังเรืองชี้ลงใต้ Daybreak ฮีโร่ตาโต", "sound_th": "เสียงเรืองแสงวิ้ง",
+          "who": "Professor Quill", "line": "That mark is a tide, not a word. Read it again.",
+          "anchor": [0, 0], "anchor_y": 0, "light": "interior_lamp",
+          "env": { "island": false, "sea": "none" },
+          "props": [
+            { "id": "room", "kind": "library_room", "at": [0, 0, 0], "abs": true, "yaw": 0 },
+            { "id": "table", "kind": "table", "at": [-3, 0, 0], "abs": true, "yaw": 0, "opt": { "w": 5, "d": 3.2 } },
+            { "kind": "rubbing", "on": "table", "at": [-0.4, 2.76, 0.0], "yaw": 180, "opt": { "seed": 5, "glow": true }, "light": { "at": [0, 0.6, 0], "energy": 25, "color": "#7af0ff" } },
+            { "kind": "notebook_open", "on": "table", "at": [1.5, 2.76, 0.8], "yaw": 165 },
+            { "kind": "candle", "on": "table", "at": [-2.0, 2.75, -0.9], "light": { "at": [0, 1.3, 0], "energy": 60, "color": "#ffb060" } },
+            { "kind": "wall_chart", "at": [-3, 7.0, 6.2], "abs": true, "opt": { "glow": true } }
+          ],
+          "actors": [
+            { "id": "prof", "cast": "professor", "on": "table", "at": [2.5, 0, -2.3], "face": [-0.4, 0], "pose": "point_down" },
+            { "id": "hero", "player": true, "on": "table", "at": [-0.8, 0, 2.3], "yaw": 0, "pose": "surprised", "look": { "mouth": "o" } }
+          ],
+          "lights": [ { "at": [-3, 9, -2], "energy": 600, "color": "#ffc070" }, { "at": [-3, 6, 4], "energy": 150, "color": "#7af0ff" }, { "on": "table", "at": [-0.6, 6.8, -0.6], "energy": 450, "color": "#ffc888" } ],
+          "cam": { "on": "table", "pos": [2.2, 7.6, -7.2], "look": [-0.6, 4.2, 2.2], "fov": 44, "dof": true, "fstop": 5 }
+        },
+        {
+          "n": 4, "from": 240, "to": 288, "pace": "twos", "ones": [], "impact": [], "camera_th": "หน้าต่าง", "action_th": "เทียนดับวูบ เงาหลายคนนอกหน้าต่าง", "sound_th": "เงียบกริบ",
           "anchor": [0, 0], "anchor_y": 0, "light": "interior_night",
           "env": { "island": false, "sea": "none" },
           "props": [
             { "id": "room", "kind": "library_room", "at": [0, 0, 0], "abs": true, "yaw": 0 },
             { "kind": "block", "at": [10.2, 0, -1], "abs": true, "opt": { "size": [1.4, 1.9, 5.4], "color": "#5a3c28" } },
-            { "kind": "block", "at": [24, -2, -1], "abs": true, "opt": { "size": [0.5, 16, 18], "color": "#8aa8e0" } },
+            { "kind": "block", "at": [26, -4, 4], "abs": true, "opt": { "size": [0.5, 34, 50], "color": "#7a98d8", "em": 1.2 } },
             { "kind": "candle", "at": [10.2, 1.9, -0.2], "abs": true, "opt": { "out": true } },
             { "kind": "candle", "at": [10.2, 1.9, -2.0], "abs": true, "opt": { "out": true } }
           ],
-          "actors": [ { "id": "shadow", "at": [13.4, -0.6, -1.2], "abs": true, "yaw": -90, "pose": "hooded_lean" } ],
-          "lights": [ { "at": [19, 9, 0], "energy": 2600, "color": "#7a9cff", "radius": 2 }, { "at": [-6, 8, -4], "energy": 60, "color": "#ffb060" } ],
-          "cam": { "pos": [3.4, 4.8, -7.0], "look": [11, 4.6, -1.2], "fov": 44 }
+          "actors": [
+            { "id": "shadow", "at": [20.0, 0.4, 5.4], "abs": true, "yaw": 90, "pose": "idle" },
+            { "id": "shadow2", "cast": "shadow", "at": [21.0, 0.4, 2.6], "abs": true, "yaw": 100, "pose": "stand" },
+            { "id": "shadow3", "cast": "shadow", "at": [21.0, 0.4, 8.2], "abs": true, "yaw": 80, "pose": "idle", "hold": { "R": "shovel" } }
+          ],
+          "lights": [ { "at": [-6, 8, -4], "energy": 60, "color": "#ffb060" }, { "at": [2, 9, -4], "energy": 220, "color": "#6a80c0" } ],
+          "cam": { "pos": [3.5, 2.6, -6.5], "look": [11, 5.2, -1.0], "fov": 42 }
         },
         {
-          "n": 5, "from": 312, "to": 408, "camera_th": "กล้องสั่น", "action_th": "Tomb Robber ทุบหน้าต่างเข้ามา ฉีกแผนที่ไปครึ่งหนึ่ง แล้วกระโดดหนีลงผา", "sound_th": "กระจกแตก",
+          "n": 5, "from": 288, "to": 408, "pace": "twos", "ones": [[292, 360]], "impact": [296], "camera_th": "กล้องสั่น เอียง (impact frame เฟรม 296 ตอนหน้าต่างแตก)", "action_th": "Tomb Robbers ทุบหน้าต่างบุก กวาดหนังสือทั้งชั้นลงกระสอบ ขนหีบแผ่นจารึก ฮีโร่ถูกผลักล้ม ศาสตราจารย์ยกแขนบัง", "sound_th": "กระจกแตก, หนังสือร่วงเป็นตับ",
           "anchor": [0, 0], "anchor_y": 0, "light": "interior_night",
           "env": { "island": false, "sea": "none",
-                   "fx": [ { "kind": "shards", "at": [10.0, 2.4, -1], "abs": true, "yaw": 90, "opt": { "n": 34 } }, { "kind": "papers", "at": [7.5, 0, -1], "abs": true, "opt": { "n": 6 } } ] },
+                   "fx": [ { "kind": "shards", "at": [10.0, 2.4, -1], "abs": true, "yaw": 90, "opt": { "n": 34 } }, { "kind": "papers", "at": [2.0, 0, 1], "abs": true, "opt": { "n": 10 } } ] },
           "props": [
             { "id": "room", "kind": "library_room", "at": [0, 0, 0], "abs": true, "yaw": 0, "opt": { "window": "broken" } },
-            { "kind": "block", "at": [10.2, 0, -1], "abs": true, "opt": { "size": [1.4, 1.9, 5.4], "color": "#5a3c28" } },
-            { "kind": "block", "at": [24, -2, -1], "abs": true, "opt": { "size": [0.5, 16, 18], "color": "#8aa8e0" } }
+            { "kind": "block", "at": [24, -2, -1], "abs": true, "opt": { "size": [0.5, 16, 18], "color": "#8aa8e0" } },
+            { "kind": "chest", "at": [3.6, 0, 2.6], "abs": true, "yaw": 20 }
           ],
           "actors": [
-            { "id": "robber", "at": [10.0, 0.2, -1.2], "abs": true, "yaw": -90, "pose": "leap_window", "hold": { "R": "map_half", "optR": { "half": "R" } } },
-            { "id": "hero", "player": true, "at": [5.6, 0, -0.8], "abs": true, "yaw": -90, "pose": "grab_back", "hold": { "L": "map_half", "optL": { "half": "L" } }, "look": { "mouth": "o" } }
+            { "id": "robber", "at": [10.0, 0.2, -1.2], "abs": true, "yaw": -90, "pose": "leap_window", "hold": { "R": "sack" } },
+            { "id": "robber2", "cast": "robber", "at": [1.0, 0, 5.4], "abs": true, "yaw": 180, "pose": "sweep", "hold": { "L": "sack" } },
+            { "id": "robber3", "cast": "robber", "at": [6.0, 0, 0.6], "abs": true, "face": [10, -1], "pose": "carry_sack", "hold": { "R": "sack" } },
+            { "id": "hero", "player": true, "at": [-1.8, 0, -2.6], "abs": true, "face": [6, 0], "pose": "thrown", "look": { "mouth": "o" } },
+            { "id": "prof", "cast": "professor", "at": [-5.0, 0, 0.2], "abs": true, "face": [6, 0], "pose": "shield", "look": { "mouth": "o" } }
           ],
-          "lights": [ { "at": [17, 9, -1], "energy": 2200, "color": "#7a9cff", "radius": 2 }, { "at": [-4, 9, -6], "energy": 350, "color": "#ffb060" } ],
-          "cam": { "pos": [2.0, 4.8, -8.0], "look": [8.6, 4.6, -1.0], "fov": 52, "roll": 11 }
+          "lights": [ { "at": [17, 9, -1], "energy": 2200, "color": "#7a9cff", "radius": 2 }, { "at": [-4, 9, -6], "energy": 450, "color": "#ffb060" }, { "at": [2, 8, 2], "energy": 300, "color": "#9ab0ff" }, { "at": [-1, 6.5, -8], "energy": 600, "color": "#ffc888" } ],
+          "cam": { "pos": [-3.0, 5.6, -11.5], "look": [3.0, 3.6, 1.5], "fov": 58, "roll": -10 }
         },
         {
-          "n": 6, "from": 408, "to": 504, "camera_th": "ข้ามไหล่ Sage Quill", "action_th": "ปราชญ์ยื่นครึ่งที่เหลือให้ฮีโร่", "sound_th": "ลมพัดผ่านหน้าต่างแตก",
-          "who": "Sage Quill", "line": "Half a map is still a promise. Go fetch the other half.",
+          "n": 6, "from": 408, "to": 480, "pace": "twos", "ones": [], "impact": [], "camera_th": "มุมต่ำ เงาดำตัดกับพระจันทร์ดวงโต", "action_th": "Tomb Robbers แบกกระสอบหนังสือเดินเป็นแถวข้ามสันเขาหายไปในความมืด", "sound_th": "ลม, ฝีเท้าบนหิน",
+          "anchor": [0, -26], "light": "moon_night",
+          "env": { "sea": "dusk" },
+          "props": [ { "kind": "moon", "at": [-4, 34, 170], "abs": true, "opt": { "r": 30, "em": 1.0 } } ],
+          "actors": [
+            { "id": "s1", "cast": "silhouette", "at": [-2.0, 0, 23.0], "face": [-12, 23], "pose": "carry_sack", "hold": { "R": "sack", "optR": { "color": "#050507" } } },
+            { "id": "s2", "cast": "silhouette", "at": [1.5, 0, 24.0], "face": [-12, 23], "pose": "walk", "hold": { "L": "sack", "optL": { "color": "#050507" } } },
+            { "id": "s3", "cast": "silhouette", "at": [5.0, 0, 25.0], "face": [-12, 23], "pose": "carry_sack", "hold": { "R": "sack", "optR": { "color": "#050507" } } }
+          ],
+          "cam": { "pos": [1.0, 0.8, -4.0], "look": [-4, 6.0, 40], "fov": 44, "snap": true }
+        },
+        {
+          "n": 7, "from": 480, "to": 528, "pace": "twos", "ones": [], "impact": [], "camera_th": "มุมข้าง ห้องโล่ง ชั้นว่าง", "action_th": "ศาสตราจารย์คุกเข่ายื่นสมุดจดของฮีโร่ให้ เป็นสิ่งเดียวที่เหลือ", "sound_th": "ลมพัดผ่านหน้าต่างแตก",
+          "who": "Professor Quill", "line": "They took every book. Not what's in your head. Go get the rest back.",
           "anchor": [0, 0], "anchor_y": 0, "light": "interior_lamp",
-          "env": { "island": false, "sea": "none" },
-          "props": [ { "id": "room", "kind": "library_room", "at": [0, 0, 0], "abs": true, "yaw": 0, "opt": { "window": "broken" } } ],
+          "env": { "island": false, "sea": "none",
+                   "fx": [ { "kind": "papers", "at": [0, 0, -1], "abs": true, "opt": { "n": 5, "seed": 8 } } ] },
+          "props": [ { "id": "room", "kind": "library_room", "at": [0, 0, 0], "abs": true, "yaw": 0, "opt": { "window": "broken", "empty": true } } ],
           "actors": [
-            { "id": "sage", "at": [-1.0, 0, 1.6], "abs": true, "yaw": 0, "pose": "hand_over", "hold": { "R": "map_half", "optR": { "half": "L" } } },
-            { "id": "hero", "player": true, "at": [-1.0, 0, -1.9], "abs": true, "yaw": 180, "pose": "receive", "look": { "mouth": "flat" } }
+            { "id": "prof", "cast": "professor", "at": [-1.0, 0, 1.9], "abs": true, "yaw": 0, "pose": "kneel_offer", "hold": { "R": "notebook" } },
+            { "id": "hero", "player": true, "at": [-1.0, 0, -2.3], "abs": true, "yaw": 180, "pose": "receive", "look": { "mouth": "flat" } }
           ],
-          "lights": [ { "at": [-4, 10, -6], "energy": 900, "color": "#ffc070", "radius": 1.5 }, { "at": [10, 6, -1], "energy": 500, "color": "#7a9cff" }, { "at": [-1, 7, -5], "energy": 400, "color": "#ffd0a0" } ],
-          "cam": { "pos": [3.8, 6.4, 4.5], "look": [-1.2, 4.6, -1.9], "fov": 40, "dof": true, "fstop": 4 }
+          "lights": [ { "at": [-4, 10, -6], "energy": 900, "color": "#ffc070", "radius": 1.5 }, { "at": [10, 6, -1], "energy": 500, "color": "#7a9cff" }, { "at": [-1, 7, -5], "energy": 400, "color": "#ffd0a0" }, { "at": [5, 6.5, 0], "energy": 600, "color": "#ffc888" } ],
+          "cam": { "pos": [10.2, 4.6, -0.6], "look": [-1.0, 3.2, -0.2], "fov": 50 }
         },
         {
-          "n": 7, "from": 504, "to": 576, "camera_th": "ฮีโร่วิ่งออกประตู ลมพัดกระดาษปลิว", "action_th": "การ์ดชื่อ", "sound_th": "ลมแรง, เพลงธีม Relic Seeker",
+          "n": 8, "from": 528, "to": 576, "pace": "twos", "ones": [[530, 545]], "impact": [], "camera_th": "ฮีโร่วิ่งออกประตูถือสมุด ลมพัดกระดาษปลิว (ones 530-545 ตอนออกตัว)", "action_th": "การ์ดชื่อ", "sound_th": "ลมแรง, เพลงธีม Relic Seeker",
           "card": true,
           "anchor": [0, -26], "light": "dusk_ink",
           "env": { "sea": "dusk", "window_glow": 9,
                    "fx": [ { "kind": "papers", "at": [0, 0, 2], "opt": { "n": 12, "seed": 3 } } ] },
-          "actors": [ { "id": "hero", "player": true, "at": [0, 0, 4], "yaw": 180, "pose": "run", "hold": { "L": "map_half", "optL": { "half": "L" } } } ],
+          "actors": [ { "id": "hero", "player": true, "at": [0, 0, 4], "yaw": 180, "pose": "run", "hold": { "L": "notebook" } } ],
           "lights": [ { "at": [0, 6, -14], "energy": 2500, "color": "#ffb060", "radius": 3 }, { "at": [5, 7, 10], "energy": 600, "color": "#a0b0ff" } ],
           "cam": { "pos": [3.4, 3.6, 17], "look": [0, 4.2, 0], "fov": 40 }
         }

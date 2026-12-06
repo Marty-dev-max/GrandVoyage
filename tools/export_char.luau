@@ -1,7 +1,7 @@
 -- Export voxel characters (Shared/Modules/VoxelChar) to JSON for an offline Blender render (tools/blender/render_parts.py)
 --   lune run tools/export_char.luau build/GrandVoyage.rbxlx out.json [lineup|styles]
 -- lineup: a row of random looks + each Heritage; styles: every hair / shirt / pants style in rows; races: every
--- Skyborn / Tidekin / Oni variant
+-- Skyborn / Tidekin / Oni variant; npc "Name A,Name B": world NPCs as ModelFactory.NPC builds them (front + 3/4 turn)
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local luau = require("@lune/luau")
@@ -37,7 +37,7 @@ local function req(mod)
 		return cache[key]
 	end
 	local env = setmetatable({
-		script = mod, require = req, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2, Color3 = roblox.Color3, CFrame = roblox.CFrame,
+		script = mod, require = req, game = place, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2, Color3 = roblox.Color3, CFrame = roblox.CFrame,
 		UDim2 = roblox.UDim2, UDim = roblox.UDim, Enum = roblox.Enum, Instance = roblox.Instance, Random = { new = rng },
 		table = setmetatable({ clone = function(t) local o = {} for k, v in t do o[k] = v end return o end }, { __index = table }),
 	}, { __index = getfenv() })
@@ -200,6 +200,21 @@ elseif mode == "cinder" then
 			end
 		end
 		dump(m, roblox.Vector3.new((i - 1) * 12, 0, 0))
+	end
+elseif mode == "npc" then
+	-- 0.1.122: NPC looks (ModelFactory.NPC = NPC_LOOK + hat kits), e.g. "Professor Quill"
+	local MF = req(place:GetService("ServerScriptService").Server.World.ModelFactory)
+	local names = string.split(process.args[4] or "Professor Quill", ",")
+	for i, name in names do
+		for row = 0, 1 do
+			local m = MF.NPC(name, roblox.Color3.fromRGB(200, 200, 200))
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.CFrame = roblox.CFrame.Angles(0, math.rad(row == 1 and -40 or 0), 0) * p.CFrame
+				end
+			end
+			dump(m, roblox.Vector3.new(-((i - 1) * 2 + row) * 5, 0, 0))
+		end
 	end
 elseif mode == "body" then
 	-- 0.1.80: every body type (Looks.Bodies) in the same outfit, front row and turned 3/4 behind it

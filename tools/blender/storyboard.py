@@ -42,6 +42,9 @@ C3 = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)
 C4 = np.eye(4); C4[:3, :3] = C3
 
 
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+
+
 def rgb(c):
     if isinstance(c, str):
         c = c.lstrip("#")
@@ -383,6 +386,37 @@ def place_glb_grip(name, M_rbx, coll, length):
 WOOD, DARKWOOD, IRON, GOLD, PAPER, WAX = "#966c46", "#543c2c", "#46443f", "#e6b43c", "#f0e2be", "#b4282a"
 
 
+_SAILART = {}
+
+
+def sail_art(name):
+    """32 x 32 rows of Config/SailArt.lua `Gen.<name>` (the in-game sail emblem), palette as hex strings"""
+    if name in _SAILART:
+        return _SAILART[name]
+    import re
+    src = open(os.path.join(ROOT, "src", "shared", "Config", "SailArt.lua"), encoding="utf-8").read()
+    pal = [m.group(1) for m in re.finditer(r"Color3\.fromRGB\((\d+, \d+, \d+)\)", src.split("A.Palette = {")[1].split("}")[0])]
+    pal = ["#%02x%02x%02x" % tuple(int(v) for v in c.split(", ")) for c in pal]
+    block = src.split("Gen.%s = art({" % name)[1].split("})")[0]
+    rows = re.findall(r'"([0-9a-f]{32})"', block)
+    _SAILART[name] = (rows, pal)
+    return rows, pal
+
+
+def emblem(g, M, art, size):
+    """the sail emblem centred on M's origin in its XY plane, both faces (+-Z)"""
+    rows, pal = sail_art(art)
+    px = size / len(rows)
+    for r, row in enumerate(rows):
+        for c, ch in enumerate(row):
+            if ch == "0":
+                continue
+            col = pal[int(ch, 16) - 1]
+            x, y = (c - 15.5) * px, (15.5 - r) * px
+            for zz in (-0.1, 0.1):
+                g.add("box", M @ T(-x if zz > 0 else x, y, zz) @ Sc(px * 1.02, px * 1.02, 0.03), col)
+
+
 def item_geo(kind, opt=None):
     g = Geo()
     o = opt or {}
@@ -434,6 +468,19 @@ def item_geo(kind, opt=None):
         g.merge(prop_geo("keyring"), T(0, -0.4, 0))
     elif kind == "pendant":
         g.merge(prop_geo("pendant"), T(0, -0.6, 0))
+    elif kind == "magnifier":
+        g.box((0, 0, -0.35), (0.14, 0.14, 0.7), DARKWOOD)
+        g.cyl((0, 0, -0.95), 0.36, 0.08, GOLD, rot=(90, 0, 0), metal=0.85, rough=0.3)
+        g.cyl((0, 0, -0.95), 0.3, 0.1, "#cfe8ff", rot=(90, 0, 0), alpha=0.3, rough=0.05)
+    elif kind == "notebook":  # the hero's translation notebook (shut, held flat)
+        g.box((0, 0, -0.5), (0.95, 0.22, 1.2), "#7a4a2a", rough=0.8)
+        g.box((0.03, 0, -0.5), (0.9, 0.17, 1.14), PAPER)
+        g.box((-0.05, 0.12, -0.5), (0.2, 0.02, 1.2), "#c03020")  # ribbon
+    elif kind == "sack":  # a loot sack over the shoulder
+        g.ball((0, 0.6, 0.4), 1.05, o.get("color", "#8a7650"), s=(1, 0.85, 1.3), rough=1.0)
+        if not o.get("color"):  # (silhouettes pass a colour: no book corners then)
+            g.box((0.2, 1.1, -0.1), (0.4, 0.6, 0.5), "#5a3a8a", rot=(20, 10, 0))  # a book corner sticking out
+            g.box((-0.3, 1.2, 0.5), (0.35, 0.55, 0.45), "#2a5a3a", rot=(-15, 0, 10))
     elif kind == "quill":
         g.box((0, 0, -0.6), (0.06, 0.06, 1.4), "#f4f4f8")
         g.box((0, 0.12, -0.9), (0.04, 0.3, 0.9), "#ffffff")
@@ -495,6 +542,11 @@ def prop_geo(kind, o=None):
         g.box((0, 1.15, -0.03), (1.9, 0.38, 0.02), "#3a2418")  # "WANTED" band (text added separately)
         poster_face(g, T(0, 0.1, 0) @ Sc(1.15), dark=o.get("dark", False), style=o.get("face", "captain"))
         g.box((0, -1.05, -0.03), (1.6, 0.32, 0.02), "#7a2a1e")  # amount band
+        if o.get("seal") == "marine":  # the Marine anchor seal stamped in the corner
+            g.cyl((0.78, -0.58, -0.04), 0.32, 0.03, "#2c468c", rot=(90, 0, 0))
+            g.box((0.78, -0.56, -0.06), (0.06, 0.36, 0.02), "#f4f4f0")
+            g.box((0.78, -0.44, -0.06), (0.24, 0.05, 0.02), "#f4f4f0")
+            g.box((0.78, -0.72, -0.06), (0.32, 0.06, 0.02), "#f4f4f0")
     elif kind == "envelope":
         g.box((0, 0.04, 0), (1.6, 0.08, 1.05), "#ece0c4", rough=0.9)
         g.wedge((0, 0.1, 0.18), (1.6, 0.04, 0.7), "#e0d2b2", rot=(0, 180, 0))
@@ -548,6 +600,13 @@ def prop_geo(kind, o=None):
         g.cyl((0, H / 2, 0), 0.35, H, "#e8e8e8")
         g.ball((0, H + 0.4, 0), 0.6, GOLD, metal=0.8)
         fy = o.get("flag_y", H - 4)
+        if o.get("torn"):  # ragged: the fly end is ripped away in strips
+            for k in range(5):
+                g.box((2.4 + k * 0.1, fy - 2.2 + k * 1.1, 0), (4.8 + (k % 2) * 1.6, 0.9, 0.12), "#2c468c")
+            g.box((2.2, fy + 0.6, -0.08), (0.45, 2.6, 0.04), "#ffffff")
+            g.box((2.2, fy + 1.8, -0.08), (1.6, 0.4, 0.04), "#ffffff")
+            g.box((2.2, fy - 0.6, -0.08), (2.6, 0.4, 0.04), "#ffffff")
+            return g
         g.box((4.6, fy, 0), (9, 5.6, 0.12), "#2c468c")
         g.box((4.6, fy - 2.1, -0.08), (9, 0.7, 0.04), "#ffffff")
         g.box((4.6, fy - 1.3, -0.08), (9, 0.3, 0.04), "#6aa0ff")
@@ -603,8 +662,10 @@ def prop_geo(kind, o=None):
             else:
                 for (yy, w_, h_) in [(mh * 0.45, 15, 8), (mh * 0.75, 12, 6)]:
                     g.box((0, yy + 0.8, mz), (w_ + 1, 0.4, 0.4), DARKWOOD)
-                    sail = "#e6dcc0" if not o.get("torn_sail") else "#d6ccb0"
+                    sail = o.get("sail", "#e6dcc0" if not o.get("torn_sail") else "#d6ccb0")
                     g.box((0, yy - h_ / 2 + 0.8, mz - 0.6), (w_, h_, 0.15), sail, rot=(-8, 0, 0), rough=0.9)
+                    if o.get("emblem"):
+                        emblem(g, T(0, yy - h_ / 2 + 0.8, mz - 0.6) @ R3((-8, 0, 0)), o["emblem"], min(w_, h_) * 0.85)
                     if o.get("torn_sail"):
                         g.box((3, yy - h_ / 2 + 0.2, mz - 0.75), (3.5, 3.5, 0.2), "#2a2a2a", rot=(0, 0, 35))
             g.beam((0, mh * 0.85 if not broken else top, mz), (B / 2 - 0.5, 0.8, mz + 6), 0.12, "#3a3020")
@@ -624,6 +685,11 @@ def prop_geo(kind, o=None):
                 g.box((B / 2 - 0.2, 0.6 - k * 0.25, -16 + k * 0.9), (0.3, 0.45, 0.25), IRON, rot=(k * 40, 0, 0), metal=0.7)
         if o.get("lanterns", True):
             g.box((0, 6.5, L / 2 - 1), (0.7, 1.0, 0.7), "#ffd27a", em=20)
+        if o.get("flag") == "marine":  # the Marine ensign at the stern (torn = ragged, half of it gone)
+            fl = prop_geo("marine_flag", {"pole": 9, "flag_y": 7})
+            if o.get("flag_torn"):
+                fl = prop_geo("marine_flag", {"pole": 9, "flag_y": 7, "torn": True})
+            g.merge(fl, T(0, 4.4, L / 2 - 1.5) @ Ry(90) @ Sc(0.8))
     elif kind == "rowboat":
         L, B = 11, 4.2
         for i in range(8):
@@ -819,6 +885,12 @@ def prop_geo(kind, o=None):
                     w = rnd.uniform(0.25, 0.5); h = rnd.uniform(1.0, 1.6)
                     g.box((x + w / 2, y + h / 2 + 0.08, z - face * 0.2), (w * 0.92, h, 1.0), rnd.choice(book_cols), rot=(0, 0, rnd.choice([0, 0, 0, 6, -8])))
                     x += w
+        if o.get("empty"):  # raided: bare shelves, a few dropped books
+            rnd = random.Random(77)
+            for k in range(7):
+                g.box((rnd.uniform(-8, 8), 0.12, rnd.uniform(-5, 5)), (0.9, 0.22, 1.2), rnd.choice(book_cols), rot=(0, rnd.uniform(0, 180), 0))
+            _real = g.box
+            g.box = lambda c, s_, col, rot=(0, 0, 0), **kw: _real(c, s_, col, rot, **kw) if col in ("#4a3020", "#5a3a26") else None
         shelf(-W_ / 2 + 0.5, W_ / 2 - 0.5, D_ / 2 - 1, 1)
         for zz in (-4, 2):
             g.box((-W_ / 2 + 1.1, H_ / 2 - 0.5, zz), (1.4, H_ - 1, 5.5), "#4a3020")
@@ -827,6 +899,8 @@ def prop_geo(kind, o=None):
                 for j in range(12):
                     w = 0.42
                     g.box((-W_ / 2 + 1.5, y + 0.7, zz - 2.5 + j * w), (0.9, rnd.uniform(1.0, 1.5), w * 0.9), rnd.choice(book_cols))
+        if o.get("empty"):
+            g.box = _real
         # window in the right wall (the robber comes through it)
         for k in (-1, 1):  # frame around the hole
             g.box((W_ / 2, wy + k * (hh + 0.15), wz), (0.8, 0.3, 2 * hw + 0.6), "#3a2a1e")
@@ -846,13 +920,50 @@ def prop_geo(kind, o=None):
                 y, z = math.sin(a) * r * 1.3, -math.cos(a) * r + r
                 col = "#1a5a6a" if k < 6 else "#d8f0f4"
                 g.box((x, y, z - r), (2.2, 2.6, 2.6), col, rot=(-math.degrees(a), 0, 0), rough=0.15, em=0.15 if k >= 6 else 0)
+    elif kind == "rubbing":  # a stone rubbing: grey paper full of ancient glyphs (one glows when "glow")
+        g.box((0, 0.02, 0), (3.0, 0.03, 2.1), "#b8b4a8", rough=1.0)
+        rnd = random.Random(o.get("seed", 5))
+        for r_ in range(6):
+            for c_ in range(8):
+                x, z = -1.2 + c_ * 0.34, -0.8 + r_ * 0.32
+                glow = o.get("glow") and (r_, c_) == (2, 5)
+                for k in range(3):
+                    g.box((x + rnd.uniform(-0.06, 0.06), 0.045, z + rnd.uniform(-0.06, 0.06)),
+                          (rnd.choice([0.05, 0.18]), 0.01, rnd.choice([0.05, 0.18])), "#7af0ff" if glow else "#2a2824",
+                          em=25 if glow else 0)
+    elif kind == "notebook_open":
+        g.box((0, 0.03, 0), (1.9, 0.06, 1.3), "#7a4a2a")
+        for s_ in (-1, 1):
+            g.box((s_ * 0.47, 0.08, 0), (0.88, 0.04, 1.22), PAPER, rot=(0, 0, -s_ * 4))
+            for k in range(7):
+                g.box((s_ * 0.47, 0.11, -0.45 + k * 0.15), (0.7, 0.01, 0.03), "#3a3a5a")
+    elif kind == "wall_chart":  # a sea chart pinned on a wall (faces -Z): islands + a glowing line south of Daybreak
+        g.box((0, 0, 0), (6, 4, 0.06), "#e8d6a4", rough=0.95)
+        g.box((0, 0, 0.04), (6.3, 4.3, 0.04), "#4a3020")
+        for (x, y, r) in [(-1.8, 1.0, 0.5), (0.4, 0.8, 0.35), (1.6, 1.3, 0.3), (-0.4, -0.2, 0.6), (2.0, -1.0, 0.4)]:
+            g.box((x, y, -0.05), (r * 2, r * 1.4, 0.02), "#6e9a5a")
+        if o.get("glow"):
+            for k in range(14):
+                t = k / 13
+                g.box((-0.4 + t * 0.2, -0.2 - t * 1.5, -0.07), (0.12, 0.12, 0.02), "#7af0ff", em=30)
+            g.box((-0.2, -1.75, -0.08), (0.4, 0.1, 0.02), "#ff5040", em=10, rot=(0, 0, 45))
+            g.box((-0.2, -1.75, -0.08), (0.4, 0.1, 0.02), "#ff5040", em=10, rot=(0, 0, -45))
+    elif kind == "moon":  # a huge pale disc (faces -Z) for the silhouette shot
+        g.cyl((0, 0, 0), o.get("r", 30), 0.5, "#fff4d8", rot=(90, 0, 0), em=o.get("em", 6))
+        for (x, y, r) in [(-8, 6, 5), (9, -4, 4), (2, -12, 3)]:
+            g.cyl((x, y, -0.3), r, 0.2, "#e8dcc0", rot=(90, 0, 0), em=o.get("em", 6) * 0.75)
+    elif kind == "chest":  # a tablet chest (iron-bound)
+        g.box((0, 0.6, 0), (2.2, 1.2, 1.3), "#5a3c28")
+        g.box((0, 1.25, 0), (2.25, 0.2, 1.35), IRON, metal=0.6)
+        for x in (-0.8, 0.8):
+            g.box((x, 0.6, 0), (0.15, 1.25, 1.35), IRON, metal=0.6)
     elif kind == "book_flat":
         g.box((0, 0.13, 0), (1.5, 0.26, 2.0), o.get("color", "#6a3a8a"))
         g.box((0.04, 0.13, 0), (1.45, 0.2, 1.9), PAPER)
         g.box((0, 0.265, 0), (1.5, 0.02, 2.0), o.get("color", "#6a3a8a"))
     elif kind == "block":
         s_ = o.get("size", [2, 1, 2])
-        g.box((0, s_[1] / 2, 0), s_, o.get("color", WOOD), rough=0.9)
+        g.box((0, s_[1] / 2, 0), s_, o.get("color", WOOD), rough=0.9, em=o.get("em", 0))
     elif kind == "facade_door":  # a door + steps to run out of (exterior)
         g.box((0, 4, 0), (5, 8, 0.6), "#3a2a1e")
         g.box((0, 3.5, -0.2), (3.4, 7, 0.4), "#ffcc80", em=3)
@@ -927,6 +1038,14 @@ POSES = {
     "leap_window": {"root": [-15, 0, -10], "torso": [30, 0, 0], "armR": [100, 30, 10], "armL": [160, 20, 10], "legL": [80, 0, 100], "legR": [-60, 0, 50], "lift": 3.0},
     "grab_back": {"torso": [-15, 0, 0], "head": [-10, 0, 0], "armL": [90, 15, 10], "armR": [110, -10, 5], "legL": [30, 0, 20], "legR": [-20, 0, 40]},
     "hand_over": {"torso": [10, 0, 0], "head": [10, 0, 0], "armR": [70, 0, 25], "armL": [15, 5, 30]},
+    "punch": {"torso": [10, 0, -25], "head": [-5, 0, 0], "armR": [90, -5, 0], "armL": [40, 20, 95], "legL": [35, 5, 15], "legR": [-25, 5, 20]},
+    "reel": {"root": [-22, 0, -8], "torso": [-20, 0, 0], "head": [-35, 15, 0], "armL": [120, 50, 20], "armR": [85, 60, 40], "legL": [30, 10, 15], "legR": [-20, 10, 35]},
+    "kneel_offer": {"torso": [15, 0, 0], "head": [12, 0, 0], "armR": [72, 0, 15], "armL": [60, -5, 30], "legL": [88, 3, 88], "legR": [-5, 3, 95], "lift": -1.15},
+    "point_down": {"torso": [30, 0, 0], "head": [30, 0, 0], "armR": [55, -10, 0], "armL": [10, 10, 30]},
+    "shield": {"torso": [-5, 0, 0], "head": [-5, 0, 0], "armL": [80, 70, 10], "armR": [80, 70, 10], "legL": [10, 12, 5], "legR": [-5, 12, 5]},
+    "carry_sack": {"torso": [22, 0, 0], "head": [5, 0, 0], "armR": [150, 15, 125], "armL": [-40, 8, 60], "legL": [50, 0, 40], "legR": [-35, 0, 70], "lift": 0.4},
+    "magnify": {"torso": [35, 0, 0], "head": [35, 0, 0], "armR": [55, 10, 45], "armL": [45, 25, 60]},
+    "sweep": {"torso": [35, 0, 0], "head": [10, 0, 0], "armL": [75, 15, 15], "armR": [70, -15, 20], "legL": [20, 0, 20], "legR": [-10, 0, 10]},
     "listen": {"head": [5, 10, 6], "armL": [10, 5, 20], "armR": [10, 5, 20]},
 }
 
@@ -980,6 +1099,11 @@ def person(look, pose_name, M_root, coll, hold=None, extra_pose=None):
     if look.get("vest"):
         g.add("box", Mt @ T(0, 1.15, 0) @ Sc(2.06 * big, 1.6, 1.06 * big), look["vest"])
         g.add("box", Mt @ T(0, 1.15, -0.54 * big) @ Sc(0.5, 1.6, 0.04), shirt)
+    if look.get("waistcoat"):  # shows in the coat's opening
+        g.add("box", Mt @ T(0, 1.0, -0.575 * big) @ Sc(0.62, 1.45, 0.04), look["waistcoat"])
+        g.add("box", Mt @ T(0, 1.45, -0.59 * big) @ Sc(0.24, 0.6, 0.03), shirt)
+        for k in range(3):
+            g.add("box", Mt @ T(0.12, 0.55 + k * 0.3, -0.6 * big) @ Sc(0.08, 0.08, 0.03), GOLD, metal=0.8)
     if look.get("sash"):
         g.add("box", Mt @ T(0, 0.25, 0) @ Sc(2.06 * big, 0.45, 1.1 * big), look["sash"])
     if look.get("collar"):
@@ -1101,9 +1225,16 @@ def person(look, pose_name, M_root, coll, hold=None, extra_pose=None):
         g.add("box", Mh @ T(0, H + 0.2, 0) @ Sc(H + 0.8, 0.35, H + 0.6), look.get("hat_color", "#2a2420"))
         g.add("box", Mh @ T(0, H + 0.5, 0) @ Sc(H - 0.1, 0.5, H - 0.2), look.get("hat_color", "#2a2420"))
     beard = look.get("beard")
+    if beard and look.get("beard_short"):
+        g.add("box", Mh @ T(0, H * 0.06, -H / 2 - 0.02) @ Sc(H * 0.62, 0.4, 0.1), beard)
+        g.add("box", Mh @ T(0, -0.1, -H / 2 + 0.2) @ Sc(H * 0.55, 0.3, 0.4), beard)
+        g.add("box", Mh @ T(0, H * 0.32, -H / 2 - 0.03) @ Sc(0.85, 0.16, 0.06), beard)  # moustache
+        beard = None
     if beard:
         g.add("box", Mh @ T(0, H * 0.12, -H / 2 + 0.05) @ Sc(H + 0.1, 0.75, 0.35), beard)
         g.add("box", Mh @ T(0, -0.25, -H / 2 + 0.15) @ Sc(1.1, 0.7, 0.35), beard)
+        if look.get("beard_short"):  # trims the sides off: a short beard on the chin only
+            pass
         if look.get("beard_long"):
             g.add("box", Mh @ T(0, -0.9, -H / 2 + 0.2) @ Sc(0.85, 1.1, 0.35), beard)
         g.add("box", Mh @ T(0, H * 0.32, -H / 2 - 0.03) @ Sc(0.9, 0.18, 0.06), beard)  # moustache
@@ -1111,7 +1242,16 @@ def person(look, pose_name, M_root, coll, hold=None, extra_pose=None):
         g.add("box", Mh @ T(0, H * 0.32, -H / 2 - 0.03) @ Sc(1.0, 0.2, 0.06), look["moustache"])
     if look.get("stubble"):
         g.add("box", Mh @ T(0, H * 0.15, -H / 2 - 0.005) @ Sc(H * 0.9, 0.45, 0.02), look["stubble"])
-    if look.get("glasses"):
+    if look.get("glasses") == "gold":  # round gold rims (Professor Quill)
+        for s in (-1, 1):
+            cx_ = s * 0.36
+            for (dx, dy, w, h) in ((0, 0.2, 0.22, 0.06), (0, -0.2, 0.22, 0.06), (0.2, 0, 0.06, 0.22), (-0.2, 0, 0.06, 0.22),
+                                   (0.15, 0.15, 0.08, 0.08), (-0.15, 0.15, 0.08, 0.08), (0.15, -0.15, 0.08, 0.08), (-0.15, -0.15, 0.08, 0.08)):
+                g.add("box", Mh @ T(cx_ + dx, ey + dy, -H / 2 - 0.05) @ Sc(w, h, 0.04), GOLD, metal=0.8, rough=0.3)
+            g.add("box", Mh @ T(cx_, ey, -H / 2 - 0.06) @ Sc(0.32, 0.32, 0.02), "#cfe8ff", alpha=0.25, rough=0.05)
+            g.add("box", Mh @ T(s * (H / 2 + 0.02), ey + 0.1, -H / 4) @ Sc(0.04, 0.05, H / 2), GOLD, metal=0.8)
+        g.add("box", Mh @ T(0, ey + 0.05, -H / 2 - 0.05) @ Sc(0.16, 0.05, 0.04), GOLD, metal=0.8)
+    elif look.get("glasses"):
         for s in (-1, 1):
             g.add("box", Mh @ T(s * 0.36, ey, -H / 2 - 0.05) @ Sc(0.48, 0.42, 0.03), "#2a2a2a")
             g.add("box", Mh @ T(s * 0.36, ey, -H / 2 - 0.07) @ Sc(0.36, 0.3, 0.02), "#cfe8ff", em=0.3, rough=0.1)
@@ -1126,6 +1266,12 @@ def person(look, pose_name, M_root, coll, hold=None, extra_pose=None):
             g.add("box", Mh @ T(s * 0.38, ey + 0.05, -H / 2 - 0.15) @ Sc(0.38, 0.34, 0.04), look.get("goggle_lens", "#e0b040"), em=0.6, rough=0.1)
     if look.get("pendant"):
         g.merge(prop_geo("pendant"), Mt @ T(0, 1.4, -0.58) @ Sc(0.6))
+    if look.get("ear_quill"):
+        g.add("box", Mh @ T(H / 2 + 0.06, H * 0.85, 0.05) @ Rx(22) @ Rz(-12) @ Sc(0.08, 1.3, 0.3), "#f6f2e2")
+        g.add("box", Mh @ T(H / 2 + 0.05, H * 0.35, -0.15) @ Rx(22) @ Rz(-12) @ Sc(0.05, 0.4, 0.05), "#28242c")
+    if look.get("spyglass"):
+        g.add("box", Mt @ T(0.55, 0.25, -0.62) @ Rz(75) @ Sc(0.26, 1.05, 0.26), "#c4964a", metal=0.85, rough=0.3)
+        g.add("box", Mt @ T(1.05, 0.38, -0.62) @ Rz(75) @ Sc(0.34, 0.22, 0.34), "#8a6a34", metal=0.85, rough=0.3)
     g.build("person", np.eye(4), coll)
     return {"hip": M0, "torso": Mt, "head": Mh}
 
@@ -1378,6 +1524,7 @@ LIGHTS = {
     "morning": {"exposure": 0.35, "sky": [(0, "#d8eaff"), (0.3, "#9cc4f0"), (1, "#5a8ed8")], "below": "#2a6a80", "sun": (32, 230, "#fff0d8", 4.2), "world": 1.0, "fog": 0.0, "fog_col": "#ffffff"},
     "dusk_ink": {"sky": [(0, "#f08850"), (0.06, "#b05a7a"), (0.25, "#3a3a7a"), (1, "#141a40")], "below": "#141a30", "sun": (3, 300, "#ff9060", 2.2), "world": 0.9, "fog": 0.0008, "fog_col": "#6a5a9a"},
     "night_lamps": {"exposure": 0.6, "sky": [(0, "#2a3050"), (0.3, "#141a34"), (1, "#070a18")], "below": "#080c14", "sun": (40, 120, "#8aa0e0", 0.5), "world": 0.9, "fog": 0.002, "fog_col": "#30304a"},
+    "moon_night": {"exposure": 0.2, "sky": [(0, "#26345e"), (0.35, "#101838"), (1, "#05081a")], "below": "#04060c", "sun": (25, 0, "#9ab0ff", 0.6), "world": 0.35, "fog": 0.0015, "fog_col": "#1a2448"},
     "cave": {"exposure": 1.3, "sky": [(0, "#141418"), (1, "#0a0a10")], "below": "#06080a", "sun": (60, 0, "#8090c0", 0.15), "world": 0.6, "fog": 0.012, "fog_col": "#6a5030"},
     "interior_lamp": {"sky": [(0, "#20180e"), (1, "#120c08")], "below": "#0a0806", "sun": (60, 0, "#ffffff", 0.0), "world": 0.6, "fog": 0.0, "fog_col": "#000000"},
     "interior_night": {"sky": [(0, "#1a2240"), (1, "#0a0e1c")], "below": "#06080c", "sun": (30, 90, "#9ab4ff", 0.8), "world": 0.5, "fog": 0.0, "fog_col": "#000000"},
@@ -1582,7 +1729,7 @@ def render_shot(story, shot, frame, bvh, cast, out_path):
             gull(M, coll, p.get("mode", "fly"), p.get("carry"))
         elif k == "glb":
             place_glb(p["name"], M, coll, height=p.get("height"))
-        elif k in ("lantern", "baton", "club", "hammer", "stamp", "book", "paper_ball", "map_half", "poster_item"):
+        elif k in ("lantern", "baton", "club", "hammer", "stamp", "book", "paper_ball", "map_half", "poster_item", "notebook", "magnifier", "sack", "quill"):
             place_item("poster" if k == "poster_item" else k, M, coll, p.get("opt"))
         else:
             prop_geo(k, p.get("opt")).build(k, M, coll)
@@ -1606,7 +1753,7 @@ def render_shot(story, shot, frame, bvh, cast, out_path):
             M = T(pos) @ Ry(frame.yaw + yaw) @ Rx(rot[0]) @ Rz(rot[2])
         look = look_for(cast.get(a.get("cast", a["id"]), {}))
         look.update(a.get("look", {}))
-        person(look, a.get("pose", "stand"), M, coll, hold=a.get("hold"), extra_pose=a.get("pose_extra"))
+        person(look, a.get("pose", "stand"), M, coll, hold=a.get("hold"), extra_pose=a.get("extra_pose") or a.get("pose_extra"))
     for l in shot.get("lights", []):
         pos = world_point(l["at"], False, props.get(l.get("on")) if l.get("on") else None)
         point_light(pos, coll, l.get("color", "#ffbe6e"), l.get("energy", 200), l.get("radius", 0.5))

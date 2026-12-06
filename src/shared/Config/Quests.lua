@@ -39,7 +39,7 @@ Q.Guide = {
 	BastionRock = "Instructor Halyard",
 	SmugglersHollow = "Old Gaff",
 	ShackleReef = "Rattle Jack",
-	InkwellIsle = "Sage Quill",
+	InkwellIsle = "Professor Quill", -- 0.1.128 (owner): a sea-going scholar, was "Sage Quill"
 }
 
 Q.Main = {
@@ -53,7 +53,7 @@ Q.Main = {
 			MarineCadet = { "A cadet from Bastion Rock! Name's Rowan. Your Instructor sent word you'd be coming.", "Before the Marines hand you a ship, they want you blooded. Talk to me and we'll get you started." },
 			BountyHunter = { "Old Gaff sent you, eh? Name's Rowan. That Bandit Chief poster won't collect itself.", "But a hunter needs muscle, a crew and a ship first. Talk to me and we'll get you started." },
 			Outlaw = { "Shackle Reef, you say? Then I never saw you. Name's Rowan, and this camp asks no questions.", "Want to stay free? You'll need muscle, a crew and a ship. Talk to me and we'll get you started." },
-			RelicSeeker = { "Sage Quill's student! Name's Rowan. So the old map points under Daybreak, does it?", "Ruins or not, you'll need muscle, a crew and a ship to go digging. Talk to me and we'll get you started." },
+			RelicSeeker = { "Professor Quill's student! Name's Rowan. So that old tide-script points under Daybreak, does it?", "Ruins or not, you'll need muscle, a crew and a ship to go digging. Talk to me and we'll get you started." },
 		},
 		goal = { kind = "Talk", target = "Guide" }, text = "Talk to Rowan",
 		hint = "Walk up to the glowing NPC by the campfire and press E (tap Talk on phones).",
@@ -468,23 +468,23 @@ Q.Prologue = {
 	RelicSeeker = {
 		{
 			id = "PR1", island = "InkwellIsle", title = "Overdue", speaker = "Librarian",
-			dialog = { "Shh! You're the one who borrowed the old sea map? It came back with pages missing.", "Sage Quill is down by the garden path. He'll want to hear about this." },
+			dialog = { "The archive was raided. Every book, every rubbing: gone.", "Professor Quill is down by the garden path. He saved one thing: your notebook. Go to him." },
 			goal = { kind = "Talk", target = "Shop" }, text = "Talk to the Librarian",
 			hint = "The Librarian stands inside the library on the hill. Walk into the ring in front of the counter.",
 			at = { npc = "Shop" }, reward = { beli = 100, exp = 20, job = 10 },
 		},
 		{
-			id = "PR2", island = "InkwellIsle", title = "Torn Pages",
-			dialog = { "Sage Quill. The missing pages were torn out by Tomb Robbers, the ones digging in the old ruins beyond the library hill.", "Get them back. They fight dirty: hold F to block." },
+			id = "PR2", island = "InkwellIsle", title = "Stolen Archive",
+			dialog = { "Professor Quill. Tomb Robbers took the books to sell, the ones digging in the old ruins beyond the library hill.", "Bring the books back. They fight dirty: hold F to block." },
 			goal = { kind = "Kill", target = "TombRobber", count = 5 }, text = "Defeat Tomb Robbers",
 			hint = "The ruins are beyond the library hill. Click to attack, hold F to block.",
 			at = { spawn = "TombRobber" }, reward = { beli = 150, exp = 60, job = 40, items = { { "MeatOnBone", 3 } } },
 		},
 		{
 			id = "PR3", island = "InkwellIsle", title = "Under Daybreak",
-			dialog = { "Look: with the pages back, the map lines up. The ruins lie under Daybreak Island!", "Rowan lives there. He knows every cave on that island. Go, and write to me." },
-			goal = { kind = "Talk", target = "Guide" }, text = "Bring the pages to Sage Quill",
-			hint = "Sage Quill waits by the path below the library.",
+			dialog = { "With your notes and the books back, the old tide-script lines up: the ruins lie under Daybreak.", "Rowan lives there. He knows every cave on that island. Go, and write to me." },
+			goal = { kind = "Talk", target = "Guide" }, text = "Bring the books to Professor Quill",
+			hint = "Professor Quill waits by the path below the library.",
 			at = { npc = "Guide" }, reward = { beli = 100, exp = 30, job = 20 },
 		},
 		{

@@ -36,7 +36,7 @@ F_SHEET_S = font(["segoeui.ttf", "arial.ttf"], 13)
 F_SHEET_H = font(["seguibl.ttf", "arialbd.ttf"], 30)
 
 WHO_COLOR = {"Rowan": (255, 214, 90), "Halyard": (130, 170, 255), "Old Gaff": (255, 170, 80), "Rattle Jack": (255, 110, 100),
-             "Sage Quill": (200, 150, 255), "Hero": (255, 255, 255)}
+             "Professor Quill": (200, 150, 255), "Marine Jailer": (140, 180, 255), "Hero": (255, 255, 255)}
 
 
 def shadow_text(d, xy, text, f, fill, anchor="mm", sh=2):

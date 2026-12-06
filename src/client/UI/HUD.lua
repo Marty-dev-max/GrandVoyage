@@ -1885,6 +1885,13 @@ function HUD.Start()
 		if not bar or not bar:IsA("CanvasGroup") then
 			return
 		end
+		-- 0.1.115: at the helm the ship's HELM bar takes the bottom centre (skills do not fire from the helm anyway)
+		local seat = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		seat = seat and seat.SeatPart
+		local atHelm = seat ~= nil and seat.Name == "HelmSeat"
+		if bar.Visible == atHelm then
+			bar.Visible = not atHelm
+		end
 		local now = os.clock()
 		local awake = now - math.max(lastActive, State.lastCombat or -99) < fadeCfg.Calm or State.blocking
 		if not awake and not UI.IsMobile then

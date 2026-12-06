@@ -2065,3 +2065,12 @@ New version notes go at the END of the remake section.
     (id, n, need, done, sub) while the board is open; Panels Quests -> Story draws the board under the NOW card.
     Admin `trials` open | pass | reset (Dev tab Trials (O1)). Numbers: 1.4M EXP of the 3.3M from Lv 50 to 70 (Lv
     50 -> ~60 on trials alone); the owner's hour target for 50 -> 70 is still open. tools/test.luau section 8.
+
+* 0.1.116-remake (owner: "don't hide the buttons, players should get used to one ship UI; but split it up on the screen,
+  it is crammed in one box"): Sailing.buildHud makes 3 panels: `ShipHUD` status card (left, name + HP + zone chip),
+  `ShipHelm` (bottom centre, only while seated at the helm: SAIL - / SPEED / WIND / SAILS / SAIL +, then GUNS / reload
+  bar / FIRE; phones and windows < 1100 px wide put it top centre at y 160 under the morale meter) and `ShipActions`
+  (right edge column: E: DOCK, STATIONS, LAMPS, R / X / Z / C / REPAIR / HARD TURN when unlocked). HUD hides the skill
+  hotbar while the humanoid sits in a HelmSeat. Same buttons on every ship: no sails (attr HasSails false) -> ROW - /
+  OARS / ROW + (they set the rowing pace), no cannons -> grey "NO GUNS" + "NO CANNONS ON THIS SHIP" (replaces the
+  0.1.114 hiding).

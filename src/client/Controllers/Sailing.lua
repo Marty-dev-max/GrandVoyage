@@ -90,106 +90,141 @@ local zoneInfo = {
 }
 
 -- v0.25.113 (owner: the panel hid behind the character card, too much small text): a compact card ABOVE the character
--- card: name + HP, four big readouts (speed / wind / sails / guns), the zone chip, the reload bar, four buttons
-local function buildHud()
-	-- (remake: x 62 keeps it right of the HP / SP / EXP tubes bottom-left)
-	local f = New("Frame", { Name = "ShipHUD", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 62, 1, -192), Size = UDim2.fromOffset(340, 262), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.new(1, 1, 1), Visible = false, Parent = UI.Root })
+-- card. 0.1.115 (owner: "everything is crammed in one box, hard to read; split it up on the screen"): three groups:
+--   * STATUS card (left, above the character card): ship name, HP, the zone / weather chip
+--   * HELM bar (bottom centre, only while you sit at the helm; the skill hotbar steps aside there): SAIL - / readouts /
+--     SAIL +, then GUNS / the reload bar / FIRE. Every ship shows the same buttons in the same place so players learn
+--     one layout: the rowboat's SAIL buttons read ROW (they set the rowing pace) and FIRE greys out as NO GUNS
+--   * SHIP actions column (right edge): DOCK, STATIONS, LAMPS, then the extras a ship or a Mastery unlocks
+local function panel(name, props)
+	local f = New("Frame", { Name = name, BackgroundColor3 = Color3.new(1, 1, 1), Visible = false, Parent = UI.Root })
+	for k, v in pairs(props) do
+		f[k] = v
+	end
 	UI.Corner(f, 14)
 	New("UIGradient", { Color = ColorSequence.new(T.PanelTop, T.PanelDeep), Rotation = 90, Parent = f })
 	UI.Stroke(f, T.Edge, 3)
-	UI.Pad(f, 10)
+	UI.Pad(f, 8)
+	return f
+end
+
+local HELM_W = 500 -- inner width of the helm bar
+local function buildHud()
+	-- STATUS (remake: x 62 keeps it right of the HP / SP / EXP tubes bottom-left)
+	local f = panel("ShipHUD", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 62, 1, -192), Size = UDim2.fromOffset(300, 0), AutomaticSize = Enum.AutomaticSize.Y })
 	UI.List(f, nil, 6)
 	local name = UI.Text(f, "Ship", 18, T.Gold, "Display", { Size = UDim2.new(1, 0, 0, 22), TextWrapped = false, LayoutOrder = 1 })
-	local hp = UI.Bar(f, T.Green, UDim2.new(1, 0, 0, 20), "HP")
+	local hp = UI.Bar(f, T.Green, UDim2.new(1, 0, 0, 22), "HP")
 	hp.back.LayoutOrder = 2
-	local stats = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 42), LayoutOrder = 3, Parent = f })
-	UI.List(stats, Enum.FillDirection.Horizontal, 4)
-	local function cell(label, order)
-		local c = New("Frame", { Size = UDim2.new(0.25, -3, 1, 0), BackgroundColor3 = T.PanelDeep, LayoutOrder = order, Parent = stats })
+	local zone = New("Frame", { Size = UDim2.new(1, 0, 0, 24), BackgroundColor3 = T.Ocean, LayoutOrder = 3, Parent = f })
+	UI.Corner(zone, 6)
+	UI.Stroke(zone, T.Edge, 2)
+	local zoneText = UI.Text(zone, "", 13, T.Text, "Bold", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center })
+
+	-- HELM (phones / small windows: top centre under the morale meter, clear of the thumbstick and the jump button)
+	local low = not UI.IsMobile and workspace.CurrentCamera.ViewportSize.X >= 1100
+	local helm = panel("ShipHelm", {
+		AnchorPoint = Vector2.new(0.5, low and 1 or 0),
+		Position = low and UDim2.new(0.5, 0, 1, -14) or UDim2.new(0.5, 0, 0, 160),
+		Size = UDim2.fromOffset(HELM_W + 16, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+	})
+	UI.List(helm, nil, 8)
+	local function cell(parent, label, w, h, order)
+		local c = New("Frame", { Size = UDim2.fromOffset(w, h), BackgroundColor3 = T.PanelDeep, LayoutOrder = order, Parent = parent })
 		UI.Corner(c, 6)
 		UI.Stroke(c, T.Edge, 2)
-		UI.Text(c, label, 10, T.TextSoft, "Display", { Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 0, 12), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
-		return UI.Text(c, "-", 17, T.Text, "Display", { Position = UDim2.fromOffset(0, 17), Size = UDim2.new(1, 0, 0, 22), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false }), c
+		local l = UI.Text(c, label, 10, T.TextSoft, "Display", { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 12), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+		local v = UI.Text(c, "-", 18, T.Text, "Display", { Position = UDim2.new(0, 0, 0, 18), Size = UDim2.new(1, 0, 1, -20), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+		return v, l
 	end
-	local speedT, windT, sailT, gunT = cell("SPEED", 1), cell("WIND", 2), cell("SAILS", 3), cell("GUNS", 4)
+	local function hrow(parent, h, order)
+		local r = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, h), LayoutOrder = order, Parent = parent })
+		local l = UI.List(r, Enum.FillDirection.Horizontal, 6)
+		l.VerticalAlignment = Enum.VerticalAlignment.Center
+		return r
+	end
+	local function btnIn(parent, text, color, w, h, order, fn)
+		local b, holder = UI.Button(parent, text, color, UDim2.fromOffset(w, h), fn)
+		holder.LayoutOrder = order
+		return b, holder
+	end
+	-- row 1: SAIL -  [SPEED] [WIND] [SAILS]  SAIL +
+	local drive = hrow(helm, 50, 1)
+	local sailDownB, sailDownH = btnIn(drive, "SAIL -", T.OceanDark, 92, 46, 1, function()
+		sailLevel = math.max(-1, sailLevel - 1)
+	end)
+	local speedT = cell(drive, "SPEED", 92, 50, 2)
+	local windT = cell(drive, "WIND", 106, 50, 3)
+	local sailT, sailLabel = cell(drive, "SAILS", 92, 50, 4)
+	local sailUpB, sailUpH = btnIn(drive, "SAIL +", T.Ocean, 92, 46, 5, function()
+		sailLevel = math.min(3, sailLevel + 1)
+	end)
 	-- Mastery v2 M5: a little arrow in the WIND cell = where the wind blows, seen from the helm (up = the bow)
 	-- (0.1.18: 22 px with a dark outline; the 14 px one read like a pointing hand) sits right of the % value
-	local windArrow = New("Frame", { Name = "WindArrow", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -12, 0, 28), Size = UDim2.fromOffset(22, 22), BackgroundTransparency = 1, Parent = windT.Parent })
+	local windArrow = New("Frame", { Name = "WindArrow", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -14, 0, 31), Size = UDim2.fromOffset(22, 22), BackgroundTransparency = 1, Parent = windT.Parent })
 	-- pixel rows { y, width, height }: a stepped arrowhead on top of a thick shaft
 	local ARROW = { { 0, 4, 2 }, { 2, 8, 2 }, { 4, 12, 2 }, { 6, 16, 2 }, { 8, 6, 12 } }
-	windT.Size = UDim2.new(1, -20, 0, 22) -- the % centres in the room left of the arrow
+	windT.Size = UDim2.new(1, -24, 1, -20) -- the % centres in the room left of the arrow
 	for layer = 1, 2 do
 		local grow = layer == 1 and 2 or 0
 		for _, r in ipairs(ARROW) do
 			New("Frame", { BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, r[1] + 1 - grow / 2), Size = UDim2.fromOffset(r[2] + grow, r[3] + grow), BackgroundColor3 = layer == 1 and Color3.fromRGB(28, 22, 40) or T.Gold, ZIndex = layer + 1, Parent = windArrow })
 		end
 	end
-	local zone = New("Frame", { Size = UDim2.new(1, 0, 0, 24), BackgroundColor3 = T.Ocean, LayoutOrder = 4, Parent = f })
-	UI.Corner(zone, 6)
-	UI.Stroke(zone, T.Edge, 2)
-	local zoneText = UI.Text(zone, "", 14, T.Text, "Bold", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center })
-	local reload = UI.Bar(f, T.Orange, UDim2.new(1, 0, 0, 18), "READY")
-	reload.back.LayoutOrder = 5
+	-- row 2: [GUNS] [reload bar] FIRE
+	local guns = hrow(helm, 44, 2)
+	local gunT = cell(guns, "GUNS", 92, 44, 1)
+	local reload = UI.Bar(guns, T.Orange, UDim2.fromOffset(HELM_W - 92 - 104 - 12, 24), "READY")
+	reload.back.LayoutOrder = 2
 	-- Mastery v2 M3: the active-reload zones (F once while the fill passes the green)
 	local function zoneFrame(color, tr)
 		return New("Frame", { BackgroundColor3 = color, BackgroundTransparency = tr, BorderSizePixel = 0, ZIndex = 2, Visible = false, Parent = reload.back })
 	end
 	local zones = { y1 = zoneFrame(T.Gold, 0.45), y2 = zoneFrame(T.Gold, 0.45), g = zoneFrame(T.Green, 0.15) }
-	local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 42), LayoutOrder = 6, Parent = f })
-	UI.List(row, Enum.FillDirection.Horizontal, 4)
-	local function btn(text, color, w, order, fn)
-		local _, holder = UI.Button(row, text, color, UDim2.fromOffset(w, 40), fn)
-		holder.LayoutOrder = order
-		return holder
-	end
-	local sailDownH = btn("SAIL -", T.OceanDark, 74, 1, function()
-		sailLevel = math.max(-1, sailLevel - 1)
-	end)
-	local sailUpH = btn("SAIL +", T.Ocean, 74, 2, function()
-		sailLevel = math.min(3, sailLevel + 1)
-	end)
-	local fireH = btn("🔥 FIRE", T.Red, 80, 3, function()
+	local fireB, fireH = btnIn(guns, "FIRE", T.Red, 104, 42, 3, function()
 		Sailing.Fire()
 	end)
-	btn("⚓ DOCK", T.Green, 80, 4, function()
+
+	-- SHIP actions (right edge, a little below the middle)
+	local acts = panel("ShipActions", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 30), Size = UDim2.fromOffset(196, 0), AutomaticSize = Enum.AutomaticSize.Y })
+	UI.List(acts, nil, 8)
+	UI.Text(acts, "SHIP", 12, T.Gold, "Display", { Size = UDim2.new(1, 0, 0, 14), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 0 })
+	local AW, AH = 180, 36
+	btnIn(acts, "E: DOCK", T.Green, AW, AH, 1, function()
 		local res = Net.Request("DockShip")
 		UI.Toast(res.msg or (res.ok and "Docked" or "Cannot dock"), res.ok and "good" or "bad") -- v0.25.117 (owner): no bell
 	end)
-	-- v0.25.155 (Plan-Ships-v2 phase 3): special weapons (R), powder kegs (X), the lamps switch
-	local row2 = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 7, Parent = f })
-	UI.List(row2, Enum.FillDirection.Horizontal, 4)
-	local function btn2(text, color, w, order, fn)
-		local b, holder = UI.Button(row2, text, color, UDim2.fromOffset(w, 34), fn)
-		holder.LayoutOrder = order
-		return b, holder
-	end
-	local specialB, specialH = btn2("R: HARPOON", T.Purple, 110, 1, function()
-		Sailing.FireAtNearest("FireSpecial")
+	-- R3 Station Assignment (0.1.51): posts for the players aboard
+	btnIn(acts, "STATIONS", T.Ocean, AW, AH, 2, function()
+		require(script.Parent.Parent.UI.Panels).Open("Stations")
 	end)
-	local kegB, kegH = btn2("X: KEG", T.Orange, 100, 2, function()
-		Sailing.DropKeg()
-	end)
-	local lightB = btn2("LAMPS AUTO", T.Gold, 106, 3, function()
+	-- v0.25.155 (Plan-Ships-v2 phase 3): the lamps switch, special weapons (R), powder kegs (X)
+	local lightB = btnIn(acts, "LAMPS AUTO", T.Gold, AW, AH, 3, function()
 		local ship = myShip()
 		if ship then
 			local nextMode = ({ auto = "on", on = "off", off = "auto" })[ship:GetAttribute("Lights") or "auto"]
 			task.spawn(Net.Request, "ShipLights", { mode = nextMode })
 		end
 	end)
+	local specialB, specialH = btnIn(acts, "R: HARPOON", T.Purple, AW, AH, 4, function()
+		Sailing.FireAtNearest("FireSpecial")
+	end)
+	local kegB, kegH = btnIn(acts, "X: KEG", T.Orange, AW, AH, 5, function()
+		Sailing.DropKeg()
+	end)
 	-- Mastery v2 M3 (Gunner Lv 30 / 50): shot type (Z) and Full Broadside (C)
-	local row3 = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 8, Visible = false, Parent = f })
-	UI.List(row3, Enum.FillDirection.Horizontal, 4)
-	local shotB, shotH = UI.Button(row3, "Z: ROUND", T.OceanDark, UDim2.fromOffset(156, 34), function()
+	local row3 = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(AW, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 6, Visible = false, Parent = acts })
+	UI.List(row3, nil, 8)
+	local shotB, shotH = btnIn(row3, "Z: ROUND", T.OceanDark, AW, AH, 1, function()
 		Sailing.NextShot()
 	end)
-	shotH.LayoutOrder = 1
-	local broadB, broadH = UI.Button(row3, "C: BROADSIDE", T.Red, UDim2.fromOffset(160, 34), function()
+	local broadB, broadH = btnIn(row3, "C: BROADSIDE", T.Red, AW, AH, 2, function()
 		Sailing.FireAtNearest("Broadside")
 	end)
-	broadH.LayoutOrder = 2
-	local row4 = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 9, Visible = false, Parent = f })
-	UI.List(row4, Enum.FillDirection.Horizontal, 4)
 	-- the Mastery skills whose hotbar keys are taken at the helm get a button here (cooldown shared via State.cooldowns)
+	local row4 = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(AW, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 7, Visible = false, Parent = acts })
+	UI.List(row4, nil, 8)
 	local function castFromCard(skill)
 		local res = Net.Request("CastSkill", { skillId = skill.id })
 		if res.ok then
@@ -198,30 +233,19 @@ local function buildHud()
 			UI.Toast(res.msg, "bad")
 		end
 	end
-	local repairB, repairH = UI.Button(row4, "EMERGENCY REPAIR", T.Green, UDim2.fromOffset(320, 34), function()
+	local repairB, repairH = btnIn(row4, "REPAIR", T.Green, AW, AH, 1, function()
 		castFromCard(EMERGENCY)
 	end)
-	repairH.LayoutOrder = 1
 	-- M6 Hard Turn (Navigator Lv 50): hold A or D while you press it
-	local turnB, turnH = UI.Button(row4, "HARD TURN", T.Purple, UDim2.fromOffset(156, 34), function()
+	local turnB, turnH = btnIn(row4, "HARD TURN", T.Purple, AW, AH, 2, function()
 		castFromCard(HARDTURN)
 	end)
-	turnH.LayoutOrder = 2
-	-- R3 Station Assignment (0.1.51): posts for the players aboard
-	local _, stationH = UI.Button(f, "STATIONS", T.Ocean, UDim2.new(1, 0, 0, 30), function()
-		require(script.Parent.Parent.UI.Panels).Open("Stations")
-	end)
-	stationH.LayoutOrder = 10
-	hud = { frame = f, windArrow = windArrow, row4 = row4, repairB = repairB, repairH = repairH, turnB = turnB, turnH = turnH, name = name, hp = hp, zone = zone, zoneText = zoneText, speedT = speedT, windT = windT, sailT = sailT, gunT = gunT, reload = reload,
+	hud = { frame = f, helm = helm, acts = acts, windArrow = windArrow, row4 = row4, repairB = repairB, repairH = repairH, turnB = turnB, turnH = turnH, name = name, hp = hp, zone = zone, zoneText = zoneText, speedT = speedT, windT = windT, sailT = sailT, sailLabel = sailLabel, gunT = gunT, reload = reload,
 		specialB = specialB, specialH = specialH, kegB = kegB, kegH = kegH, lightB = lightB, zones = zones,
 		row3 = row3, shotB = shotB, shotH = shotH, broadB = broadB, broadH = broadH,
-		sailDownH = sailDownH, sailUpH = sailUpH, fireH = fireH }
-	for _, l in ipairs(sailT.Parent:GetChildren()) do
-		if l:IsA("TextLabel") and l.Text == "SAILS" then
-			hud.sailLabel = l
-		end
-	end
+		sailDownB = sailDownB, sailDownH = sailDownH, sailUpB = sailUpB, sailUpH = sailUpH, fireB = fireB, fireH = fireH }
 end
+
 
 -- v0.25.155 (#21): the TEST SAIL panel above the ship card: wind and time of day to try, then back to the builder
 local testHud
@@ -339,7 +363,13 @@ local function updateHud(ship)
 		return
 	end
 	local show = ship ~= nil and aboard(ship)
+	local atHelm = show and seated(ship)
 	hud.frame.Visible = show
+	hud.acts.Visible = show
+	if atHelm and not hud.helm.Visible then
+		UI.Pop(hud.helm, 0.7)
+	end
+	hud.helm.Visible = atHelm
 	local testing = ship ~= nil and ship:GetAttribute("Test") == true
 	if testHud then
 		if testing and not testHud.frame.Visible then
@@ -422,22 +452,26 @@ local function updateHud(ship)
 	end
 	hud.sailT.Text = sailLevel < 0 and "BACK" or (sailLevel == 0 and "OFF" or sailText())
 	hud.gunT.Text = (ship:GetAttribute("Manned") or 0) .. "/" .. (ship:GetAttribute("Cannons") or 0)
-	-- 0.1.114 (owner): the starter rowboat has no sails and no guns, so its panel hides SAIL - / SAIL + / FIRE and the
-	-- reload bar; W / S (or the thumbstick) still set the rowing pace, shown in the cell renamed OARS
+	-- 0.1.115 (owner: keep the same buttons on every ship so players learn one layout): a ship without sails (the
+	-- starter rowboat) reads ROW - / OARS / ROW + (the same buttons set the rowing pace), one without guns greys FIRE
 	local hasSails = ship:GetAttribute("HasSails") ~= false
 	local hasGuns = (ship:GetAttribute("Cannons") or 0) > 0
-	hud.sailDownH.Visible, hud.sailUpH.Visible = hasSails, hasSails
-	hud.fireH.Visible = hasGuns
-	hud.reload.back.Visible = hasGuns
-	if hud.sailLabel then
-		hud.sailLabel.Text = hasSails and "SAILS" or "OARS"
+	hud.sailDownB.Text = hasSails and "SAIL -" or "ROW -"
+	hud.sailUpB.Text = hasSails and "SAIL +" or "ROW +"
+	hud.sailLabel.Text = hasSails and "SAILS" or "OARS"
+	if hasGuns ~= hud.hadGuns then
+		hud.hadGuns = hasGuns
+		UI.SetButtonColor(hud.fireB, hasGuns and T.Red or T.Grey)
+		hud.fireB.Text = hasGuns and "F: FIRE" or "NO GUNS"
 	end
 	local now = workspace:GetServerTimeNow()
 	local left = (ship:GetAttribute("ReloadEnd") or 0) - now
 	local zone = ship:GetAttribute("ReloadZone") or ""
 	local dur = ship:GetAttribute("ReloadDur") or 0
 	local zs = hud.zones
-	if left > 0 then
+	if not hasGuns then
+		hud.reload:Set(0, "NO CANNONS ON THIS SHIP")
+	elseif left > 0 then
 		local frac = dur > 0 and math.clamp((now - (ship:GetAttribute("ReloadStart") or now)) / dur, 0, 1) or math.clamp(1 - left / GameConfig.Ship.ReloadTime, 0, 1)
 		hud.reload:Set(frac, string.format("RELOADING %.1fs", left) .. (zone ~= "" and "  •  F IN THE GREEN" or ""))
 	else
@@ -470,15 +504,11 @@ local function updateHud(ship)
 	hud.turnH.Visible = turnOn
 	if repairOn then
 		local wait = (State.cooldowns[EMERGENCY.id] or 0) - os.clock()
-		-- both buttons share the row: the repair one gets shorter text then
-		local label = turnOn and "REPAIR" or "EMERGENCY REPAIR"
-		hud.repairB.Text = wait > 0 and string.format("%s %ds", label, math.ceil(wait)) or label
-		hud.repairH.Size = UDim2.fromOffset(turnOn and 160 or 320, 34)
+		hud.repairB.Text = wait > 0 and string.format("REPAIR %ds", math.ceil(wait)) or "REPAIR"
 	end
 	if turnOn then
 		local wait = (State.cooldowns[HARDTURN.id] or 0) - os.clock()
 		hud.turnB.Text = wait > 0 and string.format("HARD TURN %ds", math.ceil(wait)) or "HARD TURN"
-		hud.turnH.Size = UDim2.fromOffset(repairOn and 156 or 320, 34)
 	end
 	if broadOn then
 		local wait = (player:GetAttribute("BroadsideReady") or 0) - now

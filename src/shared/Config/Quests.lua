@@ -361,8 +361,10 @@ Q.Main = {
 	},
 	{
 		id = "E05", island = "Epilogue", title = "The Crimson Wall",
-		dialog = { "Beyond this town stands the Crimson Wall, and water that flows uphill. Only the strong climb Backflow Peak. Reach Lv.70 and the Grand Current awaits." },
-		goal = { kind = "Level", count = 70 }, text = "Reach Base Lv.70",
+		-- O1 (owner, 7 Dec 2026, docs/Plan-Origins-v2.md 1.1): a board of trials instead of "reach Lv.70" (Q.Trials below)
+		dialog = { "Beyond this town stands the Crimson Wall, and water that flows uphill. Only the strong climb Backflow Peak.", "Strength is not a number on a sheet, Captain. Prove it: take on the Trials of the Wild Current, in any order you like.", "Pass every trial and reach Lv.70, and the way to the Grand Current is yours." },
+		goal = { kind = "Trials", count = 6, level = 70 }, text = "Trials of the Wild Current + Lv.70",
+		hint = "Open Quests -> Story to see the trials board. Each trial pays a big EXP reward on its own.",
 		at = { island = "Epilogue" }, reward = { beli = 50000, items = { { "TreasureWood", 1 } } },
 	},
 }
@@ -510,6 +512,54 @@ for origin, chain in pairs(Q.Prologue) do
 		s.prologue = origin
 		Q.ById[s.id] = s
 	end
+end
+
+-- O1 Trials of the Wild Current (owner, 7 Dec 2026, docs/Plan-Origins-v2.md 1.1): the board of main step E05.
+-- Any order; each trial pays its own reward the moment it is done (QuestService, saved in p.trials). Progress only
+-- counts once the board is open (the player is on E05 or past it), so bosses beaten during the story do not count;
+-- Legends count every story you ever finished. E05 itself completes when every trial that is not `soon` is done
+-- and the player is Lv `goal.level`.
+--   kind = "Boss"     defeat these bosses (`targets`; you count if you hurt it, damage share), `distinct` = different ones
+--          "Legends"  finish this many Unique Scenarios (p.legend.done)
+--          "SeaEvent" win a Sea Event (defend a convoy / loot a wreck / raze a camp / rob a convoy)
+--          "Any"      any one of the `any` sub-goals: { kind = "Bounty" (collect a WANTED notice) | "HardHunt"
+--                     (finish a Hunt on a monster of Lv >= Q.HardHuntLevel), count }
+--          "Origin"   chapter 3 of your Origin (phase O6; `soon` until then: shown locked, not needed for E05)
+-- reward = { exp (Job EXP = exp x Q.TrialJobShare), beli, items }
+Q.HardHuntLevel = 45
+Q.TrialJobShare = 0.6
+Q.Trials = {
+	{ id = "IronTide", name = "Iron Tide", icon = "⚓", kind = "Boss", targets = { "ArmadaAdmiral", "DepthsWarden", "SawtoothOverlord" }, distinct = true, count = 2,
+		text = "Defeat 2 of the great Lv 50+ bosses: Iron Armada Admiral, Depths Warden, Sawtooth Overlord. A share of the damage counts.",
+		reward = { exp = 300000, beli = 25000, items = { { "SteelOre", 6 } } } },
+	{ id = "StormBreaker", name = "Storm Breaker", icon = "⛈️", kind = "Boss", targets = { "MistCommodore" }, count = 1,
+		text = "Bring down the Mist Commodore (Lv 72), master of the fog over Epilogue Town.",
+		reward = { exp = 450000, beli = 40000, items = { { "SeaEgg", 1 } } } },
+	{ id = "LegendsOfTheSea", name = "Legends of the Sea", icon = "⭐", kind = "Legends", count = 8,
+		text = "Finish 8 Unique Scenarios. Nobody tells you where they are: listen to the rumors.",
+		reward = { exp = 250000, beli = 20000, items = { { "TidecoreShard", 3 } } } },
+	{ id = "SeaLordsToll", name = "Sea Lord's Toll", icon = "🌊", kind = "SeaEvent", count = 5,
+		text = "Win 5 Sea Events: save or rob a convoy, loot a wreck, raze a pirate camp.",
+		reward = { exp = 200000, beli = 20000, items = { { "RepairKit", 5 } } } },
+	{ id = "HuntersMark", name = "Hunter's Mark", icon = "🎯", kind = "Any", count = 1,
+		any = { { kind = "Bounty", count = 3, label = "WANTED notices collected" }, { kind = "HardHunt", count = 5, label = "Hunts of Lv 45+ monsters" } },
+		text = "Collect 3 WANTED bounties, OR finish 5 Hunts on Lv 45+ monsters.",
+		reward = { exp = 200000, beli = 20000, items = { { "SteelOre", 4 } } } },
+	{ id = "OriginsCall", name = "Origin's Call", icon = "🧭", kind = "Origin", count = 1, soon = true,
+		text = "Finish chapter 3 of your Origin's own story. (Coming soon)",
+		reward = { exp = 300000, beli = 30000 } },
+}
+Q.TrialById = {}
+for _, t in ipairs(Q.Trials) do
+	Q.TrialById[t.id] = t
+end
+-- the board's goal = every trial that is open now (Origin's Call joins it in phase O6)
+do
+	local n = 0
+	for _, t in ipairs(Q.Trials) do
+		n += t.soon and 0 or 1
+	end
+	Q.ById.E05.goal.count = n
 end
 
 -- the lines a step's speaker says to this player (Origin-specific greetings on Daybreak)

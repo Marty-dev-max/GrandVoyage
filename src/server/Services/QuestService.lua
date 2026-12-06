@@ -24,7 +24,7 @@ local ACTION_EVENTS = {
 	RecruitCrew = "Hire",
 	LaunchShip = "Launch",
 }
-local STATE_KINDS = { Reach = true, JobLevel = true, Level = true, Class = true, Talent = true, Arrive = true }
+local STATE_KINDS = { Reach = true, JobLevel = true, Level = true, Class = true, Talent = true, Arrive = true, Trials = true }
 
 local function questOf(p)
 	if type(p.quest) ~= "table" then
@@ -101,6 +101,7 @@ local function push(player, showDialog)
 		speaker = s and Quests.SpeakerOf(s) or nil,
 		tutorial = q.step <= Quests.TutorialEnd,
 		pro = chain and { i = i, n = #chain } or nil,
+		trials = QS.TrialsOpen and QS.TrialsOpen(p) and QS.TrialsView(p) or nil, -- O1 board (Quests -> Story)
 	})
 end
 QS.Push = push
@@ -197,6 +198,9 @@ function QS.Event(player, kind, target, amount)
 	if R.AffinityService then
 		pcall(R.AffinityService.Event, player, kind, target) -- U4: island mini boss / boss first kills
 	end
+	if kind == "Kill" or kind == "Bounty" then
+		QS.TrialEvent(player, kind, target) -- O1 Trials (boss kills with a damage share, WANTED notices)
+	end
 	local s = stepOf(p)
 	if not s or STATE_KINDS[s.goal.kind] or not matches(s.goal, kind, target) then
 		return
@@ -211,9 +215,201 @@ function QS.Event(player, kind, target, amount)
 	end
 end
 
+-- ===== O1 Trials of the Wild Current (Config/Quests Q.Trials: the board of main step E05) =====
+-- p.trials = { n = { [trialId] | ["<trialId>:<subKind>"] = count }, b = { [trialId] = { [bossId] = true } },
+--              done = { [trialId] = os.time() } }
+local E05 = Quests.ById.E05
+local function trialsOf(p)
+	if type(p.trials) ~= "table" then
+		p.trials = {}
+	end
+	local t = p.trials
+	t.n = type(t.n) == "table" and t.n or {}
+	t.b = type(t.b) == "table" and t.b or {}
+	t.done = type(t.done) == "table" and t.done or {}
+	return t
+end
+
+-- the board is open on E05 and after it (never during an Origin prologue)
+local function trialsOpen(p)
+	local q = questOf(p)
+	if not E05 or proChain(q) then
+		return false
+	end
+	return q.step >= E05.index
+end
+QS.TrialsOpen = trialsOpen
+
+local function legendsDone(p)
+	local n = 0
+	local s = type(p.legend) == "table" and p.legend or {}
+	for _ in pairs(type(s.done) == "table" and s.done or {}) do
+		n += 1
+	end
+	return n
+end
+
+-- n, need of one trial ("Any" = the sub-goal closest to done)
+function QS.TrialProgress(p, t)
+	local tr = trialsOf(p)
+	if t.kind == "Legends" then
+		return math.min(legendsDone(p), t.count), t.count
+	end
+	if t.kind == "Any" then
+		local best, bn, bneed = -1, 0, 1
+		for _, a in ipairs(t.any or {}) do
+			local n = tr.n[t.id .. ":" .. a.kind] or 0
+			if n / a.count > best then
+				best, bn, bneed = n / a.count, n, a.count
+			end
+		end
+		return math.min(bn, bneed), bneed
+	end
+	if t.kind == "Boss" and t.distinct then
+		local n = 0
+		for _ in pairs(tr.b[t.id] or {}) do
+			n += 1
+		end
+		return math.min(n, t.count), t.count
+	end
+	return math.min(tr.n[t.id] or 0, t.count), t.count
+end
+
+local function trialsView(p)
+	local tr = trialsOf(p)
+	local out = {}
+	for _, t in ipairs(Quests.Trials) do
+		local n, need = QS.TrialProgress(p, t)
+		local e = { id = t.id, n = n, need = need, done = tr.done[t.id] ~= nil }
+		if t.any then
+			e.sub = {}
+			for _, a in ipairs(t.any) do
+				table.insert(e.sub, { label = a.label, n = math.min(tr.n[t.id .. ":" .. a.kind] or 0, a.count), need = a.count })
+			end
+		end
+		table.insert(out, e)
+	end
+	return out
+end
+
+QS.TrialsView = trialsView
+
+local function trialsDoneCount(p)
+	local tr = trialsOf(p)
+	local n = 0
+	for _, t in ipairs(Quests.Trials) do
+		if not t.soon and tr.done[t.id] then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function payTrial(player, t)
+	local rw = t.reward or {}
+	if (rw.exp or 0) > 0 then
+		R.PlayerService.GiveExp(player, rw.exp, math.floor(rw.exp * Quests.TrialJobShare))
+	end
+	if rw.beli then
+		R.PlayerService.AddBeli(player, rw.beli)
+	end
+	local got = {}
+	for _, it in ipairs(rw.items or {}) do
+		R.InventoryService.AddItem(player, it[1], it[2])
+		table.insert(got, { id = it[1], qty = it[2] })
+	end
+	Net.Push(player, "Loot", { beli = rw.beli, items = got })
+	Net.Push(player, "Banner", { title = t.icon .. " Trial Passed: " .. t.name, subtitle = "+" .. tostring(rw.exp or 0) .. " EXP  -  Trials of the Wild Current" })
+end
+
+-- pays every finished trial (once each); returns true when one was paid
+local function checkTrials(player, p)
+	if not trialsOpen(p) then
+		return false
+	end
+	local tr = trialsOf(p)
+	local paid = false
+	for _, t in ipairs(Quests.Trials) do
+		if not t.soon and not tr.done[t.id] then
+			local n, need = QS.TrialProgress(p, t)
+			if n >= need then
+				tr.done[t.id] = os.time()
+				paid = true
+				payTrial(player, t)
+			end
+		end
+	end
+	if paid then
+		R.PlayerService.MarkDirty(player)
+	end
+	return paid
+end
+
+-- kind = "Kill" (target = monster id) | "Bounty" | "SeaEvent" | "Hunt" (info.level = the hunted monster's level)
+function QS.TrialEvent(player, kind, target, info)
+	local p = R.PlayerService.Profile(player)
+	if not p or not trialsOpen(p) then
+		return
+	end
+	if kind == "Hunt" then
+		if not (type(info) == "table" and (info.level or 0) >= Quests.HardHuntLevel) then
+			return
+		end
+		kind = "HardHunt"
+	end
+	local tr = trialsOf(p)
+	local hit = false
+	for _, t in ipairs(Quests.Trials) do
+		if not t.soon and not tr.done[t.id] then
+			if t.kind == "Boss" and kind == "Kill" and table.find(t.targets, target) then
+				if t.distinct then
+					tr.b[t.id] = tr.b[t.id] or {}
+					tr.b[t.id][target] = true
+				else
+					tr.n[t.id] = (tr.n[t.id] or 0) + 1
+				end
+				hit = true
+			elseif t.kind == kind then
+				tr.n[t.id] = (tr.n[t.id] or 0) + 1
+				hit = true
+			elseif t.kind == "Any" then
+				for _, a in ipairs(t.any or {}) do
+					if a.kind == kind then
+						local k = t.id .. ":" .. a.kind
+						tr.n[k] = (tr.n[k] or 0) + 1
+						hit = true
+					end
+				end
+			end
+		end
+	end
+	if hit then
+		R.PlayerService.MarkDirty(player)
+		checkTrials(player, p)
+		push(player, false)
+		task.defer(QS.Check, player)
+	end
+end
+
 function QS.Check(player)
 	local p = R.PlayerService.Profile(player)
 	local s = p and stepOf(p)
+	if p and checkTrials(player, p) then -- O1: Legends finished elsewhere pay their trial here
+		push(player, false)
+	end
+	if s and s.goal.kind == "Trials" then
+		local doneN = trialsDoneCount(p)
+		if doneN >= (s.goal.count or 0) and p.baseLevel >= (s.goal.level or 0) then
+			complete(player)
+			return
+		end
+		local q = questOf(p)
+		if q.progress ~= doneN then
+			q.progress = doneN
+			push(player, false)
+		end
+		return
+	end
 	if s and s.goal.kind == "Stat" and p.stats then
 		-- already trained enough (by hand earlier, or by Auto upgrade): done; saves that got stuck here before v0.22.3
 		local raised = 0

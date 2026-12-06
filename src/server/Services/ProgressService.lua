@@ -81,6 +81,7 @@ local function payHunt(player, p, def)
 	end
 	Net.Push(player, "Loot", { beli = beli, items = got })
 	Net.Push(player, "Notice", { text = "HUNT COMPLETE  •  reward paid, next round started", color = "Green" })
+	pcall(R.QuestService.TrialEvent, player, "Hunt", def.id, { level = def.level }) -- O1 Trials: Hunter's Mark (hard hunts)
 	R.PlayerService.MarkDirty(player)
 end
 

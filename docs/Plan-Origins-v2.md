@@ -129,7 +129,7 @@ v2: **เนื้อเรื่องของตัวเองมาก่�
 
 | เฟส | ทำอะไร | เลน | ไฟล์ | ต้องมีก่อน |
 |---|---|---|---|---|
-| **O1 บอร์ด Trials** | E05 → บอร์ด 6 ข้อ (ข้อ 1.1), ตัวนับใหม่ (บอส Lv 50+, Legends, Sea Event, ล่าค่าหัว / Hunts, Origin บท 3 = ล็อกไว้จนกว่า O6), หน้าบอร์ดในแท็บ Quests | S3 | `Config/Quests`, `QuestService`, `UI/Quest`, `UI/Panels` | - |
+| **O1 บอร์ด Trials** ✅ (0.1.115) | E05 → บอร์ด 6 ข้อ (ข้อ 1.1), ตัวนับใหม่ (บอส Lv 50+, Legends, Sea Event, ล่าค่าหัว / Hunts, Origin บท 3 = ล็อกไว้จนกว่า O6), หน้าบอร์ดในแท็บ Quests | S3 | `Config/Quests`, `QuestService`, `UI/Quest`, `UI/Panels` | - |
 | **O2 ขยาย Shackle Reef เป็น Rumhold** | ขยายเกาะเกิด Outlaw: เมืองโจร + อ่าว + ท่าเรือ + จุด NPC (Black Market / Fence / Smith / Tavern / หัวหน้าโจร), ซากเรือคุกเดิมอยู่ปลายเกาะ, ยามยิงฝ่ายทหารเรือ, ชื่อแสดง Rumhold (id `ShackleReef` คงเดิม) | S6 | `World/*` (layout ShackleReef), `Config/Islands`, `WorldBuilder.WORLD_VERSION` | - |
 | **O3 ร้านเกาะโจร** | Black Market + Fence + Smith ตามชื่อเสียง Pirates, กฎเข้าเกาะ, ข้อความร้านเมืองชี้มาเกาะนี้ | S3 | `Config/Items` (รายการร้าน Haven), `InventoryService` (ร้านตามบทบาท NPC + ราคาตามชื่อเสียง), `RepService`, `WorldBuilder` (talkTo บทบาทใหม่) | O2 |
 | **O4 บท 1 ขยาย + บท 2 ทั้ง 5 Origin** | ข้อ 2 (Outlaw บท 2 จบที่ได้ Echo Conch สาย Haven; ถ้า U5 ยังไม่เสร็จให้ได้ "Black Market Pass" ชั่วคราวที่ใช้ร้าน Haven ในเกาะได้) | S3 | `Config/Quests` (สาย PO / PM / PB / PR + Castaway), `QuestService`, `OriginService`, `Config/Origins` | O3 |

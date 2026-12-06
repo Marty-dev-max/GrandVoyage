@@ -321,6 +321,82 @@ do
 		print("  island affinity:", errors == 0, "Daybreak", AS.Score(p, "Daybreak"), "ConchBay", AS.Score(p, "ConchBay"))
 	end
 end
+-- 8) O1 Trials of the Wild Current (QuestService offline): nothing counts before the board opens, each trial pays
+-- once, distinct bosses, hard hunts only, E05 needs every open trial + its level
+do
+	local Quests = req(Shared.Config.Quests)
+	for _, t in ipairs(Quests.Trials) do
+		for _, it in ipairs(t.reward.items or {}) do
+			check(ItemDB.Get(it[1]) ~= nil, "Trial " .. t.id .. ": unknown item " .. it[1])
+		end
+		for _, id in ipairs(t.targets or {}) do
+			check(Monsters[id] ~= nil and Monsters[id].isBoss, "Trial " .. t.id .. ": " .. id .. " is not a boss")
+		end
+	end
+	local SSS = place:GetService("ServerScriptService")
+	local qsvc = SSS:FindFirstChild("QuestService", true)
+	local pushed = {}
+	local ok, QS = pcall(function()
+		local stub = { Handle = function() end, AfterHandle = function() end, Push = function(_, kind, d) table.insert(pushed, { kind, d }) end }
+		local env = setmetatable({ script = qsvc, game = place, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2,
+			task = { defer = function() end, delay = function() end, spawn = function() end, wait = function() end },
+			require = function(m)
+				if m.Name == "Net" then return stub end
+				return req(m)
+			end }, { __index = getfenv() })
+		return luau.load(qsvc.Source, { debugName = "QuestService", environment = env })()
+	end)
+	check(ok, "QuestService does not load offline: " .. tostring(QS))
+	if ok then
+		local exp = 0
+		local p = { quest = { step = 5, progress = 0, v = 3 }, baseLevel = 69, legend = { done = {} }, unlocked = {} }
+		local pl = { Parent = true }
+		QS.Init({
+			PlayerService = { Profile = function() return p end, MarkDirty = function() end, GiveExp = function(_, e) exp += e end, AddBeli = function() return true end },
+			InventoryService = { AddItem = function() end, Count = function() return 1 end },
+			PearlService = { Earn = function() end },
+			AffinityService = { OnQuestStep = function() end, Event = function() end },
+		})
+		QS.TrialEvent(pl, "Kill", "ArmadaAdmiral")
+		check(p.trials == nil or next(p.trials.b or {}) == nil, "a boss counted before the board opened")
+		local E05 = Quests.ById.E05
+		p.quest.step = E05.index
+		QS.TrialEvent(pl, "Kill", "ArmadaAdmiral")
+		QS.TrialEvent(pl, "Kill", "ArmadaAdmiral")
+		check(not p.trials.done.IronTide, "the same boss twice passed Iron Tide")
+		QS.TrialEvent(pl, "Kill", "SawtoothOverlord")
+		check(p.trials.done.IronTide and exp == Quests.TrialById.IronTide.reward.exp, "Iron Tide did not pay once (" .. exp .. ")")
+		QS.TrialEvent(pl, "Kill", "MistCommodore")
+		for _ = 1, 5 do
+			QS.TrialEvent(pl, "Hunt", "WildBoar", { level = 6 })
+		end
+		check(not p.trials.done.HuntersMark, "easy hunts counted for Hunter's Mark")
+		for _ = 1, 5 do
+			QS.TrialEvent(pl, "Hunt", "MistSoldier", { level = 60 })
+			QS.TrialEvent(pl, "SeaEvent")
+		end
+		check(p.trials.done.HuntersMark and p.trials.done.SeaLordsToll and p.trials.done.StormBreaker, "hunts / sea events / storm breaker")
+		for i = 1, 8 do
+			p.legend.done["L" .. i] = "done"
+		end
+		QS.Check(pl)
+		check(p.trials.done.LegendsOfTheSea ~= nil, "Legends of the Sea did not pay from Check")
+		check(p.quest.step == E05.index and p.quest.progress == E05.goal.count, "E05 should wait for Lv." .. E05.goal.level)
+		check(not p.trials.done.OriginsCall, "a soon trial must stay locked")
+		local before = exp
+		p.baseLevel = 70
+		QS.Check(pl)
+		check(p.quest.step == E05.index + 1, "E05 did not complete with every trial + Lv.70")
+		QS.TrialEvent(pl, "Kill", "MistCommodore")
+		check(exp - before < 100000, "a passed trial paid twice")
+		local last
+		for _, e in ipairs(pushed) do
+			if e[1] == "Quest" then last = e[2] end
+		end
+		check(last and last.trials and #last.trials == #Quests.Trials, "Quest push carries the trials board")
+		print("  trials board:", errors == 0, "EXP paid", exp)
+	end
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

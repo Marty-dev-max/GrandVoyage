@@ -2048,3 +2048,20 @@ New version notes go at the END of the remake section.
   model attr `HasSails` (stats.thrust > 0). Sailing.updateHud hides SAIL - / SAIL + when HasSails == false, FIRE and the
   reload bar when Cannons == 0, and renames the SAILS cell to OARS. Throttle still comes from HelmSeat.ThrottleFloat
   (W/S, the mobile thumbstick), so the rowboat rows on every device without the buttons.
+
+  * 0.1.115-remake (S3, Plan-Origins-v2 phase O1, owner picked option A): main step E05 "The Crimson Wall" is the
+    Trials of the Wild Current board. Config/Quests: E05 goal { kind = "Trials", count, level = 70 } (count is set
+    from Q.Trials = the trials that are not `soon`, 5 now), Q.Trials (IronTide Boss distinct 2 of ArmadaAdmiral /
+    DepthsWarden / SawtoothOverlord, StormBreaker Boss MistCommodore, LegendsOfTheSea Legends 8, SeaLordsToll SeaEvent
+    5, HuntersMark Any { Bounty 3 | HardHunt 5 }, OriginsCall Origin `soon` until O6), Q.TrialById, Q.HardHuntLevel
+    45, Q.TrialJobShare 0.6. QuestService: p.trials = { n, b (distinct bosses), done }; counting only while the
+    board is open (main step >= E05, no prologue running), so story boss kills before E05 do not count; Legends
+    read p.legend.done (all ever). QS.TrialEvent(player, kind, target, info): "Kill" + "Bounty" come from QS.Event,
+    "Hunt" from ProgressService.payHunt ({ level } -> HardHunt when >= 45), "SeaEvent" from SeaEventService
+    (trialWin: once per event per player since a wreck pays per crate; convoy defenders, wreck haulers, camp
+    hitters, and the convoy robber). Each trial pays once (exp + job, beli, items, Banner). "Trials" is a STATE
+    kind: QS.Check pays finished trials (Legends finished elsewhere; LegendService grantEnding defers a Check), sets
+    E05 progress = trials passed, completes E05 at every open trial + goal.level. Push "Quest" carries `trials`
+    (id, n, need, done, sub) while the board is open; Panels Quests -> Story draws the board under the NOW card.
+    Admin `trials` open | pass | reset (Dev tab Trials (O1)). Numbers: 1.4M EXP of the 3.3M from Lv 50 to 70 (Lv
+    50 -> ~60 on trials alone); the owner's hour target for 50 -> 70 is still open. tools/test.luau section 8.

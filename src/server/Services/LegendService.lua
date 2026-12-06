@@ -267,6 +267,9 @@ local function grantEnding(player, id, endingId)
 	end
 	R.WorldFirstService.Claim(player, "Legend_" .. id)
 	pcall(R.AffinityService.OnLegend, player, id) -- U4: a story of that island
+	task.defer(function()
+		pcall(R.QuestService.Check, player) -- O1 Trials: Legends of the Sea pays at once
+	end)
 	if pay then
 		Net.Push(player, "Loot", { beli = e.beli, items = got })
 	end

@@ -73,7 +73,18 @@ local function finish(text)
 	publish()
 end
 
+-- O1 Trials (Sea Lord's Toll): a won event counts once per player (a wreck pays per crate)
+local function trialWin(pl)
+	local ev = current
+	if ev and pl and not (ev.trialWon and ev.trialWon[pl]) then
+		ev.trialWon = ev.trialWon or {}
+		ev.trialWon[pl] = true
+		pcall(R.QuestService.TrialEvent, pl, "SeaEvent")
+	end
+end
+
 local function giveReward(pl, rw, pos)
+	trialWin(pl)
 	R.MonsterService.RollDrops(pl, { drops = rw.drops, beli = rw.beli }, 1, pos)
 	if rw.exp and rw.exp > 0 then
 		R.PlayerService.GiveExp(pl, rw.exp, rw.exp * 0.6, pos)
@@ -90,6 +101,7 @@ local function startConvoy(pos, seg, tier)
 		end
 		if ship == ev.merchant then
 			if top then
+				trialWin(top) -- O1 Trials: a robbed convoy is a won Sea Event too
 				finish("💰 " .. top.DisplayName .. " robbed the merchant convoy! The townsfolk will remember.")
 			else
 				finish("🏴‍☠️ The raiders sank the merchant. The convoy is lost.")

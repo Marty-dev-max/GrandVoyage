@@ -4117,6 +4117,7 @@ function Panels.Settings(args)
 			devGrid("World Firsts", "⭐", T.Gold, { { "Clear (Studio)", "wfclear", "" } })
 			devGrid("Veterans (U3)", "☠️", T.Red, { { "Nearest -> Veteran", "veteran", "" }, { "Red Tide 2 min", "redtide", "120" }, { "End Red Tide", "redtide", "off" } })
 			devGrid("Island Affinity (U4)", "🏝️", T.Green, { { "+20 here", "affinity", "20" }, { "-20 here", "affinity", "-20" }, { "Trusted here", "affinity", "trusted" }, { "Reset here", "affinity", "reset" } })
+			devGrid("Trials (O1)", "⚓", T.Gold, { { "Open board (E05)", "trials", "open" }, { "Pass next trial", "trials", "pass" }, { "Reset trials", "trials", "reset" } })
 			devGrid("Hitboxes", "🎯", T.Gold, { { "Show Hitboxes", "hitbox", "on" }, { "Hide Hitboxes", "hitbox", "off" } })
 			devGrid("Pets & World", "🐾", T.Green, { { "Eggs + Bait", "eggs" }, { "Pet +15 Lv", "petlevel" }, { "Reset Chests", "chestreset" }, { "Model Gallery", "models" }, { "Guild War", "gw_start" }, { "End War", "gw_end" } })
 			-- time of day preview (client only)
@@ -4646,6 +4647,44 @@ function Panels.Quests(args)
 					end)
 					sh.AnchorPoint = Vector2.new(1, 0.5)
 					sh.Position = UDim2.new(1, -16, 0.5, 0)
+				end
+			end
+			-- O1: the Trials of the Wild Current board (server QuestService, push "Quest" .trials once E05 is reached)
+			if q and q.trials then
+				local doneN, openN = 0, 0
+				for _, e in ipairs(q.trials) do
+					local t = QuestsCfg.TrialById[e.id]
+					if t and not t.soon then
+						openN += 1
+						doneN += e.done and 1 or 0
+					end
+				end
+				local gate = QuestsCfg.ById.E05 and QuestsCfg.ById.E05.goal.level or 70
+				UI.Section(body, "⚓", "Trials of the Wild Current", T.Gold, doneN .. " / " .. openN .. " passed")
+				UI.Text(body, "Any order. Each trial pays on its own. Pass them all and reach Lv." .. gate .. " to open the way to the Wild Current (Backflow Peak).", 14, T.TextSoft, "Semi", { Size = UDim2.new(1, -12, 0, 36), TextWrapped = true })
+				for _, e in ipairs(q.trials) do
+					local t = QuestsCfg.TrialById[e.id]
+					if t then
+						local card = UI.Card(body, UDim2.new(1, -12, 0, 100), (e.done and T.Green or T.Panel):Lerp(T.Panel, e.done and 0.7 or 0))
+						local chip = UI.IconChip(card, t.icon, t.soon and T.Grey or (e.done and T.Green or T.Gold), 52)
+						chip.Position = UDim2.fromOffset(12, 18)
+						UI.Text(card, t.name .. (t.soon and "  (coming soon)" or ""), 19, t.soon and T.TextSoft or T.Text, "Display", { Position = UDim2.fromOffset(76, 8), Size = UDim2.new(1, -270, 0, 24), TextWrapped = false })
+						UI.Text(card, t.text, 13, T.TextSoft, "Semi", { Position = UDim2.fromOffset(76, 34), Size = UDim2.new(1, -270, 0, 34), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
+						if e.sub then
+							local parts = {}
+							for _, s in ipairs(e.sub) do
+								table.insert(parts, s.label .. " " .. s.n .. "/" .. s.need)
+							end
+							UI.Text(card, table.concat(parts, "   or   "), 14, e.done and T.Green or T.Gold, "Bold", { Position = UDim2.fromOffset(76, 72), Size = UDim2.new(1, -270, 0, 18) })
+						elseif not t.soon then
+							local bar = UI.Bar(card, e.done and T.Green or T.Gold, UDim2.new(1, -270, 0, 14), e.n .. " / " .. e.need)
+							bar.back.Position = UDim2.fromOffset(76, 74)
+							bar:Set(e.need > 0 and e.n / e.need or 0)
+						end
+						local rw = t.reward or {}
+						UI.Text(card, "+" .. UI.Format(rw.exp or 0) .. " EXP", 18, t.soon and T.TextSoft or T.Gold, "Display", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 14), Size = UDim2.fromOffset(180, 24), TextXAlignment = Enum.TextXAlignment.Right })
+						UI.Text(card, e.done and "PASSED" or (t.soon and "LOCKED" or (COIN .. " " .. UI.Format(rw.beli or 0))), 15, e.done and T.Green or T.TextSoft, "Bold", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 44), Size = UDim2.fromOffset(180, 20), TextXAlignment = Enum.TextXAlignment.Right })
+					end
 				end
 			end
 			UI.Section(body, "📖", "Azure East Saga", T.Gold, math.min(cur - 1, #QuestsCfg.Main) .. " / " .. #QuestsCfg.Main .. " steps")

@@ -400,6 +400,49 @@ function GW.Start()
 				return false, "no field monster within 60 studs"
 			end
 			return R.VeteranService.Promote(best, player)
+		elseif data.cmd == "trials" then -- O1: "open" (jump the story to E05) / "pass" (finish the next open trial) / "reset"
+			local p = R.PlayerService.Profile(player)
+			local Quests = require(game:GetService("ReplicatedStorage").Shared.Config.Quests)
+			if not p or type(p.quest) ~= "table" then
+				return false, "no quest"
+			end
+			local v = tostring(data.value)
+			if v == "open" then
+				p.quest.step = Quests.ById.E05.index
+				p.quest.progress = 0
+				p.quest.pro = nil
+			elseif v == "reset" then
+				p.trials = nil
+			elseif v == "pass" then
+				if not R.QuestService.TrialsOpen(p) then
+					return false, "open the board first"
+				end
+				p.trials = p.trials or {}
+				p.trials.n = p.trials.n or {}
+				p.trials.b = p.trials.b or {}
+				p.trials.done = p.trials.done or {}
+				for _, t in ipairs(Quests.Trials) do
+					if not t.soon and not p.trials.done[t.id] and t.kind ~= "Legends" then
+						if t.kind == "Boss" and t.distinct then
+							p.trials.b[t.id] = {}
+							for i = 1, t.count do
+								p.trials.b[t.id][t.targets[i]] = true
+							end
+						elseif t.kind == "Any" then
+							p.trials.n[t.id .. ":" .. t.any[1].kind] = t.any[1].count
+						else
+							p.trials.n[t.id] = t.count
+						end
+						break
+					end
+				end
+			else
+				return false, "open, pass or reset"
+			end
+			R.PlayerService.MarkDirty(player)
+			R.QuestService.Check(player)
+			R.QuestService.Push(player, v == "open")
+			return true
 		elseif data.cmd == "affinity" then -- U4 Legends: Island Affinity of the island you stand on: "+n" / "-n" / "trusted" / "reset"
 			local root = R.PlayerService.Root(player)
 			local id = root and R.AffinityService.IslandAt(root.Position)

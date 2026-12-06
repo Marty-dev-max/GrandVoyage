@@ -1,26 +1,47 @@
--- QuestPath (client, v0.24.12, owner): a glowing yellow trail on the ground from you to the current quest objective
--- (State.questTarget, set by UI/Quest), on top of the light column at the objective (Readability beacon).
+-- QuestPath (client, v0.24.12, owner): guides you to the current quest objective (State.questTarget, set by UI/Quest).
 --  * The route comes from PathfindingService (walks around houses, cliffs and water); if no path is found it falls back
---    to a straight line. Recomputed when the target changes or you have moved a few studs.
---  * Drawn as small flat voxel tiles every few studs, snapped to the ground, with a brightness wave running toward the
---    objective. Only the first ~260 studs are drawn; hidden while sailing / swimming / flying and near the objective.
+--    to a straight line.
 --  * Settings: follows the "navGuide" toggle (Settings -> Navigation guide).
 --  * 0.1.79 (owner): no trail on the ground any more: ONE glowing voxel arrow floats beside you and points along
 --    the route (a point ~10 studs ahead on the path, so it bends round houses), bobbing forward like a nudge.
+--  * 0.1.143 (owner: the arrow flipped back and forth / pointed the wrong way). Causes fixed:
+--    1. The aim was "the first route point more than 10 studs from your feet", searched from the route START. The route
+--       starts where you stood when it was computed, so once you had walked > 10 studs (async path, 0.6 s throttle) the
+--       first match was a point BEHIND you: the arrow turned round. Now you are projected onto the route (nearest
+--       point, searched in a window round the last one) and the aim is 10 studs further ALONG it.
+--    2. Every quest refresh (each kill pushes progress) reset questTarget to the island spawn spot, then 0.5 s later
+--       back to the nearest mob; the nearest mob itself changed whenever two were about as far. Now one mob is LOCKED
+--       until it dies or another is clearly closer (60% of the distance and 20 studs nearer) and questTarget is put
+--       back on it every frame.
+--    3. Every re-path (each 6 studs walked) could pick the other way round an obstacle. Now it re-paths only when the
+--       target moved, you left the route or every 5 s, and a periodic re-path is kept only if clearly shorter.
+--    4. Spawn / boss targets sit at Y = 8 but voxel islands are much higher: the path end is snapped to the ground.
+--    The arrow's heading eases toward the aim (no snapping) with a small dead zone.
+--  * 0.1.143 (owner): a pixel map-pin marker floats over the objective (BillboardGui, AlwaysOnTop, scroll icon + distance),
+--    seen from afar; it fades out when you are within MARK_NEAR studs and back in past MARK_FAR.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local PathfindingService = game:GetService("PathfindingService")
 local State = require(script.Parent.Parent.State)
 local Settings = require(script.Parent.Settings)
+local UI = require(script.Parent.Parent.UI.UIKit)
 
 local QP = {}
 local player = Players.LocalPlayer
 local COLOR = Color3.fromRGB(255, 214, 64)
 local SPACING = 3
 local MAX_TILES = 88
+local LOOKAHEAD = 10 -- studs along the route the arrow aims at
+local OFF_ROUTE = 9 -- farther than this from the route = re-path
+local REFRESH = 5 -- seconds between optional re-paths
+local TURN = 7 -- heading ease rate (1/s)
+local DEAD_ZONE = math.rad(3)
+local MARK_NEAR, MARK_FAR = 28, 40 -- marker hidden inside NEAR, fully shown past FAR
 local folder
-local route = {} -- list of Vector3 (tile positions, from the player toward the target)
-local lastFrom, lastTarget, busy
+local route = {} -- list of Vector3 on the ground, every SPACING studs from the start toward the target
+local routeTarget -- the target the route was built for
+local routeIdx = 1 -- route point nearest to you
+local busy, lastCompute = false, -math.huge
 
 -- the arrow, top view, row 1 = the tip (model -Z = forward)
 local SHAPE = { "...X...", "..XXX..", ".XXXXX.", "XXXXXXX", "..XXX..", "..XXX..", "..XXX.." }
@@ -81,6 +102,12 @@ local function rayParams()
 	return p
 end
 
+-- ground (or water) under a point, searched from high above: spawn / boss targets carry Y = 8
+local function groundAt(pos, params)
+	local hit = workspace:Raycast(Vector3.new(pos.X, pos.Y + 150, pos.Z), Vector3.new(0, -320, 0), params or rayParams())
+	return hit and hit.Position or nil
+end
+
 -- points every SPACING studs along a polyline, snapped to the ground
 local function resample(points)
 	local out = {}
@@ -94,9 +121,7 @@ local function resample(points)
 		while d < len and #out < MAX_TILES do
 			local p = a + seg * (d / len)
 			local hit = workspace:Raycast(p + Vector3.new(0, 4, 0), Vector3.new(0, -12, 0), params)
-			if hit then
-				table.insert(out, { pos = hit.Position + Vector3.new(0, 0.07, 0), up = hit.Normal })
-			end
+			table.insert(out, hit and hit.Position or p) -- keep the point even over a gap: no holes in the route
 			d += SPACING
 		end
 		carry = d - len
@@ -107,13 +132,32 @@ local function resample(points)
 	return out
 end
 
-local function compute(from, target)
+local function flat(v)
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+local function lengthFrom(r, i)
+	local total = 0
+	for k = math.max(i, 1), #r - 1 do
+		total += flat(r[k + 1] - r[k]).Magnitude
+	end
+	return total
+end
+
+-- mode "new" replaces the route; "refresh" only swaps in a clearly shorter one (no flipping between two equal ways)
+local function compute(from, target, mode)
 	busy = true
+	lastCompute = os.clock()
+	local goal = target
+	local g = groundAt(target)
+	if g and math.abs(g.Y - target.Y) < 140 then
+		goal = Vector3.new(target.X, math.max(g.Y, target.Y - 6), target.Z)
+	end
 	local points
-	if (target - from).Magnitude < 520 then
-		local path = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = true, WaypointSpacing = 6 })
+	if (goal - from).Magnitude < 520 then
+		local path = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = true, WaypointSpacing = 6, Costs = { Water = 20 } })
 		local ok = pcall(function()
-			path:ComputeAsync(from, target)
+			path:ComputeAsync(from, goal)
 		end)
 		if ok and path.Status == Enum.PathStatus.Success then
 			points = {}
@@ -122,10 +166,10 @@ local function compute(from, target)
 			end
 		end
 	end
-	if not points then
-		points = { from, target }
+	if not points or #points < 2 then
+		points = { from, goal }
 	end
-	-- stop short of the objective (the beacon and the NPC are there)
+	-- stop short of the objective (the marker and the NPC are there)
 	local total = 0
 	for i = 1, #points - 1 do
 		total += (points[i + 1] - points[i]).Magnitude
@@ -143,8 +187,216 @@ local function compute(from, target)
 		table.insert(keep, b)
 		walked += len
 	end
-	route = resample(keep)
+	local fresh = resample(keep)
+	if mode == "refresh" and #route > 1 and routeTarget and flat(routeTarget - target).Magnitude < 12 then
+		if lengthFrom(fresh, 1) > lengthFrom(route, routeIdx) - 15 then
+			busy = false
+			return
+		end
+	end
+	route, routeTarget, routeIdx = fresh, target, 1
 	busy = false
+end
+
+-- nearest route point to the feet (horizontal): a window round the last one first, the whole route if you left it
+local function nearestOnRoute(feet)
+	local best, bestD = nil, math.huge
+	local lo, hi = math.max(1, routeIdx - 4), math.min(#route, routeIdx + 40)
+	for i = lo, hi do
+		local d = flat(route[i] - feet).Magnitude
+		if d < bestD then
+			best, bestD = i, d
+		end
+	end
+	if bestD > OFF_ROUTE then
+		for i = 1, #route do
+			local d = flat(route[i] - feet).Magnitude
+			if d < bestD then
+				best, bestD = i, d
+			end
+		end
+	end
+	return best, bestD
+end
+
+-- ===== quest mob lock (Kill steps) =====
+local lockMob
+local function mobAlive(m, id)
+	if not m or not m.Parent or not m.PrimaryPart or m:GetAttribute("MonsterId") ~= id then
+		return false
+	end
+	local h = m:FindFirstChildOfClass("Humanoid")
+	return not h or h.Health > 0
+end
+
+local function seekMob(id, from)
+	if not mobAlive(lockMob, id) then
+		lockMob = nil
+	end
+	local curD = lockMob and flat(lockMob.PrimaryPart.Position - from).Magnitude
+	local mobs = workspace:FindFirstChild("Monsters")
+	local best, bestD
+	for _, m in ipairs(mobs and mobs:GetChildren() or {}) do
+		if m ~= lockMob and mobAlive(m, id) then
+			local d = flat(m.PrimaryPart.Position - from).Magnitude
+			if not bestD or d < bestD then
+				best, bestD = m, d
+			end
+		end
+	end
+	-- hysteresis: only switch when the other one is clearly closer
+	if best and (not curD or (bestD < curD * 0.6 and curD - bestD > 20)) then
+		lockMob = best
+	end
+end
+
+-- ===== destination marker: a pixel map pin with the scroll icon and the distance =====
+local PIN = {
+	"...OOOOOOO...",
+	"..OGGGGGGGO..",
+	".OGYYYYYYYGO.",
+	"OGYYYYYYYYYGO",
+	"OGYYYYYYYYYGO",
+	"OGYYYYYYYYYGO",
+	"OGYYYYYYYYYGO",
+	"OGYYYYYYYYYGO",
+	".OGYYYYYYYGO.",
+	"..OGYYYYYGO..",
+	"...OGYYYGO...",
+	"....OGYGO....",
+	".....OGO.....",
+	"......O......",
+}
+local PIN_COLORS = { O = Color3.fromRGB(26, 18, 8), G = Color3.fromRGB(214, 138, 18), Y = Color3.fromRGB(255, 212, 60) }
+local PX = 4
+local mark -- { anchor, bb, fades = { {obj, prop, base} }, dist, shown }
+local function buildMarker()
+	local anchor = Instance.new("Part")
+	anchor.Name = "QuestMarkAnchor"
+	anchor.Anchored, anchor.CanCollide, anchor.CanQuery, anchor.CanTouch, anchor.CastShadow = true, false, false, false, false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
+	anchor.CFrame = CFrame.new(0, -500, 0)
+	anchor.Parent = folder
+	local w, h = #PIN[1], #PIN
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "QuestMarker"
+	bb.Size = UDim2.fromOffset(w * PX + 40, h * PX + 26)
+	bb.SizeOffset = Vector2.new(0, 0.5) -- the pin's tip sits on the spot
+	bb.AlwaysOnTop = true
+	bb.LightInfluence = 0
+	bb.Enabled = false
+	bb.Adornee = anchor
+	bb.Parent = anchor
+	local fades = {}
+	local pin = Instance.new("Frame")
+	pin.BackgroundTransparency = 1
+	pin.AnchorPoint = Vector2.new(0.5, 1)
+	pin.Position = UDim2.fromScale(0.5, 1)
+	pin.Size = UDim2.fromOffset(w * PX, h * PX)
+	pin.Parent = bb
+	-- one frame per run of equal pixels in a row
+	for y, row in ipairs(PIN) do
+		local x = 1
+		while x <= w do
+			local ch = string.sub(row, x, x)
+			local x2 = x
+			while x2 < w and string.sub(row, x2 + 1, x2 + 1) == ch do
+				x2 += 1
+			end
+			if ch ~= "." then
+				local f = Instance.new("Frame")
+				f.BorderSizePixel = 0
+				f.BackgroundColor3 = PIN_COLORS[ch]
+				f.Position = UDim2.fromOffset((x - 1) * PX, (y - 1) * PX)
+				f.Size = UDim2.fromOffset((x2 - x + 1) * PX, PX)
+				f.Parent = pin
+				table.insert(fades, { f, "BackgroundTransparency", 0 })
+			end
+			x = x2 + 1
+		end
+	end
+	-- a lighter pixel highlight on the upper left of the head
+	for _, px in ipairs({ { 3, 3 }, { 4, 3 }, { 3, 4 } }) do
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = Color3.fromRGB(255, 246, 190)
+		f.Position = UDim2.fromOffset((px[1] - 1) * PX, (px[2] - 1) * PX)
+		f.Size = UDim2.fromOffset(PX, PX)
+		f.ZIndex = 2
+		f.Parent = pin
+		table.insert(fades, { f, "BackgroundTransparency", 0 })
+	end
+	local icon = UI.Icon(pin, "scroll", 7 * PX, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(w * PX / 2, 5.5 * PX), ZIndex = 3 })
+	if icon:IsA("ImageLabel") then
+		table.insert(fades, { icon, "ImageTransparency", 0 })
+	else
+		icon.Text = "!" -- no icon id: a plain "!" the pixel font has
+		table.insert(fades, { icon, "TextTransparency", 0 })
+	end
+	local dist = UI.Text(bb, "", 14, Color3.new(1, 1, 1), "Number", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.new(1, 0, 0, 20),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextWrapped = false,
+	})
+	table.insert(fades, { dist, "TextTransparency", 0 })
+	for _, d in ipairs(dist:GetDescendants()) do
+		if d:IsA("UIStroke") then
+			table.insert(fades, { d, "Transparency", d.Transparency })
+		end
+	end
+	mark = { anchor = anchor, bb = bb, fades = fades, dist = dist, shown = 0, applied = -1, ground = nil, groundFor = nil, topAt = 0, top = nil, text = 0 }
+end
+
+local function setMarkAlpha(a)
+	if math.abs(a - mark.applied) < 0.01 then
+		return
+	end
+	mark.applied = a
+	for _, f in ipairs(mark.fades) do
+		f[1][f[2]] = 1 - (1 - f[3]) * a
+	end
+	mark.bb.Enabled = a > 0.01
+end
+
+local function updateMarker(dt, target, from, on)
+	if not on or not target then
+		mark.shown = 0
+		setMarkAlpha(0)
+		mark.anchor.CFrame = CFrame.new(0, -500, 0)
+		return
+	end
+	-- where to float: over the locked monster, else above the ground (or NPC) under the target
+	local spot
+	local now = os.clock()
+	if lockMob and lockMob.PrimaryPart and State.questMonster then
+		if now - mark.topAt > 0.25 or mark.top == nil then
+			mark.topAt = now
+			local cf, size = lockMob:GetBoundingBox()
+			mark.top = cf.Position.Y + size.Y / 2
+		end
+		local p = lockMob.PrimaryPart.Position
+		spot = Vector3.new(p.X, mark.top + 2.5, p.Z)
+	else
+		if not mark.groundFor or (mark.groundFor - target).Magnitude > 2 then
+			mark.groundFor = target
+			mark.ground = groundAt(target)
+		end
+		spot = (mark.ground or target) + Vector3.new(0, 7, 0)
+	end
+	spot += Vector3.new(0, math.sin(now * 2.2) * 0.35, 0)
+	mark.anchor.CFrame = CFrame.new(spot)
+	local d = flat(target - from).Magnitude
+	local want = math.clamp((d - MARK_NEAR) / (MARK_FAR - MARK_NEAR), 0, 1)
+	mark.shown += (want - mark.shown) * (1 - math.exp(-dt * 6))
+	setMarkAlpha(mark.shown)
+	mark.text -= dt
+	if mark.text <= 0 then
+		mark.text = 0.2
+		mark.dist.Text = UI.Format(math.floor(d)) .. "m"
+	end
 end
 
 function QP.Start()
@@ -152,70 +404,92 @@ function QP.Start()
 	folder.Name = "QuestPath"
 	folder.Parent = workspace
 	buildArrow()
+	buildMarker()
 	local hidden = CFrame.new(0, -500, 0)
-	local acc = 0
 	local seek = 0
+	local yaw -- current arrow heading, nil while hidden
 	RunService.Heartbeat:Connect(function(dt)
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		-- 0.1.80: Kill steps follow the nearest live monster of that kind (the island spawn offsets were off)
+		-- Kill steps: lock onto one live monster of that kind and keep questTarget on it every frame
+		-- (Quest.lua resets questTarget to the island spawn spot on every progress refresh)
 		if State.questMonster and root then
 			seek -= dt
 			if seek <= 0 then
 				seek = 0.5
-				local mobs = workspace:FindFirstChild("Monsters")
-				local best, bestD
-				for _, m in ipairs(mobs and mobs:GetChildren() or {}) do
-					if m:GetAttribute("MonsterId") == State.questMonster and m.PrimaryPart then
-						local h = m:FindFirstChildOfClass("Humanoid")
-						local d = (m.PrimaryPart.Position - root.Position).Magnitude
-						if (not h or h.Health > 0) and (not bestD or d < bestD) then
-							best, bestD = m.PrimaryPart.Position, d
-						end
-					end
-				end
-				if best then
-					State.questTarget = best
-				end
+				seekMob(State.questMonster, root.Position)
 			end
+			if mobAlive(lockMob, State.questMonster) then
+				State.questTarget = lockMob.PrimaryPart.Position
+			end
+		else
+			lockMob = nil
 		end
 		local target = State.questTarget
-		local show = root and hum and target and Settings.Values.navGuide ~= false
+		local guideOn = Settings.Values.navGuide ~= false
+		updateMarker(dt, target, root and root.Position or Vector3.zero, guideOn and root ~= nil)
+		local show = root and hum and target and guideOn
 			and hum.SeatPart == nil and not hum.PlatformStand
 			and hum:GetState() ~= Enum.HumanoidStateType.Swimming
-			and (target - root.Position).Magnitude > 14
+			and flat(target - root.Position).Magnitude > 14
 		if not show then
 			arrow:PivotTo(hidden)
-			route = {}
-			lastTarget = nil
+			yaw = nil
 			return
 		end
 		local feet = root.Position - Vector3.new(0, 2.6, 0)
-		acc += dt
-		local moved = not lastFrom or (feet - lastFrom).Magnitude > 6
-		if not busy and ((target ~= lastTarget and (not lastTarget or (target - lastTarget).Magnitude > 12)) or (moved and acc > 0.6) or acc > 4) then
-			acc = 0
-			lastFrom, lastTarget = feet, target
-			task.spawn(compute, feet, target)
+		local now = os.clock()
+		local nearest, offBy
+		if #route > 0 then
+			nearest, offBy = nearestOnRoute(feet)
 		end
-		-- aim at the first route point ~10 studs ahead (the route bends round houses), else straight at the target
-		local aim = target
-		for _, p in ipairs(route) do
-			if Vector3.new(p.pos.X - feet.X, 0, p.pos.Z - feet.Z).Magnitude > 10 then
-				aim = p.pos
-				break
+		if not busy then
+			if not routeTarget or flat(target - routeTarget).Magnitude > 12 or #route == 0 then
+				if now - lastCompute > 0.3 then
+					task.spawn(compute, feet, target, "new")
+				end
+			elseif offBy and offBy > OFF_ROUTE and now - lastCompute > 0.8 then
+				task.spawn(compute, feet, target, "new")
+			elseif now - lastCompute > REFRESH then
+				task.spawn(compute, feet, target, "refresh")
 			end
 		end
-		local dir = Vector3.new(aim.X - feet.X, 0, aim.Z - feet.Z)
+		-- aim LOOKAHEAD studs further along the route from where you are on it; straight at the target if off it
+		local aim = target
+		if nearest and offBy <= OFF_ROUTE and routeTarget and flat(target - routeTarget).Magnitude <= 12 then
+			routeIdx = nearest
+			local walked = 0
+			aim = target
+			for i = nearest, #route - 1 do
+				walked += flat(route[i + 1] - route[i]).Magnitude
+				if walked >= LOOKAHEAD then
+					aim = route[i + 1]
+					break
+				end
+			end
+		end
+		local dir = flat(aim - feet)
+		if dir.Magnitude < 0.5 then
+			dir = flat(target - feet)
+		end
 		if dir.Magnitude < 0.1 then
 			return
 		end
-		dir = dir.Unit
+		local want = math.atan2(dir.X, dir.Z)
+		if not yaw then
+			yaw = want
+		else
+			local delta = (want - yaw + math.pi) % (2 * math.pi) - math.pi
+			if math.abs(delta) > DEAD_ZONE then
+				yaw += delta * (1 - math.exp(-dt * TURN))
+			end
+		end
+		local d = Vector3.new(math.sin(yaw), 0, math.cos(yaw))
 		local t = os.clock()
 		local nudge = (math.sin(t * 5) + 1) * 0.35
-		local at = feet + dir * (3.6 + nudge) + Vector3.new(0, 1.1 + math.sin(t * 2.4) * 0.12, 0)
-		arrow:PivotTo(CFrame.lookAt(at, at + dir))
+		local at = feet + d * (3.6 + nudge) + Vector3.new(0, 1.1 + math.sin(t * 2.4) * 0.12, 0)
+		arrow:PivotTo(CFrame.lookAt(at, at + d))
 	end)
 end
 

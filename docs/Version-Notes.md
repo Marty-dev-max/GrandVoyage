@@ -2584,3 +2584,20 @@ New version notes go at the END of the remake section.
    "Base.001" / "Pat_Bands.002". BeastLook.core now drops a trailing ".00n" before and after the "__n" chunk suffix
    (test.luau checks it); otherwise those parts went untinted and every pattern stayed. Checked: selene,
    tools/build.sh. NOT checked in Studio.
+  * 0.1.143-remake (owner: "the yellow quest arrow points back and forth / the wrong way; add a quest icon at the
+    destination that disappears when you get close"). `Controllers/QuestPath` only. Arrow causes: (1) the aim was the
+    first route point > 10 studs from your feet searched from the route START, and the route starts where you stood
+    when it was computed (async path, 0.6 s throttle): after > 10 studs of walking the match was BEHIND you. Now you
+    are projected onto the route (nearest point in a window round the last one, whole route if > OFF_ROUTE 9 off) and
+    the arrow aims LOOKAHEAD 10 studs further along it. (2) Quest.lua refreshTracker resets questTarget to the island
+    spawn spot on every progress push and QuestPath moved it back to the nearest mob 0.5 s later; the nearest mob also
+    swapped between two at similar range. Now one mob is LOCKED (switch only when another is < 60% of the distance
+    and 20 studs nearer, or it died) and questTarget is put back on it every frame. (3) Re-path every 6 studs could
+    pick the other way round an obstacle: now only when the target moved > 12, you left the route, or every REFRESH
+    5 s ("refresh" mode keeps the old route unless the new one is 15 studs shorter). (4) Spawn / boss targets carry
+    Y = 8, under voxel island ground: the path goal is snapped to the ground (raycast from 150 above). Water cost 20.
+    Heading eases (TURN 7/s, 3 deg dead zone), snaps only when the arrow reappears. Destination marker: pixel map pin
+    (14 rows, runs merged into frames, gold + dark outline + highlight) with the `scroll` icon and an "Nm" distance,
+    BillboardGui AlwaysOnTop over the locked mob's bounding-box top + 2.5, else 7 studs above the ground / NPC under
+    the target; bobs; fades out inside MARK_NEAR 28 and back in past MARK_FAR 40 (manual transparency, no CanvasGroup);
+    follows navGuide; stays while sailing. Not checked in Studio (Studio was busy with another playtest).

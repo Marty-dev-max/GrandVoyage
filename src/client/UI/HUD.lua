@@ -39,7 +39,9 @@ local function glass(parent, size, pos, anchor)
 	local f = New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), Size = size, Position = pos, AnchorPoint = anchor or Vector2.zero, Parent = parent })
 	UI.Corner(f, 18)
 	New("UIGradient", { Color = ColorSequence.new(T.PanelTop, T.PanelDeep), Rotation = 90, Parent = f })
-	UI.Stroke(f, T.Edge, 3)
+	-- 0.1.141 UI cleanup: one thin dark edge (readable over the world) instead of a thick black frame
+	local s = UI.Stroke(f, T.Edge, 1.5)
+	s.Transparency = 0.25
 	return f
 end
 
@@ -354,8 +356,8 @@ local function pixelArt(parent, rows, px, color, props)
 end
 
 local function gbar(parent, color, h, y, inset, name)
-	local back = New("Frame", { Name = name, Position = UDim2.fromOffset(inset, y), Size = UDim2.new(1, -inset, 0, h), BackgroundColor3 = Color3.fromRGB(22, 22, 26), BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 4, Parent = parent })
-	UI.Stroke(back, Color3.fromRGB(8, 8, 10), 2)
+	local back = New("Frame", { Name = name, Position = UDim2.fromOffset(inset, y), Size = UDim2.new(1, -inset, 0, h), BackgroundColor3 = T.PanelDeep, BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 4, Parent = parent })
+	UI.Stroke(back, T.Edge, 1.5).Transparency = 0.2
 	local chunk = New("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(255, 235, 235), BorderSizePixel = 0, ZIndex = 5, Parent = back })
 	local fill = New("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 6, Parent = back })
 	local g = New("UIGradient", { Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.25), color:Lerp(Color3.new(0, 0, 0), 0.2)), Rotation = 90, Parent = fill })
@@ -426,12 +428,14 @@ local function buildVitals()
 	vitals.tabBadges = {}
 	for i, tb in ipairs(TABS) do
 		local w = #tb[1] * 10 + 18
-		local btn = New("TextButton", { Name = tb[2], Text = "", AutoButtonColor = false, LayoutOrder = i, Size = UDim2.fromOffset(w, 30), BackgroundColor3 = tb[3], BorderSizePixel = 0, ZIndex = 5, Parent = row })
-		New("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170)), Rotation = 90, Parent = btn })
-		UI.Stroke(btn, Color3.fromRGB(8, 8, 10), 2)
-		New("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 6, Parent = btn })
-		local lbl = UI.Text(btn, tb[1], 11, Color3.new(1, 1, 1), "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 7 })
-		New("UIStroke", { Color = Color3.fromRGB(8, 8, 10), Thickness = 2, Parent = lbl })
+		-- 0.1.141 UI cleanup: one navy look for every tab (the four loud fills fought each other); the tab's own color
+		-- is just a 3 px strip along the bottom
+		local btn = New("TextButton", { Name = tb[2], Text = "", AutoButtonColor = false, LayoutOrder = i, Size = UDim2.fromOffset(w, 30), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 5, Parent = row })
+		New("UIGradient", { Color = ColorSequence.new(T.PanelTop, T.PanelDeep), Rotation = 90, Parent = btn })
+		UI.Stroke(btn, T.Edge, 1.5).Transparency = 0.2
+		New("Frame", { Name = "Accent", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = tb[3], BorderSizePixel = 0, ZIndex = 6, Parent = btn })
+		local lbl = UI.Text(btn, tb[1], 11, Color3.new(1, 1, 1), "Display", { Size = UDim2.new(1, 0, 1, -2), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 7 })
+		New("UIStroke", { Color = T.Edge, Thickness = 1.5, Transparency = 0.3, Parent = lbl })
 		local b = New("Frame", { Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, 0, 0, -4), Size = UDim2.fromOffset(22, 18), BackgroundColor3 = T.Red, BorderSizePixel = 0, Visible = false, ZIndex = 9, Parent = btn })
 		UI.Stroke(b, Color3.fromRGB(8, 8, 10), 2)
 		UI.Text(b, "", 11, Color3.new(1, 1, 1), "Number", { Name = "Label", Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 10 })
@@ -526,8 +530,14 @@ local function buildStatus()
 		partyHp = {}
 		local members = State.party or {}
 		-- remake R1 (owner: less clutter): no strip at all outside a party (P / the Menu hub open the Party window)
-		partyBar.Visible = #members > 0
-		if #members == 0 then
+		local others = 0
+		for _, m in ipairs(members) do
+			if type(m) == "table" and m.userId and m.userId ~= player.UserId then
+				others += 1
+			end
+		end
+		partyBar.Visible = others > 0
+		if others == 0 then
 			local b = UI.Button(partyRow, "👥 PARTY", T.Green, UDim2.fromOffset(112, 26), function()
 				Panels.Open("Party")
 			end)
@@ -605,7 +615,6 @@ local function buildStatus()
 	local function segment(order, icon, color, width, tip)
 		local seg = glass(row, UDim2.fromOffset(width, 40), UDim2.new())
 		seg.LayoutOrder = order
-		UI.Bevel(seg, T.Bevel, 2, 0.35)
 		local ic = UI.Icon(seg, icon, 36, { Name = "PillIcon", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 2, 0.5, 0) })
 		local label = UI.Text(seg, "0", 20, color, "Number", { Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -46, 1, 0), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Right })
 		if tip then
@@ -958,7 +967,7 @@ local function buildSkillBar()
 	UI.Icon(dash.slot, "dash", 34, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), ZIndex = 3 })
 	dash.name.Position = UDim2.new(0, 3, 1, -20)
 	dash.name.Size = UDim2.new(1, -6, 0, 16)
-	dash.grad.Color = ColorSequence.new(T.Ocean:Lerp(Color3.new(1, 1, 1), 0.2), T.Ocean:Lerp(Color3.new(0, 0, 0), 0.45))
+	dash.grad.Color = ColorSequence.new(T.PanelTop:Lerp(T.Ocean, 0.45), T.PanelDeep) -- 0.1.141: tinted, not a bright fill
 	dash.slot.Activated:Connect(function()
 		Combat.Dash()
 	end)
@@ -1606,10 +1615,11 @@ local function refresh()
 		s.icon.ImageTransparency = open and 0 or 0.65
 		s.sp.Text = SET_LABEL[s.set.id] or ""
 		s.sp.TextColor3 = n == active and T.Gold or T.TextSoft
-		local c = n == active and T.Gold or (open and T.PanelTop or T.PanelDeep)
-		s.grad.Color = n == active and ColorSequence.new(c:Lerp(Color3.new(1, 1, 1), 0.1), c:Lerp(Color3.new(0, 0, 0), 0.55)) or ColorSequence.new(c, T.PanelDeep)
-		s.stroke.Color = n == active and Color3.new(1, 1, 1) or T.Edge
-		s.stroke.Thickness = n == active and 4 or 3
+		-- 0.1.141 UI cleanup: the picked set = gold frame on a gold-tinted navy slot (was a full gold fill + 4 px white)
+		s.grad.Color = n == active and ColorSequence.new(T.PanelTop:Lerp(T.Gold, 0.35), T.PanelDeep:Lerp(T.Gold, 0.12)) or ColorSequence.new(open and T.PanelTop or T.PanelDeep, T.PanelDeep)
+		s.stroke.Color = n == active and T.Focus or T.Edge
+		s.stroke.Thickness = n == active and 2.5 or 2
+		s.stroke.Transparency = n == active and 0 or 0.15
 		s.auto.Visible = open and SkillSets.Auto(p, n)
 		-- remake R1 (less clutter): a set you cannot use yet (no fruit, no Toki) is not shown at all
 		if s.holder.Visible ~= open then
@@ -1633,14 +1643,17 @@ local function refresh()
 		s.sp.Text = skill and (skill.sp .. "SP") or ""
 		s.sp.TextColor3 = Color3.fromRGB(150, 200, 255)
 		local c = skillColor(skill)
-		s.grad.Color = skill and ColorSequence.new(c:Lerp(Color3.new(1, 1, 1), 0.15), c:Lerp(Color3.new(0, 0, 0), 0.45)) or ColorSequence.new(T.PanelTop, T.PanelDeep)
+		-- 0.1.141 UI cleanup: the skill's color tints the navy slot (bright fills competed with the icons)
+		s.grad.Color = skill and ColorSequence.new(T.PanelTop:Lerp(c, 0.45), T.PanelDeep:Lerp(c, 0.15)) or ColorSequence.new(T.PanelTop, T.PanelDeep)
 		s.slot.BackgroundTransparency = skill and 0 or 0.35
 		local left = skill and ((State.cooldowns[id] or 0) - now) or 0
 		s.cd.Size = UDim2.new(1, 0, skill and left > 0 and math.clamp(left / skill.cd, 0, 1) or 0, 0)
 		s.cdText.Text = (skill and left > 0) and string.format(left < 1 and "%.1f" or "%d", left) or ""
 		s.auto.Visible = false
 		s.icon.ImageTransparency = (entry and not entry.ready) and 0.65 or 0
-		s.stroke.Color = (skill and (player:GetAttribute("SP") or 0) < skill.sp) and T.Red or T.Edge
+		local short = skill and (player:GetAttribute("SP") or 0) < skill.sp
+		s.stroke.Color = short and T.Red or T.Edge
+		s.stroke.Transparency = short and 0 or 0.15
 		-- remake R1: empty skill slots are hidden (the slot keeps its key cap, so E R V... still read right)
 		if s.holder.Visible ~= (skill ~= nil) then
 			s.holder.Visible = skill ~= nil
@@ -1689,7 +1702,9 @@ local function refresh()
 		local pct = (p and p.settings and p.settings[s.kind .. "Pct"]) or Combat.POTION_PCT[s.kind]
 		s.pct.Text = pct > 0 and ("<" .. pct .. "%") or "OFF"
 		local c = s.kind == "hp" and T.Red or T.Ocean
-		s.grad.Color = ColorSequence.new(c:Lerp(Color3.new(1, 1, 1), 0.1), c:Lerp(Color3.new(0, 0, 0), 0.55))
+		s.grad.Color = ColorSequence.new(T.PanelTop:Lerp(c, 0.4), T.PanelDeep:Lerp(c, 0.12)) -- 0.1.141: tinted, not a full fill
+		s.stroke.Color = UI.Shade(c, -0.25)
+		s.stroke.Transparency = 0
 		s.slot.BackgroundTransparency = 0
 	end
 	-- ammo button: only for slingshot users

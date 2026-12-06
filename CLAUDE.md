@@ -241,6 +241,13 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
 - Fruit users in the sea drown (HP drains, `Fruits.DrownPerSecond`) instead of being washed ashore (owner request).
 - UI is built only from `src/client/UI/UIKit.lua` helpers (Window, Section, TabBar, IconChip, Button, Bar, Card, Toast, Notice...).
   Hover makes buttons "jump"; keep that for new buttons by using `UI.Button` / `UI.Tactile`.
+  0.1.141 UI rules (owner: "clean and easy to read"): navy + gold tokens in the UIKit theme (Inset, Line, Focus,
+  TextBody, TextMeta, TextReq, Positive, Info, Secondary); no thick black borders (`UI.Stroke(x, T.Edge)` turns into a
+  thin Line inside windows by itself; a UIStroke on a TextLabel/TextButton needs ApplyStrokeMode Border or it outlines
+  the text); button variants `primary` (one per group) / `gold` / `secondary` / `danger` (Sell, Reset) / `ghost`
+  instead of picking a bright color; text through `UI.Label(parent, text, style)`; grid cells are `UI.ItemSlot`
+  (icon + badges, NO name labels: the name goes in the tooltip and the details pane), selection = `UI.SlotSelect`.
+  Check UI changes with the harness + `lune run tools/ui_render.luau build/ui [bg] [shot]` (headless Edge, PNGs).
 
 - **Per-version notes (v0.24 voxel overhaul .. v0.25.160 and every 0.1.x-remake version)** live in
   `docs/Version-Notes.md`: before touching a system, grep it there for the module name (they record owner decisions,

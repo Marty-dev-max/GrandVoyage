@@ -2538,3 +2538,39 @@ New version notes go at the END of the remake section.
     Big Top roof) is left for a later batch: Arrive has no height yet and the roof height needs a Studio look.
     tools/test.luau section 15 (filters, Deliver, every batch story unlocks from its trigger, the Axe-Arm rematch timer);
     section 6's compass-lead count now follows the catalog. Not checked in Studio.
+  * 0.1.141-remake (UI cleanup phase 1, owner 7 Dec: "make the whole UI look good and easy to read; drop Auto Upgrade
+   from Stats"): design rules now live at the top of the UIKit theme block. Palette = navy + gold: Panel/PanelTop/
+   PanelDeep navy, Inset 22,27,46 (grid cells), InsetHover, Card, Line 78,90,140 (thin lines inside windows),
+   Focus 255,212,92 (selection), TextBody 197,203,227, TextMeta 134,143,180 (small muted meta), TextReq 255,226,140
+   (requirement; Red when not met), Positive green, Info blue (core numbers), Secondary 52,62,104 (calm buttons).
+   Borders: `UI.Stroke(x, T.Edge, n)` = 1 px Line at 0.45 inside a window (`UI.InWindow`: a `Win_` ancestor or the
+   `UIWin` attribute), a 2 px-max dark edge on the HUD; colored strokes stay as asked; every new UIStroke on a text
+   object sets ApplyStrokeMode Border (Contextual outlines the TEXT: the slot selection frame was invisible).
+   Bevels inside windows are faint. Text: `UI.Styles` + `UI.Label(parent, text, style)` (Title / Heading / Label /
+   Body / Meta / Number / Positive), `UI.Divider`, `UI.Highlight` (numbers in gold). Body font stays Builder Sans
+   (rendered against Fredoka: no better, missing glyphs); readability = size + color + hierarchy.
+   Buttons: variants `primary` (green, one per group), `gold`, `secondary` (slate, flat; T.Grey maps to it), `danger`
+   (dark fill, red text, turns red on hover; Sell / Reset), `ghost`; `UI.Button(parent, text, "primary", ...)` or
+   `UI.SetButtonColor(btn, variant)`; the edge is a darker shade of the fill (no black outline).
+   Grids: `UI.ItemSlot(parent, def, opts)` = label-free cell (icon + badges only: +refine top-left, xN bottom-right,
+   green E top-right, 3 px rarity edge at the bottom, thin rarity rim, gold frame when selected via `UI.SlotSelect`);
+   the name lives in the tooltip (`shortTip`) and the details pane. Bag details pane grouped: big white name, rarity
+   + kind in the rarity color, core numbers (ATK/MATK/DEF blue, attributes green), requirement yellow/red, description
+   with highlighted numbers, divider, meta (card slots, value) small and muted; Equip/Use = primary, Unequip/Cards =
+   secondary, Sell = danger. "ITEM STATUS BUFFS" became a "Total stats" button with a popover (`TotalStats`).
+   Bag statue: gear slots are ItemSlots without labels, "drag to turn" text gone, slim title button.
+   Stats: Auto upgrade toggle removed; foot = Apply (primary) + Clear while a plan is pending, else a calm hint.
+   Server: `PS.AUTO_STATS_RETIRED`; `PS.AutoStats` clears `settings.autoStats` (old saves) and does nothing;
+   SetAutoSettings drops an `autoStats` field. Windows: navy gradient, thin gold trim, fixed-width title plaque,
+   fewer sparkles; Tooltip / Toast / Confirm restyled (Confirm yes = primary, no = secondary). `UI.RarityStyle`
+   calmer (tint 0.24/0.07, rim 1.5 px half see-through below Epic, softer aura, sheen from Epic up).
+   HUD: thin edges on glass panels, currency pills without bevel, the Menu/Backpack/Party/Quests tabs share one navy
+   look with a 3 px color strip, vitals bars navy, hotbar: active skill set = gold frame on gold-tinted navy (was a
+   gold fill + 4 px white ring), skill / potion / dash slots tinted instead of bright fills. Quest tracker: thin edge,
+   no bevel. Fix: the party strip no longer shows as an empty box when the party has no other member.
+   Skills/Stats/Talents page tabs: open page gold, others secondary (unspent points in red text).
+   Tools: `tools/ui_render.luau` (Lune + headless Edge/Chrome, no node needed: `lune run tools/ui_render.luau
+   build/ui [bg] [shot]`; browser from GV_BROWSER), harness applies PixelUI before each snapshot and dumps grid
+   cellScale; `Inventory` totals snapshot. Before/after: docs/screenshots/ui-cleanup/ (pc-*/phone-*, hud,
+   inventory-detail, stats). Checked: tools/test.luau, UI harness PC + phone (no runtime errors), selene 0 errors.
+   NOT checked in Studio. Phase 2 (every other window) follows in later versions.

@@ -57,9 +57,16 @@ end
 PS.TrimBar = trimBar
 
 -- ===== auto stat upgrade (Stats window toggle): spend points in the build that suits the class =====
+-- 0.1.141 (owner): RETIRED. The Stats window no longer has the Auto upgrade toggle, so a save that still carries
+-- settings.autoStats = true must not keep spending points with no way to turn it off: the flag is cleared and nothing
+-- is spent. (Kept as a function so old callers stay harmless.)
+PS.AUTO_STATS_RETIRED = true
 function PS.AutoStats(player)
 	local p = PS.Profile(player)
-	if not p or not (p.settings and p.settings.autoStats) then
+	if p and p.settings and p.settings.autoStats ~= nil then
+		p.settings.autoStats = nil
+	end
+	if PS.AUTO_STATS_RETIRED or not p or not (p.settings and p.settings.autoStats) then
 		return
 	end
 	local build = (Classes[p.class] and Classes[p.class].build) or { VIT = 3, END = 2, MAR = 4 } -- Config/Classes build
@@ -1200,11 +1207,8 @@ local function setupHandlers()
 			p.settings.hideGear = nil -- the old all-or-nothing switch is gone
 			task.defer(R.WeaponService.RefreshOutfit, player)
 		end
-		if type(data.autoStats) == "boolean" then
-			p.settings.autoStats = data.autoStats
-			if data.autoStats then
-				task.defer(PS.AutoStats, player)
-			end
+		if data.autoStats ~= nil then
+			p.settings.autoStats = nil -- 0.1.141: Auto upgrade is retired (see PS.AutoStats)
 		end
 		if tonumber(data.autoRadius) then
 			local ab = GameConfig.AutoBattle

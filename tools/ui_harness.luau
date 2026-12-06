@@ -421,6 +421,7 @@ local function dump(inst)
 		n.valign = inst.VerticalAlignment.Name
 	elseif inst:IsA("UIGridLayout") then
 		n.cell = { inst.CellSize.X.Offset, inst.CellSize.Y.Offset }
+		n.cellScale = { inst.CellSize.X.Scale, inst.CellSize.Y.Scale }
 		n.cellPad = { inst.CellPadding.X.Offset, inst.CellPadding.Y.Offset }
 	elseif inst:IsA("UIScale") then
 		n.scale = inst.Scale
@@ -435,10 +436,19 @@ end
 
 local UI = mod("UI.UIKit")
 local shots = {}
+-- PixelUI (pixel font sizes x0.82, fixed text -> fit-to-box) runs on DescendantAdded in the game; the harness has no
+-- such events, so it is applied to every object right before a snapshot (0.1.141: renders match the game's sizes)
+local PixelUI = mod("UI.PixelUI")
+local function pixelize(root)
+	for _, d in (root or UI.Root):GetDescendants() do
+		pcall(PixelUI.Apply, d)
+	end
+end
 local function snapshot(name, root)
 	for _ = 1, 4 do
 		renderStepped:Fire(0.1)
 	end
+	pixelize(root)
 	fs.writeFile(outDir .. "/" .. name .. ".json", serde.encode("json", dump(root or UI.Root)))
 	table.insert(shots, name)
 	print("[snap]", name)
@@ -523,6 +533,7 @@ step("CardReveal", function()
 			d.TextTransparency = 0
 		end
 	end
+	pixelize(g)
 	fs.writeFile(outDir .. "/card_reveal.json", serde.encode("json", dump(g)))
 	table.insert(shots, "card_reveal")
 	print("[snap] card_reveal")
@@ -555,6 +566,7 @@ step("HUD.ExpGain", function()
 	end
 	renderStepped:Fire(0.016)
 end)
+pixelize()
 fs.writeFile(outDir .. "/hud_exp.json", serde.encode("json", dump(UI.Root)))
 table.insert(shots, "hud_exp")
 -- clear transient banners so they do not cover the window snapshots
@@ -567,7 +579,7 @@ for _, d in UI.Root:GetDescendants() do
 end
 
 local panels = {
-	{ "Inventory" }, { "Inventory", { select = "w", tab = "Detail" } }, { "Stats" }, { "TokiColor" }, { "Skills" }, { "Skills", { tab = "Sets" } }, { "JobMaster" }, { "Refine" }, { "Shop" }, { "Tavern" }, { "Shipwright" },
+	{ "Inventory" }, { "Inventory", { select = "w", tab = "Detail" } }, { "Inventory", { totals = true, tab = "Totals" } }, { "Stats" }, { "TokiColor" }, { "Skills" }, { "Skills", { tab = "Sets" } }, { "JobMaster" }, { "Refine" }, { "Shop" }, { "Tavern" }, { "Shipwright" },
 	{ "Map" }, { "BossBoard" }, { "Guild", { tab = "crew" } }, { "Guild", { tab = "flag" } }, { "Dungeon", { dungeonId = "CircusTent" } }, { "Party" },
 	{ "Stall", { sellerId = 2 } }, { "StallSetup" }, { "PearlShop" }, { "PearlShop", { tab = "Benefits" } }, { "PearlShop", { tab = "Boosts" } }, { "Pets" }, { "Quests" }, { "Quests", { tab = "Ach" } }, { "Quests", { tab = "Story" } }, { "MenuHub" }, { "Settings" }, { "Settings", { tab = "Hotkeys", cat = "Hotkeys" } }, { "Settings", { tab = "Developer", cat = "Developer" } }, { "Settings", { tab = "Council", cat = "Council" } }, { "AutoBattle" }, { "Potion", { kind = "hp" } }, { "Potion", { kind = "sp" } },
 }

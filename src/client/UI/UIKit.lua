@@ -16,12 +16,30 @@ UI.Rarity = Rarity
 
 -- v0.25.28 (owner reference "Pixel UI & Icons"): 16-bit fantasy RPG frames: deep indigo panels, a dark outer edge,
 -- a light lavender bevel line inside it, gold trim and rivets, glowing icon tiles, hue-shifted gradient bars
+-- 0.1.141 (owner: "make the whole UI clean and easy to read"): navy + gold design tokens. Rules every window follows:
+--   * surfaces: window Panel -> Card (a shade darker) -> Inset (darkest: grid cells, slots, wells). No black outline
+--     between them: a THIN LIGHT Line (1 px) at most; bold strokes only for focus / selection (Focus gold).
+--   * text: Title (pixel, big) > Heading (pixel) > Body (readable font, TextBody grey) > Meta (small, TextMeta);
+--     numbers in the pixel font, bright Positive green / Info blue; requirements TextReq yellow (Red when unmet).
+--   * buttons: ONE "primary" per group, the rest "secondary" (slate) or "danger" (dark, red text, red on hover).
+--   * grids: icon + badges only (equipped E, count, refine, rarity edge); names live in the tooltip / details pane.
 UI.Theme = {
-	Panel = Color3.fromRGB(40, 37, 82),
-	PanelTop = Color3.fromRGB(58, 54, 112),
-	PanelDeep = Color3.fromRGB(22, 20, 50),
-	Edge = Color3.fromRGB(10, 9, 26),
-	Bevel = Color3.fromRGB(122, 116, 200), -- inner light rim of frames
+	Panel = Color3.fromRGB(33, 38, 74),
+	PanelTop = Color3.fromRGB(47, 54, 100),
+	PanelDeep = Color3.fromRGB(21, 25, 50),
+	Edge = Color3.fromRGB(9, 11, 26),
+	Bevel = Color3.fromRGB(104, 118, 186), -- inner light rim of frames
+	Inset = Color3.fromRGB(22, 27, 46), -- #161B2E: slots, grid cells, wells
+	InsetHover = Color3.fromRGB(32, 39, 66),
+	Card = Color3.fromRGB(26, 31, 60), -- a card on a window: a shade darker than the panel
+	Line = Color3.fromRGB(78, 90, 140), -- thin light borders / dividers (use with ~0.4 transparency)
+	Focus = Color3.fromRGB(255, 212, 92), -- selection / focus frame (bold)
+	TextBody = Color3.fromRGB(197, 203, 227), -- #C5CBE3 descriptions
+	TextMeta = Color3.fromRGB(134, 143, 180), -- small print: value, hints, counts
+	TextReq = Color3.fromRGB(255, 226, 140), -- requirements (Red when not met)
+	Positive = Color3.fromRGB(118, 236, 148), -- stat numbers, bonuses
+	Info = Color3.fromRGB(122, 190, 255),
+	Secondary = Color3.fromRGB(52, 62, 104), -- secondary button fill
 	Trim = Color3.fromRGB(232, 190, 92), -- gold rivets / plaque trim
 	Accent = Color3.fromRGB(156, 84, 255),
 	AccentHot = Color3.fromRGB(230, 90, 255),
@@ -116,8 +134,39 @@ function UI.Corner(parent, _r)
 	return New("UICorner", { CornerRadius = UDim.new(0, 0), Parent = parent })
 end
 
+-- 0.1.141: true when obj sits inside a window (UI.Window frames are named Win_<id>; other panels can set the
+-- attribute UIWin). Window content gets light lines instead of black outlines; HUD pieces over the 3D world keep a
+-- (thinner) dark edge so they still separate from the scene.
+local function inWindow(obj)
+	local a = obj
+	for _ = 1, 40 do
+		if not a then
+			return false
+		end
+		if (a:IsA("GuiObject") and string.sub(a.Name, 1, 4) == "Win_") or a:GetAttribute("UIWin") then
+			return true
+		end
+		a = a.Parent
+	end
+	return false
+end
+UI.InWindow = inWindow
+
 function UI.Stroke(parent, color, thick, mode)
-	return New("UIStroke", { Color = color or T.Edge, Thickness = thick or 2.5, ApplyStrokeMode = mode or Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Miter, Parent = parent })
+	color, thick = color or T.Edge, thick or 2.5
+	local s = New("UIStroke", { Color = color, Thickness = thick, ApplyStrokeMode = mode or Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Miter })
+	-- 0.1.141 (owner: "too many thick black borders"): the default black outline of a box becomes a thin light line
+	-- inside windows and a thinner dark edge on the HUD. Colored strokes (rarity rims, focus, selection) stay as asked.
+	if color == T.Edge and s.ApplyStrokeMode == Enum.ApplyStrokeMode.Border then
+		if parent and inWindow(parent) then
+			s.Color, s.Thickness, s.Transparency = T.Line, 1, 0.45
+		else
+			s.Thickness = math.min(thick, 2)
+			s.Transparency = 0.15
+		end
+	end
+	s.Parent = parent
+	return s
 end
 
 function UI.Pad(parent, px)
@@ -168,10 +217,17 @@ function UI.Text(parent, text, size, color, kind, props)
 		Size = UDim2.new(1, 0, 0, size + 6),
 		Parent = parent,
 	})
+	-- 0.1.141: text on a window's panel needs no black outline (it made small text muddy); a soft shadow-like edge on
+	-- the pixel font only. Text over the 3D world (HUD) keeps its outline.
+	local win = parent and inWindow(parent)
 	if kind == "Semi" or kind == "Body" then
-		t.TextSize = math.floor(size * 0.95 + 0.5) -- Builder Sans reads at its own size (PixelUI leaves it alone)
-		t.LineHeight = 1.05
-		UI.Stroke(t, T.Edge, 1.2, Enum.ApplyStrokeMode.Contextual).Transparency = 0.35
+		t.TextSize = math.floor(size * 0.95 + 0.5) -- the body font reads at its own size (PixelUI leaves it alone)
+		t.LineHeight = 1.08
+		if not win then
+			UI.Stroke(t, T.Edge, 1.2, Enum.ApplyStrokeMode.Contextual).Transparency = 0.35
+		end
+	elseif win then
+		UI.Stroke(t, T.Edge, 1, Enum.ApplyStrokeMode.Contextual).Transparency = 0.5
 	else
 		UI.Stroke(t, T.Edge, math.max(1.2, size / 9), Enum.ApplyStrokeMode.Contextual)
 	end
@@ -208,7 +264,10 @@ function UI.Bevel(frame, color, inset, transparency)
 	-- item (it pushed a card's whole content below the card: the Guild window "fell down")
 	local holder = frame:FindFirstChild("BevelHolder") or New("Folder", { Name = "BevelHolder", Parent = frame })
 	local b = New("Frame", { Name = "Bevel", BackgroundTransparency = 1, Position = UDim2.fromOffset(inset or 2, inset or 2), Size = UDim2.new(1, -(inset or 2) * 2, 1, -(inset or 2) * 2), ZIndex = frame.ZIndex, Parent = holder })
-	UI.Stroke(b, color or T.Bevel, 1.5).Transparency = transparency or 0.2
+	-- 0.1.141: inside windows the bevel ring is a faint 1 px line (a second outline next to every box was noise)
+	local inWin = inWindow(frame)
+	local st = UI.Stroke(b, color or T.Bevel, inWin and 1 or 1.5)
+	st.Transparency = math.max(transparency or 0.2, inWin and 0.7 or 0)
 	return b
 end
 
@@ -296,7 +355,7 @@ function UI.RarityStyle(frame, rarityId, strong)
 	local g = frame:FindFirstChild("RarityGradient") or New("UIGradient", { Name = "RarityGradient", Rotation = 90, Parent = frame })
 	g.Color = tier.prismatic and PRISM
 		or (secret and ColorSequence.new(Color3.fromRGB(92, 40, 140), Color3.fromRGB(14, 8, 30)))
-		or ColorSequence.new(T.PanelTop:Lerp(tier.color, 0.38), T.PanelDeep:Lerp(tier.color, 0.12))
+		or ColorSequence.new(T.PanelTop:Lerp(tier.color, 0.24), T.PanelDeep:Lerp(tier.color, 0.07)) -- 0.1.141: calmer tint
 	if tier.prismatic then
 		rainbows[g] = true
 	end
@@ -317,14 +376,16 @@ function UI.RarityStyle(frame, rarityId, strong)
 	local aura = frame:FindFirstChild("RarityAura")
 	if aura then
 		aura.ImageColor3 = (tier.prismatic or secret) and Color3.fromRGB(255, 230, 255) or UI.Shade(tier.color, 0.25)
-		aura.ImageTransparency = tier.rank <= 1 and 0.7 or (0.55 - math.min(tier.rank, 5) * 0.05)
+		aura.ImageTransparency = tier.rank <= 1 and 0.85 or (0.72 - math.min(tier.rank, 5) * 0.04) -- 0.1.141: softer glow
 		if tier.rank >= 4 then
 			pulses[aura] = aura.ImageTransparency
 		end
 	end
-	local st = frame:FindFirstChild("RarityStroke") or UI.Stroke(frame, tier.color, strong and 3.5 or 2.5)
+	-- 0.1.141 UI cleanup (owner: too many thick borders): a thin rim, half-see-through below Epic
+	local st = frame:FindFirstChild("RarityStroke") or UI.Stroke(frame, tier.color, strong and 2.5 or 1.5)
 	st.Name = "RarityStroke"
-	st.Thickness = strong and 3.5 or 2.5
+	st.Thickness = strong and 2.5 or 1.5
+	st.Transparency = tier.rank >= 4 and 0 or 0.3
 	st.Color = (tier.rainbow or tier.prismatic or tier.rank >= 4) and Color3.new(1, 1, 1) or UI.Shade(tier.color, 0.15)
 	if tier.rainbow or tier.prismatic then
 		local sg = st:FindFirstChild("Rainbow") or New("UIGradient", { Name = "Rainbow", Color = RAINBOW, Parent = st })
@@ -334,13 +395,119 @@ function UI.RarityStyle(frame, rarityId, strong)
 		local c = UI.Shade(tier.color, 0.1)
 		rainbows[New("UIGradient", { Name = "Glow", Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, c), ColorSequenceKeypoint.new(0.45, c), ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.55, c), ColorSequenceKeypoint.new(1, c) }), Parent = st })] = true
 	end
-	if tier.rank >= 3 and not frame:FindFirstChild("Shine") then
+	if tier.rank >= 4 and not frame:FindFirstChild("Shine") then -- 0.1.141: sheen from Epic up (was Rare)
 		UI.Shine(frame)
 	end
 	if tier.rank >= 5 and not frame:FindFirstChild("Sparkles") then
 		UI.Sparkles(frame, secret and Color3.new(1, 1, 1) or UI.Shade(tier.color, 0.3), strong and 10 or 5, { float = true, star = 0.6, color2 = secret and Color3.fromRGB(255, 150, 230) or nil })
 	end
 	return tier
+end
+
+-- selection frame of a UI.ItemSlot: bright gold 2.5 px when on, its rarity rim when off
+function UI.SlotSelect(b, on)
+	local rim = b and b:FindFirstChild("SlotRim")
+	if not rim then
+		return
+	end
+	if on then
+		rim.Color, rim.Thickness, rim.Transparency = T.Focus, 2.5, 0
+	else
+		rim.Color, rim.Thickness, rim.Transparency = b:GetAttribute("RimColor") or T.Line, 1, b:GetAttribute("RimT") or 0.6
+	end
+end
+
+-- 0.1.141 item slot (owner: "no names in the grid, no black borders"): a dark inset cell with the icon big in the
+-- middle on a soft glow of its rarity, a rarity edge along the bottom, and only the key badges: +refine (top left),
+-- E = equipped (top right), xN count (bottom right). The name lives in the tooltip and the details pane.
+-- opts: size (84), selected, equipped, qty, refine, hint (icon drawn faded when def is nil), onClick, tooltip (fn
+-- returning text, color), icon (override drawer: function(slot, iconSize) -> GuiObject)
+function UI.ItemSlot(parent, def, opts)
+	opts = opts or {}
+	local S = opts.size or 84
+	local b = New("TextButton", { Name = "ItemSlot", Text = "", AutoButtonColor = false, BackgroundColor3 = T.Inset, Size = UDim2.fromOffset(S, S), Parent = parent })
+	UI.Corner(b, 10)
+	local tier = def and Rarity.Get(def.rarity)
+	local rim = New("UIStroke", { Name = "SlotRim", Thickness = 1, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
+	if tier then
+		rim.Color, rim.Transparency = tier.color, tier.rank >= 3 and 0.35 or 0.6
+	else
+		rim.Color, rim.Transparency = T.Line, 0.6
+	end
+	b:SetAttribute("RimColor", rim.Color)
+	b:SetAttribute("RimT", rim.Transparency)
+	UI.SlotSelect(b, opts.selected)
+	if tier then
+		-- soft glow of the rarity color behind the icon (stronger for the high tiers)
+		local okT, texCfg = pcall(require, ReplicatedStorage.Shared.Config.Textures)
+		if okT and texCfg.glow then
+			local aura = New("ImageLabel", { Name = "RarityAura", BackgroundTransparency = 1, Image = texCfg.glow, ImageColor3 = (tier.prismatic or tier.rainbow) and Color3.fromRGB(255, 230, 255) or tier.color,
+				ImageTransparency = tier.rank <= 1 and 0.82 or math.max(0.5, 0.78 - tier.rank * 0.06), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromScale(0.95, 0.95), ZIndex = b.ZIndex, Parent = b })
+			if tier.rank >= 4 then
+				pulses[aura] = aura.ImageTransparency
+			end
+		end
+		-- rarity edge: a 3 px bar along the bottom (rainbow for the top tiers)
+		local edge = New("Frame", { Name = "RarityEdge", BackgroundColor3 = (tier.prismatic or tier.rainbow) and Color3.new(1, 1, 1) or tier.color, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 3), ZIndex = b.ZIndex + 1, Parent = b })
+		if tier.prismatic or tier.rainbow then
+			rainbows[New("UIGradient", { Color = tier.prismatic and PRISM or RAINBOW, Parent = edge })] = true
+		end
+	end
+	local iconSize = math.floor(S * 0.7)
+	local icon = opts.icon and opts.icon(b, iconSize)
+	if not icon and def then
+		local id = UI.ItemIconId(def)
+		if def.kind == "Egg" then
+			icon = UI.VoxelEgg(b, def.id, iconSize, { ZIndex = 4 })
+		elseif def.blade then
+			icon = UI.WeaponView(b, def, iconSize, false, { ZIndex = 4 })
+		end
+		if not icon and id then
+			icon = New("ImageLabel", { BackgroundTransparency = 1, Image = id, ScaleType = Enum.ScaleType.Fit, Size = UDim2.fromOffset(iconSize, iconSize), ZIndex = 4, Parent = b })
+		elseif not icon then
+			icon = UI.Text(b, def.icon or "?", math.floor(S * 0.4), T.Text, "Display", { Size = UDim2.fromOffset(iconSize, iconSize), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 })
+		end
+	elseif not icon and opts.hint then
+		icon = UI.Icon(b, opts.hint, math.floor(S * 0.56), { ZIndex = 4 })
+		if icon:IsA("ImageLabel") then
+			icon.ImageTransparency = 0.75
+		else
+			icon.TextTransparency = 0.75
+		end
+	end
+	if icon then
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.47)
+	end
+	local function badge(text, color, size, anchor, pos)
+		return UI.Text(b, text, size, color, "Number", { AnchorPoint = anchor, Position = pos, Size = UDim2.fromOffset(S - 8, size + 4), TextXAlignment = anchor.X > 0.5 and Enum.TextXAlignment.Right or Enum.TextXAlignment.Left, TextWrapped = false, ZIndex = 6 })
+	end
+	if (opts.refine or 0) > 0 then
+		badge("+" .. opts.refine, T.Gold, 14, Vector2.new(0, 0), UDim2.fromOffset(5, 4))
+	end
+	if (opts.qty or 1) > 1 then
+		badge("x" .. (opts.qty >= 10000 and UI.Short(opts.qty) or opts.qty), Color3.new(1, 1, 1), 13, Vector2.new(1, 1), UDim2.new(1, -5, 1, -6))
+	end
+	if opts.equipped then
+		local e = New("Frame", { Name = "Equipped", BackgroundColor3 = Color3.fromRGB(56, 168, 88), BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(18, 18), ZIndex = 6, Parent = b })
+		UI.Corner(e, 4)
+		New("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "E", FontFace = F.Number, TextSize = 12, TextColor3 = Color3.new(1, 1, 1), ZIndex = 7, Parent = e })
+	end
+	-- hover: the cell lights up a little (plus the usual hop)
+	b.MouseEnter:Connect(function()
+		b.BackgroundColor3 = T.InsetHover
+	end)
+	b.MouseLeave:Connect(function()
+		b.BackgroundColor3 = T.Inset
+	end)
+	UI.Tactile(b)
+	if opts.tooltip then
+		UI.Tooltip(b, opts.tooltip)
+	end
+	if opts.onClick then
+		b.Activated:Connect(opts.onClick)
+	end
+	return b
 end
 
 -- v0.25.36 (owner): a fruit's tile / stage gets pixel particles shaped like its power (rubber swirls, flames, smoke...)
@@ -451,43 +618,99 @@ function UI.Tactile(btn, noSound)
 	end)
 end
 
--- Recolor a button made by UI.Button (Roblox Instances cannot carry custom methods)
+-- 0.1.141 button variants (see the design rules above UI.Theme)
+local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+local VARIANT = {
+	primary = { fill = Color3.fromRGB(62, 190, 100), text = WHITE, edge = Color3.fromRGB(26, 92, 50), tstroke = Color3.fromRGB(18, 70, 36) },
+	gold = { fill = Color3.fromRGB(244, 188, 56), text = Color3.fromRGB(52, 32, 8), edge = Color3.fromRGB(128, 84, 18), tstroke = Color3.fromRGB(255, 236, 170), tstrokeT = 0.6 },
+	secondary = { fill = T.Secondary, text = Color3.fromRGB(226, 230, 248), edge = T.Line, tstroke = T.Edge, flat = true },
+	danger = { fill = Color3.fromRGB(52, 32, 50), text = Color3.fromRGB(255, 120, 130), edge = Color3.fromRGB(128, 56, 72), tstroke = T.Edge, flat = true },
+	ghost = { fill = T.Panel, text = T.TextBody, edge = T.Line, tstroke = T.Edge, flat = true },
+}
+UI.ButtonVariants = VARIANT
+local function buttonLook(c)
+	if type(c) == "string" then
+		return VARIANT[c] or VARIANT.secondary
+	end
+	if c == T.Grey then
+		return VARIANT.secondary -- grey = inactive / not available: the calm slate look
+	end
+	return { fill = c, text = WHITE, edge = c:Lerp(BLACK, 0.55), tstroke = c:Lerp(BLACK, 0.62) }
+end
+UI.ButtonLook = buttonLook
+
+-- Recolor a button made by UI.Button (Roblox Instances cannot carry custom methods). c = a Color3 or a variant name
 function UI.SetButtonColor(btn, c)
+	local look = buttonLook(c)
+	btn:SetAttribute("Variant", type(c) == "string" and c or nil)
 	local fill = btn:FindFirstChild("Fill")
 	if fill then
-		fill.Color = ColorSequence.new(c:Lerp(Color3.new(1, 1, 1), 0.28), c:Lerp(Color3.new(0, 0, 0), 0.12))
+		fill.Color = ColorSequence.new(look.fill:Lerp(WHITE, look.flat and 0.06 or 0.24), look.fill:Lerp(BLACK, 0.12))
+	end
+	btn.TextColor3 = look.text
+	btn.TextStrokeColor3 = look.tstroke
+	btn.TextStrokeTransparency = look.tstrokeT or (look.flat and 0.65 or 0.1)
+	local edge = btn:FindFirstChild("Edge")
+	if edge and edge:IsA("UIStroke") then
+		edge.Color = look.edge
+		edge.Transparency = look.flat and 0.2 or 0
+	end
+	local gloss = btn:FindFirstChild("Gloss")
+	if gloss then
+		gloss.BackgroundTransparency = look.flat and 0.9 or 0.55
 	end
 	local shadow = btn.Parent and btn.Parent:FindFirstChild("Shadow")
 	if shadow then
-		shadow.BackgroundColor3 = c:Lerp(Color3.new(0, 0, 0), 0.55)
+		shadow.BackgroundColor3 = look.fill:Lerp(BLACK, 0.62)
 	end
 end
 
--- Glossy 3D button. Returns (button, holder)
+-- Button. color = a Color3 (legacy) or a variant: "primary" (THE main action, bright green), "gold" (a main action in
+-- gold), "secondary" (slate: every other action), "danger" (dark with red text, red only on hover: Sell / Delete /
+-- Reset), "ghost" (no fill, thin line: minor actions). Returns (button, holder)
 function UI.Button(parent, text, color, size, onClick, props)
 	color = color or T.Ocean
 	local holder = New("Frame", { BackgroundTransparency = 1, Size = size or UDim2.fromOffset(150, 48), Parent = parent })
-	local shadow = New("Frame", { Name = "Shadow", BackgroundColor3 = color:Lerp(Color3.new(0, 0, 0), 0.55), Size = UDim2.new(1, 0, 1, 0), Position = UDim2.fromOffset(0, 5), Parent = holder })
+	local shadow = New("Frame", { Name = "Shadow", BackgroundColor3 = BLACK, Size = UDim2.new(1, 0, 1, 0), Position = UDim2.fromOffset(0, 4), Parent = holder })
 	UI.Corner(shadow, 14)
 	local btn = New("TextButton", {
-		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundColor3 = WHITE,
 		Size = UDim2.new(1, 0, 1, 0),
 		Text = text,
-		TextColor3 = Color3.new(1, 1, 1),
+		TextColor3 = WHITE,
 		FontFace = F.Display,
 		TextScaled = true,
 		AutoButtonColor = false,
 		Parent = holder,
 	})
 	UI.Corner(btn, 14)
-	local grad = New("UIGradient", { Name = "Fill", Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.28), color:Lerp(Color3.new(0, 0, 0), 0.12)), Rotation = 90, Parent = btn })
-	UI.Stroke(btn, T.Edge, 3)
-	-- only one UIStroke per object renders, so the label outline uses the built-in text stroke
-	btn.TextStrokeColor3 = T.Edge
-	btn.TextStrokeTransparency = 0
+	New("UIGradient", { Name = "Fill", Rotation = 90, Parent = btn })
+	-- 0.1.141: the edge is a darker shade of the button's own color (no black outline); the label outline uses the
+	-- built-in text stroke (only one UIStroke per object renders)
+	New("UIStroke", { Name = "Edge", Thickness = 2, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = btn })
 	-- pixel bevel: a bright line along the top, a dark lip along the bottom
-	New("Frame", { Name = "Gloss", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.45, BorderSizePixel = 0, Size = UDim2.new(1, -4, 0, 2), Position = UDim2.fromOffset(2, 2), ZIndex = btn.ZIndex + 1, Parent = btn })
-	New("Frame", { Name = "Lip", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.6, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Size = UDim2.new(1, 0, 0, 4), Position = UDim2.fromScale(0, 1), ZIndex = btn.ZIndex + 1, Parent = btn })
+	New("Frame", { Name = "Gloss", BackgroundColor3 = WHITE, BackgroundTransparency = 0.55, BorderSizePixel = 0, Size = UDim2.new(1, -4, 0, 2), Position = UDim2.fromOffset(2, 2), ZIndex = btn.ZIndex + 1, Parent = btn })
+	New("Frame", { Name = "Lip", BackgroundColor3 = BLACK, BackgroundTransparency = 0.7, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Size = UDim2.new(1, 0, 0, 3), Position = UDim2.fromScale(0, 1), ZIndex = btn.ZIndex + 1, Parent = btn })
+	UI.SetButtonColor(btn, color)
+	if color == "ghost" then
+		btn.BackgroundTransparency = 1
+		shadow.Visible = false
+		btn.Lip.Visible = false
+		btn.Gloss.Visible = false
+	elseif color == "danger" then
+		-- red only while the pointer is on it, so a destructive action never shouts next to the main one
+		btn.MouseEnter:Connect(function()
+			if btn:GetAttribute("Variant") == "danger" then
+				btn.Fill.Color = ColorSequence.new(T.Red:Lerp(WHITE, 0.12), T.Red:Lerp(BLACK, 0.18))
+				btn.TextColor3 = WHITE
+			end
+		end)
+		btn.MouseLeave:Connect(function()
+			if btn:GetAttribute("Variant") == "danger" then
+				UI.SetButtonColor(btn, "danger")
+			end
+		end)
+	end
 	New("UITextSizeConstraint", { MaxTextSize = 24, MinTextSize = 9, Parent = btn })
 	New("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), Parent = btn })
 	UI.Tactile(btn)
@@ -603,15 +826,50 @@ function UI.Bar(parent, color, size, label, start)
 	return bar
 end
 
--- Dark glass card
+-- Card: a surface on a window, a shade darker than the panel (0.1.141: thin light line, no black outline, no bevel
+-- ring). color: T.Panel / nil = the standard card, T.PanelDeep = the darker inset well, any other color tints it.
 function UI.Card(parent, size, color)
 	local f = New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), Size = size or UDim2.new(1, 0, 0, 60), Parent = parent })
 	UI.Corner(f, 12)
-	local base = color or T.Panel
-	New("UIGradient", { Name = "CardGradient", Color = ColorSequence.new(base:Lerp(Color3.new(1, 1, 1), 0.08), base:Lerp(Color3.new(0, 0, 0), 0.25)), Rotation = 90, Parent = f })
-	UI.Stroke(f, T.Edge, 2.5)
-	UI.Bevel(f, T.Bevel, 2, 0.6)
+	local base = (color == nil or color == T.Panel) and T.Card or (color == T.PanelDeep and T.Inset or color:Lerp(T.Card, 0.35))
+	New("UIGradient", { Name = "CardGradient", Color = ColorSequence.new(base:Lerp(Color3.new(1, 1, 1), 0.04), base:Lerp(Color3.new(0, 0, 0), 0.12)), Rotation = 90, Parent = f })
+	New("UIStroke", { Name = "CardLine", Color = T.Line, Thickness = 1, Transparency = 0.55, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
 	return f
+end
+
+-- 0.1.141 text styles: UI.Label(parent, text, style, props). Styles: Title (pixel, big, white), Heading (pixel, gold),
+-- Body (readable font, soft grey), Meta (small, muted), Number (pixel, white), Positive (pixel, green number)
+UI.Styles = {
+	Title = { 22, "Display", "Text" },
+	Heading = { 16, "Display", "Trim" },
+	Label = { 14, "Bold", "TextBody" },
+	Body = { 16, "Semi", "TextBody" },
+	Meta = { 13, "Semi", "TextMeta" },
+	Number = { 18, "Number", "Text" },
+	Positive = { 18, "Number", "Positive" },
+}
+function UI.Label(parent, text, style, props)
+	local s = UI.Styles[style or "Body"] or UI.Styles.Body
+	return UI.Text(parent, text, s[1], T[s[3]], s[2], props)
+end
+
+-- a thin divider line (1 px, light) across the parent
+function UI.Divider(parent, props)
+	local d = New("Frame", { Name = "Divider", BackgroundColor3 = T.Line, BackgroundTransparency = 0.55, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1), Parent = parent })
+	for k, v in pairs(props or {}) do
+		d[k] = v
+	end
+	return d
+end
+
+-- rich-text helper for detail panes: the key numbers of a PLAIN description (20%, +5, 3 s, x1.5) in a highlight
+-- color. Only for text without tags (a hex color inside a tag would be split).
+function UI.Highlight(text, color)
+	if string.find(text, "<", 1, true) then
+		return text
+	end
+	local hex = (color or T.Gold):ToHex()
+	return (string.gsub(text, "([%+x]?%d+%.?%d*%%?)", '<font color="#' .. hex .. '">%1</font>'))
 end
 
 -- ===== 3D-rendered icon pack (tools/blender/render_icons.py -> Config/Icons) =====
@@ -770,8 +1028,8 @@ function UI.IconChip(parent, icon, color, size)
 	local chip = New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromOffset(size, size), Parent = parent })
 	UI.Corner(chip, math.floor(size * 0.3))
 	UI.Gradient(chip, T.PanelTop:Lerp(color, 0.35), T.PanelDeep:Lerp(color, 0.15), 90)
-	UI.Stroke(chip, T.Edge, 2.5)
-	UI.Bevel(chip, UI.Shade(color, 0.3), 2, 0.15)
+	-- 0.1.141: one thin rim in the chip's own color (was a black outline + a bevel ring)
+	New("UIStroke", { Color = UI.Shade(color, 0.2), Thickness = 1.5, Transparency = 0.25, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = chip })
 	local texOk, texCfg = pcall(require, ReplicatedStorage.Shared.Config.Textures)
 	if texOk and texCfg.glow then
 		New("ImageLabel", { Name = "Aura", BackgroundTransparency = 1, Image = texCfg.glow, ImageColor3 = UI.Shade(color, 0.35), ImageTransparency = 0.35, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.25, 1.25), ZIndex = chip.ZIndex, Parent = chip })
@@ -1057,7 +1315,7 @@ function UI.Sparkles(frame, color, n, opts)
 		else
 			table.insert(bits, New("Frame", { BorderSizePixel = 0, BackgroundColor3 = c, Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = p }))
 		end
-		parts[i] = { f = p, bits = bits, ph = rnd:NextNumber(0, 6.28), sp = rnd:NextNumber(1.2, 3), vy = opts.float and rnd:NextNumber(0.015, 0.05) or 0, max = rnd:NextNumber(0.5, 0.95) }
+		parts[i] = { f = p, bits = bits, ph = rnd:NextNumber(0, 6.28), sp = rnd:NextNumber(1.2, 3), vy = opts.float and rnd:NextNumber(0.015, 0.05) or 0, max = rnd:NextNumber(0.5, 0.95) * (opts.alpha or 1) } -- opts.alpha (0.1.141): fainter motes
 	end
 	local acc, t = 0, 0
 	local conn
@@ -1486,11 +1744,11 @@ function UI.Section(parent, icon, title, color, rightText)
 	local f = New("Frame", { Name = "Section", BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 40), Parent = parent })
 	local chip = UI.IconChip(f, icon, color, 34)
 	chip.Position = UDim2.fromOffset(0, 1)
-	UI.Text(f, string.upper(title), 21, Color3.new(1, 1, 1), "Display", { Position = UDim2.fromOffset(44, 2), Size = UDim2.new(1, -44, 0, 26), TextWrapped = false })
-	local rule = New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Position = UDim2.fromOffset(44, 31), Size = UDim2.new(1, -44, 0, 4), Parent = f })
-	UI.Corner(rule, 2)
-	New("UIGradient", { Color = ColorSequence.new(color, color), Transparency = NumberSequence.new(0, 1), Parent = rule })
-	local right = UI.Text(f, rightText or "", 17, color, "Display", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 4), Size = UDim2.new(0.5, 0, 0, 22), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+	-- 0.1.141: heading = pixel caps in the section's color over a 1 px fading rule (was white + a 4 px bar)
+	UI.Text(f, string.upper(title), 18, UI.Shade(color, 0.25), "Display", { Position = UDim2.fromOffset(44, 4), Size = UDim2.new(1, -44, 0, 24), TextWrapped = false })
+	local rule = New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Position = UDim2.fromOffset(44, 32), Size = UDim2.new(1, -44, 0, 1), Parent = f })
+	New("UIGradient", { Color = ColorSequence.new(color, color), Transparency = NumberSequence.new(0.3, 1), Parent = rule })
+	local right = UI.Text(f, rightText or "", 15, T.TextBody, "Display", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 6), Size = UDim2.new(0.5, 0, 0, 22), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
 	return f, right
 end
 
@@ -1512,6 +1770,7 @@ function UI.TabBar(parent, tabs, current, onPick, height)
 		holder.LayoutOrder = i
 		btn.TextScaled = false
 		btn.TextSize = tsz -- (pixel font: PixelUI.TEXT_SCALE, set after PixelUI ran)
+		btn:SetAttribute("PxDone", true) -- (already final: PixelUI must not scale it again)
 		if not on then
 			btn.TextColor3 = Color3.fromRGB(215, 212, 235)
 		end
@@ -1645,45 +1904,39 @@ function UI.Window(id, title, size, color, icon, opts)
 		Parent = gui,
 	})
 	UI.Corner(frame, 20)
-	New("UIGradient", { Color = ColorSequence.new(T.Panel:Lerp(Color3.new(1, 1, 1), 0.04), T.PanelDeep), Rotation = 90, Parent = frame })
-	UI.Stroke(frame, T.Edge, 4)
-	-- v0.25.28 pixel-RPG frame: dark edge (stroke) + light bevel ring + a second ring in the window's color, gold
-	-- rivets in the corners, and the title on a plaque sitting on the top border (reference: "INVENTORY" panel)
-	local rim = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -6, 1, -6), Position = UDim2.fromOffset(3, 3), Parent = frame, ZIndex = 20 })
+	New("UIGradient", { Color = ColorSequence.new(T.Panel:Lerp(Color3.new(1, 1, 1), 0.03), T.PanelDeep), Rotation = 90, Parent = frame })
+	New("UIStroke", { Color = T.Edge, Thickness = 2.5, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = frame })
+	-- 0.1.141 (owner: "clean, easy to read"): one thin gold trim line inside the dark edge (the bevel ring, the colored
+	-- second ring and the corner rivets were three more outlines around every window)
+	local rim = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -8, 1, -8), Position = UDim2.fromOffset(4, 4), Parent = frame, ZIndex = 20 })
 	UI.Corner(rim, 18)
-	UI.Stroke(rim, T.Bevel, 2).Transparency = 0.1
-	local rim2 = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -14, 1, -14), Position = UDim2.fromOffset(7, 7), Parent = rim, ZIndex = 20 })
-	UI.Stroke(rim2, color:Lerp(T.PanelDeep, 0.35), 1.5).Transparency = 0.25
-	for _, c in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
-		local rv = New("Frame", { BackgroundColor3 = T.Trim, BorderSizePixel = 0, AnchorPoint = Vector2.new(c[1], c[2]), Position = UDim2.new(c[1], c[1] == 0 and 3 or -3, c[2], c[2] == 0 and 3 or -3), Size = UDim2.fromOffset(8, 8), ZIndex = 21, Parent = rim })
-		UI.Stroke(rv, T.Edge, 1.5)
-		New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.fromOffset(3, 3), Position = UDim2.fromOffset(1, 1), ZIndex = 22, Parent = rv })
-	end
+	New("UIStroke", { Color = T.Trim, Thickness = 1, Transparency = 0.55, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = rim })
 	local header = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), Parent = frame, ZIndex = 21 })
-	local tab = New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(0, 44), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 22, Parent = header })
-	New("UIGradient", { Color = ColorSequence.new(T.PanelTop:Lerp(color, 0.25), T.PanelDeep), Rotation = 90, Parent = tab })
-	UI.Stroke(tab, T.Edge, 3)
-	UI.Bevel(tab, T.Trim, 2, 0.15)
-	New("UIPadding", { PaddingLeft = UDim.new(0, icon and 56 or 22), PaddingRight = UDim.new(0, 22), Parent = tab })
-	-- a strip of the window's color under the plaque title
-	New("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, 0, 0, 3), ZIndex = 23, Parent = tab })
+	-- the title plaque on the top border: its width is worked out from the text (the pixel font is ~1 em per letter)
+	-- instead of AutomaticSize + UIPadding, so it is the same size everywhere (and in the offline renders)
+	local TITLE_SIZE = 22
+	local titleW = utf8.len(string.upper(title)) * math.floor(TITLE_SIZE * 0.82 + 0.5) + 6
+	local tab = New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(titleW + (icon and 58 or 0) + 40, 42), ZIndex = 22, Parent = header })
+	New("UIGradient", { Color = ColorSequence.new(T.PanelTop, T.PanelDeep), Rotation = 90, Parent = tab })
+	New("UIStroke", { Color = T.Trim, Thickness = 2, Transparency = 0.1, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = tab })
 	local titleLabel = New("TextLabel", {
 		BackgroundTransparency = 1,
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 40),
+		Position = UDim2.fromOffset(icon and 66 or 20, 0),
+		Size = UDim2.new(1, -(icon and 66 or 20) - 18, 1, 0),
 		Text = string.upper(title),
 		FontFace = F.Display,
-		TextSize = 24,
+		TextSize = TITLE_SIZE,
 		TextColor3 = Color3.new(1, 1, 1),
+		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 23,
 		Parent = tab,
 	})
-	UI.Stroke(titleLabel, T.Edge, 3, Enum.ApplyStrokeMode.Contextual)
+	New("UIStroke", { Color = T.Edge, Thickness = 2, Transparency = 0.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Parent = titleLabel })
 	New("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(255, 226, 150)), Rotation = 90, Parent = titleLabel })
 	if icon then
-		local chip = UI.IconChip(tab, icon, color:Lerp(T.Gold, 0.25), 46)
+		local chip = UI.IconChip(tab, icon, color:Lerp(T.Gold, 0.25), 44)
 		chip.AnchorPoint = Vector2.new(0, 0.5)
-		chip.Position = UDim2.new(0, -50, 0.5, 0)
+		chip.Position = UDim2.new(0, 12, 0.5, 0)
 		chip.ZIndex = 25
 		for _, d in ipairs(chip:GetDescendants()) do
 			if d:IsA("GuiObject") then
@@ -1711,8 +1964,8 @@ function UI.Window(id, title, size, color, icon, opts)
 		Parent = ctrl,
 	})
 	UI.Corner(close, 8)
-	UI.Stroke(close, T.Edge, 3)
-	UI.Bevel(close, Color3.fromRGB(255, 170, 170), 2, 0.2)
+	New("UIStroke", { Color = Color3.fromRGB(120, 24, 40), Thickness = 2, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = close })
+	close.TextStrokeColor3 = Color3.fromRGB(110, 20, 36)
 	UI.Tactile(close)
 	if opts.dark then
 		-- 0.1.77 (owner reference: GPO-style menus): a plain charcoal panel, a dark title tab on its top-left corner,
@@ -1736,8 +1989,8 @@ function UI.Window(id, title, size, color, icon, opts)
 			New("ImageLabel", { BackgroundTransparency = 1, Image = texCfg.glow, ImageColor3 = g[3], ImageTransparency = 0.82, AnchorPoint = g[1], Position = g[2],
 				Size = UDim2.fromScale(0.75, 0.75), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 20, Parent = glowClip })
 		end
-		UI.Sparkles(frame, color:Lerp(Color3.new(1, 1, 1), 0.6), 30, { float = true, z = 20, star = 0.4 })
-		UI.Sparkles(frame, T.Gold:Lerp(Color3.new(1, 1, 1), 0.4), 14, { float = true, z = 20, star = 0.6 })
+		-- 0.1.141: a few faint motes only (44 bright ones drifted behind every line of text)
+		UI.Sparkles(frame, color:Lerp(Color3.new(1, 1, 1), 0.5), 10, { float = true, z = 20, star = 0.4, alpha = 0.4 })
 	end
 	local body = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, opts.dark and 22 or 46), Size = UDim2.new(1, -32, 1, opts.dark and -38 or -60), Parent = frame, ZIndex = 21 })
 	-- v0.25.36 (owner: full screen looked tiny): in full screen the body keeps the framed window's layout and is
@@ -1754,20 +2007,20 @@ function UI.Window(id, title, size, color, icon, opts)
 			AnchorPoint = Vector2.new(0, 0),
 			Position = UDim2.fromOffset(0, 0),
 			Size = UDim2.fromOffset(46, 46),
-			BackgroundColor3 = T.Gold,
+			BackgroundColor3 = T.Secondary,
 			Text = "",
 			AutoButtonColor = false,
 			ZIndex = 24,
 			Parent = ctrl,
 		})
 		UI.Corner(maxBtn, 8)
-		UI.Stroke(maxBtn, T.Edge, 3)
+		New("UIStroke", { Color = T.Line, Thickness = 2, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = maxBtn }) -- 0.1.141: slate, not a second loud button next to X
 		UI.Tactile(maxBtn)
 		-- drawn icon: one big square = "make it full screen", two stacked squares = "back to a window"
 		local big = New("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(22, 18), BackgroundTransparency = 1, ZIndex = 25, Parent = maxBtn })
-		UI.Stroke(big, T.Edge, 3)
+		New("UIStroke", { Color = T.TextBody, Thickness = 2.5, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = big })
 		local back = New("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 4, 0.5, -4), Size = UDim2.fromOffset(16, 13), BackgroundTransparency = 1, ZIndex = 25, Parent = maxBtn })
-		UI.Stroke(back, T.Edge, 3)
+		New("UIStroke", { Color = T.TextBody, Thickness = 2.5, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = back })
 		-- full screen (like big games' codex/menus): the window covers the whole screen edge to edge, the big title tab
 		-- turns into a slim title bar, X and this button sit in the top-right corner; shrunk, it is a framed window again
 		local frameCorner = frame:FindFirstChildOfClass("UICorner")
@@ -1902,12 +2155,14 @@ function UI.CloseAll()
 end
 
 -- ===== Tooltip =====
-local tip = New("Frame", { Name = "Tooltip", BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromOffset(260, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 60, Parent = gui })
+-- 0.1.141: a dark inset card with a thin rim in the item's / button's color; readable body text (the first line is
+-- usually the <b>name</b>, drawn white; the rest in the soft body grey)
+local tip = New("Frame", { Name = "Tooltip", BackgroundColor3 = T.Inset, BackgroundTransparency = 0.04, Size = UDim2.fromOffset(290, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 60, Parent = gui })
+tip:SetAttribute("UIWin", true) -- window text rules inside (no black outline)
 UI.Corner(tip, 10)
-New("UIGradient", { Color = ColorSequence.new(T.PanelTop, T.PanelDeep), Rotation = 90, Parent = tip })
-local tipStroke = UI.Stroke(tip, T.Gold, 2.5)
-UI.Pad(tip, 10)
-local tipText = UI.Text(tip, "", 16, T.Text, "Semi", { AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), ZIndex = 61 })
+local tipStroke = New("UIStroke", { Color = T.Gold, Thickness = 1.5, Transparency = 0.15, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = tip })
+New("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), PaddingTop = UDim.new(0, 9), PaddingBottom = UDim.new(0, 10), Parent = tip })
+local tipText = UI.Text(tip, "", 16, T.TextBody, "Semi", { AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), ZIndex = 61 })
 local tipOwner
 function UI.Tooltip(obj, fn)
 	obj.MouseEnter:Connect(function()
@@ -1972,10 +2227,15 @@ function UI.Toast(text, kind)
 	local f = New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(440, 0), Parent = holder })
 	UI.Corner(f, 12)
 	New("UIGradient", { Color = ColorSequence.new(T.PanelTop, T.PanelDeep), Rotation = 90, Parent = f })
-	UI.Stroke(f, T.Edge, 2.5)
-	local strip = New("Frame", { BackgroundColor3 = color, Size = UDim2.new(0, 8, 1, 0), Parent = f })
+	-- 0.1.141: a thin rim in the toast's color + its color strip; the message in the readable body font
+	New("UIStroke", { Color = color, Thickness = 1.5, Transparency = 0.35, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
+	local strip = New("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.new(0, 6, 1, 0), Parent = f })
 	UI.Corner(strip, 4)
-	UI.Text(f, (toastIcons[kind] or "") .. "  " .. text, 17, T.Text, "Bold", { Position = UDim2.fromOffset(16, 0), Size = UDim2.new(1, -24, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd })
+	local tIcon = toastIcons[kind]
+	if tIcon and UI.IconId(tIcon) then
+		UI.Icon(f, tIcon, 26, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0) })
+	end
+	UI.Text(f, text, 18, Color3.new(1, 1, 1), "Semi", { Position = UDim2.fromOffset(tIcon and UI.IconId(tIcon) and 50 or 18, 0), Size = UDim2.new(1, -(tIcon and UI.IconId(tIcon) and 58 or 26), 1, 0), TextYAlignment = Enum.TextYAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd })
 	Tween(f, 0.3, { Position = UDim2.fromOffset(0, 0) }, Enum.EasingStyle.Back)
 	task.delay(3.4, function()
 		Tween(f, 0.25, { Position = UDim2.fromOffset(440, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -2096,16 +2356,16 @@ end
 
 function UI.Confirm(text, onYes, onNo, yesLabel, noLabel)
 	local win = UI.Window("Confirm", "Confirm", UDim2.fromOffset(470, 260), T.Orange, "❓")
-	UI.Text(win.body, text, 20, T.Text, "Bold", { Size = UDim2.new(1, 0, 0, 96), TextXAlignment = Enum.TextXAlignment.Center })
+	UI.Text(win.body, text, 20, T.Text, "Semi", { Size = UDim2.new(1, 0, 1, -70), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center }) -- 0.1.141: sentences in the body font
 	local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 54), Position = UDim2.new(0, 0, 1, -58), Parent = win.body })
 	UI.List(row, Enum.FillDirection.Horizontal, 16, Enum.HorizontalAlignment.Center)
-	UI.Button(row, yesLabel or "Accept", T.Green, UDim2.fromOffset(160, 50), function()
+	UI.Button(row, yesLabel or "Accept", "primary", UDim2.fromOffset(160, 50), function()
 		win:Destroy()
 		if onYes then
 			onYes()
 		end
 	end)
-	UI.Button(row, noLabel or "Decline", T.Red, UDim2.fromOffset(160, 50), function()
+	UI.Button(row, noLabel or "Decline", "secondary", UDim2.fromOffset(160, 50), function()
 		win:Destroy()
 		if onNo then
 			onNo()

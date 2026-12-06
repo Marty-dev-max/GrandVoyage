@@ -98,99 +98,128 @@ local function equippedUid(uid)
 	return false
 end
 
-local function describe(entry, def)
-	local lines = {}
+-- 0.1.141: a short hover card for a grid cell: the name, rarity + kind, the main numbers (the details pane has the rest)
+local function shortTip(entry, def)
 	local tier = ItemDB.Rarity(def)
-	table.insert(lines, string.format('<font color="#%s"><b>%s</b></font>  %s', tier.color:ToHex(), string.upper(tier.id), def.kind))
-	local g = ItemDB.Grade(def)
-	-- owner (v0.25.105): ladder names (Forty Fathoms ...) live only in the Index; normal screens show the rarity
-	if g and g.rarity == (def.baseRarity or def.rarity) then -- old grade lines only (new ladders don't match a grade)
-		table.insert(lines, "Grade: " .. g.name .. "  (x" .. g.mult .. ")")
-	end
-	if def.atk and def.atk > 0 then
-		table.insert(lines, "ATK " .. def.atk)
-	end
-	if def.matk and def.matk > 0 then
-		table.insert(lines, "MATK " .. def.matk)
-	end
-	if def.def then
-		table.insert(lines, "DEF " .. def.def)
+	local lines = { "<b>" .. ItemDB.DisplayName(entry) .. "</b>", UI.Colored(string.upper(tier.id), tier.color) .. "  " .. (def.typeLabel or def.kind or "") }
+	local nums = {}
+	for _, k in ipairs({ { "atk", "ATK" }, { "matk", "MATK" }, { "def", "DEF" } }) do
+		if def[k[1]] and def[k[1]] > 0 then
+			table.insert(nums, k[2] .. " " .. UI.Colored(tostring(def[k[1]]), T.Info))
+		end
 	end
 	for _, k in ipairs(Formulas.StatNames) do
 		if def[k] then
-			table.insert(lines, Formulas.StatInfo[k].name .. " +" .. def[k])
+			table.insert(nums, Formulas.StatInfo[k].name .. " " .. UI.Colored("+" .. def[k], T.Positive))
 		end
 	end
-	if def.reqLevel then
-		table.insert(lines, "Requires Lv." .. def.reqLevel .. (def.typeLabel and ("  •  " .. def.typeLabel) or ""))
+	if #nums > 0 then
+		table.insert(lines, table.concat(nums, "   "))
+	end
+	return table.concat(lines, "\n")
+end
+
+-- Item cell (0.1.141, owner): icon + badges only, the name in the hover card and the details pane
+local function itemTile(parent, entry, onClick, selected)
+	local def = ItemDB.ForEntry(entry)
+	if not def then
+		return
+	end
+	local tier = ItemDB.Rarity(def)
+	local b = UI.ItemSlot(parent, def, {
+		size = 84,
+		selected = selected,
+		equipped = equippedUid(entry.uid),
+		qty = entry.qty,
+		refine = entry.refine,
+		tooltip = function()
+			return shortTip(entry, def), tier.color
+		end,
+		onClick = function()
+			onClick(entry, def)
+		end,
+	})
+	if def.kind == "Fruit" then
+		UI.FruitFx(b, def.fruit, 4)
+	end
+	return b
+end
+
+-- 0.1.141 details pane (owner): grouped by color and spacing instead of one block of same-size white text.
+--   1 core numbers (ATK / DEF in blue, attribute bonuses in green, enchants in violet)
+--   2 requirement in pale yellow, red when you do not meet it
+--   3 effect / description in soft grey with its numbers highlighted in gold
+--   4 meta (card slots, value) small and muted, under a divider
+local function itemInfo(parent, entry, def)
+	local p = State.profile
+	local order = 0
+	local function line(text, style, color, props)
+		order += 1
+		local l = UI.Label(parent, text, style, props)
+		l.LayoutOrder = order
+		l.Size = UDim2.new(1, -10, 0, 0)
+		l.AutomaticSize = Enum.AutomaticSize.Y
+		l.TextYAlignment = Enum.TextYAlignment.Top
+		if color then
+			l.TextColor3 = color
+		end
+		return l
+	end
+	local function gap(h)
+		order += 1
+		New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, h), LayoutOrder = order, Parent = parent })
+	end
+	-- 1 core numbers
+	local core = {}
+	local g = ItemDB.Grade(def)
+	if g and g.rarity == (def.baseRarity or def.rarity) then
+		table.insert(core, "Grade  " .. UI.Colored(g.name .. "  x" .. g.mult, T.Gold))
+	end
+	for _, k in ipairs({ { "atk", "ATK" }, { "matk", "MATK" }, { "def", "DEF" } }) do
+		if def[k[1]] and (k[1] == "def" or def[k[1]] > 0) then
+			table.insert(core, k[2] .. "  " .. UI.Colored(tostring(def[k[1]]), T.Info))
+		end
+	end
+	for _, k in ipairs(Formulas.StatNames) do
+		if def[k] then
+			table.insert(core, Formulas.StatInfo[k].name .. "  " .. UI.Colored("+" .. def[k], T.Positive))
+		end
 	end
 	if def.kind == "Card" then
-		table.insert(lines, "Socket: " .. def.cardSlot)
+		table.insert(core, "Socket  " .. UI.Colored(tostring(def.cardSlot), T.Info))
 	end
+	for _, l in ipairs(entry.ench or {}) do
+		table.insert(core, UI.Colored(Enchants.Text(l), Color3.fromRGB(199, 155, 255)))
+	end
+	for _, c in ipairs(core) do
+		line(c, "Body", Color3.new(1, 1, 1), { TextSize = 17 })
+	end
+	-- 2 requirement
+	if def.reqLevel then
+		local met = (p and p.baseLevel or 0) >= def.reqLevel
+		if #core > 0 then
+			gap(2)
+		end
+		line("Requires Lv " .. def.reqLevel .. (def.typeLabel and ("  |  " .. def.typeLabel) or ""), "Body", met and T.TextReq or T.Red)
+	end
+	-- 3 effect
 	if def.desc then
-		table.insert(lines, def.desc)
+		gap(4)
+		line(UI.Highlight(def.desc, T.Gold), "Body", T.TextBody)
 	end
+	-- 4 meta
+	gap(6)
+	order += 1
+	UI.Divider(parent, { LayoutOrder = order, Size = UDim2.new(1, -10, 0, 1) })
 	if def.slots and def.slots > 0 then
 		local cards = {}
 		for _, c in ipairs(entry.cards or {}) do
 			local cd = ItemDB.Get(c)
 			table.insert(cards, cd and cd.name or c)
 		end
-		table.insert(lines, "Card slots " .. #(entry.cards or {}) .. "/" .. def.slots .. (#cards > 0 and (": " .. table.concat(cards, ", ")) or ""))
+		line("Card slots " .. #(entry.cards or {}) .. "/" .. def.slots .. (#cards > 0 and (":  " .. table.concat(cards, ", ")) or ""), "Meta")
 	end
-	for _, l in ipairs(entry.ench or {}) do
-		table.insert(lines, '<font color="#C79BFF">' .. Enchants.Text(l) .. "</font>")
-	end
-	table.insert(lines, "Value " .. COIN .. " " .. UI.Format(def.price or 0))
-	return table.concat(lines, "\n")
-end
-
--- Rarity tile (Anime-Vanguards style card)
-local function itemTile(parent, entry, onClick, selected)
-	local def = ItemDB.ForEntry(entry)
-	if not def then
-		return
-	end
-	local b = New("TextButton", { Size = UDim2.fromOffset(84, 84), Text = "", AutoButtonColor = false, Parent = parent })
-	UI.Corner(b, 12)
-	local tier = UI.RarityStyle(b, def.rarity, selected)
-	if def.kind == "Fruit" then
-		UI.FruitFx(b, def.fruit, 4)
-	end
-	UI.Tactile(b)
-	local iconId = UI.ItemIconId(def)
-	if def.kind == "Egg" and UI.VoxelEgg(b, def.id, 56, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), ZIndex = 4 }) then
-		-- v0.25.101 (owner): eggs show the block egg model itself, like the Store
-	elseif def.blade and UI.WeaponView(b, def, 60, false, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), ZIndex = 4 }) then
-		-- v0.25.104 (owner): every sword shows its own block model
-	elseif iconId then
-		New("ImageLabel", { BackgroundTransparency = 1, Image = iconId, ScaleType = Enum.ScaleType.Fit, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(56, 56), ZIndex = 4, Parent = b })
-	else
-		UI.Text(b, def.icon or kindIcon[def.kind] or "❔", 30, T.Text, "Display", { Size = UDim2.new(1, 0, 0.55, 0), Position = UDim2.fromOffset(0, 4), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 })
-	end
-	-- v0.25.28: item names in the readable body font, fitted to the tile (the pixel font ran over the edges)
-	local nm = UI.Text(b, def.name, 13, T.Text, "Semi", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 3, 1, -3), Size = UDim2.new(1, -6, 0, 26), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Bottom, TextScaled = true, ZIndex = 4 })
-	New("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 8, Parent = nm })
-	UI.RarityText(nm, def.rarity)
-	if (entry.qty or 1) > 1 then
-		UI.Text(b, "x" .. entry.qty, 14, T.Text, "Number", { Position = UDim2.new(1, -44, 0, 2), Size = UDim2.fromOffset(40, 16), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4 })
-	end
-	if (entry.refine or 0) > 0 then
-		UI.Text(b, "+" .. entry.refine, 16, T.Gold, "Display", { Position = UDim2.fromOffset(5, 2), Size = UDim2.fromOffset(36, 18), ZIndex = 4 })
-	end
-	if equippedUid(entry.uid) then
-		local e = New("Frame", { BackgroundColor3 = T.Green, Position = UDim2.new(1, -22, 1, -44), Size = UDim2.fromOffset(20, 20), ZIndex = 5, Parent = b })
-		UI.Corner(e, 10)
-		UI.Stroke(e, T.Edge, 2)
-		UI.Text(e, "E", 14, T.Text, "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 })
-	end
-	UI.Tooltip(b, function()
-		return "<b>" .. ItemDB.DisplayName(entry) .. "</b>\n" .. describe(entry, def), tier.color
-	end)
-	b.Activated:Connect(function()
-		onClick(entry, def)
-	end)
-	return b
+	line("Value " .. COIN .. " " .. UI.Format(def.price or 0), "Meta")
 end
 
 -- ===================== INVENTORY =====================
@@ -316,22 +345,22 @@ function Panels.Inventory(args)
 	local right = UI.Card(win.body, UDim2.new(0.26, 0, 1, -60))
 	right.Position = UDim2.new(0.74, 0, 0, 0)
 	-- the statue fills the panel (behind the gear slots) so there is plenty of room to drag it round, even on phones
-	local stage = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 1, -90), Parent = charPanel })
+	local stage = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 1, -110), Parent = charPanel })
 	local refreshChar, setStageClass = classStage(charPanel, stage, { zoomStart = 1.25 }) -- smaller: the gear tiles covered the head
-	UI.Text(charPanel, "drag to turn", 12, T.TextSoft, "Semi", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.fromOffset(200, 16), TextXAlignment = Enum.TextXAlignment.Center })
+	-- 0.1.141 (owner: labels everywhere): no "drag to turn" line and no names under the gear slots (the slot's hover
+	-- card says what goes there)
 	local slotCols = {}
 	for k, side in ipairs({ 0, 1 }) do
-		local col = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(side, 0), Position = UDim2.new(side, side == 0 and 10 or -10, 0, 12), Size = UDim2.new(0, 84, 1, -24), Parent = charPanel })
-		UI.List(col, nil, 14)
+		local col = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(side, 0), Position = UDim2.new(side, side == 0 and 12 or -12, 0, 12), Size = UDim2.new(0, 84, 1, -24), Parent = charPanel })
+		UI.List(col, nil, 12)
 		slotCols[k] = col
 	end
 	local lastWeaponType
-	-- title: shown above the statue; tap to choose one (Config/Titles)
-	local titleBtn = New("TextButton", { Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -26), Size = UDim2.new(1, -24, 0, 44), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 5, Parent = charPanel })
-	UI.Corner(titleBtn, 12)
-	New("UIGradient", { Color = ColorSequence.new(T.PanelTop, T.PanelDeep), Rotation = 90, Parent = titleBtn })
-	local titleStroke = UI.Stroke(titleBtn, T.Gold, 3)
-	local titleText = UI.Text(titleBtn, "", 18, T.Text, "Display", { Size = UDim2.new(1, -40, 1, 0), Position = UDim2.fromOffset(10, 0), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6, TextWrapped = false })
+	-- title: under the statue; tap to choose one (Config/Titles)
+	local titleBtn = New("TextButton", { Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.new(1, -24, 0, 40), BackgroundColor3 = T.Inset, BackgroundTransparency = 0.1, ZIndex = 5, Parent = charPanel })
+	UI.Corner(titleBtn, 10)
+	local titleStroke = New("UIStroke", { Color = T.Gold, Thickness = 1.5, Transparency = 0.2, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = titleBtn })
+	local titleText = UI.Text(titleBtn, "", 16, T.Text, "Display", { Size = UDim2.new(1, -48, 1, 0), Position = UDim2.fromOffset(12, 0), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6, TextWrapped = false })
 	UI.Icon(titleBtn, "scroll", 22, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), ZIndex = 6 }) -- v0.25.99: the pixel font has no ✎
 	UI.Tactile(titleBtn)
 	UI.Tooltip(titleBtn, function()
@@ -430,14 +459,22 @@ function Panels.Inventory(args)
 	local filter = "All"
 	local render
 	local lastClick = { uid = nil, t = 0 }
+	-- uid -> the cells showing it (grid + gear slot), so picking an item moves the gold frame at once (0.1.141)
+	local cellsByUid = {}
+	local function track(uid, cell)
+		if uid and cell then
+			cellsByUid[uid] = cellsByUid[uid] or {}
+			table.insert(cellsByUid[uid], cell)
+		end
+	end
 	local function placeholder()
 		clear(right)
 		UI.List(right, nil, 8, Enum.HorizontalAlignment.Center)
 		New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 120), Parent = right })
 		local chip = UI.IconChip(right, "🔍", T.Ocean, 72)
 		chip.Rotation = -6
-		UI.Text(right, "SELECT AN ITEM", 22, T.Text, "Display", { TextXAlignment = Enum.TextXAlignment.Center })
-		UI.Text(right, "Click any tile to see its stats, equip, use or sell it.", 15, T.TextSoft, "Semi", { TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 40) })
+		UI.Text(right, "SELECT AN ITEM", 18, T.Text, "Display", { TextXAlignment = Enum.TextXAlignment.Center })
+		UI.Text(right, "Tap an item to see its stats and use, equip or sell it.", 16, T.TextBody, "Semi", { TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 44) })
 	end
 	placeholder()
 
@@ -448,15 +485,26 @@ function Panels.Inventory(args)
 			oldList:Destroy() -- (the empty-state placeholder stacks with a list; the detail view places things itself)
 		end
 		selectedUid = entry.uid
+		for uid, cells in pairs(cellsByUid) do
+			for _, c in ipairs(cells) do
+				if c.Parent then
+					UI.SlotSelect(c, uid == selectedUid)
+				end
+			end
+		end
 		local tier = ItemDB.Rarity(def)
 		-- top ~55%: the item big on spinning rarity rays (3D model for weapons and fruits), then the details, then the
 		-- actions along the bottom (one = centered, two or more = side by side across the full width)
-		local head = New("Frame", { Size = UDim2.new(1, 0, 0.55, -10), ClipsDescendants = true, Parent = right })
+		-- 0.1.141 (owner): the preview on top, then the name big and white with its rarity in color under it, then
+		-- the grouped details (itemInfo), then ONE primary action with the others quieter
+		local HEAD = 0.44
+		local head = New("Frame", { Size = UDim2.new(1, 0, HEAD, -6), ClipsDescendants = true, BackgroundColor3 = T.Inset, Parent = right })
 		UI.Corner(head, 12)
-		UI.RarityStyle(head, def.rarity, true)
+		New("UIStroke", { Color = tier.color, Thickness = 1.5, Transparency = 0.35, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = head })
+		New("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1):Lerp(tier.color, 0.25), Color3.new(1, 1, 1)), Parent = head })
 		-- v0.25.41 (owner): no sunburst behind the item, it just floats in its glow with the particles
-		local glow = New("ImageLabel", { BackgroundTransparency = 1, Image = Tex.glow, ImageColor3 = tier.color:Lerp(Color3.new(1, 1, 1), 0.3), ImageTransparency = 0.15, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.85, 0.85), ZIndex = 3, Parent = head })
-		UI.Sparkles(head, Color3.new(1, 1, 1), 14, { float = true, z = 4, star = 0.6 })
+		local glow = New("ImageLabel", { BackgroundTransparency = 1, Image = Tex.glow, ImageColor3 = tier.color:Lerp(Color3.new(1, 1, 1), 0.3), ImageTransparency = 0.35, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.9), ZIndex = 3, Parent = head })
+		UI.Sparkles(head, Color3.new(1, 1, 1), 8, { float = true, z = 4, star = 0.6, alpha = 0.6 })
 		if def.kind == "Fruit" then
 			UI.FruitFx(head, def.fruit, 10)
 		end
@@ -474,10 +522,10 @@ function Panels.Inventory(args)
 			big = UI.Text(head, def.icon or kindIcon[def.kind] or "", 64, T.Text, "Display", { TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 5 })
 		end
 		big.AnchorPoint = Vector2.new(0.5, 0.5)
-		big.Position = UDim2.fromScale(0.5, 0.43)
-		big.Size = UDim2.fromScale(0.72, 0.72)
+		big.Position = UDim2.fromScale(0.5, 0.5)
+		big.Size = UDim2.fromScale(0.8, 0.8)
 		if def.kind == "Card" then
-			big.Size = UDim2.fromScale(1, 0.8) -- the card fits itself (above the name)
+			big.Size = UDim2.fromScale(1, 0.92) -- the card fits itself
 		else
 			New("UIAspectRatioConstraint", { Parent = big })
 		end
@@ -489,18 +537,19 @@ function Panels.Inventory(args)
 				conn:Disconnect()
 				return
 			end
-			big.Position = UDim2.new(0.5, 0, 0.43, math.sin((os.clock() - t0) * 2.2) * 5)
+			big.Position = UDim2.new(0.5, 0, 0.5, math.sin((os.clock() - t0) * 2.2) * 5)
 		end)
-		local big2 = 21
-		local nameL = UI.Text(head, ItemDB.DisplayName(entry), big2, T.Text, "Display", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.new(1, -16, 0, big2 + 4), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6, TextWrapped = false })
-		local tierL = UI.Text(head, string.upper(tier.id), 15, tier.color:Lerp(Color3.new(1, 1, 1), 0.4), "Display", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -16, 0, 16), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 })
+		-- header: the name big and white (rainbow for the top tiers), the rarity + kind in the rarity's color
+		local nameL = UI.Text(right, ItemDB.DisplayName(entry), 21, T.Text, "Display", { Position = UDim2.new(0, 2, HEAD, 6), Size = UDim2.new(1, -4, 0, 26), TextWrapped = false })
+		local tierL = UI.Text(right, string.upper(tier.id) .. "   " .. string.upper(def.typeLabel or def.kind or ""), 16, UI.Shade(tier.color, 0.2), "Display", { Position = UDim2.new(0, 2, HEAD, 34), Size = UDim2.new(1, -4, 0, 20), TextWrapped = false })
 		UI.RarityText(nameL, def.rarity)
 		UI.RarityText(tierL, def.rarity)
-		-- details (scrolls if long)
-		local info = UI.Scroll(right, UDim2.new(1, 0, 0.45, -70))
-		info.Position = UDim2.new(0, 0, 0.55, 2)
-		UI.List(info, nil, 6)
-		UI.Text(info, describe(entry, def), 15, T.TextSoft, "Semi", { Size = UDim2.new(1, -10, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextYAlignment = Enum.TextYAlignment.Top })
+		-- details (scroll if long)
+		local info = UI.Scroll(right, UDim2.new(1, 0, 1 - HEAD, -(62 + 66)))
+		info.Position = UDim2.new(0, 0, HEAD, 62)
+		info.ScrollBarThickness = 4
+		UI.List(info, nil, 5)
+		itemInfo(info, entry, def)
 		-- v0.25.36 (owner): vanity per piece: show or hide THIS worn piece on your character (stats stay)
 		if def.slot and def.slot ~= "weapon" and require(ReplicatedStorage.Shared.Modules.Accessory).Has(def.id) then
 			local hidden = State.profile.settings and State.profile.settings.hiddenGear or {}
@@ -518,17 +567,17 @@ function Panels.Inventory(args)
 		end
 		if def.slot then
 			if equippedUid(entry.uid) then
-				act("Unequip", T.OceanDark, function()
+				act("Unequip", "secondary", function()
 					req("UnequipItem", { slot = def.slot }, "Equip")
 				end)
 			else
-				act("Equip", T.Green, function()
+				act("Equip", "primary", function()
 					req("EquipItem", { uid = entry.uid }, "Equip")
 				end)
 			end
 		end
 		if def.kind == "Consumable" and not def.special then
-			act("Use", T.Green, function()
+			act("Use", "primary", function()
 				if def.shipRepair then
 					-- remake M4 Shipwright: a repair is timed (green = x1.5 and the leaks plugged)
 					local st = req("RepairStart", { uid = entry.uid })
@@ -552,7 +601,7 @@ function Panels.Inventory(args)
 					end
 				end
 			end
-			act("🐣 Hatch", T.Gold, function()
+			act("🐣 Hatch", "primary", function()
 				hatch(1)
 			end)
 			local have = 0
@@ -562,14 +611,14 @@ function Panels.Inventory(args)
 				end
 			end
 			if have > 1 then
-				act("🐣 x" .. math.min(10, have), T.Orange, function()
+				act("🐣 x" .. math.min(10, have), "secondary", function()
 					hatch(10)
 				end)
 			end
 		end
 		if def.kind == "Fruit" then
 			-- v0.25.33 (owner): Use = hold it in your hand; a click then chooses Eat / Store / Drop (Panels.FruitChoice)
-			act("Use", T.Pink, function()
+			act("Use", "primary", function()
 				local res = req("HoldFruit", { uid = entry.uid })
 				if res.ok then
 					State.heldFruit = { uid = entry.uid, def = def, choose = function()
@@ -581,76 +630,81 @@ function Panels.Inventory(args)
 			end)
 		end
 		if def.kind == "Card" then
-			act("Insert", T.Gold, function()
+			act("Insert", "secondary", function()
 				Panels.Refine({ tab = "Cards" })
 			end)
 		elseif def.slots and def.slots > 0 then
-			act("Cards", T.Gold, function()
+			act("Cards", "secondary", function()
 				Panels.Refine({ tab = "Cards", uid = entry.uid })
 			end)
 		end
-		act("Sell", T.Red, function()
+		act("Sell", "danger", function()
 			req("ShopSell", { uid = entry.uid, qty = entry.qty or 1 }, "Coin")
 		end)
-		local bar = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 58), Parent = right })
+		local bar = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 56), Parent = right })
 		UI.List(bar, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center)
-		local n = #actions
+		-- the primary action is wider than the others (weights 1.6 : 1)
+		local n, weight = #actions, 0
 		for _, a in ipairs(actions) do
-			local w = n == 1 and UDim2.new(0.6, 0, 1, -6) or UDim2.new(1 / n, -math.ceil(8 * (n - 1) / n), 1, -6)
+			weight += a[2] == "primary" and 1.6 or 1
+		end
+		for _, a in ipairs(actions) do
+			local k = (a[2] == "primary" and 1.6 or 1) / weight
+			local w = n == 1 and UDim2.new(0.62, 0, 1, -6) or UDim2.new(k, -math.ceil(8 * (n - 1) * k), 1, -6)
 			local btn = UI.Button(bar, a[1], a[2], w, a[3])
 			local cap = btn:FindFirstChildOfClass("UITextSizeConstraint")
 			if cap then
-				cap.MaxTextSize = 22
+				cap.MaxTextSize = a[2] == "primary" and 22 or 18
 			end
 		end
 	end
 
 	-- an equipment slot around the character: the item's icon, or a faded hint of what goes there
 	local function gearSlot(col, label, hintIcon, entry, def, onClick)
-		local holder = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(84, 104), Parent = col })
-		local b = New("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(84, 84), BackgroundColor3 = Color3.new(1, 1, 1), Parent = holder })
-		UI.Corner(b, 14)
-		if def then
-			UI.RarityStyle(b, def.rarity, entry and entry.uid == selectedUid)
-			local img = UI.ItemIconId(def)
-			if img then
-				New("ImageLabel", { BackgroundTransparency = 1, Image = img, ScaleType = Enum.ScaleType.Fit, Size = UDim2.fromScale(0.78, 0.78), Position = UDim2.fromScale(0.11, 0.11), ZIndex = 4, Parent = b })
-			else
-				UI.Text(b, def.icon or "❔", 34, T.Text, "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 })
-			end
-			if entry and (entry.refine or 0) > 0 then
-				UI.Text(b, "+" .. entry.refine, 15, T.Gold, "Display", { Position = UDim2.fromOffset(5, 2), Size = UDim2.fromOffset(34, 16), ZIndex = 5 })
-			end
-			if entry and def.slots and def.slots > 0 then
-				-- card sockets: filled = gold dot
-				local dots = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -4), Size = UDim2.fromOffset(def.slots * 13, 11), ZIndex = 5, Parent = b })
-				UI.List(dots, Enum.FillDirection.Horizontal, 3)
-				for k = 1, def.slots do
-					local d = New("Frame", { Size = UDim2.fromOffset(10, 10), BackgroundColor3 = (entry.cards and entry.cards[k]) and T.Gold or T.PanelDeep, ZIndex = 6, Parent = dots })
-					UI.Corner(d, 5)
-					UI.Stroke(d, T.Edge, 1.5)
+		local b = UI.ItemSlot(col, def, {
+			size = 84,
+			hint = hintIcon,
+			selected = entry ~= nil and entry.uid == selectedUid,
+			refine = entry and entry.refine,
+			onClick = onClick,
+			tooltip = function()
+				if def then
+					return (entry and shortTip(entry, def) or ("<b>" .. def.name .. "</b>")) .. "\n" .. UI.Colored(label, T.TextMeta), (ItemDB.Rarity(def)).color
 				end
-			end
-		else
-			New("UIGradient", { Color = ColorSequence.new(T.PanelTop, T.PanelDeep), Rotation = 90, Parent = b })
-			UI.Stroke(b, T.Edge, 2.5)
-			local hint = UI.Icon(b, hintIcon, 52, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
-			if hint and hint:IsA("ImageLabel") then
-				hint.ImageTransparency = 0.7
-			elseif hint and hint:IsA("TextLabel") then
-				hint.TextTransparency = 0.7
+				return "<b>" .. label .. "</b>\nEmpty: tap to see what fits", T.Line
+			end,
+		})
+		track(entry and entry.uid, b)
+		if def and entry and def.slots and def.slots > 0 then
+			-- card sockets: filled = gold dot (bottom right)
+			local dots = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -5, 1, -7), Size = UDim2.fromOffset(def.slots * 11, 8), ZIndex = 6, Parent = b })
+			UI.List(dots, Enum.FillDirection.Horizontal, 3)
+			for k = 1, def.slots do
+				local d = New("Frame", { Size = UDim2.fromOffset(8, 8), BackgroundColor3 = (entry.cards and entry.cards[k]) and T.Gold or T.PanelTop, BorderSizePixel = 0, ZIndex = 6, Parent = dots })
+				UI.Corner(d, 4)
 			end
 		end
-		UI.Text(holder, label, 12, T.TextSoft, "Bold", { Position = UDim2.fromOffset(0, 86), Size = UDim2.new(1, 0, 0, 16), TextXAlignment = Enum.TextXAlignment.Center })
-		UI.Tactile(b)
-		b.Activated:Connect(onClick)
+		return b
 	end
 
-	-- 0.1.81 (owner, GPO reference): "Item Status Buffs" = what your worn gear, cards and enchants add, summed
-	local buffsBox = New("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -76), Size = UDim2.new(1, -196, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromRGB(16, 18, 24), BackgroundTransparency = 0.25, ZIndex = 6, Parent = charPanel })
-	UI.Corner(buffsBox, 8)
-	UI.Stroke(buffsBox, T.Edge, 1.5)
-	UI.Pad(buffsBox, 6)
+	-- 0.1.81 (owner, GPO reference): "Item Status Buffs" = what your worn gear, cards and enchants add, summed.
+	-- 0.1.141 (owner: the cramped box was unreadable): a small "Total stats" button that opens a panel with the list
+	local buffsBtn, buffsHolder = UI.Button(charPanel, "Total stats", "secondary", UDim2.fromOffset(172, 34))
+	buffsHolder.AnchorPoint = Vector2.new(0.5, 1)
+	buffsHolder.Position = UDim2.new(0.5, 0, 1, -60)
+	buffsHolder.ZIndex = 6
+	local buffsBox = New("Frame", { Name = "TotalStats", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -100), Size = UDim2.new(1, -40, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = T.Inset, BackgroundTransparency = 0.03, Visible = false, ZIndex = 20, Parent = charPanel })
+	UI.Corner(buffsBox, 10)
+	New("UIStroke", { Color = T.Line, Thickness = 1, Transparency = 0.3, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = buffsBox })
+	New("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10), Parent = buffsBox })
+	buffsBtn.Activated:Connect(function()
+		buffsBox.Visible = not buffsBox.Visible
+		UI.SetButtonColor(buffsBtn, buffsBox.Visible and "gold" or "secondary")
+	end)
+	if args and args.totals then
+		buffsBox.Visible = true -- (UI harness snapshot)
+	end
 	local BUFF_LABEL = { equipDef = "DEF", equipMdef = "MDEF", def = "DEF", mdef = "MDEF", atk = "ATK", matk = "MATK", maxHp = "Max HP", maxSp = "Max SP", cannonDamage = "Cannon dmg", shipHp = "Ship HP",
 		parryAdd = "Parry window", parryHeal = "Parry heal", postureDmg = "Stance damage", postureCut = "Posture cut", dashCut = "Dash cooldown cut", aspd = "Attack speed" }
 	local BUFF_SECONDS = { parryAdd = true, dodgeAdd = true } -- shown as +0.05s, not as a percent
@@ -662,8 +716,8 @@ function Panels.Inventory(args)
 		dashCut = UI.StatColor.DEX, aspd = UI.StatColor.DEX, dodgeAdd = UI.StatColor.DEX, speedPct = UI.StatColor.DEX, crit = UI.StatColor.LUK }
 	local function drawBuffs(p)
 		clear(buffsBox)
-		UI.List(buffsBox, nil, 2)
-		UI.Text(buffsBox, "ITEM STATUS BUFFS", 12, T.Gold, "Display", { Size = UDim2.new(1, 0, 0, 16), ZIndex = 7, TextXAlignment = Enum.TextXAlignment.Center })
+		UI.List(buffsBox, nil, 4)
+		UI.Label(buffsBox, "FROM YOUR GEAR", "Heading", { Size = UDim2.new(1, 0, 0, 20), TextSize = 13, ZIndex = 21 })
 		local b = Formulas.EquipBonus(p)
 		local rows = {}
 		for k, v in pairs(b) do
@@ -678,12 +732,12 @@ function Panels.Inventory(args)
 			return a[1] < c[1]
 		end)
 		if #rows == 0 then
-			UI.Text(buffsBox, "Wear gear to see its stats", 11, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 14), ZIndex = 7, TextXAlignment = Enum.TextXAlignment.Center })
+			UI.Label(buffsBox, "Wear gear to see what it adds", "Meta", { Size = UDim2.new(1, 0, 0, 18), ZIndex = 21 })
 		end
-		for i, r in ipairs(rows) do
-			local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 15), LayoutOrder = i, ZIndex = 7, Parent = buffsBox })
-			UI.Text(row, "Extra " .. r[1], 11, r[3], "Semi", { Size = UDim2.new(0.7, 0, 1, 0), ZIndex = 7, TextWrapped = false })
-			UI.Text(row, "+" .. r[2], 11, r[3], "Bold", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.3, 0, 1, 0), ZIndex = 7, TextXAlignment = Enum.TextXAlignment.Right })
+		for k, r in ipairs(rows) do
+			local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = k, ZIndex = 21, Parent = buffsBox })
+			UI.Text(row, r[1], 16, T.TextBody, "Semi", { Size = UDim2.new(0.68, 0, 1, 0), ZIndex = 21, TextWrapped = false, TextYAlignment = Enum.TextYAlignment.Center })
+			UI.Text(row, "+" .. r[2], 15, r[3], "Number", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.32, 0, 1, 0), ZIndex = 21, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center })
 		end
 	end
 
@@ -697,10 +751,10 @@ function Panels.Inventory(args)
 			TitleStyle.Apply(titleText, tdef.tier)
 			titleStroke.Color = tier.color
 		else
-			titleText.Text = "No title  •  tap to pick"
+			titleText.Text = "No title"
 			TitleStyle.Apply(titleText, "Common")
-			titleText.TextColor3 = T.TextSoft
-			titleStroke.Color = T.Edge
+			titleText.TextColor3 = T.TextMeta
+			titleStroke.Color = T.Line
 		end
 		for _, col in ipairs(slotCols) do
 			clear(col)
@@ -733,18 +787,10 @@ function Panels.Inventory(args)
 				pet = x
 			end
 		end
-		gearSlot(slotCols[2], "Pets", "🐾", nil, nil, function()
+		local btn = gearSlot(slotCols[2], "Pets", "🐾", nil, nil, function()
 			Panels.Open("Pets")
 		end)
-		if pet and slotCols[2]:FindFirstChildWhichIsA("Frame", false) then
-			local holders = {}
-			for _, c in ipairs(slotCols[2]:GetChildren()) do
-				if c:IsA("Frame") then
-					table.insert(holders, c)
-				end
-			end
-			local petHolder = holders[#holders]
-			local btn = petHolder and petHolder:FindFirstChildWhichIsA("TextButton")
+		if pet then
 			if btn then
 				local view = UI.ModelView(btn, "Pets", (pet.species or "") .. "_" .. (pet.stage or 1), 80, 0.6, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 5 })
 				if view then
@@ -768,6 +814,7 @@ function Panels.Inventory(args)
 	render = function()
 		clear(grid)
 		clear(filterRow)
+		cellsByUid = {}
 		local p = State.profile
 		if not p then
 			return
@@ -815,6 +862,7 @@ function Panels.Inventory(args)
 			end, it.e.uid == selectedUid)
 			if tile then
 				tile.LayoutOrder = order
+				track(it.e.uid, tile)
 			end
 		end
 		if selectedUid then
@@ -840,7 +888,7 @@ function Panels.Inventory(args)
 		setStageClass(State.profile and State.profile.class)
 	end)
 	-- the stall: a labelled button under the detail card (the market stall icon + OPEN STALL)
-	local stallBtn, h = UI.Button(win.body, "🏪 OPEN STALL", T.Orange, UDim2.new(0.26, 0, 0, 50), function()
+	local stallBtn, h = UI.Button(win.body, "🏪 Open Stall", "secondary", UDim2.new(0.26, 0, 0, 48), function()
 		Panels.StallSetup()
 	end)
 	UI.Tooltip(stallBtn, function()
@@ -869,11 +917,15 @@ function Panels.PageTabs(win, current)
 	New("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = bar })
 	for i, pg in ipairs(PAGES) do
 		local n = player:GetAttribute(pg[3]) or 0
-		local _, h = UI.Button(bar, pg[2] .. (n > 0 and ("  " .. n) or ""), pg[1] == current and T.Gold or (n > 0 and T.Red or T.Grey), UDim2.fromOffset(112, 40), function()
+		-- 0.1.141 UI cleanup: the open page is the one gold tab; the others are secondary, unspent points in red text
+		local b, h = UI.Button(bar, pg[2] .. (n > 0 and ("  " .. n) or ""), pg[1] == current and "gold" or "secondary", UDim2.fromOffset(112, 40), function()
 			if pg[1] ~= current then
 				Panels.SwapPage(current, pg[1])
 			end
 		end)
+		if pg[1] ~= current and n > 0 then
+			b.TextColor3 = Color3.fromRGB(255, 120, 120)
+		end
 		h.LayoutOrder = i
 		h.ZIndex = 30
 	end
@@ -918,7 +970,6 @@ function Panels.Stats()
 	-- v0.25.70: Power (what Conqueror Toki compares) + your Toki in its own color
 	local powerLabel = UI.Text(charPanel, "", 17, T.Gold, "Display", { Position = UDim2.fromOffset(14, 110), Size = UDim2.new(1, -28, 0, 22), TextXAlignment = CENTER })
 	powerLabel.RichText = true
-	UI.Text(charPanel, "drag to turn", 12, T.TextSoft, "Semi", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.fromOffset(200, 16), TextXAlignment = Enum.TextXAlignment.Center })
 	-- scrolls when the window is short (small screens) instead of spilling out of the frame
 	local right = UI.Scroll(win.body, UDim2.new(0.62, 0, 1, 0))
 	right.Position = UDim2.new(0.38, 0, 0, 0)
@@ -984,7 +1035,7 @@ function Panels.Stats()
 		New("UIStroke", { Color = left > 0 and T.Gold or T.Grey, Thickness = 2, Transparency = 0.2, Parent = pill })
 		UI.Text(pill, "POINTS LEFT", 17, T.TextSoft, "Display", { Position = UDim2.fromOffset(16, 0), Size = UDim2.new(1, -110, 1, 0), TextYAlignment = Enum.TextYAlignment.Center })
 		UI.Text(pill, tostring(left), 30, left > 0 and T.Gold or T.Text, "Number", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 0), Size = UDim2.new(0, 90, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center })
-		local resetBtn, rh = UI.Button(tbl, "Reset Stats", T.Red, UDim2.fromOffset(190, 46), function()
+		local resetBtn, rh = UI.Button(tbl, "Reset Stats", "danger", UDim2.fromOffset(190, 46), function()
 			-- refunds every point you spent (Store benefit "ResetStats": the Robux prompt; Gems in the Store)
 			pend = {}
 			render()
@@ -1050,13 +1101,13 @@ function Panels.Stats()
 				h.AnchorPoint = Vector2.new(1, 0.5)
 				h.Position = UDim2.new(1, xOff, 0.5, -2)
 			end
-			stepBtn("−", n > 0 and T.Pink or T.Grey, -56, function()
+			stepBtn("−", "secondary", -56, function()
 				if n > 0 then
 					pend[s] = n - 1
 					render()
 				end
 			end)
-			stepBtn("+", canAdd and T.Green or T.Grey, -6, function()
+			stepBtn("+", canAdd and "primary" or "secondary", -6, function()
 				if canAdd then
 					pend[s] = n + 1
 					render()
@@ -1067,11 +1118,12 @@ function Panels.Stats()
 				end
 			end)
 		end
-		-- bottom row: Apply (half) + Auto upgrade toggle (half); both stay inside the frame on any width
+		-- bottom row: Apply (the one main action) + Clear when a plan is pending.
+		-- 0.1.141 (owner): the Auto upgrade toggle is gone (PlayerService.AutoStats is retired)
 		local any = planCost(p) > 0
 		local foot = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, ROW0 + 6 * (ROWH + ROWGAP) + 6), Size = UDim2.new(1, 0, 0, 48), Parent = tbl })
 		UI.List(foot, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Center)
-		UI.Button(foot, any and "Apply" or "Plan with +", any and T.Green or T.Grey, UDim2.new(0.5, -5, 1, 0), function()
+		UI.Button(foot, any and "Apply" or "Plan points with +", any and "primary" or "secondary", UDim2.new(any and 0.7 or 1, any and -5 or 0, 1, 0), function()
 			if not any then
 				return
 			end
@@ -1080,17 +1132,12 @@ function Panels.Stats()
 				pend = {}
 			end
 		end)
-		local autoOn = p.settings and p.settings.autoStats == true
-		local autoBtn = UI.Button(foot, autoOn and "Auto upgrade: ON" or "Auto upgrade: OFF", autoOn and T.Ocean or T.Grey, UDim2.new(0.5, -5, 1, 0), function()
-			local v = not autoOn
-			p.settings = p.settings or {}
-			p.settings.autoStats = v
-			render()
-			task.spawn(req, "SetAutoSettings", { autoStats = v })
-		end)
-		UI.Tooltip(autoBtn, function()
-			return "Auto upgrade: spends new stat points for you, in the build that suits your class (" .. ((Classes[p.class] and Classes[p.class].name) or p.class) .. "). Untick to plan them yourself.", T.Ocean
-		end)
+		if any then
+			UI.Button(foot, "Clear", "secondary", UDim2.new(0.3, -5, 1, 0), function()
+				pend = {}
+				render()
+			end)
+		end
 
 		-- combat numbers
 		-- combat numbers: the card grows with however many rows the grid needs at this width

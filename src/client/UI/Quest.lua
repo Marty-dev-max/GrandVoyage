@@ -99,8 +99,7 @@ local function buildTracker()
 	tracker = New("TextButton", { Name = "QuestTracker", Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(330, COLLAPSED_H), Position = UDim2.fromOffset(16, 190), BackgroundColor3 = Color3.new(1, 1, 1), Visible = false, Parent = UI.Root })
 	UI.Corner(tracker, 14)
 	UI.Gradient(tracker, T.PanelTop, T.PanelDeep, 90)
-	UI.Stroke(tracker, T.Edge, 3)
-	UI.Bevel(tracker, T.Bevel, 2, 0.3) -- v0.25.29: same framed look as the character card
+	UI.Stroke(tracker, T.Edge, 1.5).Transparency = 0.25 -- 0.1.141 UI cleanup: thin edge, no bevel ring
 	local accent = New("Frame", { BackgroundColor3 = T.Gold, Size = UDim2.new(0, 6, 1, -16), Position = UDim2.fromOffset(8, 8), Parent = tracker })
 	UI.Corner(accent, 3)
 	local chip = UI.IconChip(tracker, "📜", T.Gold, 30)

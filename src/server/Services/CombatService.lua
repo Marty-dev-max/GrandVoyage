@@ -968,6 +968,7 @@ local function setup()
 		Net.FX("BasicAttack", { from = root.Position, to = root.Position + dir * (WeaponRange[wType] or 8), weapon = wType, char = player.Character, combo = n, speed = speed, miss = true }, root.Position, 250)
 		R.RecruitService.HitInArc(player, root.Position, dir, WeaponRange[wType] or 8, d.atk) -- 0.1.50 open PvP: other crews' sailors
 		R.SeaEventService.MeleeHit(player, root.Position, dir, WeaponRange[wType] or 8, d.atk) -- 0.1.74 camp gun towers
+		R.CoastBatteryService.MeleeHit(player, root.Position, dir, WeaponRange[wType] or 8, d.atk) -- O8 fort guns
 		return true
 	end, 0.15)
 

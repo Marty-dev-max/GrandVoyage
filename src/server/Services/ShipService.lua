@@ -663,6 +663,9 @@ local function impact(pos, damage, srcShip, player, lock, gun, shot)
 	if player and R.SeaEventService.CannonHit(pos, cfg.SplashRadius * splashK, damage, player) then -- 0.1.73 camp towers
 		hitSomething = true
 	end
+	if player and R.CoastBatteryService.CannonHit(pos, cfg.SplashRadius * splashK, damage, player) then -- O8 fort guns
+		hitSomething = true
+	end
 	Net.FX(hitSomething and "Explosion" or "Splash", { pos = Vector3.new(pos.X, math.max(pos.Y, 0), pos.Z), radius = cfg.SplashRadius * splashK }, pos, 600)
 end
 

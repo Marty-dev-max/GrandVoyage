@@ -12,9 +12,13 @@ local Shared = ReplicatedStorage.Shared
 local Legends = require(Shared.Config.Legends)
 local Net = require(Shared.Modules.Net)
 local DayClock = require(Shared.Modules.DayClock)
+local WeaponInfo = require(Shared.Modules.WeaponInfo)
+local ItemDB = require(Shared.Modules.ItemDB)
 
 local LS = {}
 local R
+-- U8: when a player last used an item (food = potions) / cast a skill, for the noPotion / noSkill fight conditions
+local lastUse, lastSkill = {}, {}
 
 local RUMOR_ROLES = { Guide = true, Tavern = true }
 local RUMOR_COOLDOWN = 40 -- seconds between two rumors for one player
@@ -51,6 +55,22 @@ function LS.Matches(c, kind, target, info, night)
 		return false
 	end
 	if c.night and not night then
+		return false
+	end
+	-- U8 fight conditions (a Kill's info, LS.Event fills them in)
+	if c.weapon and not (info and (info.weapon == c.weapon or (type(c.weapon) == "table" and table.find(c.weapon, info.weapon)))) then
+		return false
+	end
+	if c.within and not (info and info.secs and info.secs <= c.within) then
+		return false
+	end
+	if c.noPotion and not (info and info.noPotion) then
+		return false
+	end
+	if c.noSkill and not (info and info.noSkill) then
+		return false
+	end
+	if c.gap and not (info and info.gap and info.gap >= c.gap) then
 		return false
 	end
 	return true
@@ -183,7 +203,7 @@ function LS.Leads(s)
 		if not s.done[id] then
 			local a = s.active[id]
 			local st = a and sc.steps[a.step]
-			if st and st.goal and st.goal.kind == "Arrive" then
+			if st and st.goal and (st.goal.kind == "Arrive" or (st.goal.kind == "Deliver" and Legends.Spots[st.goal.target])) then -- U8: Deliver spots too
 				add(st.goal.target)
 			elseif not a and sc.at then
 				add(sc.at)
@@ -337,10 +357,69 @@ end
 
 -- kind = Kill | Parry | Spare | Rob | Hit | Die | Arrive | Talk | Veteran | Grudge; info.flawless for kills,
 -- info.island for Talk, info.tide for Veteran (VeteranService)
+-- U8: what a kill looked like (MonsterService passes `since` = when you first hurt it, `level` = its level)
+local function killInfo(player, p, info)
+	info = info or {}
+	info.weapon = WeaponInfo.TypeOf(p)
+	if info.since then
+		info.secs = os.clock() - info.since
+		info.noPotion = (lastUse[player] or -math.huge) < info.since
+		info.noSkill = (lastSkill[player] or -math.huge) < info.since
+	end
+	if info.level then
+		info.gap = info.level - (p.baseLevel or 1)
+	end
+	return info
+end
+
+-- U8 Deliver goals: standing in the goal's spot (an Arrive) or talking to its NPC (a Talk) with every item hands them
+-- over (taken from the bag) and counts as a "Deliver" event; short of items = a toast with what is still missing
+function LS.DeliverGoals(s)
+	local list = {}
+	for _, id in ipairs(Legends.Order) do
+		local a = s.active[id]
+		local st = a and Legends.Scenarios[id].steps[a.step]
+		if st and st.goal and st.goal.kind == "Deliver" then
+			table.insert(list, { id = id, goal = st.goal })
+		end
+	end
+	return list
+end
+local function tryDeliver(player, p, kind, target, info)
+	for _, d in ipairs(LS.DeliverGoals(stateOf(p))) do
+		local g = d.goal
+		local here = (kind == "Arrive" and g.target == target and not g.island)
+			or (kind == "Talk" and g.target == target and info and info.island == g.island)
+		if here then
+			local short = {}
+			for _, it in ipairs(g.items) do
+				local have = R.InventoryService.Count(player, it[1])
+				if have < it[2] then
+					local def = ItemDB.Get(it[1])
+					table.insert(short, (it[2] - have) .. " x " .. (def and def.name or it[1]))
+				end
+			end
+			if #short > 0 then
+				R.PlayerService.Notify(player, Legends.Scenarios[d.id].icon .. " Still needed: " .. table.concat(short, ", "), "info")
+			else
+				for _, it in ipairs(g.items) do
+					R.InventoryService.RemoveItem(player, it[1], it[2])
+				end
+				LS.Event(player, "Deliver", target, info)
+			end
+		end
+	end
+end
+
 function LS.Event(player, kind, target, info)
 	local p = R.PlayerService.Profile(player)
 	if not p then
 		return
+	end
+	if kind == "Kill" then
+		info = killInfo(player, p, info)
+	elseif kind == "Arrive" or kind == "Talk" then
+		tryDeliver(player, p, kind, target, info)
 	end
 	local results = LS.Apply(stateOf(p), kind, target, info, DayClock.IsNight())
 	if #results > 0 then
@@ -467,6 +546,18 @@ function LS.Start()
 	Players.PlayerRemoving:Connect(function(player)
 		inside[player] = nil
 		lastRumor[player] = nil
+		lastUse[player] = nil
+		lastSkill[player] = nil
+	end)
+	-- U8: noPotion / noSkill fights (any item used = a potion: food is the healing here)
+	Net.AfterHandle(function(player, action, _, result)
+		if result and result.ok then
+			if action == "UseItem" then
+				lastUse[player] = os.clock()
+			elseif action == "CastSkill" then
+				lastSkill[player] = os.clock()
+			end
+		end
 	end)
 	task.spawn(function()
 		while true do

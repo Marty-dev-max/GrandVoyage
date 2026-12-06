@@ -16,6 +16,11 @@
 --   flawless = true -> a Kill only counts if that monster never hurt you in the fight
 --   night   = true -> only counts at night (Shared/Modules/DayClock)
 --   resetOn = "Hit" | "Die" -> the count drops to 0 when a monster hurts you / when you are knocked out (streaks)
+--   U8 (Kill only): weapon = "Fists" | "Sword" | ... (or a list: WeaponInfo.TypeOf at the kill), within = seconds from
+--             your first hit to the kill, noPotion / noSkill = true (no item used / no skill cast since your first
+--             hit), gap = n (the monster was at least n levels above you)
+--   | "Deliver" (step goals only): items = { { id, n } } handed over when you walk into spot `target`, or talk to NPC
+--             role `target` on `island`; the items are taken from your bag
 -- trigger = list of conditions, ALL needed (each keeps its own count; counts run from the first time you play).
 -- steps   = in order: { text, goal = condition } or { text, choice = { { id, label, ending } } }; after the last
 --           goal step with no choice, `ending` (default "done") is reached.
@@ -31,7 +36,11 @@ local Islands = require(script.Parent.Islands)
 
 local L = {}
 
-L.Order = { "TigerOath", "MonkeyBanana", "BanditOut", "BoarParry", "RagmawMercy", "RowanCompass", "RedTide", "SeaRemembers", "MerchantSaved" }
+L.Order = { "TigerOath", "MonkeyBanana", "BanditOut", "BoarParry", "RagmawMercy", "RowanCompass", "RedTide", "SeaRemembers", "MerchantSaved",
+	-- U8 batch 1 (0.1.140)
+	"RecruitCantShoot", "WolfKennel", "EnsignLedger", "AxeArmRematch", "LionWontPerform", "ClownWithoutPaint", "ConfettiEncore",
+	"CatNeverSleeps", "NannyClove", "HypnoPendulum", "SilentClawGlove",
+}
 
 -- hidden places, in the island's own layout numbers (World/<Island>.lua: X / Z from the center, before the island is
 -- scaled and turned) so they stay on the same rock when the map moves. r = how close counts as "there".
@@ -45,6 +54,18 @@ L.Spots = {
 	["Daybreak:NorthWoods"] = { island = "Daybreak", x = -192, z = 118, r = 22 },
 	["Daybreak:SouthWoods"] = { island = "Daybreak", x = -186, z = -124, r = 22 },
 	["Daybreak:FarFields"] = { island = "Daybreak", x = 140, z = -112, r = 28 },
+	-- U8 (0.1.140): spots on the monster grounds of Config/Islands (the same layout numbers as their spawn offsets)
+	["ConchBay:Kennel"] = { island = "ConchBay", x = -30, z = 79, r = 12 }, -- the guard wolves' street (terrace 2)
+	["ConchBay:EnsignPost"] = { island = "ConchBay", x = 0, z = 79, r = 10 }, -- Velour's post between the wolves
+	["ConchBay:TrainingLawn"] = { island = "ConchBay", x = -52, z = -2, r = 16 },
+	["ConchBay:Courtyard"] = { island = "ConchBay", x = 24, z = 0, r = 16 }, -- the Axe-Arm Captain's yard
+	["Marmalade:ClownCamp"] = { island = "Marmalade", x = 0, z = 38, r = 16 }, -- the Crew's checkpoint on the crossroads
+	["Marmalade:BigTop"] = { island = "Marmalade", x = 0, z = -40, r = 22 },
+	["Marmalade:LionGroves"] = { island = "Marmalade", x = 0, z = -192, r = 22 }, -- the orange groves on the hill
+	["Honeyslope:CatAlley"] = { island = "Honeyslope", x = -130, z = 115, r = 30 },
+	["Honeyslope:ThugHollow"] = { island = "Honeyslope", x = 125, z = 125, r = 28 },
+	["Honeyslope:ClawLair"] = { island = "Honeyslope", x = 145, z = -120, r = 22 }, -- Silent Claw's lair
+	["Honeyslope:Village"] = { island = "Honeyslope", x = 0, z = 165, r = 30 }, -- the shops at the top of the slope
 }
 
 -- world position (Vector2 x, z) + radius of a spot: island center + layout offset x WorldScale, turned like the island
@@ -216,16 +237,217 @@ L.Scenarios = {
 			done = { text = "The trader presses a little horn-shaped shell into your hands. A tiny crab peeks out and waves its claw: \"Talk into it. Someone always answers.\"", title = "MerchantsFriend", items = { { "EchoConch", 1 } }, rep = { Town = 5 }, beli = 2500 },
 		},
 	},
+	-- ===== U8 batch 1 (0.1.140): Conch Bay, Marmalade Town, Honeyslope Village (catalog #6-12, #14-17) =====
+	-- catalog #6: bare fists against the rogue riflemen
+	RecruitCantShoot = {
+		name = "The Recruit Who Can't Shoot", island = "ConchBay", tier = 2, icon = "🎯", at = "ConchBay:TrainingLawn",
+		hints = { "A rifle is only scary until someone walks right up to it. Not many try it with empty hands.", "There's a recruit on the training lawn who still can't hit a barrel. He'd learn from anyone brave enough." },
+		clues = { "Knock out six of the rogue riflemen with nothing but your fists. The recruit behind the lawn wall will be watching." },
+		trigger = { { kind = "Kill", target = "MarineRifleman", count = 6, weapon = "Fists" } },
+		intro = "Six riflemen dropped by bare fists. A nervous recruit behind the lawn wall saw every punch.",
+		steps = {
+			{ text = "Show him how it's done: beat 4 more Rogue Riflemen bare-handed (no weapon equipped)",
+				goal = { kind = "Kill", target = "MarineRifleman", count = 4, weapon = "Fists" } },
+			{ text = "The recruit wants to be like you. He also knows who armed the rogue squad.", choice = {
+				{ id = "teach", label = "Teach him to fight", ending = "teach" },
+				{ id = "expose", label = "Report the squad to the Registrar", ending = "expose" },
+			} },
+		},
+		endings = {
+			teach = { text = "He trains with you until his knuckles bleed. 'If anyone ever puts a price on your head, I owe you one.'", title = "RecruitMentor", items = { { "MarineBadge", 4 } }, rep = { Town = 6 }, beli = 1500 },
+			expose = { text = "The Registrar reads the names twice. The rogue squad's paymaster is in irons by sundown.", title = "Whistleblower", rep = { Marine = 10 }, beli = 3000 },
+		},
+	},
+	-- catalog #7: the guard wolves are starved and chained (beasts never yield, so you feed them instead)
+	WolfKennel = {
+		name = "Wolf Kennel at Midnight", island = "ConchBay", tier = 1, icon = "🐺", at = "ConchBay:Kennel",
+		hints = { "Those garrison wolves howl all night. Nobody asks why. Hungry dogs bite, everyone knows that.", "Walk past the kennel street after dark sometime. Quietly." },
+		clues = { "Go to the wolves' street on the second terrace at night. Bring meat, not a blade." },
+		trigger = { { kind = "Arrive", target = "ConchBay:Kennel", night = true } },
+		intro = "In the dark, the guard wolves are thin as rakes. Their chains are bolted to the wall and nobody has fed them in days.",
+		steps = {
+			{ text = "Bring 5 Meat on the Bone to the kennel street", goal = { kind = "Deliver", target = "ConchBay:Kennel", items = { { "MeatOnBone", 5 } } } },
+			{ text = "The wolves eat from your hand. The chain bolts look rusty.", choice = {
+				{ id = "free", label = "Break their chains", ending = "free" },
+				{ id = "keep", label = "Leave them fed and chained", ending = "keep" },
+			} },
+		},
+		endings = {
+			free = { text = "The pack slips into the cliff woods. One looks back at you before it goes.", title = "PackFriend", items = { { "SteelOre", 2 } }, rep = { Town = 4, Marine = -4 }, beli = 800 },
+			keep = { text = "The kennel master finds them fed and quiet, and pays you for the meat with a grumble.", rep = { Marine = 4 }, beli = 1500 },
+		},
+	},
+	-- catalog #8: Velour's ledger of bribes
+	EnsignLedger = {
+		name = "The Ensign's Ledger", island = "ConchBay", tier = 2, icon = "📒", at = "ConchBay:EnsignPost",
+		hints = { "Velour never lets anyone near his coat. Something in that pocket is worth more than his sword.", "A pampered man keeps his secrets where he sleeps. Pity he never sleeps while you're watching." },
+		clues = { "Beat Ensign Velour without letting him touch you once. He'll drop more than his pride." },
+		trigger = { { kind = "Kill", target = "SpoiledEnsign", flawless = true } },
+		intro = "Velour fell without laying a finger on you. A small brass key slipped out of his perfumed coat.",
+		steps = {
+			{ text = "Come back to Velour's post after dark, when the street is empty, and open his strongbox",
+				goal = { kind = "Arrive", target = "ConchBay:EnsignPost", night = true } },
+			{ text = "Inside: a ledger of every bribe the garrison took. Who gets it?", choice = {
+				{ id = "hq", label = "Hand it to the Marine Registrar", ending = "hq" },
+				{ id = "sell", label = "Sell it to the smugglers", ending = "sell" },
+			} },
+		},
+		endings = {
+			hq = { text = "Three officers lose their stripes by morning. The honest ones salute you in the street.", title = "HonestLedger", items = { { "PamperedShades", 1 } }, rep = { Marine = 12 }, beli = 2500 },
+			sell = { text = "The smugglers pay in gold and laugh all the way to their boat. The garrison will want to know who sold them out.", title = "LedgerBroker", rep = { Pirate = 10, Marine = -8 }, beli = 6000 },
+		},
+	},
+	-- catalog #9: beat the Axe-Arm Captain while weaker and without potions; he wants a rematch
+	AxeArmRematch = {
+		name = "Axe-Arm's Rival", island = "ConchBay", tier = 3, icon = "🪓", at = "ConchBay:Courtyard",
+		hints = { "The Captain respects only one thing: someone smaller who never needed a drink to stay standing.", "They say he still talks about the one fighter who beat him dry. Nobody's done it since." },
+		clues = { "Beat the Axe-Arm Captain while he's at least three levels above you, and don't touch a single potion in the fight." },
+		trigger = { { kind = "Kill", target = "AxeCaptain", noPotion = true, gap = 3 } },
+		intro = "You beat the Axe-Arm Captain without one potion, and you were the smaller fighter. He spat on the stones and swore he'd remember your face.",
+		steps = {
+			{ text = "He wants a rematch: beat him again inside 3 minutes, still without potions",
+				goal = { kind = "Kill", target = "AxeCaptain", noPotion = true, within = 180 } },
+		},
+		endings = {
+			done = { text = "He lowers his axe and laughs like a landslide. 'Rivals, then. Don't you dare lose to anyone else.'", title = "AxeArmRival", items = { { "TidecoreShard", 2 }, { "SteelOre", 5 } }, beli = 5000 },
+		},
+	},
+	-- catalog #10: the old lion in the groves (lions never yield: earn its trust with food)
+	LionWontPerform = {
+		name = "The Lion Won't Perform", island = "Marmalade", tier = 2, icon = "🦁", at = "Marmalade:LionGroves",
+		hints = { "With the tamer around, those lions jump through hoops. Without her... who knows what they'd do.", "Up in the orange groves at night you can hear a chain clinking. Lions don't wear chains in the wild." },
+		clues = { "Beat Beast Tamer Bristle, then climb to the orange groves after dark." },
+		trigger = { { kind = "Kill", target = "BeastTamer" }, { kind = "Arrive", target = "Marmalade:LionGroves", night = true } },
+		intro = "With Bristle beaten, the groves are quiet tonight. One old lion still drags a collar and a broken chain.",
+		steps = {
+			{ text = "Win the old lion's trust: bring 4 Meat on the Bone to the orange groves", goal = { kind = "Deliver", target = "Marmalade:LionGroves", items = { { "MeatOnBone", 4 } } } },
+			{ text = "The lion lets you near the collar. The circus would pay well to have it back.", choice = {
+				{ id = "wild", label = "Cut the collar off", ending = "wild" },
+				{ id = "sell", label = "Lead it back to the circus", ending = "sell" },
+			} },
+		},
+		endings = {
+			wild = { text = "The collar falls in the grass. The lion pads off between the orange trees, free for the first time in years.", title = "Unchainer", items = { { "ClownPaint", 3 } }, rep = { Town = 8 }, beli = 1500 },
+			sell = { text = "The ringmaster counts the coins into your palm. The lion doesn't look at you again.", rep = { Pirate = 4, Town = -3 }, beli = 5000, flag = "LionSold" },
+		},
+	},
+	-- catalog #11: a clown with no paint, alone at night
+	ClownWithoutPaint = {
+		name = "Clown Without Paint", island = "Marmalade", tier = 1, icon = "🤡", at = "Marmalade:ClownCamp",
+		hints = { "Not every clown in that crew laughs. One of them only comes out when the lanterns are low.", "Ever seen a clown without his face on? Sad sight. Happens at the crossroads camp, late." },
+		clues = { "Thin out the clown camp at the crossroads, then come back after dark. Someone will be sitting alone." },
+		trigger = { { kind = "Kill", target = "ClownGrunt", count = 10 }, { kind = "Arrive", target = "Marmalade:ClownCamp", night = true } },
+		intro = "At the empty camp a clown sits on a crate, face bare, nose in his hands. 'Lost my paint, my nose and my dinner,' he sighs. 'Some clown.'",
+		steps = {
+			{ text = "Bring him 3 Clown Paint, 1 Clown Nose and 2 Meat on the Bone at the crossroads camp",
+				goal = { kind = "Deliver", target = "Marmalade:ClownCamp", items = { { "ClownPaint", 3 }, { "ClownNose", 1 }, { "MeatOnBone", 2 } } } },
+		},
+		endings = {
+			done = { text = "He paints a smile on, honks the nose and finally grins for real. He presses his old show wig into your hands.", title = "SadClownsFriend", items = { { "ConfettiWig", 1 } }, rep = { Town = 4 }, beli = 1200 },
+		},
+	},
+	-- catalog #12: beat Captain Confetti in under a minute, then the encore
+	ConfettiEncore = {
+		name = "Confetti's Encore", island = "Marmalade", tier = 3, icon = "🎪", at = "Marmalade:BigTop",
+		hints = { "Confetti hates a slow show. Finish him fast and he'll beg for another round.", "A full minute under the Big Top is a long time. The best acts never need it." },
+		clues = { "Beat Captain Confetti inside sixty seconds from your first hit. He'll call for an encore." },
+		trigger = { { kind = "Kill", target = "CaptainConfetti", within = 60 } },
+		intro = "Sixty seconds and Captain Confetti hit the sawdust. He bounces back up, furious and delighted: 'ENCORE! Nobody leaves my show that fast!'",
+		steps = {
+			{ text = "The encore: beat Captain Confetti again inside 75 seconds, without drinking a potion",
+				goal = { kind = "Kill", target = "CaptainConfetti", within = 75, noPotion = true } },
+		},
+		endings = {
+			done = { text = "The crowd that isn't there roars anyway. Confetti bows to you and tosses you his favourite knife.", title = "ShowStopper", items = { { "Blade_JesterKnife", 1 }, { "TidecoreShard", 3 } }, beli = 8000 },
+		},
+	},
+	-- catalog #14: hunt the night cats without ever being caught
+	CatNeverSleeps = {
+		name = "The Cat That Never Sleeps", island = "Honeyslope", tier = 2, icon = "🐈", at = "Honeyslope:CatAlley",
+		hints = { "The Night Cats see everything after dark. Everything except someone who never lets them land a claw.", "Hunt cats at night if you like. Just don't let one scratch you. They talk." },
+		clues = { "Take down twelve Night Cat Pirates at night, each one without it ever touching you." },
+		trigger = { { kind = "Kill", target = "NightCatPirate", count = 12, night = true, flawless = true } },
+		intro = "Twelve Night Cats fell in the dark and not one of them saw you coming. The alley cats have started calling you a ghost.",
+		steps = {
+			{ text = "Haunt them: 8 Night Cat Pirates at night without being hurt (a scratch resets it)",
+				goal = { kind = "Kill", target = "NightCatPirate", count = 8, night = true, flawless = true, resetOn = "Hit" } },
+		},
+		endings = {
+			done = { text = "The Night Cats leave a saucer of milk and a pile of stolen claws outside your door. A truce, cat style.", title = "Nightstalker", items = { { "CatClaw", 10 } }, beli = 3500 },
+		},
+	},
+	-- catalog #15: the thugs are hypnotized villagers; Nanny Clove knows why
+	NannyClove = {
+		name = "Nanny Clove's Secret", island = "Honeyslope", tier = 2, icon = "🍵", at = "Honeyslope:Village",
+		hints = { "Those thugs in the hollow weren't always thugs. Spare one and look into his eyes.", "Old Nanny Clove makes the best broth on the slope. Ask yourself where she learned to cook for a whole crew." },
+		clues = { "Spare three of the Hypnotized Thugs when they give up. When they wake, they'll talk about Nanny Clove." },
+		trigger = { { kind = "Spare", target = "HypnoThug", count = 3 } },
+		intro = "The thugs you spared woke up confused: they're village farmers, hypnotized. One whispers that Nanny Clove knows who did it.",
+		steps = {
+			{ text = "The farmers are weak from the spell: bring 5 Roast Shanks to the village at the top of the slope",
+				goal = { kind = "Deliver", target = "Honeyslope:Village", items = { { "RoastShank", 5 } } } },
+			{ text = "Clove watches you feed them, then admits it: she sailed with the cats once, and she knows their captain's tricks.", choice = {
+				{ id = "keep", label = "Keep her secret", ending = "keep" },
+				{ id = "report", label = "Tell the Marines", ending = "report" },
+			} },
+		},
+		endings = {
+			keep = { text = "Clove squeezes your hand. The whole village seems to know you by name the next morning.", title = "SecretKeeper", rep = { Town = 10 }, beli = 2000 },
+			report = { text = "The Marines pay for the tip. Clove's cottage is empty by nightfall, the stove still warm.", rep = { Marine = 8, Town = -4 }, beli = 4000, flag = "CloveFled" },
+		},
+	},
+	-- catalog #16: parry the hypnotists' swings until the spell breaks
+	HypnoPendulum = {
+		name = "The Hypnotist's Pendulum", island = "Honeyslope", tier = 2, icon = "🌀", at = "Honeyslope:ThugHollow",
+		hints = { "Look at the swing, not the eyes. Turn the swing aside often enough and the spell starts to wobble.", "Five clean deflections in a row and a hypnotized man blinks. Ten and he remembers his name." },
+		clues = { "Parry the Hypnotized Thugs five times in a row without getting hurt." },
+		trigger = { { kind = "Parry", target = "HypnoThug", count = 5, resetOn = "Hit" } },
+		intro = "Five swings turned aside and the thug froze, blinking. Somewhere a pendulum stopped. The spell has a weak spot.",
+		steps = {
+			{ text = "Break the spell: parry Hypnotized Thugs 10 times in a row (getting hurt resets it)",
+				goal = { kind = "Parry", target = "HypnoThug", count = 10, resetOn = "Hit" } },
+		},
+		endings = {
+			done = { text = "The hollow goes quiet. On the ground lies a cracked brass pendulum, still faintly humming.", title = "SpellBreaker", items = { { "SteelOre", 4 }, { "TidecoreShard", 1 } }, beli = 3000 },
+		},
+	},
+	-- catalog #17: beat Silent Claw with plain hits and parries only
+	SilentClawGlove = {
+		name = "Silent Claw's Glove", island = "Honeyslope", tier = 3, icon = "🐾", at = "Honeyslope:ClawLair",
+		hints = { "Silent Claw reads every trick a fighter has. The only thing he can't read is plain, honest swinging.", "Skills are noise. Beat the Claw quietly and he might respect you." },
+		clues = { "Beat Silent Claw without casting a single skill: basic attacks and parries only." },
+		trigger = { { kind = "Kill", target = "SilentClaw", noSkill = true } },
+		intro = "No skills, no tricks, and Silent Claw went down. He pulls off one clawed glove and studies you: 'Again. Quieter.'",
+		steps = {
+			{ text = "Quieter: beat Silent Claw again with no skills and no potions",
+				goal = { kind = "Kill", target = "SilentClaw", noSkill = true, noPotion = true } },
+		},
+		endings = {
+			done = { text = "He hands you the glove's twin, a blade hidden in it. 'Silence suits you.'", title = "QuietFist", items = { { "Blade_Hushclaw", 1 }, { "TidecoreShard", 3 } }, beli = 10000 },
+		},
+	},
 }
 
 -- self-test (runs wherever this is required): every story is reachable and ends
-local KINDS = { Kill = true, Parry = true, Spare = true, Rob = true, Arrive = true, Talk = true, Veteran = true, Grudge = true, Defend = true }
-local function checkCond(id, c)
+local KINDS = { Kill = true, Parry = true, Spare = true, Rob = true, Arrive = true, Talk = true, Veteran = true, Grudge = true, Defend = true, Deliver = true }
+local WEAPONS = { Fists = true, Knuckles = true, Shoes = true, Sword = true, DualSword = true, TriSword = true, Hammer = true, StormBaton = true, Slingshot = true, MedKit = true }
+local function checkCond(id, c, isStep)
 	assert(KINDS[c.kind], "Legends " .. id .. ": bad kind " .. tostring(c.kind))
 	if c.kind == "Arrive" then
 		assert(L.Spots[c.target or ""], "Legends " .. id .. ": Arrive at an unknown spot " .. tostring(c.target))
 	elseif c.kind == "Talk" then
 		assert(c.target and Islands.ById[c.island or ""], "Legends " .. id .. ": Talk needs an NPC role and a real island")
+	elseif c.kind == "Deliver" then
+		assert(isStep, "Legends " .. id .. ": Deliver is a step goal, never a trigger")
+		assert(type(c.items) == "table" and #c.items > 0, "Legends " .. id .. ": Deliver needs items")
+		assert(L.Spots[c.target or ""] or (c.target and Islands.ById[c.island or ""]), "Legends " .. id .. ": Deliver needs a spot, or an NPC role + island")
+		assert(not (L.Spots[c.target or ""] and c.island), "Legends " .. id .. ": a Deliver spot takes no island")
+	end
+	if c.weapon or c.within or c.noPotion or c.noSkill or c.gap then
+		assert(c.kind == "Kill", "Legends " .. id .. ": weapon / within / noPotion / noSkill / gap only work on a Kill")
+	end
+	for _, w in ipairs(type(c.weapon) == "table" and c.weapon or { c.weapon }) do
+		assert(WEAPONS[w], "Legends " .. id .. ": unknown weapon type " .. tostring(w))
 	end
 end
 for spotId, sp in pairs(L.Spots) do
@@ -255,7 +477,7 @@ for _, id in ipairs(L.Order) do
 		assert(st.text and (st.goal or st.choice), "Legends " .. id .. ": step " .. i .. " has no goal or choice")
 		assert(not (st.goal and st.choice), "Legends " .. id .. ": step " .. i .. " has both a goal and a choice")
 		if st.goal then
-			checkCond(id, st.goal)
+			checkCond(id, st.goal, true)
 		end
 		for _, c in ipairs(st.choice or {}) do
 			assert(s.endings[c.ending], "Legends " .. id .. ": choice to a missing ending " .. tostring(c.ending))

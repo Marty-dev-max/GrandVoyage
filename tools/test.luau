@@ -177,7 +177,13 @@ do
 		out = LS.Apply(s, "Talk", "Guide", { island = "Daybreak" }, false)
 		check(s.done.RowanCompass == "done" and out[1] and out[1][1] == "ending", "telling Rowan did not end RowanCompass")
 		local leads = LS.Leads(s)
-		check(#leads == 5, "compass leads: expected one per hidden Daybreak story (5), got " .. #leads)
+		local want = 0 -- every story still hidden with a starting spot (U8 added more islands)
+		for _, id in ipairs(Legends.Order) do
+			if Legends.Scenarios[id].at and not s.done[id] and not s.active[id] then
+				want += 1
+			end
+		end
+		check(#leads == want, "compass leads: expected one per hidden story with a spot (" .. want .. "), got " .. #leads)
 		-- a story with a choice: BanditOut (spare 5 bandits), choose, rewind, choose the other way
 		for _ = 1, 5 do
 			LS.Apply(s, "Spare", "MountainBandit", nil, false)
@@ -847,6 +853,69 @@ do
 	check(Look.Keep("Pat_Spots__2", { pattern = "Spots" }) and not Look.Keep("Pat_Bands", { pattern = "Spots" }), "BeastLook.Keep pattern variants")
 	check(Look.Keep("Jaw_Teeth_Fang__1", { teeth = "Fang" }) and not Look.Keep("Jaw_Teeth_Peg", { teeth = "Fang" }), "BeastLook.Keep teeth variants")
 	check(Look.ZoneOf("Jaw_BellyDk__3") == "BellyDk" and Look.IsJaw("Jaw_Base") and not Look.IsJaw("Base__1"), "BeastLook.ZoneOf / IsJaw")
+end
+-- 15) U8 Legends batch 1: the new fight conditions (weapon / within / noPotion / noSkill / gap) and Deliver goals run
+-- through the pure state machine, and every story of the batch can unlock
+do
+	local Legends = req(Shared.Config.Legends)
+	local SSS = place:GetService("ServerScriptService")
+	local svc = SSS:FindFirstChild("LegendService", true)
+	local ok, LS = pcall(function()
+		local stub = { Handle = function() end, Push = function() end, AfterHandle = function() end }
+		local env = setmetatable({ script = svc, game = place, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2,
+			require = function(m)
+				if m.Name == "Net" then return stub end
+				if m.Name == "DayClock" then return { IsNight = function() return false end } end
+				return req(m)
+			end }, { __index = getfenv() })
+		return luau.load(svc.Source, { debugName = "LegendService", environment = env })()
+	end)
+	check(ok, "LegendService (U8) does not load offline: " .. tostring(LS))
+	if ok then
+		local M = LS.Matches
+		check(M({ kind = "Kill", target = "MarineRifleman", weapon = "Fists" }, "Kill", "MarineRifleman", { weapon = "Fists" }, false), "weapon match")
+		check(not M({ kind = "Kill", weapon = "Fists" }, "Kill", "MarineRifleman", { weapon = "Sword" }, false), "a sword is not fists")
+		check(M({ kind = "Kill", weapon = { "Sword", "DualSword" } }, "Kill", "X", { weapon = "DualSword" }, false), "weapon list")
+		check(M({ kind = "Kill", within = 60 }, "Kill", "X", { secs = 59 }, false) and not M({ kind = "Kill", within = 60 }, "Kill", "X", { secs = 61 }, false), "within")
+		check(not M({ kind = "Kill", within = 60 }, "Kill", "X", {}, false), "within needs a fight start")
+		check(M({ kind = "Kill", noPotion = true, gap = 3 }, "Kill", "X", { noPotion = true, gap = 4 }, false), "noPotion + gap")
+		check(not M({ kind = "Kill", gap = 3 }, "Kill", "X", { gap = 2 }, false) and not M({ kind = "Kill", noSkill = true }, "Kill", "X", { noSkill = false }, false), "gap / noSkill refuse")
+		-- Deliver: WolfKennel unlocks at night on its spot, its Deliver step counts the "Deliver" event of that spot
+		local s = { counters = {}, active = {}, done = {}, flags = {}, paid = {} }
+		LS.Apply(s, "Arrive", "ConchBay:Kennel", nil, false)
+		check(s.active.WolfKennel == nil, "WolfKennel unlocked by day")
+		LS.Apply(s, "Arrive", "ConchBay:Kennel", nil, true)
+		check(s.active.WolfKennel ~= nil, "WolfKennel did not unlock at night")
+		local dl = LS.DeliverGoals(s)
+		check(#dl == 1 and dl[1].id == "WolfKennel" and dl[1].goal.items[1][1] == "MeatOnBone", "WolfKennel deliver goal listed")
+		LS.Apply(s, "Deliver", "Marmalade:ClownCamp", nil, false)
+		check(s.active.WolfKennel.step == 1, "a Deliver at another spot counted")
+		LS.Apply(s, "Deliver", "ConchBay:Kennel", nil, false)
+		check(s.active.WolfKennel.step == 2, "the kennel Deliver did not count")
+		check(LS.Choose(s, "WolfKennel", "free") == "free", "WolfKennel choice")
+		-- every story of the batch can unlock from its trigger alone (fight info that satisfies every filter)
+		local good = { weapon = "Fists", secs = 30, noPotion = true, noSkill = true, gap = 9, flawless = true }
+		for _, id in ipairs({ "RecruitCantShoot", "EnsignLedger", "AxeArmRematch", "LionWontPerform", "ClownWithoutPaint", "ConfettiEncore",
+			"CatNeverSleeps", "NannyClove", "HypnoPendulum", "SilentClawGlove" }) do
+			local st = { counters = {}, active = {}, done = {}, flags = {}, paid = {} }
+			for _, c in ipairs(Legends.Scenarios[id].trigger) do
+				for _ = 1, c.count or 1 do
+					LS.Apply(st, c.kind, c.target, good, true)
+				end
+			end
+			check(st.active[id] ~= nil, "U8 story " .. id .. " does not unlock from its own trigger")
+		end
+		local kill = { secs = 30, noPotion = true }
+		local st = { counters = {}, active = {}, done = {}, flags = {}, paid = {} }
+		LS.Apply(st, "Kill", "AxeCaptain", { noPotion = true, gap = 1 }, false)
+		check(st.active.AxeArmRematch == nil, "AxeArmRematch unlocked against a weaker captain")
+		LS.Apply(st, "Kill", "AxeCaptain", { noPotion = true, gap = 3 }, false)
+		LS.Apply(st, "Kill", "AxeCaptain", { noPotion = true, secs = 200 }, false)
+		check(st.active.AxeArmRematch ~= nil, "the slow rematch should not finish it")
+		LS.Apply(st, "Kill", "AxeCaptain", kill, false)
+		check(st.done.AxeArmRematch == "done", "AxeArmRematch rematch inside 3 min did not end it")
+		print("  legends U8:", errors == 0, #Legends.Order .. " stories")
+	end
 end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then

@@ -2521,3 +2521,20 @@ New version notes go at the END of the remake section.
    Checked: selene, tools/test.luau (new sea beast block: vox markers, kits, counters, phases, look determinism, size),
    an offline Lune smoke run of every move on both species with mocked services (scratch, not in the repo),
    tools/build.sh. NOT checked in Studio (another session's playtest held it).
+  * 0.1.140-remake (U8 batch 1, docs/Plan-Legends.md sec 1.4, owner "start U8"): 11 more Unique Scenarios for Conch
+    Bay (#6 RecruitCantShoot, #7 WolfKennel, #8 EnsignLedger, #9 AxeArmRematch), Marmalade (#10 LionWontPerform,
+    #11 ClownWithoutPaint, #12 ConfettiEncore) and Honeyslope (#14 CatNeverSleeps, #15 NannyClove, #16 HypnoPendulum,
+    #17 SilentClawGlove) in Config/Legends (20 stories now), 13 Special titles in Config/Titles, 11 spots placed on the
+    islands' own spawn / mini / boss offsets (Config/Islands, same layout numbers). New condition filters, Kill only:
+    `weapon` (WeaponInfo.TypeOf at the kill, a name or a list), `within` (seconds from your first hit), `noPotion` /
+    `noSkill` (no successful UseItem / CastSkill since your first hit: LegendService watches them with Net.AfterHandle),
+    `gap` (monster level - your baseLevel). MonsterService passes `since` (mob.fightAt[player], set on the first damage,
+    cleared wherever mob.hurt is) + `level` in the Kill info. New goal kind `Deliver` (steps only): items handed over
+    when you walk into the goal's spot (an Arrive) or talk to its NPC role on its island; short = a toast listing what
+    is missing (LS.DeliverGoals, tryDeliver before Apply). Rowan's compass also points at Deliver spots. Catalog changes
+    from the plan text: beasts never yield (MobBrain humanoidLike), so the wolf / lion stories feed them (Deliver meat)
+    instead of sparing; Ensign's stealth room = his post after dark; no new skills / items as rewards (Backstab, the
+    pendulum and the clown mask are not built: titles, boss weapons and materials instead). #13 Trapeze (parkour to the
+    Big Top roof) is left for a later batch: Arrive has no height yet and the roof height needs a Studio look.
+    tools/test.luau section 15 (filters, Deliver, every batch story unlocks from its trigger, the Axe-Arm rematch timer);
+    section 6's compass-lead count now follows the catalog. Not checked in Studio.

@@ -541,7 +541,7 @@ local function rewards(mob, o)
 			local share = math.clamp(dmg / mob.maxHp, 0, 1) * (1 - CE.HitShare) * levelMult(pl, def) -- the rest came per hit
 			R.PartyService.ShareExp(pl, def.exp * share, def.jobExp * share, mob.root.Position, rewardSrc)
 			R.QuestService.Event(pl, "Kill", def.id)
-			R.LegendService.Event(pl, "Kill", def.id, { flawless = not (mob.hurt and mob.hurt[pl]) }) -- U1 Legends
+			R.LegendService.Event(pl, "Kill", def.id, { flawless = not (mob.hurt and mob.hurt[pl]), since = mob.fightAt and mob.fightAt[pl], level = def.level }) -- U1 Legends (U8: since + level)
 			local pp = R.PlayerService.Profile(pl) -- v0.25.127 Index: defeated count per monster
 			local wid = pp and WeaponInfo.WeaponId(pp)
 			if wid and WeaponSkills.ByWeapon[wid] then -- 0.1.102: kills with a boss weapon open its second skill
@@ -816,6 +816,8 @@ function MS.Damage(mob, amount, player, crit, kind, match)
 	mob.hp -= amount
 	if player then
 		mob.damageBy[player] = (mob.damageBy[player] or 0) + amount
+		mob.fightAt = mob.fightAt or {} -- U8 Legends: when this player first hurt it (KillUnder / noPotion fights)
+		mob.fightAt[player] = mob.fightAt[player] or os.clock()
 		hitExp(mob, player, dealt)
 		if mob.def.isBoss then
 			shareUpdate(mob)
@@ -925,6 +927,7 @@ function MS.Remove(mob)
 	end
 	mob.damageBy = {}
 	mob.hurt = nil
+	mob.fightAt = nil
 	die(mob, nil)
 end
 
@@ -948,6 +951,7 @@ function MS.Kill(mob)
 	mob.opts.noRespawn = true
 	mob.damageBy = {}
 	mob.hurt = nil
+	mob.fightAt = nil
 	die(mob, nil)
 end
 
@@ -1626,6 +1630,7 @@ local function seaStep(mob, now)
 			mob.hp = mob.maxHp
 			mob.damageBy = {}
 			mob.hurt = nil
+			mob.fightAt = nil
 			mob.target = nil
 			updateBar(mob)
 			root.CFrame = CFrame.new(home.X, mob.hiddenY, home.Z)
@@ -1846,6 +1851,7 @@ local function step(mob, now)
 			mob.hp = math.min(mob.maxHp, mob.hp + mob.maxHp * 0.05)
 			mob.damageBy = {}
 			mob.hurt = nil
+			mob.fightAt = nil
 			updateBar(mob)
 		end
 		Brain.Calm(mob, now) -- morale comes back, the low-HP retreat may happen again once healed

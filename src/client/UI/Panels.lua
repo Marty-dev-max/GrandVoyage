@@ -51,6 +51,7 @@ local QuestsCfg = require(ReplicatedStorage.Shared.Config.Quests)
 local TitlesCfg = require(ReplicatedStorage.Shared.Config.Titles)
 local TitleStyle = require(script.Parent.TitleStyle)
 local ChartsView = require(script.Parent.Parent.Controllers.ChartsView)
+local AffinityCfg = require(ReplicatedStorage.Shared.Config.Affinity) -- U4 Island Affinity (secret stock)
 
 local function req(action, payload, okSound)
 	local res = Net.Request(action, payload)
@@ -2309,14 +2310,36 @@ function Panels.Shop()
 			table.insert(items, { def = def, i = i })
 		end
 	end
+	-- U4 Island Affinity (server AffinityService, attributes OnIsland / IslandTier / IslandMult): a Trusted island's
+	-- shop shows its secret stock (ShopBuy checks it again), a Friendly one sells 15% cheaper
+	local lp = game:GetService("Players").LocalPlayer
+	local here = lp:GetAttribute("OnIsland")
+	local secretN = 0
+	if here and (lp:GetAttribute("IslandTier") or 0) >= 2 then
+		for _, id in ipairs(AffinityCfg.SecretList(here)) do
+			local def = ItemDB.Get(id)
+			if def and not table.find(ItemDB.Shop, id) then
+				table.insert(items, { def = def, i = 1000 + secretN })
+				secretN += 1
+			end
+		end
+	end
 	byRarity(items, function(x)
 		return x.def
 	end)
 	local buys = {} -- { button, cost }
 	-- remake R6 L2: the townsfolk's view of you sets the price (server RepService.Price, attribute ShopMult)
-	local pm = game:GetService("Players").LocalPlayer:GetAttribute("ShopMult") or 1
+	local pm = lp:GetAttribute("ShopMult") or 1
+	local im = lp:GetAttribute("IslandMult") or 1 -- (same order of math as the server: price x island, then x townsfolk)
 	local function unit(def)
-		return math.max(1, math.ceil((def.price or 0) * pm))
+		return math.max(1, math.ceil(((def.price or 0) * im) * pm))
+	end
+	local isl = here and Islands.ById[here]
+	if im < 1 and isl then
+		UI.Toast(isl.name .. " counts you a friend: " .. math.floor((1 - im) * 100 + 0.5) .. "% off here", "good")
+	end
+	if secretN > 0 and isl then
+		UI.Toast("Trusted on " .. isl.name .. ": the shopkeeper shows you " .. secretN .. " pieces from under the counter", "good")
 	end
 	if pm < 1 then
 		UI.Toast("The townsfolk like you: " .. math.floor((1 - pm) * 100 + 0.5) .. "% off", "good")
@@ -4031,6 +4054,7 @@ function Panels.Settings(args)
 			devGrid("Monster Paths", "🧭", T.Green, { { "Show Paths", "navdebug", "on" }, { "Hide Paths", "navdebug", "off" } })
 			devGrid("World Firsts", "⭐", T.Gold, { { "Clear (Studio)", "wfclear", "" } })
 			devGrid("Veterans (U3)", "☠️", T.Red, { { "Nearest -> Veteran", "veteran", "" }, { "Red Tide 2 min", "redtide", "120" }, { "End Red Tide", "redtide", "off" } })
+			devGrid("Island Affinity (U4)", "🏝️", T.Green, { { "+20 here", "affinity", "20" }, { "-20 here", "affinity", "-20" }, { "Trusted here", "affinity", "trusted" }, { "Reset here", "affinity", "reset" } })
 			devGrid("Hitboxes", "🎯", T.Gold, { { "Show Hitboxes", "hitbox", "on" }, { "Hide Hitboxes", "hitbox", "off" } })
 			devGrid("Pets & World", "🐾", T.Green, { { "Eggs + Bait", "eggs" }, { "Pet +15 Lv", "petlevel" }, { "Reset Chests", "chestreset" }, { "Model Gallery", "models" }, { "Guild War", "gw_start" }, { "End War", "gw_end" } })
 			-- time of day preview (client only)

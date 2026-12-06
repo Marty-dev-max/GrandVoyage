@@ -189,12 +189,13 @@ function LS.Leads(s)
 end
 
 -- the next rumor about a story still hidden on this island (rotates through them), or nil
-function LS.NextHint(s, islandId)
+-- clear = the island is Friendly or better (U4 Affinity): its own stories are told with their clearer `clues`
+function LS.NextHint(s, islandId, clear)
 	local pool = {}
 	for _, id in ipairs(Legends.Order) do
 		local sc = Legends.Scenarios[id]
 		if (sc.island == nil or sc.island == islandId) and not s.done[id] and not s.active[id] then
-			for _, h in ipairs(sc.hints or {}) do
+			for _, h in ipairs(clear and sc.island == islandId and sc.clues or sc.hints or {}) do
 				table.insert(pool, h)
 			end
 		end
@@ -265,6 +266,7 @@ local function grantEnding(player, id, endingId)
 		R.TitleService.Grant(player, e.title)
 	end
 	R.WorldFirstService.Claim(player, "Legend_" .. id)
+	pcall(R.AffinityService.OnLegend, player, id) -- U4: a story of that island
 	if pay then
 		Net.Push(player, "Loot", { beli = e.beli, items = got })
 	end
@@ -355,7 +357,8 @@ function LS.OnTalk(player, role, islandId)
 		return
 	end
 	local p = R.PlayerService.Profile(player)
-	local hint = p and LS.NextHint(stateOf(p), islandId)
+	local clear = p and R.AffinityService and R.AffinityService.Tier(p, islandId) >= 1
+	local hint = p and LS.NextHint(stateOf(p), islandId, clear)
 	if hint then
 		lastRumor[player] = now
 		local who = role == "Guide" and "Rowan" or "The Tavern Keeper"
@@ -365,7 +368,7 @@ function LS.OnTalk(player, role, islandId)
 		end
 		task.delay(1.2, function() -- after the quest dialog / shop window opens
 			if player.Parent then
-				Net.Push(player, "Toast", { text = "💬 " .. who .. " leans in: \"" .. hint .. "\"", kind = "info" })
+				Net.Push(player, "Toast", { text = (clear and "🤝 " .. who .. " trusts you: \"" or "💬 " .. who .. " leans in: \"") .. hint .. "\"", kind = "info" })
 			end
 		end)
 	end

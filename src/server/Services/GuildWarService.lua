@@ -425,6 +425,31 @@ function GW.Start()
 				return false, "no field monster within 60 studs"
 			end
 			return R.VeteranService.Promote(best, player)
+		elseif data.cmd == "affinity" then -- U4 Legends: Island Affinity of the island you stand on: "+n" / "-n" / "trusted" / "reset"
+			local root = R.PlayerService.Root(player)
+			local id = root and R.AffinityService.IslandAt(root.Position)
+			local p = R.PlayerService.Profile(player)
+			if not id or not p then
+				return false, "stand on an island"
+			end
+			local v = tostring(data.value)
+			if v == "trusted" then
+				R.AffinityService.Mark(player, id, "story", 0)
+				R.AffinityService.Mark(player, id, "legend", 0)
+				R.AffinityService.Add(player, id, 100, "dev")
+			elseif v == "reset" then
+				p.affinity = p.affinity or {}
+				p.affinity[id] = 0
+				for k in pairs(p.affinityMarks or {}) do
+					if k:sub(1, #id + 1) == id .. ":" then
+						p.affinityMarks[k] = nil
+					end
+				end
+				R.AffinityService.Add(player, id, 0)
+			else
+				R.AffinityService.Add(player, id, tonumber(v) or 0, "dev")
+			end
+			return true, id .. ": " .. R.AffinityService.Score(p, id)
 		elseif data.cmd == "wfclear" then -- 0.1.101: wipe the Studio World First store + your own claims
 			return R.WorldFirstService.Clear(player)
 		elseif data.cmd == "navdebug" then -- remake: MobNav paths drawn as neon dots (blue walk, orange jump) + model attr Nav

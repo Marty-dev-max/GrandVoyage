@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage.Shared
 local TalentsCfg = require(Shared.Config.Talents)
 local MasteryCfg = require(Shared.Config.Mastery)
 local Factions = require(Shared.Config.Factions)
+local Affinity = require(Shared.Config.Affinity) -- U4 Island Affinity (Standing: island rows)
 local Rarity = require(Shared.Modules.Rarity)
 local Icons = require(Shared.Config.Icons)
 local Net = require(Shared.Modules.Net)
@@ -216,6 +217,68 @@ local function renderMastery(body, st)
 	end
 end
 
+-- U4 Island Affinity (AffinityService "AffinityState"): one row per island you found, under the factions
+local function renderIslands(sc)
+	local res = Net.Request("AffinityState")
+	local st = res.ok and res.data
+	if not st or not sc.Parent then
+		return
+	end
+	UI.Section(sc, "🏝️", "Islands", T.Green).LayoutOrder = 20
+	UI.Text(sc, "Each island remembers you on its own. " .. (st.needs or ""), 14, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 40), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, LayoutOrder = 21 })
+	for i, e in ipairs(st.list or {}) do
+		local tier = Affinity.TierById[e.tier] or Affinity.TierById[0]
+		local row = New("Frame", { BackgroundColor3 = T.PanelDeep, Size = UDim2.new(1, 0, 0, 132), LayoutOrder = 21 + i, Parent = sc })
+		UI.Corner(row, 10)
+		UI.Stroke(row, tier.color:Lerp(T.Edge, 0.5), 2)
+		UI.Icon(row, e.id == st.home and "⚓" or "🏝️", 52, { Position = UDim2.fromOffset(14, 16) })
+		UI.Text(row, string.upper(e.name), 18, T.Text, "Display", { Position = UDim2.fromOffset(84, 10), Size = UDim2.new(1, -310, 0, 24), TextXAlignment = Enum.TextXAlignment.Left })
+		UI.Text(row, string.upper(tier.id), 18, tier.color, "Display", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 10), Size = UDim2.fromOffset(200, 24), TextXAlignment = Enum.TextXAlignment.Right })
+		-- bar 0..100, ticks at each tier
+		local back = New("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, Position = UDim2.fromOffset(84, 40), Size = UDim2.new(1, -100, 0, 16), Parent = row })
+		UI.Stroke(back, T.Edge, 1)
+		New("Frame", { BackgroundColor3 = tier.color, BorderSizePixel = 0, Size = UDim2.fromScale(math.clamp(e.score / Affinity.Max, 0, 1), 1), Parent = back })
+		for _, t in ipairs(Affinity.Tiers) do
+			if t.at > 0 and t.at < Affinity.Max then
+				New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.5, BorderSizePixel = 0, Position = UDim2.new(t.at / Affinity.Max, -1, 0, 0), Size = UDim2.new(0, 2, 1, 0), Parent = back })
+			end
+		end
+		UI.Text(back, e.score .. " / " .. Affinity.Max, 12, T.Text, "Number", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
+		-- what you did there: lit = done
+		local marks = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(84, 62), Size = UDim2.new(1, -100, 0, 22), Parent = row })
+		UI.List(marks, Enum.FillDirection.Horizontal, 6)
+		for j, m in ipairs({ { e.story, "STORY" }, { e.legend, "LEGEND" }, { e.mini, "MINI BOSS" }, { e.boss, "BOSS" } }) do
+			local chip = New("Frame", { BackgroundColor3 = m[1] and T.Green:Lerp(T.PanelDeep, 0.45) or T.PanelDeep:Lerp(Color3.new(0, 0, 0), 0.3), Size = UDim2.fromOffset(110, 22), LayoutOrder = j, Parent = marks })
+			UI.Corner(chip, 6)
+			UI.Stroke(chip, m[1] and T.Green or T.Edge, 1)
+			UI.Text(chip, m[2], 11, m[1] and T.Text or T.TextSoft, "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center })
+		end
+		local effect = Affinity.Effects[e.tier] or ""
+		if e.secret and #e.secret > 0 then
+			effect ..= " Secret stock: " .. #e.secret .. " pieces."
+		end
+		UI.Text(row, effect, 13, e.tier >= 1 and T.Green or (e.tier < 0 and T.Orange or T.TextSoft), "Semi", { Position = UDim2.fromOffset(84, 90), Size = UDim2.new(1, -310, 0, 36), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true })
+		-- Trusted: pick this island as your home port (where you wake up after a knock-out)
+		if e.tier >= 2 then
+			local isHome = e.id == st.home
+			local _, holder = UI.Button(row, isHome and "HOME PORT" or "SET HOME PORT", isHome and T.Gold or T.Green, UDim2.fromOffset(200, 34), function()
+				local r = Net.Request("AffinityHome", { island = isHome and "" or e.id })
+				if r.msg then
+					UI.Toast(r.msg, r.ok and "good" or "bad")
+				end
+				if redraw.Talents then
+					redraw.Talents()
+				end
+			end)
+			holder.AnchorPoint = Vector2.new(1, 1)
+			holder.Position = UDim2.new(1, -16, 1, -12)
+		end
+	end
+	if (st.hidden or 0) > 0 then
+		UI.Text(sc, st.hidden .. " more islands you have not found yet.", 13, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 200 })
+	end
+end
+
 local function renderStanding(body)
 	local res = Net.Request("RepState")
 	local st = res.ok and res.data
@@ -255,6 +318,7 @@ local function renderStanding(body)
 	local d = st.deeds or {}
 	UI.Text(sc, "Spared " .. (d.spared or 0) .. "   Robbed " .. (d.robbed or 0) .. "   Cut down after they gave up " .. (d.ruthless or 0), 14, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 22), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 10 })
 	UI.Text(sc, "Bad standing fades slowly while you play.", 13, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 11 })
+	renderIslands(sc)
 end
 
 function TL.Open()

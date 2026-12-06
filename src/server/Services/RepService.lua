@@ -90,6 +90,9 @@ function RS.OnDeed(player, kind, def)
 	if g then
 		apply(player, g, def and F.Of[def.id])
 	end
+	if R.AffinityService then
+		pcall(R.AffinityService.OnDeed, player, kind) -- U4: the island you stand on remembers it too
+	end
 end
 
 function RS.OnShipSunk(player, npcDef)

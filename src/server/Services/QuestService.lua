@@ -158,6 +158,7 @@ local function complete(player)
 		end
 		R.PlayerService.MarkDirty(player)
 		grant(player, s.reward)
+		pcall(R.AffinityService.OnQuestStep, player, s) -- U4 Island Affinity
 		Net.Push(player, "QuestComplete", { title = s.title, reward = s.reward })
 		push(player, true)
 		task.defer(QS.Check, player)
@@ -167,6 +168,7 @@ local function complete(player)
 	q.progress = 0
 	R.PlayerService.MarkDirty(player)
 	grant(player, s.reward)
+	pcall(R.AffinityService.OnQuestStep, player, s) -- U4 Island Affinity
 	local PearlsCfg = require(Shared.Config.Pearls)
 	R.PearlService.Earn(player, PearlsCfg.Sources.QuestStep + (s.index == Quests.TutorialEnd and PearlsCfg.Sources.TutorialDone or 0), "quest")
 	Net.Push(player, "QuestComplete", { title = s.title, reward = s.reward })
@@ -191,6 +193,9 @@ function QS.Event(player, kind, target, amount)
 	-- dailies and achievements listen to the same events
 	if R.ProgressService then
 		R.ProgressService.Event(player, kind, target, amount)
+	end
+	if R.AffinityService then
+		pcall(R.AffinityService.Event, player, kind, target) -- U4: island mini boss / boss first kills
 	end
 	local s = stepOf(p)
 	if not s or STATE_KINDS[s.goal.kind] or not matches(s.goal, kind, target) then

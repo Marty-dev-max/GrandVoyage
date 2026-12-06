@@ -225,6 +225,98 @@ do
 		print("  legends state machine:", errors == 0)
 	end
 end
+-- 7) U4 Island Affinity: the secret stock is real wearables; story + a legend = Trusted, story alone stops below 100,
+-- Friendly price, Townsfolk Hostile wins, daily delivery cap, backfill of old saves (AffinityService offline)
+do
+	local Aff = req(Shared.Config.Affinity)
+	for _, isl in ipairs(Islands.List) do
+		for _, id in ipairs(Aff.SecretList(isl.id)) do
+			local def = ItemDB.Get(id)
+			check(def ~= nil and (def.slot == "accessory" or def.slot == "headgear" or def.slot == "armor"), "Affinity secret stock " .. isl.id .. ": " .. id .. " is not a wearable item")
+		end
+	end
+	for id in pairs(Aff.Secret) do
+		check(Islands.ById[id] ~= nil, "Affinity.Secret: unknown island " .. id)
+	end
+	local SSS = place:GetService("ServerScriptService")
+	local asvc = SSS:FindFirstChild("AffinityService", true)
+	local ok, AS = pcall(function()
+		local env = setmetatable({ script = asvc, game = place, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2,
+			require = function(m)
+				if m.Name == "Net" then return { Handle = function() end, Push = function() end } end
+				return req(m)
+			end }, { __index = getfenv() })
+		return luau.load(asvc.Source, { debugName = "AffinityService", environment = env })()
+	end)
+	check(ok, "AffinityService does not load offline: " .. tostring(AS))
+	if ok then
+		local town = 0
+		local function newPlayer(p)
+			local attrs = {}
+			local pl = { p = p }
+			function pl:GetAttribute(k) return attrs[k] end
+			function pl:SetAttribute(k, v) attrs[k] = v end
+			return pl
+		end
+		AS.Init({
+			PlayerService = { Profile = function(pl) return pl.p end, MarkDirty = function() end, Notify = function() end, Root = function() return nil end },
+			RepService = { Score = function() return town end },
+		})
+		local Quests = req(Shared.Config.Quests)
+		local Legends = req(Shared.Config.Legends)
+		local p = { unlocked = { Daybreak = true, ConchBay = true } }
+		local pl = newPlayer(p)
+		for _, s in ipairs(Quests.Main) do
+			if s.island == "Daybreak" then
+				AS.OnQuestStep(pl, s)
+			end
+		end
+		check(AS.Marked(p, "Daybreak", "story"), "Daybreak story mark missing after its last step")
+		check(AS.Tier(p, "Daybreak") == 1 and AS.Score(p, "Daybreak") < 100, "Daybreak story alone should be Friendly, got " .. AS.Score(p, "Daybreak"))
+		check(AS.PriceMult(pl, "Daybreak") == Aff.PriceMult[1], "Friendly price")
+		check(AS.HomeIsland({ home = "Daybreak", affinity = p.affinity, affinityMarks = p.affinityMarks }) == nil, "home port before Trusted")
+		AS.OnLegend(pl, "TigerOath")
+		check(AS.Score(p, "Daybreak") == 100 and AS.Tier(p, "Daybreak") == 2, "story + a legend should be Trusted")
+		AS.OnLegend(pl, "RedTide") -- a sea-wide story counts for no island
+		p.home = "Daybreak"
+		check(AS.HomeIsland(p) == "Daybreak", "Trusted home port")
+		-- ConchBay: every story step + mini boss + boss, no legend -> capped below Trusted
+		for _, s in ipairs(Quests.Main) do
+			if s.island == "ConchBay" then
+				AS.OnQuestStep(pl, s)
+			end
+		end
+		for mon, isl in pairs(AS.MINI) do
+			if isl == "ConchBay" then AS.Event(pl, "Kill", mon) end
+		end
+		for mon, isl in pairs(AS.BOSS) do
+			if isl == "ConchBay" then AS.Event(pl, "Kill", mon) end
+		end
+		AS.Add(pl, "ConchBay", 500, "test")
+		check(AS.Score(p, "ConchBay") == Aff.TrustedCap and AS.Tier(p, "ConchBay") == 1, "no legend: capped at TrustedCap")
+		-- deliveries: only DeliverPerDay count
+		local before = AS.Score(p, "Daybreak")
+		AS.Add(pl, "Daybreak", -60)
+		local mid = AS.Score(p, "Daybreak")
+		for _ = 1, Aff.Gain.DeliverPerDay + 3 do
+			AS.OnDeliver(pl, "Daybreak")
+		end
+		check(AS.Score(p, "Daybreak") == math.min(100, mid + Aff.Gain.Deliver * Aff.Gain.DeliverPerDay), "delivery daily cap (" .. before .. " -> " .. mid .. " -> " .. AS.Score(p, "Daybreak") .. ")")
+		town = -40
+		check(AS.Tier(p, "Daybreak") == -1 and AS.HomeIsland(p) == nil, "Townsfolk Hostile must win over the island")
+		town = 0
+		-- an old save past the Daybreak story gets it credited once
+		local old = { quest = { step = 20, progress = 0 }, legend = { done = { BoarParry = "done" } }, unlocked = { Daybreak = true } }
+		local opl = newPlayer(old)
+		AS.Backfill(opl)
+		local s1 = AS.Score(old, "Daybreak")
+		AS.Backfill(opl)
+		check(s1 == 100 and AS.Score(old, "Daybreak") == 100 and old.affinityV == 1, "backfill of an old save (" .. s1 .. ")")
+		local st = AS.State(p)
+		check(#st.list == 2 and st.list[1].id == "Daybreak" and (st.list[1].tier >= 2) == (st.list[1].secret ~= nil) and st.hidden == #Islands.List - 2, "AffinityState rows")
+		print("  island affinity:", errors == 0, "Daybreak", AS.Score(p, "Daybreak"), "ConchBay", AS.Score(p, "ConchBay"))
+	end
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

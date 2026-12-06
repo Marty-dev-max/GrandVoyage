@@ -595,10 +595,12 @@ local function onCharacter(player, char)
 		-- 0.1.61 (owner): the first spawn of a session puts you back where you logged out (p.lastPos), if that
 		-- spot is still solid dry ground; else, remake R2: on its home island at its Origin's spot (Config/Origins)
 		local cf = not rejoined[player] and not p.originSpawn and PS.LastPosCFrame(p, char) or nil
+		-- U4 Island Affinity: after a knock-out you wake up at your home port (a Trusted island you picked)
+		local home = rejoined[player] and R.AffinityService and R.AffinityService.HomeIsland(p) or nil
 		rejoined[player] = true
-		cf = cf or R.OriginService.SpawnCFrame(p)
+		cf = cf or (not home and R.OriginService.SpawnCFrame(p)) or nil
 		p.originSpawn = nil
-		PS.TeleportTo(player, cf or PS.SpawnCFrame(p.lastIsland), true)
+		PS.TeleportTo(player, cf or PS.SpawnCFrame(home or p.lastIsland), true)
 	end)
 	local d = PS.Recompute(player)
 	if d then
@@ -614,7 +616,7 @@ local function onCharacter(player, char)
 		PS.MarkDirty(player)
 		R.CombatService.ClearBuffs(player)
 		R.MarketService.CloseStall(player)
-		PS.Notify(player, "You were knocked out... respawning at " .. Islands.ById[p.lastIsland].name, "bad")
+		PS.Notify(player, "You were knocked out... respawning at " .. Islands.ById[R.AffinityService and R.AffinityService.HomeIsland(p) or p.lastIsland].name, "bad")
 		if not Players.CharacterAutoLoads then
 			task.delay(Players.RespawnTime, function()
 				if player.Character == char then

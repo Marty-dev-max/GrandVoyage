@@ -1974,3 +1974,26 @@ New version notes go at the END of the remake section.
     has no number * Vector3, so tools/bake.luau logged "Crimson Wall failed" and the baked build/GrandVoyage.rbxl had no
     wall since 28 Nov (in Roblox it always built). Now Vector3.new(pk.X, 0, pk.Y): same parts, no WORLD_VERSION bump.
     Write vectors as Vector3 * number in world code that Lune bakes.
+
+  * 0.1.110-remake (S3 Legends U4, Plan-Legends sec 3): Island Affinity. `Config/Affinity` (tiers Neutral 0 / Friendly
+    40 / Trusted 100, Gain table, PriceMult, Effects, secret stock `SecretCommon` + `Secret[island]` = Items ids) +
+    `Services/AffinityService` (registered after VeteranService). Save: p.affinity[island] 0..100,
+    p.affinityMarks["<island>:story|legend|legend:<id>|mini|boss"], p.affinityDay (Trader delivery cap), p.home,
+    p.affinityV = 1 (one-time backfill from quest step / prologue / p.legend.done on DataService.Loaded).
+    Trusted gate: without both marks story + legend the score is capped at TrustedCap 99; the second mark sets it to
+    100. Hostile = Townsfolk standing Hostile or worse (RepService.Score "Town"), it beats the island's own tier.
+    Hooks: QuestService.Event -> AS.Event (Kill of an island `minis` monster / `boss.id` = first-kill marks; no
+    MonsterService edit), QuestService complete() -> AS.OnQuestStep (story mark when the next step is on another
+    island or the chain ends; prologue chains too), LegendService grantEnding -> AS.OnLegend (scenario `island`; sea-
+    wide stories count for none), RepService.OnDeed -> AS.OnDeed (spared / ruthless on the island the player stands
+    on), InventoryService IslandTrade -> AS.OnDeliver. Effects: ShopBuy (NearNPC's npc.island: price x PriceMult before
+    the Townsfolk ShopMult, secret stock sold only when Trusted there), ShipService sunk repair (dock.islandId),
+    PlayerService respawn after a knock-out at AS.HomeIsland (the first spawn of a session still uses the logout
+    spot), LegendService.OnTalk -> NextHint(s, island, clear): Friendly+ islands tell the scenario's `clues` (new
+    optional field in Config/Legends, Daybreak stories have one each) instead of `hints`. Client: attributes
+    OnIsland / IslandTier / IslandMult (2 s loop) feed Panels.Shop (price tags, secret stock cards, toasts);
+    Talents -> Standing gets island rows ("AffinityState": unlocked islands only) with STORY / LEGEND / MINI BOSS /
+    BOSS chips and a SET HOME PORT button ("AffinityHome"). Admin `affinity` "+n|-n|trusted|reset" (Dev tab Island
+    Affinity (U4)) works on the island you stand on. Defend +15 / Villager -30 are in the table for U5 events.
+    The 11 secret finishers of Trusted are U8. tools/test.luau section 7 runs AffinityService offline. Not checked in
+    Studio yet (Studio was in another session's Play).

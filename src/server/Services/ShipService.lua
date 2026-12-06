@@ -834,6 +834,9 @@ function Ship.Launch(player, slot, at, testDesign)
 	end
 	if p.shipSunk and not testDesign then
 		local cost = math.floor(stats.value * cfg.SinkRepairPct) + 200
+		-- U4 Island Affinity: the shipwrights of a Friendly island charge less
+		local ok, mult = pcall(R.AffinityService.PriceMult, player, dock and dock.islandId)
+		cost = math.floor(cost * (ok and mult or 1))
 		if not R.PlayerService.AddBeli(player, -cost) then
 			return false, "Your ship is sunk. Repair costs 🪙" .. cost
 		end

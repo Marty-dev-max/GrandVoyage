@@ -21,6 +21,7 @@
 -- island  = the story's island (its rumors are told there); nil = the whole sea (rumors on every island)
 -- hints   = half-told rumors (never the answer): Rowan / the Tavern Keeper of that island tell one when you talk to
 --           them while the story is still hidden (LegendService.OnTalk)
+-- clues   = clearer rumors (optional): told instead of `hints` on an island that is Friendly or better (U4 Affinity)
 -- at      = the spot where the story starts (L.Spots): Rowan's Old Compass points at it while the story is hidden
 -- A story with a choice step can be chosen again with a Legend Rewind (Store, Gems): the old ending's title, flag and
 -- reputation are taken back; the items / beli of an ending are paid only the first time you reach it.
@@ -63,6 +64,7 @@ L.Scenarios = {
 	TigerOath = {
 		name = "Oath of the Striped King", island = "Daybreak", tier = 2, icon = "🐯", at = "Daybreak:TigerDen",
 		hints = { "They say the old tiger only shows itself to someone its claws have never touched.", "Tigers hunt by moonlight. So does whoever they fear." },
+		clues = { "Beat three Jungle Tigers under the moon without one scratch, and the Striped King comes looking for you." },
 		trigger = { { kind = "Kill", target = "JungleTiger", count = 3, flawless = true, night = true } },
 		intro = "Three tigers fell under the moon without a single claw touching you. Somewhere in the jungle, an old king is watching.",
 		steps = {
@@ -81,6 +83,7 @@ L.Scenarios = {
 	MonkeyBanana = {
 		name = "The Monkey King's Banana", island = "Daybreak", tier = 1, icon = "🐒", at = "Daybreak:MonkeyGrove",
 		hints = { "Those grove monkeys respect stubborn folk. Fall down out there and they forget your face.", "Somebody in that grove wears a crown of banana leaves. Only the tireless ever see him." },
+		clues = { "Thirty grove monkeys without once going down. Do that and the Monkey King steals your lunch himself." },
 		trigger = { { kind = "Kill", target = "ForestMonkey", count = 30, resetOn = "Die" } },
 		intro = "Thirty monkeys and you never went down. A big grey monkey snatched your snacks and ran off laughing!",
 		steps = {
@@ -98,6 +101,7 @@ L.Scenarios = {
 	BanditOut = {
 		name = "The Bandit Who Wanted Out", island = "Daybreak", tier = 2, icon = "🏳️", at = "Daybreak:BanditHill",
 		hints = { "Not every bandit on that hill wants to be there. Show them mercy and word gets around." },
+		clues = { "Spare five of the Bandit Hill lot when they throw down their blades. The one who wants out will find you." },
 		trigger = { { kind = "Spare", target = "MountainBandit", count = 5 } },
 		intro = "Word spreads on the mountain: you spare those who yield. One bandit wants to leave the gang for good.",
 		steps = {
@@ -116,6 +120,7 @@ L.Scenarios = {
 	BoarParry = {
 		name = "The Boar That Never Falls", island = "Daybreak", tier = 2, icon = "🐗", at = "Daybreak:BoarMeadow",
 		hints = { "A boar charge is a fine thing to turn aside, if you can keep your nerve for a long, long while." },
+		clues = { "Turn aside ten boar charges in a row without getting hurt. The meadow herd will notice." },
 		trigger = { { kind = "Parry", target = "WildBoar", count = 10, resetOn = "Hit" } },
 		intro = "Ten boar charges turned aside in a row. The meadow herd has started to watch you warily.",
 		steps = {
@@ -129,6 +134,7 @@ L.Scenarios = {
 	RagmawMercy = {
 		name = "Ragmaw's Last Stand", island = "Daybreak", tier = 3, icon = "⚔️", at = "Daybreak:BanditHill",
 		hints = { "Ragmaw has never lost a fight he could feel. Beat him clean and you might hear him laugh." },
+		clues = { "Beat Ragmaw up on Bandit Hill without letting him touch you once. Then he will talk." },
 		trigger = { { kind = "Kill", target = "BanditChief", flawless = true } },
 		intro = "You beat Bandit Chief Ragmaw without taking a single hit. On his knees, he finally laughs: 'Who ARE you?'",
 		steps = {
@@ -147,6 +153,7 @@ L.Scenarios = {
 	RowanCompass = {
 		name = "Rowan's Old Compass", island = "Daybreak", tier = 1, icon = "🧭",
 		hints = { "Thirty years on this rock and I still haven't seen every corner of it. Have you?", "The lighthouse keeps one corner. The woods and the fields keep the other three." },
+		clues = { "Stand by the lighthouse rock, in the north woods, in the south woods and out in the far fields. Then come tell me." },
 		trigger = {
 			{ kind = "Arrive", target = "Daybreak:Lighthouse" },
 			{ kind = "Arrive", target = "Daybreak:NorthWoods" },
@@ -219,6 +226,9 @@ for _, id in ipairs(L.Order) do
 	assert(type(s.hints) == "table" and #s.hints > 0, "Legends " .. id .. ": needs at least one hint")
 	for _, h in ipairs(s.hints) do
 		assert(type(h) == "string" and #h > 10, "Legends " .. id .. ": empty hint")
+	end
+	for _, h in ipairs(s.clues or {}) do -- U4: the clearer rumor a Friendly island tells
+		assert(type(h) == "string" and #h > 10 and s.island, "Legends " .. id .. ": bad clue (clues need an island)")
 	end
 	assert(s.at == nil or L.Spots[s.at], "Legends " .. id .. ": `at` is an unknown spot")
 	for _, c in ipairs(s.trigger) do

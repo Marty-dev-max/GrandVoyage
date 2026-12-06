@@ -269,7 +269,7 @@ L.Scenarios.TigerOath = {
 | U1 ✅ (0.1.98: 5 เรื่อง Daybreak, ป้าย, แท็บ Legends · 0.1.101 World First · 0.1.105: คำใบ้, จุด Arrive, เข็มทิศ Rowan, Legend Rewind) | `Config/Legends` + `LegendService` (trigger, step, ทางเลือก, ending, flags, เซฟ, หน้าต่าง Legends + ป้าย UNIQUE SCENARIO) + 5 เรื่องของ Daybreak | ใหญ่ |
 | U2 | Adaptive AI: tally ผู้เล่น, Guard Break, Feint, Gap Closer, Deflect, โทเค็นโจมตี, presser/flanker | ใหญ่ |
 | U3 ✅ (0.1.106) | Veteran Mobs + Scenario 52-53 (Red Tide, The Sea Remembers) | กลาง |
-| U4 | Island Affinity + หน้า Standing + ส่วนลด + จุดเกิด + ร้านลับ | กลาง |
+| U4 ✅ (0.1.110) | Island Affinity + หน้า Standing + ส่วนลด + จุดเกิด + ร้านลับ (ท่าจบลับ 11 ท่า = U8) | กลาง |
 | U5 | อีเวนต์ปกป้องบนเกาะ + NPC จำเรา + Echo Conch (ร้านทางไกล + ช่องคุยที่กรองแล้ว + โมเดลปู) | ใหญ่ |
 | U6 | มอนมีชีวิต: ลาดตระเวน/พัก/นอน, ทยอยมาช่วย, Escalation, Skirmish | กลาง |
 | U7 | NPC: ท่า idle อาชีพ, ข้อเสนอตามบริบท, ข่าวลือ, คนขายข่าว + แผนที่สมบัติ | กลาง |

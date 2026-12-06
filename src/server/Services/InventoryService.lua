@@ -8,6 +8,7 @@ local Enchants = require(Shared.Config.Enchants)
 local ItemDB = require(Shared.Modules.ItemDB)
 local Formulas = require(Shared.Modules.Formulas)
 local Net = require(Shared.Modules.Net)
+local Affinity = require(Shared.Config.Affinity) -- U4 secret stock
 
 local Inv = {}
 local R
@@ -542,12 +543,19 @@ local function setup()
 	end, 0.6)
 
 	Net.Handle("ShopBuy", function(player, data)
+		if type(data) ~= "table" then
+			return false
+		end
 		local def = ItemDB.Get(data.id)
 		local qty = math.clamp(math.floor(tonumber(data.qty) or 1), 1, 99)
-		if not def or not table.find(ItemDB.Shop, def.id) then
+		local near, npc = R.WorldBuilder.NearNPC(player, "Shop")
+		-- U4 Island Affinity: a Trusted island's shop also sells its secret stock (Config/Affinity)
+		local island = near and npc and npc.island
+		local secret = def and island and table.find(Affinity.SecretList(island), def.id) and R.AffinityService.Tier(profile(player), island) >= 2
+		if not def or not (table.find(ItemDB.Shop, def.id) or secret) then
 			return false, "Not sold here"
 		end
-		if not R.WorldBuilder.NearNPC(player, "Shop") then
+		if not near then
 			return false, "Stand near a shop"
 		end
 		if (player:GetAttribute("RepTier_Town") or 0) <= -2 then
@@ -557,7 +565,7 @@ local function setup()
 			qty = 1
 		end
 		-- remake R6 L2: the townsfolk's view of you sets the price (Config/Factions ShopMult)
-		if not R.PlayerService.AddBeli(player, -R.RepService.Price(player, def.price) * qty) then
+		if not R.PlayerService.AddBeli(player, -R.RepService.Price(player, (def.price or 0) * (island and R.AffinityService.PriceMult(player, island) or 1)) * qty) then -- U4: Friendly+ island -15%
 			return false, "Not enough Doubloons"
 		end
 		Inv.AddItem(player, def.id, qty)
@@ -633,6 +641,7 @@ local function setup()
 		if not Inv.Pay(player, t.give) then
 			return false, "Missing materials"
 		end
+		pcall(R.AffinityService.OnDeliver, player, data.island) -- U4: a delivery the island remembers
 		if get.item then
 			Inv.AddItem(player, get.item, get.qty or 1)
 			local def = ItemDB.Get(get.item)

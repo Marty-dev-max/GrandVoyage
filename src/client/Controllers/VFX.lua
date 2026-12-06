@@ -1703,7 +1703,32 @@ end
 handlers.UseItem = function(d)
 	VFX.Sparks(d.pos, Color3.fromRGB(150, 255, 170), 8, 5)
 end
+-- 0.1.93 (owner: EVERY monster glows before it swings): one "TellGlow" Highlight per model in the tell color, fading
+-- out until the strike. force = a color tell (MobTell); a plain MobAttack keeps a red / purple tell already showing.
+local function tellGlow(model, c, dur, force)
+	if typeof(model) ~= "Instance" or not model.Parent then
+		return
+	end
+	local old = model:FindFirstChild("TellGlow")
+	if old then
+		if not force then
+			return
+		end
+		old:Destroy()
+	end
+	local hl = Instance.new("Highlight")
+	hl.Name = "TellGlow"
+	hl.FillColor, hl.OutlineColor = c, c
+	hl.FillTransparency, hl.OutlineTransparency = 0.55, 0
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
+	hl.Adornee = model
+	hl.Parent = model
+	dur = math.max(0.15, dur)
+	TweenService:Create(hl, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+	Debris:AddItem(hl, dur + 0.05)
+end
 handlers.MobAttack = function(d)
+	tellGlow(d.model, Color3.fromRGB(255, 235, 120), d.ranged and 0.3 or strikeOf("Mon_Attack") + (tonumber(d.delay) or 0), false)
 	if d.ranged then
 		VFX.Projectile(d.from, d.to, Color3.fromRGB(255, 120, 120), 0.8, 0.28, 2)
 	else
@@ -1731,15 +1756,7 @@ handlers.MobTell = function(d)
 	end
 	local untilStrike = (tonumber(d.time) or 0) + strikeOf("Mon_Attack")
 	VFX.Charge(root, c, untilStrike)
-	-- 0.1.93 (owner: nothing flashed before a monster swung): the body glows in the tell's color until the strike
-	local hl = Instance.new("Highlight")
-	hl.FillColor, hl.OutlineColor = c, c
-	hl.FillTransparency, hl.OutlineTransparency = 0.55, 0
-	hl.DepthMode = Enum.HighlightDepthMode.Occluded
-	hl.Adornee = model
-	hl.Parent = model
-	TweenService:Create(hl, TweenInfo.new(math.max(0.15, untilStrike), Enum.EasingStyle.Quad, Enum.EasingDirection.In), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
-	Debris:AddItem(hl, math.max(0.15, untilStrike) + 0.05)
+	tellGlow(model, c, untilStrike, true)
 	task.delay(math.max(0, untilStrike - 0.15), function()
 		if root.Parent then
 			VFX.Impact(root.Position + root.CFrame.LookVector * 2 + Vector3.new(0, 2, 0), c, d.kind == "normal" and 1.4 or 2.4)

@@ -1794,3 +1794,9 @@ New version notes go at the END of the remake section.
     Highlight in the tell color (fill 0.55 -> 1 over the wind-up, Occluded). WorldCull CULL Low 260 / Medium 280 /
     High 300 / Ultra 340 (edge distance; show again at far - 70). ViewFog Density 0.4, MaxHaze 2, new MinHaze 1 (Atmos
     floors the haze: Atmosphere overrides Lighting.FogEnd, so the Atmosphere is the only fog).
+
+  * 0.1.94-remake (owner: every monster must glow before it swings, not just Hulk Jailers): the glow moved to the
+    client: VFX `tellGlow(model, color, dur, force)` = one "TellGlow" Highlight per model. handlers.MobAttack (sent by
+    MS.Swing for every melee / ranged swing, MobBrain fights, ShipService crews) glows yellow until the strike (ranged
+    0.3 s) without replacing a tell already showing; MobTell forces its color (red break / purple dodge wins).
+    MonsterService plain-swing MobTell is back to boss / elite only (energy + star), so no double highlight.

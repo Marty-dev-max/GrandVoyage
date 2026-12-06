@@ -7,6 +7,7 @@ local Origins = require(Shared.Config.Origins)
 local MonsterLooks = require(Shared.Config.MonsterLooks)
 local Quests = require(Shared.Config.Quests)
 local ItemDB = require(Shared.Modules.ItemDB)
+local Net = require(Shared.Modules.Net)
 
 local O = {}
 local R
@@ -15,7 +16,23 @@ function O.Init(registry)
 	R = registry
 end
 
-function O.Start() end
+-- C1 (Plan-OriginCutscenes): a new character watches its Origin's intro cutscene once (Controllers/Cutscene reads the
+-- player attribute IntroOrigin, set by PlayerService on load while p.seenIntro == false; older saves have nil = seen).
+-- The client says IntroSeen when it ends or is skipped; replays from Memories are client-only.
+function O.Start()
+	Net.Handle("IntroSeen", function(player)
+		local p = R.DataService.Get(player)
+		if not p then
+			return false, "Not loaded"
+		end
+		if p.seenIntro == false then
+			p.seenIntro = true
+			R.PlayerService.MarkDirty(player)
+		end
+		player:SetAttribute("IntroOrigin", nil)
+		return true
+	end, 1)
+end
 
 -- a slot save picks its Origin once. Returns true, or false + reason.
 function O.Apply(d, originId, weaponId)
@@ -33,6 +50,7 @@ function O.Apply(d, originId, weaponId)
 	d.origin = o.id
 	d.originWeapon = weaponId
 	d.originSpawn = true -- the first spawn goes to the Origin's spot (PlayerService onCharacter)
+	d.seenIntro = false -- C1: play the Origin intro cutscene once (O.Start IntroSeen)
 	-- R5: a new character starts on its Origin's home island (an older save that already played somewhere stays put)
 	if (d.level or 1) <= 1 and o.island then
 		d.unlocked = d.unlocked or {}

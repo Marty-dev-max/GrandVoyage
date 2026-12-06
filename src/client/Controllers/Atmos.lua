@@ -68,8 +68,13 @@ end
 local stormK, flashK = 0, 0
 local STORM = { atm = Color3.fromRGB(62, 68, 80), dens = 0.58, haze = 3, amb = Color3.fromRGB(60, 66, 82), bright = 0.4,
 	tint = Color3.fromRGB(196, 206, 222), sat = -0.45, cb = -0.08 }
+local stormHold = 0 -- C1: Controllers/Cutscene keeps a storm up while Weather keeps calling SetStorm every frame
 function Atmos.SetStorm(k)
-	stormK = math.clamp(k or 0, 0, 1)
+	stormK = math.clamp(math.max(k or 0, stormHold), 0, 1)
+end
+function Atmos.HoldStorm(k)
+	stormHold = math.clamp(k or 0, 0, 1)
+	stormK = stormHold
 end
 function Atmos.Flash(k)
 	flashK = math.max(flashK, k or 1)

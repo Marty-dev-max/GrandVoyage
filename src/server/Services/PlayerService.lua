@@ -692,6 +692,7 @@ local function enterGame(player, slot)
 	player:SetAttribute("Heritage", p.heritage)
 	player:SetAttribute("HeritageMode", p.heritageMode)
 	player:SetAttribute("Origin", p.origin)
+	player:SetAttribute("IntroOrigin", p.seenIntro == false and p.origin or nil) -- C1: Controllers/Cutscene plays it once
 	PS.FollowWeapon(player, true) -- remake R3: the weapon in hand picks the Weapon Arts
 	PS.SetAttributes(player)
 	R.GuildService.OnPlayerJoin(player)

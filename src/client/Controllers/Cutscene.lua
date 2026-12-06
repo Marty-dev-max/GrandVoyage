@@ -1,0 +1,1157 @@
+-- Cutscene (C1, docs/Plan-OriginCutscenes.md sec 1 / 1.1 / 4): plays an Origin intro from Config/Cutscenes on the
+-- client only. Everything you see is a local copy: YOUR character cloned (look + weapon), NPCs cloned from the map
+-- (the real one is hidden meanwhile), props built from Parts, all in workspace.Cutscene, destroyed at the end.
+--
+-- Spider-Verse pacing (owner): the camera runs on ones (every screen frame, eased between keys); actors and props
+-- step on twos (pose time = floor(frame / 2) * 2 at 24 FPS: clips play with track speed 0 and TimePosition set by
+-- hand) except inside a shot's `ones` ranges; an `impact` frame holds the pose 2 frames, washed black-and-white with
+-- a camera shake. Letterbox bars, subtitles in Fredoka One with the speaker's colour, a title card at the end, SKIP =
+-- hold 1 s (button bottom-right, Space / Esc / gamepad B).
+--
+-- Trigger: PlayerService sets the player attribute IntroOrigin while p.seenIntro == false (OriginService.Apply sets
+-- it for a new character). Once the menu is closed and the voxel character is in, the intro plays and
+-- Net "IntroSeen" clears it. Quests -> Legends -> Memories and Dev -> Cutscenes replay it (Cutscene.Play).
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local UIS = game:GetService("UserInputService")
+local StarterGui = game:GetService("StarterGui")
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Cfg = require(Shared.Config.Cutscenes)
+local GameConfig = require(Shared.Config.GameConfig)
+local Textures = require(Shared.Config.Textures)
+local Anim = require(Shared.Modules.Anim)
+local Net = require(Shared.Modules.Net)
+local UI = require(script.Parent.Parent.UI.UIKit)
+local State = require(script.Parent.Parent.State)
+local Atmos = require(script.Parent.Atmos)
+local Audio = require(script.Parent.Audio)
+
+local Cutscene = {}
+Cutscene.Playing = false
+
+local player = Players.LocalPlayer
+local New, Tween = UI.New, UI.Tween
+local FPS = Cfg.FPS or 24
+local SEA = GameConfig.SeaLevel or 0
+local rad = math.rad
+local FRED = Font.fromEnum(Enum.Font.FredokaOne)
+local V3 = Vector3.new
+local HOLD_SKIP = 1 -- seconds to hold SKIP
+local CARD_HOLD = 2.2 -- seconds the title card stays after the last frame
+
+local function hex(s)
+	return Color3.fromHex(s)
+end
+
+-- ------------------------------------------------------------------ parts
+local function part(parent, cf, size, color, mat, shape)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if shape then
+		p.Shape = shape
+	end
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = mat or Enum.Material.SmoothPlastic
+	p.Parent = parent
+	return p
+end
+
+local function cyl(parent, cf, length, d, color, mat) -- along the CFrame's Y axis
+	return part(parent, cf * CFrame.Angles(0, 0, math.pi / 2), V3(length, d, d), color, mat, Enum.PartType.Cylinder)
+end
+
+local function beam(parent, a, b, t, color, mat)
+	local len = (b - a).Magnitude
+	return part(parent, CFrame.lookAt((a + b) / 2, b), V3(t, t, len), color, mat)
+end
+
+local function newModel(parent, name)
+	local m = Instance.new("Model")
+	m.Name = name
+	m.Parent = parent
+	return m
+end
+
+local function pivotAt(m, cf)
+	m.WorldPivot = cf
+end
+
+-- R(rot) of the storyboard: Ry(y) Rx(x) Rz(z) in degrees
+local function R3(r)
+	return CFrame.Angles(0, rad(r[2] or 0), 0) * CFrame.Angles(rad(r[1] or 0), 0, 0) * CFrame.Angles(0, 0, rad(r[3] or 0))
+end
+
+-- ------------------------------------------------------------------ props (local frames match tools/blender/storyboard.py)
+local WOOD, DARKWOOD, SAIL = hex("8a6040"), hex("3a2a1c"), hex("e6dcc0")
+local Build = {}
+
+-- merchant ship: bow toward -Z, deck at y = 0, length 46. Returns the model + the main mast's top piece (a separate
+-- model hinged at the break point, so it can crack and fall)
+function Build.ship(folder, o)
+	local m = newModel(folder, "CutShip")
+	local hull = hex(o.hull or "5a4030")
+	local band = hex(o.band or "c8b080")
+	local L, B = 46, 13
+	local W = Enum.Material.Wood
+	for i = 0, 11 do
+		local z = -L / 2 + (i + 0.5) * L / 12
+		local t = math.abs(z) / (L / 2)
+		local w = B * (1 - t ^ 3 * 0.75)
+		part(m, CFrame.new(0, -2.2, z), V3(w, 4.4, L / 12 + 0.05), hull, W)
+		part(m, CFrame.new(0, -5.2, z), V3(w * 0.55, 2.2, L / 12 + 0.05), hull, W)
+		part(m, CFrame.new(0, -1.0, z), V3(w + 0.1, 0.5, L / 12 + 0.06), band, W)
+		for _, s in ipairs({ -1, 1 }) do
+			part(m, CFrame.new(s * w / 2, 0.8, z), V3(0.4, 1.6, L / 12 + 0.05), hull, W)
+		end
+	end
+	part(m, CFrame.new(0, 0.05, 0), V3(B - 1.2, 0.2, L - 4), hex("a88660"), Enum.Material.WoodPlanks)
+	local bow = part(m, CFrame.new(0, 1.2, -L / 2 - 2.5) * CFrame.Angles(0, math.pi, 0), V3(5, 3, 6), hull, W)
+	bow.Shape = Enum.PartType.Wedge
+	beam(m, V3(0, 2.5, -L / 2 - 2), V3(0, 5.5, -L / 2 - 11), 0.6, DARKWOOD, W)
+	part(m, CFrame.new(0, 2.0, L / 2 - 4), V3(B - 2, 4, 8), hull, W)
+	part(m, CFrame.new(0, 4.2, L / 2 - 4), V3(B - 1.5, 0.4, 8.5), DARKWOOD, W)
+	for _, zz in ipairs({ L / 2 - 6, L / 2 - 2 }) do
+		for _, s in ipairs({ 1, -1 }) do
+			part(m, CFrame.new(s * (B / 2 - 1), 2.2, zz), V3(0.2, 1.2, 1.2), hex("ffd27a"), Enum.Material.Neon)
+		end
+	end
+	local lamp = part(m, CFrame.new(0, 6.5, L / 2 - 1), V3(0.7, 1, 0.7), hex("ffd27a"), Enum.Material.Neon)
+	New("PointLight", { Color = hex("ffbe6e"), Range = 22, Brightness = 2.5, Parent = lamp })
+
+	local function rig(mz, top, into)
+		for _, s in ipairs({ 1, -1 }) do
+			beam(into, V3(0, top, mz), V3(s * (B / 2 - 0.5), 0.8, mz + 6), 0.12, hex("3a3020"))
+		end
+	end
+	local function sails(into, mz, mh)
+		for _, row in ipairs({ { mh * 0.45, 15, 8 }, { mh * 0.75, 12, 6 } }) do
+			local yy, w_, h_ = row[1], row[2], row[3]
+			part(into, CFrame.new(0, yy + 0.8, mz), V3(w_ + 1, 0.4, 0.4), DARKWOOD, W)
+			part(into, CFrame.new(0, yy - h_ / 2 + 0.8, mz - 0.6) * CFrame.Angles(rad(-8), 0, 0), V3(w_, h_, 0.15), o.torn and hex("d6ccb0") or SAIL, Enum.Material.Fabric)
+			if o.torn then
+				part(into, CFrame.new(3, yy - h_ / 2 + 0.2, mz - 0.75) * CFrame.Angles(0, 0, rad(35)), V3(3.5, 3.5, 0.2), hex("2a2a2a"), Enum.Material.Fabric)
+			end
+		end
+	end
+	-- fore mast (whole)
+	cyl(m, CFrame.new(0, 15, -9), 30, 1.1, DARKWOOD, W)
+	sails(m, -9, 30)
+	rig(-9, 25.5, m)
+	-- main mast: stub to the break point + a top piece on a hinge
+	local BREAK = 13
+	cyl(m, CFrame.new(0, BREAK / 2, 5), BREAK, 1.1, DARKWOOD, W)
+	rig(5, BREAK, m)
+	-- its PrimaryPart is the spar, so top:PivotTo always uses the spar (a nested model's own pivot would go stale)
+	local top = newModel(m, "MastTop")
+	top.PrimaryPart = cyl(top, CFrame.new(0, BREAK + (34 - BREAK) / 2, 5), 34 - BREAK, 1.1, DARKWOOD, W)
+	sails(top, 5, 34)
+	local splinters = newModel(m, "Splinters")
+	local rnd = Random.new(7)
+	for _ = 1, 5 do
+		part(splinters, CFrame.new(rnd:NextNumber(-0.4, 0.4), BREAK + rnd:NextNumber(0, 1.2), 5 + rnd:NextNumber(-0.4, 0.4)) * CFrame.Angles(rad(rnd:NextNumber(-25, 25)), 0, rad(rnd:NextNumber(-25, 25))), V3(0.25, 1.6, 0.25), hex("c0a070"), W)
+	end
+	pivotAt(m, CFrame.new())
+	return m, top, splinters
+end
+
+function Build.wave(folder, o)
+	local m = newModel(folder, "CutWave")
+	local Ln = o.length or 40
+	for i = 0, math.floor(Ln / 2) - 1 do
+		local x = -Ln / 2 + i * 2
+		for k = 0, 8 do
+			local a = k / 8 * math.pi * 0.95
+			local r = 7
+			local y, z = math.sin(a) * r * 1.3, -math.cos(a) * r + r
+			local foam = k >= 6
+			local p = part(m, CFrame.new(x, y, z - r) * CFrame.Angles(-a, 0, 0), V3(2.2, 2.6, 2.6), foam and hex("d8f0f4") or hex("1a5a6a"), foam and Enum.Material.SmoothPlastic or Enum.Material.Glass)
+			p.Transparency = foam and 0 or 0.15
+		end
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+function Build.pendant(folder)
+	local m = newModel(folder, "CutPendant")
+	local GOLD = hex("e0b040")
+	cyl(m, CFrame.Angles(rad(90), 0, 0), 0.12, 0.9, GOLD, Enum.Material.Metal)
+	cyl(m, CFrame.new(0, 0, -0.05) * CFrame.Angles(rad(90), 0, 0), 0.05, 0.72, hex("f4ecd0"))
+	local needle = part(m, CFrame.new(0, 0.1, -0.09), V3(0.07, 0.5, 0.03), hex("c03020"), Enum.Material.Neon)
+	New("PointLight", { Color = hex("ff7050"), Range = 6, Brightness = 1.5, Parent = needle })
+	part(m, CFrame.new(0, -0.1, -0.09), V3(0.07, 0.3, 0.03), hex("303030"))
+	for k = 0, 7 do
+		part(m, CFrame.new(math.sin(k * 0.5) * 0.15, 0.5 + k * 0.22, 0), V3(0.08, 0.16, 0.08), GOLD, Enum.Material.Metal)
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+function Build.lantern(folder)
+	local m = newModel(folder, "CutLantern")
+	local IRON = hex("2c2a28")
+	part(m, CFrame.new(0, 0, 0), V3(0.55, 0.7, 0.55), hex("ffcf6e"), Enum.Material.Neon).Transparency = 0.1
+	part(m, CFrame.new(0, 0.42, 0), V3(0.7, 0.14, 0.7), IRON, Enum.Material.Metal)
+	part(m, CFrame.new(0, -0.42, 0), V3(0.7, 0.14, 0.7), IRON, Enum.Material.Metal)
+	part(m, CFrame.new(0, 0.7, 0), V3(0.1, 0.45, 0.1), IRON, Enum.Material.Metal)
+	New("PointLight", { Color = hex("ffbe6e"), Range = 16, Brightness = 2.2, Shadows = true, Parent = m:GetChildren()[1] })
+	pivotAt(m, CFrame.new(0, 0.9, 0)) -- the handle
+	return m
+end
+
+function Build.gull(folder)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local pets = assets and assets:FindFirstChild("Pets")
+	local src = pets and pets:FindFirstChild("Gull_1")
+	if src then
+		local m = src:Clone()
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored, d.CanCollide, d.CanQuery = true, false, false
+			elseif d:IsA("Script") or d:IsA("LocalScript") then
+				d:Destroy()
+			end
+		end
+		m.Parent = folder
+		local cf, size = m:GetBoundingBox()
+		pivotAt(m, CFrame.new(cf.Position - V3(0, size.Y / 2, 0)) * cf.Rotation)
+		return m
+	end
+	local m = newModel(folder, "CutGull")
+	part(m, CFrame.new(0, 0.8, 0), V3(0.7, 0.6, 1.2), hex("f2f2ee"))
+	part(m, CFrame.new(0, 1.25, -0.6), V3(0.5, 0.5, 0.5), hex("f2f2ee"))
+	part(m, CFrame.new(0, 1.2, -0.95), V3(0.14, 0.12, 0.35), hex("f0b030"))
+	for _, s in ipairs({ -1, 1 }) do
+		part(m, CFrame.new(s * 0.42, 0.9, 0.1), V3(0.12, 0.4, 0.9), hex("9aa4ac"))
+		part(m, CFrame.new(s * 0.18, 0.25, 0), V3(0.08, 0.5, 0.08), hex("f0b030"))
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+function Build.debris(folder, o)
+	local m = newModel(folder, "CutDebris")
+	local rnd = Random.new(o.seed or 2)
+	for _ = 1, o.n or 6 do
+		part(m, CFrame.new(rnd:NextNumber(-5, 5), 0.2, rnd:NextNumber(-5, 5)) * CFrame.Angles(0, rad(rnd:NextNumber(0, 180)), rad(rnd:NextNumber(-8, 8))), V3(0.9, 0.3, rnd:NextNumber(3, 6)), hex("8a6a4a"), Enum.Material.WoodPlanks)
+	end
+	cyl(m, CFrame.new(3, 0.9, -3) * CFrame.Angles(rad(90), rad(30), 0), 2.0, 1.8, hex("7a5638"), Enum.Material.Wood)
+	part(m, CFrame.new(-4, 0.8, 3) * CFrame.Angles(rad(10), rad(30), rad(5)), V3(1.6, 1.6, 1.6), hex("9a7a52"), Enum.Material.WoodPlanks)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- ------------------------------------------------------------------ effects
+local function emitter(parent, props)
+	local e = Instance.new("ParticleEmitter")
+	e.Enabled = false
+	for k, v in pairs(props) do
+		e[k] = v
+	end
+	e.Parent = parent
+	return e
+end
+
+local function burst(folder, kind, pos, n)
+	local p = part(folder, CFrame.new(pos), V3(0.2, 0.2, 0.2), Color3.new(1, 1, 1))
+	p.Transparency = 1
+	local e
+	if kind == "bubbles" then
+		e = emitter(p, {
+			Texture = Textures.px_bubble or Textures.bubble,
+			Lifetime = NumberRange.new(2, 4),
+			Speed = NumberRange.new(1.5, 4),
+			SpreadAngle = Vector2.new(25, 25),
+			EmissionDirection = Enum.NormalId.Top,
+			Acceleration = V3(0, 3, 0),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 0.45) }),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) }),
+			Color = ColorSequence.new(hex("e8fbff")),
+			LightEmission = 0.4,
+		})
+	else -- splash
+		e = emitter(p, {
+			Texture = Textures.px_cube or Textures.px_square,
+			Lifetime = NumberRange.new(0.6, 1.3),
+			Speed = NumberRange.new(14, 34),
+			SpreadAngle = Vector2.new(35, 35),
+			EmissionDirection = Enum.NormalId.Top,
+			Acceleration = V3(0, -70, 0),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-200, 200),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0.1) }),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.8, 0.2), NumberSequenceKeypoint.new(1, 1) }),
+			Color = ColorSequence.new(hex("e8f6ff"), hex("9fd6ee")),
+			LightEmission = 0.2,
+		})
+	end
+	e:Emit(n or 40)
+end
+
+-- a jagged neon bolt from the sky to the sea, gone after a few frames
+local function bolt(folder, at, rnd)
+	local m = newModel(folder, "CutBolt")
+	local p = at + V3(0, 160, 0)
+	for _ = 1, 9 do
+		local q = p + V3(rnd:NextNumber(-14, 14), -18, rnd:NextNumber(-14, 14))
+		beam(m, p, q, 1.4, hex("e8f2ff"), Enum.Material.Neon)
+		p = q
+	end
+	return m
+end
+
+-- ------------------------------------------------------------------ actors
+local STRIP = { Script = true, LocalScript = true, ModuleScript = true, BillboardGui = true, ProximityPrompt = true, ForceField = true, Sound = true, ClickDetector = true, Highlight = true }
+
+local function makeActor(src, name)
+	local was = src.Archivable
+	src.Archivable = true
+	local ok, m = pcall(function()
+		return src:Clone()
+	end)
+	src.Archivable = was
+	if not ok or not m then
+		return nil
+	end
+	m.Name = name
+	for _, d in ipairs(m:GetDescendants()) do
+		if STRIP[d.ClassName] then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.Anchored = false
+			d.Massless = true
+		end
+	end
+	local hum = m:FindFirstChildOfClass("Humanoid")
+	local root = m:FindFirstChild("HumanoidRootPart")
+	if not hum or not root then
+		m:Destroy()
+		return nil
+	end
+	root.Anchored = true
+	m.PrimaryPart = root
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	hum.EvaluateStateMachine = false
+	if not hum:FindFirstChildOfClass("Animator") then
+		Instance.new("Animator").Parent = hum
+	end
+	-- feet to root: measured on the rest pose (voxel rigs differ from stock R15)
+	local cf, size = m:GetBoundingBox()
+	local hip = root.Position.Y - (cf.Position.Y - size.Y / 2)
+	if hip < 1 or hip > 8 then
+		hip = 3
+	end
+	return { model = m, hum = hum, root = root, hip = hip }
+end
+
+local function findNpc(name)
+	for _, m in ipairs(CollectionService:GetTagged("NPC")) do
+		if m:IsA("Model") and m.Name == name and m:IsDescendantOf(workspace) then
+			return m
+		end
+	end
+	return nil
+end
+
+-- ------------------------------------------------------------------ timeline helpers
+local function ease(a)
+	return a * a * (3 - 2 * a)
+end
+
+local function keyAt(list, f) -- the last { frame, ... } entry at or before f
+	local cur = nil
+	for _, e in ipairs(list) do
+		if e[1] <= f then
+			cur = e
+		end
+	end
+	return cur
+end
+
+local function pathAt(path, f)
+	if f <= path[1][1] then
+		return path[1][2]
+	end
+	for i = 1, #path - 1 do
+		local a, b = path[i], path[i + 1]
+		if f <= b[1] then
+			local k = (f - a[1]) / math.max(1e-3, b[1] - a[1])
+			return { a[2][1] + (b[2][1] - a[2][1]) * k, a[2][2] + (b[2][2] - a[2][2]) * k, a[2][3] + (b[2][3] - a[2][3]) * k }
+		end
+	end
+	return path[#path][2]
+end
+
+local function inRanges(ranges, fi)
+	for _, r in ipairs(ranges or {}) do
+		if fi >= r[1] and fi < r[2] then
+			return true
+		end
+	end
+	return false
+end
+
+-- the frame actors and props show: twos (or ones inside `ones`), frozen on an impact
+local function poseFrame(shot, f)
+	local fi = math.floor(f)
+	for _, i in ipairs(shot.impact or {}) do
+		if fi >= i and fi < i + 2 then
+			return i, true
+		end
+	end
+	if shot.pace == "ones" or inRanges(shot.ones, fi) then
+		return fi, false
+	end
+	return fi - fi % 2, false
+end
+
+local function yawTo(dx, dz)
+	return math.deg(math.atan2(-dx, -dz))
+end
+
+-- ------------------------------------------------------------------ the player
+local function run(def, ctx)
+	local folder = Instance.new("Folder")
+	folder.Name = "Cutscene"
+	folder.Parent = workspace
+	ctx.folder = folder
+	local fr = def.frame
+	local FM = CFrame.new(fr.x or 0, 0, fr.z or 0) * CFrame.Angles(0, rad(fr.yaw or 0), 0)
+	local S = fr.scale or 1.5
+
+	-- ground under a world (x, z): the map's walkable top, never below the sea
+	local excl = { folder }
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Character then
+			table.insert(excl, p.Character)
+		end
+	end
+	local gcache = {}
+	local function groundAt(x, z)
+		local key = math.floor(x * 2) .. ":" .. math.floor(z * 2)
+		if gcache[key] then
+			return gcache[key]
+		end
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = excl
+		local y = SEA
+		local origin = V3(x, 700, z)
+		for _ = 1, 10 do
+			local hit = workspace:Raycast(origin, V3(0, -1400, 0), params)
+			if not hit then
+				break
+			end
+			local inst = hit.Instance
+			if inst:IsA("BasePart") and inst.CanCollide and inst.Transparency < 0.95 and hit.Material ~= Enum.Material.Water then
+				y = math.max(SEA, hit.Position.Y)
+				break
+			end
+			params:AddToFilter(inst)
+		end
+		gcache[key] = y
+		return y
+	end
+
+	-- ---------------- UI
+	local gui = New("ScreenGui", { Name = "Cutscene", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 80, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player.PlayerGui })
+	ctx.gui = gui
+	local vh = workspace.CurrentCamera.ViewportSize.Y
+	local function px(k)
+		return math.max(12, math.floor(vh * k + 0.5))
+	end
+	local BAR = 0.11
+	local topBar = New("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Size = UDim2.fromScale(1, BAR), Position = UDim2.fromScale(0, -BAR), ZIndex = 5, Parent = gui })
+	local botBar = New("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Size = UDim2.fromScale(1, BAR), Position = UDim2.fromScale(0, 1 + BAR), ZIndex = 5, Parent = gui })
+	local black = New("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 8, Parent = gui })
+	ctx.black = black
+	local white = New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 4, Parent = gui })
+	local function label(props)
+		local t = New("TextLabel", {
+			BackgroundTransparency = 1,
+			FontFace = FRED,
+			TextColor3 = Color3.new(1, 1, 1),
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			RichText = true,
+			ZIndex = 6,
+			Parent = gui,
+		})
+		for k, v in pairs(props) do
+			t[k] = v
+		end
+		New("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = math.max(1.5, vh / 400), Parent = t })
+		return t
+	end
+	local who = label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1 - BAR - 0.075, 0), Size = UDim2.new(0.8, 0, 0, px(0.034)), TextSize = px(0.03), TextTransparency = 1 })
+	local line = label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1 - BAR - 0.018, 0), Size = UDim2.new(0.8, 0, 0, px(0.1)), TextSize = px(0.036), TextYAlignment = Enum.TextYAlignment.Bottom, TextTransparency = 1 })
+	local card = label({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.44), Size = UDim2.new(1, 0, 0, px(0.13)), TextSize = px(0.12), TextColor3 = hex("ffe6a0"), TextTransparency = 1, ZIndex = 9 })
+	local cardScale = New("UIScale", { Scale = 1.6, Parent = card })
+	local cardLine = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.54), Size = UDim2.new(0.8, 0, 0, px(0.05)), TextSize = px(0.034), TextTransparency = 1, ZIndex = 9 })
+	card.Text = def.title or ""
+	cardLine.Text = def.line or ""
+	for _, t in ipairs({ who, line, card, cardLine }) do
+		t:FindFirstChildOfClass("UIStroke").Transparency = 1
+	end
+	-- SKIP (hold)
+	local skipBox = New("TextButton", { Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -px(0.025), 1, -px(0.025)), Size = UDim2.fromOffset(px(0.2), px(0.05)), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, ZIndex = 10, Parent = gui })
+	New("UICorner", { CornerRadius = UDim.new(0, px(0.012)), Parent = skipBox })
+	New("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.6, Thickness = 1.5, Parent = skipBox })
+	local skipFill = New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.55, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = 10, Parent = skipBox })
+	New("UICorner", { CornerRadius = UDim.new(0, px(0.012)), Parent = skipFill })
+	New("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), FontFace = FRED, Text = UIS.TouchEnabled and not UIS.KeyboardEnabled and "HOLD TO SKIP" or "HOLD SPACE TO SKIP", TextSize = px(0.022), TextColor3 = Color3.new(1, 1, 1), ZIndex = 11, Parent = skipBox })
+	local holding = { key = false, button = false }
+	local skipT = 0
+	table.insert(ctx.conns, skipBox.InputBegan:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
+			holding.button = true
+		end
+	end))
+	table.insert(ctx.conns, skipBox.InputEnded:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
+			holding.button = false
+		end
+	end))
+	local SKIPKEYS = { [Enum.KeyCode.Space] = true, [Enum.KeyCode.Escape] = true, [Enum.KeyCode.ButtonB] = true, [Enum.KeyCode.Return] = true }
+	table.insert(ctx.conns, UIS.InputBegan:Connect(function(io)
+		if SKIPKEYS[io.KeyCode] then
+			holding.key = true
+		end
+	end))
+	table.insert(ctx.conns, UIS.InputEnded:Connect(function(io)
+		if SKIPKEYS[io.KeyCode] then
+			holding.key = false
+		end
+	end))
+
+	-- ---------------- hide the game: HUD, core GUI, controls, music
+	black.BackgroundTransparency = 1
+	Tween(black, 0.35, { BackgroundTransparency = 0 })
+	Tween(topBar, 0.5, { Position = UDim2.fromScale(0, 0) }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	Tween(botBar, 0.5, { Position = UDim2.fromScale(0, 1) }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	task.wait(0.36)
+	for _, g in ipairs(player.PlayerGui:GetChildren()) do
+		if g:IsA("ScreenGui") and g ~= gui and g.Enabled then
+			g.Enabled = false
+			table.insert(ctx.hiddenGuis, g)
+		end
+	end
+	table.insert(ctx.conns, player.PlayerGui.ChildAdded:Connect(function(g)
+		if g:IsA("ScreenGui") and g ~= gui then
+			task.defer(function()
+				if g.Parent and g.Enabled and ctx.folder then
+					g.Enabled = false
+					table.insert(ctx.hiddenGuis, g)
+				end
+			end)
+		end
+	end))
+	for _, t in ipairs({ Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Chat, Enum.CoreGuiType.EmotesMenu }) do
+		local okGet, was = pcall(StarterGui.GetCoreGuiEnabled, StarterGui, t)
+		if okGet and was then
+			pcall(StarterGui.SetCoreGuiEnabled, StarterGui, t, false)
+			table.insert(ctx.core, t)
+		end
+	end
+	local okPm, pm = pcall(function()
+		return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 5)):GetControls()
+	end)
+	if okPm and pm then
+		pm:Disable()
+		ctx.controls = pm
+	end
+	State.bossIntroUntil = os.clock() + 3600 -- Sailing.updateAudio: music quiet
+	local cam = workspace.CurrentCamera
+	cam.CameraType = Enum.CameraType.Scriptable
+	local cc = New("ColorCorrectionEffect", { Name = "CutsceneCC", Enabled = false, Parent = Lighting })
+	local blur = New("BlurEffect", { Name = "CutsceneBlur", Size = 0, Enabled = false, Parent = Lighting })
+	ctx.fx = { cc, blur }
+
+	-- ---------------- cast: you + the NPCs (clones), streamed in first
+	local streamAt = {}
+	for _, shot in ipairs(def.shots) do
+		if not shot.sea then
+			local w = FM * V3(shot.anchor[1] * S, 0, shot.anchor[2] * S)
+			streamAt[math.floor(w.X / 40) .. ":" .. math.floor(w.Z / 40)] = w
+		end
+	end
+	for _, w in pairs(streamAt) do
+		pcall(player.RequestStreamAroundAsync, player, w, 3)
+	end
+	local cast = {}
+	local char = player.Character
+	for _, shot in ipairs(def.shots) do
+		for _, a in ipairs(shot.actors or {}) do
+			local key = a.player and "@player" or a.npc
+			if key and cast[key] == nil then
+				local src = a.player and char or findNpc(a.npc)
+				local actor = src and makeActor(src, "Cut_" .. (a.npc or "Hero"))
+				if not actor and a.npc and char then
+					actor = makeActor(char, "Cut_" .. a.npc) -- the NPC did not stream in: stand-in
+				end
+				cast[key] = actor or false
+				if src and a.npc then -- hide the real NPC while its copy acts
+					table.insert(excl, src)
+					for _, d in ipairs(src:GetDescendants()) do
+						if d:IsA("BasePart") and d.LocalTransparencyModifier < 1 then
+							d.LocalTransparencyModifier = 1
+							table.insert(ctx.hiddenParts, d)
+						elseif (d:IsA("BillboardGui") or d:IsA("ProximityPrompt")) and d.Enabled then
+							d.Enabled = false
+							table.insert(ctx.hiddenGuis, d)
+						end
+					end
+				end
+			end
+		end
+	end
+	for _, actor in pairs(cast) do
+		if actor then
+			excl[#excl + 1] = actor.model
+		end
+	end
+
+	-- ---------------- per shot
+	local shotIdx, sc = 0, nil
+	local rnd = Random.new(11)
+
+	local function setupShot(shot)
+		local sf = Instance.new("Folder")
+		sf.Name = "Shot" .. (shot.n or 0)
+		sf.Parent = folder
+		local A = V3(shot.anchor[1] * S, 0, shot.anchor[2] * S)
+		local aw = FM * A
+		local ag = shot.anchorY or (shot.sea and SEA) or groundAt(aw.X, aw.Z)
+		local s = { def = shot, folder = sf, props = {}, actors = {}, propCF = {}, temp = {}, lastF = shot.from - 0.001 }
+		function s.point(p, snap, onCF)
+			if onCF then
+				return onCF * V3(p[1], p[2], p[3])
+			end
+			local lx, lz = A.X + p[1], A.Z + p[3]
+			if snap then
+				local w = FM * V3(lx, 0, lz)
+				return FM * V3(lx, groundAt(w.X, w.Z) + p[2], lz)
+			end
+			return FM * V3(lx, ag + p[2], lz)
+		end
+		function s.rot(spec, at, onCF, ids)
+			local yaw = spec.yaw
+			if yaw == nil then
+				local f = spec.face
+				if type(f) == "string" and ids[f] then
+					yaw = yawTo(ids[f][1] - at[1], ids[f][3] - at[3])
+				elseif type(f) == "table" then
+					yaw = yawTo(f[1] - at[1], f[2] - at[3])
+				else
+					yaw = 0
+				end
+			end
+			local r = spec.rot or { 0, 0, 0 }
+			local tilt = CFrame.Angles(rad(r[1] or 0), 0, 0) * CFrame.Angles(0, 0, rad(r[3] or 0))
+			if onCF then
+				return onCF.Rotation * CFrame.Angles(0, rad(yaw), 0) * tilt
+			end
+			return CFrame.Angles(0, rad((fr.yaw or 0) + yaw), 0) * tilt
+		end
+		-- props
+		for _, p in ipairs(shot.props or {}) do
+			local o = p.opt or {}
+			local model, top, splinters
+			if p.kind == "ship" then
+				model, top, splinters = Build.ship(sf, o)
+			elseif Build[p.kind] then
+				model = Build[p.kind](sf, o)
+			end
+			if model then
+				if p.scale and p.scale ~= 1 then
+					pcall(model.ScaleTo, model, p.scale)
+				end
+				table.insert(s.props, { spec = p, model = model, top = top, splinters = splinters })
+			end
+		end
+		-- actors
+		for _, a in ipairs(shot.actors or {}) do
+			local actor = cast[a.player and "@player" or a.npc]
+			if actor then
+				actor.model.Parent = sf.Parent -- lives across shots in the main folder
+				local entry = { spec = a, actor = actor, clip = nil, track = nil, held = {} }
+				for side, kind in pairs(a.hold or {}) do
+					local hand = actor.model:FindFirstChild(side == "L" and "LeftHand" or "RightHand")
+					local lm = hand and Build[kind] and Build[kind](sf, {})
+					if lm then
+						lm:PivotTo(hand.CFrame * CFrame.new(0, -0.35, 0))
+						for _, bp in ipairs(lm:GetDescendants()) do
+							if bp:IsA("BasePart") then
+								bp.Anchored = false
+								bp.Massless = true
+								New("WeldConstraint", { Part0 = hand, Part1 = bp, Parent = bp })
+							end
+						end
+					end
+				end
+				table.insert(s.actors, entry)
+			end
+		end
+		-- the place: time of day, storm, rain
+		Atmos.SetClock(shot.clock)
+		Atmos.HoldStorm(shot.storm or 0)
+		if shot.rain then
+			local rp = part(sf, CFrame.new(), V3(160, 1, 160), Color3.new(1, 1, 1))
+			rp.Transparency = 1
+			s.rainPart = rp
+			local e = emitter(rp, {
+				Texture = Textures.px_square or Textures.px_cube,
+				Rate = shot.rain,
+				Lifetime = NumberRange.new(0.7, 0.9),
+				Speed = NumberRange.new(110, 130),
+				EmissionDirection = Enum.NormalId.Bottom,
+				Orientation = Enum.ParticleOrientation.VelocityParallel,
+				Size = NumberSequence.new(0.12),
+				Squash = NumberSequence.new(3),
+				Transparency = NumberSequence.new(0.35),
+				Color = ColorSequence.new(hex("b8d4e8")),
+				LightEmission = 0.25,
+			})
+			e.Enabled = true
+		end
+		return s
+	end
+
+	local function teardownShot(s)
+		for _, e in ipairs(s.actors) do
+			if e.track then
+				e.track:Stop(0)
+			end
+			e.actor.model.Parent = nil
+		end
+		s.folder:Destroy()
+	end
+
+	-- where the props are on frame fq (rocking on twos)
+	local function propCF(s, entry, fq)
+		local p = entry.spec
+		local ids = {}
+		local onCF = p.on and s.propCF[p.on]
+		local at = p.path and pathAt(p.path, fq) or p.at or { 0, 0, 0 }
+		local pos = s.point(at, not p.abs and onCF == nil, onCF)
+		local cf = CFrame.new(pos) * s.rot(p, at, onCF, ids)
+		if p.rock then
+			local per = p.rock[3] or 60
+			local ph = fq / per * math.pi * 2
+			cf = cf * CFrame.new(0, 0.9 * math.sin(ph + 0.5), 0) * CFrame.Angles(rad(p.rock[1] * math.sin(ph)), 0, rad(p.rock[2] * math.sin(ph * 0.8 + 1.3)))
+		end
+		if p.hop then
+			cf = cf * CFrame.new(0, math.abs(math.sin(fq * 0.35)) * 0.35, 0)
+		end
+		if p.grabAt and fq >= p.grabAt[1] then
+			local a = nil
+			for _, e in ipairs(s.actors) do
+				if e.spec.id == p.grabAt[2] then
+					a = e
+				end
+			end
+			local hand = a and a.actor.model:FindFirstChild(p.grabAt[3] or "RightHand")
+			if hand then
+				cf = hand.CFrame * CFrame.new(0, -0.45, 0) * CFrame.Angles(rad(90), 0, 0)
+			end
+		end
+		return cf
+	end
+
+	local function updateProps(s, fq)
+		for _, e in ipairs(s.props) do
+			local cf = propCF(s, e, fq)
+			if e.spec.id then
+				s.propCF[e.spec.id] = cf
+			end
+			local k = 0
+			if e.top then
+				local o = e.spec.opt or {}
+				if o.broken then
+					k = -1
+				elseif o.breakAt and fq >= o.breakAt then
+					k = math.clamp((fq - o.breakAt) / math.max(1, (o.breakTo or o.breakAt + 10) - o.breakAt), 0, 1)
+					k = k * k -- falls faster and faster
+				end
+				e.top.Parent = k >= 0 and e.model or nil
+				e.splinters.Parent = k ~= 0 and e.model or nil
+			end
+			e.model:PivotTo(cf)
+			if e.top and k >= 0 then -- hinge at the break point (0, 13, 5), the spar's centre 10.5 above it
+				e.top:PivotTo(cf * CFrame.new(0, 13, 5) * CFrame.Angles(rad(30 * k), 0, rad(-75 * k)) * CFrame.new(0, 10.5 - 1.2 * k, 0) * CFrame.Angles(0, 0, math.pi / 2))
+			end
+		end
+	end
+
+	local function updateActors(s, fq)
+		local ids = {}
+		for _, e in ipairs(s.actors) do
+			if e.spec.id then
+				ids[e.spec.id] = e.spec.path and pathAt(e.spec.path, fq) or e.spec.at or { 0, 0, 0 }
+			end
+		end
+		for _, e in ipairs(s.actors) do
+			local a = e.spec
+			local onCF = a.on and s.propCF[a.on]
+			local at = a.path and pathAt(a.path, fq) or a.at or { 0, 0, 0 }
+			local pos = s.point(at, not a.abs and onCF == nil, onCF)
+			local R = s.rot(a, at, onCF, ids)
+			local cf
+			if a.lift then
+				cf = CFrame.new(pos + V3(0, a.lift, 0)) * R
+			else
+				cf = CFrame.new(pos) * R * CFrame.new(0, e.actor.hip, 0)
+			end
+			e.actor.model:PivotTo(cf)
+			-- the clip: speed 0, time set by hand (twos)
+			local ck = keyAt(a.clips or {}, fq)
+			if ck then
+				if e.clip ~= ck then
+					if e.track then
+						e.track:Stop(0)
+					end
+					e.clip = ck
+					e.track = Anim.Track(e.actor.hum, ck[2])
+					if e.track then
+						e.track:Play(0, 1, 0)
+					end
+				end
+				local tr = e.track
+				if tr then
+					local t = (fq - ck[1]) / FPS * (ck[3] or 1)
+					local len = tr.Length
+					if len > 0 then
+						t = tr.Looped and (t % len) or math.min(t, len - 1 / 60)
+						tr.TimePosition = t
+					end
+					tr:AdjustSpeed(0)
+				end
+			end
+		end
+	end
+
+	local function updateCamera(s, f, shake)
+		local keys = s.def.cam
+		local a, b = keys[1], keys[#keys]
+		for i = 1, #keys - 1 do
+			if f >= keys[i][1] and f <= keys[i + 1][1] then
+				a, b = keys[i], keys[i + 1]
+			end
+		end
+		local k = (b[1] > a[1]) and ease(math.clamp((f - a[1]) / (b[1] - a[1]), 0, 1)) or 0
+		-- a camera riding the ship follows it on ones (the ship itself steps on twos)
+		local function resolve(key)
+			local onCF = nil
+			if key.on then
+				for _, e in ipairs(s.props) do
+					if e.spec.id == key.on then
+						onCF = propCF(s, e, f)
+					end
+				end
+			end
+			return s.point(key[2], key.snap and onCF == nil, onCF), s.point(key[3], key.snap and onCF == nil, onCF)
+		end
+		local pa, la = resolve(a)
+		local pb, lb = resolve(b)
+		local pos, look = pa:Lerp(pb, k), la:Lerp(lb, k)
+		local roll = (a.roll or 0) + ((b.roll or 0) - (a.roll or 0)) * k
+		local cf = CFrame.lookAt(pos, look) * CFrame.Angles(0, 0, rad(roll))
+		if shake then
+			cf = cf * CFrame.new(rnd:NextNumber(-0.35, 0.35), rnd:NextNumber(-0.35, 0.35), 0) * CFrame.Angles(0, 0, rad(rnd:NextNumber(-2, 2)))
+		end
+		cam.CFrame = cf
+		cam.FieldOfView = (a[4] or 50) + ((b[4] or 50) - (a[4] or 50)) * k
+		if s.rainPart then
+			s.rainPart.CFrame = CFrame.new(pos + V3(0, 45, 0))
+		end
+	end
+
+	local function crossed(s, e, f)
+		return s.lastF < e and f >= e
+	end
+
+	local function events(s, f, fi)
+		local shot = s.def
+		for _, snd in ipairs(shot.sounds or {}) do
+			if crossed(s, snd[1], f) then
+				local sound = Audio.Play(snd[2], { volume = snd[3] or 1 })
+				if sound then
+					table.insert(ctx.sounds, sound)
+				end
+			end
+		end
+		for _, fl in ipairs(shot.flashes or {}) do
+			if crossed(s, fl, f) then
+				Atmos.Flash(1)
+				local at = s.point({ rnd:NextNumber(-60, 60), 0, rnd:NextNumber(-140, -80) }, false)
+				table.insert(s.temp, { model = bolt(s.folder, at, rnd), untilF = fl + 3 })
+				white.BackgroundTransparency = 0.55
+			end
+		end
+		for _, fx in ipairs(shot.fx or {}) do
+			if crossed(s, fx[1], f) then
+				local onCF = fx.on and s.propCF[fx.on]
+				burst(s.folder, fx[2], s.point(fx.at, not fx.abs and onCF == nil, onCF), fx.n)
+			end
+		end
+		for i = #s.temp, 1, -1 do
+			if fi >= s.temp[i].untilF then
+				s.temp[i].model:Destroy()
+				table.remove(s.temp, i)
+			end
+		end
+		white.BackgroundTransparency = math.min(1, white.BackgroundTransparency + 0.15)
+		-- subtitle
+		if shot.line and f >= (shot.lineFrom or shot.from) and not s.lineShown then
+			s.lineShown = true
+			who.Text = string.upper(shot.who or "")
+			who.TextColor3 = (def.whoColor and def.whoColor[shot.who or ""]) or hex("ffd65a")
+			line.Text = shot.line
+			for _, t in ipairs({ who, line }) do
+				Tween(t, 0.25, { TextTransparency = 0 })
+				Tween(t:FindFirstChildOfClass("UIStroke"), 0.25, { Transparency = 0 })
+			end
+		end
+		-- fades + blur
+		local a = 1
+		if shot.fadeIn and f < shot.fadeIn[2] then
+			a = math.clamp((f - shot.fadeIn[1]) / (shot.fadeIn[2] - shot.fadeIn[1]), 0, 1)
+		end
+		if shot.fadeOut and f >= shot.fadeOut[1] then
+			a = math.min(a, 1 - math.clamp((f - shot.fadeOut[1]) / (shot.fadeOut[2] - shot.fadeOut[1]), 0, 1))
+		end
+		if s.def.from == 0 then
+			a = math.min(a, math.clamp(f / 12, 0, 1)) -- out of the black we loaded behind
+		end
+		black.BackgroundTransparency = a
+		if shot.blur then
+			local bk = math.clamp((f - shot.blur[1]) / (shot.blur[2] - shot.blur[1]), 0, 1)
+			blur.Enabled = bk < 1
+			blur.Size = (shot.blur[3] or 20) * (1 - ease(bk))
+		else
+			blur.Enabled = false
+		end
+		-- title card
+		if def.card and f >= def.card.from and not ctx.cardShown then
+			ctx.cardShown = true
+			Tween(card, 0.35, { TextTransparency = 0 })
+			Tween(card:FindFirstChildOfClass("UIStroke"), 0.35, { Transparency = 0 })
+			Tween(cardScale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			task.delay(0.5, function()
+				if cardLine.Parent then
+					Tween(cardLine, 0.6, { TextTransparency = 0 })
+					Tween(cardLine:FindFirstChildOfClass("UIStroke"), 0.6, { Transparency = 0 })
+				end
+			end)
+			Tween(who, 0.3, { TextTransparency = 1 })
+			Tween(line, 0.3, { TextTransparency = 1 })
+		end
+	end
+
+	local function hideLine()
+		for _, t in ipairs({ who, line }) do
+			Tween(t, 0.15, { TextTransparency = 1 })
+			Tween(t:FindFirstChildOfClass("UIStroke"), 0.15, { Transparency = 1 })
+		end
+	end
+
+	-- ---------------- play
+	local t0 = os.clock()
+	local skipped = false
+	local lastClock = os.clock()
+	while true do
+		RunService.RenderStepped:Wait()
+		local now = os.clock()
+		local f = (now - t0) * FPS
+		if f >= def.frames then
+			break
+		end
+		-- SKIP: hold
+		if holding.key or holding.button then
+			skipT += now - lastClock
+		else
+			skipT = math.max(0, skipT - (now - lastClock) * 2)
+		end
+		lastClock = now
+		skipFill.Size = UDim2.fromScale(math.clamp(skipT / HOLD_SKIP, 0, 1), 1)
+		if skipT >= HOLD_SKIP then
+			skipped = true
+			break
+		end
+		-- which shot
+		local idx = shotIdx
+		for i, shot in ipairs(def.shots) do
+			if f >= shot.from and f < shot.to then
+				idx = i
+			end
+		end
+		if idx ~= shotIdx then
+			if sc then
+				teardownShot(sc)
+				if sc.lineShown then
+					hideLine()
+				end
+			end
+			shotIdx = idx
+			sc = setupShot(def.shots[idx])
+		end
+		local fq, impact = poseFrame(sc.def, f)
+		updateProps(sc, fq)
+		updateActors(sc, fq)
+		updateCamera(sc, f, impact)
+		cc.Enabled = impact
+		if impact then
+			local first = math.floor(f) == fq
+			cc.Saturation = -1
+			cc.Contrast = first and 1.1 or 0.7
+			cc.Brightness = first and 0.18 or 0.05
+			cc.TintColor = first and Color3.new(1, 1, 1) or hex("ffe0d8")
+		end
+		events(sc, f, math.floor(f))
+		sc.lastF = f
+	end
+
+	-- ---------------- out: the card stays a beat (not after a skip), then back to the game
+	if not skipped and def.card then
+		local tEnd = os.clock() + CARD_HOLD
+		while os.clock() < tEnd do
+			RunService.RenderStepped:Wait()
+		end
+	end
+	Tween(black, 0.4, { BackgroundTransparency = 0 })
+	task.wait(0.42)
+	if sc then
+		teardownShot(sc)
+	end
+	ctx.skipped = skipped
+end
+
+local function cleanup(ctx)
+	for _, c in ipairs(ctx.conns) do
+		c:Disconnect()
+	end
+	for _, s in ipairs(ctx.sounds) do
+		if s.Parent then
+			s:Destroy()
+		end
+	end
+	for _, x in ipairs(ctx.fx or {}) do
+		x:Destroy()
+	end
+	if ctx.folder then
+		ctx.folder:Destroy()
+		ctx.folder = nil
+	end
+	for _, p in ipairs(ctx.hiddenParts) do
+		if p.Parent then
+			p.LocalTransparencyModifier = 0
+		end
+	end
+	for _, g in ipairs(ctx.hiddenGuis) do
+		if g.Parent then
+			g.Enabled = true
+		end
+	end
+	for _, t in ipairs(ctx.core) do
+		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, t, true)
+	end
+	if ctx.controls then
+		ctx.controls:Enable()
+	end
+	Atmos.SetClock(nil)
+	Atmos.HoldStorm(0)
+	State.bossIntroUntil = 0
+	local cam = workspace.CurrentCamera
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	cam.CameraType = Enum.CameraType.Custom
+	cam.FieldOfView = 70
+	if hum then
+		cam.CameraSubject = hum
+	end
+	local gui = ctx.gui
+	if gui then
+		for _, c in ipairs(gui:GetChildren()) do
+			if c:IsA("GuiObject") and c ~= ctx.black then
+				c.Visible = false
+			end
+		end
+		if ctx.black then
+			ctx.black.BackgroundTransparency = 0
+			Tween(ctx.black, 0.6, { BackgroundTransparency = 1 })
+		end
+		task.delay(0.65, function()
+			gui:Destroy()
+		end)
+	end
+end
+
+-- play a cutscene by id (an Origin id); yields until it is over. Returns true when it ran to the end or was skipped.
+function Cutscene.Play(id)
+	local def = Cfg.Get(id)
+	if not def or Cutscene.Playing then
+		return false
+	end
+	Cutscene.Playing = true
+	local ctx = { conns = {}, sounds = {}, hiddenGuis = {}, hiddenParts = {}, core = {} }
+	local ok, err = pcall(run, def, ctx)
+	if not ok then
+		warn("[Cutscene] " .. tostring(id) .. ": " .. tostring(err))
+	end
+	local ok2, err2 = pcall(cleanup, ctx)
+	if not ok2 then
+		warn("[Cutscene] cleanup: " .. tostring(err2))
+	end
+	Cutscene.Playing = false
+	return ok
+end
+
+function Cutscene.Has(id)
+	return Cfg.Get(id) ~= nil
+end
+
+-- the first-time intro: once the menu is closed and the voxel character is in
+function Cutscene.Start()
+	local busy = false
+	local function check()
+		local origin = player:GetAttribute("IntroOrigin")
+		if busy or not origin or not Cfg.Get(origin) then
+			return -- C2 Origins keep IntroOrigin until their cutscene exists
+		end
+		busy = true
+		task.spawn(function()
+			local Menu = require(script.Parent.Parent.UI.Menu)
+			while Menu.IsOpen do
+				task.wait(0.25)
+			end
+			local char = player.Character or player.CharacterAdded:Wait()
+			local t0 = os.clock()
+			while not char:GetAttribute("Voxelized") and char.Parent and os.clock() - t0 < 10 do
+				task.wait(0.1)
+			end
+			task.wait(0.6)
+			if player:GetAttribute("IntroOrigin") == origin then
+				Cutscene.Play(origin)
+				Net.Request("IntroSeen")
+			end
+			busy = false
+		end)
+	end
+	player:GetAttributeChangedSignal("IntroOrigin"):Connect(check)
+	check()
+end
+
+return Cutscene

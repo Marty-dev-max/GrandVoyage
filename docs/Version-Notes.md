@@ -2671,3 +2671,27 @@ New version notes go at the END of the remake section.
     tools/test.luau: crew orders block (config numbers, modules present; the hotkey-collision check covers `;`).
     Checked: selene, tools/build.sh (all data checks), UI harness PC + phone (no runtime errors). NOT checked in
     Studio (live play: guard stays aboard when you go ashore, passive follower ignores monkeys, wheel feel).
+  * 0.1.145-remake (S7 Origin cutscenes C1, docs/Plan-OriginCutscenes.md sec 1 / 1.1 / 4): `Controllers/Cutscene` +
+    `Config/Cutscenes` (Castaway, 7 shots = the approved C0 storyboard: frames at 24 FPS, anchors in the island layout
+    frame like tools/blender/storyboard.py: world = (x, z) + Ry(yaw) * (anchor * scale + offset), `abs` = y from the
+    anchor's ground (sea shots: SeaLevel), `snap` = ground under the point, `on = "ship"` = the prop's own frame).
+    Everything is client-only in workspace.Cutscene: hero = clone of YOUR character (scripts / billboards stripped,
+    root anchored, EvaluateStateMachine off, own Animator), NPCs = clone of the tagged NPC (the real one hidden with
+    LocalTransparencyModifier + its billboards off; stand-in = hero clone when it did not stream in), props built from
+    Parts (merchant ship with a hinged main-mast top that cracks + falls: breakAt/breakTo; wave, pendant, lantern
+    welded to a hand, gull = Assets.Pets.Gull_1, debris). Pacing: camera keys eased on ones; actors/props use
+    poseFrame = floor(f/2)*2 except `ones` ranges; clip tracks play at speed 0 with TimePosition set by hand;
+    `impact` frames freeze 2 frames + ColorCorrection B/W + camera shake. Env per shot: Atmos.SetClock, new
+    `Atmos.HoldStorm(k)` (Weather keeps calling SetStorm every frame; SetStorm now takes max(k, hold)), rain emitter
+    over the camera, lightning = Atmos.Flash + a neon bolt + white flash; under water = Controllers/Underwater (it
+    reacts to the camera under SeaLevel, so the cutscene sets nothing). UI: letterbox, Fredoka One subtitles with the
+    speaker colour (def.whoColor), title card + line (held 2.2 s after the last frame), SKIP = hold 1 s (button,
+    Space / Esc / Enter / gamepad B). HUD ScreenGuis + PlayerList/Chat/Emotes + PlayerModule controls off,
+    State.bossIntroUntil mutes the music; all restored in a pcall-protected cleanup.
+    Trigger: OriginService.Apply sets `d.seenIntro = false`; PlayerService sets player attr `IntroOrigin` on load
+    while it is false; Cutscene.Start waits for Menu.IsOpen false + Voxelized, plays, then Net `IntroSeen` (sets
+    p.seenIntro = true, clears the attr). Origins without data (C2) keep the flag so they get theirs later.
+    Replays: Quests -> Legends -> Memories (Watch) and Dev -> Cutscenes. New R15 clips in AnimClips (preview = true,
+    Studio-only until uploaded): Cut_GripRail, Cut_Thrown, Cut_Sink, Cut_SwimReach, Cut_Prone (actor laid flat with
+    rot -90 + lift), Cut_LeanLook, Cut_OfferHand; Loco_Walk for Rowan's walk-in.
+    Checked: build.sh (ALL CHECKS PASSED), UI harness (no runtime errors). NOT checked in Studio yet.

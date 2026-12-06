@@ -185,7 +185,7 @@ PR1 บรรณารักษ์ "The archive was raided. Every book, every ru
 | เฟส | ทำอะไร | ไฟล์ | ทดสอบ |
 |---|---|---|---|
 | **C0 storyboard ภาพ** | เรนเดอร์ภาพเฟรมหลัก 7-8 ภาพต่อเรื่องจากฉากเกาะจริงใน Blender ให้เจ้าของดู / แก้ก่อนทำท่า | `tools/blender/render_island.py` (+ สคริปต์วางนักแสดงในภาพ) | เจ้าของดูภาพ |
-| **C1 ระบบคัตซีน + Castaway** | `Controllers/Cutscene`, `Config/Cutscenes`, letterbox / ซับ / SKIP ค้าง / Memories, เรียกหลังเลือก Origin, คัตซีน Castaway ครบ + ท่าใหม่ | `Controllers/Cutscene.lua` (ใหม่), `Config/Cutscenes.lua` (ใหม่), `UI/Menu.lua`, `OriginService`, `Config/AnimClips`, `UI/Panels` (Memories) | ui_harness (คัตซีนจบแล้ว HUD กลับ), Studio |
+| **C1 ระบบคัตซีน + Castaway** (ทำแล้ว 0.1.142, รอเทสใน Studio) | `Controllers/Cutscene`, `Config/Cutscenes`, letterbox / ซับ / SKIP ค้าง / Memories, เรียกหลังเลือก Origin, คัตซีน Castaway ครบ + ท่าใหม่ | `Controllers/Cutscene.lua` (ใหม่), `Config/Cutscenes.lua` (ใหม่), `UI/Menu.lua`, `OriginService`, `Config/AnimClips`, `UI/Panels` (Memories) | ui_harness (คัตซีนจบแล้ว HUD กลับ), Studio |
 | **C2 คัตซีนอีก 4 เรื่อง** | Marine Cadet / Bounty Hunter / Outlaw / Relic Seeker + ของประกอบ (เรือคุก, ซองคำสั่ง, กระดานประกาศ, แผนที่) | `Config/Cutscenes`, `Config/AnimClips`, โมเดลของประกอบ (voxel) | Studio ทีละเรื่อง |
 | **C3 Tutorial บนเกาะ Origin** | ขั้น 1-9 (ข้อ 3.3), คำใบ้ลอย, ไม่ตายระหว่าง Tutorial, `Config/TutorialSpots`, ข้าม Tutorial, Daybreak ผ่านขั้นซ้ำอัตโนมัติ | `Controllers/TutorialHints.lua` (ใหม่), `Config/TutorialSpots.lua` (ใหม่), `Config/Quests` (บท 1 ใหม่), `QuestService` (เป้าหมายใหม่), `PlayerService` (ไม่ตาย), `HUD` (ปุ่มมือถือกะพริบ) | Studio ด้วยตัวละครใหม่ทุก Origin (PC + มือถือในตัวจำลอง) |
 

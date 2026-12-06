@@ -36,6 +36,8 @@ local Settings = require(script.Parent.Parent.Controllers.Settings)
 local Atmos = require(script.Parent.Parent.Controllers.Atmos)
 local CharAnim = require(script.Parent.Parent.Controllers.CharAnim)
 local CreatureAnim = require(script.Parent.Parent.Controllers.CreatureAnim)
+local Cutscene = require(script.Parent.Parent.Controllers.Cutscene) -- C1 Origin intros (Legends -> Memories, Dev tab)
+local CutscenesCfg = require(Shared.Config.Cutscenes)
 
 local Panels = {}
 local player = Players.LocalPlayer
@@ -4479,6 +4481,17 @@ function Panels.Settings(args)
 					task.delay(0.1, refresh)
 				end)
 			end
+			-- C1: Origin intro cutscenes (Controllers/Cutscene; Cut_* clips are Studio previews until uploaded)
+			UI.Section(list, "🎬", "Cutscenes", T.Gold)
+			local cgrid = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 54), Parent = list })
+			New("UIGridLayout", { CellSize = UDim2.fromOffset(176, 46), CellPadding = UDim2.fromOffset(8, 8), Parent = cgrid })
+			for _, id in ipairs(CutscenesCfg.Order) do
+				if CutscenesCfg.Get(id) then
+					UI.Button(cgrid, "Intro: " .. id, T.Gold, nil, function()
+						task.spawn(Cutscene.Play, id)
+					end)
+				end
+			end
 			-- 0.1.45: Kimodo previews made on this PC (kimodo-gen.bat -> AnimClipsLocal.lua), one button each
 			local prev = {}
 			for name, clip in pairs(require(game:GetService("ReplicatedStorage").Shared.Modules.Anim).Clips) do
@@ -4793,6 +4806,22 @@ function Panels.Quests(args)
 			State.onLegends = function()
 				if body:IsDescendantOf(game) and tab == "Legends" then
 					render()
+				end
+			end
+			-- C1 Memories: watch your Origin's intro again (Controllers/Cutscene)
+			local myOrigin = p and p.origin
+			if myOrigin then
+				local cs = CutscenesCfg.Get(myOrigin)
+				UI.Section(body, "📖", "Memories", T.Gold, "the day your story began")
+				local mrow = UI.Card(body, UDim2.new(1, -12, 0, 70), T.Panel)
+				UI.Text(mrow, cs and cs.title or string.upper(myOrigin), 17, T.Text, "Display", { Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -200, 0, 24), TextWrapped = false })
+				UI.Text(mrow, cs and cs.line or "This memory is still being drawn. Coming soon.", 13, T.TextSoft, "Semi", { Position = UDim2.fromOffset(14, 32), Size = UDim2.new(1, -200, 0, 32) })
+				if cs then
+					local _, h = UI.Button(mrow, "Watch", T.Gold, UDim2.fromOffset(150, 42), function()
+						task.spawn(Cutscene.Play, myOrigin)
+					end)
+					h.AnchorPoint = Vector2.new(1, 0.5)
+					h.Position = UDim2.new(1, -12, 0.5, 0)
 				end
 			end
 			local lv = State.legends

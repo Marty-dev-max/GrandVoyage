@@ -1037,6 +1037,68 @@ C.Loco_LandHard = { rig = "R15", priority = "Action", length = 0.75, keys = {
 
 -- ===== Kimodo clips (tools/kimodo_to_clip.py --out src/shared/Config/AnimClips.lua writes marked blocks here) =====
 
+-- ===== C1 Origin cutscenes (Plan-OriginCutscenes, Config/Cutscenes): actor poses, keys on the 1/24 s grid =====
+-- Controllers/Cutscene holds each track at speed 0 and steps TimePosition itself (characters on twos = 1/12 s, on ones
+-- inside a shot's `ones` ranges). `preview` = built at runtime in Studio until the Assets lane uploads them.
+local F = 1 / 24
+C.Cut_GripRail = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- clinging to the rail in a storm
+	{ t = 0, pose = { UpperTorso = { -22, 0, 0 }, Head = { -12, 0, 0 }, RightUpperArm = { 75, 0, 12 }, RightLowerArm = { 35, 0, 0 },
+		LeftUpperArm = { 75, 0, -12 }, LeftLowerArm = { 35, 0, 0 }, RightUpperLeg = { 25, 0, 0 }, RightLowerLeg = { -35, 0, 0 },
+		LeftUpperLeg = { -12, 0, 0 }, LeftLowerLeg = { -10, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -0.35, 0 } } },
+	{ t = 12 * F, pose = { UpperTorso = { -30, 0, 6 }, Head = { -18, 8, 0 }, RightUpperArm = { 82, 0, 10 }, RightLowerArm = { 25, 0, 0 },
+		LeftUpperArm = { 70, 0, -16 }, LeftLowerArm = { 45, 0, 0 }, RightUpperLeg = { 30, 0, 0 }, RightLowerLeg = { -42, 0, 0 },
+		LeftUpperLeg = { -8, 0, 0 }, LeftLowerLeg = { -14, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -0.45, 0 } } },
+	{ t = 24 * F, pose = { UpperTorso = { -22, 0, 0 }, Head = { -12, 0, 0 }, RightUpperArm = { 75, 0, 12 }, RightLowerArm = { 35, 0, 0 },
+		LeftUpperArm = { 75, 0, -12 }, LeftLowerArm = { 35, 0, 0 }, RightUpperLeg = { 25, 0, 0 }, RightLowerLeg = { -35, 0, 0 },
+		LeftUpperLeg = { -12, 0, 0 }, LeftLowerLeg = { -10, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -0.35, 0 } } },
+} }
+C.Cut_Thrown = { rig = "R15", priority = "Action", preview = true, length = 24 * F, keys = { -- a wave knocks you off your feet
+	{ t = 0, pose = { UpperTorso = { -22, 0, 0 }, RightUpperArm = { 75, 0, 12 }, LeftUpperArm = { 75, 0, -12 } } },
+	{ t = 4 * F, pose = { UpperTorso = { 18, 0, 20 }, Head = { 25, 20, 0 }, RightUpperArm = { 150, 0, 45 }, RightLowerArm = { 20, 0, 0 },
+		LeftUpperArm = { 120, 0, -60 }, LeftLowerArm = { 30, 0, 0 }, RightUpperLeg = { 45, 0, 15 }, RightLowerLeg = { -50, 0, 0 },
+		LeftUpperLeg = { -20, 0, -10 }, LeftLowerLeg = { -20, 0, 0 } } },
+	{ t = 24 * F, pose = { UpperTorso = { 25, 0, 28 }, Head = { 30, 25, 0 }, RightUpperArm = { 165, 0, 30 }, RightLowerArm = { 10, 0, 0 },
+		LeftUpperArm = { 140, 0, -70 }, LeftLowerArm = { 20, 0, 0 }, RightUpperLeg = { 60, 0, 20 }, RightLowerLeg = { -70, 0, 0 },
+		LeftUpperLeg = { -30, 0, -15 }, LeftLowerLeg = { -30, 0, 0 } } },
+} }
+C.Cut_Sink = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- drifting down under water
+	{ t = 0, pose = { UpperTorso = { 10, 0, 0 }, Head = { 15, 0, 0 }, RightUpperArm = { 150, 0, 25 }, LeftUpperArm = { 140, 0, -30 },
+		RightUpperLeg = { 15, 0, 5 }, RightLowerLeg = { -25, 0, 0 }, LeftUpperLeg = { -10, 0, -5 }, LeftLowerLeg = { -30, 0, 0 } } },
+	{ t = 24 * F, pose = { UpperTorso = { 14, 0, 0 }, Head = { 20, 0, 0 }, RightUpperArm = { 160, 0, 15 }, LeftUpperArm = { 150, 0, -20 },
+		RightUpperLeg = { 5, 0, 5 }, RightLowerLeg = { -35, 0, 0 }, LeftUpperLeg = { 0, 0, -5 }, LeftLowerLeg = { -20, 0, 0 } } },
+	{ t = 48 * F, pose = { UpperTorso = { 10, 0, 0 }, Head = { 15, 0, 0 }, RightUpperArm = { 150, 0, 25 }, LeftUpperArm = { 140, 0, -30 },
+		RightUpperLeg = { 15, 0, 5 }, RightLowerLeg = { -25, 0, 0 }, LeftUpperLeg = { -10, 0, -5 }, LeftLowerLeg = { -30, 0, 0 } } },
+} }
+C.Cut_SwimReach = { rig = "R15", priority = "Action", preview = true, length = 16 * F, keys = { -- the hand shoots out for the pendant
+	{ t = 0, pose = { UpperTorso = { 10, 0, 0 }, RightUpperArm = { 150, 0, 25 }, LeftUpperArm = { 140, 0, -30 } } },
+	{ t = 6 * F, pose = { UpperTorso = { -15, -20, 0 }, Head = { -15, 0, 0 }, RightUpperArm = { 100, 0, 5 }, RightLowerArm = { 5, 0, 0 },
+		LeftUpperArm = { 160, 0, -35 }, RightUpperLeg = { -15, 0, 0 }, LeftUpperLeg = { 20, 0, 0 }, LeftLowerLeg = { -40, 0, 0 } } },
+	{ t = 16 * F, pose = { UpperTorso = { -18, -25, 0 }, Head = { -18, 0, 0 }, RightUpperArm = { 95, 0, 5 }, RightLowerArm = { 60, 0, 0 },
+		LeftUpperArm = { 155, 0, -35 }, RightUpperLeg = { -15, 0, 0 }, LeftUpperLeg = { 20, 0, 0 }, LeftLowerLeg = { -40, 0, 0 } } },
+} }
+C.Cut_Prone = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- washed up, face down (the actor itself is laid flat)
+	{ t = 0, pose = { Head = { 0, 40, 0 }, RightUpperArm = { 25, 0, 25 }, RightLowerArm = { 20, 0, 0 }, LeftUpperArm = { 160, 0, -20 },
+		LeftLowerArm = { 15, 0, 0 }, RightUpperLeg = { 5, 0, 8 }, LeftUpperLeg = { -5, 0, -4 }, LeftLowerLeg = { -20, 0, 0 } } },
+	{ t = 24 * F, pose = { Head = { 0, 40, 0 }, UpperTorso = { 2, 0, 0 }, RightUpperArm = { 25, 0, 25 }, RightLowerArm = { 20, 0, 0 }, LeftUpperArm = { 160, 0, -20 },
+		LeftLowerArm = { 15, 0, 0 }, RightUpperLeg = { 5, 0, 8 }, LeftUpperLeg = { -5, 0, -4 }, LeftLowerLeg = { -20, 0, 0 } } },
+	{ t = 48 * F, pose = { Head = { 0, 40, 0 }, RightUpperArm = { 25, 0, 25 }, RightLowerArm = { 20, 0, 0 }, LeftUpperArm = { 160, 0, -20 },
+		LeftLowerArm = { 15, 0, 0 }, RightUpperLeg = { 5, 0, 8 }, LeftUpperLeg = { -5, 0, -4 }, LeftLowerLeg = { -20, 0, 0 } } },
+} }
+C.Cut_LeanLook = { rig = "R15", priority = "Action", preview = true, length = 24 * F, keys = { -- Rowan bends over the castaway, lantern out
+	{ t = 0, pose = { RightUpperArm = { 20, 0, 8 }, RightLowerArm = { 30, 0, 0 } } },
+	{ t = 12 * F, pose = { UpperTorso = { -32, 0, 0 }, Head = { 15, 0, 0 }, RightUpperArm = { 55, 0, 12 }, RightLowerArm = { 35, 0, 0 },
+		LeftUpperArm = { 15, 0, -10 }, LeftLowerArm = { 40, 0, 0 }, RightUpperLeg = { 20, 0, 0 }, RightLowerLeg = { -25, 0, 0 } } },
+	{ t = 24 * F, pose = { UpperTorso = { -38, 0, 0 }, Head = { 20, 0, 0 }, RightUpperArm = { 60, 0, 12 }, RightLowerArm = { 30, 0, 0 },
+		LeftUpperArm = { 15, 0, -10 }, LeftLowerArm = { 40, 0, 0 }, RightUpperLeg = { 22, 0, 0 }, RightLowerLeg = { -28, 0, 0 } } },
+} }
+C.Cut_OfferHand = { rig = "R15", priority = "Action", preview = true, length = 24 * F, keys = { -- "up you get": a hand held down
+	{ t = 0, pose = { UpperTorso = { -38, 0, 0 }, Head = { 20, 0, 0 }, LeftUpperArm = { 30, 0, -10 }, LeftLowerArm = { 30, 0, 0 } } },
+	{ t = 10 * F, pose = { UpperTorso = { -40, 10, 0 }, Head = { 22, 0, 0 }, RightUpperArm = { 85, 0, -8 }, RightLowerArm = { 15, 0, 0 },
+		LeftUpperArm = { 30, 0, -10 }, LeftLowerArm = { 30, 0, 0 }, RightUpperLeg = { 22, 0, 0 }, RightLowerLeg = { -28, 0, 0 } } },
+	{ t = 24 * F, pose = { UpperTorso = { -40, 10, 0 }, Head = { 22, 0, 0 }, RightUpperArm = { 80, 0, -8 }, RightLowerArm = { 22, 0, 0 },
+		LeftUpperArm = { 30, 0, -10 }, LeftLowerArm = { 30, 0, 0 }, RightUpperLeg = { 22, 0, 0 }, RightLowerLeg = { -28, 0, 0 } } },
+} }
+
 -- 0.1.45: clips kimodo-gen.bat converted on the owner's PC live in AnimClipsLocal.lua (gitignored). In Studio only
 -- they replace the clips of the same name as a preview (`preview` = built at runtime, never the uploaded id);
 -- a published place ignores them (KeyframeSequenceProvider ids do not play live).

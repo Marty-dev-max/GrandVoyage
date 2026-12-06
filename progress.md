@@ -14,6 +14,7 @@
 3. **R5 โลก (docs/Plan-WorldMap.md)**: W1 ✅ · W2 ฝั่งไหลลงทะเล 2 → W3 เกาะทะเล 2 → W4 เมืองใต้ทะเล + ทางลอดใต้กำแพง → W5 ทะเล 3
 4. **R7 ผลไม้ v3**: แผนเขียนแล้ว `docs/Plan-Fruits-v3.md` (7 ธ.ค.) **รอเจ้าของตอบ 10 คำถามท้ายแผน** แล้วเลน S4 สร้างเฟส F1-F8 (3 สาย Body/Element/Beast + ผล Beast ใหม่, Mastery ปลดท่า + Fruit Points, Awakening, Talent ดัดแปลงท่า, Willpower ต้าน, จุดเกิดลับ, สายไม่กินผล Sea's Favor, เปลี่ยนชื่อเสี่ยง IP)
 5. **R8 เรือ v3**: แผนเขียนแล้ว `docs/Plan-Ships-v3.md` (7 ธ.ค.) **รอเจ้าของตอบ 10 คำถามท้ายแผน** แล้วเลน S5 สร้างเฟส N1-N7 (สถานะผิดปกติ + Antidote, ความเสียหายแยกส่วน, รูรั่ว + จุดซ่อม, เรือ NPC โดนลม/พายุ + หมดสภาพ, Galley Stove, ความภักดี + ท่าประสาน + กบฏ)
+5b. **Origin v2 + ช่วงเลเวล 50-70 + เกาะโจร**: แผนเขียนแล้ว `docs/Plan-Origins-v2.md` (7 ธ.ค.) **รอเจ้าของตอบ 7 คำถาม** (เควสหลักจบ ~Lv 50 แต่ E05 สั่งถึง 70 = ช่องฟาร์ม 3.3 ล้าน EXP → บอร์ด Trials 6 ข้อ; เนื้อเรื่อง 3 บทต่อ Origin; เกาะโจร Blackwake Haven + ตลาดมืด + Echo Conch สาย Haven ให้ Outlaw ที่ร้านเมืองไม่ขายให้)
 6. งานย่อยค้าง: Mastery (Antidote รอสถานะผิดปกติ, Galley Stove, XP Gunner จากยิงใบเรือ, เรือ NPC ยังไม่โดนลม/พายุ), Bounce Gear 3/4 ยังไม่มีท่า/FX ของตัวเอง → ย้ายเข้าแผนแล้ว: Mastery ค้างอยู่ใน Plan-Ships-v3 (N1 Antidote, N2 XP Gunner, N4 เรือ NPC, N5 Galley Stove), Gear 3/4 อยู่ใน Plan-Fruits-v3 (F6, F8)
 7. เตรียมเปิดเกม: หน้าเกม (docs/gamepage), ลองซื้อจริง 1 รอบต่อสินค้า, ตั้ง R15, เปิด **Studio API access** (บอร์ด World First ต้องใช้)
 

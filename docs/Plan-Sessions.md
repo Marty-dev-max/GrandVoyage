@@ -18,6 +18,9 @@
 งานเพิ่ม (7 ธ.ค., `docs/Plan-Origins-v2.md`, เจ้าของเลือกแล้ว: บอร์ด Trials + เกาะโจร Rumhold = เกาะเกิด Outlaw: ช่วง Lv 50-70, เนื้อเรื่อง 3 บทของแต่ละ Origin, ตลาดมืด):
 **S3** รับ O1 บอร์ด Trials (อนุมัติแล้ว เริ่มได้เลย), O3 ร้านเกาะโจร, O4 บท 1-2 ของ Origin, O5 Echo Conch สาย Haven (หลัง U5), O6 บท 3 · **S6** รับ O2 ขยาย Shackle Reef เป็น Rumhold (แทรกก่อน W2 ได้)
 
+งานเพิ่ม (7 ธ.ค., `docs/Plan-OriginCutscenes.md`, **รอเจ้าของอนุมัติ** 7 คำถามท้ายแผน): คัตซีนเปิดเรื่อง 5 Origin (storyboard 24 FPS) + Tutorial หลังคัตซีนบนเกาะ Origin
+เฟส C0 ภาพ storyboard → C1 ระบบคัตซีน + Castaway → C2 อีก 4 เรื่อง → C3 Tutorial (= ช่วงแรกของ O4) · เสนอเปิดเลนใหม่ **S7 เรื่อง + คัตซีน + Tutorial** (ท่า / โมเดลของประกอบส่ง S1)
+
 ## ลำดับรอบ (wave)
 
 - **รอบ 1 (เริ่มได้เลย, 4 session พร้อมกัน)**: S1 Assets · S2 QA + บั๊ก · S3 Legends (เริ่ม U1 ที่เหลือ) · S4 + S5 ขั้น 1 = session เดียวเขียนแผน 2 ฉบับ (แก้แค่ docs ไม่ชนใคร)

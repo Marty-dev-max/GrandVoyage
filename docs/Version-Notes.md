@@ -2406,3 +2406,9 @@ New version notes go at the END of the remake section.
     distance only, so Bastion Rock was hidden and re-shown every second (Output: dozens of "BastionRock out of view:
     3923 parts stashed"). Cutscenes (C0), fly-overs and spectating move the camera like that. The 1 s pass now never
     hides a zone whose edge is within 120 studs of the character's root. Nothing else changed.
+
+  * 0.1.135-remake (owner, 8 Dec): Professor Quill gets a GREEN AFRO (Looks hair "Afro", hair1 4CB84A, hair2 1E5A28 =
+    the dark-green flecks) instead of the bald crown with grey sides; the professor kit no longer adds grey side/back
+    hair, and the quill now sticks out of the afro (right side) instead of hiding behind the ear. Storyboard cast
+    `professor` uses the new storyboard.py hair_style "afro" (voxel ball, face open, hair2 flecks); Relic Seeker shots
+    3/5/7 and professor_quill.png re-rendered. Baked World NPC: reopen the rebuilt place to see it (no WORLD_VERSION bump).

@@ -1185,6 +1185,18 @@ def person(look, pose_name, M_root, coll, hold=None, extra_pose=None):
         for s in (-1, 1):
             g.add("box", Mh @ T(s * 0.82, H * 0.62, 0.15) @ Sc(0.1, 0.5, 1.2), hair)
         g.add("box", Mh @ T(0, H * 0.62, 0.82) @ Sc(1.5, 0.5, 0.1), hair)
+    elif hs == "afro":  # Professor Quill (owner, 8 Dec): a voxel ball of hair, face left open, darker flecks (hair2)
+        rnd = random.Random(22)
+        cy, cz, rx, ry, rz, st = H * 0.82, 0.12, H * 0.82, H * 0.74, H * 0.82, 0.3
+        n = int(rx / st) + 1
+        for i in range(-n, n + 1):
+            for j in range(-n, n + 1):
+                for k in range(-n, n + 1):
+                    x, y, z = i * st, cy + j * st, cz + k * st
+                    d = (x / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2
+                    if d > 1 or d < 0.55 or y < H * 0.3 or (z < 0.05 and y < H * 0.98):
+                        continue
+                    g.add("box", Mh @ T(x, y, z) @ Sc(st + 0.02), look.get("hair2", hair) if rnd.random() < 0.12 else hair)
     elif hs == "bun":
         g.add("box", Mh @ T(0, H + 0.1, 0.05) @ Sc(H + 0.1, 0.3, H + 0.1), hair)
         g.add("box", Mh @ T(0, H + 0.4, 0.35) @ Sc(0.75, 0.6, 0.75), hair)

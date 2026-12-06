@@ -347,12 +347,13 @@ local NPC_LOOK = {
 		shoes2 = "2A1E18", skin = "EABE96",
 	},
 	-- 0.1.128 (owner, Plan-OriginCutscenes 2.5): the Inkwell guide is a sea-going scholar, not a wizard. Tall, lean,
-	-- sun-tanned, bald crown with grey sides, faded navy long sea coat over a cream shirt, khaki trousers, travel boots;
-	-- the "professor" kit (voxelHat) adds round gold glasses, a short white moustache + beard, a quill behind the ear,
+	-- sun-tanned, faded navy long sea coat over a cream shirt, khaki trousers, travel boots. Owner (0.1.135): a GREEN AFRO
+	-- (hair1 green, hair2 = dark green flecks), was bald with grey sides.
+	-- the "professor" kit (voxelHat) adds round gold glasses, a short white moustache + beard, a quill stuck in the afro,
 	-- a satchel of notebooks and a brass spyglass at the belt.
 	["Professor Quill"] = {
-		shirt = "Captain Coat", pants = "Cargo", shoes = "Tall Boots", hat = "professor", hair = "Bald", eyes = "Calm",
-		mouth = "Small Smile", body = 3, hair1 = "A8A8B0", hair2 = "A8A8B0", shirt1 = "3E5272", shirt2 = "E8DCC0",
+		shirt = "Captain Coat", pants = "Cargo", shoes = "Tall Boots", hat = "professor", hair = "Afro", eyes = "Calm",
+		mouth = "Small Smile", body = 3, hair1 = "4CB84A", hair2 = "1E5A28", shirt1 = "3E5272", shirt2 = "E8DCC0",
 		pants1 = "8A7A5A", pants2 = "6A5A40", shoes1 = "5A3C28", shoes2 = "3A2618", eyes1 = "5A6A80", skin = "BE8860",
 	},
 	["Lieutenant Pell"] = {
@@ -454,14 +455,13 @@ local function voxelHat(model, kind)
 		blk(Vector3.new(0.45, 0.45, 0.45), Color3.fromRGB(255, 40, 40), Vector3.new(0, 5.35, -0.95))
 	elseif kind == "professor" then
 		-- head cube: centre y 5.54, 1.75 wide, front face at z -0.875 (-Z = face, +X = his right)
-		local gold, white, grey = Color3.fromRGB(214, 170, 60), Color3.fromRGB(240, 240, 236), Color3.fromRGB(168, 168, 176)
+		local gold, white = Color3.fromRGB(214, 170, 60), Color3.fromRGB(240, 240, 236)
 		local function rot(size, color, cf, mat)
 			local b = part(model, Enum.PartType.Block, size, color, cf, { material = mat or Enum.Material.SmoothPlastic, name = "NpcHat" })
 			b.Anchored = true
 			return b
 		end
-		for _, sx in ipairs({ -1, 1 }) do -- grey hair over the ears + round gold glasses
-			blk(Vector3.new(0.16, 0.62, 1.3), grey, Vector3.new(sx * 0.9, 5.5, 0.15))
+		for _, sx in ipairs({ -1, 1 }) do -- round gold glasses
 			local ex, ey, z = sx * 0.42, 5.6, -0.92
 			-- round rims: four short sides + four corner blocks set inward (reads as a circle at voxel scale)
 			blk(Vector3.new(0.3, 0.07, 0.06), gold, Vector3.new(ex, ey + 0.27, z), Enum.Material.Metal)
@@ -473,14 +473,12 @@ local function voxelHat(model, kind)
 			end
 			blk(Vector3.new(0.06, 0.06, 0.9), gold, Vector3.new(sx * 0.9, ey + 0.18, -0.45), Enum.Material.Metal) -- arm
 		end
-		blk(Vector3.new(1.62, 0.62, 0.14), grey, Vector3.new(0, 5.45, 0.9)) -- back of the head
 		blk(Vector3.new(0.2, 0.06, 0.06), gold, Vector3.new(0, 5.66, -0.92), Enum.Material.Metal) -- bridge
 		blk(Vector3.new(0.86, 0.15, 0.12), white, Vector3.new(0, 5.3, -0.93)) -- moustache
 		blk(Vector3.new(1.1, 0.3, 0.12), white, Vector3.new(0, 4.82, -0.92)) -- short beard
 		blk(Vector3.new(0.8, 0.2, 0.5), white, Vector3.new(0, 4.62, -0.72))
-		-- quill behind the right ear
-		rot(Vector3.new(0.08, 1.25, 0.3), Color3.fromRGB(246, 242, 226), CFrame.new(1.02, 6.2, 0.05) * CFrame.Angles(math.rad(22), 0, math.rad(-14)))
-		rot(Vector3.new(0.05, 0.35, 0.05), Color3.fromRGB(40, 36, 44), CFrame.new(1.0, 5.5, -0.2) * CFrame.Angles(math.rad(22), 0, math.rad(-14)))
+		-- quill stuck in the afro (right side), the feather pokes out of the top
+		rot(Vector3.new(0.1, 1.3, 0.34), Color3.fromRGB(246, 242, 226), CFrame.new(1.0, 7.15, 0.1) * CFrame.Angles(math.rad(15), 0, math.rad(-24)))
 		-- satchel of notebooks on the back of the left hip, strap over the right shoulder (lean body: torso 1.6 x 0.78)
 		local leather = Color3.fromRGB(122, 82, 54)
 		blk(Vector3.new(0.95, 0.85, 0.42), leather, Vector3.new(-0.5, 2.95, 0.62), Enum.Material.Fabric)

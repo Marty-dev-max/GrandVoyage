@@ -773,6 +773,7 @@ do
 		check(pvpKey ~= nil, "Hotkeys has no PvP action")
 	end
 	print("  pvp toggle:", errors == 0, #(P.SafeZones or {}) .. " safe plazas")
+end
 -- Sea Beasts v2 (docs/Plan-SeaBeasts.md): every species has generated pieces, a monster def + Mythic card, valid
 -- palettes, a kit made of real moves (each with a counter), and BeastLook rolls the same look from the same seed
 do

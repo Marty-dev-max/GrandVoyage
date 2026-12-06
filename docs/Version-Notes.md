@@ -2481,3 +2481,43 @@ New version notes go at the END of the remake section.
     feel": kept only the feel (no skull, full white crossbones, one bold orange tribal swirl on black) and drew a
     curling wave with triangular saw teeth on its crest instead of a shark (IP rule + Mikan note). Sail/cloth
     1A1A1E. Not checked in Studio yet.
+   0.1.139-remake (Sea Beasts v2, docs/Plan-SeaBeasts.md, owner 7 Dec: "like the Bay Serpent boss, but much harder";
+   2 complete bosses beat 4 shallow ones): the Doldrums no longer spawn a placeholder Leviathan every 4 s
+   (ShipService.updateSeaKings + ship.seaKings + GameConfig.CalmBelt.SeaKing* removed). calmBeltTick ->
+   `SeaBeastService.CalmTick(ship)`: a player ship SeaBeasts.Encounter.Delay (10) s in the Doldrums with no beast and no
+   cooldown -> ONE boss (weighted roster, tier Doldrums) rises SpawnDist + radius away; cooldown KillCooldown 300 /
+   FleeCooldown 120 per ship, MaxServer 4, FollowOut 30 s out of the zone, GiveUp 20 s with no target (dive = gone,
+   MonsterService.Forget, no rewards). Despawn -> SeaBeastService.ShipGone.
+   Server (Services/SeaBeastService): the model is ONE invisible root Part "HumanoidRootPart" (0.85 x head size, the
+   hitbox) + a PlatformStand Humanoid (EvaluateStateMachine off), AlignPosition / AlignOrientation (OneAttachment) at
+   10 Hz like the Bay Serpent's seaInit; MonsterService.Spawn(opts.model, def = clone x tier hp/atk, static,
+   noRespawn, canDamage (rising/fight only), onDamage, onDeath). NEW MonsterService.Damage hook `opts.onDamage(mob,
+   amount, player, kind) -> amount` (before the floor): Exposed x SB.ExposedMult, lure x weakMult + counters for
+   Crush breakFree / Lure stagger / Swallow escape. Body = SerpentChain with the species spec x scale; BodyPts (5 Hz)
+   include the client's neck curl (lift = rise * max(0, 1 - d / (8*scale + rise*0.75))^1.4) so the raised neck is
+   hittable; BodyRadius = spec radius. Moves set expiring overrides (hold {pos|fn, untilT, vel}, yGoal, face, pitch)
+   and use a moveId token (cancel() bumps it): Bite (line, lunge at 220 studs/s, Exposed), Coil (circle on the ship's
+   near side), Roar (r 150 round the head, airborne players = DODGED, else Stun push), Crush (laps the ship, slowUntil),
+   Swallow (circle on the ship; still inside at strike -> ship.beastHold, gnaw ticks, escape / fail; ships with radius >
+   maxRadius x scale x WorldScale get a chomp), Lure (LureCharge 0..1, players facing the lure (root LookVector) get
+   stunned), Gulp (ship.beastPull toward the mouth), Wave (Knock push power 120 + ship.beastPush), Barrage (staggered
+   circles). Ship damage = ship.maxHp x move.ship x phase ship mult. Phases from SB.PhaseAt at 60 / 30 %: Phase attr,
+   BeastFX Enrage, interval x speed. ShipService.stepShip: beastHold (vel toward the jaws, speed 0), beastPull,
+   beastPush (x SCALE, fading) before the World bounds block.
+   Client (Controllers/BeastBody): builds head + segments + tail from Assets.SeaBeasts/<Id>_<Piece> (AssetService
+   target Beast_<Id>_<Piece>, size = max(vox) x voxel) or a block fallback named by zone, Look.Prune + Look.Paint from
+   LookSeed, repaint on Phase; per frame BulkMoveTo of every part (rel CFrames from the piece pivot; Jaw_* parts turn
+   round JawHinge by Jaw x jawOpen); slither + travelling humps + neck curl + Coil arc; Highlight = hit flash (HP drop),
+   Exposed gold pulse, enrage red; lure PointLight grows with LureCharge; Dead / model gone = sinks + fades 4 s.
+   BeastFX (Net.ReliableFX) moves: Coil, Roar, Wave, Gulp, LureFlash (screen flash, strong when the camera faces it),
+   LureBreak, Enrage, Exposed, Rise. Parts carry SerpentOf = MobUid (Combat.mobModel).
+   Config: SeaBeasts Moves numbers (Crush tele 3 + breakFree 0.01 + exposed 2.5, Swallow gnaw replaces interrupt, Wave
+   knock 120, Roar radius 150 so it reaches the ship it circles), SB.Counter (one line per move; tests require it).
+   Dev tab "Sea Beasts" + Admin `seabeast` (WORLD_CMDS): gallery (display state, harmless, dives after 120 s) |
+   <Species> | random [:shiny|:albino|:sea2|:sea3] | phase2 | phase3 | exposed | move:<Move> | clear.
+   Zone banner "NO WIND! SEA BEASTS!", Doldrums toast reworded. Meshes (6 GLBs in assets/models3d, 7.2 MB) are NOT
+   uploaded yet (Studio MCP refused the worktree folder; needs the owner's approval or ROBLOX_API_KEY):
+   `python3 tools/upload_models.py assets/models3d src/shared/Config/Models.lua --only Beast_Bramblejaw_Head,...`.
+   Checked: selene, tools/test.luau (new sea beast block: vox markers, kits, counters, phases, look determinism, size),
+   an offline Lune smoke run of every move on both species with mocked services (scratch, not in the repo),
+   tools/build.sh. NOT checked in Studio (another session's playtest held it).

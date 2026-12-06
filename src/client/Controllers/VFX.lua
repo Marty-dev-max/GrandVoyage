@@ -1758,6 +1758,50 @@ end
 -- the real parts for the roll (LocalTransparencyModifier) and spins an anchored copy around the body centre that
 -- follows the real root; dust kicks up at both ends. Works for every monster model, no animation asset.
 local rolling = {}
+-- 0.1.103 (owner: every move needs real motion + keyframes): MobRoll poses are keyframe tracks, sampled with an
+-- ease per segment. key = { t (0..1), value, ease? } ease: "io" in-out (default) | "in" | "out" | "lin"
+local function sampleTrack(keys, k)
+	if k <= keys[1][1] then
+		return keys[1][2]
+	end
+	for i = 2, #keys do
+		local a, b = keys[i - 1], keys[i]
+		if k <= b[1] then
+			local u = (k - a[1]) / math.max(1e-4, b[1] - a[1])
+			local e = b[3] or "io"
+			if e == "in" then
+				u = u * u
+			elseif e == "out" then
+				u = 1 - (1 - u) * (1 - u)
+			elseif e == "io" then
+				u = u * u * (3 - 2 * u)
+			end
+			return a[2] + (b[2] - a[2]) * u
+		end
+	end
+	return keys[#keys][2]
+end
+VFX.SampleTrack = sampleTrack
+
+-- the clips. angle = forward pitch in degrees (x dir), lift = share of the clearance, move = share of from -> to,
+-- arc = share of the jump arc. Dodge: crouch, kick off, tuck roll back, land. Leap (s = dive share): rear back,
+-- stretch out arms first over the arc, tuck and roll on landing, settle.
+local function rollClip(s)
+	if not s then
+		return {
+			move = { { 0, 0 }, { 0.14, 0.04, "in" }, { 0.78, 0.94, "out" }, { 1, 1 } },
+			angle = { { 0, 0 }, { 0.14, -14 }, { 0.8, 360, "io" }, { 1, 360 } },
+			lift = { { 0, 0 }, { 0.14, -0.35 }, { 0.45, 1, "out" }, { 0.8, 0.15, "in" }, { 1, 0 } },
+		}
+	end
+	return {
+		move = { { 0, 0 }, { s, 1, "lin" }, { 1, 1 } },
+		arc = { { 0, 0 }, { s, 1, "lin" }, { 1, 1 } },
+		angle = { { 0, 0 }, { s * 0.18, -16 }, { s * 0.6, 75, "out" }, { s, 85 }, { s + (1 - s) * 0.85, 360, "out" }, { 1, 360 } },
+		lift = { { 0, 0 }, { s, 0 }, { s + (1 - s) * 0.4, 1, "out" }, { 1, 0, "in" } },
+	}
+end
+
 handlers.MobRoll = function(d)
 	local m = d.model
 	local root = typeof(m) == "Instance" and m:FindFirstChild("HumanoidRootPart")
@@ -1771,9 +1815,21 @@ handlers.MobRoll = function(d)
 	local dur = math.clamp(tonumber(d.time) or 0.4, 0.2, 1.2)
 	local dir = d.dir == -1 and -1 or 1
 	local dive = tonumber(d.dive) -- share of the time spent diving (forward roll after a leap), nil = a plain roll
+	if dive and (dive <= 0 or dive >= 1) then
+		dive = nil
+	end
+	local clip = rollClip(dive)
+	local from = typeof(d.from) == "Vector3" and d.from or nil
+	local to = typeof(d.to) == "Vector3" and d.to or nil
+	local arcH = tonumber(d.arc) or 0
 	local rootCf = root.CFrame
-	local center = rootCf.Rotation + bcf.Position
-	local toCenter = rootCf:ToObjectSpace(center)
+	local rot = rootCf.Rotation
+	if from and to and dir == -1 and (to - from).Magnitude > 0.5 then
+		local f = (to - from) * Vector3.new(1, 0, 1)
+		rot = CFrame.lookAt(Vector3.zero, f).Rotation -- a leap faces where it flies
+	end
+	local center = rot + bcf.Position
+	local toCenter = (rot + rootCf.Position):ToObjectSpace(center)
 	local hidden, copies, rel = {}, {}, {}
 	local holder = Instance.new("Model")
 	holder.Name = "MobRollCopy"
@@ -1802,6 +1858,7 @@ handlers.MobRoll = function(d)
 	local dust = Color3.fromRGB(205, 190, 160)
 	VFX.Smoke(center.Position - Vector3.new(0, bsize.Y * 0.45, 0), dust, 5, 3)
 	local t0 = os.clock()
+	local doneAt
 	local conn
 	local function finish()
 		conn:Disconnect()
@@ -1817,36 +1874,46 @@ handlers.MobRoll = function(d)
 		end
 	end
 	conn = game:GetService("RunService").RenderStepped:Connect(function()
-		local k = (os.clock() - t0) / dur
-		if k >= 1 or not root.Parent then
+		if not root.Parent then
 			finish()
 			return
 		end
-		local a, up
-		if dive and dive > 0 and dive < 1 then
-			-- 0.1.100: stretch out head first (to ~75 degrees) while it flies, then tuck and roll the rest on landing
-			if k < dive then
-				local u = k / dive
-				a = math.rad(75) * (u * u * (3 - 2 * u))
-				up = 0
-			else
-				local u = (k - dive) / (1 - dive)
-				a = math.rad(75) + math.rad(285) * (1 - (1 - u) ^ 3)
-				up = math.sin(u * math.pi) * lift
+		local k = math.min(1, (os.clock() - t0) / dur)
+		local base
+		if from and to then
+			-- the copy travels the path itself; the real body (hidden) catches up through replication meanwhile
+			local mv = sampleTrack(clip.move, k)
+			local pos = from:Lerp(to, mv)
+			if clip.arc and arcH > 0 then
+				local a = sampleTrack(clip.arc, k)
+				pos += Vector3.new(0, 4 * arcH * a * (1 - a), 0)
 			end
+			base = (rot + pos) * toCenter
 		else
-			local u = k * k * k * (k * (k * 6 - 15) + 10) -- smootherstep: eases in and out
-			a = u * math.pi * 2
-			up = math.sin(k * math.pi) * lift
+			base = root.CFrame * toCenter
 		end
-		local cur = root.CFrame * toCenter + Vector3.new(0, up, 0)
-		local spin = cur * CFrame.Angles(dir * a, 0, 0)
+		local cur = base + Vector3.new(0, sampleTrack(clip.lift, k) * lift, 0)
+		local spin = cur * CFrame.Angles(dir * math.rad(sampleTrack(clip.angle, k)), 0, 0)
 		local cfs = {}
 		for i, r in ipairs(rel) do
 			cfs[i] = spin * r
 		end
 		workspace:BulkMoveTo(copies, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+		if k >= 1 then
+			-- hold the last pose until the real body has arrived (or a short timeout), then hand back
+			doneAt = doneAt or os.clock()
+			local gap = to and ((root.Position - to) * Vector3.new(1, 0, 1)).Magnitude or 0
+			if gap < 1.5 or os.clock() - doneAt > 0.35 then
+				finish()
+			end
+		end
 	end)
+end
+-- 0.1.103 Iron Wall: a monster shot bounces back at its shooter
+handlers.Reflect = function(d)
+	if typeof(d.from) == "Vector3" and typeof(d.to) == "Vector3" then
+		VFX.Projectile(d.from, d.to, Color3.fromRGB(255, 220, 120), 0.8, 0.25, 2)
+	end
 end
 handlers.MobAttack = function(d)
 	tellGlow(d.model, Color3.fromRGB(255, 235, 120), d.ranged and 0.3 or strikeOf("Mon_Attack") + (tonumber(d.delay) or 0), false)

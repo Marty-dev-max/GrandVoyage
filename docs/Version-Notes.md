@@ -1881,3 +1881,15 @@ New version notes go at the END of the remake section.
     Claws dodgeAdd 0.05, Armada Maul postureDmg 0.25 (already), Shark Saw bleedOnHit 0.33. Not done: Shark Dash x1.5
     from water, Iron Wall shot reflect, Glasses Push as a true counter stance (a dodge/crit buff instead).
     tools/test.luau section 5 checks the Arts set.
+
+  * 0.1.103-remake: the 3 skipped signature parts. Shark Dash `waterMult` 1.5 when cast below SeaLevel + 0.5 off a ship
+    (CastSkill). Iron Wall `reflect` and Glasses Push `counter` / `counterStun` are read in CombatService.MonsterHit
+    before the guard check: a ranged monster blow (attackRange > 15) under W_IronWall does no damage and comes back
+    (Formulas.Damage(mob atk, 0, mult x reflect), FX Guard block + "REFLECTED" + new VFX `Reflect` bolt, damage 0.25 s
+    later); a melee blow (not unparryable) under W_GlassesPush (1.5 s, buff = {}) is eaten, the buff removed
+    (new Combat.RemoveBuff), the mob stunned (boss x0.4) and hit for a sure crit x3 (no DEF), returns "parry".
+    MobRoll (owner: it rolled on the spot, then warped to the end): MS.Knockback returns its end point; Dodge and Leap
+    send from / to (+ arc = g*Air^2/8 for the leap), the client copy travels that path itself and its pose is keyframe
+    tracks (VFX.SampleTrack, ease per segment: io / in / out / lin; rollClip(dive share)): dodge = crouch, kick off,
+    tuck roll back, land; leap = rear back, arms-first stretch over the arc, tuck roll on landing. At the end the copy
+    holds until the real body is within 1.5 studs of `to` (max 0.35 s), then the real parts show again.

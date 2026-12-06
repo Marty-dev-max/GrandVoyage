@@ -28,14 +28,16 @@ add("Blade_JesterKnife", {
 })
 add("Blade_Hushclaw", {
 	{ id = "SilentSteps", name = "Silent Steps", kind = "Dash", sp = 12, cd = 5, range = 20, mult = 1.7, fx = "Burst", desc = "Slip through the enemy line without a sound, clawing as you pass." },
-	{ id = "GlassesPush", name = "Glasses Push", kind = "Buff", sp = 15, cd = 16, duration = 4, buff = { flee = 40, crit = 20 }, fx = "AuraBlue", desc = "Push your glasses up and read them: for 4 s you dodge far more and land more crits." },
+	-- counter stance: the next melee blow inside `duration` is caught and answered (CombatService.MonsterHit)
+	{ id = "GlassesPush", name = "Glasses Push", kind = "Buff", sp = 15, cd = 12, duration = 1.5, buff = {}, counter = 3.0, counterStun = 1.2, fx = "AuraBlue", desc = "Push your glasses up and wait. The next melee blow within 1.5 s is read in advance: no damage, and you answer with a 300% counter that stuns." },
 })
 add("Hammer_ArmadaMaul", {
 	{ id = "BulwarkSlam", name = "Bulwark Slam", kind = "AoE", sp = 18, cd = 7, range = 0, radius = 12, mult = 2.0, stun = 0.8, fx = "Explosion", desc = "Slam the maul down like a dropped gangplank: shockwave round you that dazes." },
-	{ id = "IronWall", name = "Iron Wall", kind = "Buff", sp = 20, cd = 18, duration = 3, buff = { def = 0.6 }, fx = "AuraYellow", desc = "Plant the maul and brace like an armada wall: DEF +60% for 3 s." },
+	-- reflect: monster SHOTS (attackRange > 15) bounce back at the shooter for `reflect` x their damage (MonsterHit)
+	{ id = "IronWall", name = "Iron Wall", kind = "Buff", sp = 20, cd = 18, duration = 3, buff = { def = 0.6 }, reflect = 1.0, fx = "AuraYellow", desc = "Plant the maul and brace like an armada wall for 3 s: DEF +60%, and monster shots bounce back at the shooter." },
 })
 add("Blade_Reefgnasher", {
-	{ id = "SharkDash", name = "Shark Dash", kind = "Dash", sp = 14, cd = 6, range = 22, mult = 2.0, fx = "Burst", desc = "Dart forward like a shark at a wounded fish, tearing through whatever is in the way." },
+	{ id = "SharkDash", name = "Shark Dash", kind = "Dash", sp = 14, cd = 6, range = 22, mult = 2.0, waterMult = 1.5, fx = "Burst", desc = "Dart forward like a shark at a wounded fish, tearing through whatever is in the way. Hits x1.5 when you launch from the sea." },
 	{ id = "GnashingSpin", name = "Gnashing Spin", kind = "AoE", sp = 22, cd = 9, range = 0, radius = 12, mult = 0.7, hits = 4, hitEvery = 0.15, fx = "Tornado", desc = "Spin the saw blade round you: four tearing hits." },
 })
 

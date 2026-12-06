@@ -138,13 +138,15 @@ function T.Dodge(mob, player, heavy)
 		return false -- shots and far skills are Deflect's business
 	end
 	mob.dodgeReady = now + D.Cooldown
-	R.MonsterService.Knockback(mob, root.Position, D.Dist, 1, D.Time)
-	if (mob.knockUntil or 0) <= now then
+	local from = mob.root.Position
+	local to = R.MonsterService.Knockback(mob, root.Position, D.Dist, 1, D.Time)
+	if not to or (mob.knockUntil or 0) <= now then
 		return false -- no room behind it (wall, cliff, sea): it takes the hit
 	end
 	say(mob, "DODGE!")
 	-- 0.1.99 (owner: the dodge was hard to see): every client tumbles a copy of it backward (VFX MobRoll)
-	Net.FX("MobRoll", { model = mob.model, dir = 1, time = 0.42 }, mob.root.Position, 200)
+	-- 0.1.103 (owner: it rolled on the spot, then warped): the copy travels from -> to itself (VFX MobRoll keyframes)
+	Net.FX("MobRoll", { model = mob.model, dir = 1, time = 0.5, from = from, to = to }, from, 200)
 	return true
 end
 
@@ -224,12 +226,13 @@ function T.Leap(mob, troot, player, dist, now)
 		-- driven by a LinearVelocity on a ballistic arc (the humanoid's own air control would eat a plain velocity),
 		-- like MS.Knockback; lands 4 studs short of the player
 		local root = mob.root
-		if not (mob.def.isBoss or (mob.def.style and (mob.def.style.scale or 1) >= 2)) then
-			-- 0.1.100 (owner: it read as a front flip): a dive, arms first, over the jump, then a quick roll on landing
-			Net.FX("MobRoll", { model = mob.model, dir = -1, time = L.Air + 0.32, dive = L.Air / (L.Air + 0.32) }, root.Position, 200)
-		end
 		local go = d.Unit * math.max(0, d.Magnitude - 4) / L.Air
 		local up = workspace.Gravity * L.Air * 0.5
+		if not (mob.def.isBoss or (mob.def.style and (mob.def.style.scale or 1) >= 2)) then
+			-- 0.1.100 (owner: it read as a front flip): a dive, arms first, over the jump, then a quick roll on landing.
+			-- 0.1.103: the copy flies the same arc itself (peak g*Air^2/8), so it never rolls on the spot and warps
+			Net.FX("MobRoll", { model = mob.model, dir = -1, time = L.Air + 0.32, dive = L.Air / (L.Air + 0.32), from = root.Position, to = root.Position + go * L.Air, arc = workspace.Gravity * L.Air * L.Air / 8 }, root.Position, 200)
+		end
 		root.CFrame = CFrame.lookAt(root.Position, root.Position + d)
 		mob.hum:MoveTo(root.Position)
 		local att = Instance.new("Attachment")

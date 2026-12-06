@@ -836,6 +836,7 @@ function MS.Knockback(mob, fromPos, dist, power, durOverride)
 		att:Destroy()
 	end)
 	Net.FX("Knockback", { model = mob.model, dir = dir, dist = dist, dur = dur, big = big == true }, root.Position, 220)
+	return root.Position + dir * dist -- 0.1.103: where it ends up (MobTactics.Dodge sends it to the roll FX)
 end
 
 -- drop a monster whose model is already gone (ship crew when their ship sinks): no rewards, no death FX

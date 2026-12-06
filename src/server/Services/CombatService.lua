@@ -103,6 +103,17 @@ function Combat.GearOff(player)
 end
 
 -- true while the buff `id` is running on the player (Balloon Body bounces blows back, v0.25.66)
+function Combat.RemoveBuff(player, id)
+	local list = buffs[player]
+	for i = #(list or {}), 1, -1 do
+		if list[i].id == id then
+			table.remove(list, i)
+		end
+	end
+	syncBuffAttr(player)
+	R.PlayerService.Recompute(player)
+end
+
 function Combat.HasBuff(player, id)
 	local now = os.clock()
 	for _, b in ipairs(buffs[player] or {}) do
@@ -326,6 +337,33 @@ function Combat.MonsterHit(mob, player, mult, opts)
 			Net.FX("Miss", { pos = at + Vector3.new(0, 3, 0), text = "BLOCKED" }, at, 200)
 			Net.FX("Skill", { skill = "F_BarrierBlock", from = at, to = mob.root.Position }, at, 200)
 			return
+		end
+	end
+	-- 0.1.103 boss weapon skills: Iron Wall sends shots back, Glasses Push catches the next melee blow and counters
+	if mob.root and not mob.dead then
+		local ranged = (mob.def.attackRange or 0) > 15
+		local wall = ranged and ClassesCfg.SkillById.W_IronWall
+		local glasses = not ranged and not (opts and opts.unparryable) and ClassesCfg.SkillById.W_GlassesPush
+		local proot = R.PlayerService.Root(player)
+		if proot and wall and Combat.HasBuff(player, wall.id) then
+			local back = math.max(1, math.floor(Formulas.Damage(mob.def.atk, 0, (mult or 1) * wall.reflect, 0)))
+			Net.FX("Guard", { kind = "block", pos = proot.Position + Vector3.new(0, 1.5, 0) }, proot.Position, 200)
+			Net.FX("Miss", { pos = proot.Position + Vector3.new(0, 3, 0), text = "REFLECTED" }, proot.Position, 200)
+			Net.FX("Reflect", { from = proot.Position + Vector3.new(0, 1.5, 0), to = mob.root.Position }, proot.Position, 200)
+			task.delay(0.25, function()
+				if not mob.dead then
+					R.MonsterService.Damage(mob, back, player, false, "blunt")
+				end
+			end)
+			return
+		elseif proot and glasses and Combat.HasBuff(player, glasses.id) then
+			Combat.RemoveBuff(player, glasses.id) -- one blow per stance
+			local amount = math.max(1, math.floor(Formulas.Damage(d.atk, 0, glasses.counter, 100))) -- always a crit (x1.5), no DEF
+			Net.FX("Guard", { kind = "parry", pos = proot.Position + Vector3.new(0, 1.5, 0), char = player.Character }, proot.Position, 200)
+			Net.FX("Miss", { pos = proot.Position + Vector3.new(0, 3, 0), text = "COUNTER!" }, proot.Position, 200)
+			R.MonsterService.Stun(mob, mob.def.isBoss and glasses.counterStun * 0.4 or glasses.counterStun)
+			R.MonsterService.Damage(mob, amount, player, true, "slash")
+			return "parry"
 		end
 	end
 	-- v0.25.76 Smoke Screen: a monster blinded by the cloud swings at nothing half the time
@@ -1294,6 +1332,10 @@ local function setup()
 		local root = R.PlayerService.Root(player)
 		local d = R.PlayerService.Derived(player)
 		local mult = (skill.mult or 1) * (1 + 0.1 * (lv - 1))
+		-- 0.1.103 Shark Dash: harder when you launch from the sea (swimming, not on a deck)
+		if skill.waterMult and root and root.Position.Y < GameConfig.SeaLevel + 0.5 and not R.ShipService.IsOnShip(player) then
+			mult *= skill.waterMult
+		end
 		-- v0.25.65: charge-up skills hit harder the longer the key was held (client sends 0..1)
 		if skill.charge then
 			local c = tonumber(data.charge) or 0

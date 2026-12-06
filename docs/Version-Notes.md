@@ -2020,3 +2020,26 @@ New version notes go at the END of the remake section.
     `caller` (they build at / show around the developer). role / toki lost their "Kind:PlayerName" value form (the
     target field covers it). A new Dev command that acts on a player just uses `player`; one that acts on the world
     goes in WORLD_CMDS. tools/ui_harness.luau now also opens Settings -> Developer.
+
+  * 0.1.113-remake (owner: "lag even with 2 players, with 2-3 it is choppy; ping or FPS?"): measured in Studio
+    (Play solo, standing at spawn, 0.1.106 baseline): server Heartbeat 54/s (dt median 18 ms), PhysicsStepTimeMs 12.0,
+    DataSendKbps 18.9, client NetworkReceived 38.7 KB/s while idle, 20k moving primitives = 160 monsters (~120 welded
+    voxel parts each, server-owned Humanoids), all awake although only ~10 were within 300 studs of the player.
+    Client Lua was only ~1.5 ms per rendered frame (MicroProfiler); Studio's 14 FPS readings came from the background
+    viewport throttle, not from our code. So: server + network, and it grows per player (every client got every
+    monster's movement; StreamingEnabled is off, WorldCull hides far islands on the client).
+    Fixes: (1) monster dormancy in MonsterService (`GameConfig.MobAI.Dormant` Wake 330 / Sleep 420): the 0.2 s AI loop
+    measures each monster to the nearest player character; past Sleep (and `canSleep`: no target, not busy / knocked /
+    climbing, not sea / serpent / static) it halts, anchors its root and drops the walk weight; dormant ones skip
+    `step`. Wake = within Wake studs, or `wake(mob)` at the top of MS.Damage / MS.Provoke / MS.Knockback (re-unanchor +
+    SetNetworkOwner(nil)); `MS.Wake` exported. A new service that moves monsters from afar must call MS.Wake first.
+    (2) PlayerService.sync sends `partial` Profile pushes: per top-level field JSON is compared with the last push
+    (`sentJson[player]`, keyed to the profile table so a load / slot switch sends the whole thing), `cleared` lists
+    fields that became nil, `derived` only when it changed; quest / progress checks still run every sync. Client
+    init.client Profile merges partial pushes into State.profile (the level-up banner reads the merged profile).
+    After (0.1.113, same spot): Heartbeat 59.8/s (dt median 16.9), physics 5.6 ms, send 4.6 KB/s, client receive
+    7.3 KB/s, 10 of 160 monsters awake; a profile push after a setting change = 329 bytes instead of 7,724.
+    Not done (follow-ups): NPC pirate ships (3 x ~650 welded parts) stay in physics far from players (ShipService,
+    R8 lane); the player's own ship is server-owned (steering input waits a round trip); StreamingEnabled is off
+    (needs an audit of client code that expects the whole world). Not measured with 2-3 real clients (Studio MCP
+    starts Play solo only).

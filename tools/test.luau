@@ -185,6 +185,43 @@ do
 		check(LS.Rewind(s, "RowanCompass") == nil, "a story without a choice must not rewind")
 		local hint = LS.NextHint(s, "Daybreak")
 		check(type(hint) == "string", "no rumor for Daybreak's hidden stories")
+		-- U3: only Red Tide veterans count for RedTide; three grudges + a choice end SeaRemembers
+		for _ = 1, 6 do
+			LS.Apply(s, "Veteran", "WildBoar", { tide = false }, false)
+		end
+		check(s.active.RedTide == nil, "a plain Veteran counted for the Red Tide")
+		for _ = 1, 5 do
+			LS.Apply(s, "Veteran", "WildBoar", { tide = true }, false)
+		end
+		check(s.active.RedTide ~= nil, "RedTide did not unlock after 5 tide Veterans")
+		for _ = 1, 15 do
+			LS.Apply(s, "Veteran", "JungleTiger", { tide = true }, false)
+		end
+		check(s.done.RedTide == "done", "RedTide did not end after 15 more")
+		for _ = 1, 3 do
+			LS.Apply(s, "Grudge", "JungleTiger", nil, false)
+		end
+		check(s.active.SeaRemembers and s.active.SeaRemembers.step == 2, "SeaRemembers did not reach its choice after 3 grudges")
+		check(LS.Choose(s, "SeaRemembers", "peace") == "peace", "SeaRemembers choice failed")
+		-- Veteran loot table: accessories x DropMult x AccessoryMult, the rest x DropMult, never above 1
+		local VC = req(Shared.Config.Veterans)
+		local vsvc = SSS:FindFirstChild("VeteranService", true)
+		local okV, VS = pcall(function()
+			local env = setmetatable({ script = vsvc, game = place, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2,
+				require = function(m)
+					if m.Name == "Net" then return { Push = function() end, PushAll = function() end, FX = function() end } end
+					return req(m)
+				end }, { __index = getfenv() })
+			return luau.load(vsvc.Source, { debugName = "VeteranService", environment = env })()
+		end)
+		check(okV, "VeteranService does not load offline: " .. tostring(VS))
+		if okV then
+			local def = { id = "T", drops = { { "CompassCharm", 0.01 }, { "TigerPelt", 0.4 }, { "SteelOre", 0.9 } }, beli = { 10, 20 } }
+			local d2 = VS.DropDef(def)
+			check(math.abs(d2.drops[1][2] - 0.01 * VC.DropMult * VC.AccessoryMult) < 1e-9, "Veteran accessory chance")
+			check(math.abs(d2.drops[2][2] - 0.4 * VC.DropMult) < 1e-9 and d2.drops[3][2] == 1, "Veteran drop chances")
+			check(d2.beli[2] == 20 * VC.BeliMult and def.drops[2][2] == 0.4, "Veteran beli / original table untouched")
+		end
 		print("  legends state machine:", errors == 0)
 	end
 end

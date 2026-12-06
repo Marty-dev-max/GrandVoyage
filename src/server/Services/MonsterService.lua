@@ -278,6 +278,7 @@ local function updateBar(mob)
 	end
 	mob.model:SetAttribute("HP", mob.hp)
 end
+MS.UpdateBar = updateBar -- U3 VeteranService (HP changes on promote / demote)
 
 -- opts: { zone = {center=Vector3, radius}, onDeath = fn(mob, killer), noRespawn = bool, parent = Instance, hpMult = n,
 --   def = a ready definition (ship crew scale theirs), model = a ready model already placed (ship crew figures) }
@@ -575,7 +576,7 @@ local function rewards(mob, o)
 					end
 				end
 			else
-				rollDrops(o.to or top, def, 1, mob.root and mob.root.Position)
+				rollDrops(o.to or top, mob.veteran and R.VeteranService.DropDef(def) or def, 1, mob.root and mob.root.Position) -- U3: Veterans loot better
 			end
 		end
 		if def.isBoss then
@@ -603,6 +604,9 @@ local function die(mob, killer)
 		Brain.Deed(killer, "ruthless", def) -- cut down after it gave up (remake R6: faction memory reads these later)
 	end
 	local top = rewards(mob)
+	if mob.veteran then
+		pcall(R.VeteranService.OnKilled, mob, top) -- U3 Legends: Veteran kill events + grudges
+	end
 	pcall(Brain.OnDeath, mob, top or killer)
 	if top and not mob.opts.model then
 		pcall(R.RepService.OnKill, top, def) -- remake R6 L2: the faction remembers (ship crew count with the ship)

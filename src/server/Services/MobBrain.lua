@@ -50,7 +50,7 @@ B.Uses = uses
 
 -- dungeon waves / guild-war guards (opts.onDeath) must die to count: they never break either
 local function canBreak(mob)
-	return uses(mob) and not mob.def.mini and not mob.opts.onDeath
+	return uses(mob) and not mob.def.mini and not mob.opts.onDeath and not mob.veteran -- U3: a Veteran never breaks or yields
 end
 
 local function canGuard(mob)

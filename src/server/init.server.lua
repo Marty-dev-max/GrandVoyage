@@ -45,6 +45,7 @@ local order = {
 	"TitleService",
 	"WorldFirstService",
 	"LegendService",
+	"VeteranService", -- U3 (0.1.105): monsters that took a player down + the Red Tide
 	"MarineService",
 }
 for _, name in ipairs(order) do

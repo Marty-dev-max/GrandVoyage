@@ -145,7 +145,7 @@ local function updateMobs()
 		local plate0 = pp and pp:FindFirstChild("Nameplate")
 		if plate0 then
 			local hurt = (m:GetAttribute("HP") or 1) < (m:GetAttribute("MaxHP") or 1)
-			plate0.Enabled = m:GetAttribute("Boss") == true or m == State.target or m:GetAttribute("TargetId") == player.UserId or hurt or nearest[m] == true
+			plate0.Enabled = m:GetAttribute("Boss") == true or m:GetAttribute("Veteran") ~= nil or m == State.target or m:GetAttribute("TargetId") == player.UserId or hurt or nearest[m] == true
 			local base = plate0:GetAttribute("BaseSize")
 			if not base then
 				base = Vector2.new(plate0.Size.X.Offset, plate0.Size.Y.Offset)
@@ -160,13 +160,18 @@ local function updateMobs()
 			if plate then
 				local title = plate:FindFirstChild("Title")
 				local sub = plate:FindFirstChild("Subtitle")
+				local vet = m:GetAttribute("Veteran") -- U3: Veterans read red + who they killed
 				if title and not m:GetAttribute("Boss") then
-					title.TextColor3 = col
+					title.TextColor3 = vet and Color3.fromRGB(255, 70, 60) or col
 				end
 				if sub then
 					sub.TextColor3 = col
 					local d = lvl - myLevel
 					sub.Text = "Lv." .. lvl .. (d >= 9 and "  ☠" or (d >= 4 and "  !" or ""))
+					local of = m:GetAttribute("VeteranOf")
+					if vet then
+						sub.Text ..= of and ("  - killed " .. of) or "  - RED TIDE"
+					end
 				end
 			end
 			local targetingMe = m:GetAttribute("TargetId") == player.UserId

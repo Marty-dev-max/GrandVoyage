@@ -407,6 +407,24 @@ function GW.Start()
 		elseif data.cmd == "hitbox" then -- 0.1.96 Combat: strike checks drawn (HitboxDebug): body boxes, reach balls, mob strike zones
 			require(script.Parent.HitboxDebug).Set(tostring(data.value) == "on")
 			return true
+		elseif data.cmd == "redtide" then -- U3 Legends: start / end the Red Tide now (VeteranService)
+			if tostring(data.value) == "off" then
+				return R.VeteranService.EndTide()
+			end
+			return R.VeteranService.StartTide(tonumber(data.value) or nil)
+		elseif data.cmd == "veteran" then -- U3 Legends: the closest field monster acts as if it had taken you down
+			local root = R.PlayerService.Root(player)
+			local best, bd
+			for _, mob in ipairs(root and R.MonsterService.InRadius(root.Position, 60) or {}) do
+				local d = (mob.root.Position - root.Position).Magnitude
+				if R.VeteranService.Eligible(mob) and (not bd or d < bd) then
+					best, bd = mob, d
+				end
+			end
+			if not best then
+				return false, "no field monster within 60 studs"
+			end
+			return R.VeteranService.Promote(best, player)
 		elseif data.cmd == "wfclear" then -- 0.1.101: wipe the Studio World First store + your own claims
 			return R.WorldFirstService.Clear(player)
 		elseif data.cmd == "navdebug" then -- remake: MobNav paths drawn as neon dots (blue walk, orange jump) + model attr Nav

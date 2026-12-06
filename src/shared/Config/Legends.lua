@@ -7,8 +7,10 @@
 --             MobBrain deeds on a monster that surrendered)
 --             | "Arrive" (target = a spot id in L.Spots: you walked into it; LegendService checks every 2 s)
 --             | "Talk"   (target = NPC role, `island` = where: you talked to that NPC)
+--             | "Veteran" (you helped kill a Veteran monster, VeteranService) | "Grudge" (that Veteran had taken you down)
 --   target  = monster id (nil = any)        count = how many (default 1)
 --   island  = only counts on that island (Talk)
+--   tide    = true -> a Veteran only counts if it was raised by the Red Tide
 --   flawless = true -> a Kill only counts if that monster never hurt you in the fight
 --   night   = true -> only counts at night (Shared/Modules/DayClock)
 --   resetOn = "Hit" | "Die" -> the count drops to 0 when a monster hurts you / when you are knocked out (streaks)
@@ -16,8 +18,9 @@
 -- steps   = in order: { text, goal = condition } or { text, choice = { { id, label, ending } } }; after the last
 --           goal step with no choice, `ending` (default "done") is reached.
 -- endings = { text, title = Titles id (granted, Special), items = { { id, n } }, beli, rep = { Faction = n }, flag }
+-- island  = the story's island (its rumors are told there); nil = the whole sea (rumors on every island)
 -- hints   = half-told rumors (never the answer): Rowan / the Tavern Keeper of that island tell one when you talk to
---           them while the story is still hidden (LegendService.Rumor)
+--           them while the story is still hidden (LegendService.OnTalk)
 -- at      = the spot where the story starts (L.Spots): Rowan's Old Compass points at it while the story is hidden
 -- A story with a choice step can be chosen again with a Legend Rewind (Store, Gems): the old ending's title, flag and
 -- reputation are taken back; the items / beli of an ending are paid only the first time you reach it.
@@ -25,7 +28,7 @@ local Islands = require(script.Parent.Islands)
 
 local L = {}
 
-L.Order = { "TigerOath", "MonkeyBanana", "BanditOut", "BoarParry", "RagmawMercy", "RowanCompass" }
+L.Order = { "TigerOath", "MonkeyBanana", "BanditOut", "BoarParry", "RagmawMercy", "RowanCompass", "RedTide", "SeaRemembers" }
 
 -- hidden places, in the island's own layout numbers (World/<Island>.lua: X / Z from the center, before the island is
 -- scaled and turned) so they stay on the same rock when the map moves. r = how close counts as "there".
@@ -158,10 +161,41 @@ L.Scenarios = {
 			done = { text = "Rowan grins and presses his old brass compass into your hand: 'It never points north. It points at stories.'", title = "Wayfarer", items = { { "RowanCompass", 1 } }, beli = 600 },
 		},
 	},
+	-- catalog #52 (U3): the Red Tide (VeteranService, every ~3 h for 10 min) turns every field monster into a Veteran
+	RedTide = {
+		name = "Night of the Red Tide", tier = 3, icon = "🌕",
+		hints = { "When the moon bleeds, the beasts remember every sailor they ever bit. Some folk go hunting anyway.", "Old timers say the red moon comes back every few hours. Keep your blade sharp for it." },
+		trigger = { { kind = "Veteran", tide = true, count = 5 } },
+		intro = "Five monsters of the Red Tide fell to your blade. Out at sea, someone is keeping count.",
+		steps = {
+			{ text = "Hunt 15 more Red Tide Veterans (only while the moon is red)", goal = { kind = "Veteran", tide = true, count = 15 }, ending = "done" },
+		},
+		endings = {
+			done = { text = "Twenty beasts of the red moon. Sailors whisper your name when the sky turns crimson.", title = "TideBreaker", items = { { "TidecoreShard", 3 } }, beli = 6000 },
+		},
+	},
+	-- catalog #53 (U3): a monster that took you down became a Veteran; you came back for it (VeteranService grudges)
+	SeaRemembers = {
+		name = "The Sea Remembers", tier = 2, icon = "⚓",
+		hints = { "A beast that beats a sailor grows bold. Go back for it, and the sea will remember you instead.", "Lost a fight out there? The one who beat you is still waiting. They always are." },
+		trigger = { { kind = "Grudge" } },
+		intro = "You went back for the monster that took you down, and you won. The sea remembers who doesn't stay down.",
+		steps = {
+			{ text = "Settle 2 more grudges: take down Veterans that once took you down", goal = { kind = "Grudge", count = 2 } },
+			{ text = "Three grudges settled. What do you keep from them?", choice = {
+				{ id = "trophy", label = "Keep their trophies", ending = "trophy" },
+				{ id = "peace", label = "Let the sea have them", ending = "peace" },
+			} },
+		},
+		endings = {
+			trophy = { text = "You string their teeth and tusks on a cord. Monsters seem to hesitate before you now.", title = "GrudgeSettled", items = { { "SteelOre", 6 } }, beli = 3000 },
+			peace = { text = "You throw the trophies into the waves. Sailors call that luck, and the townsfolk like you for it.", title = "SeaForgives", rep = { Town = 6 }, beli = 3000 },
+		},
+	},
 }
 
 -- self-test (runs wherever this is required): every story is reachable and ends
-local KINDS = { Kill = true, Parry = true, Spare = true, Rob = true, Arrive = true, Talk = true }
+local KINDS = { Kill = true, Parry = true, Spare = true, Rob = true, Arrive = true, Talk = true, Veteran = true, Grudge = true }
 local function checkCond(id, c)
 	assert(KINDS[c.kind], "Legends " .. id .. ": bad kind " .. tostring(c.kind))
 	if c.kind == "Arrive" then
@@ -181,7 +215,7 @@ for _, id in ipairs(L.Order) do
 	assert(s and s.name and #s.trigger > 0 and #s.steps > 0, "Legends " .. id .. ": incomplete")
 	assert(not seen[id], "Legends " .. id .. ": listed twice in Order")
 	seen[id] = true
-	assert(Islands.ById[s.island or ""], "Legends " .. id .. ": unknown island")
+	assert(s.island == nil or Islands.ById[s.island], "Legends " .. id .. ": unknown island (nil = the whole sea)")
 	assert(type(s.hints) == "table" and #s.hints > 0, "Legends " .. id .. ": needs at least one hint")
 	for _, h in ipairs(s.hints) do
 		assert(type(h) == "string" and #h > 10, "Legends " .. id .. ": empty hint")

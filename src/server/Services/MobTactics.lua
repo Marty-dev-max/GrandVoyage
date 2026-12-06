@@ -56,7 +56,7 @@ end
 -- smart enough for the guard / feint tricks: humanoids of that level, elites (mini bosses) and bosses
 local function cunning(mob, level)
 	local d = mob.def
-	return d.isBoss or d.mini or (humanoidLike(d) and (d.level or 0) >= level)
+	return mob.veteran ~= nil or d.isBoss or d.mini or (humanoidLike(d) and (d.level or 0) >= level) -- U3: Veterans learned every trick
 end
 
 local function say(mob, text)

@@ -39,6 +39,9 @@ function LS.Matches(c, kind, target, info, night)
 	if c.island and not (info and info.island == c.island) then
 		return false
 	end
+	if c.tide and not (info and info.tide) then
+		return false
+	end
 	if c.flawless and not (info and info.flawless) then
 		return false
 	end
@@ -190,7 +193,7 @@ function LS.NextHint(s, islandId)
 	local pool = {}
 	for _, id in ipairs(Legends.Order) do
 		local sc = Legends.Scenarios[id]
-		if sc.island == islandId and not s.done[id] and not s.active[id] then
+		if (sc.island == nil or sc.island == islandId) and not s.done[id] and not s.active[id] then
 			for _, h in ipairs(sc.hints or {}) do
 				table.insert(pool, h)
 			end
@@ -322,7 +325,8 @@ local function pushAll(player, p, results)
 	R.PlayerService.MarkDirty(player)
 end
 
--- kind = Kill | Parry | Spare | Rob | Hit | Die | Arrive | Talk; info.flawless for kills, info.island for Talk
+-- kind = Kill | Parry | Spare | Rob | Hit | Die | Arrive | Talk | Veteran | Grudge; info.flawless for kills,
+-- info.island for Talk, info.tide for Veteran (VeteranService)
 function LS.Event(player, kind, target, info)
 	local p = R.PlayerService.Profile(player)
 	if not p then

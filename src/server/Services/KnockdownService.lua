@@ -199,6 +199,7 @@ function KD.TryExecute(mob, player)
 			if not mob.dead and KD.IsDowned(player) and (mob.root.Position - root.Position).Magnitude < 16 then
 				Net.Push(player, "Executed", { by = mob.def.name, level = mob.def.level })
 				kill(player, "EXECUTED")
+				pcall(R.VeteranService.Promote, mob, player) -- U3 Legends: the monster that killed you becomes a Veteran
 			end
 		end
 	end)
@@ -225,6 +226,7 @@ function KD.Start()
 		if not KD.IsDowned(player) then
 			return false
 		end
+		pcall(R.VeteranService.OnGaveUp, player) -- U3: the monster that was on you gets the credit
 		kill(player, nil)
 		return true
 	end, 1)

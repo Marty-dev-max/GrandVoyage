@@ -657,6 +657,30 @@ end) then
 	snapshot("panel_StallManage")
 end
 State.stall = { open = false }
+-- 0.1.144 CR1: the Sailors window (3 sailors: follow / guard knocked out / rest) + the crew orders wheel
+do
+	fakeResponses.CrewStatus = { ok = true, data = { cap = 4, ship = true, list = {
+		{ seed = 101, name = "Moss Harlan", race = "Human", prof = "Gunner", stars = 3, skill = 112, order = "follow", stance = "defensive", hp = 310, max = 420, down = false, where = "Following you" },
+		{ seed = 102, name = "Pell Quarry", race = "Fishfolk", prof = "Carpenter", stars = 2, skill = 96, order = "guard", stance = "aggressive", hp = 0, max = 300, down = true, where = "Knocked out (32 s)" },
+		{ seed = 103, name = "Ivy Sorrel", race = "Human", prof = "Cook", stars = 1, skill = 88, order = "rest", stance = "passive", hp = 180, max = 260, down = false, where = "Resting at the tavern" },
+	} } }
+	step("CloseAll", UI.CloseAll)
+	if step("Panel Sailors", function()
+		Panels.Open("Sailors")
+	end) then
+		snapshot("panel_Sailors")
+	end
+	step("CloseAll", UI.CloseAll)
+	local CO = mod("Controllers.CrewOrders")
+	if step("CrewOrders.Wheel", function()
+		CO.Wheel(function()
+			return true
+		end)
+	end) then
+		snapshot("crew_wheel", playerGui:FindFirstChild("GVWheel"))
+	end
+	step("CloseAll", UI.CloseAll)
+end
 -- 0.1.85 radial wheel (Bounce Gear wheel look; held = true so it stays up for the snapshot)
 do
 	local Wheel = mod("UI.Wheel")

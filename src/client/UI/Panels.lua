@@ -28,6 +28,7 @@ local TalentsUI = require(script.Parent.Talents) -- remake R3 Talent cards + Fie
 local CookUI = require(script.Parent.Cook) -- Mastery v2 M2 cooking at campfires
 local TimingBarUI = require(script.Parent.TimingBar) -- Mastery v2 M4 timed ship repairs
 local CrewFlagUI = require(script.Parent.CrewFlag) -- 0.1.120-remake O9 crew flag editor
+local CrewPanelUI = require(script.Parent.CrewPanel) -- 0.1.144-remake CR1 Sailors window (crew orders)
 local MasteryCfg = require(Shared.Config.Mastery)
 local State = require(script.Parent.Parent.State)
 local Audio = require(script.Parent.Parent.Controllers.Audio)
@@ -6084,5 +6085,6 @@ Panels.Blacksmith = Panels.Refine
 Panels.Talents = TalentsUI.Open
 Panels.TalentPick = TalentsUI.Pick
 Panels.Cook = CookUI.Open
+Panels.Sailors = CrewPanelUI.Open -- CR1 (UI/CrewPanel)
 
 return Panels

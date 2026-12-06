@@ -141,13 +141,13 @@ local function findCandidate(key)
 	end
 end
 
--- one tick per second: Carpenters patch your ship, Cooks heal everyone aboard it
+-- one tick per second: Carpenters patch your ship, Cooks heal everyone aboard it (CR1: only the sailors aboard work)
 local function crewTick()
 	for _, player in ipairs(Players:GetPlayers()) do
 		local p = R.DataService.Get(player)
 		if p and p.recruits and #p.recruits > 0 then
-			local b = Recruits.Bonus(p.recruits)
 			local ship = R.ShipService.GetShipOf(player)
+			local b = Recruits.Bonus(ship and ship.recruitsAboard or {}) -- CR1: Guard Ship + followers who boarded
 			if ship and not ship.sinking and ship.root then
 				if b.repair > 0 and ship.hp and ship.maxHp and ship.hp < ship.maxHp then
 					R.ShipService.Patch(ship, ship.maxHp * b.repair)
@@ -170,19 +170,77 @@ local function crewTick()
 end
 
 -- ===== Crew that follows you (0.1.47, owner) =====
--- On land your first Crew.Follow recruits walk behind you (formation spots) and fight the monsters that fight you
+-- On land your followers walk behind you (formation spots) and fight the monsters that fight you
 -- (their blows count as yours: MS.Damage with you as the attacker). Aboard your own ship they are at their posts
 -- (ShipService.addRecruits), so the land followers go; swim far out and they wait, then catch up on the next shore.
 -- The server only keeps a logical spot: model attribute "At" (+ "Face"); Controllers/RecruitLife walks the models to
 -- it on every client (anchored models, never moved here after spawning). 0.1.49: they have HP (vitals, kept per
 -- seed while you board / land), monsters they hit may turn on them (foe.crewTaunt, MonsterService.Swing), at 0 HP they
 -- lie knocked out (model attr Down) for Crew.DownTime, and they walk round walls (stepTarget: clear line or a path).
+-- CR1 crew orders (0.1.144, owner, docs/Plan-CrewOrders.md): every sailor has an ORDER (p.recruits[i].order)
+--   follow = walks with you (max Crew.Follow, the player picks who), guard = stays on your ship (deck defence,
+--   Gunners man the guns while you are ashore), hold = stands at a spot (holdAt) and fights there, rest = at the
+--   tavern (nowhere in the world, heals fast, no ship bonus)
+-- and a STANCE (.stance): aggressive (also what the captain hits + hostile monsters near), defensive (default = the
+-- old rule: only what attacks the captain or the sailor), passive (never attacks; a hurt one falls back to you).
+-- Old saves: the first Crew.Follow recruits follow, the rest guard (= the old behaviour). Quick commands
+-- (CrewCommand): attack (focus), fallback, hold, standdown, helpup.
 local CREW = GameConfig.Crew
-local FORM = { Vector3.new(-3.5, 0, 4), Vector3.new(3.5, 0, 4), Vector3.new(-6, 0, 8.5), Vector3.new(6, 0, 8.5) }
+local FORM = {
+	Vector3.new(-3.5, 0, 4), Vector3.new(3.5, 0, 4), Vector3.new(-6, 0, 8.5), Vector3.new(6, 0, 8.5),
+	Vector3.new(-9, 0, 4), Vector3.new(9, 0, 4), Vector3.new(-3, 0, 12), Vector3.new(3, 0, 12),
+	Vector3.new(-9, 0, 12), Vector3.new(9, 0, 12),
+}
+local ORDERS = { follow = true, guard = true, hold = true, rest = true }
+local STANCES = { aggressive = true, defensive = true, passive = true }
 local followFolder
-local followers = {} -- player -> { [seed] = { model, pos, r, nextHit, bar, path, wi, pathGoal, pathAt } }
+local followers = {} -- player -> { [seed] = { model, pos, r, kind, nextHit, bar, path, wi, pathGoal, pathAt } } (land: follow + hold)
+local deck = {} -- player -> { [seed] = { model = ship figure, pos, r, nextHit, guard = true } } (aboard their ship)
 -- 0.1.49: HP per sailor survives boarding / landing (followers are rebuilt each time): player -> seed -> state
-local vitals = {} -- { hp, max, downUntil, lastFight }
+local vitals = {} -- { hp, max, downUntil, lastFight, hurtAt }
+local weak = { __mode = "k" }
+local focus = setmetatable({}, weak) -- player -> { mob, untilT } (CrewCommand attack)
+local fallUntil = setmetatable({}, weak) -- player -> os.clock() (CrewCommand fallback)
+local calmUntil = setmetatable({}, weak) -- player -> os.clock() (CrewCommand standdown = everyone passive)
+local helpUntil = setmetatable({}, weak) -- player -> os.clock() (CrewCommand helpup)
+
+-- fills in order / stance for old saves and new hires; keeps the follow cap. Returns true when it changed anything.
+local function normalize(p)
+	local list = p and p.recruits
+	if type(list) ~= "table" then
+		return false
+	end
+	local changed, n = false, 0
+	for _, r in ipairs(list) do
+		if r.order == "hold" and not (type(r.holdAt) == "table" and type(r.holdAt[1]) == "number") then
+			r.order = nil
+		end
+		if r.order == "follow" then
+			n += 1
+			if n > CREW.Follow then
+				r.order = "guard"
+				changed = true
+			end
+		end
+	end
+	for _, r in ipairs(list) do
+		if not ORDERS[r.order] then
+			r.order = n < CREW.Follow and "follow" or "guard"
+			n += r.order == "follow" and 1 or 0
+			changed = true
+		end
+		if not STANCES[r.stance] then
+			r.stance = "defensive"
+			changed = true
+		end
+	end
+	return changed
+end
+
+local function holdPos(r)
+	local h = r.holdAt
+	return type(h) == "table" and type(h[1]) == "number" and Vector3.new(h[1], h[2] or 0, h[3] or 0) or nil
+end
 
 local function crewMax(player, r)
 	local lvl = player:GetAttribute("Level") or 1
@@ -194,7 +252,7 @@ local function vitalOf(player, r)
 	local v = vitals[player][r.seed]
 	local max = crewMax(player, r)
 	if not v then
-		v = { hp = max, max = max, downUntil = 0, lastFight = 0 }
+		v = { hp = max, max = max, downUntil = 0, lastFight = 0, hurtAt = 0 }
 		vitals[player][r.seed] = v
 	elseif v.max ~= max then -- levelled up: keep the same share of HP
 		v.hp = math.floor(v.hp * max / math.max(1, v.max))
@@ -239,6 +297,7 @@ local function spawnFollower(player, r, pos)
 	local footDrop = m.PrimaryPart.Position.Y - (bbCF.Position.Y - bbSize.Y / 2)
 	m:PivotTo(CFrame.new(pos + Vector3.new(0, footDrop, 0)))
 	m:SetAttribute("Owner", player.UserId)
+	m:SetAttribute("CrewSeed", r.seed)
 	m:SetAttribute("FootDrop", footDrop)
 	m:SetAttribute("At", pos)
 	local prof = Recruits.Professions[r.prof]
@@ -359,14 +418,34 @@ local function stepTarget(f, goal, now)
 	return goal
 end
 
--- the monster this sailor should hit: nearest one fighting its captain, close to the captain
-local function crewFoe(player, from, center)
+-- the monster this sailor should hit (CR1: by stance), nearest first, within `radius` of `center`:
+--  * the captain's focus target (CrewCommand attack), for every stance
+--  * defensive / aggressive: monsters fighting the captain, or the one that turned on this sailor
+--  * aggressive also: monsters the captain has hit, and hostile (aggro) monsters
+--  * hold = true (Hold Here): hostile monsters coming into the radius count for defensive sailors too
+local function crewFoe(player, f, from, center, radius, stance, hold)
+	local fc = focus[player]
+	if fc and os.clock() < fc.untilT and fc.mob and not fc.mob.dead and fc.mob.root and Reach.Gap(center, fc.mob.model) <= radius * 1.6 then
+		return fc.mob
+	end
+	if stance == "passive" then
+		return nil
+	end
 	local best, bestD = nil, math.huge
-	for _, mob in ipairs(R.MonsterService.InRadius(center, CREW.FightRadius)) do
-		if mob.target == player and mob.root and not mob.dead then
-			local d = (mob.root.Position - from).Magnitude
-			if d < bestD then
-				best, bestD = mob, d
+	for _, mob in ipairs(R.MonsterService.InRadius(center, radius)) do
+		if mob.root and not mob.dead then
+			local want = mob.target == player or (f and mob.crewTaunt == f)
+			if not want and (stance == "aggressive" or hold) then
+				want = mob.def.aggro == true and (stance == "aggressive" or mob.target ~= nil)
+			end
+			if not want and stance == "aggressive" then
+				want = mob.damageBy ~= nil and (mob.damageBy[player] or 0) > 0
+			end
+			if want then
+				local d = (mob.root.Position - from).Magnitude
+				if d < bestD then
+					best, bestD = mob, d
+				end
 			end
 		end
 	end
@@ -380,12 +459,18 @@ local function hurtCrew(player, f, v, dmg)
 	end
 	v.hp = math.max(0, v.hp - dmg)
 	v.lastFight = os.clock()
+	v.hurtAt = os.clock()
 	Net.FX("CrewHurt", { model = f.model, amount = dmg }, f.pos, 150)
 	if v.hp <= 0 then
 		v.downUntil = os.clock() + CREW.DownTime
 		f.path = nil
-		f.model:PivotTo(CFrame.new(f.pos + Vector3.new(0, f.model:GetAttribute("FootDrop") or 0, 0)))
-		R.PlayerService.Notify(player, f.r.name .. " is knocked out! Help them up (hold E) or wait " .. CREW.DownTime .. " s", "bad")
+		if f.guard then
+			-- a ship figure is welded to the hull (never PivotTo it): the aboard sync takes them below deck
+			R.PlayerService.Notify(player, f.r.name .. " is knocked out and carried below deck (" .. CREW.DownTime .. " s)", "bad")
+		else
+			f.model:PivotTo(CFrame.new(f.pos + Vector3.new(0, f.model:GetAttribute("FootDrop") or 0, 0)))
+			R.PlayerService.Notify(player, f.r.name .. " is knocked out! Help them up (hold E) or wait " .. CREW.DownTime .. " s", "bad")
+		end
 	end
 	paintHp(f, v)
 end
@@ -395,26 +480,77 @@ local function sameSide(a, b)
 	return a == b or R.PartyService.Same(a, b)
 end
 
+-- every sailor of `owner` standing in the world (land + deck), for PvP hits and heals
+local function eachUnit(owner, fn)
+	for _, t in ipairs({ followers[owner], deck[owner] }) do
+		for _, f in pairs(t or {}) do
+			fn(f)
+		end
+	end
+end
+
 -- 0.1.72: the player who last attacked this captain or their sailors (PvP), fought back for Crew.GrudgeTime s
 local grudge = setmetatable({}, { __mode = "k" }) -- owner -> { pl, untilT }
 function RS.Provoke(owner, attacker)
-	if owner ~= attacker and followers[owner] then
+	if owner ~= attacker and (followers[owner] or deck[owner]) then
 		grudge[owner] = { pl = attacker, untilT = os.clock() + CREW.GrudgeTime }
 	end
 end
 
--- the grudge player this captain's sailors go for: still in range of the captain and still fair game
-local function crewEnemy(owner, center)
+-- the grudge player this captain's sailors go for: still in range of `center` and still fair game
+local function crewEnemy(owner, center, radius)
 	local g = grudge[owner]
 	if not g or os.clock() > g.untilT or not g.pl.Parent or not R.PvPService.CanFight(owner, g.pl) then
 		grudge[owner] = nil
 		return nil
 	end
 	local hum, root = R.PlayerService.Humanoid(g.pl), R.PlayerService.Root(g.pl)
-	if not (hum and root and hum.Health > 0) or (root.Position - center).Magnitude > CREW.FightRadius then
+	if not (hum and root and hum.Health > 0) or (root.Position - center).Magnitude > (radius or CREW.FightRadius) then
 		return nil
 	end
 	return g.pl, root
+end
+
+local function crewAtk(player, r)
+	local lvl = player:GetAttribute("Level") or 1
+	return (CREW.AtkBase + lvl * CREW.AtkPerLevel) * (1 + (r.stars or 1) * CREW.StarK) * ((r.skill or 100) / 100)
+end
+
+-- one blow at a player (0.1.72): PvP damage through block / dodge / parry, killer = the captain
+local function hitPlayer(player, f, enemy)
+	local atk = crewAtk(player, f.r)
+	task.delay(0.25, function()
+		local td = R.PlayerService.Derived(enemy)
+		if not (td and f.model.Parent and R.PvPService.CanFight(player, enemy)) then
+			return
+		end
+		local dmg = Formulas.Damage(atk, td.def or 0, CREW.PvPMult, 5)
+		local guarded = R.GuardService.Check(enemy, f.pos, dmg) -- block / dodge / parry like any blow
+		if guarded and guarded > 0 then
+			R.CombatService.DamagePlayer(enemy, guarded, { killer = player })
+		end
+	end)
+end
+
+local function hitMob(player, f, foe)
+	local atk = crewAtk(player, f.r)
+	if math.random() < CREW.Taunt then
+		foe.crewTaunt = f -- this one turns on the sailor for a while
+	end
+	task.delay(0.25, function()
+		if not foe.dead then
+			R.MonsterService.Damage(foe, (Formulas.Damage(atk, foe.def.def or 0, 1, 5)), player, false)
+		end
+	end)
+end
+
+-- stand a knocked-out sailor up (help prompt, Help Up command)
+local function standUp(f, v, share)
+	v.downUntil = 0
+	v.hp = math.floor(v.max * math.min(1, share))
+	v.lastFight = os.clock()
+	paintHp(f, v)
+	Net.FX("Miss", { pos = f.pos + Vector3.new(0, 4, 0), text = "BACK UP!" }, f.pos, 200)
 end
 
 -- helper holds the prompt on owner's knocked-out sailor
@@ -433,11 +569,7 @@ function RS.ReviveCrew(helper, owner, seed)
 		return false
 	end
 	local hd = R.PlayerService.Derived(helper)
-	v.downUntil = 0
-	v.hp = math.floor(v.max * math.min(1, CREW.ReviveHp + (hd and hd.reviveHp or 0)))
-	v.lastFight = os.clock()
-	paintHp(f, v)
-	Net.FX("Miss", { pos = f.pos + Vector3.new(0, 4, 0), text = "BACK UP!" }, f.pos, 200)
+	standUp(f, v, CREW.ReviveHp + (hd and hd.reviveHp or 0))
 	R.MasteryService.Add(helper, "Doctor", CREW.ReviveXP)
 	if helper ~= owner then
 		R.PlayerService.Notify(owner, helper.DisplayName .. " helped " .. f.r.name .. " back up", "good")
@@ -450,12 +582,12 @@ end
 function RS.HealCrew(healer, pos, radius, frac, one)
 	local list = {}
 	for _, m in ipairs(R.PartyService.Members(healer)) do
-		for _, f in pairs(followers[m] or {}) do
+		eachUnit(m, function(f)
 			local v = vitals[m] and vitals[m][f.r.seed]
 			if v and os.clock() >= v.downUntil and v.hp < v.max - 0.5 and (f.pos - pos).Magnitude <= radius then
 				table.insert(list, { f = f, v = v })
 			end
-		end
+		end)
 	end
 	if one and #list > 1 then
 		table.sort(list, function(a, b)
@@ -476,11 +608,12 @@ function RS.HealCrew(healer, pos, radius, frac, one)
 end
 
 -- open-world PvP (0.1.50): a swing that hits nobody else can still hit another captain's sailors in front of you
+-- (CR1: the deck guards of their ship too)
 function RS.HitInArc(attacker, from, dir, range, atk)
 	local hits = 0
-	for owner, mine in pairs(followers) do
+	for owner in pairs(vitals) do
 		if owner ~= attacker and owner.Parent and R.PvPService.CanFight(attacker, owner) then
-			for _, f in pairs(mine) do
+			eachUnit(owner, function(f)
 				local v = vitals[owner] and vitals[owner][f.r.seed]
 				local to = f.pos - from
 				local flat = Vector3.new(to.X, 0, to.Z)
@@ -497,7 +630,7 @@ function RS.HitInArc(attacker, from, dir, range, atk)
 						end
 					end)
 				end
-			end
+			end)
 		end
 	end
 	return hits
@@ -513,6 +646,51 @@ function RS.Standing(player, list)
 		end
 	end
 	return out
+end
+
+-- CR1: who is on the ship (posts + Config/Recruits Bonus): Guard Ship sailors, plus the followers when they board
+-- with the captain (`withFollowers`); never Hold / Rest, never knocked out. Returns the list and a signature.
+function RS.Aboard(player, withFollowers)
+	local p = R.DataService.Get(player)
+	if not p then
+		return {}, ""
+	end
+	normalize(p)
+	local list = {}
+	for _, r in ipairs(p.recruits or {}) do
+		if r.order == "guard" or (withFollowers and r.order == "follow") then
+			table.insert(list, r)
+		end
+	end
+	list = RS.Standing(player, list)
+	local seeds = {}
+	for _, r in ipairs(list) do
+		table.insert(seeds, tostring(r.seed))
+	end
+	return list, table.concat(seeds, ",")
+end
+
+-- CR1 (owner 7 Dec: a parked ship with nobody aboard and no Guard Ship sailor CAN be sunk by NPC pirates, forts and
+-- sea beasts; players only when PvP.CanFight allows, as before): ShipService.DamageShip calls this on every hit of a
+-- player ship. The captain is told when it happens while they are away (once per Crew.AlertEvery s, again when the
+-- hull drops under Crew.AlertLow), with how many sailors guard it.
+function RS.ShipHit(ship, dmg)
+	local owner = ship.owner
+	if not owner or not owner.Parent or dmg <= 0 or R.ShipService.IsAboard(owner, ship) then
+		return
+	end
+	local now = os.clock()
+	local share = ship.maxHp and ship.maxHp > 0 and math.max(0, ship.hp) / ship.maxHp or 1
+	local low = share < CREW.AlertLow and not ship.alertedLow
+	if not low and now - (ship.alertAt or -math.huge) < CREW.AlertEvery then
+		return
+	end
+	ship.alertAt = now
+	ship.alertedLow = ship.alertedLow or low
+	local guards = #(RS.Aboard(owner, false))
+	local text = (low and "Your ship is sinking! Hull " .. math.floor(share * 100) .. "%" or "Your ship is under attack!")
+		.. (guards > 0 and ("  " .. guards .. " sailor" .. (guards == 1 and "" or "s") .. " guarding it") or "  Nobody guards it")
+	R.PlayerService.Notify(owner, text, "bad")
 end
 
 local function mobStrikes(player, f, v, foe, now)
@@ -532,6 +710,131 @@ local function mobStrikes(player, f, v, foe, now)
 	end)
 end
 
+-- ===== CR1: the ship's figures as deck guards =====
+-- Keeps the figures (ShipService.addRecruits, attr CrewSeed) in step with RS.Aboard, then lets them fight
+-- boarders: monsters on the deck, and players who may fight the captain (PvP.CanFight: PvP off = nobody) standing
+-- on it. The figures are welded to the hull, so they shoot / swing from their posts (Crew.GuardReach). While the
+-- captain is ashore, Gunners on Guard Ship fire the ship's guns at hostile NPC ships / sea monsters (ShipService.GuardFire).
+local function syncDeck(player, ship, captainAboard)
+	local list, sig = RS.Aboard(player, captainAboard)
+	if ship.crewSig ~= sig then
+		ship.crewSig = sig
+		R.ShipService.SetRecruits(ship, list)
+	end
+	local folder = ship.model and ship.model:FindFirstChild("Recruits")
+	local mine, old = {}, deck[player] or {}
+	local bySeed = {}
+	for _, r in ipairs(list) do
+		bySeed[r.seed] = r
+	end
+	for _, fig in ipairs(folder and folder:GetChildren() or {}) do
+		local seed = fig:GetAttribute("CrewSeed")
+		local r = seed and bySeed[seed]
+		if r and fig.PrimaryPart then
+			local g = old[seed]
+			if not g or g.model ~= fig then
+				g = { model = fig, r = r, nextHit = 0, guard = true }
+			end
+			g.r = r
+			g.pos = fig.PrimaryPart.Position
+			mine[seed] = g
+		end
+	end
+	deck[player] = next(mine) and mine or nil
+	return list
+end
+
+local function deckTick(player, ship, list, captainAboard, now)
+	local units = deck[player]
+	local center = ship.root.Position
+	local radius = (ship.radius or 20) + 3
+	local calm = now < (calmUntil[player] or 0)
+	if units then
+		local mobsOn = {}
+		for _, mob in ipairs(R.MonsterService.InRadius(center, radius)) do
+			if not mob.sea and mob.root and math.abs(mob.root.Position.Y - center.Y) < 14 then
+				table.insert(mobsOn, mob)
+			end
+		end
+		local playersOn = {}
+		for _, pl in ipairs(Players:GetPlayers()) do
+			local pr, ph = R.PlayerService.Root(pl), R.PlayerService.Humanoid(pl)
+			if pl ~= player and pr and ph and ph.Health > 0 and not sameSide(pl, player) then
+				local d = pr.Position - center
+				if Vector2.new(d.X, d.Z).Magnitude <= radius and math.abs(d.Y) < 14 and R.PvPService.CanFight(player, pl) then
+					table.insert(playersOn, { pl = pl, root = pr })
+				end
+			end
+		end
+		for _, g in pairs(units) do
+			local v = vitalOf(player, g.r)
+			if now < v.downUntil then
+				continue
+			end
+			for _, mob in ipairs(mobsOn) do
+				mobStrikes(player, g, v, mob, now)
+			end
+			if calm or g.r.stance == "passive" or now < g.nextHit then
+				continue
+			end
+			local best, bestD, isMob = nil, CREW.GuardReach, false
+			for _, mob in ipairs(mobsOn) do
+				local d = Reach.Gap(g.pos, mob.model)
+				if d < bestD then
+					best, bestD, isMob = mob, d, true
+				end
+			end
+			for _, e in ipairs(playersOn) do
+				local d = (e.root.Position - g.pos).Magnitude
+				if d < bestD then
+					best, bestD, isMob = e, d, false
+				end
+			end
+			if best then
+				g.nextHit = now + CREW.AttackEvery
+				v.lastFight = now
+				local to = best.root.Position
+				Net.FX("CrewShot", { from = g.pos + Vector3.new(0, 4, 0), to = to }, g.pos, 200)
+				if isMob then
+					hitMob(player, g, best)
+				else
+					RS.Provoke(player, best.pl)
+					hitPlayer(player, g, best.pl)
+				end
+			end
+		end
+	end
+	-- Gunners on Guard Ship man the guns while the captain is away
+	if not captainAboard and not ship.test and now >= (ship.guardFireAt or 0) then
+		local n = 0
+		for _, r in ipairs(list) do
+			n += (r.order == "guard" and r.prof == "Gunner") and 1 or 0
+		end
+		if n > 0 then
+			ship.guardFireAt = now + CREW.GuardFireEvery
+			R.ShipService.GuardFire(ship, n, CREW.GuardRange, CREW.GuardSpread, CREW.GuardDamage)
+		end
+	end
+end
+
+-- the land units this tick: followers while the captain is ashore and up, Hold Here sailors whose spot is near enough
+local function landList(p, onLand, rootPos)
+	local out = {}
+	local nf = 0
+	for _, r in ipairs(p.recruits or {}) do
+		if r.order == "follow" and onLand and nf < CREW.Follow then
+			nf += 1
+			table.insert(out, r)
+		elseif r.order == "hold" and rootPos then
+			local h = holdPos(r)
+			if h and (h - rootPos).Magnitude < CREW.HoldKeep then
+				table.insert(out, r)
+			end
+		end
+	end
+	return out
+end
+
 local function followTick(dt)
 	local ignore = { followFolder }
 	for _, pl in ipairs(Players:GetPlayers()) do
@@ -548,6 +851,11 @@ local function followTick(dt)
 			dropFollowers(player)
 		end
 	end
+	for player in pairs(deck) do
+		if not player.Parent then
+			deck[player] = nil
+		end
+	end
 	for player in pairs(vitals) do
 		if not player.Parent then
 			vitals[player] = nil
@@ -556,46 +864,115 @@ local function followTick(dt)
 	local now = os.clock()
 	for _, player in ipairs(Players:GetPlayers()) do
 		local p = R.DataService.Get(player)
+		if p and normalize(p) then
+			R.PlayerService.MarkDirty(player)
+		end
 		local root = R.PlayerService.Root(player)
 		local hum = R.PlayerService.Humanoid(player)
 		local ship = R.ShipService.GetShipOf(player)
 		local list = p and p.recruits or {}
-		-- healing goes on wherever the sailor is (aboard too)
+		-- healing goes on wherever the sailor is (aboard too); resting at the tavern heals fast (CR1)
 		for _, r in ipairs(list) do
 			local v = vitalOf(player, r)
-			if now >= v.downUntil and v.downUntil > 0 then
+			if r.order == "rest" then
+				v.downUntil = 0
+				v.hp = math.min(v.max, v.hp + v.max * CREW.RestRegen * dt)
+			elseif now >= v.downUntil and v.downUntil > 0 then
 				v.downUntil = 0
 				v.hp = math.max(v.hp, math.floor(v.max * 0.5))
 			elseif now >= v.downUntil and now - v.lastFight > CREW.CalmAfter and v.hp < v.max then
 				v.hp = math.min(v.max, v.hp + v.max * CREW.Regen * dt)
 			end
 		end
-		local onLand = root and hum and hum.Health > 0 and not (ship and R.ShipService.IsAboard(player, ship))
-		if not onLand or #list == 0 then
+		local captainAboard = ship and R.ShipService.IsAboard(player, ship) or false
+		if ship and ship.model and ship.root and p then
+			local ok, err = pcall(function()
+				local aboard = syncDeck(player, ship, captainAboard)
+				deckTick(player, ship, aboard, captainAboard, now)
+			end)
+			if not ok then
+				warn("[RecruitService] deck:", err)
+			end
+		else
+			deck[player] = nil
+		end
+		local onLand = root and hum and hum.Health > 0 and not captainAboard
+		local land = (p and root) and landList(p, onLand, root.Position) or {}
+		if #land == 0 then
 			dropFollowers(player)
 		else
 			local mine = followers[player] or {}
 			followers[player] = mine
+			local calm = now < (calmUntil[player] or 0)
+			local falling = now < (fallUntil[player] or 0)
+			-- Help Up: the nearest standing sailor walks to each knocked-out one
+			local helping = {}
+			if now < (helpUntil[player] or 0) then
+				local any = false
+				for _, d in pairs(mine) do
+					local dv = vitals[player] and vitals[player][d.r.seed]
+					if dv and now < dv.downUntil then
+						any = true
+						local best, bestD = nil, math.huge
+						for _, u in pairs(mine) do
+							local uv = vitals[player][u.r.seed]
+							if u ~= d and uv and now >= uv.downUntil and not helping[u] then
+								local dd = (u.pos - d.pos).Magnitude
+								if dd < bestD then
+									best, bestD = u, dd
+								end
+							end
+						end
+						if best then
+							helping[best] = d
+						end
+					end
+				end
+				if not any then
+					helpUntil[player] = nil
+				end
+			end
 			local keep = {}
-			for i = 1, math.min(#list, CREW.Follow) do
-				local r = list[i]
+			local holdN = 0
+			for i, r in ipairs(land) do
 				keep[r.seed] = true
 				local f = mine[r.seed]
 				local v = vitalOf(player, r)
 				local down = now < v.downUntil
-				local spotWant = (root.CFrame * CFrame.new(FORM[i])).Position
-				local foe = not down and crewFoe(player, f and f.pos or spotWant, root.Position) or nil
-				local enemy, enemyRoot -- 0.1.72: no monster on the captain -> the player who attacked them (PvP)
-				if not foe and not down then
-					enemy, enemyRoot = crewEnemy(player, root.Position)
+				local isHold = r.order == "hold"
+				local stance = calm and "passive" or r.stance
+				local spotWant = (root.CFrame * CFrame.new(FORM[math.min(i, #FORM)])).Position
+				local home, center, radius = spotWant, root.Position, CREW.FightRadius
+				if isHold then
+					holdN += 1
+					local h = holdPos(r)
+					local a = holdN * 2.4
+					home = h + (holdN > 1 and Vector3.new(math.cos(a), 0, math.sin(a)) * 3.5 or Vector3.zero)
+					center, radius = h, CREW.HoldRadius
+					-- passive on a spot: hurt = run back to the captain for a while
+					if stance == "passive" and now - (v.hurtAt or 0) < CREW.PassiveFlee then
+						home, center, radius = spotWant, root.Position, CREW.FightRadius
+					end
 				end
-				local goal = foe and foe.root.Position or enemyRoot and enemyRoot.Position or spotWant
+				if falling then
+					home = spotWant
+				end
+				local helpTarget = f and helping[f]
+				local busy = down or falling or helpTarget ~= nil
+				local foe = not busy and crewFoe(player, f, f and f.pos or home, center, radius, stance, isHold) or nil
+				local enemy, enemyRoot -- 0.1.72: no monster -> the player who attacked them (PvP)
+				if not foe and not busy and stance ~= "passive" then
+					enemy, enemyRoot = crewEnemy(player, center, radius)
+				end
+				local goal = helpTarget and helpTarget.pos or foe and foe.root.Position or enemyRoot and enemyRoot.Position or home
 				if not f then
-					local at = groundUnder(spotWant, ignore)
+					local at = groundUnder(home, ignore)
 					if at then
-						mine[r.seed] = spawnFollower(player, r, at)
+						f = spawnFollower(player, r, at)
+						mine[r.seed] = f
 					end
 				else
+					f.r = r
 					local d0 = goal - f.pos
 					if Vector3.new(d0.X, 0, d0.Z).Magnitude > CREW.Leash then
 						local g = groundUnder(goal, ignore)
@@ -606,7 +983,7 @@ local function followTick(dt)
 						local to = stepTarget(f, goal, now)
 						local d = to - f.pos
 						local flat = Vector3.new(d.X, 0, d.Z)
-						local stop = ((foe or enemy) and to == goal) and CREW.Reach or (to == goal and 0.5 or 0)
+						local stop = ((foe or enemy) and to == goal) and CREW.Reach or (helpTarget and to == goal) and 2.5 or (to == goal and 0.5 or 0)
 						local move = math.max(0, flat.Magnitude - stop)
 						local speed = CREW.Speed * (d0.Magnitude > 20 and 1.6 or 1)
 						if move > 0 then
@@ -618,23 +995,26 @@ local function followTick(dt)
 						end
 					end
 					f.model:SetAttribute("At", f.pos)
-					if foe then
+					if helpTarget then
+						f.model:SetAttribute("Face", helpTarget.pos)
+						local hv = vitals[player][helpTarget.r.seed]
+						if (helpTarget.pos - f.pos).Magnitude < 4 then
+							f.helpT = (f.helpT or 0) + dt
+							if f.helpT >= CREW.HelpHold and hv and now < hv.downUntil then
+								f.helpT = 0
+								standUp(helpTarget, hv, CREW.ReviveHp)
+							end
+						else
+							f.helpT = 0
+						end
+					elseif foe then
 						v.lastFight = now
 						f.model:SetAttribute("Face", foe.root.Position)
 						mobStrikes(player, f, v, foe, now)
 						if now >= f.nextHit and Reach.Gap(f.pos, foe.model) <= CREW.Reach + 1 then
 							f.nextHit = now + CREW.AttackEvery
-							local lvl = player:GetAttribute("Level") or 1
-							local atk = (CREW.AtkBase + lvl * CREW.AtkPerLevel) * (1 + (r.stars or 1) * CREW.StarK) * ((r.skill or 100) / 100)
 							Net.FX("CrewSwing", { model = f.model }, f.pos, 150)
-							if math.random() < CREW.Taunt then
-								foe.crewTaunt = f -- this one turns on the sailor for a while
-							end
-							task.delay(0.25, function()
-								if not foe.dead then
-									R.MonsterService.Damage(foe, (Formulas.Damage(atk, foe.def.def or 0, 1, 5)), player, false)
-								end
-							end)
+							hitMob(player, f, foe)
 						end
 					elseif enemy then
 						v.lastFight = now
@@ -642,20 +1022,8 @@ local function followTick(dt)
 						local gap = enemyRoot.Position - f.pos
 						if now >= f.nextHit and Vector3.new(gap.X, 0, gap.Z).Magnitude <= CREW.Reach + 1.5 and math.abs(gap.Y) < 6 then
 							f.nextHit = now + CREW.AttackEvery
-							local lvl = player:GetAttribute("Level") or 1
-							local atk = (CREW.AtkBase + lvl * CREW.AtkPerLevel) * (1 + (r.stars or 1) * CREW.StarK) * ((r.skill or 100) / 100)
 							Net.FX("CrewSwing", { model = f.model }, f.pos, 150)
-							task.delay(0.25, function()
-								local td = R.PlayerService.Derived(enemy)
-								if not (td and f.model.Parent and R.PvPService.CanFight(player, enemy)) then
-									return
-								end
-								local dmg = Formulas.Damage(atk, td.def or 0, CREW.PvPMult, 5)
-								local guarded = R.GuardService.Check(enemy, f.pos, dmg) -- block / dodge / parry like any blow
-								if guarded and guarded > 0 then
-									R.CombatService.DamagePlayer(enemy, guarded, { killer = player })
-								end
-							end)
+							hitPlayer(player, f, enemy)
 						end
 					else
 						f.model:SetAttribute("Face", nil)
@@ -673,7 +1041,219 @@ local function followTick(dt)
 	end
 end
 
+-- ===== CR1: orders, stances, quick commands, status (Sailors window, Controllers/CrewOrders) =====
+local function recruitOf(p, seed)
+	seed = tonumber(seed)
+	for i, r in ipairs(p.recruits or {}) do
+		if r.seed == seed then
+			return r, i
+		end
+	end
+	return nil
+end
+
+-- a Hold Here spot: the picked point if it is close to the captain and on the ground, else in front of them
+local function holdSpot(player, pos)
+	local root = R.PlayerService.Root(player)
+	if not root then
+		return nil
+	end
+	local ignore = { followFolder }
+	if player.Character then
+		table.insert(ignore, player.Character)
+	end
+	if typeof(pos) == "Vector3" and pos.X == pos.X and pos.Y == pos.Y and pos.Z == pos.Z and (pos - root.Position).Magnitude <= CREW.HoldRange then
+		local g = groundUnder(pos, ignore)
+		if g then
+			return g
+		end
+	end
+	return groundUnder((root.CFrame * CFrame.new(0, 0, -6)).Position, ignore)
+end
+
+local function setHold(r, at)
+	r.order = "hold"
+	r.holdAt = { math.floor(at.X * 10) / 10, math.floor(at.Y * 10) / 10, math.floor(at.Z * 10) / 10 }
+end
+
+local function followCount(p, except)
+	local n = 0
+	for _, r in ipairs(p.recruits or {}) do
+		if r ~= except and r.order == "follow" then
+			n += 1
+		end
+	end
+	return n
+end
+
+local ORDER_TEXT = { follow = "follows you", guard = "guards your ship", hold = "holds that spot", rest = "rests at the tavern" }
+
+-- what the Sailors window shows: every sailor with order, stance, HP and where they are now
+local function status(player)
+	local p = R.DataService.Get(player)
+	normalize(p)
+	local ship = R.ShipService.GetShipOf(player)
+	local out = {}
+	for _, r in ipairs(p.recruits or {}) do
+		local v = vitalOf(player, r)
+		local down = os.clock() < v.downUntil
+		local f = followers[player] and followers[player][r.seed]
+		local where
+		if r.order == "rest" then
+			where = "Resting at the tavern"
+		elseif down then
+			where = "Knocked out (" .. math.ceil(v.downUntil - os.clock()) .. " s)"
+		elseif f then
+			where = r.order == "hold" and "Holding a spot" or "Following you"
+		elseif deck[player] and deck[player][r.seed] then
+			where = "Aboard your ship"
+		elseif r.order == "guard" then
+			where = ship and "Below deck" or "Waits for your ship"
+		elseif r.order == "hold" then
+			where = "Holding a spot (far away)"
+		else
+			where = "Waits for you ashore"
+		end
+		table.insert(out, {
+			seed = r.seed, name = r.name, race = r.race, prof = r.prof, stars = r.stars, skill = r.skill, trait = r.trait,
+			order = r.order, stance = r.stance, hp = math.floor(v.hp), max = v.max, down = down, where = where,
+			model = f and f.model or nil,
+		})
+	end
+	local guards = ship and #RS.Aboard(player, false) or 0
+	local aboard = ship and R.ShipService.IsAboard(player, ship) or false
+	return { cap = CREW.Follow, list = out, ship = ship ~= nil, guards = guards, aboard = aboard,
+		hull = ship and ship.maxHp and math.floor(100 * math.max(0, ship.hp) / math.max(1, ship.maxHp)) or nil }
+end
+
+local function bindOrders()
+	Net.Handle("CrewStatus", function(player)
+		return true, nil, status(player)
+	end, 0.4)
+
+	Net.Handle("CrewOrder", function(player, data)
+		local p = R.DataService.Get(player)
+		normalize(p)
+		local r = recruitOf(p, data.seed)
+		local order = data.order
+		if not r or type(order) ~= "string" or not ORDERS[order] then
+			return false
+		end
+		if order == "follow" and r.order ~= "follow" and followCount(p, r) >= CREW.Follow then
+			return false, "Only " .. CREW.Follow .. " sailors can follow you. Set one of them to Guard Ship or Rest first."
+		end
+		if order == "hold" then
+			local at = holdSpot(player, data.pos)
+			if not at then
+				return false, "Stand on solid ground to pick a spot"
+			end
+			setHold(r, at)
+		else
+			r.order = order
+			r.holdAt = nil
+		end
+		R.PlayerService.MarkDirty(player)
+		return true, r.name .. " " .. ORDER_TEXT[r.order], status(player)
+	end, 0.25)
+
+	Net.Handle("CrewStance", function(player, data)
+		local p = R.DataService.Get(player)
+		normalize(p)
+		local r = recruitOf(p, data.seed)
+		if not r or type(data.stance) ~= "string" or not STANCES[data.stance] then
+			return false
+		end
+		r.stance = data.stance
+		R.PlayerService.MarkDirty(player)
+		return true, nil, status(player)
+	end, 0.25)
+
+	Net.Handle("CrewCommand", function(player, data)
+		local p = R.DataService.Get(player)
+		normalize(p)
+		local cmd = data.cmd
+		local root = R.PlayerService.Root(player)
+		if type(cmd) ~= "string" or not root then
+			return false
+		end
+		local now = os.clock()
+		local mine = followers[player]
+		if cmd == "attack" then
+			local mob = R.MonsterService.FromInstance(data.target)
+			if mob and (mob.dead or not mob.root or Reach.Gap(root.Position, mob.model) > CREW.FightRadius * 2) then
+				mob = nil
+			end
+			if not mob then
+				-- no valid pick: the nearest monster the captain fights or has hit
+				local bestD = math.huge
+				for _, m in ipairs(R.MonsterService.InRadius(root.Position, CREW.FightRadius)) do
+					if m.root and (m.target == player or (m.damageBy and (m.damageBy[player] or 0) > 0)) then
+						local d = (m.root.Position - root.Position).Magnitude
+						if d < bestD then
+							mob, bestD = m, d
+						end
+					end
+				end
+			end
+			local pl = typeof(data.target) == "Instance" and Players:GetPlayerFromCharacter(data.target) or nil
+			if not mob and pl and pl ~= player and R.PvPService.CanFight(player, pl) then
+				grudge[player] = { pl = pl, untilT = now + CREW.FocusTime }
+				calmUntil[player] = nil
+				fallUntil[player] = nil
+				return true, "Crew: get " .. pl.DisplayName .. "!"
+			end
+			if not mob then
+				return false, "No target: hit or point at a monster first"
+			end
+			focus[player] = { mob = mob, untilT = now + CREW.FocusTime }
+			calmUntil[player] = nil
+			fallUntil[player] = nil
+			return true, "Crew: attack!"
+		elseif cmd == "fallback" then
+			fallUntil[player] = now + CREW.FallBackTime
+			focus[player] = nil
+			grudge[player] = nil
+			return true, "Crew: fall back!"
+		elseif cmd == "standdown" then
+			calmUntil[player] = now + CREW.StandDownTime
+			focus[player] = nil
+			grudge[player] = nil
+			return true, "Crew: stand down (" .. CREW.StandDownTime .. " s)"
+		elseif cmd == "helpup" then
+			local any = false
+			for _, f in pairs(mine or {}) do
+				local v = vitals[player] and vitals[player][f.r.seed]
+				any = any or (v ~= nil and now < v.downUntil)
+			end
+			if not any then
+				return false, "Nobody is knocked out"
+			end
+			helpUntil[player] = now + CREW.HelpTime
+			return true, "Crew: help them up!"
+		elseif cmd == "hold" then
+			local at = holdSpot(player, data.pos)
+			if not at then
+				return false, "Stand on solid ground to pick a spot"
+			end
+			local n = 0
+			for _, r in ipairs(p.recruits or {}) do
+				if r.order == "follow" then
+					setHold(r, at)
+					n += 1
+				end
+			end
+			if n == 0 then
+				return false, "Nobody is following you"
+			end
+			R.PlayerService.MarkDirty(player)
+			return true, "Crew: hold here! (" .. n .. ")"
+		end
+		return false
+	end, 0.3)
+end
+
 function RS.Start()
+	bindOrders() -- CR1 CrewStatus / CrewOrder / CrewStance / CrewCommand
 	followFolder = Instance.new("Folder")
 	followFolder.Name = "CrewFollowers"
 	followFolder.Parent = workspace

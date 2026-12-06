@@ -919,6 +919,17 @@ do
 		print("  legends U8:", errors == 0, #Legends.Order .. " stories")
 	end
 end
+-- 0.1.144 CR1 crew orders: config numbers + the Sailors window / wheel modules are in the place
+do
+	local C = GameConfig.Crew
+	for _, k in ipairs({ "Follow", "HoldRange", "HoldRadius", "HoldKeep", "PassiveFlee", "RestRegen", "FocusTime", "FallBackTime", "StandDownTime", "HelpTime", "HelpHold", "GuardReach", "GuardFireEvery", "GuardRange", "GuardSpread", "GuardDamage", "AlertEvery", "AlertLow" }) do
+		check(type(C[k]) == "number" and C[k] > 0, "GameConfig.Crew." .. k .. " missing")
+	end
+	local client = place:GetService("StarterPlayer").StarterPlayerScripts.Client
+	check(client.UI:FindFirstChild("CrewPanel") ~= nil, "UI/CrewPanel missing")
+	check(client.Controllers:FindFirstChild("CrewOrders") ~= nil, "Controllers/CrewOrders missing")
+	print("  crew orders:", errors == 0, "follow cap " .. tostring(C.Follow))
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

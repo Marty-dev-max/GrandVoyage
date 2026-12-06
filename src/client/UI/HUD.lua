@@ -662,6 +662,7 @@ local MENU = {
 	{ "📊", "Stats", T.Purple, "Y", "Stats", page = true, fx = { plus = true, star = 0.9, color = hex("7DFF8E") } },
 	{ "card", "Talents", hex("7A4BC8"), "T", "Talents", page = true, bg = { hex("7A4BC8"), hex("3A1F6B") }, fx = { color = hex("E8C8FF"), star = 0.7 } }, -- remake R3 Talent cards + Field Mastery
 	{ "🏴", "Guild", hex("A44C64"), "G", "Crew", bg = { hex("A44C64"), hex("58293F") }, stripes = hex("FFC6A8"), fx = { icons = { "flag" }, faction = true, color = hex("FFC6A8") } },
+	{ "🧑‍✈️", "Sailors", T.Ocean:Lerp(T.Gold, 0.2), nil, "Sailors", fx = { icons = { "anchor" }, iconFrac = 0.35, color = hex("C8F0FF") } }, -- 0.1.144 CR1: your recruited sailors (UI/CrewPanel); its key (tap / hold = order wheel) lives in Controllers/CrewOrders
 	{ "👥", "Party", T.Green, "P", "Party", fx = { plus = true, star = 0.9, color = hex("C8FFC8") } },
 	{ "👑", "BossBoard", hex("AC404F"), "B", "Bosses", bg = { hex("AC404F"), hex("541E35") }, fx = { icons = { "skull" }, iconFrac = 0.35, color = hex("FF9373"), star = 0 } },
 	{ "⛵", "Shipwright", T.Ocean:Lerp(T.Green, 0.25), nil, "Ships", fx = { icons = { "ship" }, iconFrac = 0.35, color = hex("C8F0FF") } }, -- 0.1.81 (owner): edit / build ships from anywhere

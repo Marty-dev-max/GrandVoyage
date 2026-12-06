@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.143-remake",
+	Version = "0.1.144-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -250,7 +250,20 @@ local GameConfig = {
 		GrudgeTime = 10, PvPMult = 0.6,
 		Repath = 1.5,
 		-- 0.1.50: help a knocked-out sailor up (hold E: captain or party), HP share they stand with, Doctor XP for it / a heal
-		ReviveHold = 2, ReviveHp = 0.35, ReviveXP = 20, HealXP = 4 },
+		ReviveHold = 2, ReviveHp = 0.35, ReviveXP = 20, HealXP = 4,
+		-- 0.1.144 CR1 crew orders (docs/Plan-CrewOrders.md): Follow above = the follow cap (the player picks who).
+		-- Hold Here: picked spot within HoldRange of the captain, fights hostiles within HoldRadius of it, the model
+		-- exists while the captain is within HoldKeep; a passive one that gets hurt runs to the captain for PassiveFlee s.
+		-- Rest: RestRegen of max HP a second. Quick wheel: Attack My Target lasts FocusTime, Fall Back FallBackTime,
+		-- Stand Down StandDownTime, Help Up HelpTime (HelpHold s next to the sailor stands them up).
+		-- Guard Ship: deck figures hit boarders within GuardReach of their post; Gunners fire every GuardFireEvery s
+		-- at a hostile NPC ship / sea monster within GuardRange, GuardSpread studs of aim error, damage x GuardDamage.
+		HoldRange = 60, HoldRadius = 26, HoldKeep = 700, PassiveFlee = 6, RestRegen = 0.12,
+		FocusTime = 12, FallBackTime = 6, StandDownTime = 30, HelpTime = 20, HelpHold = 2.5,
+		GuardReach = 18, GuardFireEvery = 4, GuardRange = 260, GuardSpread = 40, GuardDamage = 0.6,
+		-- owner 7 Dec: unguarded parked ships can sink; the captain who is away hears of an attack once per AlertEvery s
+		-- and once more when the hull drops under AlertLow
+		AlertEvery = 20, AlertLow = 0.35 },
 	-- 0.1.48-remake R6 L4 (docs/Plan-LivingWorld.md): SEA MORALE of a player ship (ship attr Morale 0..100, not saved:
 	-- a fresh ship starts full). Out at sea it drains (more in a storm, a whirlpool, the Doldrums, far from any island);
 	-- near land it recovers. Crew aboard (recruits) slow the drain, Cooks lift it, a shanty now and then, food / grog

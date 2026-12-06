@@ -523,6 +523,9 @@ function Ship.DamageShip(ship, dmg, srcShip, player, noFlood)
 		return
 	end
 	ship.hp -= dmg
+	if ship.owner then
+		pcall(R.RecruitService.ShipHit, ship, dmg) -- CR1 (owner: parked ships can sink): alert the captain who is away
+	end
 	if not noFlood then
 		ship.flood = (ship.flood or 0) + dmg * FLOOD_PER_DMG -- v0.25.155 (#32): holed planks let water in
 	end
@@ -827,7 +830,9 @@ function Ship.Launch(player, slot, at, testDesign)
 		return false, "No ship design in that slot"
 	end
 	local derived = R.PlayerService.Derived(player) or {}
-	local rb = Recruits.Bonus(p.recruits) -- v0.25.142: Rowers add speed, Gunners cut the reload
+	-- CR1: only the sailors who sail (Guard Ship + followers boarding with you; Hold / Rest / knocked out stay ashore)
+	local aboard, aboardSig = R.RecruitService.Aboard(player, true)
+	local rb = Recruits.Bonus(aboard) -- v0.25.142: Rowers add speed, Gunners cut the reload
 	local stats = ShipStats.Compute(design, p.crew, { shipSpeed = (derived.shipSpeed or 0) + rb.speed, shipHp = derived.shipHp })
 	if not stats.valid then
 		return false, stats.problem or "A ship needs 1 helm and at least 1 sail or oar bench"
@@ -863,11 +868,12 @@ function Ship.Launch(player, slot, at, testDesign)
 	end
 	ship.model:SetAttribute("Spyglass", stats.spyglass == true)
 	ship.model:SetAttribute("Specials", #ship.specials)
-	pcall(addRecruits, ship, R.RecruitService.Standing(player, p.recruits)) -- 0.1.50: knocked-out sailors stay below
+	ship.recruitsAboard, ship.crewSig = aboard, aboardSig
+	pcall(addRecruits, ship, aboard) -- 0.1.50: knocked-out sailors stay below
 	if not testDesign then -- R6 L4 sea morale: a fresh ship sets out in good spirits
 		ship.morale = GameConfig.SeaMorale.Start
 		ship.crewN, ship.cooks = 0, 0
-		for _, r in ipairs(p.recruits or {}) do
+		for _, r in ipairs(aboard) do -- CR1: the sailors aboard
 			ship.crewN += 1
 			ship.cooks += r.prof == "Cook" and 1 or 0
 		end
@@ -904,6 +910,80 @@ function Ship.Launch(player, slot, at, testDesign)
 		end
 	end)
 	return true
+end
+
+-- CR1 crew orders (RecruitService syncDeck): the sailors standing on this ship changed (Guard Ship, followers who
+-- boarded with the captain, knocked out = below deck): rebuild the figures; reload + repair / heal count only them
+function Ship.SetRecruits(ship, list)
+	if not (ship and ship.model and ship.model.Parent) or ship.sinking then
+		return
+	end
+	local old = ship.model:FindFirstChild("Recruits")
+	if old then
+		old:Destroy()
+	end
+	ship.recruitsAboard = list
+	pcall(addRecruits, ship, list)
+	if ship.owner then
+		local derived = R.PlayerService.Derived(ship.owner) or {}
+		ship.reloadMult = math.max(0.4, 1 - Recruits.Bonus(list).reload - (derived.reloadCut or 0))
+	end
+end
+
+-- CR1: `n` Gunners left on Guard Ship fire the guns while the captain is ashore: at the nearest hostile NPC ship
+-- within `range` (wider `spread` than a player aims, damage x `mult`), else at a sea monster after this ship / its
+-- captain. Never at players' ships (an unguarded ship gets no new risk, a guarded one no PvP of its own).
+function Ship.GuardFire(ship, n, range, spread, mult)
+	if not Ship.Alive(ship) or ship.test or n <= 0 then
+		return false
+	end
+	local pos = ship.root.Position
+	local best, bestD
+	for _, s in pairs(ships) do
+		if s ~= ship and s.npc and not s.sinking and s.root and hostile(ship, s) then
+			local d = flat(s.root.Position, pos)
+			if d <= range and (not best or d < bestD) then
+				best, bestD = s, d
+			end
+		end
+	end
+	if best then
+		local tv = best.root.AssemblyLinearVelocity
+		local aim = best.root.Position + Vector3.new(tv.X, 0, tv.Z) * (bestD / cfg.CannonballSpeed + 0.25) * 0.85
+		return volley(ship, aim, n, mult, nil, spread) > 0
+	end
+	local mob
+	for _, m in ipairs(R.MonsterService.InRadius(pos, range)) do
+		if m.root and not m.dead and (table.find(ship.seaKings, m) or (m.sea and m.target == ship.owner)) then
+			mob = m
+			break
+		end
+	end
+	if not mob then
+		return false
+	end
+	local fired = 0
+	for _, c in ipairs(ship.cannons or {}) do
+		local main = c.model and c.model.PrimaryPart
+		if fired >= n then
+			break
+		end
+		if main and main.Parent then
+			local from = c.muzzle and c.muzzle.WorldPosition or main.Position
+			local to = mob.root.Position + Vector3.new((math.random() - 0.5) * spread * 0.4, 0, (math.random() - 0.5) * spread * 0.4)
+			local t = flat(from, to) / cfg.CannonballSpeed + 0.25
+			Net.FX("Cannonball", { from = from, to = to, t = t }, from, 700)
+			local dmg = (c.damage or 20) * mult * 1.5
+			task.delay(t, function()
+				if not mob.dead and mob.root and Reach.Gap(to, mob.model) <= cfg.SplashRadius + 4 then
+					R.MonsterService.Damage(mob, dmg, ship.owner, false, "cannon")
+				end
+				Net.FX("Splash", { pos = Vector3.new(to.X, 0, to.Z), radius = cfg.SplashRadius }, to, 600)
+			end)
+			fired += 1
+		end
+	end
+	return fired > 0
 end
 
 function Ship.Dock(player)
@@ -1729,6 +1809,7 @@ function addRecruits(ship, list) -- (forward-declared above Ship.Launch)
 			break
 		end
 		local fig = VoxelChar.Preview(Recruits.Look(r), r.race, r.variant, nil, { lite = true })
+		fig:SetAttribute("CrewSeed", r.seed) -- CR1: RecruitService deck guards find their figure
 		local face = Vector3.new(spot.face.X, 0, spot.face.Z)
 		face = face.Magnitude > 0.01 and face.Unit or Vector3.zAxis
 		local base = Vector3.new(spot.pos.X, spot.y, spot.pos.Z)

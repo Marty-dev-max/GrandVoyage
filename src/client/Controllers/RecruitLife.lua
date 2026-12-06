@@ -150,6 +150,16 @@ local function step(st, dt, me)
 end
 
 function RecruitLife.Start()
+	-- CR1 (0.1.144): the Sailors window key + quick command wheel live in Controllers/CrewOrders (started here so
+	-- init.client.lua stays untouched)
+	task.spawn(function()
+		local ok, err = pcall(function()
+			require(script.Parent.CrewOrders).Start()
+		end)
+		if not ok then
+			warn("[RecruitLife] CrewOrders failed to start: " .. tostring(err))
+		end
+	end)
 	CollectionService:GetInstanceRemovedSignal("Recruit"):Connect(function(m)
 		states[m] = nil
 	end)
@@ -159,6 +169,12 @@ function RecruitLife.Start()
 	Net.OnFX(function(kind, d)
 		if kind == "CrewSwing" and type(d) == "table" and d.model and states[d.model] then
 			states[d.model].swingAt = os.clock()
+		elseif kind == "CrewShot" and type(d) == "table" and typeof(d.from) == "Vector3" and typeof(d.to) == "Vector3" then
+			-- CR1: a deck guard fires from their post at a boarder (ship figures are welded: no walk, no punch)
+			local ok, VFX = pcall(require, script.Parent.VFX)
+			if ok and VFX.Projectile then
+				VFX.Projectile(d.from, d.to, Color3.fromRGB(255, 230, 120), 0.6, 0.16, 0.5)
+			end
 		elseif kind == "CrewHurt" and type(d) == "table" and typeof(d.model) == "Instance" and d.model.Parent then
 			-- 0.1.49: a monster hit a following sailor: quick red flash
 			local h = Instance.new("Highlight")

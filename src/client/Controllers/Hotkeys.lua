@@ -25,6 +25,7 @@ Hotkeys.Actions = {
 	{ "SwordStyle", "Next sword style", "Eight" }, -- 0.1.57: cycles the learned sword styles (Config/SwordStyles)
 	{ "Talents", "Talents", "T" }, -- remake R3 (T was Auto Battle, which is off in the remake)
 	{ "PvP", "PvP On / Off", "L" }, -- 0.1.136: the PvP slot left of Dash (UI/HUD)
+	{ "Sailors", "Sailors (tap) / crew orders wheel (hold)", "Semicolon" }, -- 0.1.144 CR1 (Controllers/CrewOrders); L went to PvP
 }
 local DEFAULT = {}
 for _, a in ipairs(Hotkeys.Actions) do

@@ -63,7 +63,7 @@
 
 | เฟส | อะไร | ไฟล์หลัก |
 |---|---|---|
-| **CR1** | คำสั่ง Follow / Guard Ship / Hold Here / Rest + ท่าที 3 แบบ + หน้าต่าง Crew + วงล้อคำสั่งด่วน; `p.recruits[i].order` / `.stance` ในเซฟ | `RecruitService`, `ShipService` (คนเฝ้าเรือ), `GameConfig.Crew`, `UI/CrewPanel.lua`, `Controllers/CrewOrders.lua` |
+| **CR1** ✅ 0.1.144 | คำสั่ง Follow / Guard Ship / Hold Here / Rest + ท่าที 3 แบบ + หน้าต่าง Crew + วงล้อคำสั่งด่วน; `p.recruits[i].order` / `.stance` ในเซฟ | `RecruitService`, `ShipService` (คนเฝ้าเรือ), `GameConfig.Crew`, `UI/CrewPanel.lua`, `Controllers/CrewOrders.lua` |
 | **CR2** | ตำแหน่งบนเรือเลือกเอง + Helmsman (ขับไปหมุด) + Lookout + Boarding Party | `ShipService`, `Controllers/Sailing` |
 | **CR3** | Errand ตามเวลาจริง (หาของ / สอดแนม / ค้าขาย) ต่อกับ Charts + Loyalty (Ships v3 N6) | `RecruitService`, `Config/Recruits` |
 
@@ -79,3 +79,10 @@
 4. Errand ให้ของเยอะแค่ไหน (เป็นแหล่งวัตถุดิบจริง หรือแค่โบนัสเล็กๆ) และสอดแนมเปิดชื่อเกาะ "???" ได้ไหม
 5. ปุ่มลัด: G ถูกใช้แล้ว (กิลด์ Crew) L ถูกใช้แล้วด้วย (สลับ PvP 0.1.136): เซสชัน CR1 เลือกปุ่มว่างเอง (เปิดหน้าต่าง Sailors + กดค้าง = วงล้อคำสั่งด่วน)
 6. ชื่อหน้าต่างลูกเรือ NPC: **Sailors** / Hands / Ship's Company (ห้ามใช้ "Crew" ซ้ำกับกิลด์)
+
+## 9. สถานะ
+
+- **CR1 เสร็จแล้ว (0.1.144-remake)**: ข้อ 2 ตามที่เจ้าของตอบ (ค): เรือจอดไม่มีใครเฝ้าจมได้ (กติกาเดิมของเกมก็ยิงเรือว่างได้อยู่แล้ว ไม่ต้องเพิ่ม) + แจ้งเตือนเจ้าของตอนเรือโดนยิง (ทุก 20 วิ, และตอนตัวเรือต่ำกว่า 35%) + หน้าต่าง Sailors ขึ้นแถบแดง "Nobody guards your ship!"; ที่เหลือใช้ค่าเริ่ม: ชื่อหน้าต่าง **Sailors**, ตามได้ **4** คน
+  ปุ่มลัดเปลี่ยนจาก L เป็น **`;`** เพราะ L ถูกปุ่ม PvP On/Off ใช้ไปก่อน (0.1.136) · รายละเอียดเทคนิค: `docs/Version-Notes.md` 0.1.144-remake
+- ยังรอเจ้าของ: ข้อ 3 (จำนวนคนตาม), ข้อ 4 (Errand, ใช้ตอน CR3)
+- CR2 / CR3 ยังไม่เริ่ม

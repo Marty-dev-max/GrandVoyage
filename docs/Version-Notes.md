@@ -2601,3 +2601,73 @@ New version notes go at the END of the remake section.
     BillboardGui AlwaysOnTop over the locked mob's bounding-box top + 2.5, else 7 studs above the ground / NPC under
     the target; bobs; fades out inside MARK_NEAR 28 and back in past MARK_FAR 40 (manual transparency, no CanvasGroup);
     follows navGuide; stays while sailing. Not checked in Studio (Studio was busy with another playtest).
+  * 0.1.144-remake = CR1 CREW ORDERS (docs/Plan-CrewOrders.md, owner 7 Dec: "manage the crew: guard the ship or follow
+    me, plus whatever else fits"). Owner answer (7 Dec): an UNGUARDED parked ship CAN be sunk (NPC pirates, forts, sea
+    beasts; players only through PvP.CanFight). Nothing in ShipService ever shielded an empty ship (npcThink targets any
+    hostile ship within 340, DamageShip has no empty-ship rule), so that stays the rule; CR1 adds the ALERT: DamageShip
+    -> NEW `RS.ShipHit(ship, dmg)`: captain not aboard -> Notify "Your ship is under attack! N sailors guarding it /
+    Nobody guards it" once per Crew.AlertEvery 20 s, once more "Your ship is sinking! Hull x%" under Crew.AlertLow
+    0.35; the Sailors window shows a red "Nobody guards your ship!" line (CrewStatus guards / aboard / hull).
+    Other unanswered questions took the defaults: window "Sailors" (never "Crew" = the
+    guild on G), follow cap 4. KEY: L went to PvP in 0.1.136, so the Sailors key is
+    `;` (Semicolon, right of L; Hotkeys action "Sailors", rebindable): tap = window, hold 0.25 s = command wheel.
+    SAVE: p.recruits[i].order = follow | guard | hold | rest (+ holdAt = {x,y,z} for hold), .stance = aggressive |
+    defensive | passive. RecruitService normalize(p) (every tick, CrewStatus, Aboard): missing order -> the first
+    Crew.Follow recruits follow, the rest guard (= the old behaviour: first 4 walked, everyone stood on the ship);
+    more than Crew.Follow followers -> extras guard; hold without holdAt -> re-assigned; stance default defensive.
+    Recruits.Record still strips order / stance (a signed Contract starts from the defaults).
+    ABOARD (who counts): RS.Aboard(player, withFollowers) = Guard Ship + (followers when they board with the captain),
+    standing only (RS.Standing). Ship.Launch uses Aboard(player, true) for Bonus speed (fixed at launch, as before),
+    reloadMult, morale crewN / cooks and the figures; RecruitService syncDeck every 0.2 s tick compares a seed
+    signature (ship.crewSig) and calls NEW `Ship.SetRecruits(ship, list)` (rebuilds the "Recruits" figures, sets
+    ship.recruitsAboard, recomputes reloadMult). crewTick (Carpenter patch / Cook heal) reads ship.recruitsAboard. So:
+    captain ashore = only Guard Ship sailors stand on the docked ship (followers are no longer doubled on deck); Hold
+    and Rest sailors never give ship bonuses; a knocked-out one leaves the deck until back up. addRecruits tags each
+    figure `CrewSeed`.
+    ORDERS: follow = the old followTick (land units in `followers`, formation FORM extended to 10 spots); hold = a
+    land unit whose home is holdAt (+ ring offset per hold sailor), fights inside Crew.HoldRadius of it, its model
+    exists while the captain is within Crew.HoldKeep (else it "holds" logically, nothing spawned); guard = a deck unit
+    (`deck[player][seed]` = the welded ship figure; never PivotTo it: hurtCrew skips the knockdown pivot for f.guard);
+    rest = nothing spawned, Down cleared, heals Crew.RestRegen of max HP a second.
+    STANCES (crewFoe): focus target (CrewCommand attack) first for every stance; passive = nothing (also no PvP
+    grudge); defensive = mob.target == captain or mob.crewTaunt == this sailor (= the old rule); aggressive also
+    aggro monsters (def.aggro) and monsters the captain has damaged (mob.damageBy[captain]); a Hold sailor on
+    defensive also takes aggro monsters that are fighting someone inside its radius. Passive + Hold: hurt in the last
+    Crew.PassiveFlee s -> runs to the captain's formation spot. Island critters (no def.aggro) are only fought when
+    they attack the captain (defensive) or when the captain hits them (aggressive): passive never fights.
+    DECK GUARDS (deckTick): boarders = monsters within ship radius + 3 and 14 studs of deck height (not mob.sea), and
+    players on the deck who are not the captain's party and PvP.CanFight(captain, them) (PvP off = nobody). Each
+    standing, non-passive deck figure hits the nearest boarder within Crew.GuardReach every Crew.AttackEvery (FX
+    "CrewShot" from the post -> RecruitLife VFX.Projectile; damage like the land crew; players via GuardService +
+    CombatService.DamagePlayer, killer = captain); taunted boarders swing back (mobStrikes). Gunners on Guard Ship
+    while the captain is NOT aboard: every Crew.GuardFireEvery s NEW `Ship.GuardFire(ship, gunners, GuardRange,
+    GuardSpread, GuardDamage)` = volley(player nil: no Gunner Mastery, no reload) at the nearest hostile NPC ship
+    (hostile() = RepTier < 1), else cannonballs at a sea king of this ship / a mob.sea whose target is the captain
+    (MS.Damage credited to the captain). Never at players' ships (player-vs-player ship fights stay the captains').
+    PvP: RS.HitInArc and RS.HealCrew now loop land + deck units (eachUnit); RS.Provoke also when only deck units exist.
+    NET (captain only, validated): "CrewStatus" {} -> { cap, ship, list = { seed, name, race, prof, stars, skill,
+    order, stance, hp, max, down, where, model? } } (0.4 s); "CrewOrder" { seed, order, pos? } (follow refused past
+    the cap; hold: pos = Vector3 within Crew.HoldRange of the captain with ground under it, else 6 studs in front);
+    "CrewStance" { seed, stance }; "CrewCommand" { cmd = attack | fallback | hold | standdown | helpup, target?, pos? }:
+    attack = focus[player] = the picked monster (Instance -> MS.FromInstance, within 2 x FightRadius) or the nearest
+    monster fighting / hit by the captain, or a player character -> grudge for FocusTime (PvP.CanFight); fallback =
+    every land unit runs to the formation for FallBackTime, focus + grudge cleared; standdown = everyone passive for
+    StandDownTime; helpup = for HelpTime the nearest standing land sailor walks to each knocked-out one and stands it
+    up after HelpHold s next to it (Crew.ReviveHp); hold = every follower becomes Hold Here at the spot.
+    GameConfig.Crew + HoldRange 60, HoldRadius 26, HoldKeep 700, PassiveFlee 6, RestRegen 0.12, FocusTime 12,
+    FallBackTime 6, StandDownTime 30, HelpTime 20, HelpHold 2.5, GuardReach 18, GuardFireEvery 4, GuardRange 260,
+    GuardSpread 40, GuardDamage 0.6, AlertEvery 20, AlertLow 0.35.
+    CLIENT: `UI/CrewPanel.lua` (Panels.Sailors = CrewPanel.Open; UIKit only): a card per sailor (portrait = clone of
+    the follower model when it walks with you, else the job IconChip; stars + tier; job / race / skill / effect; UI.Bar
+    HP; where; ORDER row Follow / Guard Ship / Hold Here / Rest and STANCE row, lit = current, tooltips), live refresh
+    every 1.5 s (CrewStatus; only bars + where change unless orders / portraits changed). MENU entry "Sailors" in
+    HUD (not a main tile, no it[4]: the key is bound by CrewOrders, not HUD) = the 12th and last free slot of the M
+    menu wheel (MenuWheel has 6 inner + 6 outer slots: a 13th item needs a new ring). `Controllers/CrewOrders.lua`
+    (started from RecruitLife.Start, so init.client.lua is untouched): Hotkeys.On / OnRelease "Sailors" -> tap opens
+    the window, hold opens UI/Wheel (Attack / Fall Back / Hold Here / Stand Down / Help Up); Attack sends State.target
+    or Combat.PickMob under the cursor, Hold sends the cursor's world hit (else the server uses in front of you).
+    Phones: a SAILORS button on the left edge (y 46%) when you have recruits and no window is open, tap = window,
+    hold + drag = wheel (Wheel touch mode). UI harness: panel_Sailors (fake CrewStatus) + crew_wheel snapshots.
+    tools/test.luau: crew orders block (config numbers, modules present; the hotkey-collision check covers `;`).
+    Checked: selene, tools/build.sh (all data checks), UI harness PC + phone (no runtime errors). NOT checked in
+    Studio (live play: guard stays aboard when you go ashore, passive follower ignores monkeys, wheel feel).

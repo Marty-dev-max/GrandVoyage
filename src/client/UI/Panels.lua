@@ -56,6 +56,7 @@ local TitlesCfg = require(ReplicatedStorage.Shared.Config.Titles)
 local TitleStyle = require(script.Parent.TitleStyle)
 local ChartsView = require(script.Parent.Parent.Controllers.ChartsView)
 local AffinityCfg = require(ReplicatedStorage.Shared.Config.Affinity) -- U4 Island Affinity (secret stock)
+local FactionShops = require(ReplicatedStorage.Shared.Config.FactionShops) -- O3 Black Market / Commissary / Fence
 
 local function req(action, payload, okSound)
 	local res = Net.Request(action, payload)
@@ -1832,6 +1833,7 @@ function Panels.Refine(opts)
 	-- Forge = refine (+1) with the anvil animation; Insert Card = the item in the middle with a "+" socket per card slot.
 	-- Double-clicking gear with card slots in the Bag opens straight on Insert Card.
 	opts = opts or {}
+	local smithK = FactionShops.SmithMult[opts.island or ""] or 1 -- O3: Rumhold's Rogue Smith
 	local win = UI.Window("Refine", "Blacksmith", UDim2.fromOffset(1100, 620), T.Orange, "🔨", { fullscreen = true })
 	local tab = (opts.tab == "Cards" or opts.tab == "Enchant") and opts.tab or "Forge"
 	local lockLine -- Enchant tab: index of the line to keep on the next roll
@@ -1987,6 +1989,7 @@ function Panels.Refine(opts)
 		local cls = Classes[p.class]
 		local chance = math.min(1, GameConfig.Refine.Chance[cur + 1] + (cls and cls.passive and cls.passive.refineBonus or 0))
 		local mat, qty, beliCost = ItemDB.RefineMaterial(cur)
+		beliCost = math.ceil(beliCost * smithK) -- O3: the Rogue Smith charges more (server does the same)
 		centerText(col, "+" .. cur .. "  >  +" .. (cur + 1), 30, T.Gold, "Display", 296, 300, 36)
 		costRow(col, 340, { [mat] = qty, beli = beliCost })
 		local barHolder = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 428), Size = UDim2.fromOffset(360, 24), Parent = col })
@@ -2135,6 +2138,7 @@ function Panels.Refine(opts)
 			end
 		end
 		local cost = Enchants.CostOf(def, lockLine ~= nil)
+		cost.beli = math.ceil(cost.beli * smithK) -- O3 Rogue Smith
 		local payOk = costRow(col, 412, cost)
 		local _, h = UI.Button(col, "✨ ENCHANT", payOk and T.Purple or T.Grey, UDim2.fromOffset(280, 60), function()
 			if busy then
@@ -2476,6 +2480,104 @@ function Panels.BladeOffer()
 		req("BladePass")
 		win:Destroy()
 	end)
+end
+
+-- O3 (0.1.147-remake): a faction shop (Config/FactionShops): Rumhold's Black Market, Bastion Rock's Navy Commissary.
+-- Same cards as the General Store; the price follows your standing with the shop's faction (server FactionBuy).
+local TIER_NAMES = { [2] = "Honored", [1] = "Friendly", [0] = "Neutral", [-1] = "Hostile", [-2] = "Hated" }
+function Panels.FactionShop(args)
+	local shopId = type(args) == "table" and args.panel
+	local shop = FactionShops.Shops[shopId or ""]
+	if not shop then
+		return
+	end
+	local lp = game:GetService("Players").LocalPlayer
+	local tier = lp:GetAttribute("RepTier_" .. shop.faction) or 0
+	local win = UI.Window("Shop", shop.name, UDim2.fromOffset(820, 600), shop.color, shop.icon)
+	local grid = shopGrid(win.body)
+	local items = {}
+	for i, id in ipairs(FactionShops.Stock(shopId, ItemDB.Shop)) do
+		local def = ItemDB.Get(id)
+		if def then
+			table.insert(items, { def = def, i = i })
+		end
+	end
+	byRarity(items, function(x)
+		return x.def
+	end)
+	local k = FactionShops.TierMult[tier]
+	if k and k ~= 1 then
+		UI.Toast(shop.faction .. "s: " .. TIER_NAMES[tier] .. (k < 1 and (" -" .. math.floor((1 - k) * 100 + 0.5) .. "%") or (" prices +" .. math.floor((k - 1) * 100 + 0.5) .. "%")), k < 1 and "good" or "bad")
+	end
+	local buys = {}
+	for order, it in ipairs(items) do
+		local def, id = it.def, it.def.id
+		local unit = FactionShops.Unit(shopId, def, tier) or 0
+		local q1, q2 = 1, 10
+		if def.kind == "Ammo" then
+			q1, q2 = 20, 99
+		end
+		local buttons = { { "BUY", T.Green, function()
+			req("FactionBuy", { shop = shopId, id = id, qty = q1 }, "Purchase")
+		end } }
+		if def.stack then
+			table.insert(buttons, { "x" .. q2, T.Green, function()
+				req("FactionBuy", { shop = shopId, id = id, qty = q2 }, "Purchase")
+			end })
+		end
+		local deal = (shop.mult[id] or 1) < 1 and " ★" or ""
+		local _, _, btns = shopCard(grid, { def = def, order = order, qty = q1 > 1 and q1 or nil, price = COIN .. " " .. UI.Format(unit * q1) .. deal, buttons = buttons })
+		table.insert(buys, { btns[1], unit * q1 })
+		if btns[2] then
+			table.insert(buys, { btns[2], unit * q2 })
+		end
+	end
+	local function recolor()
+		local have = State.profile and State.profile.beli or 0
+		for _, b in ipairs(buys) do
+			UI.SetButtonColor(b[1], have >= b[2] and T.Green or T.Red)
+		end
+	end
+	recolor()
+	onProfile(win, recolor)
+end
+Panels.BlackMarket = Panels.FactionShop
+Panels.Commissary = Panels.FactionShop
+
+-- O3: the Fence (Rumhold) buys plunder from your bag (FactionShops.Fence.goods) above the town rate
+function Panels.Fence()
+	local lp = game:GetService("Players").LocalPlayer
+	local tier = lp:GetAttribute("RepTier_" .. FactionShops.Fence.faction) or 0
+	local win = UI.Window("Fence", "The Fence", UDim2.fromOffset(820, 600), T.Gold, "💰")
+	local function fill()
+		for _, c in ipairs(win.body:GetChildren()) do
+			c:Destroy()
+		end
+		local grid = shopGrid(win.body)
+		local n = 0
+		for _, e in ipairs(State.profile and State.profile.inventory or {}) do
+			local def = ItemDB.Get(e.id)
+			local unit = def and FactionShops.FenceUnit(def, tier)
+			if unit then
+				n += 1
+				local qty = e.qty or 1
+				local buttons = { { "SELL 1", T.Gold, function()
+					req("FenceSell", { uid = e.uid, qty = 1 }, "Coin")
+				end } }
+				if qty > 1 then
+					table.insert(buttons, { "ALL", T.Gold, function()
+						req("FenceSell", { uid = e.uid, qty = qty }, "Coin")
+					end })
+				end
+				shopCard(grid, { def = def, order = n, qty = qty > 1 and qty or nil, price = COIN .. " " .. UI.Format(unit) .. " each", buttons = buttons })
+			end
+		end
+		if n == 0 then
+			UI.Text(win.body, "\"Nothing I want. Bring me plunder: purses, posters, badges, maps, ingots, tidecore...\"", 18, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 60), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = true })
+		end
+	end
+	fill()
+	onProfile(win, fill)
 end
 
 -- ===================== TAVERN =====================

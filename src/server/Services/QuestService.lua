@@ -21,6 +21,7 @@ local ACTION_EVENTS = {
 	CastSkill = "Skill",
 	Refine = "Refine",
 	ShopBuy = "Buy",
+	FactionBuy = "Buy", -- O3 Black Market / Navy Commissary
 	RecruitCrew = "Hire",
 	LaunchShip = "Launch",
 }

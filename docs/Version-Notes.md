@@ -2707,3 +2707,24 @@ New version notes go at the END of the remake section.
     = save 2 convoys (SeaEventService Defend); the Chef's permanent buff and the harbor master's private dock are not
     built (dishes / coin / titles instead). test.luau section 15 now unlocks every U8 story generically (Order 10..n)
     and checks the fruit / island / night-Talk filters. Not checked in Studio.
+  * 0.1.147-remake (O3, lane S6, owner 7 Dec "start O3 now" + "if we're doing the pirate island's shops, the Marine
+    island needs one too", docs/Plan-Origins-v2.md sec 3): `Config/FactionShops` = faction shops on the two Origin home
+    islands. BlackMarket (Rumhold) = ItemDB.Shop minus `drop` (SeastoneBracer) + `extra` (PowderBomb, PowderKeg,
+    CaptainsLog), per-item `mult` (Gunpowder 0.8); Commissary (Bastion Rock, NEW building + NPC "Navy Quartermaster"
+    east of the main path at raw (60, 66)) = ItemDB.Shop + SeastoneShackle + CaptainsLog, cheaper Ammo_Musket /
+    Bandage / RepairKit / PatchPlanks. Price = def.price x mult x TierMult[standing with the shop's faction]
+    (Honored 0.85 .. Hostile 1.25, Hated = nil = refused); the Town ShopMult and Island Affinity do NOT apply there.
+    Server `FactionBuy` {shop, id, qty} (NearNPC(shop role) on that island), `FenceSell` {uid, qty}: Fence.goods only,
+    rate by Pirates tier (0.6 .. 0.85, town = 0.5). Rule (tested): no Fence good is in any shop stock / General Store /
+    Affinity secret list, else buy-low / fence-high money. Rogue Smith = Blacksmith on ShackleReef: Refine / Enchant
+    Doubloons x SmithMult 1.1 (server: NearNPC's npc.island; client Panels.Refine(opts.island)). WorldBuilder.talkTo:
+    on a HAVEN island (ShackleReef = Pirate, BastionRock = Marine) the faction's tier replaces the Town tier for the
+    REFUSE roles + BlackMarket / Fence / Commissary (Town-Hated players are served in Rumhold); the General Store's
+    Town-Hated refusal now points to the Black Market. ZONE_ROLES rings: BlackMarket red, Fence gold, Commissary blue
+    (WORLD_VERSION 64). Bombs: Items `bomb = { radius, mult, reach, fuse, burn }`, UseItem lobs at the closest monster
+    within reach (else 14 ahead), `PowderBomb` FX (arc + Explosion), after the fuse `Combat.Blast(player, pos, radius,
+    mult, burn)` = Element hitTarget on every monster in radius (+ knock, burn dot, Provoke). Monsters only, no PvP.
+    Client: panelForRole BlackMarket / Commissary -> Panels.FactionShop (args.panel = shop id), Fence -> Panels.Fence;
+    FactionBuy counts as the quest "Buy" action. Grenade powers for players beyond these two items, and Tavern pirate
+    crews (Ideal Freedom / Gold) are NOT done. tools/test.luau "faction shops" + ui_harness opens all four panels. Not
+    checked in Studio.

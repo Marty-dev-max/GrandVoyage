@@ -103,6 +103,9 @@ local panelForRole = {
 	Dungeon = "Dungeon",
 	Stall = "Stall",
 	StallSetup = "StallSetup",
+	BlackMarket = "BlackMarket", -- O3 (0.1.147-remake): faction shops (Panels.FactionShop) + the Fence
+	Commissary = "Commissary",
+	Fence = "Fence",
 }
 
 local settingsLoaded = false

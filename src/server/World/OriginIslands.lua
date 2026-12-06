@@ -209,6 +209,18 @@ local function bastionRock(ctx, api)
 	api.npc(ctx, "Marine", "Marine Registrar", Color3.fromRGB(70, 110, 200), "marine", -12, 64, { SubTitle = "Join the Marines" }, v(-12, 100))
 	guide(ctx, api, 14, 64, v(14, 100))
 	trader(ctx, api, 26, 84, v(0, 84))
+	-- O3 (0.1.147-remake): the Navy Commissary, a white supply office east of the main path (role Commissary,
+	-- Config/FactionShops: General Store goods + Marine supplies, priced by your Marines standing)
+	local coAt = ctx.at(60, 66)
+	Kit.House(CFrame.lookAt(coAt, coAt + Vector3.new(-1, 0, 0)), 18, 14, WHITE, NAVY, {
+		floors = 1, floorHeight = 10, hollow = "shop", sign = "NAVY COMMISSARY", trim = NAVY, stone = STONE,
+	})
+	ctx.reserve(60, 66, 13)
+	local coSpot = v(60, 66) + v(1, 0) * Kit.InteriorSpot(14)
+	api.npc(ctx, "Commissary", "Navy Quartermaster", Color3.fromRGB(70, 110, 200), "marine", coSpot.X, coSpot.Y, { SubTitle = "Navy Commissary", Lift = coAt.Y + 1.4 - GROUND }, v(0, 66))
+	Kit.Flag(ctx.at(46, 56), Color3.fromRGB(60, 110, 220), 9)
+	Kit.CrateStack(ctx.at(48, 80))
+	path(ctx, { v(4, 66), v(50, 66) }, 5, Color3.fromRGB(196, 176, 140), M.Cobblestone)
 	path(ctx, { v(0, 132), v(0, 96), v(0, 58) }, 8, Color3.fromRGB(196, 176, 140), M.Cobblestone)
 	path(ctx, { v(-24, 40), v(-50, 60), v(-66, 86) }, 6)
 	jetty(ctx)

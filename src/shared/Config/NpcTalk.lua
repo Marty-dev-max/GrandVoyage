@@ -103,12 +103,16 @@ T.Informant = {
 -- Black Market + Fence stock and prices by Pirates standing). Role -> lines (one picked at random, a speech bubble).
 T.Haven = {
 	BlackMarket = {
-		"Gunpowder, blades, things the Marines would rather you didn't own. The crates are still at sea. Come back soon.",
-		"No questions asked, no receipts given. Stock arrives with the next tide.",
+		"Gunpowder, bombs, things the Marines would rather you didn't own. Cheaper for friends of Rumhold.",
+		"No questions asked, no receipts given.",
 	},
 	Fence = {
-		"Plunder? I pay better than any town clerk. Bring me what you took and I'll make it coin. Soon.",
+		"Plunder? I pay better than any town clerk. Show me what you took.",
 		"Cargo, jewels, a captain's spyglass... I don't ask whose it was.",
+	},
+	Commissary = {
+		"Rations, shot, bandages, Seastone. Navy prices for those the Navy trusts.",
+		"Sign for it, cadet. Every crate is counted.",
 	},
 	PirateChief = {
 		"So the reef spat out another runaway. Rumhold takes anyone who pulls their weight.",

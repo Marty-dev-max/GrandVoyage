@@ -9,6 +9,7 @@ local ItemDB = require(Shared.Modules.ItemDB)
 local Formulas = require(Shared.Modules.Formulas)
 local Net = require(Shared.Modules.Net)
 local Affinity = require(Shared.Config.Affinity) -- U4 secret stock
+local FactionShops = require(Shared.Config.FactionShops) -- O3 Black Market / Navy Commissary / Fence / Rogue Smith
 
 local Inv = {}
 local R
@@ -338,6 +339,28 @@ local function setup()
 				R.PlayerService.Notify(best, player.DisplayName .. " patched you up!", "good")
 			end
 		end
+		-- O3 Black Market bombs: lobbed at the closest monster in reach (else ahead), burst after the fuse
+		if def.bomb then
+			local root = R.PlayerService.Root(player)
+			if not root then
+				return false
+			end
+			local b = def.bomb
+			local at, best = nil, math.huge
+			for _, mob in ipairs(R.MonsterService.InRadius(root.Position, b.reach)) do
+				local dd = (mob.root.Position - root.Position).Magnitude
+				if not mob.dead and dd < best then
+					at, best = mob.root.Position, dd
+				end
+			end
+			at = at or (root.Position + root.CFrame.LookVector * 14 - Vector3.new(0, 2, 0))
+			Net.FX("PowderBomb", { from = root.Position + Vector3.new(0, 2, 0), to = at, radius = b.radius, fuse = b.fuse }, at, 400)
+			task.delay(b.fuse, function()
+				if player.Parent then
+					R.CombatService.Blast(player, at, b.radius, b.mult, b.burn)
+				end
+			end)
+		end
 		-- v0.25.77 Sea Cook Hearty Meal: a feast buff makes food and drinks heal more (buff stat foodHeal)
 		-- remake R3: Cook Mastery perks / talents (d.foodMult) add to it, and eating trains Cook Mastery
 		local dd = R.PlayerService.Derived(player)
@@ -423,11 +446,14 @@ local function setup()
 		if not def or not Enchants.Can(def) then
 			return false, "This can't be enchanted"
 		end
-		if not R.WorldBuilder.NearNPC(player, "Blacksmith") then
+		local nearSmith, smith = R.WorldBuilder.NearNPC(player, "Blacksmith")
+		if not nearSmith then
 			return false, "Stand near a Blacksmith"
 		end
 		local keep = entry.ench and entry.ench[tonumber(data.keep) or 0]
-		local ok, msg = Inv.Pay(player, Enchants.CostOf(def, keep ~= nil))
+		local cost = Enchants.CostOf(def, keep ~= nil)
+		cost.beli = math.ceil(cost.beli * (FactionShops.SmithMult[smith.island or ""] or 1)) -- O3 Rogue Smith
+		local ok, msg = Inv.Pay(player, cost)
 		if not ok then
 			return false, msg
 		end
@@ -448,7 +474,8 @@ local function setup()
 		if not def or not def.refinable then
 			return false, "Cannot be refined"
 		end
-		if not R.WorldBuilder.NearNPC(player, "Blacksmith") then
+		local nearSmith, smith = R.WorldBuilder.NearNPC(player, "Blacksmith")
+		if not nearSmith then
 			return false, "Stand near a Blacksmith"
 		end
 		local cfg = GameConfig.Refine
@@ -461,6 +488,7 @@ local function setup()
 			return false, "Top of its rarity: EVOLVE it" -- v0.25.106: the track ends at the evolve level
 		end
 		local mat, matQty, beliCost = ItemDB.RefineMaterial(cur)
+		beliCost = math.ceil(beliCost * (FactionShops.SmithMult[smith.island or ""] or 1)) -- O3 Rogue Smith
 		local ok, msg = Inv.Pay(player, { beli = beliCost, [mat] = matQty })
 		if not ok then
 			return false, msg
@@ -560,7 +588,7 @@ local function setup()
 			return false, "Stand near a shop"
 		end
 		if (player:GetAttribute("RepTier_Town") or 0) <= -2 then
-			return false, "The shopkeeper won't serve you (Townsfolk: Hated)"
+			return false, "The shopkeeper won't serve you (Townsfolk: Hated). Try the Black Market at Rumhold" -- O3
 		end
 		if not def.stack then
 			qty = 1
@@ -583,6 +611,60 @@ local function setup()
 		end
 		Inv.AddItem(player, def.id, qty)
 		return true, "Bought " .. def.name .. " x" .. qty
+	end, 0.2)
+
+	-- O3 (0.1.147-remake): the Black Market (Rumhold) and the Navy Commissary (Bastion Rock), priced by your standing
+	-- with the shop's faction (Config/FactionShops); Hated = refused. The Town standing does not count here.
+	Net.Handle("FactionBuy", function(player, data)
+		if type(data) ~= "table" or type(data.shop) ~= "string" then
+			return false
+		end
+		local shop = FactionShops.Shops[data.shop]
+		local def = shop and ItemDB.Get(data.id)
+		if not def or not table.find(FactionShops.Stock(data.shop, ItemDB.Shop), def.id) then
+			return false, "Not sold here"
+		end
+		local near, npc = R.WorldBuilder.NearNPC(player, data.shop)
+		if not near or npc.island ~= shop.island then
+			return false, "Stand near the " .. shop.name
+		end
+		local unit = FactionShops.Unit(data.shop, def, player:GetAttribute("RepTier_" .. shop.faction) or 0)
+		if not unit then
+			return false, "\"Not to you. Get off my island.\" (" .. shop.faction .. "s: Hated)"
+		end
+		local qty = def.stack and math.clamp(math.floor(tonumber(data.qty) or 1), 1, 99) or 1
+		if not R.PlayerService.AddBeli(player, -unit * qty) then
+			return false, "Not enough Doubloons"
+		end
+		Inv.AddItem(player, def.id, qty)
+		return true, "Bought " .. def.name .. " x" .. qty
+	end, 0.2)
+
+	-- O3: the Fence buys plunder (FactionShops.Fence.goods) at a better rate than a town shop
+	Net.Handle("FenceSell", function(player, data)
+		if type(data) ~= "table" then
+			return false
+		end
+		local p = profile(player)
+		local entry = Formulas.FindItem(p, data.uid)
+		local def = entry and ItemDB.ForEntry(entry)
+		if not def or not table.find(FactionShops.Fence.goods, def.id) then
+			return false, "\"I don't fence that.\""
+		end
+		local near, npc = R.WorldBuilder.NearNPC(player, "Fence")
+		if not near or npc.island ~= FactionShops.Fence.island then
+			return false, "Stand near the Fence"
+		end
+		local unit = FactionShops.FenceUnit(def, player:GetAttribute("RepTier_" .. FactionShops.Fence.faction) or 0)
+		if not unit then
+			return false, "\"I don't deal with your kind.\" (Pirates: Hated)"
+		end
+		local qty = math.clamp(math.floor(tonumber(data.qty) or 1), 1, entry.qty or 1)
+		if not Inv.RemoveUid(player, entry.uid, qty) then
+			return false, "Cannot sell that"
+		end
+		R.PlayerService.AddBeli(player, unit * qty)
+		return true, "Fenced " .. def.name .. " x" .. qty .. " for " .. unit * qty
 	end, 0.2)
 
 	-- v0.25.123 blade roll (GameConfig.BladeRoll): pay the fee to see one random blade, then BUY it or PASS

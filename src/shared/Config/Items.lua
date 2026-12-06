@@ -268,6 +268,11 @@ add("RepairKit", { name = "Ship Repair Kit", desc = "Repairs 20% of your ship's 
 add("PatchPlanks", { name = "Patch Planks", desc = "Anyone can nail them on: repairs 6% of your ship's HP. Trains Shipwright Mastery.", kind = "Consumable", shipRepair = 0.06, price = 150, stack = true, cd = 3, rarity = "Common" })
 add("Bandage", { name = "Bandage", desc = "Heals the most hurt party member near you (or yourself) by 25% HP. Trains Doctor Mastery.", kind = "Consumable", allyHeal = 0.25, price = 60, stack = true, cd = 3, rarity = "Common" })
 add("CaptainsLog", { name = "Captain's Log", desc = "+50% EXP for 30 minutes.", kind = "Consumable", expBoost = 1800, price = 2000, stack = true, cd = 1, rarity = "Rare" })
+-- O3 (0.1.147-remake): Black Market bombs (Config/FactionShops). Use = lob it at the closest monster within
+-- bomb.reach (else ahead of you); it bursts after bomb.fuse s: Element damage x mult to every monster in radius,
+-- burn = { share of the hit per tick, ticks }. Monsters only (no PvP), InventoryService UseItem -> Combat.Blast.
+add("PowderBomb", { name = "Powder Bomb", desc = "Lob it at the nearest monster: bursts for fire damage around it (radius 10).", kind = "Consumable", bomb = { radius = 10, mult = 1.8, reach = 28, fuse = 0.55 }, price = 320, stack = true, cd = 4, rarity = "Uncommon", icon = "💣" })
+add("PowderKeg", { name = "Powder Keg", desc = "A whole keg with a short fuse: a big blast (radius 16) that sets monsters burning.", kind = "Consumable", bomb = { radius = 16, mult = 3.2, reach = 22, fuse = 0.8, burn = { 0.12, 4 } }, price = 1400, stack = true, cd = 12, rarity = "Rare", icon = "🛢️" })
 add("RefineGuard", { name = "Willpower Charm", desc = "Prevents downgrade and breaking on a failed refine.", kind = "Consumable", price = 50000, stack = true, special = "RefineGuard", rarity = "Legendary" })
 
 -- ===== Materials =====

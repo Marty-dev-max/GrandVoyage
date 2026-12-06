@@ -936,6 +936,54 @@ do
 	check(client.Controllers:FindFirstChild("CrewOrders") ~= nil, "Controllers/CrewOrders missing")
 	print("  crew orders:", errors == 0, "follow cap " .. tostring(C.Follow))
 end
+-- O3 (0.1.147-remake): faction shops (Config/FactionShops): stock is real, Seastone stays out of the Black Market,
+-- tier prices go the right way, no Fence good is sold anywhere (buy low / fence high), bombs are sane
+do
+	local FS = req(Shared.Config.FactionShops)
+	local Aff = req(Shared.Config.Affinity)
+	for sid, shop in pairs(FS.Shops) do
+		check(Islands.ById[shop.island] ~= nil, "FactionShops." .. sid .. " island missing")
+		check(shop.faction == "Pirate" or shop.faction == "Marine", "FactionShops." .. sid .. " faction")
+		for _, id in ipairs(FS.Stock(sid, ItemDB.Shop)) do
+			local def = ItemDB.Get(id)
+			check(def ~= nil and (def.price or 0) > 0, "FactionShops." .. sid .. " sells unknown / free item " .. id)
+			if def then
+				local hon, hos = FS.Unit(sid, def, 2), FS.Unit(sid, def, -1)
+				check(hon ~= nil and hos ~= nil and hon <= FS.Unit(sid, def, 0) and FS.Unit(sid, def, 0) <= hos, "FactionShops." .. sid .. " " .. id .. ": price must rise from Honored to Hostile")
+				check(FS.Unit(sid, def, -2) == nil, "FactionShops: Hated must be refused")
+				local fu = FS.FenceUnit(def, 2)
+				check(fu == nil, "Fence buys " .. id .. " which " .. sid .. " sells")
+			end
+		end
+		for id, k in pairs(shop.mult) do
+			check(table.find(FS.Stock(sid, ItemDB.Shop), id) ~= nil and k > 0 and k <= 1, "FactionShops." .. sid .. ".mult " .. id .. " not in stock or above 1")
+		end
+	end
+	check(table.find(FS.Stock("BlackMarket", ItemDB.Shop), "SeastoneBracer") == nil, "Black Market must not sell Seastone")
+	for _, id in ipairs(FS.Fence.goods) do
+		local def = ItemDB.Get(id)
+		check(def ~= nil and (def.price or 0) > 0, "Fence good " .. id .. " missing / no price")
+		check(not table.find(ItemDB.Shop, id), "Fence good " .. id .. " is sold in the General Store")
+		for _, isl in ipairs(Islands.List or {}) do
+			check(not table.find(Aff.SecretList(isl.id), id), "Fence good " .. id .. " is Affinity secret stock")
+		end
+		if def then
+			check(FS.FenceUnit(def, 2) >= FS.FenceUnit(def, -1) and FS.FenceUnit(def, 0) > math.floor(def.price * 0.5), "Fence " .. id .. ": must beat the town rate and rise with standing")
+			check(FS.FenceUnit(def, -2) == nil, "Fence: Hated must be refused")
+		end
+	end
+	for _, id in ipairs({ "PowderBomb", "PowderKeg" }) do
+		local def = ItemDB.Get(id)
+		local b = def and def.bomb
+		check(b ~= nil and def.kind == "Consumable" and not def.special and b.radius > 0 and b.radius <= 20 and b.mult > 0 and b.reach > 0 and b.fuse > 0 and b.fuse <= 1.5, id .. " bomb data")
+		check(def ~= nil and (def.cd or 0) >= 3, id .. " needs a cooldown")
+		check(not table.find(ItemDB.Shop, id), id .. " is Black Market only")
+	end
+	for isl, k in pairs(FS.SmithMult) do
+		check(Islands.ById[isl] ~= nil and k >= 1 and k <= 1.5, "FactionShops.SmithMult " .. isl)
+	end
+	print("  faction shops:", errors == 0)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

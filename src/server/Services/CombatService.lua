@@ -703,6 +703,27 @@ local function hitTarget(attacker, target, mult, magic, opts)
 	end
 end
 
+-- O3 (0.1.147-remake): a thrown bomb bursts at pos (Config/Items bomb, InventoryService UseItem): every living
+-- monster within radius takes an Element hit x mult (+ burn). Returns how many it hit.
+function Combat.Blast(player, pos, radius, mult, burn)
+	if not alive(player) then
+		return 0
+	end
+	local n = 0
+	for _, mob in ipairs(R.MonsterService.InRadius(pos, radius)) do
+		if not mob.dead then
+			hitTarget(player, { kind = "mob", mob = mob, pos = mob.root.Position, model = mob.model }, mult, false, {
+				dtype = "Element", element = "fire", knock = 3, knockFrom = pos, knockPower = 1.2, dot = burn and { "burn", burn[1], burn[2] } or nil,
+			})
+			if not mob.dead then
+				R.MonsterService.Provoke(mob, player)
+			end
+			n += 1
+		end
+	end
+	return n
+end
+
 -- a hit that lands on the attack animation's strike frame (damage used to land before the fist/blade got there)
 local function hitLater(delay, attacker, target, mult, magic, opts)
 	task.delay(delay, function()

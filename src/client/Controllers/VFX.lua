@@ -2527,6 +2527,15 @@ handlers.Explosion = function(d)
 	VFX.Explosion(d.pos + Vector3.new(0, 3, 0), d.radius or 12)
 	VFX.Splash(d.pos, 8)
 end
+-- O3 (0.1.147-remake): a Black Market powder bomb / keg lobbed in an arc, bursting on landing (server Combat.Blast)
+handlers.PowderBomb = function(d)
+	local fuse = math.clamp(tonumber(d.fuse) or 0.5, 0.2, 1.5)
+	VFX.Projectile(d.from, d.to, Color3.fromRGB(40, 38, 44), (d.radius or 10) > 12 and 1.8 or 1.1, fuse, 6, Color3.fromRGB(255, 160, 60))
+	task.delay(fuse, function()
+		VFX.Explosion(d.to + Vector3.new(0, 1.5, 0), (d.radius or 10) * 0.8)
+		Audio.Play("Explosion", { pos = d.to, volume = 0.8 })
+	end)
+end
 handlers.ShipHit = function(d)
 	VFX.Number(d.pos + Vector3.new(0, 18, 0), "-" .. d.amount, Color3.fromRGB(255, 150, 60))
 end

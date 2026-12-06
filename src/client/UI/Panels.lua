@@ -2425,21 +2425,21 @@ function Panels.Shop()
 			req("ShopBuy", { id = id, qty = q1 }, "Purchase")
 		end } }
 		if def.stack then
-			table.insert(buttons, { "x" .. q2, T.Green, function()
+			table.insert(buttons, { "x" .. q2, "secondary", function()
 				req("ShopBuy", { id = id, qty = q2 }, "Purchase")
 			end })
 		end
 		local _, _, btns = shopCard(grid, { def = def, order = order, qty = q1 > 1 and q1 or nil, price = COIN .. " " .. UI.Format(unit(def) * q1), buttons = buttons }) -- ammo: BUY = one handful (badge xN)
 		table.insert(buys, { btns[1], unit(def) * q1 })
 		if btns[2] then
-			table.insert(buys, { btns[2], unit(def) * q2 })
+			table.insert(buys, { btns[2], unit(def) * q2, "secondary" }) -- 0.1.150: one primary per card (BUY), the bulk buy is secondary
 		end
 	end
 	-- v0.25.43 (owner): buy buttons are green when you can afford them, red when you can't
 	local function recolor()
 		local have = State.profile and State.profile.beli or 0
 		for _, b in ipairs(buys) do
-			UI.SetButtonColor(b[1], have >= b[2] and T.Green or T.Red)
+			UI.SetButtonColor(b[1], have >= b[2] and (b[3] or T.Green) or T.Red)
 		end
 	end
 	recolor()
@@ -5642,8 +5642,10 @@ function Panels.PearlShop(args)
 		local c = e.color
 		local f = New("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.new(1, 1, 1), LayoutOrder = order, Parent = parent })
 		UI.Corner(f, 12)
-		New("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, c:Lerp(Color3.new(1, 1, 1), 0.35)), ColorSequenceKeypoint.new(0.5, c), ColorSequenceKeypoint.new(1, c:Lerp(Color3.fromRGB(14, 10, 30), 0.65)) }), Parent = f })
-		local rim = UI.Stroke(f, c:Lerp(Color3.new(1, 1, 1), 0.55), 3)
+		-- 0.1.150 UI cleanup: the category color tints a navy card (the vivid sky-blue / teal fills shouted), thin rim
+		New("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, T.PanelTop:Lerp(c, 0.42)), ColorSequenceKeypoint.new(0.5, T.PanelTop:Lerp(c, 0.22)), ColorSequenceKeypoint.new(1, T.PanelDeep) }), Parent = f })
+		local rim = UI.Stroke(f, c:Lerp(Color3.new(1, 1, 1), 0.3), 1.5)
+		rim.Transparency = 0.35
 		New("ImageLabel", { BackgroundTransparency = 1, Image = Tex.glow, ImageColor3 = Color3.new(1, 1, 1), ImageTransparency = 0.6, AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromScale(0.95, 0.95), SizeConstraint = Enum.SizeConstraint.RelativeXX, Parent = f })
 		UI.Sparkles(f, Color3.new(1, 1, 1), 5, { star = 0.8, float = true })
@@ -5680,14 +5682,15 @@ function Panels.PearlShop(args)
 	local function highlight(id)
 		for cid, ref in pairs(cards) do
 			local on = cid == id
-			ref.rim.Color = on and T.Gold or ref.color:Lerp(Color3.new(1, 1, 1), 0.55)
-			ref.rim.Thickness = on and 5 or 3
+			ref.rim.Color = on and T.Focus or ref.color:Lerp(Color3.new(1, 1, 1), 0.3)
+			ref.rim.Thickness = on and 3 or 1.5
+			ref.rim.Transparency = on and 0 or 0.35
 		end
 	end
 	local function showTab(tab)
 		for id, ref in pairs(tabRefs or {}) do
 			ref.line.Visible = id == tab
-			UI.SetButtonColor(ref.btn, id == tab and ref.color or T.Grey)
+			UI.SetButtonColor(ref.btn, id == tab and "gold" or T.Grey) -- 0.1.150: the open tab is gold, like every TabBar
 		end
 	end
 
@@ -5719,8 +5722,8 @@ function Panels.PearlShop(args)
 			local line = New("Frame", { BackgroundColor3 = T.Gold, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 6), Size = UDim2.new(0.7, 0, 0, 4), Visible = false, ZIndex = btn.ZIndex + 2, Parent = h })
 			tabRefs[t[1]] = { btn = btn, line = line, color = t[4] }
 		end
-		local pill = New("Frame", { BackgroundColor3 = T.OceanDark, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 4), Size = UDim2.fromOffset(190, 42), Parent = top })
-		UI.Stroke(pill, T.Edge, 2.5)
+		local pill = New("Frame", { BackgroundColor3 = T.Inset, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 4), Size = UDim2.fromOffset(190, 42), Parent = top })
+		UI.Stroke(pill, Color3.fromRGB(150, 225, 255), 1.5).Transparency = 0.4 -- 0.1.150: inset pill, thin gem-blue rim
 		UI.Icon(pill, "💎", 34, { Position = UDim2.fromOffset(6, 4) })
 		-- v0.25.63: the live "Pearls" attribute (set by the server the moment it spends)
 		local gemsText = UI.Text(pill, "", 20, T.Text, "Display", { Position = UDim2.fromOffset(46, 0), Size = UDim2.new(1, -52, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false })

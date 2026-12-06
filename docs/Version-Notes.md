@@ -2739,3 +2739,14 @@ New version notes go at the END of the remake section.
     C.WorldXZ, then out along center -> shore): the old `raw radius + 330` went through Islands.Scale too and, after
     Rumhold grew (0.1.137), put the test ship 508+ studs from every gun (Salvage range 460) so nothing fired.
     Checked offline in Studio (nearest gun 317 Rumhold / 340 Bastion Rock); the new spot itself not launched in Play.
+  * 0.1.150-remake (UI cleanup phase 2, every other window; phase 1 = 0.1.141): `UI.SetButtonColor` maps the legacy
+   loud colors inside windows (`inWindow(btn)`): T.Green -> primary, T.Orange -> gold, T.Red -> danger (dark, red
+   text, red on hover: Leave / Kick / Abandon / Release / Close Stall / unaffordable BUY ...); HUD buttons keep their
+   color (the mobile attack button stays red). The danger hover is hooked on every UI.Button (attribute-guarded).
+   `UI.TabBar`: the open tab is always the gold variant (each window had its own loud color); Store tabs too.
+   Store cards: the category color tints a navy card (vivid sky-blue / teal fills gone), 1.5 px rim, selected =
+   Focus 3 px; Gems pill = Inset with a thin gem-blue rim. NPC Shop: one primary per card (BUY green), the bulk
+   buy (x10 / x99) is secondary (`buys` entries carry their variant for the afford recolor). Settings (dark menu):
+   `UI.Dark` palette retinted navy (was neutral grey), so it matches every window. Before/after:
+   docs/screenshots/ui-cleanup/ (pc-/phone- shop, pearlshop, quests, settings, guild-crew, skills, refine).
+   Checked: tools/test.luau, UI harness PC + phone (no runtime errors), selene 0 errors. NOT checked in Studio.

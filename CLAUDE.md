@@ -247,7 +247,8 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
   the text); button variants `primary` (one per group) / `gold` / `secondary` / `danger` (Sell, Reset) / `ghost`
   instead of picking a bright color; text through `UI.Label(parent, text, style)`; grid cells are `UI.ItemSlot`
   (icon + badges, NO name labels: the name goes in the tooltip and the details pane), selection = `UI.SlotSelect`.
-  Check UI changes with the harness + `lune run tools/ui_render.luau build/ui [bg] [shot]` (headless Edge, PNGs).
+  0.1.150: inside windows T.Green / T.Orange / T.Red buttons become primary / gold / danger by themselves, the open
+  tab of every TabBar is gold, and the dark Settings palette (`UI.Dark`) is navy. Check UI changes with the harness + `lune run tools/ui_render.luau build/ui [bg] [shot]` (headless Edge, PNGs).
 
 - **Per-version notes (v0.24 voxel overhaul .. v0.25.160 and every 0.1.x-remake version)** live in
   `docs/Version-Notes.md`: before touching a system, grep it there for the module name (they record owner decisions,

@@ -641,6 +641,17 @@ UI.ButtonLook = buttonLook
 
 -- Recolor a button made by UI.Button (Roblox Instances cannot carry custom methods). c = a Color3 or a variant name
 function UI.SetButtonColor(btn, c)
+	-- 0.1.150 UI cleanup phase 2: inside windows the legacy loud colors become variants, so every window reads the
+	-- same way: green = primary, orange = gold, red = danger (dark, red text; red only on hover). HUD buttons keep theirs.
+	if typeof(c) == "Color3" and inWindow(btn) then
+		if c == T.Green then
+			c = "primary"
+		elseif c == T.Orange then
+			c = "gold"
+		elseif c == T.Red then
+			c = "danger"
+		end
+	end
 	local look = buttonLook(c)
 	btn:SetAttribute("Variant", type(c) == "string" and c or nil)
 	local fill = btn:FindFirstChild("Fill")
@@ -697,8 +708,9 @@ function UI.Button(parent, text, color, size, onClick, props)
 		shadow.Visible = false
 		btn.Lip.Visible = false
 		btn.Gloss.Visible = false
-	elseif color == "danger" then
-		-- red only while the pointer is on it, so a destructive action never shouts next to the main one
+	else
+		-- danger: red only while the pointer is on it, so a destructive action never shouts next to the main one
+		-- (hooked on every button: a red button inside a window becomes danger in SetButtonColor)
 		btn.MouseEnter:Connect(function()
 			if btn:GetAttribute("Variant") == "danger" then
 				btn.Fill.Color = ColorSequence.new(T.Red:Lerp(WHITE, 0.12), T.Red:Lerp(BLACK, 0.18))
@@ -1764,7 +1776,8 @@ function UI.TabBar(parent, tabs, current, onPick, height)
 		local tsz = math.max(9, math.floor(height * 0.42))
 		local w = (t[2] ~= "" and 42 or 20) + utf8.len(t[3]) * tsz -- icon 30 + padding 8 + slack
 		total += w
-		local btn, holder = UI.Button(bar, t[2] ~= "" and (t[2] .. " " .. t[3]) or t[3], on and (t[4] or T.Orange) or T.Grey, UDim2.fromOffset(w, height), function()
+		-- 0.1.150 UI cleanup: the open tab is gold in every window (they each used their own loud color)
+		local btn, holder = UI.Button(bar, t[2] ~= "" and (t[2] .. " " .. t[3]) or t[3], on and "gold" or T.Grey, UDim2.fromOffset(w, height), function()
 			onPick(t[1])
 		end)
 		holder.LayoutOrder = i
@@ -1880,10 +1893,11 @@ function UI.FitSize(size)
 	return UDim2.new(size.X.Scale, math.min(size.X.Offset, maxW), size.Y.Scale, math.min(size.Y.Offset, maxH))
 end
 -- 0.1.77 dark menu palette (GPO-style reference): charcoal panel, near-black edges, red OFF / green ON pills
+-- 0.1.150 UI cleanup: the dark menu (Settings) wears the navy palette too (it was the only neutral-grey window)
 local DARK = {
-	panelTop = Color3.fromRGB(38, 38, 42), panel = Color3.fromRGB(24, 24, 27), edge = Color3.fromRGB(8, 8, 10), tab = Color3.fromRGB(44, 44, 48),
-	line = Color3.fromRGB(70, 70, 76), text = Color3.fromRGB(240, 240, 240), soft = Color3.fromRGB(165, 165, 172), pill = Color3.fromRGB(16, 16, 18),
-	on = Color3.fromRGB(58, 150, 62), off = Color3.fromRGB(165, 34, 34), track = Color3.fromRGB(110, 110, 116), knob = Color3.fromRGB(205, 205, 210),
+	panelTop = Color3.fromRGB(38, 44, 82), panel = Color3.fromRGB(24, 28, 54), edge = Color3.fromRGB(9, 11, 26), tab = Color3.fromRGB(46, 54, 96),
+	line = Color3.fromRGB(70, 80, 126), text = Color3.fromRGB(240, 242, 250), soft = Color3.fromRGB(160, 168, 200), pill = Color3.fromRGB(16, 19, 38),
+	on = Color3.fromRGB(58, 160, 84), off = Color3.fromRGB(150, 40, 52), track = Color3.fromRGB(92, 102, 148), knob = Color3.fromRGB(210, 214, 232),
 	gold = Color3.fromRGB(255, 196, 60), x = Color3.fromRGB(150, 36, 36),
 }
 UI.Dark = DARK

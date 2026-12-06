@@ -248,6 +248,8 @@ local function setAttrs(ship)
 	m:SetAttribute("Cannons", #ship.cannons)
 	m:SetAttribute("Manned", ship.stats and ship.stats.cannonsManned or 0)
 	m:SetAttribute("Crew", ship.stats and ship.stats.crew or 0)
+	-- 0.1.114 (owner): a ship with no sails (the starter rowboat) hides SAIL - / SAIL + on the helm panel
+	m:SetAttribute("HasSails", (ship.stats and ship.stats.thrust or 0) > 0)
 	-- v0.25.155 (Plan-Ships-v2 phase 3): water in the hull, gun-port lids, kegs, the special weapons' reload
 	m:SetAttribute("Flood", math.floor(ship.flood or 0))
 	m:SetAttribute("PortsOpen", os.clock() < (ship.portsUntil or 0))

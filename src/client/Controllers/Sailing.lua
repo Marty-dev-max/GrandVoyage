@@ -140,14 +140,15 @@ local function buildHud()
 	local function btn(text, color, w, order, fn)
 		local _, holder = UI.Button(row, text, color, UDim2.fromOffset(w, 40), fn)
 		holder.LayoutOrder = order
+		return holder
 	end
-	btn("SAIL -", T.OceanDark, 74, 1, function()
+	local sailDownH = btn("SAIL -", T.OceanDark, 74, 1, function()
 		sailLevel = math.max(-1, sailLevel - 1)
 	end)
-	btn("SAIL +", T.Ocean, 74, 2, function()
+	local sailUpH = btn("SAIL +", T.Ocean, 74, 2, function()
 		sailLevel = math.min(3, sailLevel + 1)
 	end)
-	btn("🔥 FIRE", T.Red, 80, 3, function()
+	local fireH = btn("🔥 FIRE", T.Red, 80, 3, function()
 		Sailing.Fire()
 	end)
 	btn("⚓ DOCK", T.Green, 80, 4, function()
@@ -213,7 +214,13 @@ local function buildHud()
 	stationH.LayoutOrder = 10
 	hud = { frame = f, windArrow = windArrow, row4 = row4, repairB = repairB, repairH = repairH, turnB = turnB, turnH = turnH, name = name, hp = hp, zone = zone, zoneText = zoneText, speedT = speedT, windT = windT, sailT = sailT, gunT = gunT, reload = reload,
 		specialB = specialB, specialH = specialH, kegB = kegB, kegH = kegH, lightB = lightB, zones = zones,
-		row3 = row3, shotB = shotB, shotH = shotH, broadB = broadB, broadH = broadH }
+		row3 = row3, shotB = shotB, shotH = shotH, broadB = broadB, broadH = broadH,
+		sailDownH = sailDownH, sailUpH = sailUpH, fireH = fireH }
+	for _, l in ipairs(sailT.Parent:GetChildren()) do
+		if l:IsA("TextLabel") and l.Text == "SAILS" then
+			hud.sailLabel = l
+		end
+	end
 end
 
 -- v0.25.155 (#21): the TEST SAIL panel above the ship card: wind and time of day to try, then back to the builder
@@ -415,6 +422,16 @@ local function updateHud(ship)
 	end
 	hud.sailT.Text = sailLevel < 0 and "BACK" or (sailLevel == 0 and "OFF" or sailText())
 	hud.gunT.Text = (ship:GetAttribute("Manned") or 0) .. "/" .. (ship:GetAttribute("Cannons") or 0)
+	-- 0.1.114 (owner): the starter rowboat has no sails and no guns, so its panel hides SAIL - / SAIL + / FIRE and the
+	-- reload bar; W / S (or the thumbstick) still set the rowing pace, shown in the cell renamed OARS
+	local hasSails = ship:GetAttribute("HasSails") ~= false
+	local hasGuns = (ship:GetAttribute("Cannons") or 0) > 0
+	hud.sailDownH.Visible, hud.sailUpH.Visible = hasSails, hasSails
+	hud.fireH.Visible = hasGuns
+	hud.reload.back.Visible = hasGuns
+	if hud.sailLabel then
+		hud.sailLabel.Text = hasSails and "SAILS" or "OARS"
+	end
 	local now = workspace:GetServerTimeNow()
 	local left = (ship:GetAttribute("ReloadEnd") or 0) - now
 	local zone = ship:GetAttribute("ReloadZone") or ""

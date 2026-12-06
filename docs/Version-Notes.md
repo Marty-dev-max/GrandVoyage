@@ -2043,3 +2043,8 @@ New version notes go at the END of the remake section.
     R8 lane); the player's own ship is server-owned (steering input waits a round trip); StreamingEnabled is off
     (needs an audit of client code that expects the whole world). Not measured with 2-3 real clients (Studio MCP
     starts Play solo only).
+
+* 0.1.114-remake (owner, after S2 QA: "hide the Sail/Fire buttons on the rowboat panel"): ShipService setAttrs sets
+  model attr `HasSails` (stats.thrust > 0). Sailing.updateHud hides SAIL - / SAIL + when HasSails == false, FIRE and the
+  reload bar when Cannons == 0, and renames the SAILS cell to OARS. Throttle still comes from HelmSeat.ThrottleFloat
+  (W/S, the mobile thumbstick), so the rowboat rows on every device without the buttons.

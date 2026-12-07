@@ -834,6 +834,10 @@ local function hitTarget(attacker, target, mult, magic, opts)
 			return
 		end
 		R.MonsterService.Damage(mob, dmg, attacker, isCrit, opts.element, match)
+		if opts.shot then
+			-- 0.1.246 (owner): the shooter's hit marker, sent only to them and only once the server says the shot landed
+			Net.Push(attacker, "HitMarker", { crit = isCrit or nil, kill = (mob.dead or mob.hp <= 0) or nil, blocked = guarded and true or nil, pos = mob.root.Position })
+		end
 		if magic == "fruit" then
 			-- 0.1.221 Fruits v3 F2: Mastery EXP from hits that land (bosses x2, much weaker monsters x1/4)
 			local ap = R.PlayerService.Profile(attacker)
@@ -943,6 +947,9 @@ local function hitTarget(attacker, target, mult, magic, opts)
 			return
 		end
 		Combat.DamagePlayer(target.player, guarded, { crit = isCrit, killer = attacker })
+		if opts.shot then
+			Net.Push(attacker, "HitMarker", { crit = isCrit or nil, kill = not alive(target.player) or nil, pvp = true, pos = target.pos })
+		end
 		if magic == "fruit" then
 			R.FruitService.OnHit(attacker, "player") -- 0.1.221: Mastery EXP from landed hits
 		end
@@ -1261,6 +1268,9 @@ local function setup()
 		if wType == "MedKit" then
 			-- the Doctor's stinging powder: a little poison on every throw
 			hopts.element, hopts.dot = "poison", { "poison", 0.15, 3 }
+		end
+		if shotCfg then
+			hopts.shot = true -- a ranged shot (WeaponInfo.ShotOf): hitTarget confirms the hit to the shooter (HitMarker)
 		end
 		-- the last hit of the combo shoves the monster back (v0.24.12, owner)
 		local comboLen = #((AnimClips.Weapons[wType] or AnimClips.Weapons.Fists).combo)

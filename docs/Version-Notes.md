@@ -3771,3 +3771,14 @@ New version notes go at the END of the remake section.
     the uploaded .rbxm), `preview = true` dropped from them. Old ids of the same names are replaced. Still preview
     (not uploaded): Loco_StrafeR/L, Loco_Back, Loco_LeanF/B (0.1.242, waiting for its Studio check) and the hotbar
     lane's Sling_Draw / Sling_Shoot / Bounce_Sling* / Bounce_Rocket* clips.
+
+  * 0.1.246-remake (anim lane, ranged hit marker; owner: a hit marker when a ranged weapon's shot lands): the M1
+    request marks hopts.shot when WeaponInfo.ShotOf fired a shot; hitTarget then Net.Push(attacker, "HitMarker",
+    { crit, kill, blocked, pvp, pos }) after the damage is applied (monster: kill = mob.dead or hp <= 0; player: not
+    alive) -> reliable, the shooter only, never on a miss (a deflect / dodge / parry returns before it). Splash hits
+    do not mark. `Controllers/HitMarker` clones the 2D template VFXTemplates.HitMarker (Folder + Frame "Marker", four
+    rotated bars with a dark UIStroke rim; Tint = true pieces take the colour; folder attributes Duration /
+    KillDuration / Pop / CritScale / KillScale / CritColor / KillColor / HeadColor / BlockedTransparency / Sound /
+    Pitch / Volume) onto its own ScreenGui (DisplayOrder 31, over Crosshair 30), at the crosshair: screen centre
+    under LockCenter, SlingCharge touch aim, the mouse, else the target projected; follows it while it shows. A new
+    hit replaces the last marker. Tick = BlkTick (kill: deeper + doubled). Head shots are not tracked (d.head ready).

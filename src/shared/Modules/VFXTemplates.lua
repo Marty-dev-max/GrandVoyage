@@ -417,6 +417,53 @@ D.HitSlash = function()
 	return f, { imp }
 end
 
+-- ===== 0.1.246 ranged hit marker (Controllers/HitMarker): a 2D template (a GUI Frame), not a 3D effect =====
+-- When YOUR shot lands (the server confirms it, so it never shows on a miss) an X of four short bars flashes around
+-- the crosshair, pops in and fades, with a soft tick. Edit the Marker frame (bar sizes, the dark rim UIStroke) and the
+-- folder attributes: Duration / KillDuration (s), Pop (start scale), CritScale / KillScale, CritColor / KillColor /
+-- HeadColor (a headshot, if it is ever tracked), BlockedTransparency (the hit was blocked: fainter), Sound / Pitch /
+-- Volume (a Config/Sounds name). Pieces with the attribute Tint = true take the colour (white on a plain hit).
+D.HitMarker = function()
+	local f = Instance.new("Folder")
+	f:SetAttribute("Duration", 0.22)
+	f:SetAttribute("KillDuration", 0.38)
+	f:SetAttribute("Pop", 1.45)
+	f:SetAttribute("CritScale", 1.15)
+	f:SetAttribute("KillScale", 1.3)
+	f:SetAttribute("CritColor", Color3.fromRGB(255, 96, 72))
+	f:SetAttribute("KillColor", Color3.fromRGB(255, 36, 36))
+	f:SetAttribute("HeadColor", Color3.fromRGB(255, 214, 80))
+	f:SetAttribute("BlockedTransparency", 0.5)
+	f:SetAttribute("Sound", "BlkTick")
+	f:SetAttribute("Pitch", 1.35)
+	f:SetAttribute("Volume", 0.5)
+	local m = Instance.new("Frame")
+	m.Name = "Marker"
+	m.AnchorPoint = Vector2.new(0.5, 0.5)
+	m.Size = UDim2.fromOffset(36, 36)
+	m.BackgroundTransparency = 1
+	for i = 1, 4 do
+		local a = (i - 0.5) * math.pi / 2 -- 45, 135, 225, 315 degrees: an X with an open middle (the ring shows through)
+		local bar = Instance.new("Frame")
+		bar.Name = "Arm" .. i
+		bar.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar.Position = UDim2.new(0.5, math.round(math.cos(a) * 13), 0.5, math.round(math.sin(a) * 13))
+		bar.Size = UDim2.fromOffset(8, 2)
+		bar.Rotation = math.deg(a)
+		bar.BorderSizePixel = 0
+		bar.BackgroundColor3 = WHITE
+		bar:SetAttribute("Tint", true)
+		local s = Instance.new("UIStroke")
+		s.Thickness = 1.5
+		s.Color = Color3.fromRGB(12, 10, 20) -- the same dark rim as the crosshair ring
+		s.Transparency = 0.35
+		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		s.Parent = bar
+		bar.Parent = m
+	end
+	return f, { m }
+end
+
 T.Defaults = D
 
 -- a fresh copy of the default template `name` (nil when there is no default)

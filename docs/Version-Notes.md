@@ -3485,3 +3485,9 @@ New version notes go at the END of the remake section.
     before. Eating a fruit shelves the current one (`p.fruitShelf[id]` = the whole fruit state, Fruit Points / nodes
     of F2b will ride along) and brings a shelved one back; RemoveFruit shelves too. `UI/FruitGauge` (HUD.Start builds it
     in a pcall, HUD.Layout places it: PC bottom-right, touch left of the attack button). Not seen in Studio yet.
+  * 0.1.222-remake (S4, Fruits v3 F2b): `SkillTree.NodesFor` now builds nodes for fruit skills too (it skips Toki and
+    non-fruit `mastery` skills). Fruit nodes live in `p.fruit.nodes[skillId]`, paid with Fruit Points
+    (`Fruits.FruitPoints(p.fruit)` = floor(mastery / Points.Every 5) - p.fruit.spent); read them with
+    `SkillTree.Owned(p, sk)` / `SkillTree.Points(p, sk)` (Effects uses Owned, so CombatService + the client cooldown
+    pick fruit nodes up by themselves). PlayerService "BuySkillNode" has a fruit branch. Attr FruitPoints feeds the
+    Skills / menu badge; Skills sidebar shows a FRUIT POINTS card. No refund / reset of fruit nodes yet.

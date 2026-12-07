@@ -24,6 +24,7 @@
 -- Names are our own (never another game's talent / card names). Icons: each talent has its own `tal_<Id>` icon
 -- (tools/gen_talent_icons.py); `icon` = the fallback until that one is uploaded.
 local T = {}
+local FruitsCfg = require(script.Parent.Fruits) -- 0.1.223 fruit cards (line names, Fruit Mastery)
 
 T.Rarity = {
 	Common = { weight = 70, color = Color3.fromRGB(205, 210, 220) },
@@ -279,11 +280,68 @@ add("mastery", true, {
 	{ id = "BroadsideAce", name = "Broadside Ace", rarity = "Epic", icon = "gunpowder", need = { mastery = { Gunner = 30 } }, bonus = { cannonDamage = 0.15 }, text = "Cannon damage +15%" },
 })
 
+-- ===================== FRUIT CARDS (0.1.223 Fruits v3 F3, docs/Plan-Fruits-v3.md sec 5) =====================
+-- group fruit = <fruit id>: offered only while you have eaten that fruit, at its Fruit Mastery `need.fruitMastery`.
+-- group fruitLine = Body / Element: any fruit of that line. Eat another fruit = these cards SLEEP (kept, no effect),
+-- like Weapon Arts without their weapon. `mod = { [skillId] = { field = delta } }` adds to that fruit skill's own
+-- fields when it is cast (T.FruitMods; CombatService after the Skill Tree nodes): range / radius / ticks / hits /
+-- duration / splash / stun / slow / smoke / vanish / oil / knockDist / maxSteps / pushRadius / mult.
+-- Names are ours; Pincer + Zoan-line cards wait for sea 2 (no Zoan fruit in sea 1, owner 8 Dec).
+add("fruit", "Blaze", {
+	{ id = "ScorchedPath", name = "Scorched Path", rarity = "Common", icon = "fruit_blaze", need = { fruitMastery = 5 }, mod = { F_FireFist = { splash = 6 } }, text = "Blaze Fist bursts where it lands: everyone within 6 studs burns too" },
+	{ id = "WanderingTwister", name = "Wandering Twister", rarity = "Rare", icon = "fruit_blaze", need = { fruitMastery = 15 }, mod = { F_FlamePillar = { ticks = 2, radius = 2 } }, text = "Flame Twister spins 2 more times and 2 studs wider" },
+	{ id = "Swarmlight", name = "Swarmlight", rarity = "Rare", icon = "fruit_blaze", need = { fruitMastery = 30 }, mod = { F_Emberflies = { ticks = 3, radius = 3 } }, text = "Emberflies: 3 more bursts over a wider patch" },
+	{ id = "KindledHeart", name = "Kindled Heart", rarity = "Epic", icon = "fruit_blaze", need = { fruitMastery = 50 }, mod = { F_Inferno = { splash = 6, mult = 0.4 } }, text = "Inferno hits harder (x+0.4) and its sea of fire spreads 6 studs further" },
+})
+add("fruit", "Haze", {
+	{ id = "ChokingFist", name = "Choking Fist", rarity = "Common", icon = "fruit_haze", need = { fruitMastery = 5 }, mod = { F_SmokeFist = { slow = 0.6 } }, text = "Smoke Fist leaves the target choking: slowed to 60% for 2 s" },
+	{ id = "LingeringFog", name = "Lingering Fog", rarity = "Rare", icon = "fruit_haze", need = { fruitMastery = 15 }, mod = { F_SmokeScreen = { smoke = 3, radius = 3 } }, text = "Smoke Screen lasts 3 s longer and spreads 3 studs wider" },
+	{ id = "LongGrip", name = "Long Grip", rarity = "Rare", icon = "fruit_haze", need = { fruitMastery = 30 }, mod = { F_SmokeGrip = { range = 12 } }, text = "Smoke Grip reaches 12 studs further" },
+	{ id = "VanishingAct", name = "Vanishing Act", rarity = "Epic", icon = "fruit_haze", need = { fruitMastery = 50 }, mod = { F_WhiteOut = { vanish = 1.5, ticks = 2 } }, text = "White Out: you stay vanished 1.5 s longer and it spins 2 more times" },
+})
+add("fruit", "Bounce", {
+	{ id = "LongArm", name = "Long Arm", rarity = "Common", icon = "fruit_bounce", need = { fruitMastery = 5 }, mod = { F_StretchPistol = { range = 13 } }, text = "Stretch Pistol reaches 13 studs further" },
+	{ id = "Snapback", name = "Snapback", rarity = "Rare", icon = "fruit_bounce", need = { fruitMastery = 30 }, mod = { F_RecoilCannon = { stun = 0.6 } }, text = "Recoil Cannon leaves normal monsters dazed for 0.6 s" },
+	{ id = "HardRubber", name = "Hard Rubber", rarity = "Rare", icon = "fruit_bounce", need = { fruitMastery = 35 }, mod = { F_BalloonBody = { duration = 6 } }, text = "Balloon Body lasts 6 s longer" },
+	{ id = "Overpump", name = "Overpump", rarity = "Epic", icon = "fruit_bounce", need = { fruitMastery = 50 }, mod = { F_GearUp = { duration = 5 } }, text = "Pump Up lasts 5 s longer" },
+})
+add("fruit", "Ward", {
+	{ id = "RicochetWard", name = "Ricochet Ward", rarity = "Common", icon = "fruit_ward", need = { fruitMastery = 5 }, mod = { F_BarrierBash = { splash = 4, knockDist = 6 } }, text = "Ward Pistol bursts 4 studs wider and throws foes 6 studs further" },
+	{ id = "MirrorWall", name = "Mirror Wall", rarity = "Rare", icon = "fruit_ward", need = { fruitMastery = 15 }, mod = { F_BarrierWall = { pushRadius = 4, mult = 0.5 } }, text = "Barrier Wall's slam reaches 4 studs further and hits harder" },
+	{ id = "LongStair", name = "Long Stair", rarity = "Rare", icon = "fruit_ward", need = { fruitMastery = 30 }, mod = { F_GlassStairs = { maxSteps = 80 } }, text = "Glass Stairway builds up to 80 more steps" },
+	{ id = "ShatterDome", name = "Shatter Dome", rarity = "Epic", icon = "fruit_ward", need = { fruitMastery = 50 }, mod = { F_BarrierDome = { radius = 4, mult = 0.5 } }, text = "Barrier Dome covers 4 studs more and bursts harder" },
+})
+add("fruit", "Split", {
+	{ id = "FarFlung", name = "Far Flung", rarity = "Common", icon = "fruit_split", need = { fruitMastery = 5 }, mod = { F_SplitCannon = { range = 12 } }, text = "Rocket Forearm flies 12 studs further" },
+	{ id = "ManyBlades", name = "Many Blades", rarity = "Rare", icon = "fruit_split", need = { fruitMastery = 15 }, mod = { F_ChopRush = { hits = 2 } }, text = "Phantom Hand stabs 2 more times" },
+	{ id = "SpokedRunner", name = "Spoked Runner", rarity = "Rare", icon = "fruit_split", need = { fruitMastery = 30 }, mod = { F_SplitRunner = { stun = 0.5 } }, text = "Split Runner leaves normal monsters dazed for 0.5 s" },
+	{ id = "LoosePieces", name = "Loose Pieces", rarity = "Epic", icon = "fruit_split", need = { fruitMastery = 50 }, mod = { F_SplitFestival = { ticks = 3, radius = 3 } }, text = "Scatter Storm whirls 3 more times over a wider circle" },
+})
+add("fruit", "Slick", {
+	{ id = "LongSlide", name = "Long Slide", rarity = "Common", icon = "fruit_slick", need = { fruitMastery = 5 }, mod = { F_SlickSlide = { range = 11 } }, text = "Slick Slide goes 50% further" },
+	{ id = "GlossCoat", name = "Gloss Coat", rarity = "Rare", icon = "fruit_slick", need = { fruitMastery = 15 }, mod = { F_SlipAway = { duration = 6 } }, text = "Slip Away lasts 6 s longer" },
+	{ id = "LongSpin", name = "Long Spin", rarity = "Rare", icon = "fruit_slick", need = { fruitMastery = 30 }, mod = { F_SlickSpin = { ticks = 4, knockDist = 4 } }, text = "Slick Spin kicks 4 more times and sends foes further" },
+	{ id = "WideSpill", name = "Wide Spill", rarity = "Epic", icon = "fruit_slick", need = { fruitMastery = 50 }, mod = { F_OilSlick = { oil = 4, radius = 4 } }, text = "Oil Slick lasts 4 s longer and spreads 4 studs wider" },
+})
+-- line cards: any fruit of that line (names shown with Fruits.LineNames)
+add("fruitLine", "Body", {
+	{ id = "IronFlesh", name = "Iron Flesh", rarity = "Rare", icon = "armor", need = { fruitMastery = 20 }, bonus = { defPct = 0.06, hpPct = 0.04 }, text = "{Body} fruit: DEF +6%, Max HP +4%" },
+	{ id = "SecondSkin", name = "Second Skin", rarity = "Epic", icon = "armor", need = { fruitMastery = 40 }, bonus = { fruitBody = 0.1, postureCut = 0.1 }, text = "{Body} fruit: your body shrugs off its blow type 10% more often against players; posture -10%" },
+})
+add("fruitLine", "Element", {
+	{ id = "Kindling", name = "Kindling", rarity = "Rare", icon = "flame", need = { fruitMastery = 20 }, bonus = { dotPct = 0.25 }, text = "{Element} fruit: your burns and other damage over time +25%" },
+	{ id = "Formless", name = "Formless", rarity = "Epic", icon = "tide_rune", need = { fruitMastery = 40 }, bonus = { fruitBody = 0.1, dmgElement = 0.05 }, text = "{Element} fruit: player blows pass through you 10% more often; Element damage +5%" },
+})
+
 T.ById = {}
 for _, t in ipairs(T.List) do
 	assert(not T.ById[t.id], "duplicate talent " .. t.id)
 	assert(T.Rarity[t.rarity], "talent rarity " .. t.id)
 	assert(t.path == nil or T.PathById[t.path], "talent path " .. t.id)
+	-- 0.1.223: fruit line names come from Fruits.LineNames ({Body} / {Element} in the text)
+	t.text = string.gsub(t.text, "{(%a+)}", function(k)
+		return FruitsCfg.LineNames[k] or k
+	end)
 	T.ById[t.id] = t
 end
 
@@ -318,9 +376,23 @@ function T.PathRank(pathId, n)
 end
 
 -- ctx = { stats = { VIT = 12, ... } (totals), mastery = { Cook = 3 }, level = 5, paths = PathCounts }
+-- 0.1.223: ctx.fruit = the eaten fruit's state { id, mastery } (fruit cards need it, at need.fruitMastery)
+function T.FruitAwake(t, fruit)
+	if not t.fruit and not t.fruitLine then
+		return true
+	end
+	local f = fruit and FruitsCfg.ById[fruit.id or ""]
+	if not f then
+		return false
+	end
+	return (t.fruit == nil or t.fruit == f.id) and (t.fruitLine == nil or t.fruitLine == f.line)
+end
 function T.Meets(t, ctx)
 	local n = t.need or {}
 	if n.level and (ctx.level or 1) < n.level then
+		return false
+	end
+	if not T.FruitAwake(t, ctx.fruit) or (n.fruitMastery and ((ctx.fruit and ctx.fruit.mastery) or 0) < n.fruitMastery) then
 		return false
 	end
 	for k, v in pairs(n.stats or {}) do
@@ -375,6 +447,10 @@ function T.NeedText(t)
 	for k, v in pairs(n.path or {}) do
 		table.insert(out, v .. " " .. k .. " cards")
 	end
+	if t.fruit or t.fruitLine then
+		local who = t.fruit and (FruitsCfg.ById[t.fruit] and FruitsCfg.ById[t.fruit].name or t.fruit) or ((FruitsCfg.LineNames[t.fruitLine] or t.fruitLine) .. " fruit")
+		table.insert(out, who .. (n.fruitMastery and (" Mastery " .. n.fruitMastery) or ""))
+	end
 	return #out > 0 and table.concat(out, ", ") or "Anyone"
 end
 
@@ -386,6 +462,7 @@ function T.Bonus(profile, weaponType)
 	for _, id in ipairs(profile and profile.talents or {}) do
 		local t = T.ById[id]
 		local on = t ~= nil and (t.weapon == nil or t.weapon == weaponType or (t.weapon == "Knuckles" and FIST[weaponType or ""] == true))
+			and T.FruitAwake(t, profile.fruit) -- 0.1.223: fruit cards sleep while you hold another fruit (or none)
 		if on then
 			for k, v in pairs(t.bonus or {}) do
 				out[k] = (out[k] or 0) + v
@@ -402,6 +479,29 @@ function T.Bonus(profile, weaponType)
 	return out
 end
 
+-- 0.1.223: the fields the held, awake fruit cards add to a fruit skill when it is cast (nil = none). Deltas: each
+-- value is added to the skill's own field (missing = 0). CombatService wraps the skill: setmetatable(mods, skill).
+local MOD_FIELDS = { range = true, radius = true, ticks = true, hits = true, duration = true, splash = true, stun = true, slow = true,
+	smoke = true, vanish = true, oil = true, knockDist = true, maxSteps = true, pushRadius = true, mult = true }
+T.ModFields = MOD_FIELDS
+function T.FruitMods(profile, skill)
+	if not profile or not skill or not skill.fruit then
+		return nil
+	end
+	local out
+	for _, id in ipairs(profile.talents or {}) do
+		local t = T.ById[id]
+		local m = t and t.mod and t.mod[skill.id]
+		if m and T.FruitAwake(t, profile.fruit) then
+			out = out or {}
+			for k, v in pairs(m) do
+				out[k] = (out[k] or skill[k] or 0) + v
+			end
+		end
+	end
+	return out
+end
+
 -- assert-based self-check: 8 Paths x 10 with exactly one Keystone each, 5 Origins x 8 with one Oath each
 do
 	local perPath, keys, perOrigin, oaths = {}, {}, {}, {}
@@ -413,7 +513,7 @@ do
 			perOrigin[t.origin] = (perOrigin[t.origin] or 0) + 1
 			oaths[t.origin] = (oaths[t.origin] or 0) + (T.IsOath(t) and 1 or 0)
 		end
-		assert(type(t.text) == "string" and next(t.bonus or {}) ~= nil, "talent text / bonus " .. t.id)
+		assert(type(t.text) == "string" and (next(t.bonus or {}) ~= nil or next(t.mod or {}) ~= nil), "talent text / bonus " .. t.id)
 	end
 	for _, pth in ipairs(T.Paths) do
 		assert(perPath[pth.id] == 10 and keys[pth.id] == 1, "path " .. pth.id .. " needs 10 cards, 1 keystone")

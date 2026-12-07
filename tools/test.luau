@@ -1191,6 +1191,44 @@ do
 	check(ST.Owned(prof, fist).H1 == true and ST.Owned(prof, fist).P1 == nil and ST.Points(prof, fist) == 7 and ST.Effects(prof, fist).cd ~= nil, "fruit nodes live in the fruit")
 	check(ST.Owned({ fruit = { id = "Haze", mastery = 40, nodes = { [fist.id] = { H1 = true } } } }, fist) == nil, "another fruit's nodes do not count")
 	print("  fruits v3 F2b:", errors == 0, "Blaze nodes cost", cost)
+	-- F3 (0.1.223): 24 fruit cards + 4 line cards; mods point at that fruit's own skills and fields the cast reads
+	local TC = req(Shared.Config.Talents)
+	local GENERIC = { splash = true, slow = true, stun = true } -- read by every damage skill in CombatService.CastSkill
+	local nFruit, nLine = 0, 0
+	for _, t in ipairs(TC.List) do
+		if t.fruit then
+			nFruit += 1
+			local f = Fr.ById[t.fruit]
+			check(f ~= nil and t.need and t.need.fruitMastery, t.id .. ": fruit card needs a real fruit + fruitMastery")
+			check(t.mod ~= nil, t.id .. ": fruit card without mod")
+			for sid, m in pairs(t.mod or {}) do
+				local sk
+				for _, s in ipairs(f and f.skills or {}) do
+					if s.id == sid then
+						sk = s
+					end
+				end
+				check(sk ~= nil, t.id .. ": mod names " .. sid .. ", not a " .. tostring(t.fruit) .. " skill")
+				for k in pairs(m) do
+					check(TC.ModFields[k] and (sk == nil or sk[k] ~= nil or GENERIC[k]), t.id .. ": mod field " .. k .. " is not read by " .. sid)
+				end
+			end
+		elseif t.fruitLine then
+			nLine += 1
+			check(Fr.Lines[t.fruitLine] ~= nil and not string.find(t.text, "{", 1, true), t.id .. ": line card line / text token")
+		end
+	end
+	check(nFruit == 24 and nLine == 4, "fruit cards " .. nFruit .. " + line cards " .. nLine)
+	local blaze = { id = "Blaze", mastery = 60 }
+	check(TC.FruitAwake(TC.ById.ScorchedPath, blaze) and not TC.FruitAwake(TC.ById.ScorchedPath, { id = "Haze" }) and not TC.FruitAwake(TC.ById.ScorchedPath, nil), "FruitAwake by fruit")
+	check(TC.FruitAwake(TC.ById.Kindling, blaze) and not TC.FruitAwake(TC.ById.Kindling, { id = "Ward" }) and TC.FruitAwake(TC.ById.ThickHide, nil), "FruitAwake by line")
+	check(TC.Meets(TC.ById.ScorchedPath, { stats = {}, level = 1, fruit = blaze }) and not TC.Meets(TC.ById.KindledHeart, { stats = {}, level = 1, fruit = { id = "Blaze", mastery = 10 } }), "Meets fruitMastery")
+	local fist3 = Fr.ById.Blaze.skills[1]
+	local mods = TC.FruitMods({ talents = { "ScorchedPath" }, fruit = blaze }, fist3)
+	check(mods ~= nil and mods.splash == 6 and TC.FruitMods({ talents = { "ScorchedPath" }, fruit = { id = "Haze" } }, fist3) == nil, "FruitMods sleep with another fruit")
+	local tw = TC.FruitMods({ talents = { "WanderingTwister" }, fruit = blaze }, Fr.ById.Blaze.skills[2])
+	check(tw ~= nil and tw.ticks == Fr.ById.Blaze.skills[2].ticks + 2, "FruitMods adds to the skill's own field")
+	print("  fruits v3 F3:", errors == 0, nFruit, "fruit cards +", nLine, "line cards")
 end
 -- C3 (0.1.223-remake): the Tutorial on the Origin islands (Config/Tutorial + the prologue chains in Config/Quests)
 do

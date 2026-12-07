@@ -29,6 +29,7 @@ local function ctxOf(player, p)
 		mastery = R.MasteryService.Levels(p),
 		level = p.baseLevel or 1,
 		paths = TalentsCfg.PathCounts(p),
+		fruit = p.fruit, -- 0.1.223: fruit cards need that fruit (and its Mastery)
 	}
 end
 

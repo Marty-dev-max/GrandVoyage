@@ -359,6 +359,17 @@ local function fruitBody(mob, player, mult)
 	return false
 end
 
+-- the skill as this player casts it: Skill Tree nodes (0.1.84), then the awake fruit Talent cards' mods (0.1.223,
+-- Talents.FruitMods). Every cast path uses it (CastSkill, ChannelStart, StairsStart).
+function Combat.Upgraded(p, skill)
+	skill = SkillTree.Apply(skill, SkillTree.Effects(p, skill))
+	local mods = TalentsCfg.FruitMods(p, skill)
+	if mods then
+		skill = setmetatable(mods, { __index = skill })
+	end
+	return skill
+end
+
 -- ===== 0.1.220 Fruits v3 F1 (docs/Plan-Fruits-v3.md): fruit bodies against players + Willpower =====
 local FruitsV3 = require(Shared.Config.Fruits)
 local function inSea(player)
@@ -404,7 +415,7 @@ local function fruitBodyPvP(attacker, victim, dtype, ad, vd)
 		local g = FruitsV3.BodyGuard[fruit]
 		guard = g ~= nil and (g[dtype] == true or (dtype == "Blunt" and g.BluntBuff ~= nil and Combat.HasBuff(victim, g.BluntBuff)))
 	end
-	if not guard or math.random() >= FruitsV3.BodyChance(vd.FRU, ad.WIL) then
+	if not guard or math.random() >= FruitsV3.BodyChance(vd.FRU, ad.WIL) + (vd.fruitBody or 0) then -- 0.1.223 cards Second Skin / Formless
 		return nil
 	end
 	if at then
@@ -1480,6 +1491,7 @@ local function setup()
 		if not lv then
 			return false, why
 		end
+		skill = Combat.Upgraded(R.PlayerService.Profile(player), skill) -- 0.1.223: Skill Tree nodes + fruit cards here too
 		skillCd[player] = skillCd[player] or {}
 		if skillCd[player][skill.id] and os.clock() < skillCd[player][skill.id] then
 			return false, "On cooldown"
@@ -1578,6 +1590,7 @@ local function setup()
 		if not lv then
 			return false, why
 		end
+		skill = Combat.Upgraded(R.PlayerService.Profile(player), skill) -- 0.1.223: Skill Tree nodes + fruit cards here too
 		skillCd[player] = skillCd[player] or {}
 		if skillCd[player][skill.id] and os.clock() < skillCd[player][skill.id] then
 			return false, "On cooldown"
@@ -1701,7 +1714,7 @@ local function setup()
 			-- the pumped version of the move: its `pumped` fields win, the rest is the normal skill
 			skill = setmetatable(table.clone(skill.pumped), { __index = skill })
 		end
-		skill = SkillTree.Apply(skill, SkillTree.Effects(p, skill)) -- 0.1.84 Skill Tree upgrade nodes
+		skill = Combat.Upgraded(p, skill) -- 0.1.84 Skill Tree upgrade nodes (+ 0.1.223 fruit Talent cards)
 		-- 0.1.85 Bounce Gear wheel: data.form picks one of the skill's forms (Gear 3 / Gear 4); Pump Up itself = Gear 2
 		if skill.forms and type(data.form) == "string" and skill.forms[data.form] then
 			local f = skill.forms[data.form]

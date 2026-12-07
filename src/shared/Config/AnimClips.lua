@@ -1499,8 +1499,8 @@ local function stepKeys(flip)
 		{ t = 1.35, pose = f(sideStep(3)) }, { t = 1.8, pose = f(sideStep(0)) },
 	}
 end
-C.Loco_StrafeR = { rig = "R15", loop = true, priority = "Movement", length = 1.8, preview = true, keys = stepKeys(false) }
-C.Loco_StrafeL = { rig = "R15", loop = true, priority = "Movement", length = 1.8, preview = true, keys = stepKeys(true) }
+C.Loco_StrafeR = { rig = "R15", loop = true, priority = "Movement", length = 1.8, keys = stepKeys(false) }
+C.Loco_StrafeL = { rig = "R15", loop = true, priority = "Movement", length = 1.8, keys = stepKeys(true) }
 -- backpedal: the walk's gait with the legs reaching back instead of forward (legs + hips only, like the steps)
 do
 	local keys = gait(1.8, { leg = -20, back = -10, knee = 30, plant = 4, push = 22, arm = 0, armOut = 0, elbow = 0, elbowSwing = 0, lean = 0, twist = 4, bob = 0.08 })
@@ -1509,12 +1509,12 @@ do
 			k.pose[part] = nil
 		end
 	end
-	C.Loco_Back = { rig = "R15", loop = true, priority = "Movement", length = 1.8, preview = true, keys = keys }
+	C.Loco_Back = { rig = "R15", loop = true, priority = "Movement", length = 1.8, keys = keys }
 end
-C.Loco_LeanF = { rig = "R15", loop = true, priority = "Movement", length = 1.0, preview = true, keys = {
+C.Loco_LeanF = { rig = "R15", loop = true, priority = "Movement", length = 1.0, keys = {
 	{ t = 0, pose = { UpperTorso = { -10, 0, 0 }, Head = { 6, 0, 0 } } }, { t = 1.0, pose = { UpperTorso = { -10, 0, 0 }, Head = { 6, 0, 0 } } },
 } }
-C.Loco_LeanB = { rig = "R15", loop = true, priority = "Movement", length = 1.0, preview = true, keys = {
+C.Loco_LeanB = { rig = "R15", loop = true, priority = "Movement", length = 1.0, keys = {
 	{ t = 0, pose = { UpperTorso = { 9, 0, 0 }, Head = { -5, 0, 0 } } }, { t = 1.0, pose = { UpperTorso = { 9, 0, 0 }, Head = { -5, 0, 0 } } },
 } }
 C.Loco_SprintStart = { rig = "R15", priority = "Action", length = 0.34, keys = {

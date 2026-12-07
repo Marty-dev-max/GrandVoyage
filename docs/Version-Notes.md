@@ -3839,3 +3839,8 @@ New version notes go at the END of the remake section.
     NPCs' prompts off on this client during training steps 2-7 (no Talk goal there) and back on after. (2) not seen in
     Studio yet. Test-save note: Fists skills are greyed (not learned) on the Lv70 Marine Cadet test save; the fruit
     skills counted for step 7.
+
+  * 0.1.252-remake (anim lane, uploads): Loco_StrafeR / Loco_StrafeL / Loco_Back / Loco_LeanF / Loco_LeanB (0.1.242 Shift
+    Lock locomotion) uploaded as owner Animation assets, ids in Config/Animations + uploaded.json, `preview = true`
+    dropped. S2 QA checked the blend in Studio on 0.1.251 (AutoRotate off: D = StrafeR 1.0 + LeanR 0.75, S = Back 0.5 +
+    LeanB; AutoRotate on: plain walk); the look was judged from pose renders only (feet not seen clearly in Studio).

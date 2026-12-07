@@ -255,6 +255,10 @@
   "id": "97858895222274",
   "sha1": "9a15754144db2368df36aea2e431d3382ad27bdf"
  },
+ "Loco_Back": {
+  "id": "138440389313648",
+  "sha1": "6ebc77f133dda1ff41943061de2d5bb82f857f0d"
+ },
  "Loco_Fall": {
   "id": "87123605049096",
   "sha1": "cd473ab1a453db825a3f83d9f3da121a10d605e2"
@@ -275,6 +279,14 @@
   "id": "129660155544306",
   "sha1": "535602e1e98ec30fd86d7eda84338449b33394b6"
  },
+ "Loco_LeanB": {
+  "id": "94000684402474",
+  "sha1": "62b569cac61cf83895262db91f1a52cf4deb8daf"
+ },
+ "Loco_LeanF": {
+  "id": "111190984098768",
+  "sha1": "a0f36fa20e0cf7c733858e172ddf7813df411a6b"
+ },
  "Loco_LeanL": {
   "id": "100521864732662",
   "sha1": "93ebc57233701e47b1b00c8ce98c40e399b1c4dd"
@@ -294,6 +306,14 @@
  "Loco_SprintStart": {
   "id": "83406066029659",
   "sha1": "aa084d44d5b6fdb06694c8a3a8ec50b2772d12b3"
+ },
+ "Loco_StrafeL": {
+  "id": "116561076094306",
+  "sha1": "574ea544b1ba0c8cc18e51a564fe86f8e2992c53"
+ },
+ "Loco_StrafeR": {
+  "id": "130785127141921",
+  "sha1": "f3f8bccaaab30779324178ee2204588df9ce0cc8"
  },
  "Loco_Walk": {
   "id": "136972142556231",

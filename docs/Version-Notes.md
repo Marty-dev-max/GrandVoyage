@@ -3593,3 +3593,21 @@ New version notes go at the END of the remake section.
     always-on-top ones; the map's own sprites under World, like the Red Line mist, stay). workspace.Ships (NPC ships +
     their HP bars) is swept too. Checked live in 0.1.227: own body 0/256 parts visible, map NPCs 0/81, monsters 0/165,
     no live humanoid on screen in the Bounty Hunter market shot.
+  * 0.1.231-remake (hotbar/VFX lane; owner's corrections to the Bounce Rocket controls + a hotbar rule):
+    BounceRocket: arms only with the Bounce fruit HELD (Combat.Held() == "Fruit"); RMB held = `aiming` (Rocket.Aiming;
+    marker = neon cube "RocketAim" + Cylinder ring "RocketRing" with its X axis along the surface normal, in ClientFX;
+    red when out of reach or on cooldown); Combat's LMB path calls Rocket.Begin("L") when Rocket.Aiming() (before the
+    Fights check, so an aimed click never punches; nothing to grab / cooldown = a toast). Release: held < MinHold =
+    PULL (k = 0, MinSpeed, waypoints aimAt -> onTop: clearPoint now also returns the point on the ledge top a step past
+    the edge, so a wall pull ends standing on the roof; done("stop") = no momentum), else the old pull + soar + glide.
+    The "go" request waits until 0.12 s after "grab" (Net.Handle interval 0.1 refused a quick tap's go). Buttons:
+    "L" mouse, "K" the Sling hotkey (Slingshot.lua's Hotkeys.On("Sling") hands it to the rocket when Rocket.Ready),
+    "T" touch (HUD ROCKET button, rocketHolder placed in HUD.Layout left of the Fruit Mastery tube; touch aims at the
+    screen centre and shows the marker there all the time). Slingshot Launch canUse now needs the fruit held and not
+    Rocket.Ready, i.e. it no longer runs on its own; server "Sling" refuses unless Hotbar.Held == "Fruit".
+    Server "go" takes `pull = true`: k = 0, over = 0, guard top = +8 instead of the soar arc.
+    Hotbar: `WeaponInfo.Category(def)` = "ranged" when Projectiles.Kind fires (Slingshot, guns by name, MedKit powders),
+    else "melee"; `Hotbar.CatOf`, `Hotbar.OneEach(p, slots, keep)` (keeps slot `keep`, else the first of a kind, returns
+    the dropped keys); Layout runs it and only auto-places a weapon whose kind is not on the bar; Sanitize returns
+    (slots, dropped) and SetHotbar marks dropped ones hidden; Backpack.Place runs OneEach keeping the new slot and
+    tapTile puts a weapon into the slot of its kind; Migrate -> p.hotbarV 3 (the 0.1.219 tool move still runs for v1).

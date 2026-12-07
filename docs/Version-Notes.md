@@ -3636,3 +3636,19 @@ New version notes go at the END of the remake section.
     -> Up the Wall. Not played through: climb, dash, combo, parry, skill, mini boss, kit hand-over. Studio MCP note:
     execute_luau resets Camera.CameraType to what it saw when it ran (it left a Scriptable camera behind once), and
     MoveGuard pulls back a client PivotTo teleport: walk with Humanoid:MoveTo in tests.
+  * 0.1.234-remake (Fruits v3 F5a-1 Sea's Favor, docs/Plan-Fruits-v3.md sec 7; the Doctor key-pose lane also shipped
+    as 0.1.234 in the same minute, place rebuilt with both): `Fruits.HasFavor(p)` = p.seaFavor ~= false, no p.fruit,
+    no shelved fruit (old saves need no migration); EatFruit sets p.seaFavor = false (toast). `Fruits.Favor` = SwimSpeed
+    1.2, Breath 1.5, SwimStamina 1.5, PointEvery 10. Player attrs SeaFavor / FavorPoints (PS.SetAttributes), client
+    view `seaFavor` + `favorSpent`. Swim: WalkSpeed / dive / rise x favorSwim(), maxBreath x Breath; server breath check
+    mirrors it; Stamina.regenNow x SwimStamina while swimming. Skill Tree: every non-fruit skill gets FV1 (needs P2 or
+    H2: +10% power, or CD -10% on utility skills) + FV2 (needs FV1: CD -10%, SP -10%), `favor = true`, paid with
+    `Fruits.FavorPoints(p)` = floor(baseLevel / 10) - p.favorSpent (decision: a separate pool instead of real skill
+    points, so eating a fruit can take the perk back cleanly; ST.Points(p, sk, node)), hidden by `ST.NodesOf(p, sk)`
+    and ignored by ST.Effects once the Favor is gone; Panels slots FV1 / FV2 on a third ring (teal, SEA I / SEA II),
+    FAVOR POINTS card, badges count FavorPoints. Talents group `favor` (T.FruitAwake(t, fruit, favor); TalentService
+    ctx.favor): Deep Lungs (breathPct), Tidewalker (swimPct), Long Swell (seaTimePct; "Sea Legs" was taken by a
+    Navigator card), Clear Mind (clearMind: WIL x1.25 in WillDamageCut / WillControl / BodyChance), Salt Blood
+    (vsFruit +10% vs fruit users), Fruit Breaker (fruitBreaker 0.5: halves a fruit body's chance against you). Attrs
+    BreathBonus / SwimBonus / SeaTimeBonus. Eat confirm warns "You lose SEA'S FAVOR forever". Not yet (F5a-2): Seastone
+    for every non-fruit player, Seastone Jitte, Seastone Edge, bracer icon, Arts nodes from seas 2-3.

@@ -2,6 +2,9 @@
 -- The server owns the walk speed (player attribute BaseSpeed = Formulas moveSpeed); while running this controller
 -- sets WalkSpeed to BaseSpeed x GameConfig.Sprint.Mult every frame and puts it back when you stop.
 -- Not while swimming, flying, downed or vending (those set their own speeds).
+-- 0.1.198 (owner): Settings -> Auto Run (Settings.Values.autoRun): you run whenever you move (keys, phone joystick,
+-- gamepad stick), no double-tap; a double-tap of W then walks until you stop moving (sneak past mobs: running is heard).
+-- The FOV push is the gentler Sprint.AutoFov then, so the camera does not pulse at every start.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -11,9 +14,17 @@ local Sprint = {}
 local CFG = GameConfig.Sprint
 local player = Players.LocalPlayer
 local running, lastTap = false, 0
+local walking = false -- Auto Run on: double-tapped W to walk until you stop
 
 function Sprint.IsRunning()
 	return running
+end
+
+local function autoRun()
+	local ok, on = pcall(function()
+		return require(script.Parent.Settings).Values.autoRun
+	end)
+	return ok and on == true
 end
 
 local function blocked(char)
@@ -35,11 +46,16 @@ function Sprint.Start()
 		end
 		local now = os.clock()
 		if now - lastTap <= CFG.TapWindow then
-			running = true
+			if autoRun() then
+				walking = not walking
+				now = 0 -- a third tap starts a new pair
+			else
+				running = true
+			end
 		end
 		lastTap = now
 	end)
-	local wasRunning, fov = false, 0
+	local wasRunning, fov, stillFor = false, 0, 0
 	RunService.RenderStepped:Connect(function(dt)
 		local char = player.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -47,8 +63,24 @@ function Sprint.Start()
 			running = false
 			return
 		end
-		if running and (not UserInputService:IsKeyDown(Enum.KeyCode.W) or hum.MoveDirection.Magnitude < 0.1 or blocked(char)) then
-			running = false
+		local auto = autoRun()
+		local moving = hum.MoveDirection.Magnitude >= 0.1
+		if auto then
+			-- stood still for a moment = the next start runs again (the gap between the two W taps is shorter)
+			if moving then
+				stillFor = 0
+			else
+				stillFor += dt
+				if stillFor > 0.6 then
+					walking = false
+				end
+			end
+			running = moving and not walking and not blocked(char)
+		else
+			walking = false
+			if running and (not UserInputService:IsKeyDown(Enum.KeyCode.W) or not moving or blocked(char)) then
+				running = false
+			end
 		end
 		-- remake R1: running costs stamina when SprintPerSec > 0 (0.1.44 owner: 0 = free); empty = back to walking
 		local cost = GameConfig.Stamina.SprintPerSec
@@ -64,8 +96,8 @@ function Sprint.Start()
 		wasRunning = running
 		-- a small FOV push while running
 		local cam = workspace.CurrentCamera
-		local want = running and CFG.Fov or 0
-		local k = 1 - math.exp(-dt * 8)
+		local want = running and (auto and (CFG.AutoFov or 0) or CFG.Fov) or 0
+		local k = 1 - math.exp(-dt * (auto and 3 or 8))
 		local nf = fov + (want - fov) * k
 		if cam and cam.CameraType == Enum.CameraType.Custom then
 			cam.FieldOfView += nf - fov

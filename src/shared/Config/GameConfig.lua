@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.197-remake",
+	Version = "0.1.198-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -189,7 +189,10 @@ local GameConfig = {
 	-- Dash (Q): a quick burst in the direction you move (or face); the server enforces the cooldown
 	Dash = { Cooldown = 1.0, Speed = 120, Duration = 0.14 }, -- v0.25.26: faster, shorter burst; remake R1: 1 s cooldown, stamina (Stamina.Dash) is the real limit
 	-- v0.25.89 (owner): double-tap W to run (Controllers/Sprint): WalkSpeed = BaseSpeed x Mult while W stays held
-	Sprint = { Mult = 1.55, TapWindow = 0.3, Fov = 6 },
+	-- 0.1.198 (owner): Settings -> Auto Run (client setting autoRun) runs whenever you move, no double-tap (stick and
+	-- joystick too); a double-tap of W then walks until you stop (sneaking: running is heard, MobAI HearSpeed).
+	-- AutoFov = the gentler FOV push used with Auto Run, so the camera does not pulse at every start.
+	Sprint = { Mult = 1.55, TapWindow = 0.3, Fov = 6, AutoFov = 2 },
 	-- 0.1.104 anti-warp (Services/MoveGuard): the server samples every root each Every s and pulls a character back
 	-- to its last good spot when it moved farther than the fastest legit move allows. BurstSpeed covers the pumped
 	-- slingshot (170), dash (120), knockback and ships jumped off; falling is never limited; Slack absorbs network

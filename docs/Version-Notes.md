@@ -3173,3 +3173,14 @@ New version notes go at the END of the remake section.
       the door. Quill plays Cut_Startle and reels from (0.2,-1.6) to (3.4,-1.0), the left of the frame, then Cut_Shield
       again; the notebook stays in his hand. Before, the straight path (-1.4,1.2) -> (4.5,-13.5) went through him.
     - Seen in Studio (scrub 270 / 356-370 / 440-455), no console errors.
+  * 0.1.198-remake (owner: "เพิ่ม Auto Run เข้ามาใน Setting"): Settings -> General -> Movement -> **Auto Run** (client
+    setting `autoRun`, default off, saved through SaveClientSettings into p.settings.client like the other client
+    settings; Settings.Load applies it on join).
+    - `Controllers/Sprint`: with Auto Run on, `running` = MoveDirection >= 0.1 and not blocked (swim / flight / downed /
+      vending / guard / climb, same `blocked`), so keys, the phone thumbstick and a gamepad stick all run. No W hold check.
+      Stamina SprintPerSec still applies (0 today). Locomotion keeps the run animation (reads Sprint.IsRunning).
+    - Walking still matters (MobAI HearSpeed 21: running is heard), so with Auto Run on a double-tap of W toggles
+      `walking` (walk until you stand still for 0.6 s; the next start runs again). A third tap starts a new pair.
+    - FOV push = `GameConfig.Sprint.AutoFov` (2, eased at rate 3) instead of Fov 6 at rate 8, so the camera does not
+      pulse at every start. Off = the old double-tap W behaviour, unchanged.
+    - Toggle uses UI.DarkToggle in its own Movement section after Graphics (visible without scrolling on PC + phone).

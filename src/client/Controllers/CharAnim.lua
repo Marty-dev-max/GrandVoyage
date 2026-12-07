@@ -177,7 +177,8 @@ function CharAnim.Start()
 			if sk and (sk.heavy or sk.kind == "AoE" or (sk.mult or 0) >= 2.5) then
 				heavyUntil = os.clock() + 1.4
 			end
-			action, actionAt = play((sk and sk.anim) or heavy or w[k] or Clips.SkillKinds[k] or "Skill_Cast", { speed = spd }), os.clock()
+			local form = sk and sk.forms and type(d.form) == "string" and sk.forms[d.form] -- 0.1.244: a Gear form plays its own clip
+			action, actionAt = play((form and form.anim) or (sk and sk.anim) or heavy or w[k] or Clips.SkillKinds[k] or "Skill_Cast", { speed = spd }), os.clock()
 		elseif kind == "Damage" then
 			local tick = d.kind == "burn" or d.kind == "poison" or d.kind == "bleed"
 			if d.toPlayer and mine then

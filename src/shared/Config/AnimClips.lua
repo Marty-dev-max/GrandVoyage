@@ -904,6 +904,23 @@ C.Bounce_PumpUp = { rig = "R15", priority = "Action", strike = 0.48, trail = fal
 	{ t = 0.9, pose = { RightUpperArm = { 0, 0, 85 }, LeftUpperArm = { 0, 0, -85 }, RightLowerArm = { 0, 0, 95 }, LeftLowerArm = { 0, 0, -95 }, UpperTorso = { 8, 0, 0 } } },
 	{ t = 1.1 },
 } }
+-- 0.1.244 Gear 3 (Fruits v3 F6): thumb to the mouth and BLOW (two puffs, the head rocks), the arm swings up high, then
+-- a deep-crouch slam of the giant fist into the ground (strike = the slam: FruitFX shockwave rings)
+local G3_BLOW = { RightUpperArm = { 62, 0, -24 }, RightLowerArm = { 128, 0, 0 }, UpperTorso = { -6, 0, 0 }, Head = { -4, 0, 0 },
+	LeftUpperArm = { -8, 0, -10 } }
+local G3_RAISE = { RightUpperArm = { 165, 0, 10 }, RightLowerArm = { 12, 0, 0 }, UpperTorso = { 14, 0, 0 }, Head = { 10, 0, 0 },
+	LeftUpperArm = { 20, 0, -30 }, LeftLowerArm = { 40, 0, 0 } }
+local G3_SLAM = { LowerTorso = { 0, 0, 0, 0, -0.9, 0 }, UpperTorso = { -35, 0, 0 }, Head = { 22, 0, 0 },
+	RightUpperArm = { 62, 0, 4 }, RightLowerArm = { 0, 0, 0 }, LeftUpperArm = { -30, 0, -14 }, LeftLowerArm = { 20, 0, 0 },
+	RightUpperLeg = { 55, 0, 8 }, RightLowerLeg = { -75, 0, 0 }, LeftUpperLeg = { 35, 0, -8 }, LeftLowerLeg = { -60, 0, 0 } }
+C.Bounce_Gear3 = { rig = "R15", priority = "Action", strike = 0.82, trail = false, keys = {
+	{ t = 0 },
+	{ t = 0.15, pose = G3_BLOW }, { t = 0.3, pose = with(G3_BLOW, { Head = { -12, 0, 0 }, UpperTorso = { -10, 0, 0 } }) },
+	{ t = 0.45, pose = G3_BLOW },
+	{ t = 0.62, pose = G3_RAISE },
+	{ t = 0.82, pose = G3_SLAM }, { t = 1.05, pose = G3_SLAM },
+	{ t = 1.35 },
+} }
 -- Slingshot Launch: braced and leaning back while both arms hold the far point, then flying arms-first after them
 C.Bounce_SlingGrab = { rig = "R15", loop = true, priority = "Action", length = 0.4, keys = {
 	{ t = 0, pose = { RightUpperArm = { 98, 0, -6 }, LeftUpperArm = { 98, 0, 6 }, UpperTorso = { 16, 0, 0 }, Head = { -10, 0, 0 },

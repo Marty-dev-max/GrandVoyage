@@ -862,6 +862,46 @@ local BOSS_POWER = 2.4
 local knockParams = RaycastParams.new()
 knockParams.FilterType = Enum.RaycastFilterType.Exclude
 -- durOverride (v0.25.77): a longer slide for long pulls (Smoke Grip), so the speed stays sane
+-- 0.1.244 Fruits v3 F6 Sky Hurl: lift a monster `height` studs (0.35 s), hang it a beat, then slam it down. Bosses,
+-- big, static, sea and chained monsters are too heavy (false). The skill's second hit lands on the slam.
+function MS.Hurl(mob, height)
+	wake(mob)
+	if mob.dead or not mob.root or not mob.hum or mob.sea or mob.chain or mob.def.static or mob.opts.static then
+		return false
+	end
+	if mob.def.isBoss or (mob.def.style and (mob.def.style.scale or 1) >= 2) then
+		return false
+	end
+	local root = mob.root
+	local up, hang, down = 0.35, 0.25, 0.35
+	mob.knockUntil = os.clock() + up + hang + down + 0.25
+	mob.hum:MoveTo(root.Position)
+	local att = Instance.new("Attachment")
+	att.Name = "HurlAtt"
+	att.Parent = root
+	local lv = Instance.new("LinearVelocity")
+	lv.Attachment0 = att
+	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+	lv.RelativeTo = Enum.ActuatorRelativeTo.World
+	lv.MaxForce = math.huge
+	lv.VectorVelocity = Vector3.new(0, height / up, 0)
+	lv.Parent = root
+	task.spawn(function()
+		task.wait(up)
+		if lv.Parent then
+			lv.VectorVelocity = Vector3.zero
+		end
+		task.wait(hang)
+		if lv.Parent then
+			lv.VectorVelocity = Vector3.new(0, -height / down * 1.2, 0)
+		end
+		task.wait(down)
+		lv:Destroy()
+		att:Destroy()
+	end)
+	return true
+end
+
 function MS.Knockback(mob, fromPos, dist, power, durOverride)
 	wake(mob)
 	if mob.dead or not mob.root or not mob.hum or mob.sea or mob.chain or mob.def.static or mob.opts.static then

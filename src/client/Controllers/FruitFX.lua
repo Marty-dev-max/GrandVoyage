@@ -1627,6 +1627,9 @@ FX.F_BalloonBounce = function(d)
 end
 -- Pump Up: steam pours off you and the skin flushes red for the whole buff
 FX.F_GearUp = function(d)
+	if d.form == "Gear3" then -- 0.1.244 F6: Gear 3 has its own look (FX.F_Gear3)
+		return FX.F_Gear3(d)
+	end
 	local char = d.char
 	local r = charRoot(d)
 	if not r then
@@ -2556,6 +2559,266 @@ function FX.Start()
 			end
 			task.wait(0.2)
 		end
+	end)
+end
+
+
+-- ===== 0.1.244 Fruits v3 F6: the Mastery 75 moves (docs/Plan-Fruits-v3.md 2.3). Timings follow the server:
+-- strike (the clip's strike frame), then `travel` (skill.delay for ground moves) =====
+
+-- Cinder Rain: a dark ash cloud rolls out over the strip, then burning cinders pour down along it for 6 ticks
+FX.F_CinderRain = function(d)
+	local to = d.to or d.from
+	local dir = typeof(d.dir) == "Vector3" and d.dir or Vector3.zAxis
+	local len = math.clamp(tonumber(d.strip) or 30, 6, 40)
+	local w = math.clamp(tonumber(d.radius) or 6, 2, 10)
+	local side = Vector3.new(-dir.Z, 0, dir.X)
+	local strike = math.clamp(tonumber(d.strike) or 0.1, 0, 0.5)
+	local land = strike + math.clamp(tonumber(d.travel) or 0.45, 0, 1)
+	local a = to - dir * len / 2
+	local base = floorAt(to)
+	local function spot()
+		local p = a + dir * math.random() * len + side * (math.random() - 0.5) * w * 1.6
+		return Vector3.new(p.X, base.Y, p.Z)
+	end
+	task.delay(strike, function()
+		-- the cloud: soot blocks swelling along the strip, 14 studs up
+		for i = 0, 7 do
+			local p = a + dir * (i + 0.5) * len / 8 + Vector3.new(0, 14, 0)
+			local b = blk(Vector3.new(1, 1, 1), i % 2 == 0 and Color3.fromRGB(70, 58, 52) or Color3.fromRGB(110, 80, 60), CFrame.new(Vector3.new(p.X, base.Y + 14, p.Z)), false, 0.25)
+			task.delay(i * 0.03, function()
+				tw(b, 0.3, { Size = Vector3.new(len / 6, 2.4, w * 1.4) }, Enum.EasingStyle.Back)
+			end)
+			b.CFrame = CFrame.lookAt(b.Position, b.Position + dir)
+			fade(b, land - strike + 1.9, 0.5)
+		end
+	end)
+	-- the rain: glowing cinders fall and burst into small flames on the ground
+	local t0 = land - 0.25
+	for k = 0, 34 do
+		task.delay(t0 + k * 0.055, function()
+			local at = spot()
+			local c = blk(Vector3.new(0.5, 0.9, 0.5), math.random() < 0.5 and C.fire1 or C.fire2, CFrame.new(at + Vector3.new(0, 13, 0)), true, 0)
+			tw(c, 0.3, { CFrame = CFrame.new(at + Vector3.new(0, 0.4, 0)) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			Debris:AddItem(c, 0.32)
+			task.delay(0.3, function()
+				Voxels.Pixels(at + Vector3.new(0, 0.5, 0), { count = 6, colors = { C.fire1, C.fire2, C.fire3 }, size = 0.3, speed = 5, gravity = -6, life = 0.45, glow = 1, spread = 0.6 })
+			end)
+		end)
+	end
+	-- scorched tiles stay a moment
+	task.delay(land, function()
+		for i = 0, 9 do
+			local p = a + dir * (i + 0.5) * len / 10
+			local tile = blk(Vector3.new(len / 10 + 0.4, 0.08, w * 1.3), Color3.fromRGB(70, 30, 20), CFrame.lookAt(Vector3.new(p.X, base.Y + 0.06, p.Z), Vector3.new(p.X, base.Y + 0.06, p.Z) + dir), false, 0.2)
+			fade(tile, 1.9, 0.6)
+		end
+	end)
+end
+
+-- Smoke Cage: tall pillars of smoke rise in a ring around the spot and close in, then hold for `cage` seconds
+FX.F_SmokeCage = function(d)
+	local center = floorAt(d.to or d.from)
+	local r = math.clamp(tonumber(d.radius) or 12, 4, 18)
+	local strike = math.clamp(tonumber(d.strike) or 0.1, 0, 0.5)
+	local land = strike + math.clamp(tonumber(d.travel) or 0.35, 0, 1)
+	local hold = math.clamp(tonumber(d.cage) or 3, 0.5, 6)
+	local n = math.max(10, math.floor(r * 1.4))
+	local pillars = {}
+	task.delay(strike, function()
+		for i = 1, n do
+			local ang = i / n * math.pi * 2
+			local out = Vector3.new(math.cos(ang), 0, math.sin(ang))
+			local p = blk(Vector3.new(2.6, 0.5, 2.6), i % 2 == 0 and C.smoke1 or C.smoke2, CFrame.new(center + out * r * 1.5 + Vector3.new(0, 0.25, 0)), false, 0.3)
+			tw(p, land - strike + 0.05, { Size = Vector3.new(2.6, 9, 2.6), CFrame = CFrame.new(center + out * r + Vector3.new(0, 4.5, 0)) * CFrame.Angles(0, ang, 0) })
+			table.insert(pillars, { part = p, at = center + out * r })
+		end
+	end)
+	task.delay(land, function()
+		vfx().Ring(center + Vector3.new(0, 0.3, 0), r, C.smoke2, 0.5)
+	end)
+	for k = 0, math.floor(hold / 0.3) do
+		task.delay(land + k * 0.3, function()
+			local pl = pillars[math.random(math.max(1, #pillars))]
+			if pl then
+				smokePuff(pl.at + Vector3.new(0, 2 + math.random() * 6, 0), 8, 1.4, 1)
+			end
+		end)
+	end
+	task.delay(land + hold, function()
+		for _, pl in ipairs(pillars) do
+			if pl.part.Parent then
+				tw(pl.part, 0.6, { Transparency = 1, Size = pl.part.Size * Vector3.new(1.6, 1.1, 1.6) })
+				Debris:AddItem(pl.part, 0.65)
+			end
+		end
+	end)
+end
+
+-- Prism Lance: a long spear of clear barrier glass flies straight from the hand, glinting, and breaks into shards
+-- where it stops (the server stands the real wall there)
+FX.F_PrismLance = function(d)
+	local hand = typeof(d.char) == "Instance" and d.char:FindFirstChild("RightHand")
+	local from = hand and hand.Position or (d.from + Vector3.new(0, 1.5, 0))
+	local to = (d.to or d.from) + Vector3.new(0, 1, 0)
+	if (to - from).Magnitude < 1 then
+		return
+	end
+	local strike = math.clamp(tonumber(d.strike) or 0.1, 0, 0.5)
+	local travel = math.clamp(tonumber(d.travel) or 0.3, 0.05, 0.8)
+	task.delay(strike, function()
+		local fromCF = CFrame.lookAt(from, to)
+		local parts = {}
+		local body, rim = clearPane(Vector3.new(0.7, 0.7, 7), fromCF * CFrame.new(0, 0, -2))
+		table.insert(parts, body)
+		table.insert(parts, rim)
+		table.insert(parts, blk(Vector3.new(0.35, 0.35, 1.6), C.white, fromCF * CFrame.new(0, 0, -5.8), true, 0.1)) -- the point
+		table.insert(parts, streak(fromCF * CFrame.new(0.2, 0, -2) * CFrame.Angles(math.pi / 2, 0, 0), 5))
+		moveAll(parts, fromCF, CFrame.lookAt(to, to + (to - from).Unit), travel)
+		for k = 1, 6 do
+			task.delay(travel * k / 6, function()
+				Voxels.Pixels(from:Lerp(to, k / 6), { count = 6, colors = { GLASS, C.white }, size = 0.3, speed = 2, gravity = 0, life = 0.4, glow = 1, spread = 0.5 })
+			end)
+		end
+		for _, p in ipairs(parts) do
+			fade(p, travel, 0.12)
+		end
+		task.delay(travel, function()
+			shatterGlass(to, 16)
+		end)
+	end)
+end
+
+-- Sky Hurl: a detached hand (skin, purple seams) flies to the enemy, rises with it into the sky, and slams down:
+-- dust ring + split sparks on the ground (the server lifts at the strike, the slam hit lands 0.95 s later)
+FX.F_SkyHurl = function(d)
+	local hand = typeof(d.char) == "Instance" and d.char:FindFirstChild("RightHand")
+	local from = hand and hand.Position or (d.from + Vector3.new(0, 1.5, 0))
+	local to = d.to or d.from
+	local strike = math.clamp(tonumber(d.strike) or 0.12, 0, 0.5)
+	local fly = 0.15
+	local skin = C.skin
+	task.delay(math.max(0, strike - fly), function()
+		local fromCF = CFrame.lookAt(from, to)
+		local parts = fistBlocks(fromCF, { skin, C.purple }, 1.6, false)
+		table.insert(parts, blk(Vector3.new(1.7, 0.2, 1.3), C.purple, fromCF * CFrame.new(0, 0, 0.7), true, 0.1)) -- the seam
+		local grab = CFrame.lookAt(to + Vector3.new(0, 1.5, 0), to + Vector3.new(0, 1.5, 0) + Vector3.yAxis)
+		moveAll(parts, fromCF, grab, fly)
+		task.delay(fly, function()
+			splitHit(to + Vector3.new(0, 1.5, 0), (to - from).Unit)
+			moveAll(parts, grab, grab + Vector3.new(0, 16, 0), 0.35)
+			task.delay(0.6, function()
+				moveAll(parts, grab + Vector3.new(0, 16, 0), grab, 0.3)
+			end)
+			task.delay(0.9, function()
+				local g = floorAt(to)
+				vfx().Ring(g + Vector3.new(0, 0.3, 0), 9, C.lilac, 0.45)
+				Voxels.Blocks(g + Vector3.new(0, 0.5, 0), { count = 14, colors = { Color3.fromRGB(140, 120, 100), C.purple, C.lilac }, size = { 0.3, 0.7 }, speed = 14, up = 10, collide = false, life = 0.6, spread = 2 })
+				splitHit(g + Vector3.new(0, 1, 0), Vector3.new(0, -1, 0))
+			end)
+			for _, p in ipairs(parts) do
+				fade(p, 1.05, 0.2)
+			end
+		end)
+	end)
+end
+
+-- Ricochet Slide: an oil trail on every slide and a splash + shine on each enemy it bounces off (`bounce` = which
+-- ricochet this is; 0 / nil = the first slide)
+FX.F_RicochetSlide = function(d)
+	local from, to = d.from, d.to or d.from
+	local path = (to - from) * Vector3.new(1, 0, 1)
+	if path.Magnitude < 1 then
+		return
+	end
+	local base = floorAt(from)
+	local yaw = math.atan2(-path.X, -path.Z)
+	local n = math.max(2, math.floor(path.Magnitude / 2.2))
+	for i = 0, n do
+		task.delay(i * 0.02, function()
+			local p = from + path * (i / n)
+			oilTile(Vector3.new(p.X, base.Y, p.Z), 1.8, 1.2, yaw)
+		end)
+	end
+	task.delay(path.Magnitude / 65, function()
+		oilSplash(to, 1 + (tonumber(d.bounce) or 0) * 0.15)
+		Voxels.Pixels(to + Vector3.new(0, 2, 0), { count = 10, colors = { C.shine, C.white }, size = 0.35, speed = 10, gravity = 4, life = 0.4, glow = 1, spread = 1 })
+	end)
+end
+
+
+-- 0.1.244 F6 Gear 3 (Bounce, Mastery 75): its own look instead of Pump Up's steam. Thumb to the mouth: puffs of air
+-- (Bounce_Gear3 clip 0.15-0.45), both fists swell into giant skin-coloured fists that stay for the buff, and the
+-- slam (strike 0.82) sends two shockwave rings across the ground. The fists shrink away with a puff at the end.
+FX.F_Gear3 = function(d)
+	local char = d.char
+	local r = charRoot(d)
+	if not r then
+		return
+	end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local dur = math.clamp(tonumber(d.duration) or 15, 1, 30)
+	local head = char:FindFirstChild("VoxelHead") or char:FindFirstChild("Head")
+	for k = 0, 2 do
+		task.delay(0.15 + k * 0.14, function()
+			if head and head.Parent then
+				local front = head.CFrame * CFrame.new(0, -0.2, -0.9)
+				Voxels.Pixels(front.Position, { count = 10, colors = { C.white, Color3.fromRGB(220, 235, 255) }, size = 0.35, speed = 5, gravity = 0, life = 0.4, glow = 0.3, spread = 0.4 })
+			end
+		end)
+	end
+	local skin = skinOf(char) or C.skin
+	local fists = {}
+	for _, side in ipairs({ "Right", "Left" }) do
+		local hand = char:FindFirstChild(side .. "Hand")
+		if hand then
+			local cf0 = CFrame.new()
+			local parts = fistBlocks(cf0, { skin, skin:Lerp(Color3.new(0, 0, 0), 0.15) }, 2.2, false)
+			local rel, size = {}, {}
+			for i, p in ipairs(parts) do
+				rel[i] = p.CFrame
+				size[i] = p.Size
+				p.Size = Vector3.new(0.05, 0.05, 0.05)
+			end
+			table.insert(fists, { hand = hand, parts = parts, rel = rel, size = size })
+		end
+	end
+	local t0 = os.clock()
+	local conn
+	conn = game:GetService("RunService").RenderStepped:Connect(function()
+		local t = os.clock() - t0
+		local grow = math.clamp((t - 0.55) / 0.22, 0, 1)
+		local shrink = math.clamp((dur - t) / 0.3, 0, 1)
+		local k = math.min(1 - (1 - grow) ^ 3, shrink)
+		local gone = t > dur or not r.Parent or (hum and hum.Health <= 0)
+		for _, f in ipairs(fists) do
+			local base = f.hand.CFrame * CFrame.new(0, -0.5 - 0.9 * k, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
+			for i, p in ipairs(f.parts) do
+				if gone then
+					p:Destroy()
+				elseif p.Parent then
+					p.Size = f.size[i] * math.max(0.05, k)
+					p.CFrame = base * CFrame.new(f.rel[i].Position * k) * f.rel[i].Rotation
+					p.Transparency = k < 0.05 and 1 or 0
+				end
+			end
+		end
+		if gone then
+			conn:Disconnect()
+			Voxels.Pixels(r.Position + Vector3.new(0, 1, 0), { count = 24, colors = { C.white, Color3.fromRGB(220, 235, 255) }, size = 0.4, speed = 9, gravity = 0, life = 0.5, glow = 0.2, spread = 1.5 })
+		end
+	end)
+	task.delay(0.82, function()
+		if not r.Parent then
+			return
+		end
+		local g = floorAt(r.Position + r.CFrame.LookVector * 2.5)
+		vfx().Ring(g + Vector3.new(0, 0.3, 0), 10, C.pink, 0.4)
+		task.delay(0.1, function()
+			vfx().Ring(g + Vector3.new(0, 0.3, 0), 17, Color3.fromRGB(255, 225, 200), 0.5)
+		end)
+		Voxels.Blocks(g + Vector3.new(0, 0.5, 0), { count = 18, colors = { Color3.fromRGB(150, 130, 105), Color3.fromRGB(110, 95, 75), skin }, size = { 0.3, 0.8 }, speed = 16, up = 12, collide = false, life = 0.7, spread = 2.5 })
+		vfx().ImpactSplit(g + Vector3.new(0, 1, 0), Vector3.new(0, -1, 0), C.pink, 4)
 	end)
 end
 

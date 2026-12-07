@@ -21,7 +21,7 @@ F.List = {
 			{ id = "F_BalloonBody", name = "Balloon Body", kind = "Buff", sp = 20, cd = 25, duration = 12, buff = { def = 0.5 }, anim = "Bounce_Balloon", mastery = 35, fx = "AuraPink", desc = "Puff up like a balloon: DEF way up, and blunt blows and bullets from any side bounce back at the attacker." },
 			{ id = "F_GearUp", name = "Pump Up", kind = "Buff", sp = 35, cd = 45, duration = 18, buff = { atk = 0.35, aspd = 0.3 }, anim = "Bounce_PumpUp", mastery = 50, fx = "AuraFire", forms = {
 				-- 0.1.85 (owner: Bounce forms are picked on a wheel, hold X, and may be called Gear). Pump Up = Gear 2.
-				Gear3 = { name = "Gear 3", form = "Gear3", buffId = "F_Gear3", mastery = 75, sp = 45, cd = 60, duration = 15, buff = { atk = 0.6, aspd = -0.15, def = 0.15 }, desc = "Blow air into your bones: huge heavy fists, every hit lands much harder but you swing slower." },
+				Gear3 = { name = "Gear 3", form = "Gear3", buffId = "F_Gear3", anim = "Bounce_Gear3", mastery = 75, sp = 45, cd = 60, duration = 15, buff = { atk = 0.6, aspd = -0.15, def = 0.15 }, desc = "Blow air into your bones: huge heavy fists, every hit lands much harder but you swing slower." },
 				Gear4 = { name = "Gear 4", form = "Gear4", buffId = "F_Gear4", mastery = 100, sp = 60, cd = 90, duration = 15, buff = { atk = 0.45, def = 0.35, aspd = 0.15 }, desc = "Harden your rubber skin and bounce on the spot: hits harder and faster and shrugs blows off." },
 			}, desc = "Pump your blood: steam pours off you, ATK and attack speed way up, and every Bounce move turns into a blast of compressed air: faster, shorter cooldowns, and Slingshot Launch rockets you straight through enemies." },
 		},
@@ -38,6 +38,8 @@ F.List = {
 			{ id = "F_Emberflies", name = "Emberflies", kind = "GroundAoE", sp = 18, cd = 9, range = 40, radius = 12, mult = 0.7, ticks = 4, tickEvery = 0.18, delay = 1.0, anim = "Blaze_Ember", mastery = 30, fx = "None", desc = "Green sparks drift onto your foes, then burst into fire, hit after hit." },
 			-- v0.25.77 (owner): both arms up, a giant fireball grows (hold), then hurled the way you aim; bursts into a sea of fire
 			{ id = "F_Inferno", name = "Inferno", kind = "Ranged", sp = 40, cd = 20, range = 50, mult = 2.4, splash = 18, travel = 0.4, charge = true, anim = "Blaze_BallThrow", chargeAnim = "Blaze_BallCharge", mastery = 50, fx = "None", desc = "Hold: a giant fireball grows over your head. Release: hurl it, and it bursts into a sea of fire." },
+			-- 0.1.244 F6 Mastery 75 (Plan-Fruits-v3 2.3): a long strip of burning ash rains down toward the spot
+			{ id = "F_CinderRain", name = "Cinder Rain", kind = "GroundAoE", sp = 34, cd = 16, range = 45, radius = 6, strip = 30, mult = 0.5, ticks = 6, tickEvery = 0.3, delay = 0.45, anim = "Blaze_Ember", mastery = 75, fx = "None", desc = "Point at a spot: a long strip of burning ash rains down across it, setting everyone under it alight." },
 		},
 	},
 	{
@@ -51,6 +53,8 @@ F.List = {
 			{ id = "F_SmokeScreen", name = "Smoke Screen", kind = "GroundAoE", sp = 20, cd = 9, range = 40, radius = 16, mult = 1.5, smoke = 6, delay = 0.3, anim = "Blaze_Fist", mastery = 10, fx = "None", desc = "Punch a fist of smoke at the spot you pick: it bursts into a choking cloud: for 6 s monsters inside it miss half their blows." },
 			{ id = "F_SmokeGrip", name = "Smoke Grip", kind = "Ranged", sp = 16, cd = 7, range = 36, mult = 2.0, pull = true, anim = "Haze_Grip", mastery = 30, fx = "Smoke", desc = "A long arm of smoke coils around the enemy and drags it to you." },
 			{ id = "F_WhiteOut", name = "White Out", kind = "AoE", sp = 38, cd = 20, radius = 18, mult = 0.55, ticks = 6, tickEvery = 0.4, vanish = 2.6, anim = "Haze_Vanish", mastery = 50, fx = "Tornado", desc = "You vanish into a whirling tornado of smoke: nothing can hit you while it spins." },
+			-- 0.1.244 F6 Mastery 75: a ring of smoke closes round the spot; enemies caught inside cannot leave (bounce off the wall)
+			{ id = "F_SmokeCage", name = "Smoke Cage", kind = "GroundAoE", sp = 30, cd = 18, range = 40, radius = 12, mult = 0.9, cage = 3, delay = 0.35, anim = "Haze_Grip", mastery = 75, fx = "None", desc = "A wall of smoke closes in a ring around the spot: everyone caught inside is trapped for 3 s and bounces off the wall." },
 		},
 	},
 	{
@@ -67,6 +71,8 @@ F.List = {
 			{ id = "F_BarrierWall", name = "Barrier Wall", kind = "Channel", shape = "Wall", sp = 8, spPerSec = 7, maxHold = 6, cd = 10, mult = 1.8, pushRadius = 9, anim = "Shield_Hold", releaseAnim = "Bounce_Cannon", mastery = 10, fx = "None", desc = "Hold: a wall of barrier in front of you blocks every blow from that side (SP drains). Let go: it slams forward and knocks enemies back." },
 			{ id = "F_GlassStairs", name = "Glass Stairway", kind = "Stairs", sp = 6, spPerStep = 1.5, cd = 12, maxSteps = 120, maxHold = 40, mult = 1.4, mastery = 30, fx = "None", desc = "Hold and drag the pointer: barrier steps build out wherever you drag (up into the sky, over the sea) for as long as your SP lasts. Steps that burst out under or into enemies hurt them. Anyone can walk on them for a while." },
 			{ id = "F_BarrierDome", name = "Barrier Dome", kind = "Channel", shape = "Dome", radius = 14, sp = 12, spPerSec = 10, maxHold = 8, cd = 25, mult = 0.8, anim = "Shield_DomeHold", releaseAnim = "Skill_PowerUp", mastery = 50, fx = "None", desc = "Hold: a glass dome closes over you and your crew; nothing outside can hit anyone inside (SP drains). Let go: it bursts outward." },
+			-- 0.1.244 F6 Mastery 75: a clear barrier spear flies straight through everyone in line, a small barrier wall stays where it stops
+			{ id = "F_PrismLance", name = "Prism Lance", kind = "Ranged", sp = 28, cd = 14, range = 40, mult = 2.6, line = 4, pierce = true, travel = 0.3, wall = 6, anim = "Bounce_Cannon", mastery = 75, fx = "None", desc = "Hurl a lance of clear barrier: it pierces everyone in a line and leaves a small barrier wall where it stops (6 s)." },
 		},
 	},
 	{
@@ -80,6 +86,8 @@ F.List = {
 			{ id = "F_ChopRush", name = "Phantom Hand", kind = "Melee", dtype = "Pierce", sp = 16, cd = 6, range = 16, mult = 0.75, hits = 4, hitEvery = 0.18, anim = "Haze_Grip", mastery = 10, fx = "None", desc = "Your hand flies off behind you and swoops back to stab, again and again." },
 			{ id = "F_SplitRunner", name = "Split Runner", kind = "Dash", sp = 18, cd = 9, range = 26, mult = 1.9, mastery = 30, fx = "None", desc = "Your legs spin off as a wheel and run down everything in the way." },
 			{ id = "F_SplitFestival", name = "Scatter Storm", kind = "AoE", sp = 34, cd = 18, radius = 16, mult = 0.45, ticks = 7, tickEvery = 0.3, mastery = 50, fx = "None", desc = "Every piece of you whirls around in a wild circle, hitting over and over." },
+			-- 0.1.244 F6 Mastery 75: the hand flies off, grabs, lifts the enemy into the sky and slams it down
+			{ id = "F_SkyHurl", name = "Sky Hurl", kind = "Melee", sp = 30, cd = 16, range = 30, mult = 1.5, hits = 2, hitEvery = 0.95, hurl = 16, anim = "Haze_Grip", mastery = 75, fx = "None", desc = "Your hand flies off, grabs the enemy, lifts it high into the sky and slams it into the ground (bosses are too heavy to lift)." },
 		},
 	},
 	{
@@ -94,6 +102,8 @@ F.List = {
 			{ id = "F_SlipAway", name = "Slip Away", kind = "Buff", sp = 18, cd = 25, duration = 12, buff = { flee = 45 }, mastery = 10, fx = "None", desc = "Your whole body turns glossy with oil: blunt blows (fists, clubs, bites) slide right off you, and FLEE goes way up. Blades, bullets and bosses still hit." },
 			{ id = "F_SlickSpin", name = "Slick Spin", kind = "AoE", sp = 18, cd = 8, radius = 11, mult = 0.42, ticks = 8, tickEvery = 0.1, knockDist = 10, knockPower = 2, anim = "Slick_Spin", mastery = 30, fx = "None", desc = "Drop into a handstand and spin on a ring of oil: 8 fast kicks on everything around you, the last one sends them sliding away." },
 			{ id = "F_OilSlick", name = "Oil Slick", kind = "GroundAoE", sp = 26, cd = 12, range = 40, radius = 15, mult = 1.9, delay = 0.3, oil = 7, anim = "Slick_Pour", mastery = 50, fx = "None", desc = "Fling a wave of oil at the ground: the spot turns glossy for a while. Monsters on it are slowed and slip on their own blows." },
+			-- 0.1.244 F6 Mastery 75: slide into an enemy and ricochet on to the next, up to 5 in a row
+			{ id = "F_RicochetSlide", name = "Ricochet Slide", kind = "Dash", sp = 28, cd = 14, range = 24, mult = 1.3, chain = 5, chainRange = 20, anim = "Slick_SlidePunch", mastery = 75, fx = "None", desc = "Slide into an enemy and ricochet off it into the next one, up to 5 in a row." },
 		},
 	},
 }

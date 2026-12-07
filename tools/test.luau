@@ -1159,7 +1159,8 @@ do
 	for _, f in ipairs(Fr.List) do
 		local seen = {}
 		for i, s in ipairs(f.skills) do
-			check(s.mastery == ({ 1, 10, 30, 50 })[i] or (f.id == "Bounce" and ((i == 4 and s.mastery == 35) or (i == 5 and s.mastery == 50))), f.id .. " skill " .. i .. " unlock " .. tostring(s.mastery))
+			-- 0.1.244 F6: a 5th move at Mastery 75 (Bounce: Gear 3, a form of Pump Up)
+			check(s.mastery == ({ 1, 10, 30, 50, 75 })[i] or (f.id == "Bounce" and ((i == 4 and s.mastery == 35) or (i == 5 and s.mastery == 50))), f.id .. " skill " .. i .. " unlock " .. tostring(s.mastery))
 			seen[s.mastery] = true
 		end
 		check(not seen[25] and not seen[M.SpaceAt], f.id .. ": nothing unlocks at 25 / SpaceAt any more")
@@ -1302,6 +1303,28 @@ do
 	end
 	check(nParts >= 12, "the Jitte model builds (" .. nParts .. " blocks)")
 	print("  fruits v3 F5a-2:", errors == 0, "Jitte", nParts, "blocks")
+	-- F6 (0.1.244): the Mastery 75 moves and the fields the server reads for them
+	local m75 = {}
+	for _, f in ipairs(Fr.List) do
+		for _, s in ipairs(f.skills) do
+			if s.mastery == 75 then
+				m75[s.id] = s
+			end
+		end
+	end
+	check(m75.F_CinderRain and m75.F_CinderRain.strip and m75.F_CinderRain.kind == "GroundAoE", "Cinder Rain: a strip")
+	check(m75.F_SmokeCage and m75.F_SmokeCage.cage and m75.F_SmokeCage.kind == "GroundAoE", "Smoke Cage: a cage")
+	check(m75.F_PrismLance and m75.F_PrismLance.wall and m75.F_PrismLance.pierce and m75.F_PrismLance.kind == "Ranged", "Prism Lance: pierce + wall")
+	check(m75.F_SkyHurl and m75.F_SkyHurl.hurl and m75.F_SkyHurl.hits == 2, "Sky Hurl: lift + slam")
+	check(m75.F_RicochetSlide and m75.F_RicochetSlide.chain and m75.F_RicochetSlide.kind == "Dash", "Ricochet Slide: a chain")
+	check(Fr.ById.Bounce.skills[5].forms and Fr.ById.Bounce.skills[5].forms.Gear3 and Fr.ById.Bounce.skills[5].forms.Gear3.mastery == 75, "Bounce: Gear 3 at 75")
+	local n75 = 0
+	for id, s in pairs(m75) do
+		n75 += 1
+		local nodes = ST.NodesFor(s)
+		check(#nodes >= 4 and #nodes <= 6, id .. " gets fruit nodes")
+	end
+	print("  fruits v3 F6:", errors == 0, n75, "Mastery 75 moves")
 end
 -- C3 (0.1.223-remake): the Tutorial on the Origin islands (Config/Tutorial + the prologue chains in Config/Quests)
 do

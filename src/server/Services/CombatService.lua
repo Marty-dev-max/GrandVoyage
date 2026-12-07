@@ -262,6 +262,7 @@ Combat.MonsterDmgType = monsterDmgType
 local LOGIA = { Blaze = true, Haze = true }
 local smokeZones = {} -- v0.25.76 Smoke Screen clouds { pos, r, untilT }
 local oilZones = {} -- v0.25.84 Oil Slick puddles { pos, r, untilT }: monsters on them are slowed and slip
+local cageZones = {} -- 0.1.244 F6 Smoke Cage rings { pos, r, untilT, caught = { target... } }
 local SlickCfg = require(Shared.Config.Fruits).SlickSkate
 local function inOil(pos)
 	local now = os.clock()
@@ -458,6 +459,72 @@ local function fruitControl(attacker, victim)
 	return k
 end
 Combat.FruitControl = fruitControl
+
+-- ===== 0.1.244 Fruits v3 F6 (Mastery 75 moves) =====
+-- Prism Lance: a small clear barrier wall standing where the lance stopped, facing back along its flight. Solid (it
+-- blocks walking monsters and players alike), gone after `secs`.
+local wallParams = RaycastParams.new()
+wallParams.FilterType = Enum.RaycastFilterType.Include
+local function barrierWall(at, dir, secs)
+	local folder = workspace:FindFirstChild("FruitWalls")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "FruitWalls"
+		folder.Parent = workspace
+	end
+	local scenery = {}
+	for _, n in ipairs({ "World", "Handmade", "VoxelTerrainTest" }) do
+		table.insert(scenery, workspace:FindFirstChild(n))
+	end
+	wallParams.FilterDescendantsInstances = scenery
+	local hit = workspace:Raycast(at + Vector3.new(0, 6, 0), Vector3.new(0, -20, 0), wallParams)
+	local floorY = hit and hit.Position.Y or at.Y - 2.5
+	dir = (dir * Vector3.new(1, 0, 1)).Magnitude > 0.1 and (dir * Vector3.new(1, 0, 1)).Unit or Vector3.new(0, 0, -1)
+	local base = Vector3.new(at.X, floorY, at.Z)
+	local w = Instance.new("Part")
+	w.Name = "PrismWall"
+	w.Anchored = true
+	w.CanCollide = true
+	w.CanQuery = false
+	w.CanTouch = false
+	w.CastShadow = false
+	w.Material = Enum.Material.Glass
+	w.Color = Color3.fromRGB(150, 235, 255)
+	w.Transparency = 0.45
+	w.Size = Vector3.new(10, 7, 1.2)
+	w.CFrame = CFrame.lookAt(base + Vector3.new(0, 3.5, 0), base + Vector3.new(0, 3.5, 0) - dir)
+	w:SetAttribute("BarrierWall", true)
+	w.Parent = folder
+	task.delay(secs, function()
+		if w.Parent then
+			w.CanCollide = false
+			game:GetService("TweenService"):Create(w, TweenInfo.new(0.4), { Transparency = 1 }):Play()
+			task.delay(0.45, function()
+				w:Destroy()
+			end)
+		end
+	end)
+	return w
+end
+-- Sky Hurl: lift a target `height` studs and slam it down (the second hit of the skill lands on the slam). Monsters
+-- through MonsterService.Hurl (bosses too heavy); players by their Willpower (fruitControl)
+local function hurl(attacker, t, height, at)
+	task.delay(at, function()
+		if t.mob then
+			R.MonsterService.Hurl(t.mob, height)
+		elseif t.player and alive(t.player) then
+			local k = fruitControl(attacker, t.player)
+			if k > 0 then
+				Net.Push(t.player, "Knock", { dir = Vector3.new(0, 1, 0), power = 62 * k })
+				task.delay(0.6, function()
+					if alive(t.player) then
+						Net.Push(t.player, "Knock", { dir = Vector3.new(0, -1, 0), power = 120 })
+					end
+				end)
+			end
+		end
+	end)
+end
 
 -- opts (U2 MobTactics): breaks = a guard-break blow (GuardService.Check)
 function Combat.MonsterHit(mob, player, mult, opts)
@@ -1797,7 +1864,7 @@ local function setup()
 			magic = "fruit" -- fruit skills hit with fruitAtk (Fruit Mastery, remake)
 		end
 		local kind = skill.kind
-		local fxData = { fx = skill.fx, from = root.Position, char = player.Character, skill = skill.id }
+		local fxData = { fx = skill.fx, from = root.Position, char = player.Character, skill = skill.id, form = skill.form } -- form: 0.1.244 Gear 3 FX + clip
 		local strike = skillStrike(player, skill)
 		local travel = skill.travel or 0.2 -- a Ranged skill reaches its target this long after the strike frame
 		if pumped then
@@ -1892,6 +1959,7 @@ local function setup()
 				end
 				range = 0 -- no path hits below
 			end
+			local hurled = false
 			for step = 2, range, 3 do
 				for _, tt in ipairs(inRadiusTargets(player, root.Position + aim3 * step, skill.line or skill.splash or 4.5)) do
 					local key = tt.mob or tt.player
@@ -1900,8 +1968,16 @@ local function setup()
 						for i = 1, skill.hits or 1 do
 							hitLater(land + (skill.hitEvery or 0.09) * (i - 1), player, tt, mult, magic, lastHitOpts(i == (skill.hits or 1), root.Position))
 						end
+						if skill.hurl and not hurled then
+							hurled = true -- 0.1.244 Sky Hurl: the first one the hand reaches
+							hurl(player, tt, skill.hurl, land)
+						end
 					end
 				end
+			end
+			if skill.wall then
+				-- 0.1.244 Prism Lance: a small barrier wall where the lance stops
+				task.delay(land, barrierWall, root.Position + aimDir * range, aimDir, skill.wall)
 			end
 		elseif kind == "Melee" or kind == "Ranged" then
 			local target = resolveTarget(player, data.target)
@@ -1947,6 +2023,16 @@ local function setup()
 			end
 			if skill.id == "OniSlash" then
 				hitLater(land + 0.15, player, target, mult * 0.5, magic)
+			end
+			-- 0.1.244 F6: Sky Hurl lifts the target; Prism Lance leaves a wall at the end of its (pierced) flight
+			if skill.hurl and (target.mob or target.player) then
+				hurl(player, target, skill.hurl, land)
+			end
+			if skill.wall then
+				local path = (target.pos - root.Position) * Vector3.new(1, 0, 1)
+				local dir = path.Magnitude > 0.5 and path.Unit or (root.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
+				local reach = skill.pierce and math.max(path.Magnitude, skill.range or 40) or path.Magnitude + 3
+				task.delay(land, barrierWall, root.Position + dir * reach, dir, skill.wall)
 			end
 			if skill.pull and target.kind == "mob" then
 				-- v0.25.65 Smoke Grip: drag the monster to you (a shove away from a point behind it)
@@ -2021,6 +2107,44 @@ local function setup()
 					end
 				end
 			end
+			if skill.chain and next(seen) then
+				-- 0.1.244 F6 Ricochet Slide: off the first one you hit, slide on into the nearest one you have not hit yet
+				-- (up to `chain` in all, each within `chainRange` of where you are); every bounce is a SkillDash push
+				task.spawn(function()
+					local hits = 0
+					for _ in pairs(seen) do
+						hits += 1
+					end
+					task.wait(0.1 + dist / 60)
+					while hits < skill.chain and alive(player) do
+						local r = R.PlayerService.Root(player)
+						if not r then
+							break
+						end
+						local best, bestD
+						for _, tt in ipairs(inRadiusTargets(player, r.Position, skill.chainRange or 20)) do
+							local key = tt.mob or tt.player
+							local dd = (tt.pos - r.Position).Magnitude
+							if key and not seen[key] and (not bestD or dd < bestD) then
+								best, bestD = tt, dd
+							end
+						end
+						if not best then
+							break
+						end
+						seen[best.mob or best.player] = true
+						hits += 1
+						local to = (best.pos - r.Position) * Vector3.new(1, 0, 1)
+						local go = math.max(0, to.Magnitude - 3)
+						if to.Magnitude > 0.5 then
+							Net.Push(player, "SkillDash", { dir = to.Unit, dist = go, speed = 70 })
+							Net.FX("Skill", { skill = skill.id, fx = "None", from = r.Position, to = best.pos, char = player.Character, bounce = hits }, r.Position, 250)
+						end
+						hitLater(0.06 + go / 70, player, best, mult, magic, lastHitOpts(true, r.Position))
+						task.wait(0.12 + go / 70)
+					end
+				end)
+			end
 		elseif kind == "AoE" then
 			fxData.to = root.Position
 			fxData.radius = skill.radius
@@ -2079,10 +2203,49 @@ local function setup()
 				end)
 				fxData.oil = skill.oil
 			end
+			-- 0.1.244 F6 Cinder Rain: the area is a strip `strip` studs long across the spot, along the way you face;
+			-- a target counts when it is within `radius` of that line
+			local stripA, stripB
+			if skill.strip then
+				local dir = (pos - root.Position) * Vector3.new(1, 0, 1)
+				dir = dir.Magnitude > 0.5 and dir.Unit or (root.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
+				stripA, stripB = pos - dir * skill.strip / 2, pos + dir * skill.strip / 2
+				fxData.dir = dir
+				fxData.strip = skill.strip
+			end
+			local function areaTargets()
+				if not stripA then
+					return inRadiusTargets(player, pos, skill.radius)
+				end
+				local out = {}
+				local ab = stripB - stripA
+				for _, t in ipairs(inRadiusTargets(player, pos, skill.strip / 2 + skill.radius)) do
+					local k = math.clamp((t.pos - stripA):Dot(ab) / ab:Dot(ab), 0, 1)
+					if ((stripA + ab * k - t.pos) * Vector3.new(1, 0, 1)).Magnitude <= skill.radius then
+						table.insert(out, t)
+					end
+				end
+				return out
+			end
+			-- 0.1.244 F6 Smoke Cage: who is inside when it closes stays inside (Combat.Start loop); players by Willpower
+			if skill.cage then
+				fxData.cage = skill.cage
+				task.delay(math.max(0.25, strike) + (skill.delay or 0), function()
+					local caught = {}
+					for _, t in ipairs(inRadiusTargets(player, pos, skill.radius)) do
+						if t.mob and not t.mob.def.isBoss then
+							table.insert(caught, { mob = t.mob })
+						elseif t.player then
+							table.insert(caught, { player = t.player, k = fruitControl(player, t.player) })
+						end
+					end
+					table.insert(cageZones, { pos = pos, r = skill.radius, untilT = os.clock() + skill.cage, caught = caught })
+				end)
+			end
 			-- v0.25.65: `ticks` = a lingering area (Flame Twister) or a delayed chain of bursts (Emberflies `delay`)
 			for i = 1, skill.ticks or 1 do
 				task.delay(math.max(0.25, strike) + (skill.delay or 0) + (i - 1) * (skill.tickEvery or 0.3), function()
-					for _, t in ipairs(inRadiusTargets(player, pos, skill.radius)) do
+					for _, t in ipairs(areaTargets()) do
 						hitTarget(player, t, mult, magic, lastHitOpts(i == (skill.ticks or 1), pos))
 					end
 				end)
@@ -2203,6 +2366,39 @@ function Combat.Start()
 						for _, mob in ipairs(R.MonsterService.InRadius(z.pos, z.r)) do
 							if not mob.dead and not mob.def.isBoss then
 								slowMob(mob, SlickCfg.OilSlow, 0.6)
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+	-- 0.1.244 F6 Smoke Cage: whoever was caught inside bounces back off the smoke wall until it lifts
+	task.spawn(function()
+		while true do
+			task.wait(0.15)
+			local now = os.clock()
+			for i = #cageZones, 1, -1 do
+				local z = cageZones[i]
+				if now > z.untilT then
+					table.remove(cageZones, i)
+				else
+					for _, t in ipairs(z.caught) do
+						if t.mob and not t.mob.dead and t.mob.root then
+							local off = (t.mob.root.Position - z.pos) * Vector3.new(1, 0, 1)
+							if off.Magnitude > z.r - 1.5 and (t.next or 0) < now then
+								t.next = now + 0.35
+								-- shoved from a point outside the ring: back toward the middle
+								R.MonsterService.Knockback(t.mob, t.mob.root.Position + off.Unit * 4, math.min(off.Magnitude, 7), 3, 0.2)
+							end
+						elseif t.player and alive(t.player) then
+							local vr = R.PlayerService.Root(t.player)
+							local off = vr and (vr.Position - z.pos) * Vector3.new(1, 0, 1)
+							if off and off.Magnitude > z.r - 1.5 and (t.next or 0) < now then
+								t.next = now + 0.35
+								if (t.k or 1) > 0 then
+									Net.Push(t.player, "Knock", { dir = -off.Unit, power = 45 * (t.k or 1) })
+								end
 							end
 						end
 					end

@@ -1113,6 +1113,40 @@ local function setup()
 	-- (it owns its character's physics); we check the fruit, the range and the cooldown and show the arms to everyone
 	local FruitsCfg = require(Shared.Config.Fruits)
 	local slings = {} -- player -> { to, at, last }
+	-- 0.1.212 Bounce Rocket (Bounce passive): the client flies itself (like Dash); the server checks the fruit, that
+	-- the fruit is what the player holds, and the cooldown, then shows the wind lines to everyone around
+	local lastRocket = {}
+	Net.Handle("BounceRocket", function(player, data)
+		local cfg = FruitsCfg.BounceRocket
+		local now = os.clock()
+		local p = R.DataService.Get(player)
+		if player:GetAttribute("Fruit") ~= "Bounce" or not p or Hotbar.Held(p) ~= "Fruit" or not alive(player) then
+			return false
+		end
+		if (player:GetAttribute("SeastoneUntil") or 0) > now or player:GetAttribute("Vending") then
+			return false
+		end
+		if lastRocket[player] and now - lastRocket[player] < cfg.Cooldown * 0.85 then
+			return false
+		end
+		local root = R.PlayerService.Root(player)
+		if not root or type(data) ~= "table" or typeof(data.dir) ~= "Vector3" or R.KnockdownService.IsDowned(player) then
+			return false
+		end
+		local dir = Vector3.new(data.dir.X, 0, data.dir.Z)
+		if dir.Magnitude < 0.01 or dir.Magnitude ~= dir.Magnitude then
+			return false
+		end
+		lastRocket[player] = now
+		local k = tonumber(data.charge) or 0
+		k = math.clamp(k == k and k or 0, 0, 1)
+		local t = (cfg.MinDist + (cfg.MaxDist - cfg.MinDist) * k) / (cfg.MinSpeed + (cfg.MaxSpeed - cfg.MinSpeed) * k)
+		Net.FX("BounceRocket", { char = player.Character, dir = dir.Unit, t = t }, root.Position, 300)
+		return true
+	end, 0.3)
+	Players.PlayerRemoving:Connect(function(pl)
+		lastRocket[pl] = nil
+	end)
 	Net.Handle("Sling", function(player, data)
 		local cfg = FruitsCfg.Slingshot
 		local st = slings[player] or { last = 0 }

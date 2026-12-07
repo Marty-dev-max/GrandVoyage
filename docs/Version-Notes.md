@@ -3361,3 +3361,22 @@ New version notes go at the END of the remake section.
     GVSlingCam (RenderPriority.Camera + 2): an ADDITIVE FOV offset (cam.FieldOfView += new - old, like Sprint) eased to
     -Zoom x c(2 - c) while charging and back to 0 after, plus noise tremble Shake x (0.3 + 0.7c) studs (+ roll), and
     SlingCharge.Kick(0.06 + 0.14c) on release (decays 1.6/s). Only while CameraType is Custom.
+  * 0.1.211 checked in Studio (slot 1): ring crosshair under the pointer, smaller while charging, gold at full;
+    a full hold sent charge = 1 (shot t 0.18 s), a short click was clamped by the server; FOV 70 -> 62 while
+    charging -> back to 70; no Output errors. Screens: docs/screenshots/0.1.211-sling-*.jpg. (That Play also hit a
+    one-off "Script timeout" in ServerScriptService.Server while the runtime world rebuild took 82 s; a restart was fine.)
+  * 0.1.212-remake Bounce Rocket (owner: "hold left/right mouse = wind up with a rubber stretch sound, release =
+    launch forward far through the air and land, wind lines round the body", own name, prone-dash pose reference):
+    `Controllers/BounceRocket` (Ready = fruit attribute Bounce + hotbar held "Fruit" + not seated / downed / flying /
+    swimming). LMB down goes through Combat InputBegan (Rocket.Begin("L") before SlingCharge; a release shorter than
+    MinHold 0.22 s = Rocket.Release returns false and Combat clicks as usual = a punch); RMB is its own InputBegan;
+    Slingshot.lua RMB aim is skipped while Rocket.Ready(). Wind: Bounce_RocketWind loop (deep crouch, arms swept back),
+    RubberStretch sound (pitch 0.8 -> 1.25), body turns to the camera, BlkTick at full. Release: direction = camera
+    look flattened, dist MinDist 22 .. MaxDist 75, speed 60 .. 115 by charge, low arc peak Lift 6 x (0.6 + 0.4k),
+    LinearVelocity + Freefall like Slingshot Launch, a wall ray ends it early; Bounce_RocketFly (body pitched -82 at
+    the root, arms trailing), RocketWhoosh, VFX.Ring + Afterimages, `Rocket.WindLines` = 8 Trails on attachments in a
+    ring round the HumanoidRootPart (disabled at the end, destroyed 0.4 s later so they fade). Landing: RocketLand at the
+    ground, dust Ring + Smoke, SlingCharge.Kick camera bump, 35% momentum skid. Server CombatService "BounceRocket":
+    fruit Bounce, Hotbar.Held = "Fruit", not seastoned / vending / downed, cooldown 2.5 x 0.85, finite dir -> FX
+    "BounceRocket" { char, dir, t } (others draw the wind lines + whoosh). Movement only, no damage. New clips run
+    from the runtime KeyframeSequence fallback (not uploaded).

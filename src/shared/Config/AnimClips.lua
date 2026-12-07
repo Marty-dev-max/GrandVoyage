@@ -633,6 +633,27 @@ C.Bounce_SlingFly = { rig = "R15", loop = true, priority = "Action", length = 0.
 	{ t = 0.4, pose = SLING_FLY },
 } }
 
+-- 0.1.212 Bounce Rocket (owner's pose reference: a low prone dash, arms swept back). WIND = sunk into a deep crouch,
+-- leaning forward, both arms stretched back past the hips, head up toward where you will fly; a small strain loop.
+-- FLY = flat out like a dart (the whole body pitched forward through the root), arms trailing back along the sides,
+-- legs straight behind, head up looking ahead.
+local ROCKET_WIND = { LowerTorso = { -32, 0, 0, 0, -1.0, 0 }, UpperTorso = { -14, 0, 0 }, Head = { 38, 0, 0 },
+	RightUpperArm = { -58, 0, 18 }, LeftUpperArm = { -58, 0, -18 }, RightLowerArm = { 8, 0, 0 }, LeftLowerArm = { 8, 0, 0 },
+	RightUpperLeg = { 88, 0, 6 }, RightLowerLeg = { -100, 0, 0 }, LeftUpperLeg = { 52, 0, -6 }, LeftLowerLeg = { -82, 0, 0 } }
+C.Bounce_RocketWind = { rig = "R15", loop = true, priority = "Action", length = 0.36, keys = {
+	{ t = 0, pose = ROCKET_WIND },
+	{ t = 0.18, pose = with(ROCKET_WIND, { RightUpperArm = { -64, 0, 20 }, LeftUpperArm = { -64, 0, -20 }, UpperTorso = { -17, 0, 0 } }) },
+	{ t = 0.36, pose = ROCKET_WIND },
+} }
+local ROCKET_FLY = { LowerTorso = { -82, 0, 0 }, UpperTorso = { -4, 0, 0 }, Head = { 62, 0, 0 },
+	RightUpperArm = { -28, 0, 14 }, LeftUpperArm = { -28, 0, -14 }, RightLowerArm = { 6, 0, 0 }, LeftLowerArm = { 6, 0, 0 },
+	RightUpperLeg = { -6, 0, 4 }, LeftUpperLeg = { -12, 0, -4 }, RightLowerLeg = { -8, 0, 0 }, LeftLowerLeg = { -18, 0, 0 } }
+C.Bounce_RocketFly = { rig = "R15", loop = true, priority = "Action", length = 0.3, keys = {
+	{ t = 0, pose = ROCKET_FLY },
+	{ t = 0.15, pose = with(ROCKET_FLY, { RightUpperArm = { -32, 0, 18 }, LeftUpperArm = { -32, 0, -18 }, RightUpperLeg = { -10, 0, 4 }, LeftUpperLeg = { -8, 0, -4 } }) },
+	{ t = 0.3, pose = ROCKET_FLY },
+} }
+
 -- ===== Cursed Fruit: Blaze Blaze (v0.25.74, docs/Plan-Fruits-v2.md phase 3) =====
 local BLAZE_WIND = with(WIND_R, { RightUpperArm = { -42, 0, 32 }, RightLowerArm = { 105, 0, 0 }, UpperTorso = { -12, -52, 0 }, Head = { 0, 40, 0 },
 	LeftUpperArm = { 70, 0, -14 }, LeftLowerArm = { 25, 0, 0 }, LowerTorso = { 0, -16, 0, 0, -0.45, 0.15 } })

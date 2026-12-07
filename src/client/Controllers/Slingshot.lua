@@ -298,7 +298,8 @@ end
 function Sling.Start()
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if input.UserInputType == Enum.UserInputType.MouseButton2 then
-			if not processed and not phase and canUse() then
+			-- 0.1.212: with the Bounce fruit itself in hand, right mouse winds up a Bounce Rocket instead (BounceRocket)
+			if not processed and not phase and canUse() and not require(script.Parent.BounceRocket).Ready() then
 				phase = "aim"
 				makeMarker()
 			end

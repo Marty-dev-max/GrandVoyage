@@ -13,7 +13,7 @@ F.List = {
 		desc = "Your body turns to rubber: stretch, bounce, and shrug off blunt hits.",
 		-- v0.25.65 (owner, docs/Plan-Fruits-v2.md): Rubber Hide reflects gunshots (CombatService fruitBody), Slingshot
 		-- Launch = hold RMB to aim + hold LMB to grab, release to fling yourself
-		passive = { defPct = 0.15, maxHpPct = 0.1 }, passiveText = "Rubber Hide: bullets bounce back at the shooter • Slingshot Launch: hold right mouse to aim, hold left mouse to grab, let go to fling yourself (or hold U) • +15% DEF, +10% Max HP",
+		passive = { defPct = 0.15, maxHpPct = 0.1 }, passiveText = "Rubber Hide: bullets bounce back at the shooter • Bounce Rocket: with the fruit in hand, hold left or right mouse to wind up, let go to rocket forward • Slingshot Launch: hold right mouse to aim, hold left mouse to grab, let go to fling yourself (or hold U) • +15% DEF, +10% Max HP",
 		skills = {
 			{ id = "F_StretchPistol", name = "Stretch Pistol", kind = "Ranged", sp = 10, cd = 3, range = 32, mult = 2.3, charge = true, anim = "Bounce_Pistol", chargeAnim = "Bounce_Wind", pumped = { line = 4.5, range = 40 }, mastery = 1, fx = "Burst", desc = "Hold to wind the arm back, release: a stretching long-range punch." },
 			{ id = "F_BounceGatling", name = "Bounce Gatling", kind = "Melee", sp = 18, cd = 6, range = 14, mult = 0.5, hits = 8, hitEvery = 0.07, pumped = { hits = 12, hitEvery = 0.045 }, anim = "Bounce_Gatling", mastery = 10, fx = "Burst", desc = "A storm of stretching rubber punches, too fast to see." },
@@ -153,6 +153,11 @@ F.BarrierSteps = { MaxSteps = 14, Life = 3.5 }
 F.SlickSkate = { Speed = 34, OilSpeed = 46, Accel = 5, Turn = 4, HoldDelay = 0.3, OilSlow = 0.45, OilSlip = 0.4 }
 -- v0.25.80 Glass Stairway (F_GlassStairs): one step every Run studs along the drag, each rising at most Rise; they last Life s
 F.GlassStairs = { Run = 2.4, Rise = 1.3, Width = 5, Life = 12, Reach = 90 }
+-- 0.1.212 Bounce Rocket (Bounce passive, owner): with the Fruit slot held, hold left or right mouse to wind up
+-- (WindTime s for a full wind-up; shorter than MinHold = a tap, not a launch), let go to rocket forward where the
+-- camera looks: MinDist..MaxDist studs at MinSpeed..MaxSpeed studs/s on a low arc peaking Lift studs up; Lines = wind
+-- lines round the body; Cooldown s between launches (the server allows a little less for ping)
+F.BounceRocket = { WindTime = 0.9, MinHold = 0.22, MinDist = 22, MaxDist = 75, MinSpeed = 60, MaxSpeed = 115, Lift = 6, Cooldown = 2.5, Lines = 8 }
 F.Slingshot = { Range = 70, MinDist = 8, Cooldown = 2.5, Speed = 95, GrabSeconds = 4,
 	-- pumped (Pump Up running, v0.25.69): a straight rocket at PumpSpeed that ends PumpLift studs above the spot (so you
 	-- do not slam into it) and keeps flying a little; everything in the way takes PumpMult x your attack

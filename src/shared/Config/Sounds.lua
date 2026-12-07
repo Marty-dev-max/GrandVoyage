@@ -149,6 +149,10 @@ add("MusketShot", "SFX", 0.7, "", { id = "rbxassetid://9112912191", rolloff = 50
 add("SlingStretch", "SFX", 0.55, "", { id = "rbxassetid://9118743602" }) -- Rubber Stretch 1 (5 s, stopped on release)
 add("SlingSnap", "SFX", 0.6, "", { id = "rbxassetid://9119215650", rolloff = 220 }) -- Slingshot Firing Snap 1
 add("SlingSnap2", "SFX", 0.6, "", { id = "rbxassetid://9119215958", rolloff = 220 }) -- Slingshot Firing Snap 2
+-- 0.1.212 Bounce Rocket (Creator Store, ProSoundEffects): the rubber body winds up, rockets off, lands
+add("RubberStretch", "SFX", 0.6, "", { id = "rbxassetid://9118744535" }) -- Rubber Stretch 2 (6 s, stopped on release)
+add("RocketWhoosh", "SFX", 0.7, "", { id = "rbxassetid://9126009951", rolloff = 300 }) -- Super Animal Rocket By Hissing Jet Whooshes
+add("RocketLand", "SFX", 0.65, "", { id = "rbxassetid://9113524242", rolloff = 200 }) -- Body Impact 3
 -- v0.25.80 Conqueror's Roar: one burst per player (picked by UserId) + an electric crackle while the aura hangs on
 add("RoarBurst1", "SFX", 0.85, "", { id = "rbxassetid://9114315023", rolloff = 600 }) -- ProSoundEffects Energy Burst Growl 1
 add("RoarBurst2", "SFX", 0.85, "", { id = "rbxassetid://9114315137", rolloff = 600 }) -- Energy Burst Growl 3

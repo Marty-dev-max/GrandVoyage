@@ -1730,6 +1730,12 @@ function Combat.Start()
 				end
 				return
 			end
+			-- 0.1.212: the Bounce fruit in hand: holding the button winds up a Bounce Rocket (a quick tap still punches,
+			-- on the release: InputEnded below)
+			local Rocket = require(script.Parent.BounceRocket)
+			if Rocket.Ready() and Rocket.Begin("L") then
+				return
+			end
 			-- 0.1.209: a slingshot in hand: holding the button stretches the band, letting go shoots (SlingCharge)
 			local SlingCharge = require(script.Parent.SlingCharge)
 			if SlingCharge.Ready() then
@@ -1905,6 +1911,11 @@ function Combat.Start()
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			mouseHeld = false
 			require(script.Parent.SlingCharge).Release()
+			-- a tap with the Bounce fruit in hand was not a wind-up: it is the usual click
+			if require(script.Parent.BounceRocket).Release("L") == false and Combat.Fights() then
+				Combat.NotePress()
+				Combat.ClickAt(Vector2.new(input.Position.X, input.Position.Y))
+			end
 		end
 	end)
 	RunService.Heartbeat:Connect(function()

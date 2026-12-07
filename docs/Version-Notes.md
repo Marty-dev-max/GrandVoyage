@@ -2991,3 +2991,7 @@ New version notes go at the END of the remake section.
     Wedge turned pi so the slope faces the shooters) with a log revetment + sandbags, red live-fire flag. Paths:
     (-50, 60) round the academy rock to the magazine gap; barracks road (122, 40) -> the range. Scenery only (no
     target mini-game). WORLD_VERSION 66. Kept clear of the back coast guns (+-150, -166) and CliffPines (-92, -46).
+  * 0.1.176-remake (owner: "fix the Navy shop's Hated line"): each faction shop has its own refusal line,
+    `FactionShops.Shops[id].refuse` (InventoryService FactionBuy quotes it, fallback "Not to you."). Black Market keeps
+    "Not to you. Get off my island."; the Navy Commissary now says "Navy stores are for friends of the Navy. Move
+    along." (it used the pirate line, found by S2 in Studio 0.1.161).

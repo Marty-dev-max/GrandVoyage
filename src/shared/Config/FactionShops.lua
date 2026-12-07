@@ -20,6 +20,7 @@ S.Shops = {
 		drop = { "SeastoneBracer" }, -- no Seastone in a pirate den
 		extra = { "PowderBomb", "PowderKeg", "CaptainsLog" },
 		mult = { Gunpowder = 0.8 },
+		refuse = "Not to you. Get off my island.", -- said when your standing is Hated (0.1.176)
 	},
 	Commissary = {
 		name = "Navy Commissary",
@@ -30,6 +31,7 @@ S.Shops = {
 		drop = {},
 		extra = { "SeastoneShackle", "CaptainsLog" },
 		mult = { Ammo_Musket = 0.8, Bandage = 0.8, RepairKit = 0.85, PatchPlanks = 0.85 },
+		refuse = "Navy stores are for friends of the Navy. Move along.", -- 0.1.176: was the pirate line
 	},
 }
 

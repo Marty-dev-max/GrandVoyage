@@ -631,7 +631,7 @@ local function setup()
 		R.RepService.Refresh(player, true) -- 0.1.158: price by the standing NOW (a bounty change lags up to 10 s otherwise)
 		local unit = FactionShops.Unit(data.shop, def, player:GetAttribute("RepTier_" .. shop.faction) or 0)
 		if not unit then
-			return false, "\"Not to you. Get off my island.\" (" .. shop.faction .. "s: Hated)"
+			return false, "\"" .. (shop.refuse or "Not to you.") .. "\" (" .. shop.faction .. "s: Hated)" -- 0.1.176: each shop its own line
 		end
 		local qty = def.stack and math.clamp(math.floor(tonumber(data.qty) or 1), 1, 99) or 1
 		if not R.PlayerService.AddBeli(player, -unit * qty) then

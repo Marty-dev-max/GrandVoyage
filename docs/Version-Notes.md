@@ -3464,3 +3464,15 @@ New version notes go at the END of the remake section.
     bag item; SeaChart / ShipBottle = owned unless `p.tools` is a table (then only keys set true): the C3 quest flow
     (S7) can set p.tools = {} for new profiles and p.tools.SeaChart / ShipBottle = true when the first quest giver
     hands them over; the bar picks them up in the next free slot by itself.
+  * 0.1.220-remake (S4 lane, Fruits v3 F1, docs/Plan-Fruits-v3.md; owner answers 8 Dec in its sec 10): fruits have
+    `line` = Body / Element / Beast (code ids); the names players see live ONLY in `Fruits.LineNames` (Paramecia /
+    Logia / Zoan, owner's pick, One Piece words: IP exception not confirmed yet, so keep them out of every other
+    Config file; test.luau fails on a `"Logia`-style string anywhere else). passiveText may use `{Element}` tokens.
+    Fruit skills get `dtype` (line default, `Fruits.FruitDtype`, or the skill's own): Body = Blunt, Split = Slash,
+    Phantom Hand = Pierce, Element = Element. PvP (CombatService.hitTarget player branch): `fruitBodyPvP` = held
+    barriers (barrierBlocksFrom, now position based) block, Element bodies let player blows pass, Body lines shrug
+    their `Fruits.BodyGuard` type (Bounce reflects shots for half), all by `Fruits.BodyChance(victim FRU, attacker
+    WIL)`; Armament Toki / char attr `SeastoneWeapon` (for F5 Jitte / Edge) / victim in the sea / SeastoneUntil = no
+    body. Willpower (`Fruits.Will`): WillDamageCut on fruit damage to players, WillControl scales fruit knock + the
+    new Smoke Grip pull on players (`Combat.FruitControl`), FX `WillResist` (RESISTED / UNMOVED, unreliable);
+    Body-line victims take +10% Element (`LineWeakness`). Bosses: fruit knock / slow / pull x `Will.BossCC` 0.5.

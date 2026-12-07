@@ -55,6 +55,10 @@ end
 
 -- the combat stance loop follows the server's WeaponOut attribute (weapon in hand)
 local movingWas -- last moving state the stance weight was set for
+-- 0.1.226: a stance may have standing legs (Clips.Weapons[w].stanceLegs: a wide, low anime base). They play only
+-- while you stand still on the ground (an Idle clip with legs would freeze the walk), fading in / out with movement
+local stanceLegs -- name of the legs clip for the stance in use (nil = none)
+local legsOn = false
 local function refreshStance()
 	local hum, char = humanoid()
 	if not hum then
@@ -66,6 +70,14 @@ local function refreshStance()
 		Anim.Stop(hum, stanceName, 0.25)
 		stanceName = nil
 	end
+	-- 0.1.226: the stance's standing legs (wide anime base) are re-picked by the Heartbeat below
+	local wantLegs = want and w.stanceLegs or nil
+	if stanceLegs and stanceLegs ~= wantLegs then
+		Anim.Stop(hum, stanceLegs, 0.2)
+	end
+	stanceLegs = wantLegs
+	legsOn = false
+	movingWas = nil
 	if want and stanceName ~= want then
 		stanceName = want
 		movingWas = nil
@@ -75,6 +87,7 @@ end
 
 local function onCharacter(char)
 	stanceName = nil
+	stanceLegs, legsOn = nil, false
 	combo.n = 0
 	local hum = char:WaitForChild("Humanoid", 10)
 	if not hum then
@@ -235,6 +248,18 @@ function CharAnim.Start()
 			local tr = Anim.Track(hum, stanceName)
 			if tr and tr.IsPlaying then
 				tr:AdjustWeight(moving and 0.45 or 1, 0.2)
+			end
+		end
+		-- the standing legs: only when still, on the ground, not sitting
+		if stanceLegs then
+			local want = not moving and hum.FloorMaterial ~= Enum.Material.Air and not hum.Sit
+			if want ~= legsOn then
+				legsOn = want
+				if want then
+					play(stanceLegs, { fade = 0.2 })
+				else
+					Anim.Stop(hum, stanceLegs, 0.15)
+				end
 			end
 		end
 	end)

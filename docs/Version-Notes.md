@@ -3530,3 +3530,16 @@ New version notes go at the END of the remake section.
     before: Barrier Wall / Dome / Glass Stairway nodes now work). splash / slow / stun are read by every damage skill;
     other mod fields must already exist on the skill (test.luau F3 checks it). New derived stat `fruitBody` (Second
     Skin / Formless) adds to Fruits.BodyChance in CombatService.fruitBodyPvP. Pincer + Zoan cards wait for sea 2.
+
+  * 0.1.226-remake (anim lane, anime key poses batch 1: Fists / Knuckles / Shoes): new stances (Fists_Stance, reworked
+    Brawler_Stance + Cook_Stance, arms clear of the torso) and a standing-legs layer `Clips.Weapons[w].stanceLegs`
+    (Fists_StanceLegs / Brawler_StanceLegs / Cook_StanceLegs, Idle priority, LowerTorso + legs): CharAnim plays it only
+    while still, on the ground and not sitting, fading out on move (an Idle clip with legs froze the walk). Attacks are
+    blocked anticipation -> strike -> follow-through -> recovery; M1 combo clips stay UPPER BODY ONLY (a clip naming
+    LowerTorso overrides the stance crouch), full-body finishers (Backfist spin, Uppercut, kicks) name LowerTorso + legs
+    with a matching crouch. Every `strike` time kept; swing_audit clean (Cook_AxeKick pins `trailLimbs = { "RightFoot" }`).
+    The 17 changed clips carry `preview = true` (Anim builds them at runtime in Studio only; live servers keep the old
+    ids) and the 4 new ones have no id yet: upload assets/anims (needs the folder approved for uploads), put the ids in
+    Config/Animations + assets/anims/uploaded.json, then drop the preview flags. Pose previews: tools/export_pose.luau
+    now takes "A+B@t" (A wins, B fills missing parts; label framed gold on A's strike), tools/render_pose.py is plain
+    Python (Pillow only) with a ground line. Slingshot clips belong to the Hotbar lane (0.1.209-0.1.219): ask first.

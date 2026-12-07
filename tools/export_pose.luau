@@ -111,11 +111,26 @@ for i = 2, #process.args do
 	if i == 2 then
 		continue -- out.json
 	end
-	local name, t = string.match(spec, "^([%w_]+)@?([%d%.]*)$")
+	-- 0.1.226: "A+B@t" layers clips (A wins, B fills the parts A leaves out: an attack over the standing legs, like the
+	-- Action priority over the Idle legs in game); a label is framed gold when
+	-- t is the first clip's strike frame
+	local names, t = string.match(spec, "^([%w_%+]+)@?([%d%.]*)$")
+	local list = string.split(names, "+")
+	local name = list[1]
 	local clip = Clips[name]
 	assert(clip and clip.keys, "no clip " .. tostring(name))
 	t = tonumber(t) or clip.strike or 0
-	local world = solve(sample(clip, t))
+	local pose = sample(clip, t)
+	for k = 2, #list do
+		local c2 = Clips[list[k]]
+		assert(c2 and c2.keys, "no clip " .. tostring(list[k]))
+		for part, v in sample(c2, math.min(t, c2.keys[#c2.keys].t)) do
+			if pose[part] == nil then
+				pose[part] = v
+			end
+		end
+	end
+	local world = solve(pose)
 	local model = VC.Preview(look, nil)
 	local off = CFrame.new(n * 7, 0, 0)
 	for _, b in model:GetDescendants() do
@@ -129,7 +144,7 @@ for i = 2, #process.args do
 			table.insert(out.parts, { pose = n, cf = cfArr(off * cf), size = { b.Size.X, b.Size.Y, b.Size.Z }, color = { c.R, c.G, c.B } })
 		end
 	end
-	table.insert(out.labels, { x = n * 7, text = name .. "@" .. t })
+	table.insert(out.labels, { x = n * 7, text = names .. "@" .. t, strike = clip.strike ~= nil and math.abs(t - clip.strike) < 1e-3 })
 	n += 1
 end
 fs.writeFile(process.args[2], serde.encode("json", out))

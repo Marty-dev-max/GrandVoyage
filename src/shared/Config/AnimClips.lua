@@ -15,10 +15,16 @@
 local C = {}
 
 -- ===== Brawler (Knuckles): guard stance, jab -> cross -> hook -> uppercut =====
+-- 0.1.226 (owner: "arms hug the body, stiff; give every weapon its own stance and attacks with clear key poses,
+-- power from the joints"): an anime boxer's guard. Orthodox, left side forward, chin tucked, BOTH ELBOWS OFF THE
+-- BODY (lead fist out in front at chin height, rear fist by the cheek with the elbow flared). The legs live in a
+-- separate standing-only clip (Brawler_StanceLegs, CharAnim plays it while you stand still) so walking still works.
+-- Attacks are blocked as anticipation -> strike -> follow-through -> recovery, and the power runs hips (LowerTorso)
+-- -> torso -> shoulder -> elbow -> fist: the hips turn first, the fist lands last and overshoots a little.
 local GUARD = {
-	RightUpperArm = { 40, 0, 18 }, RightLowerArm = { 115, 0, 0 },
-	LeftUpperArm = { 48, 0, -18 }, LeftLowerArm = { 115, 0, 0 },
-	UpperTorso = { -8, -15, 0 }, Head = { 6, 12, 0 },
+	LeftUpperArm = { 62, 0, -40 }, LeftLowerArm = { 98, 0, 0 },
+	RightUpperArm = { 36, 0, 52 }, RightLowerArm = { 128, 0, 0 },
+	UpperTorso = { -18, -22, 0 }, Head = { 20, 18, 0 },
 }
 local function with(base, over)
 	local t = table.clone(base)
@@ -28,33 +34,63 @@ local function with(base, over)
 	return t
 end
 
-C.Brawler_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.2, keys = {
+C.Brawler_Stance = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.2, keys = {
 	{ t = 0, pose = GUARD },
-	{ t = 0.6, pose = with(GUARD, { UpperTorso = { -10, -15, 0 }, RightUpperArm = { 42, 0, 18 }, LeftUpperArm = { 50, 0, -18 } }) },
+	{ t = 0.6, pose = with(GUARD, { UpperTorso = { -15, -22, 0 }, LeftUpperArm = { 66, 0, -40 }, RightUpperArm = { 40, 0, 52 } }) },
 	{ t = 1.2, pose = GUARD },
 } }
-C.Brawler_Jab = { rig = "R15", priority = "Action", strike = 0.07, keys = {
-	{ t = 0, pose = GUARD },
-	{ t = 0.07, pose = with(GUARD, { LeftUpperArm = { 88, 0, -4 }, LeftLowerArm = { 4, 0, 0 }, UpperTorso = { -10, -28, 0 } }) },
-	{ t = 0.24, pose = GUARD },
+-- standing still only: a low bouncing boxer's base, lead (left) foot forward, hips turned with the guard
+local BOX_LEGS = {
+	LowerTorso = { 0, -16, 0, 0, -0.55, 0 },
+	LeftUpperLeg = { 42, 0, -10 }, LeftLowerLeg = { -54, 0, 0 },
+	RightUpperLeg = { -10, 0, 14 }, RightLowerLeg = { -44, 0, 0 },
+}
+C.Brawler_StanceLegs = { rig = "R15", loop = true, priority = "Idle", length = 0.6, keys = {
+	{ t = 0, pose = BOX_LEGS },
+	{ t = 0.3, pose = with(BOX_LEGS, { LowerTorso = { 0, -16, 0, 0, -0.66, 0 }, LeftLowerLeg = { -62, 0, 0 }, RightLowerLeg = { -52, 0, 0 }, LeftUpperLeg = { 46, 0, -10 }, RightUpperLeg = { -6, 0, 14 } }) },
+	{ t = 0.6, pose = BOX_LEGS },
 } }
-C.Brawler_Cross = { rig = "R15", priority = "Action", strike = 0.09, keys = {
+-- M1 hits pose the upper body only (no LowerTorso / legs): the standing legs (Brawler_StanceLegs) or the walk keep
+-- the feet; the hip drive shows as the waist (UpperTorso) turning first and the head staying on the target.
+C.Brawler_Jab = { rig = "R15", preview = true, priority = "Action", strike = 0.07, keys = {
 	{ t = 0, pose = GUARD },
-	{ t = 0.04, pose = with(GUARD, { UpperTorso = { -6, -25, 0 } }) },
-	{ t = 0.09, pose = with(GUARD, { RightUpperArm = { 90, 0, 4 }, RightLowerArm = { 4, 0, 0 }, UpperTorso = { -12, 38, 0 }, LowerTorso = { 0, 12, 0 }, LeftUpperArm = { 40, 0, -22 } }) },
-	{ t = 0.28, pose = GUARD },
+	-- anticipation: the waist cocks back a hair, the lead fist dips and the elbow tucks under it
+	{ t = 0.03, pose = with(GUARD, { UpperTorso = { -10, -10, 0 }, Head = { 14, 12, 0 }, LeftUpperArm = { 52, 0, -30 }, LeftLowerArm = { 112, 0, 0 } }) },
+	-- strike: the waist snaps, the shoulder rolls in, the arm locks out straight at chin height
+	{ t = 0.07, pose = with(GUARD, { UpperTorso = { -18, -50, 0 }, Head = { 16, 40, 0 },
+		LeftUpperArm = { 92, 0, -4 }, LeftLowerArm = { 2, 0, 0 } }) },
+	-- follow-through: the shoulder keeps going a little past the lock-out, the rear hand stays home
+	{ t = 0.11, pose = with(GUARD, { UpperTorso = { -20, -56, 0 }, Head = { 16, 44, 0 },
+		LeftUpperArm = { 95, 0, 0 }, LeftLowerArm = { 0, 0, 0 } }) },
+	{ t = 0.26, pose = GUARD },
 } }
-C.Brawler_Hook = { rig = "R15", priority = "Action", strike = 0.12, keys = {
+C.Brawler_Cross = { rig = "R15", preview = true, priority = "Action", strike = 0.09, keys = {
 	{ t = 0, pose = GUARD },
-	{ t = 0.06, pose = with(GUARD, { UpperTorso = { -4, 30, 0 }, LeftUpperArm = { 60, 0, -35 } }) },
-	{ t = 0.12, pose = with(GUARD, { LeftUpperArm = { 80, 0, -70 }, LeftLowerArm = { 85, 0, 0 }, UpperTorso = { -10, -45, 0 }, LowerTorso = { 0, -12, 0 } }) },
-	{ t = 0.32, pose = GUARD },
+	-- anticipation: wind the waist further back, the rear fist cocks by the ear with the elbow high and wide
+	{ t = 0.04, pose = with(GUARD, { UpperTorso = { -8, -40, 0 }, Head = { 14, 30, 0 }, RightUpperArm = { 24, 0, 66 }, RightLowerArm = { 140, 0, 0 } }) },
+	-- strike: waist -> shoulder -> elbow whip through, the rear arm fully out, the lead fist snaps back to the chin
+	{ t = 0.09, pose = with(GUARD, { UpperTorso = { -20, 58, 0 }, Head = { 14, -40, 0 },
+		RightUpperArm = { 92, 0, 0 }, RightLowerArm = { 3, 0, 0 }, LeftUpperArm = { 40, 0, -56 }, LeftLowerArm = { 130, 0, 0 } }) },
+	{ t = 0.13, pose = with(GUARD, { UpperTorso = { -22, 64, 0 }, Head = { 14, -44, 0 },
+		RightUpperArm = { 95, 0, -4 }, RightLowerArm = { 0, 0, 0 }, LeftUpperArm = { 40, 0, -56 }, LeftLowerArm = { 130, 0, 0 } }) },
+	{ t = 0.3, pose = GUARD },
 } }
-C.Brawler_Uppercut = { rig = "R15", priority = "Action", strike = 0.18, wave = true, keys = {
+C.Brawler_Hook = { rig = "R15", preview = true, priority = "Action", strike = 0.12, keys = {
+	{ t = 0, pose = GUARD },
+	-- anticipation: the waist loads to the right, the lead elbow lifts OUT to the side (arm abducted, ry swings it)
+	{ t = 0.06, pose = with(GUARD, { UpperTorso = { -8, 32, 0 }, Head = { 14, -10, 0 }, LeftUpperArm = { 0, 20, -80 }, LeftLowerArm = { 100, 0, 0 } }) },
+	-- strike: the waist whips round, the elbow stays at shoulder height and the forearm sweeps across the centre line
+	{ t = 0.12, pose = with(GUARD, { UpperTorso = { -14, -62, 0 }, Head = { 14, 46, 0 },
+		LeftUpperArm = { 0, -40, -88 }, LeftLowerArm = { 92, 0, 0 } }) },
+	{ t = 0.17, pose = with(GUARD, { UpperTorso = { -16, -72, 0 }, Head = { 14, 50, 0 },
+		LeftUpperArm = { 0, -52, -86 }, LeftLowerArm = { 98, 0, 0 } }) },
+	{ t = 0.34, pose = GUARD },
+} }
+C.Brawler_Uppercut = { rig = "R15", preview = true, priority = "Action", strike = 0.18, wave = true, keys = {
 	{ t = 0, pose = GUARD },
 	{ t = 0.09, pose = { RightUpperArm = { 10, 0, 15 }, RightLowerArm = { 105, 0, 0 }, LeftUpperArm = { 45, 0, -20 }, LeftLowerArm = { 110, 0, 0 },
 		UpperTorso = { 12, -28, 0 }, LowerTorso = { 0, 0, 0, 0, -0.55, 0 },
-		RightUpperLeg = { 28, 0, 0 }, RightLowerLeg = { -40, 0, 0 }, LeftUpperLeg = { 28, 0, 0 }, LeftLowerLeg = { -40, 0, 0 } } },
+		RightUpperLeg = { 40, 0, 0 }, RightLowerLeg = { -64, 0, 0 }, LeftUpperLeg = { 40, 0, 0 }, LeftLowerLeg = { -64, 0, 0 } } },
 	{ t = 0.18, pose = { RightUpperArm = { 160, 0, 0 }, RightLowerArm = { 35, 0, 0 }, LeftUpperArm = { 30, 0, -25 }, LeftLowerArm = { 100, 0, 0 },
 		UpperTorso = { 14, 32, 0 }, LowerTorso = { 0, 0, 0, 0, 0.35, 0 }, Head = { 14, 0, 0 } } },
 	{ t = 0.42, pose = GUARD },
@@ -62,35 +98,43 @@ C.Brawler_Uppercut = { rig = "R15", priority = "Action", strike = 0.18, wave = t
 
 -- ===== Brawler freestyle (street fighting): body blow, elbow, knee, spinning backfist, punch flurry =====
 local CROUCH = { LowerTorso = { 0, 0, 0, 0, -0.35, 0 }, RightUpperLeg = { 22, 0, 0 }, RightLowerLeg = { -30, 0, 0 }, LeftUpperLeg = { 22, 0, 0 }, LeftLowerLeg = { -30, 0, 0 } }
-C.Brawler_BodyBlow = { rig = "R15", priority = "Action", strike = 0.13, keys = {
+C.Brawler_BodyBlow = { rig = "R15", preview = true, priority = "Action", strike = 0.13, keys = {
 	{ t = 0, pose = GUARD },
 	{ t = 0.06, pose = with(with(GUARD, CROUCH), { UpperTorso = { 8, 28, 0 }, LeftUpperArm = { 35, 0, -30 } }) },
 	{ t = 0.13, pose = with(with(GUARD, CROUCH), { LeftUpperArm = { 55, 0, -55 }, LeftLowerArm = { 80, 0, 0 }, UpperTorso = { -16, -38, 0 }, LowerTorso = { 0, -12, 0, 0, -0.4, 0 } }) },
 	{ t = 0.32, pose = GUARD },
 } }
-C.Brawler_Elbow = { rig = "R15", priority = "Action", strike = 0.12, keys = {
+C.Brawler_Elbow = { rig = "R15", preview = true, priority = "Action", strike = 0.12, keys = {
 	{ t = 0, pose = GUARD },
 	{ t = 0.06, pose = with(GUARD, { RightUpperArm = { 40, 0, 72 }, RightLowerArm = { 140, 0, 0 }, UpperTorso = { 0, -28, 0 } }) },
 	{ t = 0.12, pose = with(GUARD, { RightUpperArm = { 82, 0, 18 }, RightLowerArm = { 150, 0, 0 }, UpperTorso = { -10, 48, 0 }, LowerTorso = { 0, 14, 0 } }) },
 	{ t = 0.3, pose = GUARD },
 } }
-C.Brawler_Knee = { rig = "R15", priority = "Action", strike = 0.15, keys = {
+C.Brawler_Knee = { rig = "R15", preview = true, priority = "Action", strike = 0.15, keys = {
 	{ t = 0, pose = GUARD },
 	{ t = 0.07, pose = with(GUARD, { LeftUpperArm = { 95, 0, -8 }, RightUpperArm = { 95, 0, 8 }, LeftLowerArm = { 40, 0, 0 }, RightLowerArm = { 40, 0, 0 } }) },
 	{ t = 0.15, pose = with(GUARD, { RightUpperLeg = { 112, 0, 0 }, RightLowerLeg = { -130, 0, 0 }, LeftUpperArm = { 70, 0, -10 }, RightUpperArm = { 70, 0, 10 }, LeftLowerArm = { 70, 0, 0 }, RightLowerArm = { 70, 0, 0 }, UpperTorso = { -16, 0, 0 }, LowerTorso = { 0, 0, 0, 0, 0.1, -0.3 } }) },
 	{ t = 0.34, pose = GUARD },
 } }
-C.Brawler_Backfist = { rig = "R15", priority = "Action", strike = 0.22, keys = {
-	{ t = 0, pose = GUARD },
-	{ t = 0.08, pose = with(GUARD, { LowerTorso = { 0, -110, 0 }, Head = { 0, -50, 0 }, RightUpperArm = { 30, 0, 30 }, RightLowerArm = { 125, 0, 0 } }) },
-	{ t = 0.18, pose = with(GUARD, { LowerTorso = { 0, -230, 0 }, Head = { 0, -30, 0 }, RightUpperArm = { 20, 0, 60 }, RightLowerArm = { 60, 0, 0 } }) },
-	{ t = 0.22, pose = with(GUARD, { LowerTorso = { 0, -270, 0 }, Head = { 0, 60, 0 }, RightUpperArm = { 8, 0, 92 }, RightLowerArm = { 4, 0, 0 }, UpperTorso = { 0, 0, -10 } }) },
-	{ t = 0.36, pose = with(GUARD, { LowerTorso = { 0, -359, 0 } }) },
-	{ t = 0.44, pose = GUARD },
+-- the 4th hit: a spinning backfist, full body (it owns the hips and legs, crouched like the standing base): the head
+-- whips round first to find the target, the hips follow, the arm unfurls straight out at shoulder height last
+local SPIN_BASE = with(GUARD, BOX_LEGS)
+C.Brawler_Backfist = { rig = "R15", preview = true, priority = "Action", strike = 0.22, keys = {
+	{ t = 0, pose = SPIN_BASE },
+	{ t = 0.08, pose = with(SPIN_BASE, { LowerTorso = { 0, -100, 0, 0, -0.5, 0 }, Head = { 6, -60, 0 }, UpperTorso = { -10, 10, 0 },
+		RightUpperArm = { 30, 0, 40 }, RightLowerArm = { 132, 0, 0 }, LeftLowerLeg = { -52, 0, 0 }, RightLowerLeg = { -40, 0, 0 } }) },
+	{ t = 0.16, pose = with(SPIN_BASE, { LowerTorso = { 0, -200, 0, 0, -0.45, 0 }, Head = { 8, -20, 0 }, UpperTorso = { -8, 18, -6 },
+		RightUpperArm = { 14, 0, 70 }, RightLowerArm = { 80, 0, 0 } }) },
+	{ t = 0.22, pose = with(SPIN_BASE, { LowerTorso = { 0, -272, 0, 0, -0.35, -0.25 }, UpperTorso = { -6, -10, -14 }, Head = { 10, 70, 0 },
+		RightUpperArm = { 0, 0, 96 }, RightLowerArm = { 4, 0, 0 }, LeftUpperArm = { 30, 0, -70 }, LeftLowerArm = { 100, 0, 0 } }) },
+	{ t = 0.28, pose = with(SPIN_BASE, { LowerTorso = { 0, -300, 0, 0, -0.4, -0.25 }, UpperTorso = { -8, -14, -14 }, Head = { 10, 66, 0 },
+		RightUpperArm = { 0, -25, 92 }, RightLowerArm = { 8, 0, 0 }, LeftUpperArm = { 30, 0, -70 }, LeftLowerArm = { 100, 0, 0 } }) },
+	{ t = 0.38, pose = with(SPIN_BASE, { LowerTorso = { 0, -352, 0, 0, -0.42, 0 } }) },
+	{ t = 0.46, pose = SPIN_BASE },
 } }
 local JAB_L = with(GUARD, { LeftUpperArm = { 88, 0, -4 }, LeftLowerArm = { 4, 0, 0 }, UpperTorso = { -8, -24, 0 } })
 local JAB_R = with(GUARD, { RightUpperArm = { 88, 0, 4 }, RightLowerArm = { 4, 0, 0 }, UpperTorso = { -8, 24, 0 } })
-C.Brawler_Flurry = { rig = "R15", priority = "Action", strike = 0.32, keys = {
+C.Brawler_Flurry = { rig = "R15", preview = true, priority = "Action", strike = 0.32, keys = {
 	{ t = 0, pose = GUARD }, { t = 0.05, pose = JAB_L }, { t = 0.1, pose = JAB_R }, { t = 0.15, pose = JAB_L }, { t = 0.2, pose = JAB_R },
 	{ t = 0.25, pose = GUARD },
 	{ t = 0.32, pose = with(GUARD, { RightUpperArm = { 92, 0, 0 }, RightLowerArm = { 2, 0, 0 }, UpperTorso = { -14, 42, 0 }, LowerTorso = { 0, 14, 0, 0, 0, -0.4 } }) },
@@ -100,48 +144,77 @@ C.Brawler_Flurry = { rig = "R15", priority = "Action", strike = 0.32, keys = {
 -- ===== Sea Cook (Shoes): taekwondo. Ready stance (side-on, fists up, bouncing), then
 --       front kick (ap chagi) -> side kick (yeop chagi) -> spinning back kick (dwit chagi) -> axe kick (naeryo chagi);
 --       the flying side kick (twimyo yeop chagi) is the big skill kick. Right leg kicks; the left leg leads.
+-- 0.1.226: wider guard (elbows off the body): the lead hand open and low in front, the rear fist at the chest with the
+-- elbow out; side-on on the balls of the feet (the legs: Cook_StanceLegs, standing still only)
 local TKD = {
-	LowerTorso = { 0, -35, 0, 0, -0.25, 0 }, UpperTorso = { -4, 12, 0 }, Head = { 0, 22, 0 },
-	LeftUpperArm = { 62, 0, -12 }, LeftLowerArm = { 95, 0, 0 }, RightUpperArm = { 38, 0, 18 }, RightLowerArm = { 125, 0, 0 },
-	LeftUpperLeg = { 22, 0, -4 }, LeftLowerLeg = { -28, 0, 0 }, RightUpperLeg = { -14, 0, 6 }, RightLowerLeg = { -22, 0, 0 },
+	LowerTorso = { 0, -60, 0, 0, -0.3, 0 }, UpperTorso = { -4, 20, 0 }, Head = { 4, 36, 0 },
+	LeftUpperArm = { 74, 0, -22 }, LeftLowerArm = { 28, 0, 0 }, RightUpperArm = { -12, 0, 32 }, RightLowerArm = { 112, 0, 0 },
+	LeftUpperLeg = { 26, 0, -6 }, LeftLowerLeg = { -34, 0, 0 }, RightUpperLeg = { -16, 0, 8 }, RightLowerLeg = { -26, 0, 0 },
 }
 -- stances only pose the upper body (arms up in guard): the legs keep walking / idling normally (v0.19 posed the legs
 -- too and the character stood frozen in the stance even while running)
-local TKD_UPPER = { UpperTorso = { -4, 12, 0 }, Head = { 0, 8, 0 }, LeftUpperArm = { 62, 0, -12 }, LeftLowerArm = { 95, 0, 0 }, RightUpperArm = { 38, 0, 18 }, RightLowerArm = { 125, 0, 0 } }
-C.Cook_Stance = { rig = "R15", loop = true, priority = "Idle", length = 0.8, keys = {
+local TKD_UPPER = { UpperTorso = { -4, -16, 0 }, Head = { 4, 16, 0 }, LeftUpperArm = { 74, 0, -22 }, LeftLowerArm = { 28, 0, 0 }, RightUpperArm = { -12, 0, 32 }, RightLowerArm = { 112, 0, 0 } }
+C.Cook_Stance = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 0.8, keys = {
 	{ t = 0, pose = TKD_UPPER },
-	{ t = 0.4, pose = with(TKD_UPPER, { UpperTorso = { -6, 12, 0 }, LeftUpperArm = { 66, 0, -12 }, RightUpperArm = { 42, 0, 18 } }) },
+	{ t = 0.4, pose = with(TKD_UPPER, { UpperTorso = { -6, -16, 0 }, LeftUpperArm = { 78, 0, -22 }, RightUpperArm = { -8, 0, 32 } }) },
 	{ t = 0.8, pose = TKD_UPPER },
 } }
-C.Cook_FrontKick = { rig = "R15", priority = "Action", strike = 0.15, keys = {
+-- standing still only: side-on, light on the balls of the feet, bouncing (taekwondo sparring rhythm)
+local TKD_LEGS = { LowerTorso = TKD.LowerTorso, LeftUpperLeg = TKD.LeftUpperLeg, LeftLowerLeg = TKD.LeftLowerLeg, RightUpperLeg = TKD.RightUpperLeg, RightLowerLeg = TKD.RightLowerLeg }
+C.Cook_StanceLegs = { rig = "R15", loop = true, priority = "Idle", length = 0.5, keys = {
+	{ t = 0, pose = TKD_LEGS },
+	{ t = 0.25, pose = with(TKD_LEGS, { LowerTorso = { 0, -60, 0, 0, -0.16, 0 }, LeftLowerLeg = { -22, 0, 0 }, RightLowerLeg = { -14, 0, 0 }, LeftUpperLeg = { 18, 0, -6 }, RightUpperLeg = { -12, 0, 8 } }) },
+	{ t = 0.5, pose = TKD_LEGS },
+} }
+
+-- ===== Bare hands (Fists, no weapon equipped): a loose street-fight guard, fists out at chest height, not a boxer =====
+local FIST_GUARD = {
+	UpperTorso = { 2, -12, 0 }, Head = { -4, 10, 0 },
+	LeftUpperArm = { 62, 0, -30 }, LeftLowerArm = { 70, 0, 0 }, RightUpperArm = { 10, 0, 32 }, RightLowerArm = { 100, 0, 0 },
+}
+C.Fists_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.6, keys = {
+	{ t = 0, pose = FIST_GUARD },
+	{ t = 0.8, pose = with(FIST_GUARD, { UpperTorso = { 0, -8, 2 }, LeftUpperArm = { 66, 0, -30 }, RightUpperArm = { 14, 0, 32 } }) },
+	{ t = 1.6, pose = FIST_GUARD },
+} }
+local FIST_LEGS = {
+	LowerTorso = { 0, -8, 0, 0, -0.2, 0 },
+	LeftUpperLeg = { 14, 0, -18 }, LeftLowerLeg = { -22, 0, 0 }, RightUpperLeg = { -8, 0, 20 }, RightLowerLeg = { -16, 0, 0 },
+}
+C.Fists_StanceLegs = { rig = "R15", loop = true, priority = "Idle", length = 1.6, keys = {
+	{ t = 0, pose = FIST_LEGS },
+	{ t = 0.8, pose = with(FIST_LEGS, { LowerTorso = { 0, -4, 0, 0, -0.24, 0 }, LeftLowerLeg = { -28, 0, 0 }, RightLowerLeg = { -22, 0, 0 } }) },
+	{ t = 1.6, pose = FIST_LEGS },
+} }
+C.Cook_FrontKick = { rig = "R15", preview = true, priority = "Action", strike = 0.15, keys = {
 	{ t = 0, pose = TKD },
 	{ t = 0.07, pose = with(TKD, { LowerTorso = { 0, -10, 0, 0, -0.1, 0 }, RightUpperLeg = { 95, 0, 0 }, RightLowerLeg = { -115, 0, 0 }, UpperTorso = { 6, 5, 0 } }) },
-	{ t = 0.15, pose = with(TKD, { LowerTorso = { 0, -5, 0, 0, 0, -0.3 }, RightUpperLeg = { 100, 0, 0 }, RightLowerLeg = { -4, 0, 0 }, UpperTorso = { 14, 0, 0 }, LeftLowerLeg = { -10, 0, 0 } }) },
+	{ t = 0.15, pose = with(TKD, { LowerTorso = { 0, -5, 0, 0, 0, -0.3 }, RightUpperLeg = { 100, 0, 0 }, RightLowerLeg = { -4, 0, 0 }, UpperTorso = { 14, 0, 0 }, LeftLowerLeg = { -10, 0, 0 }, LeftUpperArm = { 20, 0, -62 }, LeftLowerArm = { 60, 0, 0 }, RightUpperArm = { -20, 0, 58 }, RightLowerArm = { 70, 0, 0 } }) },
 	{ t = 0.24, pose = with(TKD, { RightUpperLeg = { 90, 0, 0 }, RightLowerLeg = { -110, 0, 0 } }) },
 	{ t = 0.36, pose = TKD },
 } }
-C.Cook_SideKick = { rig = "R15", priority = "Action", strike = 0.17, keys = {
+C.Cook_SideKick = { rig = "R15", preview = true, priority = "Action", strike = 0.17, keys = {
 	{ t = 0, pose = TKD },
 	{ t = 0.08, pose = with(TKD, { LowerTorso = { 0, 60, 0, 0, -0.15, 0 }, RightUpperLeg = { 65, 0, 45 }, RightLowerLeg = { -120, 0, 0 }, UpperTorso = { 0, 10, -8 } }) },
-	{ t = 0.17, pose = with(TKD, { LowerTorso = { 0, 85, -10, 0, 0, 0 }, RightUpperLeg = { 8, 0, 88 }, RightLowerLeg = { -2, 0, 0 }, UpperTorso = { 0, 5, -28 }, Head = { 0, -60, 20 }, LeftUpperLeg = { 0, 0, -8 }, LeftLowerLeg = { -8, 0, 0 } }) },
+	{ t = 0.17, pose = with(TKD, { LowerTorso = { 0, 85, -10, 0, 0, 0 }, RightUpperLeg = { 8, 0, 88 }, RightLowerLeg = { -2, 0, 0 }, UpperTorso = { 0, 5, -28 }, Head = { 0, -60, 20 }, LeftUpperLeg = { 0, 0, -8 }, LeftLowerLeg = { -8, 0, 0 }, RightUpperArm = { 8, 0, 42 }, RightLowerArm = { 18, 0, 0 }, LeftUpperArm = { 70, 0, -52 }, LeftLowerArm = { 112, 0, 0 } }) },
 	{ t = 0.27, pose = with(TKD, { LowerTorso = { 0, 60, 0 }, RightUpperLeg = { 60, 0, 45 }, RightLowerLeg = { -115, 0, 0 } }) },
 	{ t = 0.4, pose = TKD },
 } }
-C.Cook_BackKick = { rig = "R15", priority = "Action", strike = 0.21, keys = {
+C.Cook_BackKick = { rig = "R15", preview = true, priority = "Action", strike = 0.21, keys = {
 	{ t = 0, pose = TKD },
 	{ t = 0.09, pose = with(TKD, { LowerTorso = { 0, -120, 0, 0, -0.2, 0 }, Head = { 0, -50, 0 }, RightUpperLeg = { 50, 0, 0 }, RightLowerLeg = { -110, 0, 0 } }) },
-	{ t = 0.21, pose = with(TKD, { LowerTorso = { 0, -180, 0, 0, 0, 0.2 }, UpperTorso = { -28, 0, 0 }, Head = { -10, -70, 0 }, RightUpperLeg = { -85, 0, 0 }, RightLowerLeg = { -4, 0, 0 }, LeftUpperLeg = { 15, 0, 0 } }) },
-	{ t = 0.31, pose = with(TKD, { LowerTorso = { 0, -270, 0 }, RightUpperLeg = { 20, 0, 0 }, RightLowerLeg = { -60, 0, 0 } }) },
-	{ t = 0.44, pose = with(TKD, { LowerTorso = { 0, -359, 0, 0, -0.25, 0 } }) },
-	{ t = 0.5, pose = TKD },
+	{ t = 0.21, pose = with(TKD, { LowerTorso = { 0, -180, 0, 0, 0, 0.2 }, UpperTorso = { -28, 0, 0 }, Head = { -10, -70, 0 }, RightUpperLeg = { -85, 0, 0 }, RightLowerLeg = { -4, 0, 0 }, LeftUpperLeg = { 15, 0, 0 }, LeftUpperArm = { 40, 0, -72 }, LeftLowerArm = { 96, 0, 0 }, RightUpperArm = { 50, 0, 64 }, RightLowerArm = { 100, 0, 0 } }) },
+	{ t = 0.31, pose = with(TKD, { LowerTorso = { 0, -300, 0 }, RightUpperLeg = { 20, 0, 0 }, RightLowerLeg = { -60, 0, 0 } }) },
+	{ t = 0.44, pose = with(TKD, { LowerTorso = { 0, -400, 0, 0, -0.25, 0 } }) },
+	{ t = 0.5, pose = with(TKD, { LowerTorso = { 0, -420, 0, 0, -0.3, 0 } }) },
 } }
-C.Cook_AxeKick = { rig = "R15", priority = "Action", strike = 0.22, keys = {
+C.Cook_AxeKick = { rig = "R15", preview = true, priority = "Action", strike = 0.22, trailLimbs = { "RightFoot" }, keys = {
 	{ t = 0, pose = TKD },
-	{ t = 0.13, pose = with(TKD, { LowerTorso = { 0, -15, 0, 0, 0.1, 0 }, RightUpperLeg = { 140, 0, 12 }, RightLowerLeg = { -4, 0, 0 }, UpperTorso = { 18, 0, 0 } }) },
-	{ t = 0.22, pose = with(TKD, { LowerTorso = { 0, -15, 0, 0, -0.45, -0.3 }, RightUpperLeg = { 25, 0, 0 }, RightLowerLeg = { -10, 0, 0 }, UpperTorso = { -18, 0, 0 } }) },
+	{ t = 0.13, pose = with(TKD, { LowerTorso = { 0, -15, 0, 0, 0.1, 0 }, RightUpperLeg = { 140, 0, 12 }, RightLowerLeg = { -4, 0, 0 }, UpperTorso = { 18, 0, 0 }, LeftUpperArm = { 30, 0, -82 }, LeftLowerArm = { 40, 0, 0 }, RightUpperArm = { 30, 0, 82 }, RightLowerArm = { 40, 0, 0 } }) },
+	{ t = 0.22, pose = with(TKD, { LowerTorso = { 0, -15, 0, 0, -0.45, -0.3 }, RightUpperLeg = { 25, 0, 0 }, RightLowerLeg = { -10, 0, 0 }, UpperTorso = { -18, 0, 0 }, LeftUpperArm = { 62, 0, -44 }, LeftLowerArm = { 104, 0, 0 }, RightUpperArm = { 58, 0, 44 }, RightLowerArm = { 104, 0, 0 } }) },
 	{ t = 0.44, pose = TKD },
 } }
-C.Cook_FlyingKick = { rig = "R15", priority = "Action2", strike = 0.32, wave = true, keys = {
+C.Cook_FlyingKick = { rig = "R15", preview = true, priority = "Action2", strike = 0.32, wave = true, keys = {
 	{ t = 0, pose = TKD },
 	{ t = 0.1, pose = with(TKD, { LowerTorso = { 0, -20, 0, 0, -0.7, 0 }, LeftUpperLeg = { 50, 0, 0 }, LeftLowerLeg = { -90, 0, 0 }, RightUpperLeg = { 50, 0, 0 }, RightLowerLeg = { -90, 0, 0 } }) },
 	{ t = 0.22, pose = with(TKD, { LowerTorso = { 0, 60, 0, 0, 1.8, -0.6 }, LeftUpperLeg = { 85, 0, 0 }, LeftLowerLeg = { -125, 0, 0 }, RightUpperLeg = { 60, 0, 45 }, RightLowerLeg = { -120, 0, 0 } }) },
@@ -568,7 +641,7 @@ do
 		table.insert(keys, { t = 0.07 * i - 0.03, pose = i % 2 == 1 and GAT_R or GAT_L })
 	end
 	table.insert(keys, { t = 0.78 })
-	C.Bounce_Gatling = { rig = "R15", priority = "Action", strike = 0.04, keys = keys }
+	C.Bounce_Gatling = { rig = "R15", preview = true, priority = "Action", strike = 0.04, keys = keys }
 end
 -- Recoil Cannon: both arms stretched far back (crouched like a drawn slingshot), then a two-palm shove
 local WIND_BOTH = {
@@ -1000,10 +1073,11 @@ C.Slick_Skate = { rig = "R15", loop = true, priority = "Action", length = 1.2, k
 C.Weapons = {
 	-- freestyle street fighting: jab, cross, body blow, hook, knee, elbow, spinning backfist (the uppercut is a skill now)
 	-- 4-hit strings (GameConfig.M1): the 4th clip is the knockback finisher
-	Knuckles = { combo = { "Brawler_Jab", "Brawler_Cross", "Brawler_Hook", "Brawler_Backfist" }, stance = "Brawler_Stance", Melee = "Brawler_Uppercut", AoE = "Skill_GroundPunch" },
-	-- bare hands (no weapon equipped): simple jab-cross punches, no stance
-	Fists = { combo = { "Brawler_Jab", "Brawler_Cross", "Brawler_Jab", "Brawler_Hook" }, Melee = "Brawler_Uppercut", AoE = "Skill_GroundPunch" },
-	Shoes = { combo = { "Cook_FrontKick", "Cook_SideKick", "Cook_BackKick", "Cook_AxeKick" }, stance = "Cook_Stance", Melee = "Cook_FlyingKick", AoE = "Skill_Spin" },
+	Knuckles = { combo = { "Brawler_Jab", "Brawler_Cross", "Brawler_Hook", "Brawler_Backfist" }, stance = "Brawler_Stance", stanceLegs = "Brawler_StanceLegs", Melee = "Brawler_Uppercut", AoE = "Skill_GroundPunch" },
+	-- bare hands (no weapon equipped): simple jab-cross punches; 0.1.226 a loose street guard of its own
+	-- stanceLegs (0.1.226): a standing-only legs clip for the stance (CharAnim plays it while you stand still)
+	Fists = { combo = { "Brawler_Jab", "Brawler_Cross", "Brawler_Jab", "Brawler_Hook" }, stance = "Fists_Stance", stanceLegs = "Fists_StanceLegs", Melee = "Brawler_Uppercut", AoE = "Skill_GroundPunch" },
+	Shoes = { combo = { "Cook_FrontKick", "Cook_SideKick", "Cook_BackKick", "Cook_AxeKick" }, stance = "Cook_Stance", stanceLegs = "Cook_StanceLegs", Melee = "Cook_FlyingKick", AoE = "Skill_Spin" },
 	-- 0.1.122: weapon users swing their weapon for every skill kind (a Dash or a Ranged slash fell back to Brawler_Cross /
 	-- Skill_Cast: a punch / a cast with a sword in hand, the trail had nothing to follow)
 	Sword = { combo = { "Sword_Slash", "Sword_Backhand", "Sword_Slash", "Sword_Thrust" }, stance = "Sword_Stance", Melee = "Sword_Thrust", AoE = "Skill_Spin", Dash = "Sword_Thrust", Ranged = "Sword_Slash" },

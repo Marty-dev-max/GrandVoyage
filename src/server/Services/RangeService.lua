@@ -599,11 +599,14 @@ function RS.ArmNavy()
 	for _, m in ipairs(CollectionService:GetTagged("NPC")) do
 		local root = m:IsA("Model") and (m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart)
 		if root and m:GetAttribute("Island") == F.Island and NAVY_ROLES[m:GetAttribute("Role") or ""] and not m:GetAttribute("Musket") and m:FindFirstChild("VoxelHead", true) then
-			local hand = root.CFrame * NPC_HAND
+			-- 0.1.191: island NPCs are built x1.5 (head 2.625 vs VoxelChar.HEAD 1.75): the hand spot and the gun scale too
+			local head = m:FindFirstChild("VoxelHead", true)
+			local k = head:IsA("BasePart") and head.Size.X / 1.75 or 1
+			local hand = root.CFrame * CFrame.new(NPC_HAND.Position * k)
 			local gun = Instance.new("Model")
 			gun.Name = "NpcMusket"
 			Accessory.Build("HeldRifle", function()
-				return hand, Vector3.new(1, 0.3, 1)
+				return hand, Vector3.new(1, 0.3, 1) * k
 			end, function(size, cf, color, material)
 				local p = Instance.new("Part")
 				p.Name = "Musket"

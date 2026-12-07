@@ -12,6 +12,7 @@ local NpcLife = {}
 local RANGE = 90 -- studs from the camera: farther NPCs keep their rest pose
 local FACE_KEEP = 14 -- v0.25.50: an NPC you talked to keeps facing you until you walk this far away
 local SHOULDER_Y, ELBOW_Y, HIP_Y = 1.95, 0.94, 0.1
+local HEAD = 1.75 -- VoxelChar.HEAD: most island NPCs are built x1.5 (head 2.625), so every pivot scales by head / HEAD (0.1.191)
 
 local states = {} -- model -> state
 local facing = {} -- model -> true while talking
@@ -19,15 +20,18 @@ local watched = {} -- model -> DescendantAdded connection (0.1.191)
 
 local function build(model)
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
-	if not root or not model:FindFirstChild("VoxelHead", true) then
+	local head = model:FindFirstChild("VoxelHead", true)
+	if not root or not head then
 		return false -- not a voxel character (signs, boards...)
 	end
 	local rootCF = root.CFrame
 	local st = { model = model, rootPart = root, root = rootCF, parts = {}, rel = {}, kind = {}, side = {}, yaw = 0, seed = math.random() * 10, nextWave = os.clock() + math.random() * 6 + 2, waveStart = -10 }
+	local k = head:IsA("BasePart") and head.Size.X / HEAD or 1
+	st.k = k
 	for _, d in ipairs(model:GetDescendants()) do
 		if d:IsA("BasePart") and d ~= root and d.Anchored then
 			local rel = rootCF:ToObjectSpace(d.CFrame)
-			local p = rel.Position
+			local p = rel.Position / k -- classified in the unscaled layout
 			if p.Magnitude > 12 then
 				return nil -- 0.1.40: blocks not replicated to the root's new spot yet: try again next step
 			end
@@ -181,13 +185,14 @@ local function step(now, dt)
 			local breath = math.sin(t * 2.1)
 			local shift = math.sin(t * 0.7) * 0.035
 			local base = st.root * CFrame.Angles(0, st.yaw + (gest and gest.yaw or 0) * gk, 0)
-			local torso = base * CFrame.new(0, HIP_Y, 0) * CFrame.Angles(0.02 * breath + (gest and gest.lean or 0) * gk, 0, shift) * CFrame.new(0, -HIP_Y + 0.04 * breath + (gest and gest.bob or 0) * gk, 0)
+			local k = st.k
+			local torso = base * CFrame.new(0, HIP_Y * k, 0) * CFrame.Angles(0.02 * breath + (gest and gest.lean or 0) * gk, 0, shift) * CFrame.new(0, (-HIP_Y + 0.04 * breath + (gest and gest.bob or 0) * gk) * k, 0)
 			local limb = {}
 			for _, side in ipairs({ -1, 1 }) do
 				local wave = side == 1 and env or 0
-				local shoulder = Vector3.new(side * 1.5, SHOULDER_Y, 0)
-				local elbow = Vector3.new(side * 1.5, ELBOW_Y, 0)
-				local hip = Vector3.new(side * 0.5, HIP_Y, 0)
+				local shoulder = Vector3.new(side * 1.5, SHOULDER_Y, 0) * k
+				local elbow = Vector3.new(side * 1.5, ELBOW_Y, 0) * k
+				local hip = Vector3.new(side * 0.5, HIP_Y, 0) * k
 				local swing = 0.04 * math.sin(t * 2.1 + side) -- arms drift a touch with the breath
 				-- rest pose, blended toward the gesture, then the wave on top (wave = 0 on the left arm)
 				local ux, uz, fx, fz = swing, side * 0.13, 0.3, 0

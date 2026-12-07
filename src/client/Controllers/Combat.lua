@@ -1733,7 +1733,7 @@ function Combat.Start()
 			-- 0.1.209: a slingshot in hand: holding the button stretches the band, letting go shoots (SlingCharge)
 			local SlingCharge = require(script.Parent.SlingCharge)
 			if SlingCharge.Ready() then
-				local picked = Combat.PickMob(input.Position)
+				local picked = Combat.PickMob(Vector2.new(input.Position.X, input.Position.Y))
 				if picked and picked ~= State.target then
 					Combat.SetTarget(picked)
 				end

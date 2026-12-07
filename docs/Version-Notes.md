@@ -3348,3 +3348,9 @@ New version notes go at the END of the remake section.
     open; MouseIconEnabled off only while a reticle shows. Musket-named items keep the gun shot (Projectiles.Kind).
     Not covered: touch taps still fire uncharged (scatter 7 degrees); Auto Battle / locked-target shots (no pointer
     aim) fly uncharged without scatter, as before.
+  * 0.1.208 checked in Studio (slot 1, night): Health 40 -> 125 from the server = GVHealGlow (FillTransparency down to
+    0.60), GVHealAura (PointLight + 2 ParticleEmitters), green edge frames down to 0.63 transparency. MCP screen_capture
+    lands ~1.5 s late, so the 1.6 s aura was checked by polling the instances from the client, not on a screenshot.
+  * 0.1.210-remake: 0.1.209 never started a charge: Combat InputBegan passed input.Position (Vector3) to
+    Combat.PickMob, which subtracts it from a Vector2 (error at Combat:696) -> Vector2.new(X, Y). The sling reticle
+    itself showed and followed the mouse in that run.

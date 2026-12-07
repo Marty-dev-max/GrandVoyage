@@ -1341,6 +1341,72 @@ C.Cut_Throw = { rig = "R15", priority = "Action", preview = true, length = 24 * 
 		LeftUpperArm = { 5, 0, -15 }, LeftLowerArm = { 30, 0, 0 } } },
 } }
 
+-- ===== C2 Relic Seeker (Plan-OriginCutscenes 2.5) =====
+local STUDY = with(SIT, { UpperTorso = { -22, 0, 0 }, Head = { -26, 0, 0 }, RightUpperArm = { 62, -8, 8 }, RightLowerArm = { 40, 0, 0 },
+	LeftUpperArm = { 50, 0, -10 }, LeftLowerArm = { 50, 0, 0 } })
+C.Cut_Study = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- bent over the rubbing, the glass sliding along a line
+	{ t = 0, pose = STUDY },
+	{ t = 24 * F, pose = with(STUDY, { RightUpperArm = { 60, 14, 8 }, Head = { -26, 6, 0 } }) },
+	{ t = 48 * F, pose = STUDY },
+} }
+local WRITE = with(SIT, { UpperTorso = { -20, 0, 0 }, Head = { -24, -8, 0 }, RightUpperArm = { 48, 0, 6 }, RightLowerArm = { 70, 0, 0 },
+	LeftUpperArm = { 45, 0, -8 }, LeftLowerArm = { 60, 0, 0 } })
+C.Cut_Write = { rig = "R15", loop = true, priority = "Action", preview = true, length = 12 * F, keys = { -- the quill scratching out a word
+	{ t = 0, pose = WRITE },
+	{ t = 6 * F, pose = with(WRITE, { RightUpperArm = { 50, 6, 6 }, RightLowerArm = { 74, 0, 0 } }) },
+	{ t = 12 * F, pose = WRITE },
+} }
+C.Cut_SitSurprised = { rig = "R15", loop = true, priority = "Action", preview = true, length = 16 * F, keys = { -- head snaps up, eyes wide
+	{ t = 0, pose = STUDY },
+	{ t = 6 * F, pose = with(SIT, { UpperTorso = { 8, 0, 0 }, Head = { 16, 0, 0 }, RightUpperArm = { 30, 0, 22 }, RightLowerArm = { 50, 0, 0 },
+		LeftUpperArm = { 30, 0, -22 }, LeftLowerArm = { 50, 0, 0 } }) },
+	{ t = 16 * F, pose = with(SIT, { UpperTorso = { 4, 0, 0 }, Head = { 12, 0, 0 }, RightUpperArm = { 34, 0, 18 }, RightLowerArm = { 50, 0, 0 },
+		LeftUpperArm = { 34, 0, -18 }, LeftLowerArm = { 50, 0, 0 } }) },
+} }
+local POINTDOWN = { UpperTorso = { -30, 0, 0 }, Head = { -18, 0, 0 }, RightUpperArm = { 72, 0, 6 }, RightLowerArm = { 18, 0, 0 },
+	LeftUpperArm = { -20, 0, -10 }, LeftLowerArm = { 60, 0, 0 } }
+C.Cut_PointDown = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- leaning over the table: "that mark"
+	{ t = 0, pose = POINTDOWN },
+	{ t = 12 * F, pose = with(POINTDOWN, { RightUpperArm = { 66, 0, 6 } }) }, -- a tap
+	{ t = 18 * F, pose = POINTDOWN },
+	{ t = 48 * F, pose = with(POINTDOWN, { Head = { -14, 8, 0 } }) },
+} }
+local SHIELD = { UpperTorso = { 6, 0, 0 }, Head = { -8, 0, 0 }, RightUpperArm = { 105, 0, -35 }, RightLowerArm = { 70, 0, 0 },
+	LeftUpperArm = { 105, 0, 35 }, LeftLowerArm = { 70, 0, 0 }, RightUpperLeg = { -12, 0, 10 }, LeftUpperLeg = { 14, 0, -10 },
+	LeftLowerLeg = { -20, 0, 0 } }
+C.Cut_Shield = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- arms up, standing his ground in front of the table
+	{ t = 0, pose = SHIELD },
+	{ t = 12 * F, pose = with(SHIELD, { UpperTorso = { 10, 6, 0 } }) },
+	{ t = 24 * F, pose = SHIELD },
+} }
+C.Cut_Sweep = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- one arm rakes a shelf into the sack held open
+	{ t = 0, pose = { UpperTorso = { -10, 30, 0 }, Head = { 0, 10, 0 }, RightUpperArm = { 85, 40, 30 }, RightLowerArm = { 10, 0, 0 },
+		LeftUpperArm = { 40, 0, -10 }, LeftLowerArm = { 60, 0, 0 } } },
+	{ t = 10 * F, pose = { UpperTorso = { -14, -20, 0 }, Head = { 0, -10, 0 }, RightUpperArm = { 80, -30, -10 }, RightLowerArm = { 30, 0, 0 },
+		LeftUpperArm = { 40, 0, -10 }, LeftLowerArm = { 60, 0, 0 } } },
+	{ t = 24 * F, pose = { UpperTorso = { -10, 30, 0 }, Head = { 0, 10, 0 }, RightUpperArm = { 85, 40, 30 }, RightLowerArm = { 10, 0, 0 },
+		LeftUpperArm = { 40, 0, -10 }, LeftLowerArm = { 60, 0, 0 } } },
+} }
+do -- a heavy sack over the right shoulder, walking (the walk's legs under it)
+	local keys = gait(36 * F, { leg = 22, back = 14, knee = 36, plant = 5, push = 14, arm = 14, armOut = 6, elbow = 12, elbowSwing = 8,
+		lean = -8, twist = 4, bob = 0.12 })
+	for _, k in ipairs(keys) do
+		k.pose = with(k.pose, { RightUpperArm = { 165, 0, 12 }, RightLowerArm = { 100, 0, 0 }, UpperTorso = { -12, 0, 8 }, Head = { 4, 0, -4 } })
+	end
+	C.Cut_CarrySack = { rig = "R15", loop = true, priority = "Action", preview = true, length = 36 * F, keys = keys }
+end
+C.Cut_KneelOffer = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- on one knee, the notebook held out
+	{ t = 0, pose = { LowerTorso = { 0, 0, 0, 0, -1.6, 0 }, UpperTorso = { -6, 0, 0 }, Head = { 6, 0, 0 }, RightUpperArm = { 78, 0, 4 },
+		RightLowerArm = { 15, 0, 0 }, LeftUpperArm = { 10, 0, -10 }, LeftLowerArm = { 40, 0, 0 }, RightUpperLeg = { 85, 0, 0 },
+		RightLowerLeg = { -95, 0, 0 }, LeftUpperLeg = { -10, 0, 0 }, LeftLowerLeg = { -95, 0, 0 } } },
+	{ t = 24 * F, pose = { LowerTorso = { 0, 0, 0, 0, -1.6, 0 }, UpperTorso = { -8, 0, 0 }, Head = { 8, 0, 0 }, RightUpperArm = { 80, 0, 4 },
+		RightLowerArm = { 12, 0, 0 }, LeftUpperArm = { 10, 0, -10 }, LeftLowerArm = { 40, 0, 0 }, RightUpperLeg = { 85, 0, 0 },
+		RightLowerLeg = { -95, 0, 0 }, LeftUpperLeg = { -10, 0, 0 }, LeftLowerLeg = { -95, 0, 0 } } },
+	{ t = 48 * F, pose = { LowerTorso = { 0, 0, 0, 0, -1.6, 0 }, UpperTorso = { -6, 0, 0 }, Head = { 6, 0, 0 }, RightUpperArm = { 78, 0, 4 },
+		RightLowerArm = { 15, 0, 0 }, LeftUpperArm = { 10, 0, -10 }, LeftLowerArm = { 40, 0, 0 }, RightUpperLeg = { 85, 0, 0 },
+		RightLowerLeg = { -95, 0, 0 }, LeftUpperLeg = { -10, 0, 0 }, LeftLowerLeg = { -95, 0, 0 } } },
+} }
+
 -- 0.1.45: clips kimodo-gen.bat converted on the owner's PC live in AnimClipsLocal.lua (gitignored). In Studio only
 -- they replace the clips of the same name as a preview (`preview` = built at runtime, never the uploaded id);
 -- a published place ignores them (KeyframeSequenceProvider ids do not play live).

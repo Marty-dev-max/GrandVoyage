@@ -579,8 +579,231 @@ CS.List.Outlaw = {
 	},
 }
 
--- C2 still to build: Relic Seeker. Its Origin keeps p.seenIntro = false until then, so a new character sees it the
--- first time it exists.
+-- C2 Relic Seeker (Plan-OriginCutscenes 2.5, owner 7 Dec): the hero is a student of the old tide-script at the Inkwell
+-- library; Professor Quill (green afro, white beard) shows them a mark is a tide, not a word; Tomb Robbers raid the
+-- library and take every book and rubbing; Quill saved one thing, the hero's notebook. The library stands on the
+-- hill tier at Inkwell local (0, -44), its door facing +Z. Shots 2-5 and 7 are a closed reading-room set built high
+-- above the island (anchorY), like the Outlaw hold.
+local INKWELL = originFrame(850, 1150)
+local LIBRARY = { 0, -44 }
+local LIB_FRONT = { 0, -26 } -- the hill top in front of the library door
+local LIB_Y = 300 -- the reading-room set's floor (world y)
+CS.Extras.robber1 = {
+	shirt = "Open Vest", pants = "Cargo", shoes = "Wraps", hat = "bandana", hatColor = "6A4A2A", hair = "Short", eyes = "Thug", mouth = "Snarl",
+	shirt1 = "8A7050", shirt2 = "5A4630", pants1 = "4A4038", pants2 = "4A4038", shoes1 = "3A2E22", shoes2 = "3A2E22", hair1 = "2A2018", skin = "C89470",
+}
+CS.Extras.robber2 = {
+	shirt = "Hoodie", pants = "Baggy", shoes = "Boots", hat = "hood", hatColor = "4A3C30", eyes = "Beady", mouth = "Smirk",
+	shirt1 = "5A4A3A", shirt2 = "6A5A48", pants1 = "3A3430", pants2 = "3A3430", shoes1 = "2A2220", shoes2 = "2A2220", skin = "A06C48",
+}
+CS.Extras.robber3 = {
+	shirt = "Belted Tunic", pants = "Cargo", shoes = "Boots", hat = "bandana", hatColor = "3A2E22", hair = "Messy", eyes = "Stern", mouth = "Scowl",
+	shirt1 = "7A6A4A", shirt2 = "4A3A2A", pants1 = "3A3430", pants2 = "3A3430", shoes1 = "2A1E18", shoes2 = "2A1E18", hair1 = "1C1A22", skin = "D6A478",
+}
+CS.Extras.silhouette = { -- pure black against the moon / the night window
+	shirt = "Hoodie", pants = "Baggy", shoes = "Boots", hat = "hood", hatColor = "050507", hair = "Short", eyes = "Closed", mouth = "Flat",
+	shirt1 = "050507", shirt2 = "050507", pants1 = "050507", pants2 = "050507", shoes1 = "050507", shoes2 = "050507",
+	hair1 = "050507", hair2 = "050507", eyes1 = "050507", eyes2 = "050507", skin = "050507",
+}
+local function room(o)
+	return { id = "room", kind = "library_room", at = { 0, 0, 0 }, abs = true, yaw = 0, opt = o, show = o and o.show }
+end
+local BLACK_SACK = { R = { color = "050507" } }
+
+CS.List.RelicSeeker = {
+	origin = "RelicSeeker",
+	title = "RELIC SEEKER",
+	line = "The sea remembers what people forget.",
+	frames = 576,
+	frame = INKWELL,
+	island = "InkwellIsle",
+	card = { from = 528 },
+	whoColor = { ["Professor Quill"] = Color3.fromRGB(130, 230, 140) },
+	shots = {
+		{ -- 1: wide, dusk: the library on its hill under an ink-blue sky, warm lamplight in the windows
+			n = 1, from = 0, to = 72, pace = "twos", ones = {}, impact = {},
+			anchor = LIBRARY, clock = 19.3,
+			cam = { { 0, { 46, 10, 96 }, { 0, 14, 0 }, 42, snap = true }, { 72, { 40, 9, 88 }, { 0, 14, 0 }, 40, snap = true } },
+			sounds = { { 0, "WindGust", 0.45 }, { 18, "Bell", 0.22 }, { 50, "Bell", 0.16 } },
+		},
+		{ -- 2: close on the reading table: the hero with a glass over a stone rubbing, then writing the reading down
+			n = 2, from = 72, to = 168, pace = "twos", ones = {}, impact = {},
+			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, fill = 0.35,
+			props = {
+				room(),
+				{ kind = "books", on = "room" },
+				{ kind = "window_glass", on = "room" },
+				{ kind = "lib_door", on = "room" },
+				{ kind = "wall_chart", on = "room", at = { -3.75, 6.6, 7.85 } },
+				{ id = "table", kind = "table", on = "room", at = { -3, 0, 0 }, yaw = 0, opt = { w = 5, d = 3.2 } },
+				{ kind = "stool", on = "table", at = { 0, 0, 2.4 } },
+				{ kind = "rubbing", on = "table", at = { -0.4, 2.76, 0 }, yaw = 180, opt = { seed = 5 } },
+				{ kind = "notebook_open", on = "table", at = { 1.5, 2.76, 0.8 }, yaw = 165 },
+				{ kind = "candle", on = "table", at = { -2.0, 2.75, -0.9 } },
+				{ kind = "quill", on = "table", at = { 1.9, 2.8, 0.2 }, rot = { 0, 0, 84 }, show = { 72, 120 } },
+				{ kind = "quill", attach = { { 120, "hero", "RightHand", { 0, -0.3, 0 }, { -40, 0, 0 } } }, show = { 120 } },
+				{ kind = "magnifier", attach = { { 72, "hero", "RightHand", { 0, -0.35, -0.1 }, { -80, 0, 0 } } }, show = { 72, 120 } },
+				{ kind = "magnifier", on = "table", at = { -0.9, 2.8, -0.7 }, rot = { 90, 0, 0 }, show = { 120 } },
+			},
+			actors = {
+				{ id = "hero", player = true, on = "table", at = { 0, 0, 2.4 }, yaw = 0, clips = { { 72, "Cut_Study" }, { 120, "Cut_Write" } } },
+			},
+			cam = { { 72, { 3.8, 5.4, -3.4 }, { 0.2, 3.8, 1.4 }, 46, on = "table" }, { 168, { 3.2, 5.0, -2.8 }, { 0.1, 3.6, 1.6 }, 40, on = "table" } },
+			sounds = { { 76, "MapFlutter2", 0.3 }, { 122, "MapFlutter", 0.25 } },
+		},
+		{ -- 3: over Professor Quill's shoulder: he taps one mark, it glows, and the route on the wall chart lights up
+			n = 3, from = 168, to = 240, pace = "twos", ones = {}, impact = {},
+			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, fill = 0.35,
+			who = "Professor Quill", line = "That mark is a tide, not a word. Read it again.", lineFrom = 178,
+			props = {
+				room(),
+				{ kind = "books", on = "room" },
+				{ kind = "window_glass", on = "room" },
+				{ kind = "lib_door", on = "room" },
+				{ kind = "wall_chart", on = "room", at = { -3.75, 6.6, 7.85 }, show = { 168, 210 } },
+				{ kind = "wall_chart", on = "room", at = { -3.75, 6.6, 7.85 }, opt = { glow = true }, show = { 210 } },
+				{ id = "table", kind = "table", on = "room", at = { -3, 0, 0 }, yaw = 0, opt = { w = 5, d = 3.2 } },
+				{ kind = "stool", on = "table", at = { 0, 0, 2.4 } },
+				{ kind = "rubbing", on = "table", at = { -0.4, 2.76, 0 }, yaw = 180, opt = { seed = 5 }, show = { 168, 204 } },
+				{ kind = "rubbing", on = "table", at = { -0.4, 2.76, 0 }, yaw = 180, opt = { seed = 5, glow = true }, show = { 204 } },
+				{ kind = "notebook_open", on = "table", at = { 1.5, 2.76, 0.8 }, yaw = 165 },
+				{ kind = "candle", on = "table", at = { -2.0, 2.75, -0.9 } },
+				{ kind = "quill", attach = { { 168, "hero", "RightHand", { 0, -0.3, 0 }, { -40, 0, 0 } } } },
+				{ kind = "magnifier", on = "table", at = { -0.9, 2.8, -0.7 }, rot = { 90, 0, 0 } },
+			},
+			actors = {
+				{ id = "prof", npc = "Professor Quill", on = "table", at = { 1.6, 0, -2.3 }, face = { -0.4, 0 }, clips = { { 168, "Cut_PointDown" } } },
+				{ id = "hero", player = true, on = "table", at = { 0, 0, 2.4 }, yaw = 0, clips = { { 168, "Cut_Write" }, { 204, "Cut_SitSurprised" } } },
+			},
+			cam = { { 168, { 3.4, 7.2, -6.6 }, { -0.4, 4.4, 2.4 }, 44, on = "table" }, { 240, { 3.0, 7.0, -6.0 }, { -0.4, 4.6, 2.6 }, 40, on = "table" } },
+			sounds = { { 180, "BlkTalk", 0.35 }, { 204, "CardChime", 0.6 }, { 210, "MagicCast", 0.4 } },
+		},
+		{ -- 4: the window: the candles gutter out, shadows of several men slide across the glass. Not a sound.
+			n = 4, from = 240, to = 288, pace = "twos", ones = {}, impact = {},
+			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, fill = 0.25,
+			props = {
+				room({ show = { 240, 256 } }),
+				room({ dark = true, show = { 256 } }),
+				{ kind = "books", on = "room" },
+				{ kind = "window_glass", on = "room" },
+				{ id = "desk", kind = "desk_small", on = "room", at = { 10.1, 0, -1 } },
+				{ kind = "candle", on = "desk", at = { 0, 1.9, 0.8 }, show = { 240, 256 } },
+				{ kind = "candle", on = "desk", at = { 0, 1.9, -1.0 }, show = { 240, 256 } },
+				{ kind = "candle", on = "desk", at = { 0, 1.9, 0.8 }, opt = { out = true }, show = { 256 } },
+				{ kind = "candle", on = "desk", at = { 0, 1.9, -1.0 }, opt = { out = true }, show = { 256 } },
+			},
+			actors = {
+				{ id = "sh1", extra = "silhouette", on = "room", yaw = 0, clips = { { 240, "Loco_Walk" } },
+					path = { { 240, { 14.5, 0, 3.5 } }, { 288, { 14.5, 0, -1.5 } } } },
+				{ id = "sh2", extra = "silhouette", on = "room", at = { 15.2, 0, -3.6 }, yaw = 90, clips = { { 240, "Loco_Idle" } } },
+				{ id = "sh3", extra = "silhouette", on = "room", at = { 15.6, 0, 1.6 }, yaw = 80, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 240, "Loco_Idle" } } },
+			},
+			cam = { { 240, { 3.5, 2.6, -6.5 }, { 11, 5.2, -1.0 }, 42, on = "room" }, { 288, { 4.2, 2.8, -6.0 }, { 11, 5.0, -1.0 }, 40, on = "room" } },
+			sounds = { { 256, "WindGust", 0.35 } },
+		},
+		{ -- 5: CRASH: Tomb Robbers through the window and the door, shelves swept into sacks; the hero is shoved down,
+			-- Quill stands his ground in front of the table with the hero's notebook clutched to his chest
+			n = 5, from = 288, to = 408, pace = "twos", ones = { { 292, 360 } }, impact = { 296 },
+			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, fill = 0.3,
+			props = {
+				room(),
+				{ kind = "books", on = "room", show = { 288, 372 } },
+				{ kind = "books", on = "room", opt = { few = true, n = 12 }, show = { 372 } },
+				{ kind = "window_glass", on = "room", show = { 288, 296 } },
+				{ kind = "lib_door", on = "room", show = { 288, 300 } },
+				{ kind = "lib_door", on = "room", opt = { open = true }, show = { 300 } },
+				{ id = "desk", kind = "desk_small", on = "room", at = { 10.1, 0, -1 } },
+				{ kind = "candle", on = "desk", at = { 0, 1.9, 0.8 }, opt = { out = true } },
+				{ kind = "wall_chart", on = "room", at = { -3.75, 6.6, 7.85 } },
+				{ id = "table", kind = "table", on = "room", at = { -3, 0, 0 }, yaw = 0, opt = { w = 5, d = 3.2 } },
+				{ kind = "stool", on = "table", at = { 0, 0, 2.4 }, show = { 288, 332 } },
+				{ kind = "stool", on = "table", at = { -0.6, 0.3, 3.6 }, rot = { 90, 0, 20 }, show = { 332 } },
+				{ kind = "rubbing", on = "table", at = { -0.4, 2.76, 0 }, yaw = 180, opt = { seed = 5 }, show = { 288, 352 } },
+				{ kind = "notebook_open", on = "table", at = { 1.5, 2.76, 0.8 }, yaw = 165, show = { 288, 300 } },
+				{ kind = "notebook", attach = { { 300, "prof", "LeftHand", { 0, -0.4, -0.2 } } }, show = { 300 } },
+				{ kind = "candle", on = "table", at = { -2.0, 2.75, -0.9 }, opt = { out = true } },
+				{ kind = "papers_floor", on = "room", at = { -1, 0, -2 }, opt = { n = 14, r = 6 }, show = { 344 } },
+			},
+			actors = {
+				{ id = "rob1", extra = "robber1", on = "room", hold = { L = "sack" }, turn = { { 288, 90 }, { 306, 90 }, { 318, 180 } },
+					clips = { { 288, "Cut_Leap" }, { 306, "Loco_Run" }, { 320, "Cut_Sweep" } },
+					path = { { 288, { 16, 1.6, -1 } }, { 296, { 12.4, 2.4, -1 } }, { 306, { 8.6, 0, -1 } }, { 320, { 6.8, 0, 5.4 } } } },
+				{ id = "rob2", extra = "robber2", on = "room", hold = { L = "sack" }, turn = { { 288, 180 }, { 300, 180 }, { 312, 120 }, { 326, 90 } },
+					clips = { { 288, "Loco_Idle" }, { 300, "Loco_Run" }, { 326, "Cut_Sweep" } },
+					path = { { 288, { 4.5, 0, -16 } }, { 300, { 4.5, 0, -15 } }, { 312, { 0, 0, -9 } }, { 326, { -7.4, 0, -7 } } } },
+				{ id = "rob3", extra = "robber3", on = "room", hold = { R = "sack" }, turn = { { 288, 180 }, { 306, 180 }, { 318, 145 }, { 336, 145 }, { 350, 0 } },
+					clips = { { 288, "Loco_Idle" }, { 306, "Loco_Run" }, { 328, "Cut_Give" }, { 340, "Loco_Idle" }, { 352, "Cut_CarrySack" } },
+					path = { { 288, { 4.6, 0, -17 } }, { 306, { 4.6, 0, -15 } }, { 328, { -1.6, 0, 1.6 } }, { 352, { -1.4, 0, 1.2 } }, { 408, { 4.5, 0, -13.5 } } } },
+				{ id = "hero", player = true, on = "room", turn = { { 288, 0 }, { 300, 0 }, { 306, 120 } },
+					clips = { { 288, "Cut_Study" }, { 298, "Cut_Startle" }, { 332, "Cut_Thrown" }, { 346, "Cut_SitFallen" } },
+					path = { { 288, { -3, 0, 2.4 } }, { 298, { -3, 0, 2.4 } }, { 304, { -3, 0, 3.6 } }, { 332, { -3, 0, 3.6 } }, { 344, { -5.4, 0, 5.4 } } } },
+				{ id = "prof", npc = "Professor Quill", on = "room", turn = { { 288, 140 }, { 300, 120 } },
+					clips = { { 288, "Cut_PointDown" }, { 300, "Cut_Shield" } },
+					path = { { 288, { -1.4, 0, -2.3 } }, { 300, { -1.4, 0, -2.3 } }, { 310, { 0.2, 0, -1.6 } } } },
+			},
+			fx = {
+				{ 296, "shards", on = "room", at = { 10.6, 4.8, -1 }, n = 46 },
+				{ 316, "books", on = "room", at = { 6.8, 5.5, 6.6 }, n = 18 },
+				{ 320, "papers", on = "room", at = { 6, 4, 4 }, n = 12 },
+				{ 330, "books", on = "room", at = { -8.6, 5, -7 }, n = 18 },
+				{ 340, "papers", on = "room", at = { -2, 3.5, 2 }, n = 14 },
+				{ 366, "papers", on = "room", at = { -7, 5, -4 }, n = 10 },
+			},
+			cam = { { 288, { -3.0, 5.6, -11.5 }, { 3.0, 3.6, 1.5 }, 58, on = "room", roll = -10 }, { 408, { -2.4, 5.4, -10.6 }, { 2.4, 3.4, 1.5 }, 58, on = "room", roll = -6 } },
+			sounds = { { 296, "RefineBreak", 0.9 }, { 296, "ImpactThump", 0.8 }, { 300, "HammerThud", 0.9 }, { 316, "MapFlutter", 0.6 },
+				{ 330, "PunchHit", 0.6 }, { 332, "MapFlutter2", 0.5 }, { 344, "ImpactThump", 0.6 }, { 366, "MapFlutter", 0.4 }, { 376, "StepWood", 0.5 }, { 392, "StepWood", 0.5 } },
+		},
+		{ -- 6: low angle, the full moon: the robbers in black silhouette, sacks on their shoulders, file over the hill
+			n = 6, from = 408, to = 480, pace = "twos", ones = {}, impact = {},
+			anchor = LIB_FRONT, clock = 22.5,
+			props = {
+				{ kind = "moon", at = { -4, 30, 170 }, abs = true, yaw = 0, opt = { r = 26 } },
+			},
+			actors = {
+				{ id = "sh1", extra = "silhouette", yaw = 90, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 408, "Cut_CarrySack" } },
+					path = { { 408, { 2, 0, 23 } }, { 480, { -16, 0, 23 } } } },
+				{ id = "sh2", extra = "silhouette", yaw = 90, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 408, "Cut_CarrySack", 1.1 } },
+					path = { { 408, { 6.5, 0, 24 } }, { 480, { -11.5, 0, 24 } } } },
+				{ id = "sh3", extra = "silhouette", yaw = 90, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 408, "Cut_CarrySack", 0.95 } },
+					path = { { 408, { 11, 0, 25 } }, { 480, { -7, 0, 25 } } } },
+			},
+			cam = { { 408, { 1.0, 0.8, -4.0 }, { -4, 6.0, 40 }, 44, snap = true }, { 480, { 0.6, 0.9, -3.6 }, { -5, 6.2, 40 }, 44, snap = true } },
+			sounds = { { 410, "WindGust", 0.4 }, { 420, "StepStone", 0.3 }, { 444, "StepStone", 0.25 }, { 468, "StepStone", 0.2 } },
+		},
+		{ -- 7: the empty reading room: Quill on one knee holds out the only thing left, the hero's notebook
+			n = 7, from = 480, to = 528, pace = "twos", ones = {}, impact = {},
+			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, fill = 0.3,
+			who = "Professor Quill", line = "They took every book. Not what's in your head. Go get the rest back.", lineFrom = 484,
+			props = {
+				room(),
+				{ kind = "books", on = "room", opt = { few = true, n = 12 } },
+				{ kind = "lib_door", on = "room", opt = { open = true } },
+				{ id = "desk", kind = "desk_small", on = "room", at = { 10.1, 0, -1 } },
+				{ kind = "wall_chart", on = "room", at = { -3.75, 6.6, 7.85 } },
+				{ id = "table", kind = "table", on = "room", at = { -3, 0, 0 }, yaw = 0, opt = { w = 5, d = 3.2 } },
+				{ kind = "stool", on = "table", at = { -0.6, 0.3, 3.6 }, rot = { 90, 0, 20 } },
+				{ kind = "papers_floor", on = "room", at = { -1, 0, -2 }, opt = { n = 18, r = 7 } },
+			},
+			actors = {
+				{ id = "prof", npc = "Professor Quill", on = "room", at = { 1.5, 0, 1.6 }, yaw = 0, hold = { R = "notebook" }, clips = { { 480, "Cut_KneelOffer" } } },
+				{ id = "hero", player = true, on = "room", at = { 1.5, 0, -1.8 }, yaw = 180, clips = { { 480, "Loco_Idle" }, { 500, "Cut_Receive" } } },
+			},
+			cam = { { 480, { 10.0, 4.6, -0.4 }, { 0.5, 3.2, -0.1 }, 50, on = "room" }, { 528, { 9.4, 4.4, -0.4 }, { 0.5, 3.2, -0.1 }, 46, on = "room" } },
+			sounds = { { 482, "WindGust", 0.3 }, { 486, "BlkTalk", 0.35 }, { 506, "MapFlutter2", 0.3 } },
+		},
+		{ -- 8: out of the library door at a run, the notebook in hand, loose pages swirling -> title card
+			n = 8, from = 528, to = 576, pace = "twos", ones = { { 530, 545 } }, impact = {},
+			anchor = LIB_FRONT, clock = 22.5,
+			actors = {
+				{ id = "hero", player = true, yaw = 180, hold = { L = "notebook" }, clips = { { 528, "Loco_Run" } },
+					path = { { 528, { 0, 0, -10 } }, { 576, { 0, 0, 7 } } } },
+			},
+			fx = { { 530, "papers", at = { 0, 3, -8 }, n = 16 } },
+			cam = { { 528, { 3.4, 3.6, 17 }, { 0, 4.2, 0 }, 40, snap = true }, { 576, { 3.6, 3.8, 18 }, { 0, 4.4, 2 }, 40, snap = true } },
+			sounds = { { 530, "Whoosh", 0.5 }, { 534, "RewardLegend", 0.6 } },
+		},
+	},
+}
 
 function CS.Get(origin)
 	return CS.List[origin or ""]

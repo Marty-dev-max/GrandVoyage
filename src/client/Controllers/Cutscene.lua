@@ -693,6 +693,371 @@ function Build.town_lights(folder, o)
 	return m
 end
 
+-- ===== C2 Relic Seeker props (Plan-OriginCutscenes 2.5) =====
+-- the Inkwell library's reading room: a closed set built high above the island (anchorY), so no sky leaks in.
+-- Room x -10..11, z -13..8, 12 high; the window is in the +x wall (z -3..1), the door in the -z wall (x 3..6),
+-- shelves on the -x wall and the right half of the +z wall, the sea chart's spot on its left half. A dim night-blue
+-- glow wall stands outside the window (silhouettes read against it). Pivot on the floor in the middle.
+-- Books, window glass and the door are their own props (books / window_glass / lib_door) so the raid can take them.
+local LIB = { X0 = -10, X1 = 11, Z0 = -13, Z1 = 8, H = 12, WIN = { -3, 1, 2.2, 7.4 }, DOOR = { 3, 6, 7 } }
+function Build.library_room(folder, o)
+	local m = newModel(folder, "CutLibrary")
+	local X0, X1, Z0, Z1, H = LIB.X0, LIB.X1, LIB.Z0, LIB.Z1, LIB.H
+	local WALL, WAIN, WOOD, DARK = hex("d8ccb0"), hex("6a4a30"), hex("5a3c28"), hex("3a2a1c")
+	local PLASTER = Enum.Material.Plaster
+	local cx, cz, w, d = (X0 + X1) / 2, (Z0 + Z1) / 2, X1 - X0, Z1 - Z0
+	part(m, CFrame.new(cx, -0.25, cz), V3(w, 0.5, d), hex("7a5636"), Enum.Material.WoodPlanks)
+	part(m, CFrame.new(cx, H + 0.25, cz), V3(w, 0.5, d), DARK, Enum.Material.WoodPlanks)
+	for z = Z0 + 3, Z1 - 1, 5 do -- ceiling beams
+		part(m, CFrame.new(cx, H - 0.35, z), V3(w, 0.7, 0.8), WOOD, Enum.Material.Wood)
+	end
+	-- a wall along x (at z) or along z (at x) with an opening { a, b, y0, y1 } (nil = solid)
+	local function wallZ(z, hole) -- runs along x
+		local function seg(a, b, y0, y1)
+			if b - a > 0.01 and y1 - y0 > 0.01 then
+				part(m, CFrame.new((a + b) / 2, (y0 + y1) / 2, z), V3(b - a, y1 - y0, 0.5), WALL, PLASTER)
+			end
+		end
+		if not hole then
+			seg(X0, X1, 0, H)
+		else
+			seg(X0, hole[1], 0, H)
+			seg(hole[2], X1, 0, H)
+			seg(hole[1], hole[2], hole[4], H)
+			seg(hole[1], hole[2], 0, hole[3])
+		end
+	end
+	local function wallX(x, hole) -- runs along z
+		local function seg(a, b, y0, y1)
+			if b - a > 0.01 and y1 - y0 > 0.01 then
+				part(m, CFrame.new(x, (y0 + y1) / 2, (a + b) / 2), V3(0.5, y1 - y0, b - a), WALL, PLASTER)
+			end
+		end
+		if not hole then
+			seg(Z0, Z1, 0, H)
+		else
+			seg(Z0, hole[1], 0, H)
+			seg(hole[2], Z1, 0, H)
+			seg(hole[1], hole[2], hole[4], H)
+			seg(hole[1], hole[2], 0, hole[3])
+		end
+	end
+	wallZ(Z1 + 0.25, nil)
+	wallZ(Z0 - 0.25, { LIB.DOOR[1], LIB.DOOR[2], 0, LIB.DOOR[3] })
+	wallX(X0 - 0.25, nil)
+	wallX(X1 + 0.25, LIB.WIN)
+	-- wainscot band + skirting
+	part(m, CFrame.new(cx, 1.4, Z1 - 0.05), V3(w, 2.8, 0.2), WAIN, Enum.Material.Wood)
+	part(m, CFrame.new(X0 + 0.05, 1.4, cz), V3(0.2, 2.8, d), WAIN, Enum.Material.Wood)
+	part(m, CFrame.new(cx - 4, 1.4, Z0 + 0.05), V3(w - 8, 2.8, 0.2), WAIN, Enum.Material.Wood)
+	-- the window frame (the glass + mullions are window_glass)
+	local wz0, wz1, wy0, wy1 = LIB.WIN[1], LIB.WIN[2], LIB.WIN[3], LIB.WIN[4]
+	part(m, CFrame.new(X1 - 0.1, wy0 - 0.15, (wz0 + wz1) / 2), V3(0.9, 0.3, wz1 - wz0 + 0.6), WOOD, Enum.Material.Wood)
+	part(m, CFrame.new(X1 - 0.1, wy1 + 0.15, (wz0 + wz1) / 2), V3(0.6, 0.3, wz1 - wz0 + 0.6), WOOD, Enum.Material.Wood)
+	for _, z in ipairs({ wz0 - 0.15, wz1 + 0.15 }) do
+		part(m, CFrame.new(X1 - 0.1, (wy0 + wy1) / 2, z), V3(0.6, wy1 - wy0, 0.3), WOOD, Enum.Material.Wood)
+	end
+	-- outside: the night (a dim glow wall), a door frame
+	local glow = part(m, CFrame.new(X1 + 7, H / 2, -1), V3(0.4, 30, 40), hex(o.night or "34477a"), Enum.Material.Neon)
+	glow.CastShadow = false
+	local outside = part(m, CFrame.new((LIB.DOOR[1] + LIB.DOOR[2]) / 2, 4, Z0 - 6), V3(16, 16, 0.4), hex("2a3560"), Enum.Material.Neon)
+	outside.CastShadow = false
+	for _, x in ipairs({ LIB.DOOR[1] - 0.15, LIB.DOOR[2] + 0.15 }) do
+		part(m, CFrame.new(x, LIB.DOOR[3] / 2, Z0 + 0.05), V3(0.3, LIB.DOOR[3], 0.7), WOOD, Enum.Material.Wood)
+	end
+	part(m, CFrame.new((LIB.DOOR[1] + LIB.DOOR[2]) / 2, LIB.DOOR[3] + 0.15, Z0 + 0.05), V3(LIB.DOOR[2] - LIB.DOOR[1] + 0.6, 0.3, 0.7), WOOD, Enum.Material.Wood)
+	-- shelves: the -x wall (z -11..6) and the +z wall (x 1..10): the boards (the books are a prop of their own)
+	local SH = 9
+	local function shelfX(x0, z0, z1) -- against the -x wall
+		local zc, len = (z0 + z1) / 2, z1 - z0
+		part(m, CFrame.new(x0 + 0.8, SH / 2, z0 - 0.1), V3(1.6, SH, 0.2), WOOD, Enum.Material.Wood)
+		part(m, CFrame.new(x0 + 0.8, SH / 2, z1 + 0.1), V3(1.6, SH, 0.2), WOOD, Enum.Material.Wood)
+		part(m, CFrame.new(x0 + 0.1, SH / 2, zc), V3(0.2, SH, len), DARK, Enum.Material.Wood)
+		for k = 0, 4 do
+			part(m, CFrame.new(x0 + 0.8, 0.15 + k * 2.1, zc), V3(1.6, 0.2, len), WOOD, Enum.Material.Wood)
+		end
+		part(m, CFrame.new(x0 + 0.8, SH, zc), V3(1.8, 0.3, len + 0.4), WOOD, Enum.Material.Wood)
+	end
+	local function shelfZ(z0, x0, x1) -- against the +z wall
+		local xc, len = (x0 + x1) / 2, x1 - x0
+		part(m, CFrame.new(x0 - 0.1, SH / 2, z0 - 0.8), V3(0.2, SH, 1.6), WOOD, Enum.Material.Wood)
+		part(m, CFrame.new(x1 + 0.1, SH / 2, z0 - 0.8), V3(0.2, SH, 1.6), WOOD, Enum.Material.Wood)
+		part(m, CFrame.new(xc, SH / 2, z0 - 0.1), V3(len, SH, 0.2), DARK, Enum.Material.Wood)
+		for k = 0, 4 do
+			part(m, CFrame.new(xc, 0.15 + k * 2.1, z0 - 0.8), V3(len, 0.2, 1.6), WOOD, Enum.Material.Wood)
+		end
+		part(m, CFrame.new(xc, SH, z0 - 0.8), V3(len + 0.4, 0.3, 1.8), WOOD, Enum.Material.Wood)
+	end
+	shelfX(X0, -11, -3.5)
+	shelfX(X0, -3, 4.5)
+	shelfZ(Z1, 1, 5.3)
+	shelfZ(Z1, 5.7, 10)
+	-- a rug under the reading table, a hanging lamp above it
+	part(m, CFrame.new(-3, 0.03, 0.5), V3(8, 0.06, 6.5), hex("6a3a5a"), Enum.Material.Fabric)
+	part(m, CFrame.new(-3, 0.05, 0.5), V3(7.2, 0.06, 5.7), hex("8a5a3a"), Enum.Material.Fabric)
+	part(m, CFrame.new(-3, H - 1.2, 0), V3(0.1, 1.6, 0.1), hex("2c2a28"), Enum.Material.Metal)
+	local bulb = part(m, CFrame.new(-3, H - 2.4, 0), V3(0.8, 0.9, 0.8), hex("ffcf6e"), Enum.Material.Neon)
+	bulb.Transparency = 0.15
+	part(m, CFrame.new(-3, H - 1.9, 0), V3(1.1, 0.2, 1.1), hex("2c2a28"), Enum.Material.Metal)
+	New("PointLight", { Color = hex("ffb860"), Range = 28, Brightness = o.dark and 0.35 or 1.3, Shadows = true, Parent = bulb })
+	if o.dark then
+		bulb.Color = hex("8a6a40")
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- the books on every shelf (pivot = the room's): o.few = a handful left lying about after the raid
+function Build.books(folder, o)
+	local m = newModel(folder, "CutBooks")
+	local rnd = Random.new(o.seed or 7)
+	local COLS = { "8a2a2a", "2a4a7a", "3a6a3a", "7a5a2a", "5a3a6a", "a8782a", "2a5a5a", "6a2a3a", "c8b890" }
+	local function row(x0, x1, y, z, alongX)
+		local p = x0
+		while p < x1 - 0.3 do
+			local t = rnd:NextNumber(0.22, 0.42)
+			local h = rnd:NextNumber(1.2, 1.8)
+			if rnd:NextNumber() > 0.08 then
+				local c = hex(COLS[rnd:NextInteger(1, #COLS)])
+				if alongX then
+					part(m, CFrame.new(p + t / 2, y + h / 2, z), V3(t, h, 1.1), c, Enum.Material.Fabric)
+				else
+					part(m, CFrame.new(z, y + h / 2, p + t / 2), V3(1.1, h, t), c, Enum.Material.Fabric)
+				end
+			end
+			p += t + 0.02
+		end
+	end
+	if o.few then
+		for _ = 1, o.n or 9 do -- dropped books on the floor, a couple still on a shelf
+			local c = hex(COLS[rnd:NextInteger(1, #COLS)])
+			part(m, CFrame.new(rnd:NextNumber(-8, 9), 0.12, rnd:NextNumber(-11, 6)) * CFrame.Angles(0, rad(rnd:NextNumber(0, 180)), 0), V3(1.1, 0.24, 1.5), c, Enum.Material.Fabric)
+		end
+		part(m, CFrame.new(LIB.X0 + 0.8, 2.25 + 0.2, -7) * CFrame.Angles(rad(70), 0, 0), V3(1.1, 1.6, 0.3), hex("2a4a7a"), Enum.Material.Fabric)
+	else
+		for k = 0, 3 do
+			local y = 0.25 + k * 2.1
+			row(-11, -3.5, y, LIB.X0 + 0.9, false)
+			row(-3, 4.5, y, LIB.X0 + 0.9, false)
+			row(1, 5.3, y, LIB.Z1 - 0.9, true)
+			row(5.7, 10, y, LIB.Z1 - 0.9, true)
+		end
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- the window panes + mullions (pivot = the room's)
+function Build.window_glass(folder)
+	local m = newModel(folder, "CutWindowGlass")
+	local z0, z1, y0, y1 = LIB.WIN[1], LIB.WIN[2], LIB.WIN[3], LIB.WIN[4]
+	local x = LIB.X1 + 0.1
+	local g = part(m, CFrame.new(x, (y0 + y1) / 2, (z0 + z1) / 2), V3(0.1, y1 - y0, z1 - z0), hex("9ab4e0"), Enum.Material.Glass)
+	g.Transparency = 0.6
+	part(m, CFrame.new(x, (y0 + y1) / 2, (z0 + z1) / 2), V3(0.25, y1 - y0, 0.2), hex("5a3c28"), Enum.Material.Wood)
+	part(m, CFrame.new(x, (y0 + y1) / 2, (z0 + z1) / 2), V3(0.25, 0.2, z1 - z0), hex("5a3c28"), Enum.Material.Wood)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- the library door (pivot = the room's); o.open = kicked in, swung 100 degrees into the room
+function Build.lib_door(folder, o)
+	local m = newModel(folder, "CutLibDoor")
+	local x0, x1, h = LIB.DOOR[1], LIB.DOOR[2], LIB.DOOR[3]
+	local hinge = CFrame.new(x0, 0, LIB.Z0 + 0.1) * CFrame.Angles(0, rad(o.open and 100 or 0), 0)
+	local W = x1 - x0
+	part(m, hinge * CFrame.new(W / 2, h / 2, 0), V3(W, h, 0.3), hex("6a4628"), Enum.Material.WoodPlanks)
+	for _, y in ipairs({ 1.2, h - 1.2 }) do
+		part(m, hinge * CFrame.new(W / 2, y, -0.2), V3(W - 0.2, 0.3, 0.12), hex("2c2a28"), Enum.Material.Metal)
+	end
+	part(m, hinge * CFrame.new(W - 0.4, h / 2, -0.25), V3(0.2, 0.5, 0.2), hex("c8a040"), Enum.Material.Metal)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- a small desk under the window (pivot on the floor at its middle)
+function Build.desk_small(folder)
+	local m = newModel(folder, "CutDeskSmall")
+	part(m, CFrame.new(0, 1.8, 0), V3(1.4, 0.2, 5.4), hex("5a3c28"), Enum.Material.WoodPlanks)
+	for _, z in ipairs({ -2.4, 2.4 }) do
+		part(m, CFrame.new(0, 0.85, z), V3(1.2, 1.7, 0.2), hex("4a3220"), Enum.Material.Wood)
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- a stone rubbing: a sheet of charcoal glyphs (pivot = its middle, flat on a table); o.glow lights one mark up
+function Build.rubbing(folder, o)
+	local m = newModel(folder, "CutRubbing")
+	local rnd = Random.new(o.seed or 5)
+	part(m, CFrame.new(0, 0.02, 0), V3(2.4, 0.04, 1.7), hex("e8e0cc"), Enum.Material.Fabric)
+	part(m, CFrame.new(0, 0.03, 0), V3(2.1, 0.03, 1.4), hex("5a5650"), Enum.Material.Fabric).Transparency = 0.82
+	for r = 0, 4 do
+		for c = 0, 6 do
+			local x, z = -0.9 + c * 0.3, -0.55 + r * 0.27
+			local glowing = o.glow and r == 2 and c == 3
+			local col = glowing and hex("7af0ff") or hex("2a2622")
+			local mat = glowing and Enum.Material.Neon or Enum.Material.SmoothPlastic
+			part(m, CFrame.new(x, 0.05, z), V3(0.18, 0.02, 0.04), col, mat)
+			part(m, CFrame.new(x + rnd:NextNumber(-0.05, 0.05), 0.05, z + 0.06), V3(0.04, 0.02, rnd:NextNumber(0.08, 0.14)), col, mat)
+			if rnd:NextNumber() > 0.5 then
+				part(m, CFrame.new(x + 0.05, 0.05, z - 0.05), V3(0.08, 0.02, 0.04), col, mat)
+			end
+			if glowing then
+				local l = part(m, CFrame.new(x, 0.3, z), V3(0.1, 0.1, 0.1), col)
+				l.Transparency = 1
+				New("PointLight", { Color = col, Range = 7, Brightness = 2.2, Parent = l })
+			end
+		end
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- an open notebook (pivot = its middle on the table)
+function Build.notebook_open(folder)
+	local m = newModel(folder, "CutNotebookOpen")
+	part(m, CFrame.new(0, 0.03, 0), V3(1.6, 0.06, 1.1), hex("5a3a24"), Enum.Material.Fabric)
+	for _, sx in ipairs({ -1, 1 }) do
+		part(m, CFrame.new(sx * 0.38, 0.08, 0) * CFrame.Angles(0, 0, rad(sx * -4)), V3(0.74, 0.05, 1.0), hex("f2ead8"), Enum.Material.Fabric)
+		for k = 0, 5 do
+			part(m, CFrame.new(sx * 0.38, 0.115, -0.38 + k * 0.15), V3(0.55, 0.01, 0.025), hex("3a3a50"))
+		end
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- the hero's notebook, shut (held in a hand: pivot at its spine middle)
+function Build.notebook(folder)
+	local m = newModel(folder, "CutNotebook")
+	part(m, CFrame.new(0, 0, 0), V3(0.2, 1.2, 0.9), hex("5a3a24"), Enum.Material.Fabric)
+	part(m, CFrame.new(0, 0, 0.02), V3(0.16, 1.12, 0.86), hex("f2ead8"), Enum.Material.Fabric)
+	part(m, CFrame.new(0.11, 0.2, 0), V3(0.02, 0.1, 0.9), hex("b8322a"), Enum.Material.Fabric) -- a ribbon band
+	pivotAt(m, CFrame.new(0, 0.3, 0))
+	return m
+end
+
+function Build.quill(folder)
+	local m = newModel(folder, "CutQuill")
+	part(m, CFrame.new(0, 0.6, 0), V3(0.05, 1.2, 0.05), hex("e8e0d0"))
+	part(m, CFrame.new(0.08, 0.75, 0), V3(0.18, 0.8, 0.03), hex("f4f2ec"), Enum.Material.Fabric)
+	part(m, CFrame.new(0, 0.02, 0), V3(0.04, 0.1, 0.04), hex("1a1a22"), Enum.Material.Metal)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+function Build.magnifier(folder)
+	local m = newModel(folder, "CutMagnifier")
+	cyl(m, CFrame.new(0, 0, 0), 0.7, 0.14, hex("5a3a24"), Enum.Material.Wood)
+	for k = 0, 9 do
+		local a = rad(k * 36)
+		part(m, CFrame.new(math.cos(a) * 0.36, 0.72 + math.sin(a) * 0.36, 0) * CFrame.Angles(0, 0, a), V3(0.08, 0.24, 0.08), hex("c8a040"), Enum.Material.Metal)
+	end
+	local g = part(m, CFrame.new(0, 0.72, 0), V3(0.66, 0.66, 0.04), hex("d8f0ff"), Enum.Material.Glass)
+	g.Transparency = 0.55
+	pivotAt(m, CFrame.new(0, -0.3, 0))
+	return m
+end
+
+-- a candle (pivot at its foot); o.out = blown out, a thin wisp of smoke
+function Build.candle(folder, o)
+	local m = newModel(folder, "CutCandle")
+	cyl(m, CFrame.new(0, 0.05, 0), 0.1, 0.5, hex("8a6a3a"), Enum.Material.Metal)
+	cyl(m, CFrame.new(0, 0.4, 0), 0.6, 0.24, hex("f0e6cc"))
+	if o.out then
+		local s = part(m, CFrame.new(0, 0.9, 0), V3(0.05, 0.3, 0.05), hex("8a8a90"))
+		s.Transparency = 0.5
+	else
+		local flame = part(m, CFrame.new(0, 0.84, 0), V3(0.12, 0.24, 0.12), hex("ffc860"), Enum.Material.Neon)
+		New("PointLight", { Color = hex("ffb060"), Range = o.range or 9, Brightness = o.bright or 1.4, Parent = flame })
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- the old sea chart on the wall (front faces -z): islands + a dotted route; o.glow = the route lights up from the
+-- rubbing's mark down to a spot south of Daybreak (a ring)
+function Build.wall_chart(folder, o)
+	local m = newModel(folder, "CutWallChart")
+	local W, Hh = 6.2, 4.4
+	part(m, CFrame.new(0, 0, 0.05), V3(W + 0.4, Hh + 0.4, 0.1), hex("5a3c28"), Enum.Material.Wood)
+	part(m, CFrame.new(0, 0, 0), V3(W, Hh, 0.06), hex("d8c8a0"), Enum.Material.Fabric)
+	local rnd = Random.new(9)
+	local isl = { { -2.0, 1.1, 0.9 }, { 1.4, 1.3, 0.7 }, { 0.2, -0.2, 0.8 }, { -1.2, -1.4, 0.6 }, { 2.2, -0.9, 0.5 } }
+	for _, i in ipairs(isl) do
+		for _ = 1, 3 do
+			part(m, CFrame.new(i[1] + rnd:NextNumber(-0.2, 0.2), i[2] + rnd:NextNumber(-0.15, 0.15), -0.05), V3(i[3] * rnd:NextNumber(0.7, 1.1), i[3] * rnd:NextNumber(0.5, 0.8), 0.03), hex("8aa070"), Enum.Material.SmoothPlastic)
+		end
+	end
+	-- the route: from Inkwell (top right) down to the spot south of Daybreak (middle island)
+	local from, to = Vector2.new(1.4, 1.3), Vector2.new(0.3, -1.0)
+	local col = o.glow and hex("7af0ff") or hex("6a4a30")
+	for k = 0, 7 do
+		local p = from:Lerp(to, k / 7)
+		part(m, CFrame.new(p.X, p.Y, -0.06), V3(0.12, 0.12, 0.03), col, o.glow and Enum.Material.Neon or Enum.Material.SmoothPlastic)
+	end
+	if o.glow then
+		for k = 0, 7 do
+			local a = rad(k * 45)
+			part(m, CFrame.new(to.X + math.cos(a) * 0.3, to.Y + math.sin(a) * 0.3, -0.07), V3(0.12, 0.12, 0.03), col, Enum.Material.Neon)
+		end
+		local l = part(m, CFrame.new(to.X, to.Y, -0.8), V3(0.1, 0.1, 0.1), col)
+		l.Transparency = 1
+		New("PointLight", { Color = col, Range = 9, Brightness = 2, Parent = l })
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- a lumpy sack of loot (pivot at its tied neck, so it hangs from a hand); o.color
+function Build.sack(folder, o)
+	local m = newModel(folder, "CutSack")
+	local c = hex(o.color or "8a7a5a")
+	part(m, CFrame.new(0, -1.0, 0), V3(1.5, 1.7, 1.2), c, Enum.Material.Fabric, Enum.PartType.Ball)
+	part(m, CFrame.new(0.3, -1.4, 0.2), V3(0.9, 0.9, 0.8), c:Lerp(Color3.new(0, 0, 0), 0.12), Enum.Material.Fabric)
+	part(m, CFrame.new(0, -0.1, 0), V3(0.35, 0.4, 0.35), c, Enum.Material.Fabric)
+	if not o.color then
+		part(m, CFrame.new(0, -0.25, 0), V3(0.45, 0.12, 0.45), hex("4a3020"), Enum.Material.Fabric)
+		part(m, CFrame.new(0.5, -0.35, -0.3) * CFrame.Angles(rad(20), 0, rad(-30)), V3(0.25, 0.7, 0.5), hex("2a4a7a"), Enum.Material.Fabric) -- a book corner
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- a full moon low over the sea (pivot = its middle, face to -z)
+function Build.moon(folder, o)
+	local m = newModel(folder, "CutMoon")
+	local r = o.r or 30
+	local d = part(m, CFrame.Angles(rad(90), 0, 0), V3(r * 2, 0.5, r * 2), hex("fff2d0"), Enum.Material.Neon, Enum.PartType.Cylinder)
+	d.CFrame = CFrame.Angles(0, rad(90), 0) -- the cylinder's axis (X) along z
+	d.Size = V3(0.5, r * 2, r * 2)
+	d.CastShadow = false
+	local halo = part(m, CFrame.Angles(0, rad(90), 0) * CFrame.new(-1, 0, 0), V3(0.3, r * 2.6, r * 2.6), hex("b8c8f0"), Enum.Material.Neon, Enum.PartType.Cylinder)
+	halo.Transparency = 0.75
+	halo.CastShadow = false
+	for _, c in ipairs({ { -0.3, 0.25, 0.22 }, { 0.25, -0.2, 0.16 }, { 0.1, 0.35, 0.1 } }) do -- craters
+		local cp = part(m, CFrame.new(0, 0, 0), V3(0.2, r * c[3] * 2, r * c[3] * 2), hex("e4d4b0"), Enum.Material.Neon, Enum.PartType.Cylinder)
+		cp.CFrame = CFrame.new(c[1] * r, c[2] * r, -0.3) * CFrame.Angles(0, rad(90), 0)
+		cp.CastShadow = false
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- loose pages all over the floor (pivot on the floor)
+function Build.papers_floor(folder, o)
+	local m = newModel(folder, "CutPapers")
+	local rnd = Random.new(o.seed or 4)
+	local R = o.r or 7
+	for _ = 1, o.n or 16 do
+		part(m, CFrame.new(rnd:NextNumber(-R, R), 0.03 + rnd:NextNumber(0, 0.04), rnd:NextNumber(-R, R)) * CFrame.Angles(0, rad(rnd:NextNumber(0, 180)), rad(rnd:NextNumber(-4, 4))),
+			V3(0.85, 0.03, 1.1), hex("efe6d2"):Lerp(hex("d8c8a0"), rnd:NextNumber()), Enum.Material.Fabric)
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
 -- ------------------------------------------------------------------ effects
 local function emitter(parent, props)
 	local e = Instance.new("ParticleEmitter")
@@ -735,6 +1100,51 @@ local function burst(folder, kind, pos, n)
 			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 1) }),
 			Color = ColorSequence.new(hex("ffd860"), hex("e0a830")),
 			LightEmission = 0.5,
+		})
+	elseif kind == "shards" then -- window glass bursting into the room
+		e = emitter(p, {
+			Texture = Textures.px_square or Textures.px_cube,
+			Lifetime = NumberRange.new(0.5, 1.0),
+			Speed = NumberRange.new(14, 26),
+			SpreadAngle = Vector2.new(70, 70),
+			EmissionDirection = Enum.NormalId.Top,
+			Acceleration = V3(0, -60, 0),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-500, 500),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.28), NumberSequenceKeypoint.new(1, 0.1) }),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.8, 0.3), NumberSequenceKeypoint.new(1, 1) }),
+			Color = ColorSequence.new(hex("e0f0ff"), hex("9ab4e0")),
+			LightEmission = 0.6,
+		})
+	elseif kind == "papers" then -- loose pages fluttering down
+		e = emitter(p, {
+			Texture = Textures.px_square or Textures.px_cube,
+			Lifetime = NumberRange.new(2.0, 3.5),
+			Speed = NumberRange.new(5, 10),
+			SpreadAngle = Vector2.new(80, 80),
+			EmissionDirection = Enum.NormalId.Top,
+			Acceleration = V3(0, -5, 0),
+			Drag = 1.6,
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-180, 180),
+			Size = NumberSequence.new(0.45),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 1) }),
+			Color = ColorSequence.new(hex("f4ecd8"), hex("d8c8a0")),
+			LightEmission = 0.05,
+		})
+	elseif kind == "books" then -- books swept off a shelf
+		e = emitter(p, {
+			Texture = Textures.px_cube or Textures.px_square,
+			Lifetime = NumberRange.new(0.6, 0.9),
+			Speed = NumberRange.new(5, 10),
+			SpreadAngle = Vector2.new(50, 50),
+			EmissionDirection = Enum.NormalId.Top,
+			Acceleration = V3(0, -60, 0),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-300, 300),
+			Size = NumberSequence.new(0.5),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 1) }),
+			Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, hex("8a2a2a")), ColorSequenceKeypoint.new(0.5, hex("2a4a7a")), ColorSequenceKeypoint.new(1, hex("3a6a3a")) }),
 		})
 	else -- splash
 		e = emitter(p, {

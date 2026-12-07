@@ -2968,3 +2968,15 @@ New version notes go at the END of the remake section.
     the fight camera and the actors and blew out the hero's shirt; shot 7 camera 13 studs back (at 8 studs a 5.5-stud
     hero fills a fov-44 frame). Seen OK after 0.1.171: hero chained behind the bars with the jailer's line, the key
     grab with the jailer down, the throw with the wrecked hulk behind.
+  * 0.1.173-remake: S7 C2 Relic Seeker intro (Plan-OriginCutscenes 2.5, 576 frames, 8 shots), the last C2 story.
+    Frame = originFrame(850, 1150) (Inkwell), the library at local (0, -44) on its hill tier, door to +Z; shots 2-5 + 7
+    are a closed reading-room set at LIB_Y 300 (`Build.library_room`: x -10..11, z -13..8, 12 high, window in the +x
+    wall z -3..1, door in the -z wall x 3..6, shelves on -x and the right of +z, a night glow wall outside the window
+    so silhouettes read). Room pieces the raid changes are their own props: books (o.few = the leftovers),
+    window_glass, lib_door (o.open), plus desk_small, rubbing (o.glow lights one mark + a cyan PointLight), notebook_open,
+    notebook (held), quill, magnifier, candle (o.out), wall_chart (o.glow = the route south of Daybreak + a ring),
+    sack (o.color), moon, papers_floor. New burst kinds shards / papers / books. Extras robber1-3 + silhouette (all
+    050507, hood). Professor Quill = the map NPC copy (scaled to the player's height). Clips (preview): Cut_Study,
+    Cut_Write, Cut_SitSurprised, Cut_PointDown, Cut_Shield, Cut_Sweep, Cut_CarrySack (walk legs from gait()), Cut_KneelOffer;
+    reused Cut_Leap / Cut_Startle / Cut_Thrown / Cut_SitFallen / Cut_Give / Cut_Receive / Loco_Run. Exterior shots
+    (1, 6, 8) still need their cameras tuned against the real hill in Studio.

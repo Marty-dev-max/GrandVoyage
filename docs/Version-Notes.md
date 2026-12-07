@@ -3034,3 +3034,7 @@ New version notes go at the END of the remake section.
     Studio pitfalls this run: the test mode had been left on "Server & Clients" (MCP start_stop_play hangs, pick
     "Test"); scrubbing while the menu is up hides the menu and the menu camera wins (clear CutsceneScrub, click PLAY
     for real, then scrub).
+  * 0.1.180-remake: Relic Seeker shot 5 re-seen with its 0.6 warm fill (lit and readable: robber through the window,
+    hero startled, Quill shielding). The shove (328) was hidden behind Quill from the low lens: the camera now rises
+    over him (keys 312 / 332 / 408 up to y 9, looking down at the table) so rob3's shove, the hero falling beside
+    the table and the emptied shelves all read. rob1 stays by the window after his sweep (it reads as a lookout).

@@ -749,7 +749,8 @@ CS.List.RelicSeeker = {
 				{ 340, "papers", on = "room", at = { -2, 3.5, 2 }, n = 14 },
 				{ 366, "papers", on = "room", at = { -7, 5, -4 }, n = 10 },
 			},
-			cam = { { 288, { -3.0, 5.6, -11.5 }, { 3.0, 3.6, 1.5 }, 58, on = "room", roll = -10 }, { 408, { -2.4, 5.4, -10.6 }, { 2.4, 3.4, 1.5 }, 58, on = "room", roll = -6 } },
+			cam = { { 288, { -3.0, 5.6, -11.5 }, { 3.0, 3.6, 1.5 }, 58, on = "room", roll = -10 }, { 312, { -2.6, 7.4, -11.3 }, { -0.2, 2.9, 2.0 }, 57, on = "room", roll = -6 },
+				{ 332, { -2.0, 9.0, -11.0 }, { -1.6, 2.4, 2.4 }, 56, on = "room", roll = -3 }, { 408, { -1.8, 8.6, -10.4 }, { -1.4, 2.6, 2.2 }, 54, on = "room", roll = -2 } }, -- 0.1.180: rises over Quill for the shove (he hid it)
 			sounds = { { 296, "RefineBreak", 0.9 }, { 296, "ImpactThump", 0.8 }, { 300, "HammerThud", 0.9 }, { 316, "MapFlutter", 0.6 },
 				{ 330, "PunchHit", 0.6 }, { 332, "MapFlutter2", 0.5 }, { 344, "ImpactThump", 0.6 }, { 366, "MapFlutter", 0.4 }, { 376, "StepWood", 0.5 }, { 392, "StepWood", 0.5 } },
 		},

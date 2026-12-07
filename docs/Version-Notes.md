@@ -3134,6 +3134,15 @@ New version notes go at the END of the remake section.
       and, for Musket NPCs, always plays GESTURES.Sentry (port arms, angles solved offline: gun diagonal across the
       chest, left hand on the barrel) instead of the role gesture + wave; a state built before the attribute arrived
       is rebuilt (st.musket). Facing you while talking still works on top.
+    - 0.1.191-0.1.194 (fixes seen in Studio): only NAVY_ROLES (Guide, Commissary, Trader, Marine = the 4 Navy staff) are
+      armed, not the harbour Shipwright / Informant / Tavern Keeper. NpcLife re-reads a layout when blocks are added
+      later (DescendantAdded -> st.dirty; it first puts the posed blocks back with NpcLife.Rest): the runtime musket
+      reached a joining client after the baked body and stayed on the ground. Island NPCs are built x1.5 (head 2.625
+      vs VoxelChar.HEAD 1.75): NpcLife now scales its pivots / classification by st.k = head / 1.75 (every NPC
+      gesture bent at x1 joints before) and ArmNavy scales the hand spot and the gun. The forearm alone could not
+      hold the gun across the chest, so the musket sits in the hand with a wrist turn (NPC_WRIST) and NpcMusket blocks
+      are filed with the right forearm by name; Sentry re-solved with an elbow/forearm-outside-the-torso penalty:
+      right hand at the hip, gun diagonal past the left shoulder, left hand on the barrel (front view checked).
   * 0.1.192-remake (owner: "let the pirate ships last longer so they are seen about as much; crew should not warp after
     you, not when knocked out, not up to high places: they climb within their limits, and run on the ground when you fly,
     per their orders"):

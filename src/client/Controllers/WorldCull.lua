@@ -234,6 +234,28 @@ local function show(z, now, at)
 	z.busy = false
 end
 
+-- 0.1.166 (S7 cutscenes): a cutscene films an island far from the character. Reveal brings the zones round a point
+-- back at once (the cutscene measures the ground right after), Pin keeps them from being culled till Pin(nil).
+local pinned = nil
+local function nearPoint(z, at)
+	return at and Vector3.new(at.X - z.center.X, 0, at.Z - z.center.Z).Magnitude - z.radius < 120
+end
+function WC.Reveal(at)
+	for _, z in ipairs(zones) do
+		if nearPoint(z, at) then
+			while z.busy do -- a hide / show in progress: let it finish, then undo it
+				task.wait()
+			end
+			if z.hidden then
+				show(z, true)
+			end
+		end
+	end
+end
+function WC.Pin(at)
+	pinned = at
+end
+
 local curWorld
 local function setup(world)
 	curWorld = world
@@ -308,7 +330,7 @@ function WC.Start()
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		for _, z in ipairs(zones) do
 			if z.hidden and not z.busy then
-				for _, at in ipairs({ cam.Focus.Position, root and root.Position }) do
+				for _, at in ipairs({ cam.Focus.Position, root and root.Position or pinned, pinned }) do
 					if at and Vector3.new(at.X - z.center.X, 0, at.Z - z.center.Z).Magnitude - z.radius < 120 then
 						show(z, true)
 						break
@@ -353,6 +375,7 @@ function WC.Start()
 				-- it again at once (root within 120), so a camera far from the character (cutscene, fly-over,
 				-- spectating) hid + re-showed it every second: ~3,900 parts stashed per flip on Bastion Rock.
 				local near = root and Vector3.new(root.Position.X - z.center.X, 0, root.Position.Z - z.center.Z).Magnitude - z.radius < 120
+				near = near or nearPoint(z, pinned)
 				if not z.hidden and d > far and not near then
 					task.spawn(hide, z)
 				elseif z.hidden and d < far - 70 then

@@ -2928,3 +2928,8 @@ New version notes go at the END of the remake section.
     raw spot (a third of the way back toward Daybreak) and shot 1 of Marine Cadet filmed the sea floor. The yaw is
     unchanged (same direction). Castaway: shot 6 camera a step back and aimed higher (Rowan's legs filled the frame,
     a sand bank behind him read as a wall). Seen OK in run 4: PxKeep subtitles, the under-water grade.
+  * 0.1.167-remake: the intro of an island far from the character measured its ground while WorldCull still had the
+    island stashed (Parent = nil on this client), so every point fell to sea level (bugler + camera under the sea).
+    `WorldCull.Reveal(pos)` brings the zones round a point back at once, `WorldCull.Pin(pos | nil)` keeps them from
+    being culled; Controllers/Cutscene pins + reveals the frame's centre before building and unpins at the end, and
+    sets `cam.Focus` with the camera every frame.

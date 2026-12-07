@@ -30,6 +30,7 @@ local UI = require(script.Parent.Parent.UI.UIKit)
 local State = require(script.Parent.Parent.State)
 local Atmos = require(script.Parent.Atmos)
 local Audio = require(script.Parent.Audio)
+local WorldCull = require(script.Parent.WorldCull)
 
 local Cutscene = {}
 Cutscene.Playing = false
@@ -890,6 +891,10 @@ local function run(def, ctx, opts)
 	local fr = def.frame
 	local FM = CFrame.new(fr.x or 0, 0, fr.z or 0) * CFrame.Angles(0, rad(fr.yaw or 0), 0)
 	local S = fr.scale or 1.5
+	-- 0.1.166: the filmed island may be culled on this client (WorldCull stashes far islands): bring it back before
+	-- the ground is measured, and keep it while the cutscene runs
+	pcall(WorldCull.Pin, FM.Position)
+	pcall(WorldCull.Reveal, FM.Position)
 
 	-- ground under a world (x, z): the map's walkable top, never below the sea
 	local excl = { folder }
@@ -1389,6 +1394,7 @@ local function run(def, ctx, opts)
 			cf = cf * CFrame.new(rnd:NextNumber(-0.35, 0.35), rnd:NextNumber(-0.35, 0.35), 0) * CFrame.Angles(0, 0, rad(rnd:NextNumber(-2, 2)))
 		end
 		cam.CFrame = cf
+		cam.Focus = cf -- WorldCull + level of detail follow the camera's focus
 		local night = s.def.clock and (s.def.clock >= 19 or s.def.clock < 5)
 		if s.def.underwater then -- the camera sits in the dark sea: a teal key so the hero + pendant read
 			fill.Brightness, fill.Color = s.def.fill or 2.4, hex("7fe0d8")
@@ -1597,6 +1603,7 @@ local function cleanup(ctx)
 		ctx.folder:Destroy()
 		ctx.folder = nil
 	end
+	pcall(WorldCull.Pin, nil)
 	for _, p in ipairs(ctx.hiddenParts) do
 		if p.Parent then
 			p.LocalTransparencyModifier = 0

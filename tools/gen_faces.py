@@ -92,6 +92,19 @@ EYES = [
     dict(name='Beady', rx=30, ry=32, tilt=0.0, lid=7, lash=0, iris=0.98, pupil='bead', shine=1, lower=False, brow=20, bw=12),
     dict(name='Crazed', rx=58, ry=54, tilt=0.0, lid=7, lash=0, iris=0.3, pupil='dot', shine=0, lower=True, brow=-12, bags=True),
     dict(name='Feral', rx=56, ry=36, tilt=0.26, lid=12, lash=1, iris=0.9, pupil='slit', shine=1, lower=True, brow=26, bw=12, lidcut=0.12),
+    # 0.1.237 (owner: more eyes)
+    dict(name='Doe', rx=50, ry=62, tilt=-0.04, lid=9, lash=3, iris=0.9, pupil='dot', shine=3, lower=True),
+    dict(name='Narrow', rx=64, ry=24, tilt=0.06, lid=11, lash=1, iris=0.95, pupil='dot', shine=1, lower=False, brow=6),
+    dict(name='Upturned', rx=58, ry=40, tilt=0.32, lid=10, lash=2, iris=0.8, pupil='dot', shine=2, lower=True),
+    dict(name='Droopy', rx=56, ry=42, tilt=-0.26, lid=9, lash=1, iris=0.8, pupil='dot', shine=1, lower=True, lidcut=0.18, brow=-10),
+    dict(name='Hooded', rx=58, ry=44, tilt=0.02, lid=14, lash=0, iris=0.78, pupil='dot', shine=1, lower=False, lidcut=0.42),
+    dict(name='Sly', rx=62, ry=32, tilt=0.24, lid=11, lash=2, iris=0.7, pupil='dot', shine=1, lower=False, lidcut=0.2, look=10, brow=4),
+    dict(name='Glare', rx=56, ry=36, tilt=0.12, lid=13, lash=0, iris=0.55, pupil='dot', shine=0, lower=True, brow=28, bw=13, lidcut=0.3),
+    dict(name='Teary', rx=54, ry=56, tilt=-0.1, lid=8, lash=2, iris=0.84, pupil='dot', shine=3, lower=True, brow=-16, tears=True),
+    dict(name='Dot', closed='dot'),
+    dict(name='Squint', closed='squint'),
+    dict(name='Gem', rx=54, ry=56, tilt=0.04, lid=9, lash=2, iris=0.86, pupil='diamond', shine=1, lower=True),
+    dict(name='Wide', rx=60, ry=64, tilt=0.0, lid=7, lash=1, iris=0.6, pupil='dot', shine=2, lower=True, brow=-6),
 ]
 
 
@@ -133,6 +146,10 @@ def draw_eye(layers, cx, cy, st, mirror):
         over.polygon(star(ix, iy, ir * 0.62, 5, 0.45), fill=(255, 250, 220, 255))
     elif p == 'heart':
         over.polygon(heart(ix, iy + 2, ir * 0.6), fill=(255, 90, 140, 255))
+    elif p == 'diamond':
+        dm = [(S(ix), S(iy - ir * 0.75)), (S(ix + ir * 0.5), S(iy)), (S(ix), S(iy + ir * 0.75)), (S(ix - ir * 0.5), S(iy))]
+        over.polygon(dm, fill=(20, 14, 24, 235))
+        over.polygon([(S(ix), S(iy - ir * 0.45)), (S(ix + ir * 0.22), S(iy)), (S(ix), S(iy + ir * 0.1)), (S(ix - ir * 0.22), S(iy))], fill=(255, 255, 255, 200))
     elif p == 'ring':
         for k in range(3):
             rr = ir * (0.3 + 0.22 * k)
@@ -175,6 +192,11 @@ def draw_eye(layers, cx, cy, st, mirror):
     if st.get('lower'):
         low = ellipse_pts(cx, cy, rx * 0.8, ry, 40, 140, 30, tilt=tilt)
         over.line(low, fill=(60, 40, 50, 170), width=S(3), joint='curve')
+    if st.get('tears'):
+        tx, ty = cx + m * rx * 0.55, cy + ry * 0.95
+        over.line(ellipse_pts(cx, cy, rx * 0.8, ry, 40, 140, 30, tilt=tilt), fill=(150, 210, 255, 200), width=S(5), joint='curve')
+        over.polygon([(S(tx), S(ty)), (S(tx + 8), S(ty + 16)), (S(tx), S(ty + 24)), (S(tx - 8), S(ty + 16))], fill=(150, 210, 255, 235))
+        over.ellipse([S(tx - 8), S(ty + 10), S(tx + 8), S(ty + 26)], fill=(150, 210, 255, 235))
     if st.get('bags'):
         bag = ellipse_pts(cx, cy + ry * 0.35, rx * 0.7, ry * 0.9, 30, 150, 30, tilt=tilt)
         over.line(bag, fill=(120, 90, 110, 140), width=S(3))
@@ -191,6 +213,12 @@ def draw_closed(over, cx, cy, kind, m=1):
     if kind == 'happy':
         arc = ellipse_pts(cx, cy + 30, 72, 56, 200, 340, 30)
         over.line(arc, fill=INK, width=S(11), joint='curve')
+    elif kind == 'dot':  # little round dot eyes
+        over.ellipse([S(cx - 20), S(cy - 22), S(cx + 20), S(cy + 22)], fill=INK)
+        over.ellipse([S(cx - 12), S(cy - 15), S(cx - 2), S(cy - 5)], fill=WHITE)
+    elif kind == 'squint':  # > <
+        tip = cx - m * 34
+        over.line([(S(cx + m * 40), S(cy - 34)), (S(tip), S(cy)), (S(cx + m * 40), S(cy + 34))], fill=INK, width=S(11), joint='curve')
     else:
         arc = ellipse_pts(cx, cy - 16, 74, 34, 20, 160, 30)
         over.line(arc, fill=INK, width=S(10), joint='curve')
@@ -202,7 +230,7 @@ def make_eyes(i, st):
     layers = [canvas(EW, EH) for _ in range(4)]
     L, R = (EW * 0.25, EH * 0.58), (EW * 0.75, EH * 0.58)
     closed = st.get('closed')
-    if closed in ('happy', 'line'):
+    if closed in ('happy', 'line', 'dot', 'squint'):
         over = ImageDraw.Draw(layers[3])
         draw_closed(over, *L, closed, -1)
         draw_closed(over, *R, closed, 1)
@@ -313,6 +341,47 @@ def make_mouth(i, kind):
                   fill=(220, 40, 60, 255))
         pts, _ = opening(30, 16, -4, teeth=True, tongue=False, flat_top=True)
         d.line(pts + [pts[0]], fill=INK, width=S(5))
+    # 0.1.237 (owner: more mouths)
+    elif kind == 'buck':
+        arc(32, 14, 20, 160)
+        for x0 in (cx - 10, cx + 1):
+            d.rectangle([S(x0), S(cy + 12), S(x0 + 9), S(cy + 25)], fill=TEETH, outline=INK, width=S(3))
+    elif kind == 'bite':
+        d.line([(S(cx - 26), S(cy)), (S(cx + 26), S(cy))], fill=INK, width=S(7))
+        for x0 in (cx - 9, cx + 1):
+            d.rectangle([S(x0), S(cy + 2), S(x0 + 8), S(cy + 10)], fill=TEETH, outline=INK, width=S(2))
+    elif kind == 'widegrin':
+        pts, _ = opening(54, 30, -8, teeth=True, flat_top=True)
+        d.line(pts + [pts[0]], fill=INK, width=S(6))
+    elif kind == 'pucker':
+        d.ellipse([S(cx - 9), S(cy - 9), S(cx + 9), S(cy + 1)], fill=(232, 120, 132, 255), outline=INK, width=S(4))
+        d.ellipse([S(cx - 10), S(cy - 1), S(cx + 10), S(cy + 11)], fill=(232, 120, 132, 255), outline=INK, width=S(4))
+    elif kind == 'sneer':
+        d.line([(S(cx - 28), S(cy + 6)), (S(cx + 4), S(cy + 3)), (S(cx + 26), S(cy - 10))], fill=INK, width=S(7), joint='curve')
+        d.polygon([(S(cx + 8), S(cy + 1)), (S(cx + 15), S(cy - 2)), (S(cx + 13), S(cy + 9))], fill=TEETH, outline=INK)
+    elif kind == 'gap':
+        pts, _ = opening(34, 22, -4, teeth=True, flat_top=True)
+        d.rectangle([S(cx - 3), S(cy - 5), S(cx + 3), S(cy + 3)], fill=INSIDE)
+        d.line(pts + [pts[0]], fill=INK, width=S(6))
+    elif kind == 'smug':
+        d.line(ellipse_pts(cx + 4, cy - 2, 24, 10, 15, 150, 24), fill=INK, width=S(7), joint='curve')
+        d.line([(S(cx + 30), S(cy - 8)), (S(cx + 33), S(cy + 2))], fill=INK, width=S(5))
+    elif kind == 'sad':
+        pts = [(S(cx - 26 + k * 4), S(cy + 8 - math.sin(k / 13 * math.pi) * 9 + (1.5 if k % 2 else -1.5))) for k in range(14)]
+        d.line(pts, fill=INK, width=S(6), joint='curve')
+    elif kind == 'whistle':
+        d.ellipse([S(cx + 2), S(cy - 9), S(cx + 18), S(cy + 9)], fill=INSIDE, outline=INK, width=S(5))
+    elif kind == 'drool':
+        arc(34, 16, 20, 160)
+        d.ellipse([S(cx + 20), S(cy + 10), S(cx + 29), S(cy + 26)], fill=(180, 220, 255, 235), outline=(90, 140, 190, 255), width=S(2))
+    elif kind == 'fangs':
+        arc(36, 16, 15, 165, 8)
+        for fx in (cx - 16, cx + 12):
+            d.polygon([(S(fx), S(cy + 13)), (S(fx + 9), S(cy + 12)), (S(fx + 5), S(cy + 27))], fill=TEETH, outline=INK)
+    elif kind == 'jagged':
+        d.rounded_rectangle([S(cx - 32), S(cy - 12), S(cx + 32), S(cy + 12)], radius=S(6), fill=TEETH, outline=INK, width=S(6))
+        zz = [(S(cx - 30 + k * 7.5), S(cy + (-7 if k % 2 == 0 else 7))) for k in range(9)]
+        d.line(zz, fill=INK, width=S(4), joint='curve')
     down(img, MW, MH).save(os.path.join(OUT, f'mouth{i}.png'))
 
 
@@ -369,7 +438,10 @@ MARKS = ['Scar', 'Stubble', 'ClownPaint', 'WarPaint', 'Gills', 'Whiskers']
 MOUTHS = [('Smile', 'smile'), ('Grin', 'grin'), ('Smirk', 'smirk'), ('Open', 'o'), ('Flat', 'flat'), ('Frown', 'frown'),
           ('Cat', 'cat'), ('Fang', 'fang'), ('Shout', 'shout'), ('Tongue', 'tongue'), ('Small Smile', 'small'),
           ('Nervous', 'wavy'), ('Toothy', 'toothy'), ('Pout', 'pout'), ('Laugh', 'laugh'), ('Clench', 'clench'),
-          ('Happy', 'open_smile'), ('Snarl', 'snarl'), ('Scowl', 'scowl'), ('Painted', 'painted')]
+          ('Happy', 'open_smile'), ('Snarl', 'snarl'), ('Scowl', 'scowl'), ('Painted', 'painted'),
+          ('Buck Teeth', 'buck'), ('Lip Bite', 'bite'), ('Wide Grin', 'widegrin'), ('Pucker', 'pucker'), ('Sneer', 'sneer'),
+          ('Gap Tooth', 'gap'), ('Smug', 'smug'), ('Sad', 'sad'), ('Whistle', 'whistle'), ('Drool', 'drool'),
+          ('Twin Fangs', 'fangs'), ('Jagged', 'jagged')]
 
 
 def preview():

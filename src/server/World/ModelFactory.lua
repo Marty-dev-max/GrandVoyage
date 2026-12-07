@@ -538,6 +538,10 @@ function MF.NPC(name, color, hatKind)
 				look.pants = idx(Looks.Pants, v)
 			elseif k == "shoes" then
 				look.shoes = idx(Looks.Shoes, v)
+			elseif k == "beard" then
+				look.beard = idx(Looks.Beards, v) -- 0.1.237
+			elseif k == "scar" then
+				look.scar = idx(Looks.Scars, v)
 			elseif k == "hat" then
 				hatKind = v
 			elseif k ~= "mark" and k ~= "race" and k ~= "variant" then

@@ -291,7 +291,7 @@ end
 
 local function lookKey(look, heritage, variant)
 	local parts = { heritage or "", tostring(variant or 1) }
-	for _, k in ipairs({ "body", "hair", "eyes", "mouth", "shirt", "pants", "shoes" }) do -- 0.1.82: body was missing (preview never changed)
+	for _, k in ipairs({ "body", "hair", "eyes", "mouth", "shirt", "pants", "shoes", "beard", "scar" }) do -- 0.1.82: body was missing (preview never changed)
 		table.insert(parts, tostring(look[k]))
 	end
 	for _, k in ipairs(Looks.ColorKeys) do
@@ -755,10 +755,10 @@ local function buildEdit()
 	label(f, "CHARACTER CREATION", 14, PIXEL.cream, { Position = UDim2.fromOffset(30, 38), Size = UDim2.fromOffset(500, 20) })
 	label(f, "Drag / hold right mouse to turn, wheel or pinch to zoom", 9, Color3.fromRGB(190, 200, 230), { Position = UDim2.fromOffset(30, 62), Size = UDim2.fromOffset(500, 14) })
 	local side = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(28, 88), Size = UDim2.fromOffset(150, 490), Parent = f })
-	UI.List(side, Enum.FillDirection.Vertical, 8)
+	UI.List(side, Enum.FillDirection.Vertical, 6)
 	local rows = {}
 	for i, cat in ipairs(Looks.Categories) do
-		local btn = pixelButton(side, cat.label, PIXEL.panelHi, UDim2.fromOffset(150, 46), function()
+		local btn = pixelButton(side, cat.label, PIXEL.panelHi, UDim2.fromOffset(150, 40), function() -- 0.1.237: 9 categories (BEARD, SCARS)
 			category = cat.key
 			target = cat.colors[1] or target
 			refreshEdit()
@@ -791,6 +791,8 @@ local function buildEdit()
 		hair = { yaw = 0.55, pitch = 0.2, limbs = { Head = true }, margin = 1.08 },
 		eyes = { yaw = 0, pitch = 0.05, limbs = { Head = true }, fit = "VoxelHead", margin = 1.02 },
 		mouth = { yaw = 0, pitch = 0.05, limbs = { Head = true }, fit = "VoxelHead", margin = 1.02 },
+		beard = { yaw = 0.35, pitch = 0.05, limbs = { Head = true }, margin = 1.04 }, -- 0.1.237 (long beards reach below the head)
+		scar = { yaw = 0, pitch = 0.05, limbs = { Head = true }, fit = "VoxelHead", margin = 1.02 },
 		shirt = { yaw = 0.4, pitch = 0.12, limbs = TORSO },
 		pants = { yaw = 0.4, pitch = 0.12, limbs = LEGS },
 		shoes = { yaw = 0.6, pitch = 0.45, limbs = { LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true } },

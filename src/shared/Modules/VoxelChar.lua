@@ -7,6 +7,7 @@
 --    Its pivot is between the feet; move it with :PivotTo.
 local Looks = require(script.Parent.Parent.Config.Looks)
 local Coplanar = require(script.Parent.Coplanar)
+local FV = require(script.Parent.FineVox) -- 0.1.237: half-size hair / beard cells + scar plates
 local okFaces, FaceImages = pcall(require, script.Parent.Parent.Config.FaceImages)
 if not okFaces then
 	FaceImages = {}
@@ -904,8 +905,11 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 		faceLayer("mark" .. look.mark, 0, 0, 1, 1, nil, 6) -- v0.25.91: monster face marks (scar, stubble, clown paint ...)
 	end
 
-	local style = HAIR[look.hair] or HAIR[1]
-	local lumpy = not NO_LUMP[look.hair] and not LITE
+	-- 0.1.237 (owner: smaller, finer hair blocks): hair is built on FV's half-size grid. Old styles are refined from
+	-- their 8-grid shape; new ones (FV.HAIR) are drawn on it. `style` stays an 8-grid function for the race parts below.
+	local fineStyle = FV.HAIR[look.hair]
+	local style = fineStyle and FV.Coarse(fineStyle) or HAIR[look.hair] or HAIR[1]
+	local lumpy = not fineStyle and not NO_LUMP[look.hair] and not LITE
 	local function cellCF(ix, iy, iz, len)
 		-- ix 0..7 is left->right as seen from the front: the front is -Z, so screen-left is +X
 		local cx = (ix + len / 2) * u - H / 2
@@ -932,7 +936,7 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 			end
 		end
 	end
-	emitRuns(function(x, y, z)
+	local function coarseHair(x, y, z)
 		if x >= 0 and x <= 7 and y >= 0 and y <= 7 and z >= 0 and z <= 7 then
 			return nil -- never inside the head cube
 		end
@@ -941,13 +945,103 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 		if lumpy and not v and y == 9 and inHead(x, z) and style(x, 8, z) and hash(x, 9, z) < 0.62 then
 			v = 1
 		end
-		if v == 1 and not LITE and hash(x, y, z) > 0.9 then
-			v = 3 -- a few lighter highlight blocks
-		end
 		return v
-	end, function(v)
-		return v == 2 and hair2 or (v == 3 and light(hair1, 0.22) or hair1)
-	end, "Hair")
+	end
+	-- the fine hair cells (also kept so facial hair never grows inside the hair)
+	local hairSet = FV.Set()
+	if fineStyle then
+		for Z = -8, 25 do
+			for Y = -26, 34 do
+				for X = -8, 23 do
+					if not FV.InHead(X, Y, Z) then
+						local v = fineStyle(X, Y, Z)
+						if v then
+							FV.Put(hairSet, X, Y, Z, v)
+						end
+					end
+				end
+			end
+		end
+	elseif look.hair ~= Looks.BALD then
+		FV.FromCoarse(coarseHair, hairSet)
+	end
+	local f = H / FV.N
+	-- one merged box of fine cells X0..X1 / Y0..Y1 / Z0..Z1 (same axes as cellCF), kept out of Coplanar (`true`):
+	-- the merge never overlaps two colors on one face, and Coplanar's pair test is too slow for hundreds of boxes
+	local function fineBox(X0, X1, Y0, Y1, Z0, Z1, color, name)
+		local b = newBlock(Vector3.new((X1 - X0 + 1) * f + 0.004, (Y1 - Y0 + 1) * f + 0.004, (Z1 - Z0 + 1) * f + 0.004), color, name)
+		local cx = (X0 + X1 + 1) / 2 * f - H / 2
+		local cy = (Y0 + Y1 + 1) / 2 * f - H / 2
+		local cz = (Z0 + Z1 + 1) / 2 * f - H / 2
+		emit(b, "Head", headCF * CFrame.new(-cx, cy, cz), hsize, true)
+	end
+	if LITE and not fineStyle then
+		-- NPC crews / creator tiles of other categories: the old big blocks (far fewer parts)
+		emitRuns(coarseHair, function(v)
+			return v == 2 and hair2 or hair1
+		end, "Hair")
+	else
+		FV.Shine(hairSet)
+		local HAIR_COLORS = { hair1, hair2, light(hair1, 0.22), dark(hair1, 0.16) }
+		FV.Mesh(hairSet, function(X0, X1, Y0, Y1, Z0, Z1, v)
+			fineBox(X0, X1, Y0, Y1, Z0, Z1, HAIR_COLORS[v] or hair1, "Hair")
+		end)
+	end
+
+	-- ===== 0.1.237 facial hair + scars (owner) =====
+	local beard1 = C("beard1")
+	local scarC = skin:Lerp(Color3.fromRGB(214, 116, 120), 0.6)
+	local g = H / 32
+	-- a painted mark on the 32-grid: face = "front" | "left" | "right" (screen-left = model +X), out = studs off the head
+	local function plates(cells, face, out, colors, name)
+		FV.Rects(cells, function(p0, p1, q0, q1, v)
+			local w, h = (p1 - p0 + 1) * g, (q1 - q0 + 1) * g
+			local a = (p0 + p1 + 1) / 2 * g - H / 2
+			local y = (q0 + q1 + 1) / 2 * g - H / 2
+			local size, rel
+			if face == "front" then
+				size, rel = Vector3.new(w, h, 0.018), CFrame.new(-a, y, -H / 2 - out)
+			else
+				local sx = face == "left" and 1 or -1
+				size, rel = Vector3.new(0.018, h, w), CFrame.new(sx * (H / 2 + out), y, a)
+			end
+			local b = newBlock(size, colors[v] or colors[1], name)
+			b.CastShadow = false
+			emit(b, "Head", headCF * rel, hsize, true)
+		end)
+	end
+	local SC = look.scar
+	if look.beard == 2 then
+		local front, side = FV.Stubble()
+		local tone = { skin:Lerp(beard1, 0.42) }
+		plates(front, "front", 0.045, tone, "Stubble")
+		plates(side, "left", 0.045, tone, "Stubble")
+		plates(side, "right", 0.045, tone, "Stubble")
+	end
+	if FV.SCARS[SC] then
+		-- in front of the face decals (they reach -H/2 - 0.046), behind any beard block (-H/2 - f)
+		plates(FV.SCARS[SC], "front", 0.058, { scarC, skin:Lerp(Color3.fromRGB(70, 34, 40), 0.6) }, "Scar")
+	end
+	local beardFn = FV.BEARDS[look.beard]
+	if beardFn then
+		local set = FV.Set()
+		for Z = -4, 18 do
+			for Y = -14, 16 do
+				for X = -3, 18 do
+					if not FV.InHead(X, Y, Z) and not FV.Get(hairSet, X, Y, Z) then
+						local v = beardFn(X, Y, Z)
+						if v then
+							FV.Put(set, X, Y, Z, v)
+						end
+					end
+				end
+			end
+		end
+		local BEARD_COLORS = { beard1, dark(beard1, 0.25), light(beard1, 0.2), nil, Color3.fromRGB(232, 188, 72) }
+		FV.Mesh(set, function(X0, X1, Y0, Y1, Z0, Z1, v)
+			fineBox(X0, X1, Y0, Y1, Z0, Z1, BEARD_COLORS[v] or beard1, v == 5 and "BeardBead" or "Beard")
+		end)
+	end
 
 	-- ===== Heritage feature (variant colors / shapes from Config/Looks) =====
 	femFit = nil -- 0.1.65: wings / fins / flames keep their own shape on the female torso (femFit is for clothes)
@@ -1201,11 +1295,15 @@ end
 -- with a block of another color are pushed apart (Coplanar), then emitted. Real characters scale the result (Apply).
 local function buildAll(look, heritage, variant, mode, place, emit)
 	local q = {}
-	buildBlocks(look, heritage, variant, mode, place, function(b, partName, cf)
-		table.insert(q, { b, cf, partName })
+	local grid = {} -- 0.1.237: fine hair / beard / scar blocks skip Coplanar (built gap-free on their own grid)
+	buildBlocks(look, heritage, variant, mode, place, function(b, partName, cf, _, fine)
+		table.insert(fine and grid or q, { b, cf, partName })
 	end)
 	Coplanar.Fix(q)
 	for _, e in ipairs(q) do
+		emit(e[1], e[3], e[2])
+	end
+	for _, e in ipairs(grid) do
 		emit(e[1], e[3], e[2])
 	end
 end

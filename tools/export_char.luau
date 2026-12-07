@@ -240,6 +240,7 @@ elseif mode == "tile" then
 	local LEGS = { LowerTorso = true, LeftUpperLeg = true, RightUpperLeg = true, LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true }
 	local VIEW = { -- yaw, pitch, limbs, fit, margin (Menu TILE_VIEW, kept in step by hand)
 		hair = { 0.55, 0.2, { Head = true }, nil, 1.08 }, eyes = { 0, 0.05, { Head = true }, "VoxelHead", 1.02 }, mouth = { 0, 0.05, { Head = true }, "VoxelHead", 1.02 },
+		beard = { 0.35, 0.05, { Head = true }, nil, 1.04 }, scar = { 0, 0.05, { Head = true }, "VoxelHead", 1.02 },
 		shirt = { 0.4, 0.12, TORSO }, pants = { 0.4, 0.12, LEGS },
 		shoes = { 0.6, 0.45, { LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true } }, body = { 0.35, 0.08 },
 	}
@@ -262,6 +263,65 @@ elseif mode == "tile" then
 	dump(m, roblox.Vector3.new(0, 0, 0))
 	local pos, at = VC.FitCamera(m, v[1], v[2], 38, v[4], v[5])
 	out.camera = { pos = { pos.X, pos.Y, pos.Z }, at = { at.X, at.Y, at.Z }, fov = 38 }
+elseif mode == "heads" then
+	-- 0.1.237: head close-ups of one category, two views each (3/4 front + 3/4 back for hair, front + 3/4 for the
+	-- face ones): lune run tools/export_char.luau x.rbxlx out.json heads hair|beard|scar|eyes|mouth [first] [last]
+	-- then render_parts.py out.json out.png front <w> <h>. Prints the block count of each head.
+	local cat = process.args[4] or "hair"
+	local list = ({ hair = Looks.Hair, beard = Looks.Beards, scar = Looks.Scars, eyes = Looks.Eyes, mouth = Looks.Mouths })[cat]
+	local first, last = tonumber(process.args[5]) or 1, tonumber(process.args[6]) or #list
+	local COLS = 6
+	local tints = { "462C1E", "1C1A22", "C48646", "C42A2E", "F4F4F4", "7A4A28", "3880EC", "96989F" }
+	local skins = { "F6D0AA", "D6A478", "A06C48", "FFE2C4", "7C5236", "EABE96" }
+	local views = cat == "hair" and { 0.6, math.pi + 0.6 } or { 0, 0.75 }
+	local n = 0
+	for i = first, last do
+		n += 1
+		local look = Looks.Default()
+		look[cat] = i
+		look.hair1 = tints[(i % #tints) + 1]
+		look.hair2 = tints[((i + 3) % #tints) + 1]
+		look.skin = skins[(i % #skins) + 1]
+		if cat == "beard" or cat == "scar" then
+			look.hair = 3
+		end
+		local col, row = (n - 1) % COLS, (n - 1) // COLS
+		for vi, yaw in views do
+			local m = VC.Preview(look, "Islander", 1)
+			local drop = {}
+			local count = 0
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") and d.Name ~= "Root" then
+					if d:GetAttribute("Limb") ~= "Head" then
+						table.insert(drop, d)
+					elseif d.Transparency < 1 then
+						count += 1
+					end
+				end
+			end
+			for _, d in drop do
+				d:Destroy()
+			end
+			if vi == 1 then
+				print(string.format("%s %d %s: %d head blocks", cat, i, list[i], count))
+			end
+			local at = roblox.CFrame.new(-(col * 6.4 + (vi - 1) * 2.7), 40 - row * 3.2, 0) * roblox.CFrame.Angles(0, yaw, 0) * roblox.CFrame.new(0, -5.6, 0) -- (-x: the front render mirrors x)
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") and (d.Transparency < 0.98 or d:FindFirstChild("FaceDecal")) then
+					local cf = at * d.CFrame
+					local c = d.Color
+					if d.Transparency < 0.98 then
+						table.insert(out.parts, { shape = "Block", cf = cfArr(cf), size = { d.Size.X, d.Size.Y, d.Size.Z }, color = { c.R, c.G, c.B }, mat = "SmoothPlastic", t = 0 })
+					end
+					local dec = d:FindFirstChild("FaceDecal")
+					if dec then
+						local tc = dec.Color3
+						table.insert(out.parts, { img = "assets/faces/" .. dec:GetAttribute("Img") .. ".png", cf = cfArr(cf * roblox.CFrame.new(0, 0, -0.012)), size = { d.Size.X, d.Size.Y, 0 }, color = { tc.R, tc.G, tc.B } })
+					end
+				end
+			end
+		end
+	end
 elseif mode == "races" then
 	-- every variant of the races with body parts (wings / fins / horns), seen from behind-left so backs show too
 	local r = rng(11)

@@ -127,7 +127,7 @@ end
 
 -- their look: everything random from the seed (SERVER only: Looks.Random walks pairs, so clients could differ)
 function R.Look(c)
-	return Looks.Sanitize(Looks.Random(Random.new(c.seed + 99)))
+	return Looks.Sanitize(Looks.Random(Random.new(c.seed + 99), true)) -- 0.1.237: classic styles, old draw order
 end
 
 -- what one recruit adds: { stat = value } (job effect x tier x Skill, plus the Trait)

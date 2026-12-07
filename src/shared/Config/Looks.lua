@@ -24,7 +24,11 @@ L.Hair = {
 	"Messy", "Spiky", "Short", "Long", "Ponytail", "Bowl", "Crest", "Bun", "Swept", "Twin Tails", "Fluffy", "Undercut",
 	"Side Part", "Long Straight", "Wolf Cut", "Pompadour", "Buzz", "Hero Spikes", "Eye Cover", "Braids", "Topknot", "Afro",
 	"Curtain Bangs", "Princess Cut", "Mullet", "Locs", "Shaggy Long", "Bald",
+	-- 0.1.237 (owner: more styles, smaller blocks): drawn on the fine half-size grid (VoxelChar FINE_HAIR)
+	"Layered Bob", "Long Waves", "Spiky Top", "Slick Back", "Side Swept", "Messy Curls", "High Ponytail", "Twin Buns",
+	"Faux Hawk", "Hime Cut", "Shaggy Bangs", "Crown Braid",
 }
+L.BALD = 28 -- (Random never picks it)
 L.Shirts = {
 	"Tee", "Tank", "Long Sleeve", "Sailor Stripes", "Open Vest", "Captain Coat", "Hoodie", "Wrap Top", "Dojo Gi",
 	"Open Jacket", "Polo", "Belted Tunic", "Scarf Tee", "Armor Vest", "Bandage Wrap", "Cook Apron",
@@ -40,11 +44,27 @@ L.Eyes = {
 	"Bright", "Gentle", "Sharp", "Fierce", "Sleepy", "Sparkle", "Cat", "Calm", "Happy", "Wink", "Tired", "Starry",
 	"Lovestruck", "Determined", "Shy", "Cool", "Spiral", "Shocked", "Closed", "Round",
 	"Thug", "Stern", "Beady", "Crazed", "Feral", -- v0.25.91: monster eyes (players may pick them too)
+	"Doe", "Narrow", "Upturned", "Droopy", "Hooded", "Sly", "Glare", "Teary", "Dot", "Squint", "Gem", "Wide", -- 0.1.237
 }
 L.Mouths = {
 	"Smile", "Grin", "Smirk", "Open", "Flat", "Frown", "Cat", "Fang", "Shout", "Tongue", "Small Smile", "Nervous",
 	"Toothy", "Pout", "Laugh", "Clench", "Happy",
 	"Snarl", "Scowl", "Painted",
+	"Buck Teeth", "Lip Bite", "Wide Grin", "Pucker", "Sneer", "Gap Tooth", "Smug", "Sad", "Whistle", "Drool",
+	"Twin Fangs", "Jagged", -- 0.1.237
+}
+
+-- 0.1.237 (owner: "facial hair and scars in Edit Character"): voxel blocks on the fine grid (VoxelChar BEARDS / SCARS).
+-- Facial hair takes its own color (beard1); a look without one follows Hair Color 1. Scars are thin skin-tone blocks
+-- over the face; one-sided scars come as a left and a right entry (as seen in the tile, facing you).
+L.Beards = {
+	"None", "Stubble", "Pencil Mustache", "Curled Mustache", "Bushy Mustache", "Goatee", "Circle Beard", "Full Beard",
+	"Long Beard", "Mutton Chops", "Chin Strap", "Braided Beard", "Soul Patch", "Dagger Beard", "Wild Beard",
+}
+L.Scars = {
+	"None", "Eye Slash (L)", "Eye Slash (R)", "Cheek Cut (L)", "Cheek Cut (R)", "Cross Scar (L)", "Cross Scar (R)",
+	"Stitched (L)", "Stitched (R)", "Claw Marks (L)", "Claw Marks (R)", "Nose Bridge", "Chin Nick", "Lip Scar",
+	"Forehead Scar",
 }
 
 -- Heritages (the game's own peoples): rolled with spins on the server. Each has looks VARIANTS rolled with it
@@ -167,23 +187,28 @@ L.Categories = {
 	{ key = "hair", label = "HAIR", list = L.Hair, colors = { "hair1", "hair2" } },
 	{ key = "eyes", label = "EYES", list = L.Eyes, colors = { "eyes1", "eyes2" } },
 	{ key = "mouth", label = "MOUTH", list = L.Mouths, colors = {} },
+	{ key = "beard", label = "BEARD", list = L.Beards, colors = { "beard1" } },
+	{ key = "scar", label = "SCARS", list = L.Scars, colors = {} },
 	{ key = "shirt", label = "SHIRT", list = L.Shirts, colors = { "shirt1", "shirt2" } },
 	{ key = "pants", label = "PANTS", list = L.Pants, colors = { "pants1", "pants2" } },
 	{ key = "shoes", label = "SHOES", list = L.Shoes, colors = { "shoes1", "shoes2" } },
 	{ key = "body", label = "BODY", list = L.Bodies, colors = { "skin" } },
 }
-L.ColorKeys = { "hair1", "hair2", "eyes1", "eyes2", "shirt1", "shirt2", "pants1", "pants2", "shoes1", "shoes2", "skin" }
+L.ColorKeys = { "hair1", "hair2", "eyes1", "eyes2", "shirt1", "shirt2", "pants1", "pants2", "shoes1", "shoes2", "skin", "beard1" }
 L.ColorLabels = {
 	hair1 = "HAIR 1", hair2 = "HAIR 2", eyes1 = "EYES 1", eyes2 = "EYES 2", shirt1 = "SHIRT 1", shirt2 = "SHIRT 2",
-	pants1 = "PANTS 1", pants2 = "PANTS 2", shoes1 = "SHOES 1", shoes2 = "SHOES 2", skin = "SKIN",
+	pants1 = "PANTS 1", pants2 = "PANTS 2", shoes1 = "SHOES 1", shoes2 = "SHOES 2", skin = "SKIN", beard1 = "BEARD",
 }
 
 local STYLE_LIMITS = { body = #L.Bodies, hair = #L.Hair, eyes = #L.Eyes, mouth = #L.Mouths, shirt = #L.Shirts, pants = #L.Pants, shoes = #L.Shoes }
-L.Limits = STYLE_LIMITS
+-- 0.1.237: beard / scar (1 = none) are kept apart so Random's draw order (seeded recruits) stays the same
+L.Limits = table.clone(STYLE_LIMITS)
+L.Limits.beard = #L.Beards
+L.Limits.scar = #L.Scars
 
 function L.Default()
 	return {
-		body = 1, hair = 1, eyes = 1, mouth = 1, shirt = 1, pants = 1, shoes = 1,
+		body = 1, hair = 1, eyes = 1, mouth = 1, shirt = 1, pants = 1, shoes = 1, beard = 1, scar = 1,
 		hair1 = "462C1E", hair2 = "7A4A28", eyes1 = "3880EC", eyes2 = "243A96", shirt1 = "F4F4F4", shirt2 = "243A96",
 		pants1 = "243A96", pants2 = "181F46", shoes1 = "462C1E", shoes2 = "1C1A22", skin = "F6D0AA",
 	}
@@ -200,6 +225,9 @@ function L.FromHex(h)
 	return Color3.fromRGB(tonumber(string.sub(h, 1, 2), 16), tonumber(string.sub(h, 3, 4), 16), tonumber(string.sub(h, 5, 6), 16))
 end
 function L.Color(look, key)
+	if key == "beard1" and not L.FromHex(look.beard1) then
+		key = "hair1" -- no beard color picked yet: it follows the hair
+	end
 	return L.FromHex(look[key]) or L.FromHex(L.Default()[key]) or Color3.new(1, 1, 1)
 end
 
@@ -212,7 +240,7 @@ function L.Sanitize(look)
 	if type(look) ~= "table" then
 		return out
 	end
-	for k, max in pairs(STYLE_LIMITS) do
+	for k, max in pairs(L.Limits) do
 		local n = tonumber(look[k])
 		if n and n == n then
 			out[k] = math.clamp(math.floor(n), 1, max)
@@ -236,21 +264,38 @@ function L.Sanitize(look)
 	return out
 end
 
--- a random look (new slots start from one, and the creator's dice button)
-function L.Random(rng)
+-- a random look (new slots start from one, and the creator's dice button). classic = only the styles that existed
+-- before 0.1.237, drawn in the old order (Recruits: a hired sailor keeps the look his seed gave him)
+local CLASSIC = { hair = 28, eyes = 25, mouth = 20 }
+function L.Random(rng, classic)
 	rng = rng or Random.new()
 	local look = {}
 	for k, max in pairs(STYLE_LIMITS) do
-		look[k] = rng:NextInteger(1, max)
+		look[k] = rng:NextInteger(1, classic and CLASSIC[k] or max)
 	end
-	look.hair = rng:NextInteger(1, #L.Hair - 1) -- no bald by chance
+	look.hair = rng:NextInteger(1, (classic and CLASSIC.hair or #L.Hair) - 1) -- no bald by chance
+	if not classic and look.hair >= L.BALD then
+		look.hair += 1
+	end
 	for _, k in ipairs(L.ColorKeys) do
-		look[k] = L.Presets[rng:NextInteger(1, #L.Presets)]
+		if k ~= "beard1" then
+			look[k] = L.Presets[rng:NextInteger(1, #L.Presets)]
+		end
 	end
 	look.skin = L.SkinPresets[rng:NextInteger(1, 7)]
 	-- hair 2 a shade of hair 1 most of the time, so random hair looks natural
 	if rng:NextNumber() < 0.7 then
 		look.hair2 = L.Hex(L.FromHex(look.hair1):Lerp(Color3.new(1, 1, 1), 0.25))
+	end
+	-- 0.1.237: now and then a beard (in the hair color) or a scar
+	look.beard, look.scar = 1, 1
+	if not classic then
+		if rng:NextNumber() < 0.3 then
+			look.beard = rng:NextInteger(2, #L.Beards)
+		end
+		if rng:NextNumber() < 0.15 then
+			look.scar = rng:NextInteger(2, #L.Scars)
+		end
 	end
 	return look
 end

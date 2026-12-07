@@ -3066,4 +3066,6 @@ New version notes go at the END of the remake section.
     flat y 11 grass below the library hill, picked in Studio with raycasts, 50+ studs from every prompt NPC, 120+ from
     the ruins / Ink Woods zones; MobZones dresses it as a camp). Tomb Robbers keep the Old Ruins (Legends #39 / #40
     use them; TombDigger still summons them). Quill's PR2 lines retold for the Navy raid ("sealed orders from the very
-    top"). Quest progress of a player mid-PR2 keeps its count and now counts Navy Raiders. Data tests pass.
+    top"). Quest progress of a player mid-PR2 keeps its count and now counts Navy Raiders. Data tests pass. Seen in
+    Studio: 28 mob zones dressed (was 27), 5 Navy Raiders at the camp (stripes, caps, cutlasses, Lv.3 plates), no
+    errors (docs/screenshots/navy-camp-0.1.183.jpg). The PR2 quest itself was not played through.

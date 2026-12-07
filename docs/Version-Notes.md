@@ -3744,3 +3744,22 @@ New version notes go at the END of the remake section.
     TILE_VIEW beard / scar. ModelFactory NPC_LOOK takes beard / scar names. tools/export_char.luau `heads <cat> [a] [b]`
     = close-up sheet (2 views per option) for render_parts.py. Offline checked (test.luau, ui_harness, selene,
     Blender sheets docs/screenshots/editchar243_*.jpg); Studio check pending.
+  * 0.1.244-remake (Fruits v3 F6, Plan-Fruits-v3 2.3): a 5th move at Fruit Mastery 75 for every fruit (skill set 2
+    holds 6, key X). Config/Fruits: F_CinderRain (Blaze GroundAoE `strip` 30: CombatService areaTargets = within
+    `radius` 6 of the 30-stud line through the spot along the cast direction, 6 ticks, fire burns as every Blaze hit),
+    F_SmokeCage (Haze GroundAoE `cage` 3: who is inside when it closes goes in `cageZones`; a Combat.Start loop every
+    0.15 s shoves monsters back from the rim (Knockback from outside) and Knock-pushes players inward x their
+    Willpower k (fruitControl at close); bosses never caught), F_PrismLance (Ward Ranged pierce `line` 4 + `wall` 6:
+    `barrierWall` = an anchored CanCollide glass Part 10x7x1.2 in workspace.FruitWalls at the end of the flight,
+    grounded by a ray on World / Handmade / VoxelTerrainTest, fades after 6 s; Ward barriers still hold), F_SkyHurl
+    (Split Melee range 30 hits 2 x 0.95 s, `hurl` 16: MonsterService.Hurl = LinearVelocity up 0.35 s, hang 0.25 s,
+    down x1.2 (bosses / scale >= 2 / static / sea / chained: false, they just take the hits); players: Knock up 62 x k
+    then down 120 after 0.6 s), F_RicochetSlide (Slick Dash `chain` 5 `chainRange` 20: after the first slide, the
+    server picks the nearest unhit target, pushes SkillDash speed 70 and a Skill FX with `bounce` = n, which also
+    replays the slide clip on the caster). Gear 3 (the Mastery 75 form of Pump Up) has `anim = "Bounce_Gear3"` (new
+    AnimClips clip: thumb blow x2, arm up, deep-crouch slam, strike 0.82; NOT uploaded: no API key / Python here, so
+    Shared/Modules/Anim builds it at runtime) and CharAnim plays a form's own `anim` (fxData.form); FruitFX.F_Gear3:
+    air puffs at the mouth, both fists swell into giant fists that follow the hands for the buff, two shockwave rings
+    + dust on the slam. FruitFX handlers for all five moves (ash cloud + falling cinders + scorched tiles; smoke
+    pillars closing in; flying glass lance + shards; detached fist that lifts and slams; oil trail + splash per
+    bounce). test.luau "fruits v3 F6" (unlock table now 1 / 10 / 30 / 50 / 75). Not seen in Studio yet.

@@ -2690,6 +2690,9 @@ function Cutscene.Play(id, opts)
 		return false
 	end
 	Cutscene.Playing = true
+	-- 0.1.232: local attribute (never replicated) other controllers read to keep their per-frame GUI off
+	-- (Readability switched the monster nameplates back on every RenderStepped, after the sweep)
+	player:SetAttribute("InCutscene", true)
 	local ctx = { conns = {}, sounds = {}, hiddenGuis = {}, hiddenParts = {}, core = {}, ownTransp = {} }
 	local ok, err = pcall(run, def, ctx, opts or {})
 	if not ok then
@@ -2700,6 +2703,7 @@ function Cutscene.Play(id, opts)
 		warn("[Cutscene] cleanup: " .. tostring(err2))
 	end
 	Cutscene.Playing = false
+	player:SetAttribute("InCutscene", nil)
 	return ok
 end
 

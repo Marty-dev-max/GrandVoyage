@@ -145,7 +145,8 @@ local function updateMobs()
 		local plate0 = pp and pp:FindFirstChild("Nameplate")
 		if plate0 then
 			local hurt = (m:GetAttribute("HP") or 1) < (m:GetAttribute("MaxHP") or 1)
-			plate0.Enabled = m:GetAttribute("Boss") == true or m:GetAttribute("Veteran") ~= nil or m == State.target or m:GetAttribute("TargetId") == player.UserId or hurt or nearest[m] == true
+			-- 0.1.232: no monster nameplates while an intro cutscene plays (Cutscene sets InCutscene)
+			plate0.Enabled = not player:GetAttribute("InCutscene") and (m:GetAttribute("Boss") == true or m:GetAttribute("Veteran") ~= nil or m == State.target or m:GetAttribute("TargetId") == player.UserId or hurt or nearest[m] == true)
 			local base = plate0:GetAttribute("BaseSize")
 			if not base then
 				base = Vector2.new(plate0.Size.X.Offset, plate0.Size.Y.Offset)

@@ -356,8 +356,8 @@ local function lowestY(part)
 	return cf.Position.Y - 0.5 * (math.abs(cf.XVector.Y) * sz.X + math.abs(cf.YVector.Y) * sz.Y + math.abs(cf.ZVector.Y) * sz.Z)
 end
 
-local function stepGround(from, to, ignore)
-	local climb = CREW.Climb
+local function stepGround(from, to, ignore, climb)
+	climb = climb or CREW.Climb -- 0.1.202: JumpClimb on a path waypoint the planner marked as a jump
 	groundParams.FilterDescendantsInstances = ignore
 	local d = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
 	if d.Magnitude > 0.01 then
@@ -414,18 +414,23 @@ local function planPath(f, goal, now)
 		end)
 		f.planning = false
 		if ok and path.Status == Enum.PathStatus.Success then
-			local wps = {}
+			local wps, jumps = {}, {}
 			for _, w in ipairs(path:GetWaypoints()) do
 				table.insert(wps, w.Position)
+				if w.Action == Enum.PathWaypointAction.Jump then
+					jumps[#wps] = true
+				end
 			end
-			f.path, f.wi = wps, 2
+			f.path, f.pathJump, f.wi = wps, jumps, 2
 		else
 			f.path = nil -- no way round: straight (and the Leash catch-up) as before
 		end
 	end)
 end
 
--- where to walk this tick: the goal itself when nothing is in the way, else the next path waypoint
+-- where to walk this tick: the goal itself when nothing is in the way, else the next path waypoint.
+-- Second value (0.1.202): true when the planner jumps up to that waypoint. PathfindingService plans jumps of about
+-- 7 studs; with only Climb 5 the sailors stood for ever beside a staircase, where the path hops onto its side.
 local function stepTarget(f, goal, now)
 	if clearLine(f.pos, goal) then
 		f.path = nil
@@ -438,7 +443,8 @@ local function stepTarget(f, goal, now)
 			f.wi += 1
 		end
 		if wps[f.wi] then
-			return wps[f.wi]
+			local j = f.pathJump
+			return wps[f.wi], j ~= nil and (j[f.wi] or j[f.wi - 1]) == true
 		end
 		f.path = nil
 	end
@@ -1023,7 +1029,7 @@ local function followTick(dt)
 					if back and math.abs(back.Y - (root.Position.Y - 3)) < 6 then
 						f.pos, f.path, f.stuckAt = back, nil, now
 					elseif not down then
-						local to = stepTarget(f, goal, now)
+						local to, jump = stepTarget(f, goal, now)
 						local d = to - f.pos
 						local flat = Vector3.new(d.X, 0, d.Z)
 						local stop = ((foe or enemy) and to == goal) and CREW.Reach or (helpTarget and to == goal) and 2.5 or (to == goal and 0.5 or 0)
@@ -1038,7 +1044,7 @@ local function followTick(dt)
 							local dir = flat.Unit
 							while left > 1e-3 do
 								local hop = math.min(left, CREW.SubStep or 1.5)
-								local g = stepGround(f.pos, f.pos + dir * hop, ignore)
+								local g = stepGround(f.pos, f.pos + dir * hop, ignore, jump and CREW.JumpClimb or nil)
 								if not g then
 									break
 								end

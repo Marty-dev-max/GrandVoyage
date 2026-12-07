@@ -172,6 +172,18 @@ local function armsTo(c, to, hold)
 	return list
 end
 
+-- 0.1.219: the Bounce Rocket latches the same arms onto its target while you hold (Controllers/BounceRocket)
+Sling.ArmsTo = armsTo
+function Sling.LetGo(c, list, t)
+	for _, a in ipairs(list or {}) do
+		a.release(t)
+	end
+	if c then
+		FruitFX().HideArm(c, "Right", 0)
+		FruitFX().HideArm(c, "Left", 0)
+	end
+end
+
 -- Pump Up running (v0.25.69): the launch becomes a straight rocket (server time PumpUntil, set by CombatService)
 local function pumped()
 	return workspace:GetServerTimeNow() < (player:GetAttribute("PumpUntil") or 0)
@@ -399,6 +411,9 @@ function Sling.Start()
 			local r = c:FindFirstChild("HumanoidRootPart")
 			local dist = r and typeof(d.to) == "Vector3" and (d.to - r.Position).Magnitude or 30
 			local t = d.pumped and math.clamp(dist / CFG.PumpSpeed, 0.12, 0.6) or math.clamp(dist / CFG.Speed, 0.25, 1.0)
+			if tonumber(d.t) then
+				t = math.clamp(tonumber(d.t), 0.05, 2) -- 0.1.219 Bounce Rocket: the arms let go as the body passes the spot
+			end
 			task.delay(t, function()
 				for _, a in ipairs(list or {}) do
 					a.release(0.12)

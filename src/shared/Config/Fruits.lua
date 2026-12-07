@@ -157,7 +157,11 @@ F.GlassStairs = { Run = 2.4, Rise = 1.3, Width = 5, Life = 12, Reach = 90 }
 -- (WindTime s for a full wind-up; shorter than MinHold = a tap, not a launch), let go to rocket forward where the
 -- camera looks: MinDist..MaxDist studs at MinSpeed..MaxSpeed studs/s on a low arc peaking Lift studs up; Lines = wind
 -- lines round the body; Cooldown s between launches (the server allows a little less for ping)
-F.BounceRocket = { WindTime = 0.9, MinHold = 0.22, MinDist = 22, MaxDist = 75, MinSpeed = 60, MaxSpeed = 115, Lift = 6, Cooldown = 2.5, Lines = 8 }
+-- 0.1.219 (owner): hold = both arms latch onto the aimed spot (Range, at least GrabMin away; HoldMax s at most), let go =
+-- yanked at it at MinSpeed..MaxSpeed and soaring MinOver..MaxOver studs PAST it (climbing at most SoarUp studs/s as you
+-- pass, then Gravity studs/s^2), by the charge (WindTime = full). The server clamps the travel to that envelope + Slack.
+F.BounceRocket = { WindTime = 0.9, MinHold = 0.22, Range = 90, GrabMin = 6, HoldMax = 6, MinSpeed = 70, MaxSpeed = 135,
+	MinOver = 25, MaxOver = 80, SoarUp = 34, Gravity = 60, Slack = 25, Cooldown = 2.5, Lines = 8 }
 F.Slingshot = { Range = 70, MinDist = 8, Cooldown = 2.5, Speed = 95, GrabSeconds = 4,
 	-- pumped (Pump Up running, v0.25.69): a straight rocket at PumpSpeed that ends PumpLift studs above the spot (so you
 	-- do not slam into it) and keeps flying a little; everything in the way takes PumpMult x your attack

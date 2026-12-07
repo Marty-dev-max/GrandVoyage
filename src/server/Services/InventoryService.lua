@@ -324,6 +324,7 @@ local function setup()
 
 	R.DataService.Loaded:Connect(function(player)
 		local p = profile(player)
+		Hotbar.Migrate(p) -- 0.1.219: tools out of the 9 / 0 spots
 		if p and type(p.hotbar) ~= "table" then
 			p.hotbar = Hotbar.Layout(p)
 		end

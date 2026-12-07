@@ -5,6 +5,9 @@
 --   "Fruit"                 your Cursed Fruit's skills (held fruit = the click is the fruit's own move, e.g. Bounce Rocket)
 --   "Toki:<Kind>"           a Toki you have (Armament / Observation / Conqueror)
 --   "ShipBottle" "SeaChart" "EchoConch"   tools: picking one uses it (uncork the ship, hold the chart up, the conch window)
+-- 0.1.219 (owner): tools are not pinned to 9 / 0 any more: they take the next free slot after what you already carry,
+-- whenever you get them (the Sea Chart + Ship in a Bottle come from the first quest giver on the way to Daybreak).
+-- Ownership of those two: p.tools (nil = an old save: both owned; a table = only the keys set true, given by quests).
 -- The layout is saved on the profile (p.hotbar = 10 keys, "" = empty; p.hotbarHidden = keys the player dragged out to
 -- the Backpack, so they are not put back by themselves). p.held = the key in hand ("" = empty hands; nil = old save:
 -- the equipped weapon, else Fists). Shared by the server (Hold / SetHotbar, CombatService empty-hands check) and the
@@ -23,17 +26,24 @@ H.TOKI = { "Armament", "Observation", "Conqueror" }
 H.TOKI_SET = { Armament = 4, Observation = 5, Conqueror = 6 } -- Shared/Modules/SkillSets index
 H.TOKI_ICON = { Armament = "toki_arm", Observation = "toki_obs", Conqueror = "toki_conq" }
 
-local function hasToki(p, kind)
-	return type(p.toki) == "table" and p.toki[kind] ~= nil
+-- do you have this tool? The conch is a bag item; the chart and the bottle are given (p.tools, see the top)
+function H.HasTool(p, key)
+	if key == "EchoConch" then
+		for _, e in ipairs(p and p.inventory or {}) do
+			if e.id == "EchoConch" then
+				return true
+			end
+		end
+		return false
+	end
+	if not p or not H.TOOLS[key] then
+		return false
+	end
+	return type(p.tools) ~= "table" or p.tools[key] == true
 end
 
-local function hasItem(p, id)
-	for _, e in ipairs(p.inventory or {}) do
-		if e.id == id then
-			return true
-		end
-	end
-	return false
+local function hasToki(p, kind)
+	return type(p.toki) == "table" and p.toki[kind] ~= nil
 end
 
 -- the weapon entry of a "w:<uid>" key (nil = not in the bag any more / not a weapon)
@@ -59,7 +69,7 @@ function H.Resolve(p, key)
 		local f = p.fruit and FruitsCfg.ById[p.fruit.id]
 		return f and { kind = "fruit", key = key, name = f.name or p.fruit.id, icon = "fruit_" .. string.lower(p.fruit.id), fruit = f } or nil
 	elseif H.TOOLS[key] then
-		if key == "EchoConch" and not hasItem(p, "EchoConch") then
+		if not H.HasTool(p, key) then
 			return nil
 		end
 		local sk = H.TOOLS[key]
@@ -123,15 +133,11 @@ function H.Layout(p)
 		end
 	end
 	local hidden = p and type(p.hotbarHidden) == "table" and p.hotbarHidden or {}
-	local function place(key, fromEnd)
+	local function place(key)
 		if not key or used[key] or hidden[key] or not H.Resolve(p, key) then
 			return
 		end
-		local a, b, step = 1, H.Size, 1
-		if fromEnd then
-			a, b, step = H.Size, 1, -1
-		end
-		for i = a, b, step do
+		for i = 1, H.Size do
 			if slots[i] == "" then
 				slots[i] = key
 				used[key] = true
@@ -139,17 +145,35 @@ function H.Layout(p)
 			end
 		end
 	end
-	-- fighting things from slot 1 up, tools from slot 0 down (they stay apart: 1 2 3 ... 8 9 0)
+	-- everything from slot 1 up, in the next free slot: fighting things first, then the tools (0.1.219: no longer
+	-- kept apart at 9 / 0; a tool you get later lands right after what you carry, and you move it in the Backpack)
 	place("Fists")
 	place(equippedKey(p))
 	place("Fruit")
 	for _, k in ipairs(H.TOKI) do
 		place("Toki:" .. k)
 	end
-	place("ShipBottle", true)
-	place("SeaChart", true)
-	place("EchoConch", true)
+	place("SeaChart")
+	place("ShipBottle")
+	place("EchoConch")
 	return slots
+end
+
+-- 0.1.219: the saves of 0.1.207..0.1.218 have the tools parked at the end (filled from slot 0 down): free those
+-- spots once (p.hotbarV 2) so Layout puts them in the next free slots instead
+function H.Migrate(p)
+	if not p or (tonumber(p.hotbarV) or 1) >= 2 then
+		return
+	end
+	if type(p.hotbar) == "table" then
+		for i = H.Size - 2, H.Size do
+			if H.TOOLS[p.hotbar[i]] then
+				p.hotbar[i] = ""
+			end
+		end
+		p.hotbar = H.Layout(p)
+	end
+	p.hotbarV = 2
 end
 
 -- the key in hand: p.held, or for an old save the weapon (else Fists); a held thing you lost = empty hands

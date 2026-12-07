@@ -1116,39 +1116,102 @@ local function setup()
 	-- (it owns its character's physics); we check the fruit, the range and the cooldown and show the arms to everyone
 	local FruitsCfg = require(Shared.Config.Fruits)
 	local slings = {} -- player -> { to, at, last }
-	-- 0.1.212 Bounce Rocket (Bounce passive): the client flies itself (like Dash); the server checks the fruit, that
-	-- the fruit is what the player holds, and the cooldown, then shows the wind lines to everyone around
-	local lastRocket = {}
+	-- 0.1.212 Bounce Rocket (Bounce passive), 0.1.219 rework: hold = the arms latch onto a spot ("grab"), let go = the
+	-- body is yanked at it and soars on past it ("go"); "cancel" = the arms let go. The client flies itself (like Dash);
+	-- the server checks the fruit in hand, the range and the cooldown, takes the charge from the hold time IT saw,
+	-- shows the arms + wind lines to everyone (FX "Sling" + "BounceRocket") and keeps the body inside the flight's
+	-- envelope (distance from the start, height) while it flies: anything past it is pulled back (Fruits.BounceRocket)
+	local rockets = {} -- player -> { to, at, last }
+	local function rocketGuard(player, start, to, k)
+		local cfg = FruitsCfg.BounceRocket
+		local speed = cfg.MinSpeed + (cfg.MaxSpeed - cfg.MinSpeed) * k
+		local over = cfg.MinOver + (cfg.MaxOver - cfg.MinOver) * k
+		local reach = ((to - start) * Vector3.new(1, 0, 1)).Magnitude + over + cfg.Slack
+		local top = math.max(to.Y, start.Y) + 5 + cfg.SoarUp * cfg.SoarUp / (2 * cfg.Gravity) + cfg.Slack
+		local fast = speed * 1.6 + 40 -- studs/s between samples (replication arrives in bursts: generous)
+		local window = (to - start).Magnitude / speed + over / (speed * 0.8) + 1.5
+		task.spawn(function()
+			local t0 = os.clock()
+			local root = R.PlayerService.Root(player)
+			local good, prev, prevT = start, start, t0
+			while root and root.Parent and os.clock() - t0 < window do
+				task.wait(0.1)
+				local pos = root.Position
+				local now = os.clock()
+				local flat = ((pos - start) * Vector3.new(1, 0, 1)).Magnitude
+				local step = (pos - prev).Magnitude / math.max(now - prevT, 0.05)
+				if flat > reach or pos.Y > top or step > fast then
+					root.AssemblyLinearVelocity = Vector3.zero
+					root.CFrame = CFrame.new(good) * root.CFrame.Rotation
+					break
+				end
+				good, prev, prevT = pos, pos, now
+			end
+		end)
+	end
 	Net.Handle("BounceRocket", function(player, data)
 		local cfg = FruitsCfg.BounceRocket
 		local now = os.clock()
+		local st = rockets[player] or { last = -math.huge }
+		rockets[player] = st
 		local p = R.DataService.Get(player)
+		local root = R.PlayerService.Root(player)
+		if type(data) ~= "table" or not root then
+			return false
+		end
+		if data.phase == "cancel" then
+			if st.to then
+				st.to = nil
+				Net.FX("Sling", { char = player.Character, phase = "cancel" }, root.Position, 350)
+			end
+			return true
+		end
 		if player:GetAttribute("Fruit") ~= "Bounce" or not p or Hotbar.Held(p) ~= "Fruit" or not alive(player) then
 			return false
 		end
-		if (player:GetAttribute("SeastoneUntil") or 0) > now or player:GetAttribute("Vending") then
+		if (player:GetAttribute("SeastoneUntil") or 0) > now then
+			return false, "Seastone! Your fruit powers are sealed"
+		end
+		if player:GetAttribute("Vending") or R.KnockdownService.IsDowned(player) then
 			return false
 		end
-		if lastRocket[player] and now - lastRocket[player] < cfg.Cooldown * 0.85 then
-			return false
+		if data.phase == "grab" then
+			local to = data.to
+			if typeof(to) ~= "Vector3" or to.Magnitude ~= to.Magnitude or to.Magnitude > 1e6 then
+				return false
+			end
+			local dist = (to - root.Position).Magnitude
+			if dist > cfg.Range + 8 or dist < cfg.GrabMin * 0.5 then
+				return false, "Too far"
+			end
+			if now - st.last < cfg.Cooldown * 0.85 then
+				return false, "Arms still stretched"
+			end
+			st.to, st.at = to, now
+			Net.FX("Sling", { char = player.Character, to = to, phase = "grab" }, root.Position, 350)
+			return true
+		elseif data.phase == "go" then
+			if not st.to or now - (st.at or 0) > cfg.HoldMax + 1.5 then
+				return false
+			end
+			local to = st.to
+			st.to, st.last = nil, now
+			-- the charge is the hold the server saw (a client cannot claim a full stretch it did not hold)
+			local want = tonumber(data.charge) or 0
+			want = want == want and want or 0
+			local k = math.clamp(math.min(want, (now - st.at + 0.15) / cfg.WindTime), 0, 1)
+			local speed = cfg.MinSpeed + (cfg.MaxSpeed - cfg.MinSpeed) * k
+			local over = cfg.MinOver + (cfg.MaxOver - cfg.MinOver) * k
+			local passT = (to - root.Position).Magnitude / speed
+			Net.FX("Sling", { char = player.Character, to = to, phase = "go", t = passT }, root.Position, 350)
+			Net.FX("BounceRocket", { char = player.Character, t = passT + over / (speed * 0.8) }, root.Position, 300)
+			rocketGuard(player, root.Position, to, k)
+			return true
 		end
-		local root = R.PlayerService.Root(player)
-		if not root or type(data) ~= "table" or typeof(data.dir) ~= "Vector3" or R.KnockdownService.IsDowned(player) then
-			return false
-		end
-		local dir = Vector3.new(data.dir.X, 0, data.dir.Z)
-		if dir.Magnitude < 0.01 or dir.Magnitude ~= dir.Magnitude then
-			return false
-		end
-		lastRocket[player] = now
-		local k = tonumber(data.charge) or 0
-		k = math.clamp(k == k and k or 0, 0, 1)
-		local t = (cfg.MinDist + (cfg.MaxDist - cfg.MinDist) * k) / (cfg.MinSpeed + (cfg.MaxSpeed - cfg.MinSpeed) * k)
-		Net.FX("BounceRocket", { char = player.Character, dir = dir.Unit, t = t }, root.Position, 300)
-		return true
-	end, 0.3)
+		return false
+	end, 0.1)
 	Players.PlayerRemoving:Connect(function(pl)
-		lastRocket[pl] = nil
+		rockets[pl] = nil
 	end)
 	Net.Handle("Sling", function(player, data)
 		local cfg = FruitsCfg.Slingshot

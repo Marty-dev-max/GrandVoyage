@@ -3444,3 +3444,23 @@ New version notes go at the END of the remake section.
     SlingDrawAt = GetServerTimeNow() and draws the weapon at once (WeaponService.Draw: the slingshot used to appear
     only with the shot), the shot clears it, `SlingDraw {off = true}` = slack without a shot (SlingCharge.Slack():
     Cancel, the not-Ready stop, ChargedShot giving up / no aim); clients ignore a SlingDrawAt older than 10 s.
+  * 0.1.219-remake (owner tested 0.1.217): (1) Bounce Rocket reworked: "like the first picture (rubber arms latched on a
+    roof edge), but holding lets you launch; it stops at the chosen point now, I want it to fly PAST it, soaring".
+    `Controllers/BounceRocket`: Begin = aim ray (mouse / screen centre with Shift Lock or no mouse, Range 90, GrabMin 6)
+    -> both RubberArms latch (Slingshot.ArmsTo / Slingshot.LetGo now exported) + Bounce_SlingGrab, held until release
+    (HoldMax 6 s = auto launch); no spot = Begin false (a left click punches, right click toasts "Nothing to grab
+    there"). Release (>= MinHold) = "pull" at MinSpeed..MaxSpeed (70..135) straight at spot + normal*2 + up 3
+    (Bounce_SlingFly) until the body passes it, then the hands let go and "soar": heading = the pull's flat heading
+    (camera look if the pull was straight up), horizontal >= 0.8 x speed, vertical clamp(dir.Y*speed, 6, SoarUp 34),
+    Gravity 60, ends MinOver..MaxOver (25..80) studs past the pass point, on ground (falling) or a wall. Wind lines +
+    afterimages + whoosh at launch and at the pass + landing thud kept. Server "BounceRocket" now grab / go / cancel
+    (CombatService): fruit in hand, range, cooldown; charge = min(client, (now - grab + 0.15) / WindTime); FX "Sling"
+    grab / go (t = pass time, Slingshot's others-handler honours d.t) / cancel + FX "BounceRocket" (wind lines);
+    `rocketGuard` samples the root every 0.1 s for the flight window and pulls it back to the last good spot when it
+    leaves the envelope (flat reach = |to - start| + over + Slack 25, height <= max(to, start) + 5 + SoarUp^2 / 2G +
+    Slack, step speed <= 1.6 x speed + 40). (2) Hotbar: tools are no longer placed from slot 0 down: Layout places
+    Fists, weapon, Fruit, Toki, then SeaChart, ShipBottle, EchoConch in the NEXT FREE slot; `Hotbar.Migrate` (on load,
+    p.hotbarV 2) clears tools from the last 3 slots of older saves once so they move up. `Hotbar.HasTool`: EchoConch =
+    bag item; SeaChart / ShipBottle = owned unless `p.tools` is a table (then only keys set true): the C3 quest flow
+    (S7) can set p.tools = {} for new profiles and p.tools.SeaChart / ShipBottle = true when the first quest giver
+    hands them over; the bar picks them up in the next free slot by itself.

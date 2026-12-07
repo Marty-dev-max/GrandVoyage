@@ -3246,3 +3246,17 @@ New version notes go at the END of the remake section.
       last shot shows only the cutscene hero; clearing it brings the camera behind you at that spot with crew + pets
       back. Testing Outlaw with a non-Outlaw save on Rumhold triggers the WelcomeService gang (outsider) as designed;
       a real Outlaw is a local and is never welcomed.
+  * 0.1.196 / 0.1.202 / 0.1.203-remake (S2 QA: a crew follower stood for ever beside a staircase): RecruitService
+    follow walking, 3 fixes found one after another in Studio with a test tower (20 studs, steps 2 high x 3 deep):
+    - 0.1.196: the tick's distance (up to 6.7 studs at 1.6x) is walked in `Crew.SubStep` 1.5-stud hops, each checked
+      by stepGround from where the sailor stands (one long step sent the wall probe 2-3 stairs ahead).
+    - 0.1.202: PathfindingService (AgentCanJump) plans jumps of about 7 studs, e.g. from the ground onto the SIDE of a
+      staircase (6 up). planPath keeps the Jump waypoints (`f.pathJump`); stepTarget returns jump = true for them and
+      stepGround then allows `Crew.JumpClimb` 7 instead of Climb 5. Walking straight stays at Climb 5, so a roof /
+      cliff with no way up still makes them wait at its foot (0.1.192 rule kept).
+    - 0.1.203: the path up runs along the very EDGE of the steps; one ray down missed the step and dropped them to the
+      ground (up, down, re-plan, for ever). stepGround now finds the ground with `footGround` = a Spherecast of
+      `Crew.Foot` 0.8 (only its height is used, x/z stay), falling back to the old ray.
+    - Studio (0.1.203, Mikan): both followers walk up the staircase to the top in ~4-6 s; without stairs they walk to
+      the foot of the tower and wait; behind a house with no path they wait where they are. Flying / death / fast
+      travel checks of 0.1.192 were done on 0.1.195 (progress.md row 0.1.192).

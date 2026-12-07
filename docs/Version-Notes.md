@@ -3184,6 +3184,9 @@ New version notes go at the END of the remake section.
     - FOV push = `GameConfig.Sprint.AutoFov` (2, eased at rate 3) instead of Fov 6 at rate 8, so the camera does not
       pulse at every start. Off = the old double-tap W behaviour, unchanged.
     - Toggle uses UI.DarkToggle in its own Movement section after Graphics (visible without scrolling on PC + phone).
+    - Seen in Studio on 0.1.201 (PC): ON = strafing alone runs at 26.9 (walk 17.4) with FOV +2 eased, W W walks,
+      after standing still the next start runs again; OFF = the old double-tap. Esc on a game window opens Roblox's
+      menu (GuiService.MenuIsOpen) which freezes movement: close windows with the X when testing.
   * 0.1.199-remake (owner: "when buying or building a ship and I'm short of wood etc., let the shipwright order it:
     charge it all together plus a fee"): Shipwright material order.
     - `GameConfig.Ship.MaterialOrder` = { Markup 0.25, NoOrder { MarineBadge, TreasureMap } } (earned faction tokens

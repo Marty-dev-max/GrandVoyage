@@ -3684,3 +3684,9 @@ New version notes go at the END of the remake section.
     pieces per hit, Beam `Sweep` / `FadeOut`, PlayPart/Play opts { tint, len }. SliceLine dropped from the blade
     weaponFX (HitSlash replaces it); the non-crit damage flash is the spark now. Settings.screenShake (slider, 0..1)
     scales CharAnim.addShake: attacker 0.14 / heavy skill 0.3 / crit 0.4, victim 0.22 + share of max HP (cap 0.6).
+
+  * 0.1.240-remake (anim lane): 0.1.239 seen in Studio (sparks on mob->player and sword->mob hits, HitSlash beams sweep
+    + fade, no errors; Sword_Stance + StanceLegs from runtime preview clips, legs drop on walk). The spark's px_glow Flash
+    bloomed white with several targets: Flash 3.6 -> 2 studs (start transparency 0.35), Star 2.8 -> 1.9, light 2.5 -> 1.4,
+    HitFX k = 0.7 + log10(dmg) * 0.22 capped 1.45 (crit x1.3). execute_luau note: client templates can be swapped live in
+    ReplicatedStorage.VFXTemplates on the Client datamodel (shared instances), handy for slowed screenshots.

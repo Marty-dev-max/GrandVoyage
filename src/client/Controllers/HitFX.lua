@@ -121,7 +121,7 @@ function HitFX.OnDamage(d)
 	dir = dir or (at - cam.CFrame.Position).Unit
 	-- size: grows with the damage, crits a third bigger
 	local amount = tonumber(d.amount) or 1
-	local k = math.clamp(0.75 + math.log10(math.max(1, amount) + 1) * 0.3, 0.75, 1.9) * (d.crit and 1.35 or 1)
+	local k = math.clamp(0.7 + math.log10(math.max(1, amount) + 1) * 0.22, 0.7, 1.45) * (d.crit and 1.3 or 1)
 	local q = Settings.Knob("vfx") or 1
 	if q < 0.5 then
 		k *= 0.85

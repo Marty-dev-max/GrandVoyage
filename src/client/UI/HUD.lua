@@ -581,7 +581,7 @@ local function buildStatus()
 	end)
 	-- PC layout (v0.25.29): the party strip sits right under the quest tracker / hunt card, wherever they end
 	RunService.RenderStepped:Connect(function()
-		if not HUD.bottomCard or not HUD.questFrame then
+		if not HUD.questFrame then
 			return
 		end
 		local tr = HUD.questFrame
@@ -590,7 +590,19 @@ local function buildStatus()
 		if hunt and hunt.Visible then
 			y = math.max(y, hunt.Position.Y.Offset + hunt.Size.Y.Offset + 8)
 		end
-		partyBar.Position = UDim2.fromOffset(16, y)
+		if HUD.bottomCard then
+			partyBar.Position = UDim2.fromOffset(16, y)
+			return
+		end
+		-- 0.1.157 (S2 phone QA: the party strip sat on the quest tracker): phones stack the column right of the vitals
+		-- in order: quest tracker, hunt card, party strip, buffs, boosts
+		local x = tr.Position.X.Offset
+		partyBar.Position = UDim2.fromOffset(x, y)
+		if partyBar.Visible then
+			y += partyBar.Size.Y.Offset + 8
+		end
+		buffRow.Position = UDim2.fromOffset(x, y)
+		HUD.boostRow.Position = UDim2.fromOffset(x, y + 36)
 	end)
 	renderParty()
 	task.spawn(function()
@@ -968,6 +980,7 @@ local function buildSkillBar()
 	UI.Icon(dash.slot, "dash", 34, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), ZIndex = 3 })
 	dash.name.Position = UDim2.new(0, 3, 1, -20)
 	dash.name.Size = UDim2.new(1, -6, 0, 16)
+	dash.name.TextWrapped = false -- 0.1.157 (S2 phone QA): one line, the scaled text shrinks to fit instead of wrapping
 	dash.grad.Color = ColorSequence.new(T.PanelTop:Lerp(T.Ocean, 0.45), T.PanelDeep) -- 0.1.141: tinted, not a bright fill
 	dash.slot.Activated:Connect(function()
 		Combat.Dash()
@@ -989,6 +1002,7 @@ local function buildSkillBar()
 	her.name.TextSize = 12
 	her.name.Position = UDim2.new(0, 3, 1, -20)
 	her.name.Size = UDim2.new(1, -6, 0, 16)
+	her.name.TextWrapped = false -- 0.1.157: "FLAME" wrapped onto 2 lines on phones
 	local herIcon = UI.Icon(her.slot, "flame", 34, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), ZIndex = 3 })
 	local herSpacer = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(SLOT, SLOT), LayoutOrder = -1, Parent = second })
 	local LooksCfg = require(Shared.Config.Looks)
@@ -1032,6 +1046,7 @@ local function buildSkillBar()
 	pvp.name.TextSize = 11
 	pvp.name.Position = UDim2.new(0, 3, 1, -20)
 	pvp.name.Size = UDim2.new(1, -6, 0, 16)
+	pvp.name.TextWrapped = false -- 0.1.157: "FORCED" wrapped onto 2 lines on phones
 	pvp.name.ZIndex = 7
 	local pvpIcon = UI.Icon(pvp.slot, "dual_swords", 34, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), ZIndex = 3 })
 	New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(SLOT, SLOT), LayoutOrder = -2, Parent = second })

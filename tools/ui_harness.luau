@@ -333,7 +333,7 @@ for k, v in { Level = 34, JobLevel = 22, BaseExp = 26000, BaseExpNext = 45000, J
 end
 State.profile = profile
 State.derived = derived
-State.party = { { name = "Treezaa2", leader = true }, { name = "NamiFan", leader = false } }
+State.party = { { name = "Treezaa2", leader = true }, { name = "NamiFan", leader = false, userId = 2 } }
 State.guild = { id = "a", name = "Sea Wolves", faction = "Pirate", level = 3, leader = 1527424396, members = { ["1527424396"] = { name = "Treezaa2", rank = "Leader" }, ["2"] = { name = "NamiFan", rank = "Member" } } }
 State.bossBoard = { list = { { island = "Conch Bay", name = "Axe-Arm Captain", level = 22, alive = true, nextSpawn = 0 }, { island = "Marmalade Town", name = "Captain Confetti", level = 32, alive = false, nextSpawn = 600 } }, serverTime = 0, receivedAt = os.clock() }
 State.guildWar = { active = false, forts = { { name = "Fort Driftwood", owner = "Sea Wolves", faction = "Pirate" }, { name = "Fort Tidebreak", owner = "-", faction = "None" } } }

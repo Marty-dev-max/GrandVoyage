@@ -2838,3 +2838,9 @@ New version notes go at the END of the remake section.
     test.luau section 15: secrets (base, drops, SecretDef leaves the base def alone), the secret filter, BoarParry
     ending only on One-Horn, 11 finishers with a Guide each, the BASIC set shows the active one, Trapeze flow. Not
     checked in Studio (the spawn height, the rescale of voxel animals and the pole height need a look).
+  * 0.1.157-remake (S2 phone QA on 0.1.153, Device Simulator): hotbar slot labels DASH / FLAME / PVP (FORCED, SAFE)
+   are one line (`TextWrapped = false`: the scaled pixel text shrinks to fit instead of wrapping onto 2 lines). Phone
+   HUD: the party strip was pinned at topY+48, on top of the quest tracker (topY+8 .. +70); the HUD RenderStepped now
+   stacks the column right of the vitals on phones too: quest tracker, hunt card, party strip, buff row, boost row
+   (PC unchanged). Harness party data has a userId so the strip is rendered. Checked: tests, harness PC + phone,
+   selene. NOT checked in Studio.

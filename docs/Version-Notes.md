@@ -3476,3 +3476,12 @@ New version notes go at the END of the remake section.
     body. Willpower (`Fruits.Will`): WillDamageCut on fruit damage to players, WillControl scales fruit knock + the
     new Smoke Grip pull on players (`Combat.FruitControl`), FX `WillResist` (RESISTED / UNMOVED, unreliable);
     Body-line victims take +10% Element (`LineWeakness`). Bosses: fruit knock / slow / pull x `Will.BossCC` 0.5.
+  * 0.1.221-remake (S4, Fruits v3 F2a): unlocks = each skill's `mastery` (1 / 10 / 30 / 50, Bounce Balloon 35) and the
+    Space passive at `Fruits.Mastery.SpaceAt` 20. Use `Fruits.SkillOpen(p.fruit, skill | "Space")` for every check, never
+    `mastery >=`: `p.fruit.keep[id]` holds what an older save had open (FruitService.migrate, p.fruit.v = SaveVersion 3,
+    runs from SetAttributes). Player attrs FruitExp (HUD gauge) + FruitSpace (Flight / Slingshot / Barrier Steps /
+    Slick Skate gate on it, client and server; Bounce Rocket is NOT gated). EXP: FS.OnCast only arms a cast, FS.OnHit
+    (CombatService.hitTarget, magic == "fruit") pays `Fruits.HitExp` for up to HitsPerCast hits within 6 s; kills +6 as
+    before. Eating a fruit shelves the current one (`p.fruitShelf[id]` = the whole fruit state, Fruit Points / nodes
+    of F2b will ride along) and brings a shelved one back; RemoveFruit shelves too. `UI/FruitGauge` (HUD.Start builds it
+    in a pcall, HUD.Layout places it: PC bottom-right, touch left of the attack button). Not seen in Studio yet.

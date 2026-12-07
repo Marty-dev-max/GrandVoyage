@@ -1973,10 +1973,20 @@ function Combat.SlingButtonAim()
 		m = findNearestMob(r.Position, K.AutoAim or 90)
 	end
 	local part = m and m.PrimaryPart
-	if not part then
-		return nil
+	if part then
+		local p, onScreen = cam:WorldToScreenPoint(part.Position)
+		if onScreen then
+			return Vector2.new(p.X, p.Y)
+		end
 	end
-	local p, onScreen = cam:WorldToScreenPoint(part.Position)
+	-- 0.1.217: nothing to aim at: straight ahead where the camera looks, at chest height (the screen center is
+	-- your own back from a third-person camera: the shot hit the ground at your feet)
+	local look = cam.CFrame.LookVector
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if flat.Magnitude < 0.1 then
+		flat = r.CFrame.LookVector * Vector3.new(1, 0, 1)
+	end
+	local p, onScreen = cam:WorldToScreenPoint(r.Position + flat.Unit * 40 + Vector3.new(0, 1.5, 0))
 	return onScreen and Vector2.new(p.X, p.Y) or nil
 end
 

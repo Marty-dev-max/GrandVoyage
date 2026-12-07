@@ -1296,18 +1296,25 @@ local function buildSkillBar()
 			if slingTouch then
 				return slingLetGo()
 			end
-			if os.clock() - slingShotAt < 0.3 then
+			if os.clock() - slingShotAt < 0.3 or SlingCharge.TouchShotJustFired() then
 				return -- this press was a charged shot
 			end
 			Combat.AttackNearest()
 		end)
 		atk.InputBegan:Connect(function(io)
-			if slingTouch or (io.UserInputType ~= Enum.UserInputType.Touch and io.UserInputType ~= Enum.UserInputType.MouseButton1) then
+			if io.UserInputType ~= Enum.UserInputType.Touch and io.UserInputType ~= Enum.UserInputType.MouseButton1 then
 				return
 			end
-			if SlingCharge.Ready() and not SlingCharge.Charging() then
+			-- 0.1.217: a press that already ended (its end event got lost) no longer blocks the button
+			local held = slingTouch and slingTouch.UserInputState
+			if held and held ~= Enum.UserInputState.End and held ~= Enum.UserInputState.Cancel then
+				return
+			end
+			slingTouch = nil
+			if SlingCharge.Ready() then
+				SlingCharge.Cancel() -- a stretch left over from another finger: the button takes the band over
 				slingTouch = io
-				SlingCharge.Begin()
+				SlingCharge.Begin(io)
 				SlingCharge.SetAim(Combat.SlingButtonAim)
 			end
 		end)

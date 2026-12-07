@@ -22,7 +22,7 @@ local Audio = require(script.Parent.Audio)
 local SlingCharge = {}
 local K = Projectiles.SlingCharge
 local player = Players.LocalPlayer
-local st = { on = false, t0 = 0, snd = nil, full = false, aim = nil }
+local st = { on = false, t0 = 0, snd = nil, full = false, aim = nil, input = nil }
 local touch -- the finger that may become a charge: { input, start, t0 }
 local lastTouchShot = 0
 
@@ -58,6 +58,7 @@ end
 
 local function stop()
 	st.on = false
+	st.input = nil
 	if st.snd then
 		st.snd:Stop()
 		st.snd:Destroy()
@@ -69,11 +70,13 @@ local function stop()
 	end
 end
 
-function SlingCharge.Begin()
+-- input (optional, 0.1.217) = the touch that holds the band: when it ends, the shot goes off even if the event that
+-- should end it never arrives (two fingers at once, a finger that slid onto a button: the band stayed stretched)
+function SlingCharge.Begin(input)
 	if st.on then
 		return
 	end
-	st.on, st.t0, st.full, st.aim = true, os.clock(), false, nil
+	st.on, st.t0, st.full, st.aim, st.input = true, os.clock(), false, nil, input
 	task.spawn(Net.Request, "SlingDraw")
 	st.snd = Audio.Play("SlingStretch", { pitch = 0.85 })
 	local h = hum()
@@ -92,6 +95,10 @@ end
 -- button follows its target); nil = the mouse / the screen center
 function SlingCharge.SetAim(v)
 	st.aim = v
+end
+-- true while a finger / the attack button aims the charge (not the mouse)
+function SlingCharge.TouchAiming()
+	return st.on and st.aim ~= nil
 end
 function SlingCharge.Aim()
 	local a = st.aim
@@ -153,10 +160,26 @@ local function touchInput()
 			SlingCharge.Release(v2(input.Position))
 		end
 	end)
+	local function over(input)
+		local s = input.UserInputState
+		return s == Enum.UserInputState.End or s == Enum.UserInputState.Cancel
+	end
 	RunService.Heartbeat:Connect(function()
+		-- 0.1.217: the input holding the band has ended but nobody let go (a missed TouchEnded): shoot where it aimed
+		if st.on and st.input and over(st.input) then
+			if touch and touch.input == st.input then
+				touch = nil
+			end
+			lastTouchShot = os.clock()
+			SlingCharge.Release()
+			return
+		end
+		if touch and over(touch.input) then
+			touch = nil
+		end
 		if touch and not touch.charging and not st.on and os.clock() - touch.t0 >= (K.TouchHold or 0.2) then
 			if SlingCharge.Ready() then
-				SlingCharge.Begin()
+				SlingCharge.Begin(touch.input)
 				touch.charging = true
 				st.aim = touch.start
 			else

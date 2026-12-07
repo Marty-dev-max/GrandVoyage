@@ -104,9 +104,11 @@ function Crosshair.Start()
 	local shown, slingOn = false, false
 	RunService.RenderStepped:Connect(function()
 		local locked = UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
-		-- 0.1.216: touch screens have no pointer: the ring shows only while a finger / the attack button stretches the band
-		local touchSling = not UserInputService.MouseEnabled and SlingCharge.Charging()
-		local wantSling = (UserInputService.MouseEnabled and SlingCharge.Ready() and not UI.AnyOpen() and not Backpack.IsOpen()) or touchSling
+		-- 0.1.216: touch screens have no pointer: the ring shows only while a finger / the attack button stretches the
+		-- band, at its aim (0.1.217: asked of SlingCharge, not guessed from MouseEnabled: phones in Studio's simulator
+		-- and touch laptops have both)
+		local touchSling = SlingCharge.TouchAiming()
+		local wantSling = touchSling or (UserInputService.MouseEnabled and SlingCharge.Ready() and not UI.AnyOpen() and not Backpack.IsOpen())
 		local want = (not State.auto and locked) or wantSling
 		if want ~= shown or wantSling ~= slingOn then
 			shown, slingOn = want, wantSling

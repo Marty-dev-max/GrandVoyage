@@ -3419,3 +3419,14 @@ New version notes go at the END of the remake section.
     center); the press ends in Activated or UIS.InputEnded of that input (finger slid off), whichever comes first,
     and a charged press never also calls AttackNearest. Crosshair: with no mouse the ring shows only while
     Charging(), at Aim() + GuiInset (the gui ignores the inset), else the screen center.
+  * 0.1.217-remake (found testing 0.1.216 in the Device Simulator): a touch charge could stay stretched forever when
+    the finger's TouchEnded never matched (two touches at once): Sling_Draw kept playing, Charging() stayed true, so the
+    HUD attack button skipped Begin and every press fell through to AttackNearest (charge 0, aimed at the screen
+    center = your own back = the ground at your feet). Fixes: `SlingCharge.Begin(input)` keeps the holding InputObject
+    (finger or attack-button press); a Heartbeat watchdog releases the shot (at Aim()) as soon as that input's
+    UserInputState is End/Cancel, and drops a pending finger that ended. HUD button: a stale slingTouch (already
+    ended) no longer blocks it, and a stretch left by another finger is Cancel()ed and taken over; Activated also
+    skips while TouchShotJustFired(). `Combat.SlingButtonAim` with nothing to aim at (or the mob off screen) = a point
+    40 studs ahead along the flat camera look at chest height. Crosshair: the touch ring follows
+    `SlingCharge.TouchAiming()` (charging with a finger/button aim), not `not MouseEnabled` (the simulator and touch
+    laptops report both mouse and touch).

@@ -226,12 +226,16 @@ local function launch()
 			end)
 		end)
 	end
+	-- 0.1.214: the flight ends on DISTANCE covered, not on time: when physics runs slower than real time (a busy
+	-- Studio, a weak phone) a timed flight fell short (56 of 75 studs in Studio); time only caps it at 2x
+	local from = r.Position
 	conn = RunService.Heartbeat:Connect(function(dt)
 		local t = os.clock() - t0
-		if t >= T or not r.Parent or h.Health <= 0 or c:GetAttribute("Downed") then
+		local went = ((r.Position - from) * Vector3.new(1, 0, 1)).Magnitude
+		if went >= dist or t >= T * 2 or not r.Parent or h.Health <= 0 or c:GetAttribute("Downed") then
 			return done(false)
 		end
-		local s = t / T
+		local s = math.clamp(went / dist, 0, 1)
 		local v = flat * speed + Vector3.new(0, 4 * lift * (1 - 2 * s) / T, 0)
 		-- a wall / cliff ahead ends the flight there (no tunnelling through scenery)
 		if workspace:Raycast(r.Position, v * math.max(dt, 1 / 60) * 2 + v.Unit * 1.5, wall) then

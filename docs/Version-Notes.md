@@ -3393,3 +3393,11 @@ New version notes go at the END of the remake section.
     size + speed scaled by d.radius / BaseRadius (0.5..2.5); Replace = true skips SkillFX[d.fx] (Burst, Smash,
     Tornado, Smoke, SpinKick, Wind), false plays on top (CrossSlash / WaveSlash blades, Explosion bomb, Kick lines, Heal
     + Aura body glow). Lune check: all 16 build with valid properties. Thai how-to: docs/VFX-Templates.md.
+  * 0.1.214-remake: Studio test of 0.1.212 + 0.1.213 (slot 1, Bounce given with Admin `fruit` + EatFruit, removed
+    after with `removefruit`). Bounce Rocket: wind-up pose, launch, 8 wind-line Trails, LinearVelocity, Freefall ->
+    Landed, landing ring, no errors; but a full charge covered 56 of 75 studs while the LinearVelocity lived exactly T
+    (0.69 s): Studio's physics ran slower than real time under load. `BounceRocket.launch` now ends the flight on
+    horizontal distance covered (`went >= dist`, arc s = went / dist), time only caps it at 2 T. VFX templates: Seed() in
+    Edit made 16 templates (NOT saved: the owner saves the place); Stretch Pistol (fx Burst) spawned Cast at the
+    press and Impact 0.30 s later on the strike frame in workspace.ClientFX; recolouring a template emitter during
+    Play was used by the next cast (owner edit path works). Hotbar vanishing after the flight = the 0.1.x calm fade.

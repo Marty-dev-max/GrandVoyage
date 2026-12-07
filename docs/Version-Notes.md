@@ -3829,3 +3829,13 @@ New version notes go at the END of the remake section.
     -> 60 * 60 (one hidden Fruit Spot fruit per server per hour). Plan-Fruits-v3 sec 0 / 6 / 9.1 updated. The CLAUDE.md
     line "fruit tree spawn on a random island every 45 min" is left for the owner to confirm in this session (a peer
     session cannot ask for CLAUDE.md edits).
+  * 0.1.251-remake (S7, C3 play-through in Studio on 0.1.249, Marine Cadet prologue end to end): teacher walk + talk,
+    Jump x3, wall climb (Ctrl facing the wall + W), Dash x2, 3-hit combo on the Straw Dummy, parry, 2 skills, 5 Gull
+    Thieves (TEST card), Gull Thief Commander (FINAL TEST card), Report -> kit: Sea Chart on hotbar 4, Ship in a Bottle on
+    6, SET SAIL card reads 6 from the real slot; no script errors. Two fixes: (1) a parry only counts while F is HELD
+    when the blow lands (GuardService: a quick release = WHIFF + guard down), but the card / hint / the 5 teachers said
+    "tap": now "press as it glows yellow, keep holding". (2) The dummies stand inside the teacher's Talk range and
+    Combat passes E to a shown prompt, so E (Skill 1 on the card) opened the talk: TutorialHints turns the Role=Guide
+    NPCs' prompts off on this client during training steps 2-7 (no Talk goal there) and back on after. (2) not seen in
+    Studio yet. Test-save note: Fists skills are greyed (not learned) on the Lv70 Marine Cadet test save; the fruit
+    skills counted for step 7.

@@ -50,7 +50,11 @@ end
 -- A full stretch flies SpeedBonus faster, drops Straighter less, reaches RangeBonus farther and hits DamageBonus
 -- harder; a quick tap scatters inside a cone of Spread degrees (Spread x (1 - c)).
 -- 0.1.211: Zoom = FOV degrees the camera narrows at a full stretch, Shake = studs of camera tremble (client feel only)
-P.SlingCharge = { Time = 1.1, SpeedBonus = 0.9, Straighter = 0.7, RangeBonus = 0.6, DamageBonus = 1.0, Spread = 7, Slack = 0.15, Zoom = 8, Shake = 0.05 }
+-- 0.1.216 (touch screens): TouchHold = s a finger stays on the world before the band starts to stretch (a quicker
+-- tap is the plain shot), TouchMove = px it may slide first (more = a camera drag, no charge), AutoAim = studs the
+-- attack button looks for a monster to shoot at when nothing is targeted
+P.SlingCharge = { Time = 1.1, SpeedBonus = 0.9, Straighter = 0.7, RangeBonus = 0.6, DamageBonus = 1.0, Spread = 7, Slack = 0.15, Zoom = 8, Shake = 0.05,
+	TouchHold = 0.2, TouchMove = 16, AutoAim = 90 }
 
 -- a copy of the profile flown at charge c
 function P.Charged(cfg, c)

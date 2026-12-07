@@ -3409,3 +3409,13 @@ New version notes go at the END of the remake section.
     (Hotkeys "PvP") still toggles it from HUD. `HUD.pvpPill` = small pill under the compass (y 78, below the sailing
     nav label) shown only while PvP matters: ON / OFF countdown / FORCED (red, brown, blue in a safe plaza); hidden
     when plainly OFF. Panels cannot require HUD (HUD requires Panels), so the status helper lives in Panels.
+  * 0.1.216-remake (owner: "let a tap on mobile charge the slingshot too"): touch screens charge the slingshot.
+    `SlingCharge` touchInput(): TouchStarted not processed by UI (so not the thumbstick / buttons) and Ready() ->
+    pending finger; still for K.TouchHold (0.2 s, within K.TouchMove 16 px) -> Begin, aim = the finger (TouchMoved
+    updates st.aim), TouchEnded -> Release(finger pos); a drag before that = camera, no charge. TouchShotJustFired()
+    (0.3 s) makes Combat's TouchTapInWorld skip the tap that can follow the same finger. `Release(screenPos)` falls
+    back to SlingCharge.Aim() (Vector2 or function) then the mouse. HUD mobile attack button: InputBegan -> Begin +
+    SetAim(Combat.SlingButtonAim) = State.target else findNearestMob(K.AutoAim 90) as a screen point (nil = screen
+    center); the press ends in Activated or UIS.InputEnded of that input (finger slid off), whichever comes first,
+    and a charged press never also calls AttackNearest. Crosshair: with no mouse the ring shows only while
+    Charging(), at Aim() + GuiInset (the gui ignores the inset), else the screen center.

@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.215-remake",
+	Version = "0.1.216-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -12,7 +12,7 @@ local GameConfig = {
 		"HOTBAR: keys 1-0 pick what is in your hands (fists, weapons, fruit, Ship in a Bottle, Sea Chart), the same key puts it away. Press ` for the Backpack to drag things on and off the bar. PvP ON / OFF is in Settings now (key L still switches it)",
 		"SKILL EFFECTS remade: a build-up before the hit, a fuller impact and dust that fades out slowly (smash, burst, heal, tornado, smoke, auras...)",
 		"BOUNCE ROCKET: holding the Bounce fruit, hold left or right mouse to wind your rubber body up, let go to rocket forward through the air",
-		"CHARGED SLINGSHOT: hold the mouse to stretch the band, let go to shoot at the crosshair. A longer stretch flies faster, straighter, farther and hits harder",
+		"CHARGED SLINGSHOT: hold the mouse to stretch the band, let go to shoot at the crosshair. A longer stretch flies faster, straighter, farther and hits harder. On a phone: hold a finger still on the screen (or hold the attack button), let go to shoot",
 		"WHETSTONE ISLE: a sword dojo north of Daybreak. Its master teaches Twin Blades and Phantom Edge (two swords + a floating third); every swordsman starts with one blade. Key = switches styles",
 		"FACTIONS REMEMBER YOU: Marines, pirates and townsfolk keep score of who you fight, spare or rob. Friends leave you alone, enemies attack on sight, and the townsfolk set your shop prices (Talents > Standing)",
 	},

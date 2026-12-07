@@ -1898,6 +1898,10 @@ function Combat.Start()
 				State.heldFruit.choose()
 				return
 			end
+			-- 0.1.216: the same finger just let go of a charged slingshot shot: that was the shot
+			if require(script.Parent.SlingCharge).TouchShotJustFired() then
+				return
+			end
 			Combat.NotePress()
 			Combat.ClickAt(pos)
 		end
@@ -1953,6 +1957,27 @@ function Combat.AttackNearest()
 	if r and not alive(State.target) then
 		Combat.SetTarget(findNearestMob(r.Position, 60))
 	end
+end
+
+-- 0.1.216: where the mobile attack button aims a charged slingshot shot: your target, else the nearest monster in
+-- reach (Projectiles.SlingCharge.AutoAim), as a screen point (inset excluded); nil = the screen center
+function Combat.SlingButtonAim()
+	local r = root()
+	local cam = workspace.CurrentCamera
+	if not r or not cam then
+		return nil
+	end
+	local m = alive(State.target) and State.target or nil
+	if not m then
+		local K = require(Shared.Config.Projectiles).SlingCharge
+		m = findNearestMob(r.Position, K.AutoAim or 90)
+	end
+	local part = m and m.PrimaryPart
+	if not part then
+		return nil
+	end
+	local p, onScreen = cam:WorldToScreenPoint(part.Position)
+	return onScreen and Vector2.new(p.X, p.Y) or nil
 end
 
 return Combat

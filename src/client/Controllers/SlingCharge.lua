@@ -3,8 +3,13 @@
 -- The longer the hold (Projectiles.SlingCharge.Time for a full stretch), the faster, flatter, farther and harder the
 -- shot and the less it scatters. The server stamps the start (SlingDraw) and clamps our charge to the hold time it
 -- saw itself, so a client cannot claim a full stretch. Controllers/Crosshair draws the reticle from Charge().
+-- 0.1.216 (owner: "let a tap on mobile charge the slingshot too"): on a touch screen a finger held still on the world
+-- for K.TouchHold s starts the stretch, sliding it aims (the ring follows the finger), lifting it shoots there; a
+-- quicker tap stays the plain shot (Combat's TouchTapInWorld). The mobile attack button charges too (UI/HUD): hold,
+-- let go = shoot at your target or the nearest monster. SetAim / Aim = the touch aim point (screen, inset excluded).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Modules.Net)
@@ -17,7 +22,9 @@ local Audio = require(script.Parent.Audio)
 local SlingCharge = {}
 local K = Projectiles.SlingCharge
 local player = Players.LocalPlayer
-local st = { on = false, t0 = 0, snd = nil, full = false }
+local st = { on = false, t0 = 0, snd = nil, full = false, aim = nil }
+local touch -- the finger that may become a charge: { input, start, t0 }
+local lastTouchShot = 0
 
 local function hum()
 	local c = player.Character
@@ -66,7 +73,7 @@ function SlingCharge.Begin()
 	if st.on then
 		return
 	end
-	st.on, st.t0, st.full = true, os.clock(), false
+	st.on, st.t0, st.full, st.aim = true, os.clock(), false, nil
 	task.spawn(Net.Request, "SlingDraw")
 	st.snd = Audio.Play("SlingStretch", { pitch = 0.85 })
 	local h = hum()
@@ -81,16 +88,82 @@ function SlingCharge.Cancel()
 	end
 end
 
--- let go: fire at the pointer with what was stretched
-function SlingCharge.Release()
+-- the touch aim point while charging: a Vector2 (screen, inset excluded) or a function giving one (the attack
+-- button follows its target); nil = the mouse / the screen center
+function SlingCharge.SetAim(v)
+	st.aim = v
+end
+function SlingCharge.Aim()
+	local a = st.aim
+	if type(a) == "function" then
+		local ok, v = pcall(a)
+		return ok and typeof(v) == "Vector2" and v or nil
+	end
+	return a
+end
+
+-- a touch charge just went off: the tap event that may follow the same finger must not shoot again
+function SlingCharge.TouchShotJustFired()
+	return os.clock() - lastTouchShot < 0.3
+end
+
+-- let go: fire at the pointer (screenPos, else the touch aim, else the mouse) with what was stretched
+function SlingCharge.Release(screenPos)
 	if not st.on then
 		return
 	end
 	local c = SlingCharge.Charge()
+	local aim = screenPos or SlingCharge.Aim()
 	stop()
 	Audio.Play(c > 0.5 and "SlingSnap2" or "SlingSnap", { pitch = 0.9 + 0.25 * c, volume = 0.75 + 0.35 * c })
 	SlingCharge.Kick(0.06 + 0.14 * c)
-	require(script.Parent.Combat).ChargedShot(nil, c)
+	require(script.Parent.Combat).ChargedShot(aim, c)
+end
+
+local function v2(p)
+	return Vector2.new(p.X, p.Y)
+end
+
+-- touch screens: a finger on the world (not on a button) that stays still K.TouchHold s starts a charge
+local function touchInput()
+	UserInputService.TouchStarted:Connect(function(input, processed)
+		if processed or touch or st.on or not SlingCharge.Ready() then
+			return
+		end
+		touch = { input = input, start = v2(input.Position), t0 = os.clock() }
+	end)
+	UserInputService.TouchMoved:Connect(function(input)
+		if not touch or input ~= touch.input then
+			return
+		end
+		if st.on and touch.charging then
+			st.aim = v2(input.Position)
+		elseif (v2(input.Position) - touch.start).Magnitude > (K.TouchMove or 16) then
+			touch = nil -- the finger is dragging the camera: no charge
+		end
+	end)
+	UserInputService.TouchEnded:Connect(function(input)
+		if not touch or input ~= touch.input then
+			return
+		end
+		local was = touch.charging
+		touch = nil
+		if was and st.on then
+			lastTouchShot = os.clock()
+			SlingCharge.Release(v2(input.Position))
+		end
+	end)
+	RunService.Heartbeat:Connect(function()
+		if touch and not touch.charging and not st.on and os.clock() - touch.t0 >= (K.TouchHold or 0.2) then
+			if SlingCharge.Ready() then
+				SlingCharge.Begin()
+				touch.charging = true
+				st.aim = touch.start
+			else
+				touch = nil
+			end
+		end
+	end)
 end
 
 -- 0.1.211 (owner: "while charging, zoom in a little and shake the camera a little"): the camera narrows by up to
@@ -123,6 +196,7 @@ end
 
 function SlingCharge.Start()
 	RunService:BindToRenderStep("GVSlingCam", Enum.RenderPriority.Camera.Value + 2, camera)
+	touchInput()
 	RunService.RenderStepped:Connect(function()
 		if not st.on then
 			return
@@ -145,6 +219,7 @@ function SlingCharge.Start()
 	player.CharacterAdded:Connect(function()
 		st.on = false
 		st.snd = nil
+		touch = nil
 	end)
 end
 

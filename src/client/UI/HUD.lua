@@ -1280,8 +1280,42 @@ local function buildSkillBar()
 	end)
 
 	if UI.IsMobile then
+		-- 0.1.216 (owner): with a slingshot in hand the button CHARGES: hold to stretch, let go = shoot at your target
+		-- or the nearest monster (Combat.SlingButtonAim, the ring follows it); a quick tap is still the plain shot
+		local SlingCharge = require(script.Parent.Parent.Controllers.SlingCharge)
+		local slingTouch, slingShotAt = nil, 0
+		-- the press that began a charge ends it (Activated or the input's own end, whichever comes first)
+		local function slingLetGo()
+			slingTouch = nil
+			if SlingCharge.Charging() then
+				slingShotAt = os.clock()
+				SlingCharge.Release()
+			end
+		end
 		local atk = UI.Button(UI.Root, "⚔️", T.Red, UDim2.fromOffset(110, 110), function()
+			if slingTouch then
+				return slingLetGo()
+			end
+			if os.clock() - slingShotAt < 0.3 then
+				return -- this press was a charged shot
+			end
 			Combat.AttackNearest()
+		end)
+		atk.InputBegan:Connect(function(io)
+			if slingTouch or (io.UserInputType ~= Enum.UserInputType.Touch and io.UserInputType ~= Enum.UserInputType.MouseButton1) then
+				return
+			end
+			if SlingCharge.Ready() and not SlingCharge.Charging() then
+				slingTouch = io
+				SlingCharge.Begin()
+				SlingCharge.SetAim(Combat.SlingButtonAim)
+			end
+		end)
+		-- the finger may slide off the button before it lets go: listen to the input itself, not the button
+		UserInputService.InputEnded:Connect(function(io)
+			if slingTouch and io == slingTouch then
+				slingLetGo()
+			end
 		end)
 		atk.Parent.AnchorPoint = Vector2.new(1, 1)
 		atk.Parent.Position = UDim2.new(1, -24, 1, -130)

@@ -3,6 +3,7 @@
 -- (Combat.AimInfo uses the screen center while the mouse is locked).
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local State = require(script.Parent.Parent.State)
 
@@ -103,7 +104,9 @@ function Crosshair.Start()
 	local shown, slingOn = false, false
 	RunService.RenderStepped:Connect(function()
 		local locked = UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
-		local wantSling = UserInputService.MouseEnabled and SlingCharge.Ready() and not UI.AnyOpen() and not Backpack.IsOpen()
+		-- 0.1.216: touch screens have no pointer: the ring shows only while a finger / the attack button stretches the band
+		local touchSling = not UserInputService.MouseEnabled and SlingCharge.Charging()
+		local wantSling = (UserInputService.MouseEnabled and SlingCharge.Ready() and not UI.AnyOpen() and not Backpack.IsOpen()) or touchSling
 		local want = (not State.auto and locked) or wantSling
 		if want ~= shown or wantSling ~= slingOn then
 			shown, slingOn = want, wantSling
@@ -113,7 +116,15 @@ function Crosshair.Start()
 			UserInputService.MouseIconEnabled = not want
 		end
 		if wantSling then
-			local m = UserInputService:GetMouseLocation()
+			local m
+			if touchSling then
+				-- the touch aim is in screen space without the top bar; this gui ignores the inset
+				local a = SlingCharge.Aim()
+				local cam = workspace.CurrentCamera
+				m = a and (a + GuiService:GetGuiInset()) or (cam and cam.ViewportSize / 2) or Vector2.zero
+			else
+				m = UserInputService:GetMouseLocation()
+			end
 			sling.Position = UDim2.fromOffset(m.X, m.Y)
 			local c = SlingCharge.Charge()
 			local d = math.floor(RING_MAX - (RING_MAX - RING_MIN) * c * (2 - c) + 0.5)

@@ -1354,9 +1354,9 @@ local function hatBlocks(m, kind, color) -- Preview rest pose: the head cube's t
 		b.Name = "NpcHat"
 	end
 	if kind == "marine" then
-		blk(V3(2.0, 0.45, 2.0), Color3.new(1, 1, 1), V3(0, top + 0.2, 0))
-		blk(V3(2.05, 0.2, 2.05), hex("285ac8"), V3(0, top + 0.05, 0))
-		blk(V3(1.0, 0.12, 0.6), hex("1e326e"), V3(0, top - 0.02, -1.2))
+		blk(V3(2.0, 0.45, 2.0), hc or Color3.new(1, 1, 1), V3(0, top + 0.2, 0)) -- hatColor: one flat colour (silhouettes)
+		blk(V3(2.05, 0.2, 2.05), hc or hex("285ac8"), V3(0, top + 0.05, 0))
+		blk(V3(1.0, 0.12, 0.6), hc or hex("1e326e"), V3(0, top - 0.02, -1.2))
 	elseif kind == "hood" then
 		local c = hc or hex("4a3c30")
 		blk(V3(2.1, 0.5, 2.1), c, V3(0, top + 0.15, 0.05), Enum.Material.Fabric)
@@ -1642,6 +1642,22 @@ local function run(def, ctx, opts)
 		end
 	end
 	hideGuis()
+	-- 0.1.182: always-on-top world tags (the sea event beacon tag, WANTED, nameplates) drew over the set in Studio
+	local function hideTag(d)
+		if d:IsA("BillboardGui") and d.AlwaysOnTop and d.Enabled and not hiddenSet[d] then
+			hiddenSet[d] = true
+			d.Enabled = false
+			table.insert(ctx.hiddenGuis, d)
+		end
+	end
+	for _, root in ipairs({ workspace, player.PlayerGui }) do
+		for _, d in ipairs(root:GetDescendants()) do
+			hideTag(d)
+		end
+		table.insert(ctx.conns, root.DescendantAdded:Connect(function(d)
+			task.defer(hideTag, d)
+		end))
+	end
 	for _, t in ipairs({ Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Chat, Enum.CoreGuiType.EmotesMenu }) do
 		local okGet, was = pcall(StarterGui.GetCoreGuiEnabled, StarterGui, t)
 		if okGet and was then

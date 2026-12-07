@@ -580,7 +580,7 @@ CS.List.Outlaw = {
 }
 
 -- C2 Relic Seeker (Plan-OriginCutscenes 2.5, owner 7 Dec): the hero is a student of the old tide-script at the Inkwell
--- library; Professor Quill (green afro, white beard) shows them a mark is a tide, not a word; Tomb Robbers raid the
+-- library; Professor Quill (green afro, white beard) shows them a mark is a tide, not a word; the Navy (0.1.182) raids the
 -- library and take every book and rubbing; Quill saved one thing, the hero's notebook. The library stands on the
 -- hill tier at Inkwell local (0, -44), its door facing +Z. Shots 2-5 and 7 are a closed reading-room set built high
 -- above the island (anchorY), like the Outlaw hold.
@@ -588,20 +588,26 @@ local INKWELL = originFrame(850, 1150)
 local LIBRARY = { 0, -44 }
 local LIB_FRONT = { 0, -26 } -- the hill top in front of the library door
 local LIB_Y = 300 -- the reading-room set's floor (world y)
-CS.Extras.robber1 = {
-	shirt = "Open Vest", pants = "Cargo", shoes = "Wraps", hat = "bandana", hatColor = "6A4A2A", hair = "Short", eyes = "Thug", mouth = "Snarl",
-	shirt1 = "8A7050", shirt2 = "5A4630", pants1 = "4A4038", pants2 = "4A4038", shoes1 = "3A2E22", shoes2 = "3A2E22", hair1 = "2A2018", skin = "C89470",
+-- 0.1.182 (owner): the raiders are Navy, sent on orders from the very top to take every record of the old history
+CS.Extras.navy1 = { -- officer in the navy coat
+	shirt = "Open Jacket", pants = "Long Pants", shoes = "Boots", hat = "marine", hair = "Short", eyes = "Sharp", mouth = "Scowl",
+	shirt1 = "2C3E78", shirt2 = "E8E8E0", pants1 = "1C1A22", pants2 = "1C1A22", shoes1 = "1C1A22", shoes2 = "1C1A22", hair1 = "2A2018", skin = "C89470",
 }
-CS.Extras.robber2 = {
-	shirt = "Hoodie", pants = "Baggy", shoes = "Boots", hat = "hood", hatColor = "4A3C30", eyes = "Beady", mouth = "Smirk",
-	shirt1 = "5A4A3A", shirt2 = "6A5A48", pants1 = "3A3430", pants2 = "3A3430", shoes1 = "2A2220", shoes2 = "2A2220", skin = "A06C48",
+CS.Extras.navy2 = { -- ratings in sailor stripes
+	shirt = "Sailor Stripes", pants = "Long Pants", shoes = "Boots", hat = "marine", hair = "Short", eyes = "Stern", mouth = "Flat",
+	shirt1 = "F4F4F0", shirt2 = "2C468C", pants1 = "F4F4F0", pants2 = "F4F4F0", shoes1 = "1C1A22", shoes2 = "1C1A22", hair1 = "1C1A22", skin = "A06C48",
 }
-CS.Extras.robber3 = {
-	shirt = "Belted Tunic", pants = "Cargo", shoes = "Boots", hat = "bandana", hatColor = "3A2E22", hair = "Messy", eyes = "Stern", mouth = "Scowl",
-	shirt1 = "7A6A4A", shirt2 = "4A3A2A", pants1 = "3A3430", pants2 = "3A3430", shoes1 = "2A1E18", shoes2 = "2A1E18", hair1 = "1C1A22", skin = "D6A478",
+CS.Extras.navy3 = {
+	shirt = "Sailor Stripes", pants = "Long Pants", shoes = "Boots", hat = "marine", hair = "Messy", eyes = "Thug", mouth = "Snarl",
+	shirt1 = "F4F4F0", shirt2 = "2C468C", pants1 = "F4F4F0", pants2 = "F4F4F0", shoes1 = "1C1A22", shoes2 = "1C1A22", hair1 = "462C1E", skin = "D6A478",
 }
 CS.Extras.silhouette = { -- pure black against the moon / the night window
 	shirt = "Hoodie", pants = "Baggy", shoes = "Boots", hat = "hood", hatColor = "050507", hair = "Short", eyes = "Closed", mouth = "Flat",
+	shirt1 = "050507", shirt2 = "050507", pants1 = "050507", pants2 = "050507", shoes1 = "050507", shoes2 = "050507",
+	hair1 = "050507", hair2 = "050507", eyes1 = "050507", eyes2 = "050507", skin = "050507",
+}
+CS.Extras.navy_sil = { -- the same, with a Navy cap's flat top + brim (Relic Seeker shots 4 and 6)
+	shirt = "Open Jacket", pants = "Long Pants", shoes = "Boots", hat = "marine", hatColor = "050507", hair = "Short", eyes = "Closed", mouth = "Flat",
 	shirt1 = "050507", shirt2 = "050507", pants1 = "050507", pants2 = "050507", shoes1 = "050507", shoes2 = "050507",
 	hair1 = "050507", hair2 = "050507", eyes1 = "050507", eyes2 = "050507", skin = "050507",
 }
@@ -618,7 +624,7 @@ CS.List.RelicSeeker = {
 	frame = INKWELL,
 	island = "InkwellIsle",
 	card = { from = 528 },
-	whoColor = { ["Professor Quill"] = Color3.fromRGB(130, 230, 140) },
+	whoColor = { ["Professor Quill"] = Color3.fromRGB(130, 230, 140), ["Navy Officer"] = Color3.fromRGB(130, 170, 255) },
 	shots = {
 		{ -- 1: wide, dusk: the library on its hill under an ink-blue sky, warm lamplight in the windows
 			n = 1, from = 0, to = 72, pace = "twos", ones = {}, impact = {},
@@ -693,15 +699,15 @@ CS.List.RelicSeeker = {
 				{ kind = "candle", on = "desk", at = { 0, 1.9, -1.0 }, opt = { out = true }, show = { 256 } },
 			},
 			actors = {
-				{ id = "sh1", extra = "silhouette", on = "room", yaw = 0, clips = { { 240, "Loco_Walk" } },
+				{ id = "sh1", extra = "navy_sil", on = "room", yaw = 0, clips = { { 240, "Loco_Walk" } },
 					path = { { 240, { 14.5, 0, 3.5 } }, { 288, { 14.5, 0, -1.5 } } } },
-				{ id = "sh2", extra = "silhouette", on = "room", at = { 15.2, 0, -3.6 }, yaw = 90, clips = { { 240, "Loco_Idle" } } },
-				{ id = "sh3", extra = "silhouette", on = "room", at = { 15.6, 0, 1.6 }, yaw = 80, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 240, "Loco_Idle" } } },
+				{ id = "sh2", extra = "navy_sil", on = "room", at = { 15.2, 0, -3.6 }, yaw = 90, clips = { { 240, "Loco_Idle" } } },
+				{ id = "sh3", extra = "navy_sil", on = "room", at = { 15.6, 0, 1.6 }, yaw = 80, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 240, "Loco_Idle" } } },
 			},
 			cam = { { 240, { 3.5, 2.6, -6.5 }, { 11, 4.4, -1.0 }, 46, on = "room" }, { 288, { 4.2, 2.8, -6.0 }, { 11, 4.3, -1.0 }, 44, on = "room" } }, -- 0.1.174: lower (the candles were cut off)
 			sounds = { { 256, "WindGust", 0.35 } },
 		},
-		{ -- 5: CRASH: Tomb Robbers through the window and the door, shelves swept into sacks; the hero is shoved down,
+		{ -- 5: CRASH: a Navy raid (0.1.182, was Tomb Robbers) through the window and the door, shelves swept into sacks; the hero is shoved down,
 			-- Quill stands his ground in front of the table with the hero's notebook clutched to his chest
 			n = 5, from = 288, to = 408, pace = "twos", ones = { { 292, 360 } }, impact = { 296 },
 			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, interior = true, fill = 0.6, -- 0.1.178: warm fill (the lamp alone left the fight in the dark)
@@ -725,13 +731,13 @@ CS.List.RelicSeeker = {
 				{ kind = "papers_floor", on = "room", at = { -1, 0, -2 }, opt = { n = 14, r = 6 }, show = { 344 } },
 			},
 			actors = {
-				{ id = "rob1", extra = "robber1", on = "room", hold = { L = "sack" }, turn = { { 288, 90 }, { 306, 90 }, { 318, 180 } },
+				{ id = "rob1", extra = "navy1", on = "room", hold = { L = "sack" }, turn = { { 288, 90 }, { 306, 90 }, { 318, 180 } },
 					clips = { { 288, "Cut_Leap" }, { 306, "Loco_Run" }, { 320, "Cut_Sweep" } },
 					path = { { 288, { 16, 1.6, -1 } }, { 296, { 12.4, 2.4, -1 } }, { 306, { 8.6, 0, -1 } }, { 320, { 6.8, 0, 5.4 } } } },
-				{ id = "rob2", extra = "robber2", on = "room", hold = { L = "sack" }, turn = { { 288, 180 }, { 300, 180 }, { 312, 120 }, { 326, 90 } },
+				{ id = "rob2", extra = "navy2", on = "room", hold = { L = "sack" }, turn = { { 288, 180 }, { 300, 180 }, { 312, 120 }, { 326, 90 } },
 					clips = { { 288, "Loco_Idle" }, { 300, "Loco_Run" }, { 326, "Cut_Sweep" } },
 					path = { { 288, { 4.5, 0, -16 } }, { 300, { 4.5, 0, -15 } }, { 312, { 0, 0, -9 } }, { 326, { -7.4, 0, -7 } } } },
-				{ id = "rob3", extra = "robber3", on = "room", hold = { R = "sack" }, turn = { { 288, 180 }, { 306, 180 }, { 318, 145 }, { 336, 145 }, { 350, 0 } },
+				{ id = "rob3", extra = "navy3", on = "room", hold = { R = "sack" }, turn = { { 288, 180 }, { 306, 180 }, { 318, 145 }, { 336, 145 }, { 350, 0 } },
 					clips = { { 288, "Loco_Idle" }, { 306, "Loco_Run" }, { 328, "Cut_Give" }, { 340, "Loco_Idle" }, { 352, "Cut_CarrySack" } },
 					path = { { 288, { 4.6, 0, -17 } }, { 306, { 4.6, 0, -15 } }, { 328, { -1.6, 0, 1.6 } }, { 352, { -1.4, 0, 1.2 } }, { 408, { 4.5, 0, -13.5 } } } },
 				{ id = "hero", player = true, on = "room", turn = { { 288, 0 }, { 300, 0 }, { 306, 120 } },
@@ -754,18 +760,19 @@ CS.List.RelicSeeker = {
 			sounds = { { 296, "RefineBreak", 0.9 }, { 296, "ImpactThump", 0.8 }, { 300, "HammerThud", 0.9 }, { 316, "MapFlutter", 0.6 },
 				{ 330, "PunchHit", 0.6 }, { 332, "MapFlutter2", 0.5 }, { 344, "ImpactThump", 0.6 }, { 366, "MapFlutter", 0.4 }, { 376, "StepWood", 0.5 }, { 392, "StepWood", 0.5 } },
 		},
-		{ -- 6: low angle, the full moon: the robbers in black silhouette, sacks on their shoulders, file over the hill
+		{ -- 6: low angle, the full moon: the Navy raiders in black silhouette (caps), sacks on their shoulders, file over the hill
 			n = 6, from = 408, to = 480, pace = "twos", ones = {}, impact = {},
 			anchor = LIB_FRONT, clock = 22.5,
+			who = "Navy Officer", line = "Orders from the very top: every page, every rubbing. This history never happened.", lineFrom = 414,
 			props = {
 				{ kind = "moon", at = { -4, 30, 170 }, abs = true, yaw = 0, opt = { r = 26 } },
 			},
 			actors = {
-				{ id = "sh1", extra = "silhouette", yaw = 90, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 408, "Cut_CarrySack" } },
+				{ id = "sh1", extra = "navy_sil", yaw = 90, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 408, "Cut_CarrySack" } },
 					path = { { 408, { 2, 0, 23 } }, { 480, { -16, 0, 23 } } } },
-				{ id = "sh2", extra = "silhouette", yaw = 90, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 408, "Cut_CarrySack", 1.1 } },
+				{ id = "sh2", extra = "navy_sil", yaw = 90, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 408, "Cut_CarrySack", 1.1 } },
 					path = { { 408, { 6.5, 0, 24 } }, { 480, { -11.5, 0, 24 } } } },
-				{ id = "sh3", extra = "silhouette", yaw = 90, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 408, "Cut_CarrySack", 0.95 } },
+				{ id = "sh3", extra = "navy_sil", yaw = 90, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 408, "Cut_CarrySack", 0.95 } },
 					path = { { 408, { 11, 0, 25 } }, { 480, { -7, 0, 25 } } } },
 			},
 			cam = { { 408, { 1.0, 0.8, -4.0 }, { -4, 6.0, 40 }, 44, snap = true }, { 480, { 0.6, 0.9, -3.6 }, { -5, 6.2, 40 }, 44, snap = true } },

@@ -3046,3 +3046,14 @@ New version notes go at the END of the remake section.
     streak reset, rank screen (SS 2900 NEW BEST), +200 Doubloons +45 Gunner XP paid, runs 1-5 full, run 6 late (x0.2),
     TOP SHOTS board, Again, no console errors. Not looked at closely: the musket pose. Human runs scored ~200-400 (a
     script bot 2900), so the S / SS thresholds may want tuning after real play.
+  * 0.1.182-remake (S7, owner: "make the raiders Navy, into the lore where the world's highest rulers want history
+    erased"): Relic Seeker raiders are Navy. Extras robber1-3 -> navy1 (officer, navy Open Jacket) / navy2 / navy3
+    (Sailor Stripes), all hat "marine"; shots 4 + 6 use navy_sil (black, marine cap: hatBlocks "marine" now takes
+    hatColor as one flat colour). Shot 6 gets an off-screen line (who "Navy Officer", lineFrom 414): "Orders from the
+    very top: every page, every rubbing. This history never happened." Origins.RelicSeeker.story names the Navy raid.
+    The ruling power has NO name yet (owner to pick, original name only); kept distinct from the IP source: nobody is
+    shot, nothing burns, the books are taken. Quest PR2 still hunts Tomb Robbers (quest lane to retell).
+    Cutscene fix: AlwaysOnTop BillboardGuis in workspace / PlayerGui (the sea event beacon tag "SHIPWRECK SALVAGE",
+    WANTED, nameplates) drew over the set in the 0.1.181 Studio replay: off while a cutscene plays (scan at start +
+    DescendantAdded, restored by cleanup). Full un-scrubbed replay on 0.1.181: all 8 shots, cuts at 3/7/10/12/17/20/22 s,
+    shot 5 camera rises y 305.6 -> 309.0 over 12.0-13.7 s as keyed, no console errors.

@@ -340,6 +340,13 @@ function GW.Start()
 			p.rep[id] = math.clamp(tonumber(n), -100, 100)
 			R.RepService.Refresh(player, true)
 			R.PlayerService.MarkDirty(player)
+		elseif data.cmd == "originland" then -- 0.1.197 tests: stand where that Origin's intro ends (its first spawn)
+			local cf = R.OriginService.LandCFrame(tostring(data.value or ""))
+			if not cf then
+				return false, "no landing spot (use an Origin id)"
+			end
+			R.PlayerService.TeleportTo(player, cf, true)
+			return true
 		elseif data.cmd == "prologue" then -- remake R5 tests: "<OriginId>" starts that prologue, "off" ends it,
 			-- "talk" / "kill" do the current step's Talk / Kill goal (main quest step is never touched)
 			local p = R.DataService.Get(player)

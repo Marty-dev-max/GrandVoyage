@@ -6,6 +6,8 @@ local Shared = ReplicatedStorage.Shared
 local Origins = require(Shared.Config.Origins)
 local MonsterLooks = require(Shared.Config.MonsterLooks)
 local Quests = require(Shared.Config.Quests)
+local Cutscenes = require(Shared.Config.Cutscenes)
+local GameConfig = require(Shared.Config.GameConfig)
 local ItemDB = require(Shared.Modules.ItemDB)
 local Net = require(Shared.Modules.Net)
 
@@ -99,10 +101,92 @@ function O.Apply(d, originId, weaponId)
 	return true
 end
 
--- the Origin's start spot: in front of its NPC on its island (nil = the island's normal spawn)
+-- is there room for a body standing at `at` (no collidable part in a 3 x 5.5 x 3 box)?
+local function roomFor(at, excl)
+	local room = OverlapParams.new()
+	room.FilterType = Enum.RaycastFilterType.Exclude
+	room.FilterDescendantsInstances = excl
+	for _, part in ipairs(workspace:GetPartBoundsInBox(CFrame.new(at + Vector3.new(0, 3, 0)), Vector3.new(3, 5.5, 3), room)) do
+		if part.CanCollide then
+			return false
+		end
+	end
+	return true
+end
+
+-- 0.1.197 (owner: the spawn after character creation should follow the story): the spot where the Origin's intro
+-- cutscene ends (Config/Cutscenes `land`, in the intro's anchor units through its frame), facing the way its last
+-- shot does. Solid dry ground with room for a body, else the nearest such spot on rings 3 / 6 studs out; nil = none.
+local function landCFrame(o)
+	local cs = Cutscenes.List[o.id]
+	local land, fr = cs and cs.land, cs and cs.frame
+	if not land or not fr then
+		return nil
+	end
+	local S = fr.scale or 1.5
+	local FM = CFrame.new(fr.x or 0, 0, fr.z or 0) * CFrame.Angles(0, math.rad(fr.yaw or 0), 0)
+	local base = FM:PointToWorldSpace(Vector3.new(land.at[1] * S, 0, land.at[2] * S))
+	local target
+	if land.lookNpc then
+		local n = R.WorldBuilder.FindNPC(land.lookNpc, o.island)
+		target = n and n.model and n.model.Parent and n.model:GetPivot().Position
+	end
+	if not target and land.look then
+		target = base + FM:VectorToWorldSpace(Vector3.new(land.look[1], 0, land.look[2]))
+	end
+	local excl = { workspace:FindFirstChild("Monsters") }
+	for _, pl in ipairs(game:GetService("Players"):GetPlayers()) do
+		table.insert(excl, pl.Character)
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = excl
+	params.RespectCanCollide = true -- leaves, wisps and markers are not ground
+	local sea = GameConfig.SeaLevel or 0
+	local offsets = { Vector3.zero }
+	for _, r in ipairs({ 3, 6 }) do
+		for i = 0, 7 do
+			local a = math.rad(i * 45)
+			table.insert(offsets, Vector3.new(math.cos(a) * r, 0, math.sin(a) * r))
+		end
+	end
+	for _, off in ipairs(offsets) do
+		local spot = base + off
+		local hit = workspace:Raycast(Vector3.new(spot.X, 600, spot.Z), Vector3.new(0, -1200, 0), params)
+		local inst = hit and hit.Instance
+		local wet = inst and (inst.Material == Enum.Material.Water or inst.Name == "Water" or inst.Name == "CalmWater")
+		if hit and not wet and hit.Position.Y > sea + 0.5 then
+			local at = Vector3.new(spot.X, hit.Position.Y + 0.5, spot.Z)
+			if roomFor(at, excl) then
+				local look = target and Vector3.new(target.X, at.Y, target.Z) or (at + FM.LookVector)
+				if (look - at).Magnitude < 0.5 then
+					look = at + FM.LookVector
+				end
+				return CFrame.lookAt(at, look)
+			end
+		end
+	end
+	return nil
+end
+
+-- Admin "originland" tests: the landing spot of any Origin (no save change)
+function O.LandCFrame(originId)
+	local o = Origins.List[originId or ""]
+	return o and landCFrame(o) or nil
+end
+
+-- the Origin's start spot: where its intro cutscene ends (0.1.197), else in front of its NPC on its island
+-- (nil = the island's normal spawn)
 function O.SpawnCFrame(p)
 	local o = p and Origins.List[p.origin or ""]
-	if not o or not o.npc or p.lastIsland ~= o.island then
+	if not o or p.lastIsland ~= o.island then
+		return nil
+	end
+	local landed = landCFrame(o)
+	if landed then
+		return landed
+	end
+	if not o.npc then
 		return nil
 	end
 	local n = R.WorldBuilder.FindNPC(o.npc, o.island)

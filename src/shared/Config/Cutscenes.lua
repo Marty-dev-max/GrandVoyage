@@ -31,6 +31,10 @@ CS.List.Castaway = {
 	line = "Nobody knows where you came from. Not even you.",
 	frames = 648,
 	frame = DAYBREAK,
+	-- 0.1.197 (owner: "the spawn after character creation should follow the story"): where the first spawn lands, = where
+	-- the last shot leaves the hero. Anchor units like the shots; look = a direction in the same frame, or lookNpc =
+	-- an NPC role on the island to face (OriginService.SpawnCFrame)
+	land = { at = { -213, -97 }, lookNpc = "Guide" }, -- on the beach where Rowan found you, facing his camp
 	card = { from = 600 },
 	whoColor = { Rowan = Color3.fromRGB(255, 214, 90) },
 	shots = {
@@ -164,6 +168,10 @@ CS.List.MarineCadet = {
 	line = "Order is a promise. Keep it.",
 	frames = 576,
 	frame = BASTION,
+	-- 0.1.197 (owner: "the spawn after character creation should follow the story"): where the first spawn lands, = where
+	-- the last shot leaves the hero. Anchor units like the shots; look = a direction in the same frame, or lookNpc =
+	-- an NPC role on the island to face (OriginService.SpawnCFrame)
+	land = { at = { -58, 84 }, look = { -6, 2 } }, -- by the stores where the gull got away, still facing after it
 	island = "BastionRock",
 	card = { from = 528 },
 	whoColor = { Halyard = Color3.fromRGB(130, 170, 255), Cadets = Color3.fromRGB(240, 240, 240) },
@@ -290,6 +298,10 @@ CS.List.BountyHunter = {
 	line = "Every face on the wall has a price.",
 	frames = 600,
 	frame = HOLLOW,
+	-- 0.1.197 (owner: "the spawn after character creation should follow the story"): where the first spawn lands, = where
+	-- the last shot leaves the hero. Anchor units like the shots; look = a direction in the same frame, or lookNpc =
+	-- an NPC role on the island to face (OriginService.SpawnCFrame)
+	land = { at = { 0, 78.7 }, look = { 0, 1 } }, -- down the wharf street, the poster in hand, walking on
 	island = "SmugglersHollow",
 	card = { from = 552 },
 	whoColor = { ["Old Gaff"] = Color3.fromRGB(255, 190, 90) },
@@ -442,6 +454,10 @@ CS.List.Outlaw = {
 	line = "The law threw away the key. You found it.",
 	frames = 720,
 	frame = RUMHOLD,
+	-- 0.1.197 (owner: "the spawn after character creation should follow the story"): where the first spawn lands, = where
+	-- the last shot leaves the hero. Anchor units like the shots; look = a direction in the same frame, or lookNpc =
+	-- an NPC role on the island to face (OriginService.SpawnCFrame)
+	land = { at = { 10, -128 }, look = { -60, -141 } }, -- the camp's south edge, facing the hulk on the reef
 	island = "ShackleReef",
 	card = { from = 672 },
 	whoColor = { ["Marine Jailer"] = Color3.fromRGB(130, 170, 255), ["Rattle Jack"] = Color3.fromRGB(255, 170, 80) },
@@ -623,6 +639,10 @@ CS.List.RelicSeeker = {
 	line = "The sea remembers what people forget.",
 	frames = 576,
 	frame = INKWELL,
+	-- 0.1.197 (owner: "the spawn after character creation should follow the story"): where the first spawn lands, = where
+	-- the last shot leaves the hero. Anchor units like the shots; look = a direction in the same frame, or lookNpc =
+	-- an NPC role on the island to face (OriginService.SpawnCFrame)
+	land = { at = { 0, -21.3 }, look = { 0, 1 } }, -- outside the library door, running on down the hill
 	island = "InkwellIsle",
 	card = { from = 528 },
 	whoColor = { ["Professor Quill"] = Color3.fromRGB(130, 230, 140), ["Navy Officer"] = Color3.fromRGB(130, 170, 255) },

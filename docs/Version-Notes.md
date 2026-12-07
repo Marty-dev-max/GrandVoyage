@@ -3662,3 +3662,13 @@ New version notes go at the END of the remake section.
     PLAY TO RETRY if the load gave up (MenuSlots now tries 10 times over ~30 s, was 5 over ~10 s). PLAY while the
     slots are unknown toasts "Loading your characters..." (and retries a failed load) instead of starting slot 1
     blind, which skipped the empty-slot / Origin-pick checks.
+  * 0.1.237-remake (Studio check of the Fruits v3 lane on the owner's slot 1, Bounce Mastery 100): FruitPoints 20,
+    SeaFavor off (fruit user), MAX Mastery tube bottom-right, no errors. Fruit Spots: 43 live (36 from FruitSpots + 7
+    den / hollow from MobZones). 9 of the 36 baked spots had no ground under them in the world the GAME builds (the
+    Lune bake and the runtime build differ on coastlines: shores at y 3.3 over the sea floor, trees over a dip):
+    `spotGround(pos, middle)` now, when the short ray misses, casts from 80 up and steps 6 studs toward the island
+    middle (max 14 steps), passing through EnvProp / Greenery canopies, ground must be above 1.5, not Water, below
+    pos + 25; all 36 resolve on sand / rock (checked live). Dev `spawnfruit next` used a bare PivotTo that MoveGuard
+    pulled back (5 strikes): now PlayerService.TeleportTo(player, cf, true), sticks (7-10 studs from the fruit).
+    A natural spawn 60 s after start replaces a dev fruit (one fruit per server). Not seen yet: tavern hint, wither,
+    Favor nodes on a fruitless save, fruit Talent offers, PvP fruit bodies (S2 2-player).

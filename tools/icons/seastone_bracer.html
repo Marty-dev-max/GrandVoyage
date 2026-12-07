@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<!-- 0.1.238 Fruits v3 F5a-2 (owner answer 8): the Seastone Bracer icon, redrawn as 32x32 pixel art in the icon pack's
+     style (dark #0D0B17 outline, soft drop shadow, 8x nearest-neighbour = 256 px): a black leather forearm cuff,
+     diamond-quilted panels at the elbow and wrist ends, brass corner rivets, an embossed flower on the middle band,
+     two buckle straps in Seastone slate. Render (Edge or Chrome):
+       msedge headless=new, default-background-color=00000000, window-size=256,256, screenshot=acc_SeastoneBracer.png -->
+<html><head><style>html,body{margin:0;background:transparent}svg{display:block}</style></head>
+<body><div id="c"></div>
+<script>{ // block scope (a global `top` clashes with window.top)
+const N = 32, px = [];
+for (let y = 0; y < N; y++) px.push(new Array(N).fill(null));
+const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < N && y < N) px[y][x] = c; };
+const C = {
+	out: "#0D0B17", l0: "#121318", l1: "#1C1E25", l2: "#272A33", l3: "#363A46", l4: "#474D5C",
+	q: "#55697A", qD: "#3A4856",
+	s0: "#2C3B4A", s1: "#45607A", s2: "#6A8BA6", s3: "#9DB8CC",
+	b0: "#7A5418", b1: "#B8862E", b2: "#E8B84E", b3: "#FFE79A",
+	hole: "#07080B",
+};
+const y0 = 6, y1 = 26; // rims (centre line)
+const half = (y) => 10.6 - 1.8 * (y - y0) / (y1 - y0); // elbow end wider than the wrist
+const L = (y) => Math.round(16 - half(y)), R = (y) => Math.round(15 + half(y));
+const sag = (x, y) => { const u = (x - L(y)) / (R(y) - L(y)) * 2 - 1; return Math.round(1.6 * Math.sqrt(Math.max(0, 1 - u * u))); };
+const body = (x, y) => { const yy = Math.max(y0, Math.min(y1, y)); return x >= L(yy) && x <= R(yy) && y >= y0 && y <= y1 + sag(x, y1); };
+const shade = (x, y) => { const yy = Math.max(y0, Math.min(y1, y)); const u = (x - L(yy)) / (R(yy) - L(yy)); return u < 0.1 ? 4 : u < 0.3 ? 3 : u < 0.62 ? 2 : u < 0.86 ? 1 : 0; };
+const leather = [C.l0, C.l1, C.l2, C.l3, C.l4];
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (body(x, y)) set(x, y, leather[shade(x, y)]);
+// the bands follow the cylinder's curve: row yc + sag
+const band = (yc, x) => yc + sag(x, Math.min(y1, Math.max(y0, yc)));
+// quilted panels: elbow (8..11) and wrist (22..25), diamond lines 5 px apart, lit stitches on the lit side
+function quilt(ya, yb) {
+	for (let x = 0; x < N; x++) for (let yc = ya; yc <= yb; yc++) {
+		const y = band(yc, x);
+		if (!body(x, y)) continue;
+		if ((x + yc) % 5 === 0 || (x - yc + 50) % 5 === 0) set(x, y, shade(x, y) >= 2 ? C.q : C.qD);
+	}
+}
+quilt(8, 9); quilt(23, 25);
+// straps in Seastone slate (a lit row + a dark row), buckle on the right
+function strap(yc) {
+	for (let x = 0; x < N; x++) {
+		const s = shade(x, band(yc, x));
+		if (body(x, band(yc, x))) set(x, band(yc, x), s >= 3 ? C.s3 : s >= 1 ? C.s2 : C.s1);
+		if (body(x, band(yc + 1, x))) set(x, band(yc + 1, x), s >= 2 ? C.s1 : C.s0);
+	}
+	const bx = R(yc) - 7, by = band(yc, bx) - 1; // a 4x4 brass frame, the tongue across the middle
+	for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 4; dx++) {
+		if (dy === 0 || dy === 3 || dx === 0 || dx === 3) set(bx + dx, by + dy, (dy === 0 || dx === 0) ? C.b3 : C.b0);
+		else set(bx + dx, by + dy, C.s0);
+	}
+	set(bx + 1, by + 1, C.b2); set(bx + 2, by + 1, C.b1);
+}
+strap(10); strap(21);
+// the middle band: an embossed flower (lit petals, a brass heart) and two leaves
+{
+	const fx = 14, fy = 15; // band rows 12..20
+	const at = (dx, dy, c) => set(fx + dx, band(fy + dy, fx + dx), c);
+	for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) at(dx, dy, "#6B7387");
+	for (const [dx, dy] of [[0, -2], [-2, 0], [2, 0], [0, 2]]) at(dx, dy, "#565D6F");
+	at(0, 0, C.b2); at(-1, -1, "#8A93A8"); at(1, 1, "#4A5060");
+	for (const [dx, dy] of [[-4, 0], [-3, 1], [-5, -1], [4, 0], [3, 1], [5, -1], [0, 3], [0, 4]]) at(dx, dy, "#4E5A52");
+	at(-3, -2, "#565D6F"); at(3, -2, "#565D6F"); at(-2, -2, "#6B7387"); at(2, -2, "#565D6F"); at(-2, 2, "#565D6F"); at(2, 2, "#4A5060");
+}
+// brass rivets at the corners of the quilted panels
+for (const yc of [8, 9, 23, 25]) for (const x of [L(yc) + 2, R(yc) - 2]) {
+	const y = band(yc, x);
+	set(x, y, C.b2); set(x + 1, y, C.b0); set(x, y - 1, C.b3);
+}
+// the opening at the elbow end: a lit rim and a thin dark inside
+for (let x = L(y0) + 1; x <= R(y0) - 1; x++) {
+	const d = sag(x, y0);
+	set(x, y0 - d, C.l4);
+	for (let y = y0 - d + 1; y <= y0 + d; y++) set(x, y, x < L(y0) + 4 ? C.l1 : C.hole);
+	set(x, y0 + d + 1, C.l4);
+}
+// wrist rim: a lit edge line
+for (let x = L(y1) + 1; x <= R(y1) - 1; x++) set(x, y1 + sag(x, y1) - 1, shade(x, y1) >= 2 ? C.l4 : C.l3);
+// outline (1 px around everything) + drop shadow (down-right)
+const filled = px.map(row => row.map(c => c !== null));
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!filled[y][x]) {
+	for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < N && xx >= 0 && xx < N && filled[yy][xx]) { px[y][x] = C.out; break; } }
+}
+const shape = px.map(row => row.map(c => c !== null));
+for (let y = 0; y < N - 1; y++) for (let x = 0; x < N - 1; x++) if (shape[y][x] && !shape[y + 1][x + 1] && px[y + 1][x + 1] === null) px[y + 1][x + 1] = "rgba(0,0,0,0.28)";
+let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"256\" height=\"256\" shape-rendering=\"crispEdges\">";
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (px[y][x]) svg += `<rect x="${x * 8}" y="${y * 8}" width="8" height="8" fill="${px[y][x]}"/>`;
+document.getElementById("c").innerHTML = svg + "</svg>";
+}</script></body></html>

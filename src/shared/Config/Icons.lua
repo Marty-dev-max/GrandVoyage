@@ -37,7 +37,7 @@ return {
 	acc_RingmasterHat = "rbxassetid://124382973291158",
 	acc_SailorVest = "rbxassetid://80703950282538",
 	acc_SawfinHelm = "rbxassetid://100951461126459",
-	acc_SeastoneBracer = "rbxassetid://79751545336110",
+	acc_SeastoneBracer = "rbxassetid://76148035793398", -- 0.1.238: redrawn (tools/icons/seastone_bracer.html)
 	acc_SeastoneShackle = "rbxassetid://81927986915012",
 	acc_SerpentFangCharm = "rbxassetid://84069302748680",
 	acc_SerpentHood = "rbxassetid://74356068778561",

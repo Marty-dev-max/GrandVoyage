@@ -3672,6 +3672,27 @@ New version notes go at the END of the remake section.
     pulled back (5 strikes): now PlayerService.TeleportTo(player, cf, true), sticks (7-10 studs from the fruit).
     A natural spawn 60 s after start replaces a dev fruit (one fruit per server). Not seen yet: tavern hint, wither,
     Favor nodes on a fruitless save, fruit Talent offers, PvP fruit bodies (S2 2-player).
+  * 0.1.238-remake (Fruits v3 F5a-2, owner answer 8): Seastone for everyone WITHOUT a fruit. Items SeastoneBracer /
+    SeastoneShackle lost `faction = "Marine"`; `FruitService.SeastoneOf(player)` = { seal = best equipped
+    `seastone = { chance, seconds }` (a non-Marine capped at Fruits.Seastone.Anyone = 15% / 2 s; Marines keep the
+    piece's 20-35% / 3-4 s), edge, pierce }; TrySeastone uses it for any attacker. Cuffs stay Marine-only (MarineService).
+    `ItemDB.IsSeastone(entry)` (def.seastone / def.seastonePierce / entry.seaEdge): fruit users cannot equip it
+    (InventoryService canEquip x2) and EatFruit refuses while any is worn ("Take off your Seastone gear first").
+    **Seastone Jitte** (SeastoneJitte: StormBaton type, typeLabel Jitte, Epic Lv40, `seastonePierce`, seastone 0.2/3):
+    block model BladeModel form "Jitte" (wrapped grip, brass ring pommel, eight-sided slate rod with pale rings, side
+    hook on +Y); WeaponService BLADE_MODE now maps StormBaton / StormBatonPack to drawn / sheathed when the item has a
+    `blade` spec (plain batons untouched) and the holstered Jitte hangs at the right hip at the sword angle. Never
+    reference the One Piece jitte holder (owner). **Seastone Edge**: InventoryService "SeastoneEdge" (near a
+    Blacksmith, 3 Seastone Shards + 20k x SmithMult, weapons only, not on a fruit user) sets entry.seaEdge (kept
+    through enchant / refine); the Enchant tab shows a SEASTONE EDGE button top-right (badge once set) and the tooltip
+    a teal line. CombatService: the old `SeastoneWeapon` attribute (never set) is gone; fruitBodyPvP rolls the body as
+    before, then a Jitte (every line) or an Edge (Element line) cancels it and the victim gets a "SEASTONE!"
+    WillResist pop. Barriers (Ward) still block the Jitte. Elite Marine drops: SeastoneShard 12%, SeastoneJitte 0.2%.
+    SeastoneShard icon = relic_shard stand-in. **Seastone Bracer icon redrawn** (owner: quilted black leather,
+    brass rivets, embossed flower, buckle straps, Seastone slate): 32x32 pixel art drawn in
+    `tools/icons/seastone_bracer.html` (JS -> SVG rects, headless Edge screenshot with a transparent background; no
+    Blender / Python on the owner PC), uploaded through the Studio MCP upload_image (served from a Lune net.serve on
+    localhost) -> Icons acc_SeastoneBracer 76148035793398. test.luau block "fruits v3 F5a-2". Not seen in Studio yet.
 
   * 0.1.239-remake (anim lane, hit feedback; owner: hit spark on every hit, a sword slash through the target along
     the swing, a little screen shake): `Controllers/HitFX` (called from VFX handlers.Damage at the strike frame, also with

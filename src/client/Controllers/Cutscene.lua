@@ -349,6 +349,169 @@ function Build.seal(folder)
 	return m
 end
 
+-- ===== C2 Bounty Hunter props =====
+-- a sea cave tunnel along -Z from its mouth (pivot at the mouth, sea level): rock walls, a rough roof, lanterns
+function Build.sea_cave(folder, o)
+	local m = newModel(folder, "CutCave")
+	local L = o.length or 64
+	local rnd = Random.new(5)
+	local ROCK = Enum.Material.Rock
+	for z = 0, L, 8 do
+		for _, sx in ipairs({ -1, 1 }) do
+			local w = rnd:NextNumber(3, 5)
+			part(m, CFrame.new(sx * (10.5 + w / 2), 4, -z - 4) * CFrame.Angles(0, 0, rad(sx * rnd:NextNumber(4, 10))), V3(w, 18, 8.4), hex("3a342e"), ROCK)
+			part(m, CFrame.new(sx * 7.5, 13.5, -z - 4) * CFrame.Angles(0, 0, rad(sx * -32)), V3(9, 3, 8.4), hex("2e2a26"), ROCK)
+		end
+		part(m, CFrame.new(rnd:NextNumber(-1, 1), 16, -z - 4), V3(8, 2.5, 8.4), hex("2a2622"), ROCK)
+		if rnd:NextNumber() > 0.4 then -- a hanging drip stone
+			part(m, CFrame.new(rnd:NextNumber(-5, 5), 13.6, -z - rnd:NextNumber(1, 7)), V3(0.8, rnd:NextNumber(1.5, 3), 0.8), hex("4a443c"), ROCK)
+		end
+	end
+	for i = 0, math.floor(L / 12) do -- lanterns on the walls, left / right in turn
+		local sx = (i % 2 == 0) and -1 or 1
+		local lm = Build.lantern(m)
+		lm:PivotTo(CFrame.new(sx * 9, 5.2, -4 - i * 12))
+		part(m, CFrame.new(sx * 9.6, 5.6, -4 - i * 12), V3(1.4, 0.2, 0.2), hex("2c2a28"), Enum.Material.Metal)
+	end
+	local glow = part(m, CFrame.new(0, 6, -L - 6), V3(18, 12, 0.5), hex("ffb070"), Enum.Material.Neon) -- the haven's light at the far end
+	glow.Transparency = 0.35
+	New("SurfaceLight", { Face = Enum.NormalId.Back, Range = 40, Brightness = 2, Color = hex("ffa860"), Parent = glow })
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- a rowboat: bow toward -Z, pivot at the waterline in its middle
+function Build.rowboat(folder, o)
+	local m = newModel(folder, "CutRowboat")
+	local W = Enum.Material.WoodPlanks
+	local hull = hex(o.hull or "6a4a30")
+	part(m, CFrame.new(0, -0.35, 0), V3(2.6, 0.3, 7), hull, W)
+	for _, sx in ipairs({ -1, 1 }) do
+		part(m, CFrame.new(sx * 1.35, 0.15, 0), V3(0.25, 1.0, 7), hull, W)
+	end
+	part(m, CFrame.new(0, 0.15, -3.6) * CFrame.Angles(0, rad(45), 0), V3(1.9, 1.0, 1.9), hull, W)
+	part(m, CFrame.new(0, 0.15, 3.45), V3(2.7, 1.0, 0.25), hull, W)
+	for _, z in ipairs({ -1.4, 1.2 }) do
+		part(m, CFrame.new(0, 0.2, z), V3(2.5, 0.2, 0.7), hex("8a6a4a"), W)
+	end
+	for _, sx in ipairs({ -1, 1 }) do -- oars resting in the locks
+		part(m, CFrame.new(sx * 2.4, 0.3, 0.6) * CFrame.Angles(0, rad(sx * 70), rad(sx * -12)), V3(0.18, 0.18, 4.4), hex("9a7a52"), Enum.Material.Wood)
+	end
+	if o.lantern then
+		cyl(m, CFrame.new(0, 1.4, 3.2), 2.4, 0.16, hex("3a2a1c"), Enum.Material.Wood)
+		local lm = Build.lantern(m)
+		lm:PivotTo(CFrame.new(0, 2.6, 3.2))
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- a WANTED poster drawn on a part's front (-Z) face. opt: face = captain | red, dark = a shadowed future target,
+-- amount, text (a name line)
+local function posterGui(p, o)
+	local gui = New("SurfaceGui", { Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 40,
+		LightInfluence = 1, Parent = p })
+	local function t(text, y, h, color)
+		New("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, h), Position = UDim2.fromScale(0, y), Text = text,
+			FontFace = FRED, TextScaled = true, TextColor3 = color or hex("3a2414"), Parent = gui })
+	end
+	t("WANTED", 0.03, 0.14)
+	local face = New("Frame", { BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.2),
+		Size = UDim2.fromScale(0.62, 0.46), BackgroundColor3 = o.dark and hex("1a1614") or hex("e8d4b0"), Parent = gui })
+	if o.dark then
+		t("?", 0.26, 0.3, hex("8a7a60"))
+	else
+		local skin = o.face == "red" and hex("c8906c") or hex("e0b088")
+		local f = New("Frame", { BorderSizePixel = 0, Position = UDim2.fromScale(0.2, 0.22), Size = UDim2.fromScale(0.6, 0.7), BackgroundColor3 = skin, Parent = face })
+		New("Frame", { BorderSizePixel = 0, Position = UDim2.fromScale(-0.05, -0.12), Size = UDim2.fromScale(1.1, 0.3),
+			BackgroundColor3 = o.face == "red" and hex("b02a24") or hex("2a2420"), Parent = f }) -- bandana / hat
+		for _, x in ipairs({ 0.18, 0.62 }) do
+			New("Frame", { BorderSizePixel = 0, Position = UDim2.fromScale(x, 0.36), Size = UDim2.fromScale(0.2, 0.14), BackgroundColor3 = hex("1a1614"), Parent = f })
+		end
+		New("Frame", { BorderSizePixel = 0, Position = UDim2.fromScale(0.25, 0.7), Size = UDim2.fromScale(0.5, 0.08), BackgroundColor3 = hex("5a2a20"), Parent = f })
+	end
+	if o.text then
+		t(o.text, 0.67, 0.08)
+	end
+	t(o.amount or "???", 0.76, 0.16, hex("7a1e14"))
+	return gui
+end
+
+function Build.poster(folder, o)
+	local m = newModel(folder, "CutPoster")
+	local k = o.size or 1
+	local p = part(m, CFrame.new(), V3(2.4 * k, 3.2 * k, 0.05), hex(o.paper or "efe0bc"), Enum.Material.Fabric)
+	posterGui(p, o)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- a poster held at its edge (pivot = the grip)
+function Build.poster_item(folder, o)
+	local m = newModel(folder, "CutPosterItem")
+	local p = part(m, CFrame.new(0, -0.9, -0.5) * CFrame.Angles(rad(-70), 0, rad(o.tilt or 10)), V3(1.6, 2.1, 0.04), hex("efe0bc"), Enum.Material.Fabric)
+	posterGui(p, o)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- the wanted board: a plank wall with a little roof; front = -Z, pivot at its foot
+function Build.board(folder, o)
+	local m = newModel(folder, "CutBoard")
+	local w, h = o.w or 20, o.h or 10
+	part(m, CFrame.new(0, 1 + h / 2, 0.3), V3(w, h, 0.5), hex("6a4a30"), Enum.Material.WoodPlanks)
+	for _, sx in ipairs({ -1, 1 }) do
+		part(m, CFrame.new(sx * (w / 2 + 0.2), (h + 2) / 2, 0.3), V3(0.6, h + 2, 0.6), hex("4a3220"), Enum.Material.Wood)
+	end
+	part(m, CFrame.new(0, h + 1.9, 0) * CFrame.Angles(rad(-20), 0, 0), V3(w + 2, 0.3, 2.2), hex("3a2a1c"), Enum.Material.WoodPlanks)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+function Build.stool(folder)
+	local m = newModel(folder, "CutStool")
+	cyl(m, CFrame.new(0, 1.6, 0), 0.3, 1.6, hex("6a4a30"), Enum.Material.Wood)
+	for _, a in ipairs({ 0, 120, 240 }) do
+		part(m, CFrame.new(math.cos(rad(a)) * 0.5, 0.75, math.sin(rad(a)) * 0.5), V3(0.2, 1.5, 0.2), hex("4a3220"), Enum.Material.Wood)
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- coin stacks on a surface (pivot on it)
+function Build.coins(folder, o)
+	local m = newModel(folder, "CutCoins")
+	local rnd = Random.new(3)
+	for i = 1, o.stacks or 6 do
+		local x, z = rnd:NextNumber(-0.9, 0.9), rnd:NextNumber(-0.5, 0.5)
+		for k = 0, rnd:NextInteger(2, 6) - 1 do
+			cyl(m, CFrame.new(x + rnd:NextNumber(-0.03, 0.03), 0.06 + k * 0.1, z), 0.09, 0.42, hex("e8b840"), Enum.Material.Metal)
+		end
+		if i % 2 == 0 then -- a loose coin
+			cyl(m, CFrame.new(x + 0.4, 0.05, z - 0.3) * CFrame.Angles(0, 0, rad(8)), 0.08, 0.42, hex("e0b038"), Enum.Material.Metal)
+		end
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+function Build.coinbag(folder)
+	local m = newModel(folder, "CutCoinbag")
+	part(m, CFrame.new(0, 0.5, 0), V3(1.2, 1.0, 1.1), hex("8a6a42"), Enum.Material.Fabric, Enum.PartType.Ball)
+	part(m, CFrame.new(0, 1.1, 0), V3(0.5, 0.4, 0.5), hex("7a5a38"), Enum.Material.Fabric)
+	cyl(m, CFrame.new(0, 0.95, 0), 0.12, 0.62, hex("4a3020"), Enum.Material.Fabric)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+function Build.hammer(folder)
+	local m = newModel(folder, "CutHammer")
+	cyl(m, CFrame.new(0, 0, -0.5) * CFrame.Angles(rad(90), 0, 0), 1.6, 0.18, hex("6a4a30"), Enum.Material.Wood)
+	part(m, CFrame.new(0, 0, -1.3), V3(0.3, 0.7, 0.3), hex("5a5a60"), Enum.Material.Metal)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
 function Build.debris(folder, o)
 	local m = newModel(folder, "CutDebris")
 	local rnd = Random.new(o.seed or 2)
@@ -388,6 +551,21 @@ local function burst(folder, kind, pos, n)
 			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) }),
 			Color = ColorSequence.new(hex("e8fbff")),
 			LightEmission = 0.4,
+		})
+	elseif kind == "coins" then
+		e = emitter(p, {
+			Texture = Textures.px_square or Textures.px_cube,
+			Lifetime = NumberRange.new(0.6, 1.0),
+			Speed = NumberRange.new(6, 12),
+			SpreadAngle = Vector2.new(70, 70),
+			EmissionDirection = Enum.NormalId.Top,
+			Acceleration = V3(0, -50, 0),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-400, 400),
+			Size = NumberSequence.new(0.22),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 1) }),
+			Color = ColorSequence.new(hex("ffd860"), hex("e0a830")),
+			LightEmission = 0.5,
 		})
 	else -- splash
 		e = emitter(p, {
@@ -548,8 +726,9 @@ end
 
 -- C2 extras (cadets, jailers, robbers, townsfolk): voxel people built from a look in Config/Cutscenes.Extras the
 -- way World/ModelFactory.NPC builds the map's NPCs (VoxelChar.Preview), then rigged like a map NPC
-local function hatBlocks(m, kind) -- Preview rest pose: the head cube's top is at y 6.45, its face looks -Z
+local function hatBlocks(m, kind, color) -- Preview rest pose: the head cube's top is at y 6.45, its face looks -Z
 	local top = 6.45
+	local hc = color and hex(color) or nil
 	local function blk(size, color, pos, mat)
 		local b = part(m, CFrame.new(pos), size, color, mat)
 		b.Name = "NpcHat"
@@ -559,14 +738,15 @@ local function hatBlocks(m, kind) -- Preview rest pose: the head cube's top is a
 		blk(V3(2.05, 0.2, 2.05), hex("285ac8"), V3(0, top + 0.05, 0))
 		blk(V3(1.0, 0.12, 0.6), hex("1e326e"), V3(0, top - 0.02, -1.2))
 	elseif kind == "hood" then
-		blk(V3(2.1, 0.5, 2.1), hex("4a3c30"), V3(0, top + 0.15, 0.05), Enum.Material.Fabric)
-		blk(V3(2.1, 1.8, 0.35), hex("4a3c30"), V3(0, top - 0.8, 0.95), Enum.Material.Fabric)
+		local c = hc or hex("4a3c30")
+		blk(V3(2.1, 0.5, 2.1), c, V3(0, top + 0.15, 0.05), Enum.Material.Fabric)
+		blk(V3(2.1, 1.8, 0.35), c, V3(0, top - 0.8, 0.95), Enum.Material.Fabric)
 		for _, sx in ipairs({ -1, 1 }) do
-			blk(V3(0.3, 1.6, 2.0), hex("4a3c30"), V3(sx * 1.0, top - 0.75, 0.05), Enum.Material.Fabric)
+			blk(V3(0.3, 1.6, 2.0), c, V3(sx * 1.0, top - 0.75, 0.05), Enum.Material.Fabric)
 		end
 	elseif kind == "bandana" then
-		blk(V3(1.95, 0.5, 1.95), hex("dc3c3c"), V3(0, top + 0.05, 0))
-		blk(V3(0.35, 0.35, 0.5), hex("be2828"), V3(0, top - 0.25, 1.15))
+		blk(V3(1.95, 0.5, 1.95), hc or hex("dc3c3c"), V3(0, top + 0.05, 0))
+		blk(V3(0.35, 0.35, 0.5), (hc or hex("dc3c3c")):Lerp(Color3.new(0, 0, 0), 0.15), V3(0, top - 0.25, 1.15))
 	elseif kind == "helmet" then
 		blk(V3(2.05, 0.8, 2.05), hex("9696a0"), V3(0, top + 0.1, 0), Enum.Material.Metal)
 	end
@@ -595,7 +775,7 @@ local function makeExtra(spec, name)
 		warn("[Cutscene] extra", name, m)
 		return nil
 	end
-	hatBlocks(m, spec.hat)
+	hatBlocks(m, spec.hat, spec.hatColor)
 	local root = m.PrimaryPart
 	root.Name = "HumanoidRootPart"
 	root.Size = V3(2, 2, 1)
@@ -1001,7 +1181,7 @@ local function run(def, ctx, opts)
 				local entry = { spec = a, actor = actor, clip = nil, track = nil, held = {} }
 				for side, kind in pairs(a.hold or {}) do
 					local hand = actor.model:FindFirstChild(side == "L" and "LeftHand" or "RightHand")
-					local lm = hand and Build[kind] and Build[kind](sf, {})
+					local lm = hand and Build[kind] and Build[kind](sf, (a.holdOpt and a.holdOpt[side]) or {})
 					if lm then
 						lm:PivotTo(hand.CFrame * CFrame.new(0, -0.35, 0))
 						for _, bp in ipairs(lm:GetDescendants()) do

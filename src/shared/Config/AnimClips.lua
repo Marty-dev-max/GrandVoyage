@@ -1178,6 +1178,69 @@ C.Cut_Leap = { rig = "R15", priority = "Action", preview = true, length = 16 * F
 		LeftUpperLeg = { -30, 0, 0 }, LeftLowerLeg = { -45, 0, 0 } } },
 } }
 
+-- ===== C2 Bounty Hunter (Plan-OriginCutscenes 2.3) =====
+local SIT = { LowerTorso = { 0, 0, 0, 0, -1.25, 0 }, RightUpperLeg = { 82, 0, 4 }, LeftUpperLeg = { 82, 0, -4 },
+	RightLowerLeg = { -78, 0, 0 }, LeftLowerLeg = { -78, 0, 0 } }
+C.Cut_Row = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- pulling the oars (sat, facing the stern)
+	{ t = 0, pose = with(SIT, { UpperTorso = { -24, 0, 0 }, RightUpperArm = { 85, 0, 18 }, LeftUpperArm = { 85, 0, -18 },
+		RightLowerArm = { 5, 0, 0 }, LeftLowerArm = { 5, 0, 0 } }) },
+	{ t = 12 * F, pose = with(SIT, { UpperTorso = { 16, 0, 0 }, Head = { -8, 0, 0 }, RightUpperArm = { 40, 0, 22 }, LeftUpperArm = { 40, 0, -22 },
+		RightLowerArm = { 95, 0, 0 }, LeftLowerArm = { 95, 0, 0 } }) },
+	{ t = 24 * F, pose = with(SIT, { UpperTorso = { -24, 0, 0 }, RightUpperArm = { 85, 0, 18 }, LeftUpperArm = { 85, 0, -18 },
+		RightLowerArm = { 5, 0, 0 }, LeftLowerArm = { 5, 0, 0 } }) },
+} }
+C.Cut_Haggle = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- talking prices, one hand busy
+	{ t = 0, pose = { UpperTorso = { -6, 8, 0 }, Head = { 0, 10, 0 }, RightUpperArm = { 45, 0, 12 }, RightLowerArm = { 75, 0, 0 },
+		LeftUpperArm = { 5, 0, -6 }, LeftLowerArm = { 20, 0, 0 } } },
+	{ t = 12 * F, pose = { UpperTorso = { -8, 0, 0 }, Head = { 4, -6, 0 }, RightUpperArm = { 60, 25, 22 }, RightLowerArm = { 60, 0, 0 },
+		LeftUpperArm = { 5, 0, -6 }, LeftLowerArm = { 20, 0, 0 } } },
+	{ t = 24 * F, pose = { UpperTorso = { -6, 8, 0 }, Head = { 0, 10, 0 }, RightUpperArm = { 40, -15, 8 }, RightLowerArm = { 85, 0, 0 },
+		LeftUpperArm = { 5, 0, -6 }, LeftLowerArm = { 20, 0, 0 } } },
+	{ t = 36 * F, pose = { UpperTorso = { -9, 4, 0 }, Head = { -4, 4, 0 }, RightUpperArm = { 55, 10, 18 }, RightLowerArm = { 70, 0, 0 },
+		LeftUpperArm = { 5, 0, -6 }, LeftLowerArm = { 20, 0, 0 } } },
+	{ t = 48 * F, pose = { UpperTorso = { -6, 8, 0 }, Head = { 0, 10, 0 }, RightUpperArm = { 45, 0, 12 }, RightLowerArm = { 75, 0, 0 },
+		LeftUpperArm = { 5, 0, -6 }, LeftLowerArm = { 20, 0, 0 } } },
+} }
+C.Cut_Point = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- "that one"
+	{ t = 0, pose = { UpperTorso = { -4, -10, 0 }, RightUpperArm = { 88, 0, 4 }, RightLowerArm = { 4, 0, 0 }, LeftUpperArm = { -15, 0, 12 }, LeftLowerArm = { 55, 0, 0 } } },
+	{ t = 24 * F, pose = { UpperTorso = { -6, -14, 0 }, RightUpperArm = { 92, 0, 0 }, RightLowerArm = { 2, 0, 0 }, LeftUpperArm = { -15, 0, 12 }, LeftLowerArm = { 55, 0, 0 } } },
+	{ t = 48 * F, pose = { UpperTorso = { -4, -10, 0 }, RightUpperArm = { 88, 0, 4 }, RightLowerArm = { 4, 0, 0 }, LeftUpperArm = { -15, 0, 12 }, LeftLowerArm = { 55, 0, 0 } } },
+} }
+local CROSSED = { RightUpperArm = { 42, 0, -24 }, RightLowerArm = { 105, 0, 0 }, LeftUpperArm = { 38, 0, 24 }, LeftLowerArm = { 105, 0, 0 } }
+C.Cut_ArmsCrossed = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- arms folded, unimpressed
+	{ t = 0, pose = with(CROSSED, { UpperTorso = { 4, 0, 0 }, Head = { -4, 0, 0 } }) },
+	{ t = 24 * F, pose = with(CROSSED, { UpperTorso = { 6, 0, 0 }, Head = { -2, -8, 0 } }) },
+	{ t = 48 * F, pose = with(CROSSED, { UpperTorso = { 4, 0, 0 }, Head = { -4, 0, 0 } }) },
+} }
+C.Cut_CountCoins = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- sat at the table sliding coins
+	{ t = 0, pose = with(SIT, { UpperTorso = { -18, 0, 0 }, Head = { -22, 0, 0 }, RightUpperArm = { 50, -10, 8 }, RightLowerArm = { 60, 0, 0 },
+		LeftUpperArm = { 45, 0, -8 }, LeftLowerArm = { 70, 0, 0 } }) },
+	{ t = 12 * F, pose = with(SIT, { UpperTorso = { -18, 0, 0 }, Head = { -22, 0, 0 }, RightUpperArm = { 55, 15, 4 }, RightLowerArm = { 45, 0, 0 },
+		LeftUpperArm = { 45, 0, -8 }, LeftLowerArm = { 70, 0, 0 } }) },
+	{ t = 24 * F, pose = with(SIT, { UpperTorso = { -18, 0, 0 }, Head = { -22, 0, 0 }, RightUpperArm = { 50, -10, 8 }, RightLowerArm = { 60, 0, 0 },
+		LeftUpperArm = { 45, 0, -8 }, LeftLowerArm = { 70, 0, 0 } }) },
+} }
+local GRIN = with(SIT, { UpperTorso = { -20, 0, 0 }, Head = { 12, 0, 0 }, RightUpperArm = { 68, 0, 12 }, RightLowerArm = { 75, 0, 0 },
+	LeftUpperArm = { 68, 0, -12 }, LeftLowerArm = { 75, 0, 0 } })
+C.Cut_Grin = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- elbows on the table, a low laugh
+	{ t = 0, pose = GRIN },
+	{ t = 6 * F, pose = with(GRIN, { UpperTorso = { -22, 0, 0 }, Head = { 14, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -1.2, 0 } }) },
+	{ t = 12 * F, pose = GRIN },
+	{ t = 18 * F, pose = with(GRIN, { UpperTorso = { -22, 0, 0 }, Head = { 14, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -1.2, 0 } }) },
+	{ t = 24 * F, pose = GRIN },
+} }
+C.Cut_Hammer = { rig = "R15", priority = "Action", preview = true, length = 24 * F, strike = 14 * F, keys = { -- nails a poster up, blow on 14
+	{ t = 0, pose = { UpperTorso = { -6, 10, 0 }, LeftUpperArm = { 100, 0, 10 }, LeftLowerArm = { 20, 0, 0 }, RightUpperArm = { 95, 0, 15 }, RightLowerArm = { 70, 0, 0 } } },
+	{ t = 10 * F, pose = { UpperTorso = { 2, 14, 0 }, Head = { 6, 0, 0 }, LeftUpperArm = { 100, 0, 10 }, LeftLowerArm = { 20, 0, 0 }, RightUpperArm = { 150, 0, 20 }, RightLowerArm = { 80, 0, 0 } } },
+	{ t = 14 * F, pose = { UpperTorso = { -10, 4, 0 }, LeftUpperArm = { 100, 0, 10 }, LeftLowerArm = { 20, 0, 0 }, RightUpperArm = { 92, 0, 10 }, RightLowerArm = { 20, 0, 0 } } },
+	{ t = 24 * F, pose = { UpperTorso = { -6, 4, 0 }, LeftUpperArm = { 40, 0, -6 }, LeftLowerArm = { 30, 0, 0 }, RightUpperArm = { 60, 0, 10 }, RightLowerArm = { 50, 0, 0 } } },
+} }
+C.Cut_TakePoster = { rig = "R15", priority = "Action", preview = true, length = 24 * F, keys = { -- reaches past Gaff, tears it off (left hand)
+	{ t = 0, pose = { LeftUpperArm = { 5, 0, -5 } } },
+	{ t = 12 * F, pose = { UpperTorso = { -8, -15, 0 }, Head = { 4, -10, 0 }, LeftUpperArm = { 100, 0, -12 }, LeftLowerArm = { 5, 0, 0 } } },
+	{ t = 24 * F, pose = { UpperTorso = { 2, -5, 0 }, Head = { -10, 0, 0 }, LeftUpperArm = { 55, 0, -10 }, LeftLowerArm = { 70, 0, 0 } } },
+} }
+
 -- 0.1.45: clips kimodo-gen.bat converted on the owner's PC live in AnimClipsLocal.lua (gitignored). In Studio only
 -- they replace the clips of the same name as a preview (`preview` = built at runtime, never the uploaded id);
 -- a published place ignores them (KeyframeSequenceProvider ids do not play live).

@@ -2915,3 +2915,11 @@ New version notes go at the END of the remake section.
     Cut_DrillLate, Cut_Attention, Cut_Inspect, Cut_Stamp, Cut_Give, Cut_Receive, Cut_Startle, Cut_Facepalm, Cut_Leap.
     0.1.163 turned Bastion Rock into Navy Branch 167 but kept the academy core (flag 0,-32, yard 0,36, Registrar
     -12,64, stores west), so the storyboard anchors still hold. Not seen in Studio yet.
+  * 0.1.165-remake: C2 Bounty Hunter intro (Plan-OriginCutscenes 2.3, 600 frames, 7 shots). Props: sea_cave (a 64-stud
+    rock tunnel with wall lanterns and a warm glow at the far end, pivot at its mouth at sea level), rowboat (+ stern
+    lantern), board (the wanted wall; the island's own 16-stud wall is hidden with `hide` max 24), poster (WANTED
+    SurfaceGui drawn on the part: header, a little face or a dark "?" for future targets, name line, amount),
+    poster_item (in hand), stool, coins (stacks), coinbag, hammer; a `coins` burst. Extras folk1-4 (hooded / bandana
+    market folk; `hatColor`). Hand props take options with actor `holdOpt = { L = {...} }`. Clips (preview, to
+    upload): Cut_Row, Cut_Haggle, Cut_Point, Cut_ArmsCrossed, Cut_CountCoins, Cut_Grin (both sat: SIT pose), Cut_Hammer,
+    Cut_TakePoster. Old Gaff (the Hollow's guide) is cloned from the map. Not seen in Studio yet.

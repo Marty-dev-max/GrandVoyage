@@ -141,6 +141,15 @@ CS.Extras = {
 		mouth = "Flat", shirt1 = "F4F4F0", shirt2 = "2C468C", pants1 = "F4F4F0", pants2 = "F4F4F0", shoes1 = "1C1A22",
 		shoes2 = "1C1A22", hair1 = "462C1E", hair2 = "462C1E", skin = "E0AA84",
 	},
+	-- Smuggler's Hollow night market: hooded buyers and sellers
+	folk1 = { shirt = "Hoodie", pants = "Baggy", shoes = "Boots", hat = "hood", hatColor = "3A3440", shirt1 = "3A3440", shirt2 = "4A4450",
+		pants1 = "2A2630", pants2 = "2A2630", skin = "D6A478", eyes = "Sharp", mouth = "Smirk" },
+	folk2 = { shirt = "Hoodie", pants = "Cargo", shoes = "Boots", hat = "hood", hatColor = "4A2E26", shirt1 = "4A2E26", shirt2 = "5A3A30",
+		pants1 = "2A2220", pants2 = "2A2220", skin = "A06C48", eyes = "Tired", mouth = "Flat" },
+	folk3 = { shirt = "Open Jacket", pants = "Long Pants", shoes = "Buckle Boots", hat = "bandana", hatColor = "2E3A2A", shirt1 = "2E3A2A",
+		shirt2 = "6A5A3A", pants1 = "2A2A2A", hair = "Shaggy Long", hair1 = "4A3020", skin = "C89470", eyes = "Cool", mouth = "Smirk" },
+	folk4 = { shirt = "Open Vest", pants = "Sash Pants", shoes = "Sandals", hat = "bandana", hatColor = "2A5A3A", shirt1 = "4A3A2A",
+		shirt2 = "A89878", pants1 = "3A3A3A", skin = "B88060", eyes = "Calm", mouth = "Grin" },
 }
 
 local BASTION = originFrame(850, -1150)
@@ -269,7 +278,145 @@ CS.List.MarineCadet = {
 	},
 }
 
--- C2 still to build: Bounty Hunter, Outlaw, Relic Seeker. Their Origins keep p.seenIntro = false until then, so a
+local HOLLOW = originFrame(1250, -420)
+
+CS.List.BountyHunter = {
+	origin = "BountyHunter",
+	title = "BOUNTY HUNTER",
+	line = "Every face on the wall has a price.",
+	frames = 600,
+	frame = HOLLOW,
+	island = "SmugglersHollow",
+	card = { from = 552 },
+	whoColor = { ["Old Gaff"] = Color3.fromRGB(255, 190, 90) },
+	shots = {
+		{ -- 1: from the stern of a rowboat: through a sea cave lit by hanging lanterns
+			n = 1, from = 0, to = 96, pace = "twos", ones = {}, impact = {},
+			anchor = { 40, 262 }, sea = true, clock = 21,
+			props = {
+				{ id = "cave", kind = "sea_cave", at = { 0, 0, 0 }, abs = true, face = { -40, -160 }, opt = { length = 64 } },
+				{ id = "boat", kind = "rowboat", on = "cave", yaw = 0, rock = { 2, 3, 48 }, opt = { lantern = true },
+					path = { { 0, { 0, 0.4, -14 } }, { 96, { 0, 0.4, -34 } } } },
+			},
+			actors = {
+				{ id = "hero", player = true, on = "boat", at = { 0, 0.2, 1.2 }, yaw = 180, clips = { { 0, "Cut_Row" } } },
+			},
+			cam = { { 0, { 0.6, 4, -3 }, { 0, 2.8, -38 }, 50, on = "cave" }, { 96, { 0.6, 4, -22 }, { 0, 2.8, -57 }, 50, on = "cave" } },
+			sounds = { { 0, "AmbienceNight", 0.3 }, { 10, "WaterSurface", 0.35 }, { 34, "WaterSurface", 0.35 }, { 58, "WaterSurface", 0.35 }, { 82, "WaterSurface", 0.35 } },
+		},
+		{ -- 2: the black market on the wharf street: hooded folk haggling, the hero walks in
+			n = 2, from = 96, to = 168, pace = "twos", ones = {}, impact = {},
+			anchor = { 0, 88 }, clock = 21,
+			actors = {
+				{ id = "buyer1", extra = "folk1", at = { -16, 0, -6 }, face = { -24, -6 }, clips = { { 96, "Cut_Haggle" } } },
+				{ id = "seller1", extra = "folk4", at = { -25, 0, -6 }, face = { -16, -6 }, clips = { { 96, "Cut_Point" } } },
+				{ id = "buyer2", extra = "folk3", at = { 16, 0, 4 }, face = { 25, 4 }, clips = { { 96, "Cut_ArmsCrossed" } } },
+				{ id = "seller2", extra = "folk2", at = { 24, 0, 4 }, face = { 16, 4 }, clips = { { 96, "Cut_Haggle", 1.3 } } },
+				{ id = "pair1", extra = "folk2", at = { 3, 0, -8 }, face = { 6, -11 }, clips = { { 96, "Cut_ArmsCrossed", 0.8 } }, look = { skin = "EABE96" } },
+				{ id = "pair2", extra = "folk1", at = { 6, 0, -11 }, face = { 3, -8 }, clips = { { 96, "Cut_Haggle", 0.8 } }, look = { skin = "7C5236" } },
+				{ id = "hero", player = true, face = { 0, -10 }, clips = { { 96, "Loco_Walk" } }, path = { { 96, { -1, 0, 16 } }, { 168, { -1, 0, 6 } } } },
+			},
+			cam = { { 96, { -2, 13, 36 }, { -1, 3, -12 }, 52 }, { 168, { -2, 11.5, 31 }, { -1, 3, -12 }, 50 } },
+			sounds = { { 98, "BlkTalk", 0.25 }, { 120, "Coin", 0.3 }, { 136, "BlkTalk", 0.2 }, { 150, "StepWood", 0.4 } },
+		},
+		{ -- 3: a slow pan across the wanted board: our own captains' faces, some still in shadow (future targets)
+			n = 3, from = 168, to = 288, pace = "twos", ones = {}, impact = {},
+			anchor = { 30, 28 }, clock = 21,
+			hide = { { at = { 0, 0, 0 }, r = 13, max = 24 } }, -- the island's own wanted wall: our board stands there
+			props = {
+				{ id = "board", kind = "board", at = { -0.6, 0, 1.0 }, face = { -20, 32 }, opt = { w = 20, h = 10 } },
+				{ kind = "poster", on = "board", at = { -7.5, 9.6, -0.1 }, opt = { face = "captain", amount = "12,000" } },
+				{ kind = "poster", on = "board", at = { -4.5, 9.8, -0.1 }, opt = { dark = true } },
+				{ kind = "poster", on = "board", at = { -1.5, 9.5, -0.1 }, opt = { face = "red", amount = "3,500" } },
+				{ kind = "poster", on = "board", at = { 1.5, 9.7, -0.1 }, opt = { face = "captain", amount = "800" } },
+				{ kind = "poster", on = "board", at = { 4.5, 9.6, -0.1 }, opt = { dark = true } },
+				{ kind = "poster", on = "board", at = { 7.5, 9.5, -0.1 }, opt = { face = "red", amount = "2,000" } },
+				{ kind = "poster", on = "board", at = { -6.0, 6.0, -0.1 }, opt = { face = "red", amount = "1,500" } },
+				{ kind = "poster", on = "board", at = { -3.0, 6.2, -0.1 }, opt = { face = "captain", amount = "40,000" } },
+				{ kind = "poster", on = "board", at = { 0.0, 5.9, -0.1 }, opt = { dark = true } },
+				{ kind = "poster", on = "board", at = { 3.0, 6.1, -0.1 }, opt = { face = "captain", amount = "5,500" } },
+				{ kind = "poster", on = "board", at = { 6.0, 6.0, -0.1 }, opt = { face = "red", amount = "950" } },
+				{ kind = "poster", on = "board", at = { -4.5, 2.6, -0.1 }, opt = { dark = true } },
+				{ kind = "poster", on = "board", at = { -1.5, 2.6, -0.1 }, opt = { face = "red", amount = "700" } },
+				{ kind = "poster", on = "board", at = { 1.5, 2.6, -0.1 }, opt = { face = "captain", amount = "9,000" } },
+				{ kind = "poster", on = "board", at = { 4.5, 2.6, -0.1 }, opt = { face = "red", amount = "2,200" } },
+			},
+			actors = {
+				{ id = "hero", player = true, on = "board", at = { -5.5, 0, -5.5 }, yaw = 165, clips = { { 168, "Loco_Idle" } } },
+			},
+			cam = { { 168, { -8.5, 7.6, -11.5 }, { -5, 6.4, 0 }, 46, on = "board" }, { 288, { -6, 7.4, -12 }, { 4.5, 6, 0 }, 44, on = "board" } },
+			sounds = { { 176, "MapFlutter", 0.4 }, { 236, "MapFlutter2", 0.35 } },
+		},
+		{ -- 4: Old Gaff counts coins at his table, the hero's heavy bag drops in: coins fly
+			n = 4, from = 288, to = 360, pace = "twos", ones = { { 310, 330 } }, impact = { 318 },
+			anchor = { 12, 50 }, clock = 21,
+			props = {
+				{ id = "table", kind = "table", at = { 0, 0, 0 }, yaw = 0 },
+				{ kind = "stool", at = { 0, 0, -2.4 } },
+				{ kind = "coins", on = "table", at = { -1.2, 2.75, -0.4 }, opt = { stacks = 6 } },
+				{ kind = "coinbag", on = "table", rot = { 20, 0, 15 }, show = { 306 },
+					path = { { 306, { 0.6, 8, 0.6 } }, { 318, { 0.6, 2.75, 0.3 } } } },
+				{ kind = "lantern", on = "table", at = { 2.0, 4.2, -0.8 } },
+			},
+			actors = {
+				{ id = "gaff", npc = "Old Gaff", at = { 0, 0, -2.4 }, yaw = 180, clips = { { 288, "Cut_CountCoins" } } },
+			},
+			fx = { { 318, "coins", on = "table", at = { 0.6, 3.0, 0.3 }, n = 26 } },
+			cam = { { 288, { 3.2, 5.0, 3.0 }, { 0.2, 3.0, 0 }, 40 }, { 360, { 2.8, 4.7, 2.6 }, { 0.2, 3.0, 0 }, 37 } },
+			sounds = { { 292, "Coin", 0.35 }, { 300, "Coin", 0.35 }, { 318, "BlkPouch", 1 }, { 318, "ImpactThump", 0.6 }, { 322, "Coin", 0.6 } },
+		},
+		{ -- 5: over the hero's shoulder: Gaff's grin
+			n = 5, from = 360, to = 456, pace = "twos", ones = {}, impact = {},
+			anchor = { 12, 50 }, clock = 21,
+			who = "Old Gaff", line = "Small fry. Big heads pay big.", lineFrom = 372,
+			props = {
+				{ id = "table", kind = "table", at = { 0, 0, 0 }, yaw = 0 },
+				{ kind = "stool", at = { 0, 0, -2.4 } },
+				{ kind = "coins", on = "table", at = { -1.2, 2.75, -0.4 }, opt = { stacks = 6 } },
+				{ kind = "coinbag", on = "table", at = { 0.6, 2.75, 0.3 } },
+				{ kind = "lantern", on = "table", at = { 2.0, 4.2, -0.8 } },
+			},
+			actors = {
+				{ id = "gaff", npc = "Old Gaff", at = { 0, 0, -2.4 }, yaw = 180, clips = { { 360, "Cut_Grin" } } },
+				{ id = "hero", player = true, at = { -0.4, 0, 2.3 }, yaw = 0, clips = { { 360, "Loco_Idle" } } },
+			},
+			cam = { { 360, { -3.5, 5.4, 4.0 }, { 0, 4.6, -2.4 }, 38 }, { 456, { -3.1, 5.3, 3.4 }, { 0, 4.7, -2.4 }, 34 } },
+			sounds = { { 372, "BlkTalk", 0.4 } },
+		},
+		{ -- 6: Gaff nails a fresh poster to the board, the hero pulls it straight off
+			n = 6, from = 456, to = 528, pace = "twos", ones = { { 462, 474 } }, impact = { 470 },
+			anchor = { 30, 28 }, clock = 21,
+			hide = { { at = { 0, 0, 0 }, r = 13, max = 24 } },
+			props = {
+				{ id = "board", kind = "board", at = { -0.6, 0, 1.0 }, face = { -20, 32 }, opt = { w = 20, h = 10 } },
+				{ kind = "poster", on = "board", at = { -4.5, 6.0, -0.1 }, opt = { face = "captain", amount = "40,000" } },
+				{ kind = "poster", on = "board", at = { 4.5, 6.1, -0.1 }, opt = { dark = true } },
+				{ kind = "poster", on = "board", at = { -4.0, 2.6, -0.1 }, opt = { face = "red", amount = "700" } },
+				{ kind = "poster", on = "board", at = { 3.5, 2.6, -0.1 }, opt = { face = "captain", amount = "9,000" } },
+				{ kind = "poster", on = "board", at = { -0.4, 5.4, -0.35 }, rot = { 0, 0, 6 }, opt = { face = "red", amount = "2,000", text = "BANDIT CHIEF" },
+					attach = { { 494, "hero", "LeftHand", { 0, -0.7, -0.6 }, { -70, 0, 10 } } } },
+			},
+			actors = {
+				{ id = "gaff", npc = "Old Gaff", on = "board", at = { -2.6, 0, -2.2 }, yaw = 160, hold = { R = "hammer" }, clips = { { 456, "Cut_Hammer" } } },
+				{ id = "hero", player = true, on = "board", at = { 2.4, 0, -2.6 }, yaw = 215, clips = { { 456, "Loco_Idle" }, { 482, "Cut_TakePoster" } } },
+			},
+			cam = { { 456, { 0.8, 6.4, -12.5 }, { -0.2, 4.8, 0 }, 44, on = "board" }, { 528, { 0.6, 6.2, -11.0 }, { -0.2, 4.9, 0 }, 41, on = "board" } },
+			sounds = { { 470, "HammerThud", 1 }, { 470, "ImpactThump", 0.5 }, { 494, "MapFlutter", 0.6 } },
+		},
+		{ -- 7: the hero walks off down the wharf street, the poster in hand -> title card
+			n = 7, from = 528, to = 600, pace = "twos", ones = {}, impact = {},
+			anchor = { 0, 72 }, clock = 21,
+			actors = {
+				{ id = "hero", player = true, yaw = 180, hold = { L = "poster_item" }, holdOpt = { L = { face = "red", amount = "2,000", text = "BANDIT CHIEF", tilt = 10 } },
+					clips = { { 528, "Loco_Walk" } }, path = { { 528, { 0, 0, 0 } }, { 600, { 0, 0, 10 } } } },
+			},
+			cam = { { 528, { 3.5, 4.4, -10.5 }, { -0.2, 3.2, 4 }, 46 }, { 600, { 3.0, 4.6, -5 }, { -0.2, 3.4, 12 }, 44 } },
+			sounds = { { 540, "StepStone", 0.5 }, { 556, "StepStone", 0.5 }, { 552, "RewardLegend", 0.6 }, { 572, "StepStone", 0.45 } },
+		},
+	},
+}
+
+-- C2 still to build: Outlaw, Relic Seeker. Their Origins keep p.seenIntro = false until then, so a
 -- new character sees theirs the first time it exists.
 
 function CS.Get(origin)

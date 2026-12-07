@@ -3038,3 +3038,11 @@ New version notes go at the END of the remake section.
     hero startled, Quill shielding). The shove (328) was hidden behind Quill from the low lens: the camera now rises
     over him (keys 312 / 332 / 408 up to y 9, looking down at the table) so rob3's shove, the hero falling beside
     the table and the emptied shelves all read. rob1 stays by the window after his sweep (it reads as a lookout).
+  * 0.1.181-remake: Firing Drill play-test in Studio (O2 lane). Fixes: the camera behind the shooter was blocked by
+    the shed posts and the bench -> first person past the posts (stand + 7.5 up + 8.5 down range, fov 56, looking at
+    the lanes + 3); the STOP and Again buttons sat top-left (UI.Button returns (btn, holder): position the HOLDER);
+    the range was dark at night -> two Floodlight parts (SpotLight Range 60, Angle 70, Brightness 2.2, tag TownLight)
+    over the bench. Seen OK: E prompt, countdown, all 4 kinds pop up / fall, runners slide, streak to x2.0, Navy -40 +
+    streak reset, rank screen (SS 2900 NEW BEST), +200 Doubloons +45 Gunner XP paid, runs 1-5 full, run 6 late (x0.2),
+    TOP SHOTS board, Again, no console errors. Not looked at closely: the musket pose. Human runs scored ~200-400 (a
+    script bot 2900), so the S / SS thresholds may want tuning after real play.

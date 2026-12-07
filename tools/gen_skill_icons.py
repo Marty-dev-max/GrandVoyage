@@ -6,7 +6,7 @@ Saved at 8x (256 px, nearest neighbour) so they stay crisp in game.
    python3 tools/gen_skill_icons.py            -> assets/skillicons/<SkillId>.png + assets/skillicons_sheet.png
    ROBLOX_API_KEY=... python3 tools/upload_images.py assets/skillicons src/shared/Config/SkillIcons.lua
 UI/SkillLook.IconId uses Config/SkillIcons first."""
-import math, os
+import math, os, sys
 from PIL import Image, ImageDraw
 
 N = 32
@@ -20,6 +20,7 @@ TILE = {
     'Cook': (220, 160, 50), 'Navigator': (60, 160, 220), 'Doctor': (220, 100, 160), 'Shipwright': (150, 100, 60),
     'Bounce': (230, 90, 120), 'Blaze': (235, 110, 30), 'Haze': (130, 120, 160), 'Ward': (60, 190, 210),
     'Split': (150, 80, 190), 'Slick': (150, 190, 50), 'DualBlade': (40, 150, 130), 'TriBlade': (96, 64, 170),
+    'Finisher': (52, 40, 86),  # U8 secret finishers (0.1.187): one deep night-purple tile for all 11
 }
 
 # palette
@@ -469,6 +470,18 @@ SKILLS = {
     'F_SlipAway': R('Slick', lambda s: (drop(s, 16, 18, 0.9, OIL, OIL_HI), sparkle(s, 25, 6, YEL, 2))),
     'F_SlickSpin': R('Slick', lambda s: (s.arc(16, 16, 11, 0, 300, OIL_HI, 3, False), s.arc(16, 16, 6, 60, 360, OIL, 2, False), drop(s, 16, 17, 0.35))),
     'F_OilSlick': R('Slick', lambda s: (s.oval(16, 24, 13, 4, OIL), s.oval(13, 23, 6, 2, OIL_HI, True), drop(s, 16, 11, 0.55))),
+    # U8 secret finishers (0.1.187, Config/Finishers): one per Trusted island, drawn from the island's story, any weapon
+    'Fin_SunriseBreaker': R('Finisher', lambda s: (star(s, 16, 27, 15, 9, 12, FIRE2), s.oval(16, 27, 9, 9, YEL), s.rect(3, 27, 29, 29, (120, 70, 40)), fist(s, 16, 9, 0.65), speed_lines(s, 10, 17, 10, 20, 1), speed_lines(s, 22, 17, 22, 20, 1))),
+    'Fin_TidewallRush': R('Finisher', lambda s: (s.poly([(9, 28), (9, 20), (13, 12), (20, 7), (27, 9), (30, 15), (25, 13), (21, 15), (19, 21), (22, 28)], BLUE), s.line([(10, 19), (14, 12), (20, 8), (26, 10)], WHITE, 1, True), sparkle(s, 26, 22, WHITE, 1), speed_lines(s, 2, 14, 7, 14, 3, CYAN, 4))),
+    'Fin_GrandFinale': R('Finisher', lambda s: (star(s, 16, 17, 12, 5, 5, GOLD), star(s, 16, 17, 5, 2.5, 5, YEL, fx=True), s.rect(4, 5, 5, 6, RED, True), s.rect(26, 4, 27, 5, CYAN, True), s.rect(5, 26, 6, 27, GREEN, True), s.rect(27, 25, 28, 26, PINK, True), s.rect(9, 3, 10, 4, PINK, True), sparkle(s, 24, 10, WHITE, 1))),
+    'Fin_HoneytrapSweep': R('Finisher', lambda s: (s.arc(16, 18, 12, 120, 420, GOLD, 3, False), drop(s, 16, 16, 0.7, (240, 170, 30), YEL), s.oval(6, 27, 2, 1, GOLD_D), s.oval(26, 27, 2, 1, GOLD_D), speed_lines(s, 2, 6, 7, 6, 1, WHITE))),
+    'Fin_KitchenWhirl': R('Finisher', lambda s: (tornado(s, 13, 6, 28, (255, 240, 200)), s.rect(18, 4, 28, 13, STEEL), s.oval(25, 7, 1, 1, STEEL_D), s.line([(19, 14), (13, 20)], WOOD, 2))),
+    'Fin_RindSplitter': R('Finisher', lambda s: (s.oval(11, 19, 7, 8, (255, 150, 40)), s.oval(21, 15, 7, 8, (255, 150, 40)), s.oval(12, 19, 4, 5, (255, 200, 110)), s.oval(20, 15, 4, 5, (255, 200, 110)), s.poly([(19, 7), (25, 3), (23, 8)], GREEN), s.line([(4, 29), (28, 3)], WHITE, 1, True), speed_lines(s, 2, 9, 9, 9, 2, WHITE, 3))),
+    'Fin_LastChapter': R('Finisher', lambda s: (s.rect(6, 6, 23, 27, (140, 40, 50)), s.rect(23, 8, 26, 26, (245, 235, 210)), s.rect(6, 6, 9, 27, (100, 25, 35)), s.rect(12, 11, 20, 13, GOLD, True), s.rect(12, 16, 18, 17, GOLD_D, True), star(s, 25, 25, 6, 2.5, 5, YEL, fx=True))),
+    'Fin_DrillSergeant': R('Finisher', lambda s: [s.poly([(6, 8 + i * 7), (16, 3 + i * 7), (26, 8 + i * 7), (26, 12 + i * 7), (16, 7 + i * 7), (6, 12 + i * 7)], GOLD) for i in range(3)] + [sparkle(s, 26, 27, YEL, 2), sparkle(s, 5, 27, WHITE, 1)]),
+    'Fin_BackAlleyShove': R('Finisher', lambda s: (smoke(s, 9, 22, 0.75, (110, 105, 130), (70, 66, 90)), hand_open(s, 20, 14, SKIN), speed_lines(s, 2, 8, 10, 8, 2, WHITE, 3), sparkle(s, 28, 26, YEL, 1))),
+    'Fin_Chainbreaker': R('Finisher', lambda s: (s.arc(7, 16, 4, 0, 360, IRON, 3, False), s.arc(25, 16, 4, 0, 360, IRON, 3, False), s.line([(10, 13), (12, 11)], IRON, 2), s.line([(22, 19), (20, 21)], IRON, 2), star(s, 16, 16, 7, 3, 8, YEL, fx=True), s.arc(16, 16, 13, 200, 340, WHITE, 1, True), s.arc(16, 16, 13, 20, 160, WHITE, 1, True))),
+    'Fin_InkEclipse': R('Finisher', lambda s: (s.oval(16, 16, 11, 11, (210, 190, 255)), s.oval(17, 15, 9, 9, (24, 20, 40)), drop(s, 6, 8, 0.3, DARK, (110, 100, 150)), drop(s, 26, 7, 0.3, DARK, (110, 100, 150)), drop(s, 5, 25, 0.3, DARK, (110, 100, 150)), drop(s, 27, 26, 0.3, DARK, (110, 100, 150)), sparkle(s, 10, 11, WHITE, 1))),
 }
 
 
@@ -557,6 +570,9 @@ def render(skill_id):
 def main():
     os.makedirs(OUT, exist_ok=True)
     ids = list(SKILLS)
+    if '--only' in sys.argv:  # 0.1.187: --only Fin_A,Fin_B (or a prefix like Fin_) renders just those
+        want = sys.argv[sys.argv.index('--only') + 1].split(',')
+        ids = [i for i in ids if any(i == w or (w.endswith('_') and i.startswith(w)) for w in want)]
     for sid in ids:
         render(sid).save(os.path.join(OUT, sid + '.png'))
     # contact sheet for review
@@ -570,7 +586,7 @@ def main():
         x, y = (i % cols) * cell + 14, (i // cols) * cell + 6
         sheet.paste(im, (x, y), im)
         d.text((x, y + 116), sid.replace('F_', '')[:16], fill=(220, 220, 230))
-    sheet.save(os.path.join(ROOT, 'assets', 'skillicons_sheet.png'))
+    sheet.save(os.path.join(ROOT, 'assets', 'skillicons_sheet.png' if '--only' not in sys.argv else 'skillicons_only_sheet.png'))
     print('wrote', len(ids), 'skill icons')
 
 

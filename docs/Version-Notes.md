@@ -3108,3 +3108,12 @@ New version notes go at the END of the remake section.
     (side + 3/4 views of posed copies), the drill shooter aiming down range, no console errors. The 4 Rifle clips have
     no uploaded ids yet (built at runtime by Anim's KeyframeSequenceProvider fallback); assets/anims/Rifle_*.rbxm are
     ready for tools/upload_models.py.
+  * 0.1.187-remake (owner "ทำไอคอนท่าจบลับให้หน่อย"): pixel-art icons for the 11 secret finishers.
+    - tools/gen_skill_icons.py: TILE 'Finisher' (52, 40, 86) = one deep night-purple tile for all of them, 11 recipes
+      `Fin_<Id>` (island themes: rising sun + fist, tide wave, circus star + confetti, honey sweep, tornado + cleaver,
+      split orange, closed book, 3 gold chevrons, open hand out of smoke, broken chain + burst, ink eclipse), and
+      `--only Fin_A,Fin_B` (a trailing `_` = prefix) to render a subset (sheet -> assets/skillicons_only_sheet.png,
+      not committed). Rendered with the gv-pylib Python + Pillow.
+    - Uploaded through Studio MCP open_cloud_invoke (owner approved assets/skillicons of this worktree in MCP
+      Permissions), all Approved; ids in Config/SkillIcons (Fin_* keys), so UI/SkillLook.IconId shows them on the
+      hotbar and in the Skills window with no code change. test.luau passes. Not seen in Studio yet (lock held).

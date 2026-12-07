@@ -463,7 +463,29 @@ C.Hammer_Smash = { rig = "R15", preview = true, priority = "Action", strike = 0.
 
 -- ===== Sniper (Slingshot): draw and release =====
 local SLING_READY = { LeftUpperArm = { 40, 0, -10 }, LeftLowerArm = { 30, 0, 0 }, RightUpperArm = { 20, 0, 10 }, RightLowerArm = { 50, 0, 0 } }
-C.Sling_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.4, keys = { { t = 0, pose = SLING_READY }, { t = 0.7, pose = with(SLING_READY, { UpperTorso = { 3, 0, 0 } }) }, { t = 1.4, pose = SLING_READY } } }
+-- 0.1.235 anime key poses: a sharpshooter's guard (side-on, left shoulder to the target, the fork held out at chest
+-- height in the LEFT hand (WeaponService DRAWN + SlingBand read that hand), the right hand cocked by the chest ready
+-- to grab the pouch, eyes along the line) + Sling_StanceLegs. Own table: Sling_Shoot (hotbar lane) still uses SLING_READY
+local SLING_GUARD = {
+	UpperTorso = { -8, -24, 0 }, Head = { 6, 22, 0 },
+	LeftUpperArm = { 64, 0, -26 }, LeftLowerArm = { 36, 0, 0 }, LeftHand = { 0, 0, 0 },
+	RightUpperArm = { 40, 0, 32 }, RightLowerArm = { 112, 0, 0 },
+}
+local SLING_LEGS = {
+	LowerTorso = { 0, -30, 0, 0, -0.45, 0 },
+	LeftUpperLeg = { 38, 0, -10 }, LeftLowerLeg = { -44, 0, 0 },
+	RightUpperLeg = { -8, 0, 16 }, RightLowerLeg = { -36, 0, 0 },
+}
+C.Sling_Stance = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.4, keys = {
+	{ t = 0, pose = SLING_GUARD },
+	{ t = 0.7, pose = with(SLING_GUARD, { UpperTorso = { -10, -24, 0 }, LeftUpperArm = { 66, 0, -26 }, RightUpperArm = { 43, 0, 32 } }) },
+	{ t = 1.4, pose = SLING_GUARD },
+} }
+C.Sling_StanceLegs = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.4, keys = {
+	{ t = 0, pose = SLING_LEGS },
+	{ t = 0.7, pose = with(SLING_LEGS, { LowerTorso = { 0, -30, 0, 0, -0.52, 0 }, LeftLowerLeg = { -50, 0, 0 }, RightLowerLeg = { -42, 0, 0 } }) },
+	{ t = 1.4, pose = SLING_LEGS },
+} }
 -- 0.1.209 (owner): the charged slingshot holds the band drawn while the button is held (looped, SlingCharge): fork arm
 -- straight out, the pouch pulled back past the cheek, a slight tremble of the drawing arm as it strains
 local SLING_DRAW = { LeftUpperArm = { 90, 0, 0 }, LeftLowerArm = { 0, 0, 0 }, RightUpperArm = { 85, 0, -32 }, RightLowerArm = { 125, 0, 0 }, UpperTorso = { 0, -25, 0 }, Head = { 0, 20, 0 } }
@@ -1301,7 +1323,7 @@ C.Weapons = {
 	-- 0.1.57 Phantom Edge: the twin cuts, then a spinning finisher with the floating blade
 	TriSword = { combo = { "Dual_SlashR", "Dual_SlashL", "Dual_Cross", "Skill_Spin" }, stance = "Dual_Stance", stanceLegs = "Dual_StanceLegs", Melee = "Dual_Flurry", AoE = "Skill_Spin", Ranged = "Dual_Cross", Dash = "Dual_Cross" },
 	Hammer = { combo = { "Hammer_Sweep", "Hammer_Backswing", "Hammer_Sweep", "Hammer_Smash" }, stance = "Hammer_Stance", stanceLegs = "Hammer_StanceLegs", Melee = "Hammer_Smash", AoE = "Hammer_Smash", Dash = "Hammer_Sweep", Ranged = "Hammer_Sweep" },
-	Slingshot = { combo = { "Sling_Shoot", "Sling_Shoot", "Sling_Shoot", "Sling_Shoot" }, stance = "Sling_Stance", Ranged = "Sling_Shoot", Melee = "Sling_Shoot" },
+	Slingshot = { combo = { "Sling_Shoot", "Sling_Shoot", "Sling_Shoot", "Sling_Shoot" }, stance = "Sling_Stance", stanceLegs = "Sling_StanceLegs", Ranged = "Sling_Shoot", Melee = "Sling_Shoot" },
 	StormBaton = { combo = { "Baton_Smash1", "Baton_Swing2", "Baton_Rise3", "Baton_Slam4" }, stance = "Baton_Stance", stanceLegs = "Baton_StanceLegs", Ranged = "Baton_Smash1", Melee = "Baton_Smash1", AoE = "Baton_Slam4", Dash = "Baton_Swing2" },
 	MedKit = { combo = { "Med_Toss", "Med_Fling", "Med_Toss", "Med_Fling" }, stance = "Med_Stance", stanceLegs = "Med_StanceLegs", Ranged = "Med_Toss", Melee = "Med_Toss" },
 }

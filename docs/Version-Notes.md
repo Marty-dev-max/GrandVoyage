@@ -3652,3 +3652,8 @@ New version notes go at the END of the remake section.
     (vsFruit +10% vs fruit users), Fruit Breaker (fruitBreaker 0.5: halves a fruit body's chance against you). Attrs
     BreathBonus / SwimBonus / SeaTimeBonus. Eat confirm warns "You lose SEA'S FAVOR forever". Not yet (F5a-2): Seastone
     for every non-fruit player, Seastone Jitte, Seastone Edge, bracer icon, Arts nodes from seas 2-3.
+
+  * 0.1.235-remake (anim lane, anime key poses batch 5: Slingshot): Sling_Stance (side-on, fork out in the LEFT hand,
+    right hand cocked by the chest) on its own SLING_GUARD table (Sling_Shoot still starts from SLING_READY) +
+    Sling_StanceLegs. Sling_Draw / Sling_Shoot / Bounce_Sling* / Bounce_Rocket* are the hotbar lane's: untouched.
+    SlingCharge blends Sling_Draw (Action) over the stance by weight; SlingBand reads the fork weld for the pouch hand.

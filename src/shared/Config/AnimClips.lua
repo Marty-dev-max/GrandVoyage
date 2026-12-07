@@ -34,7 +34,7 @@ local function with(base, over)
 	return t
 end
 
-C.Brawler_Stance = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.2, keys = {
+C.Brawler_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.2, keys = {
 	{ t = 0, pose = GUARD },
 	{ t = 0.6, pose = with(GUARD, { UpperTorso = { -15, -22, 0 }, LeftUpperArm = { 66, 0, -40 }, RightUpperArm = { 40, 0, 52 } }) },
 	{ t = 1.2, pose = GUARD },
@@ -52,7 +52,7 @@ C.Brawler_StanceLegs = { rig = "R15", loop = true, priority = "Idle", length = 0
 } }
 -- M1 hits pose the upper body only (no LowerTorso / legs): the standing legs (Brawler_StanceLegs) or the walk keep
 -- the feet; the hip drive shows as the waist (UpperTorso) turning first and the head staying on the target.
-C.Brawler_Jab = { rig = "R15", preview = true, priority = "Action", strike = 0.07, keys = {
+C.Brawler_Jab = { rig = "R15", priority = "Action", strike = 0.07, keys = {
 	{ t = 0, pose = GUARD },
 	-- anticipation: the waist cocks back a hair, the lead fist dips and the elbow tucks under it
 	{ t = 0.03, pose = with(GUARD, { UpperTorso = { -10, -10, 0 }, Head = { 14, 12, 0 }, LeftUpperArm = { 52, 0, -30 }, LeftLowerArm = { 112, 0, 0 } }) },
@@ -64,7 +64,7 @@ C.Brawler_Jab = { rig = "R15", preview = true, priority = "Action", strike = 0.0
 		LeftUpperArm = { 95, 0, 0 }, LeftLowerArm = { 0, 0, 0 } }) },
 	{ t = 0.26, pose = GUARD },
 } }
-C.Brawler_Cross = { rig = "R15", preview = true, priority = "Action", strike = 0.09, keys = {
+C.Brawler_Cross = { rig = "R15", priority = "Action", strike = 0.09, keys = {
 	{ t = 0, pose = GUARD },
 	-- anticipation: wind the waist further back, the rear fist cocks by the ear with the elbow high and wide
 	{ t = 0.04, pose = with(GUARD, { UpperTorso = { -8, -40, 0 }, Head = { 14, 30, 0 }, RightUpperArm = { 24, 0, 66 }, RightLowerArm = { 140, 0, 0 } }) },
@@ -75,7 +75,7 @@ C.Brawler_Cross = { rig = "R15", preview = true, priority = "Action", strike = 0
 		RightUpperArm = { 95, 0, -4 }, RightLowerArm = { 0, 0, 0 }, LeftUpperArm = { 40, 0, -56 }, LeftLowerArm = { 130, 0, 0 } }) },
 	{ t = 0.3, pose = GUARD },
 } }
-C.Brawler_Hook = { rig = "R15", preview = true, priority = "Action", strike = 0.12, keys = {
+C.Brawler_Hook = { rig = "R15", priority = "Action", strike = 0.12, keys = {
 	{ t = 0, pose = GUARD },
 	-- anticipation: the waist loads to the right, the lead elbow lifts OUT to the side (arm abducted, ry swings it)
 	{ t = 0.06, pose = with(GUARD, { UpperTorso = { -8, 32, 0 }, Head = { 14, -10, 0 }, LeftUpperArm = { 0, 20, -80 }, LeftLowerArm = { 100, 0, 0 } }) },
@@ -86,7 +86,7 @@ C.Brawler_Hook = { rig = "R15", preview = true, priority = "Action", strike = 0.
 		LeftUpperArm = { 0, -52, -86 }, LeftLowerArm = { 98, 0, 0 } }) },
 	{ t = 0.34, pose = GUARD },
 } }
-C.Brawler_Uppercut = { rig = "R15", preview = true, priority = "Action", strike = 0.18, wave = true, keys = {
+C.Brawler_Uppercut = { rig = "R15", priority = "Action", strike = 0.18, wave = true, keys = {
 	{ t = 0, pose = GUARD },
 	{ t = 0.09, pose = { RightUpperArm = { 10, 0, 15 }, RightLowerArm = { 105, 0, 0 }, LeftUpperArm = { 45, 0, -20 }, LeftLowerArm = { 110, 0, 0 },
 		UpperTorso = { 12, -28, 0 }, LowerTorso = { 0, 0, 0, 0, -0.55, 0 },
@@ -98,19 +98,19 @@ C.Brawler_Uppercut = { rig = "R15", preview = true, priority = "Action", strike 
 
 -- ===== Brawler freestyle (street fighting): body blow, elbow, knee, spinning backfist, punch flurry =====
 local CROUCH = { LowerTorso = { 0, 0, 0, 0, -0.35, 0 }, RightUpperLeg = { 22, 0, 0 }, RightLowerLeg = { -30, 0, 0 }, LeftUpperLeg = { 22, 0, 0 }, LeftLowerLeg = { -30, 0, 0 } }
-C.Brawler_BodyBlow = { rig = "R15", preview = true, priority = "Action", strike = 0.13, keys = {
+C.Brawler_BodyBlow = { rig = "R15", priority = "Action", strike = 0.13, keys = {
 	{ t = 0, pose = GUARD },
 	{ t = 0.06, pose = with(with(GUARD, CROUCH), { UpperTorso = { 8, 28, 0 }, LeftUpperArm = { 35, 0, -30 } }) },
 	{ t = 0.13, pose = with(with(GUARD, CROUCH), { LeftUpperArm = { 55, 0, -55 }, LeftLowerArm = { 80, 0, 0 }, UpperTorso = { -16, -38, 0 }, LowerTorso = { 0, -12, 0, 0, -0.4, 0 } }) },
 	{ t = 0.32, pose = GUARD },
 } }
-C.Brawler_Elbow = { rig = "R15", preview = true, priority = "Action", strike = 0.12, keys = {
+C.Brawler_Elbow = { rig = "R15", priority = "Action", strike = 0.12, keys = {
 	{ t = 0, pose = GUARD },
 	{ t = 0.06, pose = with(GUARD, { RightUpperArm = { 40, 0, 72 }, RightLowerArm = { 140, 0, 0 }, UpperTorso = { 0, -28, 0 } }) },
 	{ t = 0.12, pose = with(GUARD, { RightUpperArm = { 82, 0, 18 }, RightLowerArm = { 150, 0, 0 }, UpperTorso = { -10, 48, 0 }, LowerTorso = { 0, 14, 0 } }) },
 	{ t = 0.3, pose = GUARD },
 } }
-C.Brawler_Knee = { rig = "R15", preview = true, priority = "Action", strike = 0.15, keys = {
+C.Brawler_Knee = { rig = "R15", priority = "Action", strike = 0.15, keys = {
 	{ t = 0, pose = GUARD },
 	{ t = 0.07, pose = with(GUARD, { LeftUpperArm = { 95, 0, -8 }, RightUpperArm = { 95, 0, 8 }, LeftLowerArm = { 40, 0, 0 }, RightLowerArm = { 40, 0, 0 } }) },
 	{ t = 0.15, pose = with(GUARD, { RightUpperLeg = { 112, 0, 0 }, RightLowerLeg = { -130, 0, 0 }, LeftUpperArm = { 70, 0, -10 }, RightUpperArm = { 70, 0, 10 }, LeftLowerArm = { 70, 0, 0 }, RightLowerArm = { 70, 0, 0 }, UpperTorso = { -16, 0, 0 }, LowerTorso = { 0, 0, 0, 0, 0.1, -0.3 } }) },
@@ -119,7 +119,7 @@ C.Brawler_Knee = { rig = "R15", preview = true, priority = "Action", strike = 0.
 -- the 4th hit: a spinning backfist, full body (it owns the hips and legs, crouched like the standing base): the head
 -- whips round first to find the target, the hips follow, the arm unfurls straight out at shoulder height last
 local SPIN_BASE = with(GUARD, BOX_LEGS)
-C.Brawler_Backfist = { rig = "R15", preview = true, priority = "Action", strike = 0.22, keys = {
+C.Brawler_Backfist = { rig = "R15", priority = "Action", strike = 0.22, keys = {
 	{ t = 0, pose = SPIN_BASE },
 	{ t = 0.08, pose = with(SPIN_BASE, { LowerTorso = { 0, -100, 0, 0, -0.5, 0 }, Head = { 6, -60, 0 }, UpperTorso = { -10, 10, 0 },
 		RightUpperArm = { 30, 0, 40 }, RightLowerArm = { 132, 0, 0 }, LeftLowerLeg = { -52, 0, 0 }, RightLowerLeg = { -40, 0, 0 } }) },
@@ -134,7 +134,7 @@ C.Brawler_Backfist = { rig = "R15", preview = true, priority = "Action", strike 
 } }
 local JAB_L = with(GUARD, { LeftUpperArm = { 88, 0, -4 }, LeftLowerArm = { 4, 0, 0 }, UpperTorso = { -8, -24, 0 } })
 local JAB_R = with(GUARD, { RightUpperArm = { 88, 0, 4 }, RightLowerArm = { 4, 0, 0 }, UpperTorso = { -8, 24, 0 } })
-C.Brawler_Flurry = { rig = "R15", preview = true, priority = "Action", strike = 0.32, keys = {
+C.Brawler_Flurry = { rig = "R15", priority = "Action", strike = 0.32, keys = {
 	{ t = 0, pose = GUARD }, { t = 0.05, pose = JAB_L }, { t = 0.1, pose = JAB_R }, { t = 0.15, pose = JAB_L }, { t = 0.2, pose = JAB_R },
 	{ t = 0.25, pose = GUARD },
 	{ t = 0.32, pose = with(GUARD, { RightUpperArm = { 92, 0, 0 }, RightLowerArm = { 2, 0, 0 }, UpperTorso = { -14, 42, 0 }, LowerTorso = { 0, 14, 0, 0, 0, -0.4 } }) },
@@ -154,7 +154,7 @@ local TKD = {
 -- stances only pose the upper body (arms up in guard): the legs keep walking / idling normally (v0.19 posed the legs
 -- too and the character stood frozen in the stance even while running)
 local TKD_UPPER = { UpperTorso = { -4, -16, 0 }, Head = { 4, 16, 0 }, LeftUpperArm = { 74, 0, -22 }, LeftLowerArm = { 28, 0, 0 }, RightUpperArm = { -12, 0, 32 }, RightLowerArm = { 112, 0, 0 } }
-C.Cook_Stance = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 0.8, keys = {
+C.Cook_Stance = { rig = "R15", loop = true, priority = "Idle", length = 0.8, keys = {
 	{ t = 0, pose = TKD_UPPER },
 	{ t = 0.4, pose = with(TKD_UPPER, { UpperTorso = { -6, -16, 0 }, LeftUpperArm = { 78, 0, -22 }, RightUpperArm = { -8, 0, 32 } }) },
 	{ t = 0.8, pose = TKD_UPPER },
@@ -186,21 +186,21 @@ C.Fists_StanceLegs = { rig = "R15", loop = true, priority = "Idle", length = 1.6
 	{ t = 0.8, pose = with(FIST_LEGS, { LowerTorso = { 0, -4, 0, 0, -0.24, 0 }, LeftLowerLeg = { -28, 0, 0 }, RightLowerLeg = { -22, 0, 0 } }) },
 	{ t = 1.6, pose = FIST_LEGS },
 } }
-C.Cook_FrontKick = { rig = "R15", preview = true, priority = "Action", strike = 0.15, keys = {
+C.Cook_FrontKick = { rig = "R15", priority = "Action", strike = 0.15, keys = {
 	{ t = 0, pose = TKD },
 	{ t = 0.07, pose = with(TKD, { LowerTorso = { 0, -10, 0, 0, -0.1, 0 }, RightUpperLeg = { 95, 0, 0 }, RightLowerLeg = { -115, 0, 0 }, UpperTorso = { 6, 5, 0 } }) },
 	{ t = 0.15, pose = with(TKD, { LowerTorso = { 0, -5, 0, 0, 0, -0.3 }, RightUpperLeg = { 100, 0, 0 }, RightLowerLeg = { -4, 0, 0 }, UpperTorso = { 14, 0, 0 }, LeftLowerLeg = { -10, 0, 0 }, LeftUpperArm = { 20, 0, -62 }, LeftLowerArm = { 60, 0, 0 }, RightUpperArm = { -20, 0, 58 }, RightLowerArm = { 70, 0, 0 } }) },
 	{ t = 0.24, pose = with(TKD, { RightUpperLeg = { 90, 0, 0 }, RightLowerLeg = { -110, 0, 0 } }) },
 	{ t = 0.36, pose = TKD },
 } }
-C.Cook_SideKick = { rig = "R15", preview = true, priority = "Action", strike = 0.17, keys = {
+C.Cook_SideKick = { rig = "R15", priority = "Action", strike = 0.17, keys = {
 	{ t = 0, pose = TKD },
 	{ t = 0.08, pose = with(TKD, { LowerTorso = { 0, 60, 0, 0, -0.15, 0 }, RightUpperLeg = { 65, 0, 45 }, RightLowerLeg = { -120, 0, 0 }, UpperTorso = { 0, 10, -8 } }) },
 	{ t = 0.17, pose = with(TKD, { LowerTorso = { 0, 85, -10, 0, 0, 0 }, RightUpperLeg = { 8, 0, 88 }, RightLowerLeg = { -2, 0, 0 }, UpperTorso = { 0, 5, -28 }, Head = { 0, -60, 20 }, LeftUpperLeg = { 0, 0, -8 }, LeftLowerLeg = { -8, 0, 0 }, RightUpperArm = { 8, 0, 42 }, RightLowerArm = { 18, 0, 0 }, LeftUpperArm = { 70, 0, -52 }, LeftLowerArm = { 112, 0, 0 } }) },
 	{ t = 0.27, pose = with(TKD, { LowerTorso = { 0, 60, 0 }, RightUpperLeg = { 60, 0, 45 }, RightLowerLeg = { -115, 0, 0 } }) },
 	{ t = 0.4, pose = TKD },
 } }
-C.Cook_BackKick = { rig = "R15", preview = true, priority = "Action", strike = 0.21, keys = {
+C.Cook_BackKick = { rig = "R15", priority = "Action", strike = 0.21, keys = {
 	{ t = 0, pose = TKD },
 	{ t = 0.09, pose = with(TKD, { LowerTorso = { 0, -120, 0, 0, -0.2, 0 }, Head = { 0, -50, 0 }, RightUpperLeg = { 50, 0, 0 }, RightLowerLeg = { -110, 0, 0 } }) },
 	{ t = 0.21, pose = with(TKD, { LowerTorso = { 0, -180, 0, 0, 0, 0.2 }, UpperTorso = { -28, 0, 0 }, Head = { -10, -70, 0 }, RightUpperLeg = { -85, 0, 0 }, RightLowerLeg = { -4, 0, 0 }, LeftUpperLeg = { 15, 0, 0 }, LeftUpperArm = { 40, 0, -72 }, LeftLowerArm = { 96, 0, 0 }, RightUpperArm = { 50, 0, 64 }, RightLowerArm = { 100, 0, 0 } }) },
@@ -208,13 +208,13 @@ C.Cook_BackKick = { rig = "R15", preview = true, priority = "Action", strike = 0
 	{ t = 0.44, pose = with(TKD, { LowerTorso = { 0, -400, 0, 0, -0.25, 0 } }) },
 	{ t = 0.5, pose = with(TKD, { LowerTorso = { 0, -420, 0, 0, -0.3, 0 } }) },
 } }
-C.Cook_AxeKick = { rig = "R15", preview = true, priority = "Action", strike = 0.22, trailLimbs = { "RightFoot" }, keys = {
+C.Cook_AxeKick = { rig = "R15", priority = "Action", strike = 0.22, trailLimbs = { "RightFoot" }, keys = {
 	{ t = 0, pose = TKD },
 	{ t = 0.13, pose = with(TKD, { LowerTorso = { 0, -15, 0, 0, 0.1, 0 }, RightUpperLeg = { 140, 0, 12 }, RightLowerLeg = { -4, 0, 0 }, UpperTorso = { 18, 0, 0 }, LeftUpperArm = { 30, 0, -82 }, LeftLowerArm = { 40, 0, 0 }, RightUpperArm = { 30, 0, 82 }, RightLowerArm = { 40, 0, 0 } }) },
 	{ t = 0.22, pose = with(TKD, { LowerTorso = { 0, -15, 0, 0, -0.45, -0.3 }, RightUpperLeg = { 25, 0, 0 }, RightLowerLeg = { -10, 0, 0 }, UpperTorso = { -18, 0, 0 }, LeftUpperArm = { 62, 0, -44 }, LeftLowerArm = { 104, 0, 0 }, RightUpperArm = { 58, 0, 44 }, RightLowerArm = { 104, 0, 0 } }) },
 	{ t = 0.44, pose = TKD },
 } }
-C.Cook_FlyingKick = { rig = "R15", preview = true, priority = "Action2", strike = 0.32, wave = true, keys = {
+C.Cook_FlyingKick = { rig = "R15", priority = "Action2", strike = 0.32, wave = true, keys = {
 	{ t = 0, pose = TKD },
 	{ t = 0.1, pose = with(TKD, { LowerTorso = { 0, -20, 0, 0, -0.7, 0 }, LeftUpperLeg = { 50, 0, 0 }, LeftLowerLeg = { -90, 0, 0 }, RightUpperLeg = { 50, 0, 0 }, RightLowerLeg = { -90, 0, 0 } }) },
 	{ t = 0.22, pose = with(TKD, { LowerTorso = { 0, 60, 0, 0, 1.8, -0.6 }, LeftUpperLeg = { 85, 0, 0 }, LeftLowerLeg = { -125, 0, 0 }, RightUpperLeg = { 60, 0, 45 }, RightLowerLeg = { -120, 0, 0 } }) },
@@ -234,7 +234,7 @@ local EN_GARDE = {
 	RightUpperArm = { 44, 0, 24 }, RightLowerArm = { 22, 0, 0 }, RightHand = { 4, 0, 0 },
 	LeftUpperArm = { 0, 40, -112 }, LeftLowerArm = { 70, 0, 0 },
 }
-C.Sword_Stance = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.4, keys = {
+C.Sword_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.4, keys = {
 	{ t = 0, pose = EN_GARDE },
 	{ t = 0.7, pose = with(EN_GARDE, { UpperTorso = { -12, 16, 0 }, RightUpperArm = { 48, 0, 24 }, LeftUpperArm = { 0, 40, -106 } }) },
 	{ t = 1.4, pose = EN_GARDE },
@@ -245,13 +245,13 @@ local GARDE_LEGS = {
 	RightUpperLeg = { 46, 0, 8 }, RightLowerLeg = { -52, 0, 0 },
 	LeftUpperLeg = { -12, 0, -14 }, LeftLowerLeg = { -40, 0, 0 },
 }
-C.Sword_StanceLegs = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.4, keys = {
+C.Sword_StanceLegs = { rig = "R15", loop = true, priority = "Idle", length = 1.4, keys = {
 	{ t = 0, pose = GARDE_LEGS },
 	{ t = 0.7, pose = with(GARDE_LEGS, { LowerTorso = { 0, 30, 0, 0, -0.62, 0 }, RightUpperLeg = { 48, 0, 8 }, RightLowerLeg = { -58, 0, 0 }, LeftLowerLeg = { -46, 0, 0 } }) },
 	{ t = 1.4, pose = GARDE_LEGS },
 } }
 -- overhead diagonal: blade cocked behind the right shoulder, torso coiled back -> cut down across to the left hip
-C.Sword_Slash = { rig = "R15", preview = true, priority = "Action", strike = 0.16, keys = {
+C.Sword_Slash = { rig = "R15", priority = "Action", strike = 0.16, keys = {
 	{ t = 0, pose = EN_GARDE },
 	{ t = 0.08, pose = { UpperTorso = { 10, -34, 0 }, Head = { 0, 24, 0 },
 		RightUpperArm = { 168, 0, 34 }, RightLowerArm = { 60, 0, 0 }, RightHand = { -30, 0, 0 },
@@ -268,7 +268,7 @@ C.Sword_Slash = { rig = "R15", preview = true, priority = "Action", strike = 0.1
 	{ t = 0.38, pose = EN_GARDE },
 } }
 -- backhand: blade drawn across to the left shoulder (right shoulder rolled in) -> flat sweep out to the right
-C.Sword_Backhand = { rig = "R15", preview = true, priority = "Action", strike = 0.15, keys = {
+C.Sword_Backhand = { rig = "R15", priority = "Action", strike = 0.15, keys = {
 	{ t = 0, pose = EN_GARDE },
 	{ t = 0.08, pose = { UpperTorso = { -6, 56, 0 }, Head = { 6, -40, 0 },
 		RightUpperArm = { 84, 0, -70 }, RightLowerArm = { 96, 0, 0 }, RightHand = { 0, 0, -70 },
@@ -286,7 +286,7 @@ C.Sword_Backhand = { rig = "R15", preview = true, priority = "Action", strike = 
 } }
 -- lunge thrust (finisher): blade drawn back to the hip, weight on the back leg -> full lunge, arm and blade one line,
 -- free arm flung back for balance
-C.Sword_Thrust = { rig = "R15", preview = true, priority = "Action", strike = 0.17, keys = {
+C.Sword_Thrust = { rig = "R15", priority = "Action", strike = 0.17, keys = {
 	{ t = 0, pose = with(EN_GARDE, GARDE_LEGS) },
 	{ t = 0.1, pose = { LowerTorso = { 0, 10, 0, 0, -0.7, 0.45 }, UpperTorso = { -4, -30, 0 }, Head = { 4, 30, 0 },
 		RightUpperArm = { -34, 0, 26 }, RightLowerArm = { 96, 0, 0 }, RightHand = { -15, 0, 0 },
@@ -337,27 +337,27 @@ local TWIN_CUT_R = with(TWIN, { UpperTorso = { -26, 42, 0 }, Head = { 20, -34, 0
 	LeftUpperArm = { 30, 0, -70 }, LeftLowerArm = { 40, 0, 0 } })
 local TWIN_FOLLOW_R = with(TWIN_CUT_R, { UpperTorso = { -28, 50, 0 }, RightUpperArm = { 26, 0, -50 }, RightLowerArm = { 12, 0, 0 }, RightHand = { 26, 0, 0 } })
 local TWIN_WIND_L, TWIN_FIRE_L, TWIN_CUT_L, TWIN_FOLLOW_L = mirror(TWIN_WIND_R), mirror(TWIN_FIRE_R), mirror(TWIN_CUT_R), mirror(TWIN_FOLLOW_R)
-C.Dual_Stance = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.3, keys = {
+C.Dual_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.3, keys = {
 	{ t = 0, pose = TWIN },
 	{ t = 0.65, pose = with(TWIN, { UpperTorso = { -23, 0, 0 }, RightUpperArm = { 42, 0, 58 }, LeftUpperArm = { 42, 0, -58 } }) },
 	{ t = 1.3, pose = TWIN },
 } }
-C.Dual_StanceLegs = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.3, keys = {
+C.Dual_StanceLegs = { rig = "R15", loop = true, priority = "Idle", length = 1.3, keys = {
 	{ t = 0, pose = TWIN_LEGS },
 	{ t = 0.65, pose = with(TWIN_LEGS, { LowerTorso = { 0, 0, 0, 0, -0.72, 0 }, RightLowerLeg = { -70, 0, 0 }, LeftLowerLeg = { -62, 0, 0 } }) },
 	{ t = 1.3, pose = TWIN_LEGS },
 } }
-C.Dual_SlashR = { rig = "R15", preview = true, priority = "Action", strike = 0.13, keys = {
+C.Dual_SlashR = { rig = "R15", priority = "Action", strike = 0.13, keys = {
 	{ t = 0, pose = TWIN }, { t = 0.06, pose = TWIN_WIND_R }, { t = 0.095, pose = TWIN_FIRE_R }, { t = 0.13, pose = TWIN_CUT_R },
 	{ t = 0.19, pose = TWIN_FOLLOW_R }, { t = 0.32, pose = TWIN },
 } }
-C.Dual_SlashL = { rig = "R15", preview = true, priority = "Action", strike = 0.13, keys = {
+C.Dual_SlashL = { rig = "R15", priority = "Action", strike = 0.13, keys = {
 	{ t = 0, pose = TWIN }, { t = 0.06, pose = TWIN_WIND_L }, { t = 0.095, pose = TWIN_FIRE_L }, { t = 0.13, pose = TWIN_CUT_L },
 	{ t = 0.19, pose = TWIN_FOLLOW_L }, { t = 0.32, pose = TWIN },
 } }
 -- X finisher: both blades raised crossed overhead, body rising on the toes -> drop into a deep crouch cutting down and
 -- out at once, blades flung wide past the hips
-C.Dual_Cross = { rig = "R15", preview = true, priority = "Action", strike = 0.18, keys = {
+C.Dual_Cross = { rig = "R15", priority = "Action", strike = 0.18, keys = {
 	{ t = 0, pose = with(TWIN, TWIN_LEGS) },
 	{ t = 0.1, pose = { LowerTorso = { 0, 0, 0, 0, 0.15, 0.2 }, UpperTorso = { 12, 0, 0 }, Head = { -8, 0, 0 },
 		RightUpperArm = { 170, 0, -28 }, RightLowerArm = { 40, 0, 0 }, RightHand = { -30, 0, 0 },
@@ -379,7 +379,7 @@ C.Dual_Cross = { rig = "R15", preview = true, priority = "Action", strike = 0.18
 } }
 -- Twin Rush: four cuts, right / left / right / left, 0.11 s apart (the skill's hitEvery): each cut fires from the
 -- last one's follow-through, so the blades never stop
-C.Dual_Flurry = { rig = "R15", preview = true, priority = "Action", strike = 0.12, keys = {
+C.Dual_Flurry = { rig = "R15", priority = "Action", strike = 0.12, keys = {
 	{ t = 0, pose = TWIN },
 	{ t = 0.06, pose = TWIN_WIND_R }, { t = 0.12, pose = TWIN_CUT_R },
 	{ t = 0.175, pose = TWIN_WIND_L }, { t = 0.23, pose = TWIN_CUT_L },
@@ -404,12 +404,12 @@ local HAM_LEGS = {
 	RightUpperLeg = { 30, 0, 26 }, RightLowerLeg = { -52, 0, 0 },
 	LeftUpperLeg = { 30, 0, -26 }, LeftLowerLeg = { -52, 0, 0 },
 }
-C.Hammer_Stance = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.6, keys = {
+C.Hammer_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.6, keys = {
 	{ t = 0, pose = SHOULDER },
 	{ t = 0.8, pose = with(SHOULDER, { UpperTorso = { -17, -8, 0 }, RightUpperArm = { 28, 0, 64 }, LeftUpperArm = { 73, 0, 14 } }) },
 	{ t = 1.6, pose = SHOULDER },
 } }
-C.Hammer_StanceLegs = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.6, keys = {
+C.Hammer_StanceLegs = { rig = "R15", loop = true, priority = "Idle", length = 1.6, keys = {
 	{ t = 0, pose = HAM_LEGS },
 	{ t = 0.8, pose = with(HAM_LEGS, { LowerTorso = { 0, 0, 0, 0, -0.7, 0 }, RightLowerLeg = { -58, 0, 0 }, LeftLowerLeg = { -58, 0, 0 } }) },
 	{ t = 1.6, pose = HAM_LEGS },
@@ -424,7 +424,7 @@ local HAM_RIGHT = { UpperTorso = { -16, -58, 0 }, Head = { 10, 42, 0 },
 local HAM_MID = { UpperTorso = { -12, 4, 0 }, Head = { 8, 0, 0 },
 	RightUpperArm = { 90, 0, 10 }, RightLowerArm = { 20, 0, 0 }, RightHand = { -76, 0, 0 },
 	LeftUpperArm = { 80, 0, 2 }, LeftLowerArm = { 40, 0, 0 } }
-C.Hammer_Sweep = { rig = "R15", preview = true, priority = "Action", strike = 0.2, keys = {
+C.Hammer_Sweep = { rig = "R15", priority = "Action", strike = 0.2, keys = {
 	{ t = 0, pose = SHOULDER },
 	{ t = 0.11, pose = HAM_LEFT },
 	{ t = 0.16, pose = HAM_MID },
@@ -432,7 +432,7 @@ C.Hammer_Sweep = { rig = "R15", preview = true, priority = "Action", strike = 0.
 	{ t = 0.28, pose = with(HAM_RIGHT, { UpperTorso = { -18, -72, 0 }, RightUpperArm = { 70, 0, 96 }, LeftUpperArm = { 72, 0, 58 }, RightHand = { -86, 0, 0 } }) },
 	{ t = 0.46, pose = SHOULDER },
 } }
-C.Hammer_Backswing = { rig = "R15", preview = true, priority = "Action", strike = 0.2, keys = {
+C.Hammer_Backswing = { rig = "R15", priority = "Action", strike = 0.2, keys = {
 	{ t = 0, pose = SHOULDER },
 	{ t = 0.11, pose = with(HAM_RIGHT, { UpperTorso = { -10, -66, 0 }, RightUpperArm = { 76, 0, 92 } }) },
 	{ t = 0.16, pose = HAM_MID },
@@ -440,7 +440,7 @@ C.Hammer_Backswing = { rig = "R15", preview = true, priority = "Action", strike 
 	{ t = 0.28, pose = with(HAM_LEFT, { UpperTorso = { -10, 74, 0 }, RightUpperArm = { 74, 0, -62 }, LeftUpperArm = { 50, 0, -46 }, RightHand = { 0, -80, 0 } }) },
 	{ t = 0.46, pose = SHOULDER },
 } }
-C.Hammer_Smash = { rig = "R15", preview = true, priority = "Action", strike = 0.26, wave = true, keys = {
+C.Hammer_Smash = { rig = "R15", priority = "Action", strike = 0.26, wave = true, keys = {
 	{ t = 0, pose = with(SHOULDER, HAM_LEGS) },
 	{ t = 0.15, pose = { LowerTorso = { 0, 0, 0, 0, 0.2, 0.2 }, UpperTorso = { 20, 0, 0 }, Head = { -10, 0, 0 },
 		RightUpperArm = { 172, 0, 14 }, RightLowerArm = { 50, 0, 0 }, RightHand = { 0, 0, 0 },
@@ -476,12 +476,12 @@ local SLING_LEGS = {
 	LeftUpperLeg = { 38, 0, -10 }, LeftLowerLeg = { -44, 0, 0 },
 	RightUpperLeg = { -8, 0, 16 }, RightLowerLeg = { -36, 0, 0 },
 }
-C.Sling_Stance = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.4, keys = {
+C.Sling_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.4, keys = {
 	{ t = 0, pose = SLING_GUARD },
 	{ t = 0.7, pose = with(SLING_GUARD, { UpperTorso = { -10, -24, 0 }, LeftUpperArm = { 66, 0, -26 }, RightUpperArm = { 43, 0, 32 } }) },
 	{ t = 1.4, pose = SLING_GUARD },
 } }
-C.Sling_StanceLegs = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.4, keys = {
+C.Sling_StanceLegs = { rig = "R15", loop = true, priority = "Idle", length = 1.4, keys = {
 	{ t = 0, pose = SLING_LEGS },
 	{ t = 0.7, pose = with(SLING_LEGS, { LowerTorso = { 0, -30, 0, 0, -0.52, 0 }, LeftLowerLeg = { -50, 0, 0 }, RightLowerLeg = { -42, 0, 0 } }) },
 	{ t = 1.4, pose = SLING_LEGS },
@@ -582,13 +582,13 @@ local BATON_LEGS = {
 	RightUpperLeg = { 40, 0, 10 }, RightLowerLeg = { -40, 0, 0 },
 	LeftUpperLeg = { 6, 0, -16 }, LeftLowerLeg = { -62, 0, 0 },
 }
-C.Baton_Stance = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.6, keys = { { t = 0, pose = STAFF }, { t = 0.8, pose = with(STAFF, { UpperTorso = { -14, 30, 0 }, RightUpperArm = { 27, 0, 36 }, LeftUpperArm = { 79, 0, -6 } }) }, { t = 1.6, pose = STAFF } } }
-C.Baton_StanceLegs = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.6, keys = {
+C.Baton_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.6, keys = { { t = 0, pose = STAFF }, { t = 0.8, pose = with(STAFF, { UpperTorso = { -14, 30, 0 }, RightUpperArm = { 27, 0, 36 }, LeftUpperArm = { 79, 0, -6 } }) }, { t = 1.6, pose = STAFF } } }
+C.Baton_StanceLegs = { rig = "R15", loop = true, priority = "Idle", length = 1.6, keys = {
 	{ t = 0, pose = BATON_LEGS },
 	{ t = 0.8, pose = with(BATON_LEGS, { LowerTorso = { 0, 30, 0, 0, -0.58, 0 }, RightLowerLeg = { -46, 0, 0 }, LeftLowerLeg = { -70, 0, 0 } }) },
 	{ t = 1.6, pose = BATON_LEGS },
 } }
-C.Baton_Strike = { rig = "R15", preview = true, priority = "Action", strike = 0.18, keys = {
+C.Baton_Strike = { rig = "R15", priority = "Action", strike = 0.18, keys = {
 	{ t = 0, pose = STAFF },
 	{ t = 0.1, pose = { RightUpperArm = { 140, 0, 12 }, RightLowerArm = { 35, 0, 0 }, UpperTorso = { 8, -15, 0 }, LeftUpperArm = { 30, 0, -30 } } },
 	{ t = 0.18, pose = { RightUpperArm = { 88, 0, 0 }, RightLowerArm = { 0, 0, 0 }, UpperTorso = { -12, 25, 0 }, LeftUpperArm = { 40, 0, -35 }, LeftLowerArm = { 30, 0, 0 } } },
@@ -609,17 +609,17 @@ local MED_LEGS = {
 	RightUpperLeg = { 30, 0, 10 }, RightLowerLeg = { -34, 0, 0 },
 	LeftUpperLeg = { -6, 0, -14 }, LeftLowerLeg = { -30, 0, 0 },
 }
-C.Med_Stance = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.5, keys = {
+C.Med_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.5, keys = {
 	{ t = 0, pose = MED_GUARD },
 	{ t = 0.75, pose = with(MED_GUARD, { UpperTorso = { -12, 20, 0 }, RightUpperArm = { 43, 0, 30 }, LeftUpperArm = { 53, 0, -44 } }) },
 	{ t = 1.5, pose = MED_GUARD },
 } }
-C.Med_StanceLegs = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.5, keys = {
+C.Med_StanceLegs = { rig = "R15", loop = true, priority = "Idle", length = 1.5, keys = {
 	{ t = 0, pose = MED_LEGS },
 	{ t = 0.75, pose = with(MED_LEGS, { LowerTorso = { 0, 20, 0, 0, -0.46, 0 }, RightLowerLeg = { -40, 0, 0 }, LeftLowerLeg = { -36, 0, 0 } }) },
 	{ t = 1.5, pose = MED_LEGS },
 } }
-C.Med_Toss = { rig = "R15", preview = true, priority = "Action", strike = 0.17, keys = {
+C.Med_Toss = { rig = "R15", priority = "Action", strike = 0.17, keys = {
 	{ t = 0, pose = MED_GUARD },
 	{ t = 0.1, pose = { UpperTorso = { -16, -26, 0 }, Head = { 14, 20, 0 }, RightUpperArm = { -54, 0, 20 }, RightLowerArm = { 20, 0, 0 }, RightHand = { -30, 0, 0 },
 		LeftUpperArm = { 70, 0, -30 }, LeftLowerArm = { 30, 0, 0 } } },
@@ -631,7 +631,7 @@ C.Med_Toss = { rig = "R15", preview = true, priority = "Action", strike = 0.17, 
 		LeftUpperArm = { 0, 36, -76 }, LeftLowerArm = { 44, 0, 0 } } },
 	{ t = 0.38, pose = MED_GUARD },
 } }
-C.Med_Fling = { rig = "R15", preview = true, priority = "Action", strike = 0.17, keys = {
+C.Med_Fling = { rig = "R15", priority = "Action", strike = 0.17, keys = {
 	{ t = 0, pose = MED_GUARD },
 	{ t = 0.1, pose = { UpperTorso = { -8, 54, 0 }, Head = { 6, -40, 0 }, RightUpperArm = { 84, 0, -60 }, RightLowerArm = { 90, 0, 0 }, RightHand = { 0, 0, 20 },
 		LeftUpperArm = { 30, 0, -60 }, LeftLowerArm = { 60, 0, 0 } } },
@@ -856,7 +856,7 @@ do
 		table.insert(keys, { t = 0.07 * i - 0.03, pose = i % 2 == 1 and GAT_R or GAT_L })
 	end
 	table.insert(keys, { t = 0.78 })
-	C.Bounce_Gatling = { rig = "R15", preview = true, priority = "Action", strike = 0.04, keys = keys }
+	C.Bounce_Gatling = { rig = "R15", priority = "Action", strike = 0.04, keys = keys }
 end
 -- Recoil Cannon: both arms stretched far back (crouched like a drawn slingshot), then a two-palm shove
 local WIND_BOTH = {
@@ -1045,7 +1045,7 @@ C.Haze_Vanish = { rig = "R15", priority = "Action", strike = 0.25, keys = {
 -- wind-up, a "fire" key (torso ahead of the arms), the strike and a follow-through; the wrist sets the staff's angle.
 -- Slam4 (the finisher) leaps up on the toes and drops into a deep crouch with every leg named.
 local TWO_UP = { RightUpperArm = { 150, 0, 30 }, RightLowerArm = { 40, 0, 0 }, LeftUpperArm = { 140, 0, 35 }, LeftLowerArm = { 50, 0, 0 } }
-C.Baton_Smash1 = { rig = "R15", preview = true, priority = "Action", strike = 0.16, keys = { -- diagonal chop from over the right shoulder
+C.Baton_Smash1 = { rig = "R15", priority = "Action", strike = 0.16, keys = { -- diagonal chop from over the right shoulder
 	{ t = 0, pose = STAFF },
 	{ t = 0.09, pose = with(TWO_UP, { UpperTorso = { 10, 42, 0 }, Head = { 0, -30, 0 }, RightHand = { 20, 0, 0 } }) },
 	{ t = 0.125, pose = { RightUpperArm = { 130, 0, 10 }, RightLowerArm = { 26, 0, 0 }, RightHand = { 10, 0, 0 }, LeftUpperArm = { 124, 0, 30 }, LeftLowerArm = { 36, 0, 0 },
@@ -1056,7 +1056,7 @@ C.Baton_Smash1 = { rig = "R15", preview = true, priority = "Action", strike = 0.
 		UpperTorso = { -28, -54, 0 }, Head = { 16, 36, 0 } } },
 	{ t = 0.4, pose = STAFF },
 } }
-C.Baton_Swing2 = { rig = "R15", preview = true, priority = "Action", strike = 0.15, keys = { -- flat backhand sweep, right to left
+C.Baton_Swing2 = { rig = "R15", priority = "Action", strike = 0.15, keys = { -- flat backhand sweep, right to left
 	{ t = 0, pose = STAFF },
 	{ t = 0.08, pose = { RightUpperArm = { 82, 0, 70 }, RightLowerArm = { 24, 0, 0 }, RightHand = { -70, 0, 0 }, LeftUpperArm = { 76, 0, 50 }, LeftLowerArm = { 50, 0, 0 },
 		UpperTorso = { -6, -60, 0 }, Head = { 6, 44, 0 } } },
@@ -1071,7 +1071,7 @@ C.Baton_Swing2 = { rig = "R15", preview = true, priority = "Action", strike = 0.
 -- 0.1.122: the right arm went -30 -> 160 in one key (190 deg): the Animator blends the short way, so it swung BACK over
 -- the head while the left arm rose in front. A pass key in front (both arms level) makes the rise go forward; the
 -- wind-up and pass keys ease Linear so the swing does not stop halfway.
-C.Baton_Rise3 = { rig = "R15", preview = true, priority = "Action", strike = 0.16, keys = { -- low to high rising swing
+C.Baton_Rise3 = { rig = "R15", priority = "Action", strike = 0.16, keys = { -- low to high rising swing
 	{ t = 0, pose = STAFF },
 	{ t = 0.08, ease = "Linear", pose = { RightUpperArm = { -34, 0, 30 }, RightLowerArm = { 20, 0, 0 }, RightHand = { 24, 0, 0 }, LeftUpperArm = { -24, 0, 38 }, LeftLowerArm = { 30, 0, 0 },
 		UpperTorso = { -30, 30, 0 }, Head = { 24, -20, 0 } } },
@@ -1083,7 +1083,7 @@ C.Baton_Rise3 = { rig = "R15", preview = true, priority = "Action", strike = 0.1
 		UpperTorso = { 20, -18, 0 }, Head = { 14, 0, 0 } } },
 	{ t = 0.42, pose = STAFF },
 } }
-C.Baton_Slam4 = { rig = "R15", preview = true, priority = "Action", strike = 0.24, wave = true, keys = { -- the finisher: a huge two-hand overhead slam
+C.Baton_Slam4 = { rig = "R15", priority = "Action", strike = 0.24, wave = true, keys = { -- the finisher: a huge two-hand overhead slam
 	{ t = 0, pose = with(STAFF, BATON_LEGS) },
 	{ t = 0.14, pose = with(TWO_UP, { RightUpperArm = { 175, 0, 8 }, LeftUpperArm = { 170, 0, 12 }, RightHand = { 20, 0, 0 }, UpperTorso = { 18, 0, 0 }, Head = { 14, 0, 0 },
 		LowerTorso = { 0, 0, 0, 0, 0.3, 0.1 }, RightUpperLeg = { 6, 0, 6 }, RightLowerLeg = { -4, 0, 0 }, LeftUpperLeg = { -4, 0, -6 }, LeftLowerLeg = { -6, 0, 0 } }) },
@@ -1097,7 +1097,7 @@ C.Baton_Slam4 = { rig = "R15", preview = true, priority = "Action", strike = 0.2
 } }
 -- Baton Flurry: the baton whirled round you three times (three hits)
 local TWIRL = { RightUpperArm = { 80, 0, 70 }, RightLowerArm = { 0, 0, 0 }, LeftUpperArm = { 40, 0, -50 }, LowerTorso = { 0, 0, 0, 0, -0.2, 0 }, RightUpperLeg = { 10, 0, 12 }, LeftUpperLeg = { 10, 0, -12 } }
-C.Baton_Twirl = { rig = "R15", preview = true, priority = "Action", strike = 0.14, keys = {
+C.Baton_Twirl = { rig = "R15", priority = "Action", strike = 0.14, keys = {
 	{ t = 0, pose = STAFF },
 	{ t = 0.06, pose = TWIRL },
 	{ t = 0.14, pose = with(TWIRL, { LowerTorso = { 0, -120, 0, 0, -0.2, 0 } }) },

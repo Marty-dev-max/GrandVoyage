@@ -3763,3 +3763,11 @@ New version notes go at the END of the remake section.
     + dust on the slam. FruitFX handlers for all five moves (ash cloud + falling cinders + scorched tiles; smoke
     pillars closing in; flying glass lance + shards; detached fist that lifts and slams; oil trail + splash per
     bounce). test.luau "fruits v3 F6" (unlock table now 1 / 10 / 30 / 50 / 75). Not seen in Studio yet.
+
+  * 0.1.245-remake (anim lane, uploads): the anime weapon clips of 0.1.226 / 0.1.229 / 0.1.232 / 0.1.234 / 0.1.235
+    (51: Brawler_* + Fists_* + Cook_*, Sword_*, Dual_*, Hammer_*, Baton_* incl. Strike / Twirl, Med_*, Sling_Stance(Legs),
+    Bounce_Gatling) uploaded as Animation assets owned by 1527424396 (open_cloud_invoke POST /assets/v1/assets from
+    assets/anims, then GET /assets/v1/operations/{id}); ids in Config/Animations + assets/anims/uploaded.json (sha1 of
+    the uploaded .rbxm), `preview = true` dropped from them. Old ids of the same names are replaced. Still preview
+    (not uploaded): Loco_StrafeR/L, Loco_Back, Loco_LeanF/B (0.1.242, waiting for its Studio check) and the hotbar
+    lane's Sling_Draw / Sling_Shoot / Bounce_Sling* / Bounce_Rocket* clips.

@@ -1,31 +1,35 @@
 {
  "Baton_Rise3": {
-  "id": "100478558582775",
-  "sha1": "87f0c3ebe7d5d3a27ac5bf9355ecb52c33ab1211"
+  "id": "113891978588955",
+  "sha1": "b9bfcefd63e155bfaa3722938007f31eee3a5b7e"
  },
  "Baton_Slam4": {
-  "id": "108499046386304",
-  "sha1": "d1dd14ec7837dd1b2310f3c6e87b2a11ed6fec65"
+  "id": "90349678053282",
+  "sha1": "ccf085cde8e00c6df7c657c7c1c4f75bd038faf0"
  },
  "Baton_Smash1": {
-  "id": "139750593200174",
-  "sha1": "23d920b4846a748e5af1e7d8f7d0aef9545294cd"
+  "id": "113045295166175",
+  "sha1": "a314bdcf8752bc892d4eccf3eed0b6cc0a7ec439"
  },
  "Baton_Stance": {
-  "id": "113694728123108",
-  "sha1": "58dd1ceadf3db7d78e6c3c3fa3646da171221200"
+  "id": "119222553558868",
+  "sha1": "60eb5e6e1f02760db098ffff1255d93ff7fedd6a"
+ },
+ "Baton_StanceLegs": {
+  "id": "110055549743277",
+  "sha1": "4b81c27dbc9d05b7e36307872a2b5f74b15b3412"
  },
  "Baton_Strike": {
-  "id": "113150741446246",
-  "sha1": "e56fbb9ccee2c1a82913fa415c1fc5b5a4066a69"
+  "id": "76864772702932",
+  "sha1": "60a9004f8a7b6b8297785a199c0957128161a2df"
  },
  "Baton_Swing2": {
-  "id": "76274424172145",
-  "sha1": "8ac2110de5458d799a6612f264714f5741d79ab2"
+  "id": "92328737250128",
+  "sha1": "b8a6dd08464b71f938e24e0fd302a6025f45a38f"
  },
  "Baton_Twirl": {
-  "id": "108362181146988",
-  "sha1": "7d346f92cfb2d9efc02ce91af59bcf0d8fbacac8"
+  "id": "89440805882103",
+  "sha1": "b3c3a1288faf613fac7e29222e9f8df8df411613"
  },
  "Baton_Vault": {
   "id": "138684045692389",
@@ -68,8 +72,8 @@
   "sha1": "9fdc4f54a4f4a936a18aef6b24b74e3088cf2e07"
  },
  "Bounce_Gatling": {
-  "id": "111300818492210",
-  "sha1": "0ac7848008fab2f00417a8555e521bb3b7c7a2a3"
+  "id": "133637718803323",
+  "sha1": "15734d58f11ddaa1853b540fcf26956d28f630f6"
  },
  "Bounce_Pistol": {
   "id": "95245132142799",
@@ -96,92 +100,112 @@
   "sha1": "036cbb1af6b46d2a63556d89722d09a577839f38"
  },
  "Brawler_Backfist": {
-  "id": "125562387918301",
-  "sha1": "d247b618bea4f4c5e7a9bc8fdc6fbd2513760bad"
+  "id": "99457230576046",
+  "sha1": "e73a35032a986b6520ac06f47c94702826f498d9"
  },
  "Brawler_BodyBlow": {
-  "id": "82258758551088",
-  "sha1": "dd647c046079f52184e09f31fb9011f42908b011"
+  "id": "131233906908950",
+  "sha1": "f256e983d7825cbc02f19d0bda434f1bc2113478"
  },
  "Brawler_Cross": {
-  "id": "100491937968135",
-  "sha1": "19d0cf3b345547596b187163e21189236448ec44"
+  "id": "102959871215593",
+  "sha1": "2035a099a81f97dc9bc894e083b5870d15573cbb"
  },
  "Brawler_Elbow": {
-  "id": "109247925161698",
-  "sha1": "dee671c6561b253375b0528f1c9126b032afc588"
+  "id": "105221155925519",
+  "sha1": "69cf72eda41cd42826a7ed070ffabb4e9d188ed8"
  },
  "Brawler_Flurry": {
-  "id": "102826721738941",
-  "sha1": "0d6c539870c9755fc65a8b92f5de3228d00d1d2a"
+  "id": "81891811570022",
+  "sha1": "74ddd9cedf2c17479871ac098ca6e1888da68d52"
  },
  "Brawler_Hook": {
-  "id": "139976960636423",
-  "sha1": "37052b615e7ca77962a9fd79dd58a9b2ff3d118f"
+  "id": "101674776370648",
+  "sha1": "3148c79572ae0540f3ec19fc2c8ae76e84db032b"
  },
  "Brawler_Jab": {
-  "id": "137070861760117",
-  "sha1": "09bb7e74c03beb6a970e8eefc9af899e5ab04e8e"
+  "id": "80019784104828",
+  "sha1": "e4ae04038b51ce5b963f5c12bc55323d5146f8cc"
  },
  "Brawler_Knee": {
-  "id": "96356700021564",
-  "sha1": "c780ca5a1a246418f3d379ba016d041416df5220"
+  "id": "89796066351388",
+  "sha1": "7b1c3f2552192a99f7140823140d6c31cf024681"
  },
  "Brawler_Stance": {
-  "id": "81962328856873",
-  "sha1": "50e4188e174260239b09c73d87bebee76d6c3b59"
+  "id": "90219880518776",
+  "sha1": "4a29818576258d3388509ccc34976a800b9c2c0e"
+ },
+ "Brawler_StanceLegs": {
+  "id": "88843119307300",
+  "sha1": "d8d17e89c878f2e1e5270f6ee538cb7a983f49fe"
  },
  "Brawler_Uppercut": {
-  "id": "127902060001382",
-  "sha1": "7388a5e300528cc0bb83381cb354f1d4e603a840"
+  "id": "109788619117717",
+  "sha1": "2d1a46af50917b4a0e7dfc377e80e1973fee9919"
  },
  "Cook_AxeKick": {
-  "id": "139345381456195",
-  "sha1": "cba66ee303bc865b50f466440b8e7b9f3b3a2303"
+  "id": "98696425254419",
+  "sha1": "db999054bfc3288532d5b40be2c74655ba2496c8"
  },
  "Cook_BackKick": {
-  "id": "72981567341432",
-  "sha1": "53cbfe8fa96942997ffe2836bca32b76b89c0450"
+  "id": "93312398452587",
+  "sha1": "67aeab63fd07546bc5a949fd6f63f2b6b83698b8"
  },
  "Cook_FlyingKick": {
-  "id": "139782402666259",
-  "sha1": "2d6115fd191dd1eac115bd8866dd5d0a97431146"
+  "id": "99177109803029",
+  "sha1": "6f1f55de7ead0ad2d894376502fc1bbddd06790e"
  },
  "Cook_FrontKick": {
-  "id": "75153928364897",
-  "sha1": "3ab7a4a0c21bec5e9d74e374373ce9cf8833c2ed"
+  "id": "94969575094224",
+  "sha1": "7232a77464d7486a1abb06fac76c678ae54bb596"
  },
  "Cook_SideKick": {
-  "id": "104329619375373",
-  "sha1": "753ab53401ab06a6b4d99e4fffc546a7426bf1cf"
+  "id": "88342599814896",
+  "sha1": "d7ebe5133425beda893bb0d3dbc82cd80a3ec03e"
  },
  "Cook_Stance": {
-  "id": "111398432202586",
-  "sha1": "ce487f41a0bbe52a6089e2f8b27577db5d0672ee"
+  "id": "124806644585773",
+  "sha1": "c5bfe13897d0adbf24c134e89dfe18a987daf024"
+ },
+ "Cook_StanceLegs": {
+  "id": "103544509279036",
+  "sha1": "ec74446ebde2f26c51de74ab237bb5a199fc8220"
  },
  "Cook_Tempest": {
   "id": "89008912747572",
   "sha1": "c8d957d664dcc56d651287f46222d89fe50f201c"
  },
  "Dual_Cross": {
-  "id": "76481931754995",
-  "sha1": "8b8d4f70be34a25d8da75eae211681c432aa0885"
+  "id": "101753325078243",
+  "sha1": "221a277ec57e7e1634def0a82b50cadd8954f155"
  },
  "Dual_Flurry": {
-  "id": "91186542210202",
-  "sha1": "b9ed117d65d249fb9537108f3c14f0fa2759338a"
+  "id": "114068367902281",
+  "sha1": "fdff722dd55adc80a733cf9b78f39b919c743eb4"
  },
  "Dual_SlashL": {
-  "id": "73445544458428",
-  "sha1": "a2711010b3fa71e1864de6f61950994f4aee3272"
+  "id": "86191037760289",
+  "sha1": "fde638c5454f244d148bdafe98476b4b0e68b1fb"
  },
  "Dual_SlashR": {
-  "id": "98581492804801",
-  "sha1": "a8f03f3ecb4e74d264607d93f846e2e2e89f28b1"
+  "id": "95367883549989",
+  "sha1": "a40054a4e77758783975397a27377951eeb89e84"
  },
  "Dual_Stance": {
-  "id": "107733627245261",
-  "sha1": "84d9adb2f60086e0fff9cf8d05348f50bc30448c"
+  "id": "77533487151109",
+  "sha1": "069e30ee3c1fafa80025e78e811df1b218201ec3"
+ },
+ "Dual_StanceLegs": {
+  "id": "71933763327564",
+  "sha1": "98e47df7cee86cf2bde15fd47267b7e38a6df1fc"
+ },
+ "Fists_Stance": {
+  "id": "105419666037017",
+  "sha1": "afa03ac550a3d76504ee8002877fa1a643c6adee"
+ },
+ "Fists_StanceLegs": {
+  "id": "103210519509141",
+  "sha1": "b0ff0bd803f0b7c6aa979b22065f42ed9e2e455b"
  },
  "Fly": {
   "id": "138150934138174",
@@ -195,17 +219,25 @@
   "id": "78840790027590",
   "sha1": "132c5bbed8cf3dffb25af52631d9692e8223d40d"
  },
+ "Hammer_Backswing": {
+  "id": "137067101447144",
+  "sha1": "253b67d3aff3e863aac6f6366e7c4ab5ed91b57b"
+ },
  "Hammer_Smash": {
-  "id": "132918471770040",
-  "sha1": "c1ceb13d0775c74621ba58a3672cc4e8efb8577f"
+  "id": "90006452287933",
+  "sha1": "0a3a069163e3b8e5e01c96eabc783bc0c475b1c6"
  },
  "Hammer_Stance": {
-  "id": "73131770997449",
-  "sha1": "dd156edfac5982217537c019e032e2b7ec4ed2f2"
+  "id": "75417228180126",
+  "sha1": "406532b1ec146b33d94926d3f4023ae18551f74d"
+ },
+ "Hammer_StanceLegs": {
+  "id": "75056723757259",
+  "sha1": "42fba051084fe17e4663020a4cb5fa0ccc352fd8"
  },
  "Hammer_Sweep": {
-  "id": "115129035768081",
-  "sha1": "70e5943eb230334c93625f06a781d668cb7ab2b3"
+  "id": "134012928718570",
+  "sha1": "52383c5860ded4498360de5c169c5e1056e5bfb8"
  },
  "Haze_Grip": {
   "id": "87797071318007",
@@ -267,9 +299,21 @@
   "id": "136972142556231",
   "sha1": "a9b79a2c3ced3b4ac618dd4104a1ec00b688da5d"
  },
+ "Med_Fling": {
+  "id": "96532014193374",
+  "sha1": "2e93b83f0132397115fea76a34db96f0d5d4b897"
+ },
+ "Med_Stance": {
+  "id": "131843504569184",
+  "sha1": "73ef683ed6f09cbc9ae9439835038e188cdb2e97"
+ },
+ "Med_StanceLegs": {
+  "id": "130113918138052",
+  "sha1": "b5c3b0bf62c7fb1324a414f6fe8dbe0496890d5f"
+ },
  "Med_Toss": {
-  "id": "117851938500908",
-  "sha1": "5db85404c771a20a0e6b88a84f6d86c4c22c7bc8"
+  "id": "81354436555990",
+  "sha1": "6a935e056f00af32fb246ce3b7df448878dbb8e2"
  },
  "Mob_Yield": {
   "id": "104611152035349",
@@ -416,8 +460,12 @@
   "sha1": "93bdcc79116370bbdd70ae12cc1f16d74fae9e51"
  },
  "Sling_Stance": {
-  "id": "120907564291271",
-  "sha1": "869df96b9889906e1c2880a99c2365f88d5cfe2b"
+  "id": "90217866428660",
+  "sha1": "eba2bfc25ce3bd6e5fc4b31e29b17886481d2e60"
+ },
+ "Sling_StanceLegs": {
+  "id": "117691046227992",
+  "sha1": "ca3d004e960daf3c1c4890bb967fd76b96acda98"
  },
  "Swim": {
   "id": "91099400179029",
@@ -428,19 +476,23 @@
   "sha1": "7e83088292109fa0be1674f7c5c18bbae5c0e1c7"
  },
  "Sword_Backhand": {
-  "id": "131176702712229",
-  "sha1": "df71479ba4940faa412f2e68692d82791101d1f9"
+  "id": "99445270243006",
+  "sha1": "eba52f3ffc3d21392b3c06a41dcb3dc69757ec5d"
  },
  "Sword_Slash": {
-  "id": "97095455471401",
-  "sha1": "8bd1aa68eb48ddf4af6c06bd0a2dffd84a14dc9a"
+  "id": "132980425071665",
+  "sha1": "60f39f6b37149dff9f5b63e538f7bd5d4b981c18"
  },
  "Sword_Stance": {
-  "id": "112658631470294",
-  "sha1": "28d55c9e8724a5ee97c0911944235d74ec51ed8b"
+  "id": "115582854767950",
+  "sha1": "7002e496683df9c1800cc2de400b64388c6d9adf"
+ },
+ "Sword_StanceLegs": {
+  "id": "88137390072107",
+  "sha1": "9c0e1dcfe87e953fa297ca6ed589763018a1b8ff"
  },
  "Sword_Thrust": {
-  "id": "132922411824606",
-  "sha1": "17c0e22359bfdc1baa38de13aa1100f53c933d31"
+  "id": "135084592989622",
+  "sha1": "a067f79df77c4fd0ed098300e8303cd3239d7567"
  }
 }

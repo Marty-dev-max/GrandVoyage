@@ -334,4 +334,36 @@ F.Seastone = { Chance = 0.2, Seconds = 3,
 	Edge = { shards = 3, beli = 20000 },
 }
 
+-- 0.1.259 Fruits v3 F8a Awakening (docs/Plan-Fruits-v3.md sec 3, owner OK 8 Dec). A fruit at Mastery Need.mastery on
+-- a character of Need.level grows a Seed of the Heart (key item); planted at the Heart Hollow (Shrine) it calls up a
+-- Fruit Shade: a shadow of you that fights with your own fruit's moves. Beat it = that fruit is Awakened for good
+-- (p.fruit.awakened, rides the shelf with the fruit). An Awakened fruit fills a gauge (0..Gauge.Max) from its moves that
+-- land and from the blows you take; full = pick AWAKEN on the fruit wheel (hold the fruit's hotbar key; Bounce: Gear 4 on
+-- the Gear wheel) = the form for Mode.Seconds (cooldown Mode.Cooldown from the start): a stronger passive (`buff`),
+-- every move in its awakened shape, and ONE finisher per mode. F8a = Bounce / Blaze / Haze; F8b adds the rest.
+F.Awaken = {
+	Need = { mastery = 100, level = 60 },
+	Gauge = { Max = 100, PerHit = 2.5, HurtPer = 60 }, -- a landed fruit hit / taking 100% of your Max HP fills HurtPer
+	Mode = { Seconds = 20, Cooldown = 120 },
+	Seed = "SeedOfHeart",
+	-- the Heart Hollow: a ring of old stones on Smuggler's Hollow's high rocks (built at server start, not baked)
+	Shrine = { pos = Vector3.new(1874, 120, -566), arena = 70 },
+	Shade = { HpMult = 5, AtkMult = 0.55, DefMult = 0.8, MoveEvery = { 4.5, 7 }, Telegraph = 0.9, MoveMult = 1.6, TimeLimit = 240, Color = Color3.fromRGB(22, 16, 34) },
+	Forms = {
+		Bounce = { name = "Gear 4", form = "Gear4", buff = { atk = 0.45, def = 0.35, aspd = 0.15 }, shrug = 0.6,
+			desc = "Hardened rubber, bouncing on the spot: hits harder and faster, and light blows (not bosses) bounce off for 60% less.",
+			finisher = { name = "Titan Rebound", radius = 18, ahead = 10, mult = 7, knock = 30, desc = "Both fists balloon to giant size and slam down ahead of you." } },
+		Blaze = { name = "Sunborn", buff = { atk = 0.3, flee = 25 }, splitFist = { count = 2, cone = 40, mult = 0.6 }, burnBack = { 0.12, 4 },
+			desc = "A body of living sun: Blaze Fist splits into 3, anyone who strikes you up close catches fire, your flight leaves a trail of flame.",
+			finisher = { name = "Sunfall", radius = 22, mult = 6, burn = { 0.15, 5 }, delay = 0.8, desc = "Call down a small sun on the spot you aim at." } },
+		Haze = { name = "Fogbank", buff = { flee = 40, matk = 0.2 }, fog = { radius = 18, miss = 0.3, hide = 40 },
+			desc = "A bank of fog follows you: monsters inside it miss 30% of their blows, and nothing farther than 40 studs can see you.",
+			finisher = { name = "Smother", radius = 26, mult = 4.5, stun = 2.5, desc = "The fog collapses on everyone around you: they choke, take damage and freeze." } },
+	},
+}
+function F.CanAwaken(p)
+	local A = F.Awaken
+	return type(p) == "table" and p.fruit ~= nil and A.Forms[p.fruit.id] ~= nil and (p.fruit.mastery or 0) >= A.Need.mastery and (p.baseLevel or 1) >= A.Need.level
+end
+
 return F

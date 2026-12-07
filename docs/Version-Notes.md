@@ -3915,3 +3915,9 @@ New version notes go at the END of the remake section.
     touch screens, the rocket button is to its left); TokiFX roar radius cap 60 -> 70. Dev tab Toki: Armament /
     Observation grants + Toki +5 Lv / Lv 25 / Lv 1 / +200 EXP (Admin `tokilv`). Armament / Observation still have no
     skills of their own in sea 1: their range bonus waits for the sea-2 skills (room left in the config).
+  * 0.1.258-remake: TokiGauge sits 16 px (was 6) left of the Fruit Mastery tube: the MASTERY word hangs 8 px past its
+    tube and touched CONQ. Studio check of 0.1.257 (slot 1, Bounce fruit): 3 tubes ARM / OBS / CONQ in their colors,
+    Dev grants + Toki +5 Lv / +200 EXP / Lv 25 (MAX on all three) work; key 9 = Conqueror stance, its Roar on E:
+    "Conqueror Toki Mastery Lv 7! Range x1.18" (+51 EXP: 4 cowed); Observation rose from Gull Thief swings that missed;
+    Armament +2 from landed punches (throttle). docs/screenshots/f9_toki_roar_gauges.jpg. MCP clicks did not attack
+    or press PLAY this time: computer-use clicks on the Studio window did.

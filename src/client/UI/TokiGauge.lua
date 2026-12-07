@@ -120,7 +120,7 @@ local function refresh()
 		frame.Position = basePos + UDim2.fromOffset(0, fruit and -(TUBE_H + 52) * baseScale or 0)
 		return
 	end
-	local shift = fruit and (FRUIT_W + 6) * baseScale or 0
+	local shift = fruit and (FRUIT_W + 16) * baseScale or 0 -- 0.1.258: the MASTERY word hangs 8 px past the tube
 	frame.Position = basePos + UDim2.fromOffset(-shift, 0)
 end
 

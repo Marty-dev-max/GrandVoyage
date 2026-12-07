@@ -209,17 +209,27 @@ end
 -- Decals cannot slide, so the iris layers get a client-side copy of their plate on a Weld to the head (C0 nudged by
 -- the glance) and the original iris Decals go invisible on this client. Only plates welded to a moving head qualify
 -- (anchored previews in ViewportFrames are left alone).
+local function anchorOf(l)
+	local plate = l.decal.Parent
+	local wc = plate and plate:FindFirstChildOfClass("WeldConstraint")
+	local anchor = wc and (wc.Part0 == plate and wc.Part1 or wc.Part0)
+	return anchor and anchor:IsA("BasePart") and anchor or nil, plate
+end
 local function rigLook(st)
-	st.looks = {}
+	-- 0.1.249: check every iris plate first (a half-rigged face hid one iris for good); false = this face never glances
+	local irises = {}
 	for _, l in ipairs(st.layers) do
 		if l.kind == "eye" and (l.suffix == "iris" or l.suffix == "iris2") then
-			local plate = l.decal.Parent
-			local wc = plate and plate:FindFirstChildOfClass("WeldConstraint")
-			local anchor = wc and (wc.Part0 == plate and wc.Part1 or wc.Part0)
-			if not (anchor and anchor:IsA("BasePart")) then
-				st.looks = false
-				return
+			if not anchorOf(l) then
+				return false
 			end
+			table.insert(irises, l)
+		end
+	end
+	local looks = {}
+	for _, l in ipairs(irises) do
+		do
+			local anchor, plate = anchorOf(l)
 			local c = plate:Clone()
 			c.Name = "FaceLook"
 			for _, x in ipairs(c:GetChildren()) do
@@ -244,9 +254,10 @@ local function rigLook(st)
 			l.look = c:FindFirstChildOfClass("Decal")
 			l.look.Texture = FaceImages[l.cur] or ""
 			l.decal.Transparency = 1
-			table.insert(st.looks, { weld = w, base = base, w = plate.Size.X, h = plate.Size.Y })
+			table.insert(looks, { weld = w, base = base, w = plate.Size.X, h = plate.Size.Y })
 		end
 	end
+	return #looks > 0 and looks or false
 end
 
 -- x: -1..1 toward the face's own left..right as seen from the front (screen-left = model +X), y: -1 down .. 1 up
@@ -256,9 +267,9 @@ function Faces.Look(model, x, y)
 		return
 	end
 	if not st.looks then
-		local ok = pcall(rigLook, st)
-		if not ok then
-			st.looks = false
+		local ok, looks = pcall(rigLook, st)
+		st.looks = ok and looks or false
+		if not st.looks then
 			return
 		end
 	end

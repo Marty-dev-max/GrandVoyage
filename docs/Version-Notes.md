@@ -3817,3 +3817,10 @@ New version notes go at the END of the remake section.
     chew to 1.3, bitter shudder head turned away 1.55-1.82, gag hand on stomach 1.95, retch strike 2.2-2.45, wipe the
     mouth 2.7, rest 2.95), every client runs the face sequence, bite crumbs (PunchHit pitch 1.9), grey "yuck" pixels,
     3 gushes of sick-green + fruit-colored voxel goo forward-down (WaterGush pitch 1.35). Not seen in Studio yet.
+
+  * 0.1.249-remake (S4 fruits lane, F7 Studio check of 0.1.248): on slot 1 (Lv70, Bounce MAX) 273 faces were tagged,
+    the own face blinked / glanced (2 FaceLook plates on Welds) and a FruitEat FX played Fruit_Eat with the face
+    sequence on time (bite/chew, bitter, gag, vomit, queasy). Fix: Faces.Look errored ("ipairs ... got boolean") on faces
+    whose iris plates have no WeldConstraint (rigLook set looks = false then Look looped over it): rigLook now checks
+    every iris plate before cloning and returns the list or false. The real EatFruit (fruit in the fist, the delayed
+    flare) and the F6 / Seastone items were not seen in this round.

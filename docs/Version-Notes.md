@@ -3510,3 +3510,13 @@ New version notes go at the END of the remake section.
     Hotkeys.Label, touch labels + a gold ring pulsing on the control), hides while the QuestDialog is open; sizes are
     explicit (nested AutomaticSize frames overlapped in the renderer); phones scale it 1.5x. Not done: rolling-crate
     dash, stamina-fail wall, Quests -> How to play, first level-up stats popup.
+  * 0.1.224-remake (Studio test of 0.1.218 / 0.1.219 on the owner's save, Navy Branch 167): the band worked (2 beams 3.2..3.9
+    studs to the right hand, pouch 0.14 from it, SlingDrawAt cleared on the shot) but 0.03 wide at full stretch could
+    not be seen: width now clamp(0.16 * sqrt(rest / len), 0.075, 0.16). The rocket worked (latched 1.5 s on the eave,
+    pulled +44 up to it, soared on to 110 studs from the start = 76 past the building) but the soar ended at `over`
+    still 57 studs up and the body dropped straight down: past `over` the forward speed now bleeds off at
+    Fruits.BounceRocket.Glide 4 /s while gravity arcs you down (flight time cap +3 s; server Slack 25 -> 45, guard
+    window +2 s). Grabbing a wall / an eave underside: `clearPoint` probes down from 30 above, 2.5 inside the edge, and
+    aims the pull 1.5 outside and 3.5 above the top it finds (was: straight at the eave = stuck under it). Soaring into
+    a rideable slope (hit normal Y > 0.3, a roof / hill) projects the velocity along it (climb capped at SoarUp)
+    instead of ending the flight.

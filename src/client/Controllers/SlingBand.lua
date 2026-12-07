@@ -139,11 +139,11 @@ local function place(b, part, hand, pouchPos, c)
 	else
 		b.pouch.CFrame = CFrame.new(pouchPos)
 	end
-	-- longer = thinner (rubber keeps its volume): full width at rest length, down to a bit over a third when drawn
+	-- longer = thinner (rubber keeps its volume): full width at rest length, down to about half when drawn
 	local rest = math.max(across.Magnitude * 0.6, 0.2)
 	for i, beam in ipairs(b.beams) do
 		local len = ((i == 1 and t1 or t2) - pouchPos).Magnitude
-		local w = math.clamp(0.1 * math.sqrt(rest / math.max(len, 0.01)), 0.035, 0.1) * (1 - 0.15 * c)
+		local w = math.clamp(0.16 * math.sqrt(rest / math.max(len, 0.01)), 0.075, 0.16) * (1 - 0.15 * c) -- 0.1.220: wider (0.03 at full stretch could not be seen)
 		beam.Width0, beam.Width1 = w, w * 0.9
 	end
 	return mid

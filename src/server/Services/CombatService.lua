@@ -1265,7 +1265,7 @@ local function setup()
 		local reach = ((to - start) * Vector3.new(1, 0, 1)).Magnitude + over + cfg.Slack
 		local top = math.max(to.Y, start.Y) + 5 + cfg.SoarUp * cfg.SoarUp / (2 * cfg.Gravity) + cfg.Slack
 		local fast = speed * 1.6 + 40 -- studs/s between samples (replication arrives in bursts: generous)
-		local window = (to - start).Magnitude / speed + over / (speed * 0.8) + 1.5
+		local window = (to - start).Magnitude / speed + over / (speed * 0.8) + 3.5 -- + the glide down
 		task.spawn(function()
 			local t0 = os.clock()
 			local root = R.PlayerService.Root(player)

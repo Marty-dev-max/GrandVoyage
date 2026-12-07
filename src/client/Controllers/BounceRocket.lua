@@ -137,6 +137,26 @@ local function aimSpot()
 	return hit.Position, hit.Normal
 end
 
+-- where the body is aimed for a grab: just off a floor / roof top; for a wall or an eave's underside, just outside
+-- and above its top edge (found by probing down from above, a step inside the edge) so the pull clears the edge and
+-- the soar carries on over the roof
+local function clearPoint(to, normal, from)
+	if normal.Y > 0.6 then
+		return to + normal * 2 + Vector3.new(0, 3, 0)
+	end
+	local into = -Vector3.new(normal.X, 0, normal.Z)
+	if into.Magnitude < 0.1 then
+		into = (to - from) * Vector3.new(1, 0, 1)
+	end
+	into = into.Magnitude > 0.01 and into.Unit or Vector3.new(0, 0, -1)
+	local probe = to + into * 2.5 + Vector3.new(0, 30, 0)
+	local hit = workspace:Raycast(probe, Vector3.new(0, -34, 0), aimParams)
+	if hit and hit.Position.Y >= to.Y - 0.5 then
+		return Vector3.new(to.X, hit.Position.Y, to.Z) - into * 1.5 + Vector3.new(0, 3.5, 0)
+	end
+	return to + normal * 2 + Vector3.new(0, 3, 0)
+end
+
 -- hold a mouse button: the arms shoot out and latch onto the spot (false = not now / nothing to grab: the click goes
 -- on to its usual use)
 function Rocket.Begin(button)
@@ -154,6 +174,7 @@ function Rocket.Begin(button)
 		return false
 	end
 	st.phase, st.t0, st.button, st.full, st.to, st.normal = "wind", os.clock(), button, false, to, normal
+	st.aimAt = clearPoint(to, normal, root().Position)
 	st.snd = Audio.Play("RubberStretch", { pitch = 0.8 })
 	local c, h, r = char(), hum(), root()
 	st.arms = Sling().ArmsTo(c, to, CFG.HoldMax + 3)
@@ -244,9 +265,8 @@ local function launch()
 	local speed = CFG.MinSpeed + (CFG.MaxSpeed - CFG.MinSpeed) * k
 	local over = CFG.MinOver + (CFG.MaxOver - CFG.MinOver) * k
 	local start = r.Position
-	-- pass just over the spot, a little off its surface (a roof edge: over the edge, not into the wall)
-	local n = st.normal or Vector3.yAxis
-	local target = st.to + n * 2 + Vector3.new(0, 3, 0)
+	-- pass just over the spot, a little off its surface (a roof edge: over the edge, not into the wall: clearPoint)
+	local target = st.aimAt or (st.to + Vector3.new(0, 3, 0))
 	local path = target - start
 	local dir = path.Magnitude > 0.5 and path.Unit or r.CFrame.LookVector
 	-- the soar keeps the pull's heading; a pull straight up heads where the camera looks
@@ -321,7 +341,7 @@ local function launch()
 	conn = RunService.Heartbeat:Connect(function(dt)
 		dt = math.max(dt, 1 / 240)
 		local t = os.clock() - t0
-		if not r.Parent or h.Health <= 0 or c:GetAttribute("Downed") or t > passT * 2 + soarT * 2 + 0.6 then
+		if not r.Parent or h.Health <= 0 or c:GetAttribute("Downed") or t > passT * 2 + soarT * 2 + 3 then
 			return done(false)
 		end
 		local v
@@ -345,16 +365,27 @@ local function launch()
 			v = vh + Vector3.new(0, vy, 0)
 			local went = ((r.Position - passPos) * Vector3.new(1, 0, 1)).Magnitude
 			if went >= over then
-				return done(false)
+				-- 0.1.220: past the soar's reach while still up high: glide on down in an arc (the forward speed bleeds
+				-- off, Glide per second) instead of dropping straight down
+				vh *= math.exp(-CFG.Glide * dt)
 			end
 			-- coming down onto ground: land
 			if vy < 0 and workspace:Raycast(r.Position, Vector3.new(0, -3.4 + vy * dt, 0), wall) then
 				return done(false)
 			end
 		end
-		-- a wall / cliff ahead ends the flight there (no tunnelling through scenery)
-		if workspace:Raycast(r.Position, v * dt * 2 + v.Unit * 1.5, wall) then
-			return done(true)
+		-- a wall / cliff ahead ends the flight there (no tunnelling through scenery); soaring into a slope you can ride
+		-- (a roof, a hillside) slides you up along it and off its top instead
+		local ahead = workspace:Raycast(r.Position, v * dt * 2 + v.Unit * 1.5, wall)
+		if ahead then
+			if mode == "soar" and ahead.Normal.Y > 0.3 then
+				local along = v - ahead.Normal * v:Dot(ahead.Normal)
+				vh = Vector3.new(along.X, 0, along.Z)
+				vy = math.clamp(along.Y, 4, CFG.SoarUp)
+				v = vh + Vector3.new(0, vy, 0)
+			else
+				return done(true)
+			end
 		end
 		lv.VectorVelocity = v
 		local face = Vector3.new(v.X, 0, v.Z)

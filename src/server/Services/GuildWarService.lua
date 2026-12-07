@@ -308,7 +308,8 @@ function GW.Start()
 				local s = list[devFruitSpot]
 				local m, _, spot = R.FruitService.SpawnTreeFruit(s.id)
 				if m and m.PrimaryPart and player.Character then
-					player.Character:PivotTo(CFrame.new(m.PrimaryPart.Position + Vector3.new(5, 3, 5), m.PrimaryPart.Position))
+					-- 0.1.237 (Studio check: a bare PivotTo was pulled back by MoveGuard): the proper long-jump teleport
+					R.PlayerService.TeleportTo(player, CFrame.new(m.PrimaryPart.Position + Vector3.new(5, 3, 5), m.PrimaryPart.Position), true)
 				end
 				return true, string.format("Fruit Spot %d/%d %s (%s, %s)%s", devFruitSpot, #list, s.id, s.kind, s.island.name, spot and "" or " - NO GROUND there, fell back to a random place")
 			end

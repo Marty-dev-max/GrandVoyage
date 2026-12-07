@@ -368,7 +368,20 @@ end
 FS.SpotList = spotList
 
 -- the ground under a spot (nil = gone: the map changed under it)
-local function spotGround(pos)
+local function inProp(inst)
+	local a = inst
+	while a and a ~= workspace do
+		if CollectionService:HasTag(a, "EnvProp") or CollectionService:HasTag(a, "Greenery") then
+			return true
+		end
+		a = a.Parent
+	end
+	return false
+end
+-- the ground at or near a spot: straight under it first (a den roof is 6 up); else (0.1.235, Studio check: the
+-- game builds its own coastlines, a few baked shore / tree spots stood over open water) look down from high up and
+-- step toward the island middle until real ground above the sea turns up, skipping tree canopies
+local function spotGround(pos, middle)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local skip = { workspace:FindFirstChild("Monsters"), workspace:FindFirstChild("Ships") }
@@ -377,9 +390,30 @@ local function spotGround(pos)
 	end
 	params.FilterDescendantsInstances = skip
 	params.RespectCanCollide = true
-	local hit = workspace:Raycast(pos + Vector3.new(0, 4, 0), Vector3.new(0, -12, 0), params) -- under a den roof (6 up)
-	if hit and hit.Material ~= Enum.Material.Water and hit.Position.Y > 1.5 then
+	local function good(hit)
+		return hit and hit.Material ~= Enum.Material.Water and hit.Position.Y > 1.5
+	end
+	local hit = workspace:Raycast(pos + Vector3.new(0, 4, 0), Vector3.new(0, -12, 0), params)
+	if good(hit) then
 		return hit.Position
+	end
+	local flat = middle and Vector3.new(middle.X - pos.X, 0, middle.Z - pos.Z)
+	local inward = flat and flat.Magnitude > 1 and flat.Unit or Vector3.zero
+	for step = 0, 14 do
+		local from = pos + inward * (step * 6) + Vector3.new(0, 80, 0)
+		for _ = 1, 4 do
+			local h = workspace:Raycast(from, Vector3.new(0, -160, 0), params)
+			if not h then
+				break
+			end
+			if inProp(h.Instance) then
+				from = h.Position - Vector3.new(0, 0.2, 0) -- through the canopy
+			elseif good(h) and h.Position.Y < pos.Y + 25 then
+				return h.Position
+			else
+				break
+			end
+		end
 	end
 	return nil
 end
@@ -473,7 +507,8 @@ function FS.SpawnTreeFruit(spotId)
 		elseif #spots > 0 then
 			s = spots[math.random(1, #spots)]
 		end
-		pos = s and spotGround(s.pos)
+		local mid = s and (FruitSpots[s.island.id] and FruitSpots[s.island.id].center or Vector3.new(s.island.x, 0, s.island.z or 0))
+		pos = s and spotGround(s.pos, mid)
 		if pos or spotId then
 			spot = s
 			break

@@ -16,6 +16,8 @@ local WeaponInfo = require(Shared.Modules.WeaponInfo)
 local ItemDB = require(Shared.Modules.ItemDB)
 local SeaZones = require(Shared.Modules.SeaZones)
 local Factions = require(Shared.Config.Factions)
+local Monsters = require(Shared.Config.Monsters)
+local Finishers = require(Shared.Config.Finishers)
 
 local LS = {}
 local R
@@ -76,6 +78,9 @@ function LS.Matches(c, kind, target, info, night)
 		return false
 	end
 	if c.gap and not (info and info.gap and info.gap >= c.gap) then
+		return false
+	end
+	if c.secret and not (info and info.secret == c.secret) then -- U8 (0.1.156) secret mini boss
 		return false
 	end
 	-- U8 batch 4: sea / standing conditions (LS.Event fills rep / bounty / merciful for every event)
@@ -541,6 +546,35 @@ function LS.OnLaunch(player, design)
 	LS.Event(player, "Launch", nil, LS.ShipInfo(design))
 end
 
+-- U8 (0.1.156): a Trusted island's Guide (Island Affinity tier 2) teaches the island's secret finisher
+-- (Config/Finishers) and puts it in your BASIC set; talking to the Guide of another Trusted island whose finisher you
+-- know switches back to that one. Returns true when something changed.
+function LS.TeachFinisher(player, islandId)
+	local p = R.PlayerService.Profile(player)
+	local sk = Finishers.ByIsland[islandId or ""]
+	if not (p and sk and R.AffinityService and R.AffinityService.Tier(p, islandId) >= 2) then
+		return false
+	end
+	p.finishers = p.finishers or {}
+	local new = not p.finishers[sk.id]
+	if not new and p.finisher == sk.id then
+		return false
+	end
+	p.finishers[sk.id] = true
+	p.finisher = sk.id
+	R.PlayerService.MarkDirty(player)
+	task.delay(1.6, function() -- after the quest dialog opens
+		if player.Parent then
+			Net.Push(player, "Toast", {
+				text = new and ("🗝️ This island trusts you. Secret finisher learned: " .. sk.name .. " (Skills, BASIC set)")
+					or ("🗝️ " .. sk.name .. " is your finisher again (BASIC set)"),
+				kind = "good",
+			})
+		end
+	end)
+	return true
+end
+
 -- an NPC "Talk" prompt (WorldBuilder talkTo): Talk goals, then maybe a rumor about a story still hidden here
 local lastRumor = {}
 function LS.OnTalk(player, role, islandId)
@@ -548,6 +582,9 @@ function LS.OnTalk(player, role, islandId)
 		return
 	end
 	LS.Event(player, "Talk", role, { island = islandId })
+	if role == "Guide" then
+		LS.TeachFinisher(player, islandId)
+	end
 	if not RUMOR_ROLES[role] then
 		return
 	end
@@ -583,8 +620,114 @@ local onIsland = {} -- player -> island id they are on (U8 batch 4 "Island" even
 local spotList = {}
 for id in pairs(Legends.Spots) do
 	local pos, r = Legends.SpotPos(id)
-	table.insert(spotList, { id = id, pos = pos, r = r })
+	table.insert(spotList, { id = id, pos = pos, r = r, y = Legends.Spots[id].y })
 end
+
+-- ===== U8 (0.1.156) secret mini bosses (Legends.Secrets): one per player and secret, only while a step wants it =====
+local secretMobs = {} -- player -> { [secretId] = mob }
+local SECRET_NEAR = 70 -- studs past the spot's radius: come this close and it comes out
+local SECRET_FAR = 260 -- go this far away and it goes back into hiding
+
+function LS.SecretDef(sid)
+	local sd = Legends.Secrets[sid]
+	local base = sd and Monsters[sd.base]
+	if not base then
+		return nil
+	end
+	local def = table.clone(base)
+	def.secret = sid
+	def.name = sd.name
+	def.level = base.level + (sd.levels or 0)
+	def.atk = math.floor(base.atk * (sd.atkMult or 1))
+	def.def = math.floor((base.def or 0) * (sd.defMult or 1))
+	def.exp = math.floor(base.exp * (sd.exp or 1))
+	def.jobExp = math.floor((base.jobExp or 0) * (sd.exp or 1))
+	def.drops = sd.drops or base.drops
+	def.mini = def.mini or { secret = true } -- shows as an Elite (model attribute)
+	return def
+end
+
+-- the secrets this player's active steps are waiting for
+local function wantedSecrets(p)
+	local out = {}
+	for _, id in ipairs(Legends.Order) do
+		local a = p.legend and p.legend.active and p.legend.active[id]
+		local st = a and Legends.Scenarios[id].steps[a.step]
+		if st and st.goal and st.goal.secret then
+			out[st.goal.secret] = true
+		end
+	end
+	return out
+end
+
+local groundParams -- made on first use (the offline Lune test loads this file without RaycastParams)
+local function groundAt(pos2)
+	if not groundParams then
+		groundParams = RaycastParams.new()
+		groundParams.FilterType = Enum.RaycastFilterType.Include
+	end
+	local world = workspace:FindFirstChild("World")
+	groundParams.FilterDescendantsInstances = { world or workspace.Terrain }
+	local hit = workspace:Raycast(Vector3.new(pos2.X, 400, pos2.Y), Vector3.new(0, -500, 0), groundParams)
+	return hit and hit.Position or Vector3.new(pos2.X, 20, pos2.Y)
+end
+
+local function rescale(mob, k)
+	local model, hum = mob.model, mob.hum
+	local hip = hum and hum.HipHeight or 0
+	local ok = pcall(function()
+		model:ScaleTo(model:GetScale() * k)
+	end)
+	if ok and hum and hum.HipHeight > 0 and math.abs(hum.HipHeight - hip) < 1e-3 then
+		hum.HipHeight = hip * k -- some rigs keep their old hip height after ScaleTo (VeteranService does the same)
+	end
+end
+
+local function dropSecret(player, sid)
+	local list = secretMobs[player]
+	local mob = list and list[sid]
+	if list then
+		list[sid] = nil
+	end
+	if mob and not mob.dead then
+		pcall(R.MonsterService.Remove, mob)
+	end
+end
+
+local function checkSecrets(player, p, root)
+	local want = wantedSecrets(p)
+	local list = secretMobs[player] or {}
+	secretMobs[player] = list
+	for sid, mob in pairs(list) do
+		if mob.dead or not want[sid] then
+			dropSecret(player, sid)
+		end
+	end
+	for sid in pairs(want) do
+		local sd = Legends.Secrets[sid]
+		local pos, r = Legends.SpotPos(sd.at)
+		local d = (Vector2.new(root.Position.X, root.Position.Z) - pos).Magnitude
+		local mob = list[sid]
+		if mob and d > r + SECRET_FAR then
+			dropSecret(player, sid)
+		elseif not mob and d <= r + SECRET_NEAR and (not sd.night or DayClock.IsNight()) then
+			local def = LS.SecretDef(sid)
+			local at = groundAt(pos)
+			mob = def and R.MonsterService.Spawn(sd.base, at, { def = def, hpMult = sd.hpMult, noRespawn = true,
+				zone = { center = at, radius = math.max(16, r * 0.6) } })
+			if mob then
+				list[sid] = mob
+				if sd.scale and sd.scale ~= 1 then
+					rescale(mob, sd.scale)
+				end
+				mob.model:SetAttribute("SecretFor", player.UserId)
+				Net.FX("MobAlert", { model = mob.model }, at, 250)
+				Net.Push(player, "Toast", { text = "⚠️ " .. sd.name .. " has come out to face you!", kind = "bad" })
+			end
+		end
+	end
+end
+
 local function checkSpots(player)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not root then
@@ -594,13 +737,18 @@ local function checkSpots(player)
 	inside[player] = here
 	local flat = Vector2.new(root.Position.X, root.Position.Z)
 	for _, sp in ipairs(spotList) do
-		local isIn = (flat - sp.pos).Magnitude <= sp.r
+		local dist = (flat - sp.pos).Magnitude
+		local isIn = dist <= sp.r and (not sp.y or root.Position.Y >= sp.y)
 		if isIn and not here[sp.id] then
 			here[sp.id] = true
 			LS.Event(player, "Arrive", sp.id)
-		elseif not isIn and here[sp.id] and (flat - sp.pos).Magnitude > sp.r + 10 then
-			here[sp.id] = nil -- a little slack so walking along the edge does not flicker
+		elseif not isIn and here[sp.id] and (dist > sp.r + 10 or (sp.y and root.Position.Y < sp.y - 6)) then
+			here[sp.id] = nil -- a little slack so walking along the edge (or down from a high spot) does not flicker
 		end
+	end
+	local p = R.PlayerService.Profile(player)
+	if p then
+		checkSecrets(player, p, root)
 	end
 	-- U8 batch 4: "Island" when you set foot inside an island's radius (once per visit), "Sail" every tick you stand
 	-- on a ship at sea (info: sea zone + that ship's morale)
@@ -675,6 +823,10 @@ function LS.Start()
 	Players.PlayerRemoving:Connect(function(player)
 		inside[player] = nil
 		onIsland[player] = nil
+		for sid in pairs(secretMobs[player] or {}) do
+			dropSecret(player, sid)
+		end
+		secretMobs[player] = nil
 		lastRumor[player] = nil
 		lastUse[player] = nil
 		lastSkill[player] = nil

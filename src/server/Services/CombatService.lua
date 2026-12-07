@@ -1365,6 +1365,9 @@ local function setup()
 				return false, "Unlocks after " .. skill.unlock .. " kills with this weapon (" .. k .. ")"
 			end
 			lv = 1
+		elseif skill and skill.finisher then
+			-- U8 Legends secret finishers (Config/Finishers): taught by a Trusted island's Guide, any weapon, level 1
+			lv = (type(p.finishers) == "table" and p.finishers[skill.id]) and 1 or nil
 		elseif skill and skill.mastery then
 			-- remake M4 Mastery skills: open at that field's level, always cast at skill level 1
 			if MasteryCfg.Level(p, skill.mastery) < skill.lv then
@@ -1377,7 +1380,7 @@ local function setup()
 		if not lv then
 			return false, "Skill not learned"
 		end
-		if not skill.fruit and not skill.toki and not skill.mastery and not skill.signature and skill.class ~= p.class and skill.class ~= "Common" then
+		if not skill.fruit and not skill.toki and not skill.mastery and not skill.signature and not skill.finisher and skill.class ~= p.class and skill.class ~= "Common" then
 			return false, "Switch to " .. (ClassesCfg.Classes[skill.class] and ClassesCfg.Classes[skill.class].name or "that class") .. " to use this skill"
 		end
 		local pumped = skill.fruit == "Bounce" and skill.id ~= "F_GearUp" and Combat.Pumped(player)

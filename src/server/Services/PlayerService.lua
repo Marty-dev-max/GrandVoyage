@@ -380,6 +380,8 @@ local function sync(player)
 		expBoostUntil = p.expBoostUntil,
 		classSwitches = p.classSwitches,
 		mastery = p.mastery, -- Mastery v2: the Cook window reads the Cook level
+		finishers = p.finishers, -- U8 Legends: secret finishers learned (Config/Finishers)
+		finisher = p.finisher, -- ...and the one in the BASIC set
 		swordStyle = p.swordStyle, -- 0.1.57: WeaponInfo.TypeOf on the client (sword style) + Panels.SwordMaster
 		swordStyles = p.swordStyles,
 		swordTrials = p.swordTrials,

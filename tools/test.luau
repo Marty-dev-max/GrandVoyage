@@ -947,6 +947,49 @@ do
 		check(fl.active.FirstSeaLegend == nil, "FirstSeaLegend counted a story twice")
 		LS.Apply(fl, "Legend", "Story15", {}, false)
 		check(fl.active.FirstSeaLegend ~= nil, "FirstSeaLegend did not unlock on 15 stories")
+		-- U8 (0.1.156): secret mini bosses, secret finishers, the Trapeze's high spots
+		for sid, sd in pairs(Legends.Secrets) do
+			check(Monsters[sd.base] ~= nil, "secret " .. sid .. " base monster missing")
+			for _, d in ipairs(sd.drops or {}) do
+				check(ItemDB.Get(d[1]) ~= nil, "secret " .. sid .. " drops unknown item " .. tostring(d[1]))
+			end
+			local def = LS.SecretDef(sid)
+			check(def and def.secret == sid and def.level > Monsters[sd.base].level and def.atk > Monsters[sd.base].atk, "SecretDef " .. sid)
+			check(Monsters[sd.base].secret == nil and Monsters[sd.base].name ~= sd.name, "SecretDef must not change the base monster " .. sd.base)
+		end
+		check(M({ kind = "Kill", target = "WildBoar", secret = "OneHorn" }, "Kill", "WildBoar", { secret = "OneHorn" }, false)
+			and not M({ kind = "Kill", target = "WildBoar", secret = "OneHorn" }, "Kill", "WildBoar", {}, false), "secret filter")
+		local bp = { counters = {}, active = { BoarParry = { step = 2, n = 0 } }, done = {}, flags = {}, paid = {} }
+		LS.Apply(bp, "Kill", "WildBoar", {}, false)
+		check(bp.active.BoarParry ~= nil, "BoarParry ended on a plain boar")
+		LS.Apply(bp, "Kill", "WildBoar", { secret = "OneHorn" }, false)
+		check(bp.done.BoarParry == "done", "BoarParry did not end on One-Horn")
+		local FinCfg = req(Shared.Config.Finishers)
+		local Quests = req(Shared.Config.Quests)
+		local SkillSets = req(Shared.Modules.SkillSets)
+		check(#FinCfg.List == 11, "11 secret finishers (one per island that can be Trusted)")
+		for _, sk in ipairs(FinCfg.List) do
+			check(Islands.ById[sk.finisher] ~= nil and Quests.Guide[sk.finisher] ~= nil, sk.id .. ": island without a Guide")
+			check(Classes.SkillById[sk.id] == sk and (sk.kind == "Melee" or sk.kind == "AoE" or sk.kind == "Dash") and sk.sp > 0 and sk.cd > 0, sk.id .. ": bad finisher skill")
+		end
+		local fp = { skills = { Bash = 1 }, inventory = {}, finishers = { Fin_SunriseBreaker = true }, finisher = "Fin_SunriseBreaker" }
+		local basicHas = false
+		for _, e in ipairs(SkillSets.Skills(fp, 3)) do
+			basicHas = basicHas or (e.skill.id == "Fin_SunriseBreaker" and e.ready)
+		end
+		check(basicHas, "the active finisher is not in the BASIC set")
+		check(FinCfg.Active({ finisher = "Fin_SunriseBreaker", finishers = {} }) == nil, "an unlearned finisher must not be active")
+		for _, id in ipairs({ "Marmalade:PoleWest", "Marmalade:PoleEast" }) do
+			check(Legends.Spots[id].y and Legends.Spots[id].y > 60 and Legends.SpotPos(id) ~= nil, id .. " needs a height")
+		end
+		local tz = { counters = {}, active = {}, done = {}, flags = {}, paid = {} }
+		LS.Apply(tz, "Arrive", "Marmalade:PoleWest", {}, false)
+		LS.Apply(tz, "Arrive", "Marmalade:PoleWest", {}, false)
+		check(tz.active.TrapezeNoNet and tz.active.TrapezeNoNet.step == 1, "Trapeze: one pole twice must not cross the roof")
+		LS.Apply(tz, "Arrive", "Marmalade:PoleEast", {}, false)
+		check(tz.active.TrapezeNoNet.step == 2, "Trapeze: both poles did not cross the roof")
+		LS.Apply(tz, "Arrive", "Marmalade:PoleEast", {}, true)
+		check(tz.done.TrapezeNoNet == "done", "Trapeze: a pole top at night did not end it")
 		local kill = { secs = 30, noPotion = true }
 		local st = { counters = {}, active = {}, done = {}, flags = {}, paid = {} }
 		LS.Apply(st, "Kill", "AxeCaptain", { noPotion = true, gap = 1 }, false)

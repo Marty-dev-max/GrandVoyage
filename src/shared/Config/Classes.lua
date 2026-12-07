@@ -239,6 +239,11 @@ for _, s in ipairs(require(script.Parent.WeaponSkills).List) do
 	skillById[s.id] = s
 end
 
+-- U8 Legends secret finishers (Config/Finishers, class = "Finisher": taught by a Trusted island's Guide)
+for _, s in ipairs(require(script.Parent.Finishers).List) do
+	skillById[s.id] = s
+end
+
 -- Mastery skills (remake M4, Config/Mastery, class = "Mastery": unlocked by a field's Mastery level)
 for _, s in ipairs(require(script.Parent.Mastery).Skills) do
 	skillById[s.id] = s

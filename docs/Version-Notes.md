@@ -2812,3 +2812,29 @@ New version notes go at the END of the remake section.
     ship skin of Flawless Voyage is TideRunes + beli. Legends self-test checks the new kinds / filters; test.luau
     section 15 covers distinct (FlawlessVoyage with a knockout, FirstSeaLegend with a repeat) and the filters. Not
     checked in Studio.
+  * 0.1.156-remake (U8 finished, owner "ทำต่อ"): #13 Trapeze + secret mini bosses + the secret finishers.
+    - TrapezeNoNet (Marmalade, 56 stories): spots `Marmalade:PoleWest` / `PoleEast` (layout x -22 / 22, z -40, r 4)
+      carry `y = 94` = world height (the big top's pole peaks are at Y 95.5 in the baked place, the middle sag 84.7);
+      LegendService checkSpots counts a spot with `y` only with the root at least that high and lets go 6 below it.
+      Trigger = either peak, step 1 = both peaks (distinct, resetOn Die), step 2 = a peak at night. Title HighWire.
+    - Secret mini bosses (Legends.Secrets: base monster, at spot, levels / hpMult / atkMult / defMult / exp / scale /
+      drops, night): OneHorn (WildBoar, BoarParry: new last step after the 15 parries), StripedKing (JungleTiger,
+      night, TigerOath: new step before the spare / claim choice), GrabhandKing (ForestMonkey, MonkeyBanana: new step
+      before the choice). A goal `{ kind = "Kill", target = base, secret = id }`; LegendService (2 s tick,
+      checkSecrets) spawns one per player + secret when an active step wants it and the player is within r + 70 of
+      its spot (night ones at night only): MonsterService.Spawn(base, ground, { def = LS.SecretDef(id), hpMult,
+      noRespawn, zone }), rescaled like VeteranService, attribute SecretFor, MobAlert FX + toast; removed (MS.Remove)
+      when the step no longer wants it, the player goes r + 260 away, or leaves. MonsterService's Kill event passes
+      `secret = def.secret` (the clone keeps the base id, so it still counts as a boar / tiger / monkey kill).
+      Steps inserted before a choice move players who stood on that choice back onto the fight (no save change).
+    - Secret finishers (Config/Finishers, 11 = the islands that can be Trusted: 7 main + 4 Origin; Whetstone has no
+      main story so it never reaches Trusted): Melee / AoE / Dash data skills with existing FX (heavy Melee uses the
+      weapon's heavy clip), class "Finisher", `finisher = islandId`, registered in Classes.SkillById. Learned when
+      you talk to the island's Guide with Affinity tier 2 (LegendService.TeachFinisher from OnTalk): p.finishers[id]
+      = true, p.finisher = id (talking to another Trusted island's Guide whose finisher you know switches to it).
+      SkillSets BASIC adds Finishers.Active(p) after the Common skills (before Mastery skills; the set holds 6).
+      CombatService CastSkill: `finisher` skills cast at level 1 when learned, exempt from the class check.
+      PlayerService pushes finishers + finisher.
+    test.luau section 15: secrets (base, drops, SecretDef leaves the base def alone), the secret filter, BoarParry
+    ending only on One-Horn, 11 finishers with a Guide each, the BASIC set shows the active one, Trapeze flow. Not
+    checked in Studio (the spawn height, the rescale of voxel animals and the pole height need a look).

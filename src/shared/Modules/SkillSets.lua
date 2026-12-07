@@ -12,6 +12,7 @@ local FruitsCfg = require(Shared.Config.Fruits)
 local TokiCfg = require(Shared.Config.Toki)
 local MasteryCfg = require(Shared.Config.Mastery)
 local WeaponSkills = require(Shared.Config.WeaponSkills)
+local FinishersCfg = require(Shared.Config.Finishers)
 local WeaponInfo = require(Shared.Modules.WeaponInfo)
 
 local S = {}
@@ -65,6 +66,10 @@ function S.Skills(p, n)
 		end
 		for _, sk in ipairs(ClassesCfg.Classes.Common.skills) do
 			add(sk, (p.skills[sk.id] or 0) > 0)
+		end
+		local fin = FinishersCfg.Active(p) -- U8 Legends: the secret finisher a Trusted island taught you
+		if fin then
+			add(fin, true)
 		end
 		-- remake M4: Mastery skills join the set only once their field is high enough (no dim slots for most players)
 		for _, sk in ipairs(MasteryCfg.Skills) do

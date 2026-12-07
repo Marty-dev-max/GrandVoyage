@@ -541,7 +541,7 @@ local function rewards(mob, o)
 			local share = math.clamp(dmg / mob.maxHp, 0, 1) * (1 - CE.HitShare) * levelMult(pl, def) -- the rest came per hit
 			R.PartyService.ShareExp(pl, def.exp * share, def.jobExp * share, mob.root.Position, rewardSrc)
 			R.QuestService.Event(pl, "Kill", def.id)
-			R.LegendService.Event(pl, "Kill", def.id, { flawless = not (mob.hurt and mob.hurt[pl]), since = mob.fightAt and mob.fightAt[pl], level = def.level }) -- U1 Legends (U8: since + level)
+			R.LegendService.Event(pl, "Kill", def.id, { flawless = not (mob.hurt and mob.hurt[pl]), since = mob.fightAt and mob.fightAt[pl], level = def.level, secret = def.secret }) -- U1 Legends (U8: since + level + secret mini boss)
 			local pp = R.PlayerService.Profile(pl) -- v0.25.127 Index: defeated count per monster
 			local wid = pp and WeaponInfo.WeaponId(pp)
 			if wid and WeaponSkills.ByWeapon[wid] then -- 0.1.102: kills with a boss weapon open its second skill

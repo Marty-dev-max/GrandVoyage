@@ -27,6 +27,8 @@
 --   any kind: rep = { Marine = 1, Pirate = 1 } (at least that standing tier with each), bounty = n (at least),
 --             merciful = true (you never cut down a monster that gave up), distinct = true (count only targets not
 --             counted yet: N different islands / captains / stories)
+--   U8 (0.1.156): secret = L.Secrets id (Kill step goals only: that secret mini boss, spawned for you on its spot);
+--             a spot with `y` only counts with your root at least that high (world Y: the big top's tent poles)
 --   | "Deliver" (step goals only): items = { { id, n } } handed over when you walk into spot `target`, or talk to NPC
 --             role `target` on `island`; the items are taken from your bag
 -- trigger = list of conditions, ALL needed (each keeps its own count; counts run from the first time you play).
@@ -56,6 +58,8 @@ L.Order = { "TigerOath", "MonkeyBanana", "BanditOut", "BoarParry", "RagmawMercy"
 	"PrisonerKnows", "InkKingTomb", "GraveRobberRegret", "DiggerDeepestHole", "RoninHundredDuels", "BladeChoseYou", "IronreedRival",
 	-- U8 batch 4 (0.1.155): the whole sea
 	"GhostShipDoldrums", "SerpentEgg", "Turncoat", "CaptainsMap", "GentlemanOutlaw", "ShipwrightMasterpiece", "FlawlessVoyage", "FirstSeaLegend",
+	-- U8 (0.1.156): catalog #13
+	"TrapezeNoNet",
 }
 
 -- hidden places, in the island's own layout numbers (World/<Island>.lua: X / Z from the center, before the island is
@@ -103,6 +107,24 @@ L.Spots = {
 	["InkwellIsle:OldRuins"] = { island = "InkwellIsle", x = 76, z = -58, r = 20 },
 	["InkwellIsle:InkWoods"] = { island = "InkwellIsle", x = -86, z = -30, r = 16 },
 	["Whetstone:Glade"] = { island = "Whetstone", x = 84, z = 30, r = 18 }, -- the Duelists' Glade
+	-- U8 (0.1.156) #13 Trapeze: the two pole peaks of the big top (World/Marmalade BIGTOP.p = 22, top 44 = world Y
+	-- ~95.5 measured in the baked place). `y` = you only count as there with your root at least this high (world Y).
+	["Marmalade:PoleWest"] = { island = "Marmalade", x = -22, z = -40, r = 4, y = 94 },
+	["Marmalade:PoleEast"] = { island = "Marmalade", x = 22, z = -40, r = 4, y = 94 },
+}
+
+-- U8 (0.1.156) secret mini bosses: a stronger one-off of a monster that only comes out for a player whose Legend step
+-- asks for it (goal `secret = id`): LegendService spawns it on its spot `at` when that player comes near (and at night
+-- for `night` ones), for that player only, and takes it away when they leave. The kill reports info.secret.
+-- base = Config/Monsters id (its model), levels = added to its level, hpMult / atkMult / defMult / exp = x the base,
+-- scale = model size x, drops = { id, chance, min, max } like Config/Monsters.
+L.Secrets = {
+	OneHorn = { base = "WildBoar", name = "One-Horn, Lord of the Meadow", at = "Daybreak:BoarMeadow", levels = 10, hpMult = 16,
+		atkMult = 2.4, defMult = 1.6, exp = 8, scale = 2.0, drops = { { "BoarTusk", 1, 8, 12 }, { "ChiefFurMantle", 0.5, 1, 1 }, { "SteelOre", 1, 2, 4 } } },
+	StripedKing = { base = "JungleTiger", name = "The Striped King", at = "Daybreak:TigerDen", night = true, levels = 10, hpMult = 18,
+		atkMult = 2.6, defMult = 1.6, exp = 8, scale = 1.9, drops = { { "TigerPelt", 1, 6, 10 }, { "BeardDark", 0.3, 1, 1 } } },
+	GrabhandKing = { base = "ForestMonkey", name = "Old Grabhand, the Monkey King", at = "Daybreak:MonkeyGrove", levels = 8, hpMult = 24,
+		atkMult = 3.0, defMult = 2.0, exp = 10, scale = 1.8, drops = { { "MonkeyFur", 1, 8, 12 }, { "CompassCharm", 0.25, 1, 1 }, { "MeatOnBone", 1, 3, 5 } } },
 }
 
 -- world position (Vector2 x, z) + radius of a spot: island center + layout offset x WorldScale, turned like the island
@@ -130,7 +152,10 @@ L.Scenarios = {
 		steps = {
 			{ text = "Prove it: defeat 5 Jungle Tigers at night without being hurt (a scratch resets it)",
 				goal = { kind = "Kill", target = "JungleTiger", count = 5, flawless = true, night = true, resetOn = "Hit" } },
-			{ text = "The Striped King bows its head before you. What do you do?", choice = {
+			-- U8 (0.1.156): the king itself comes out of the trees (secret mini boss, night only)
+			{ text = "The Striped King steps out of the trees to test you: beat it in the Tiger Den, at night",
+				goal = { kind = "Kill", target = "JungleTiger", secret = "StripedKing", night = true } },
+			{ text = "The Striped King sinks to the ground, beaten, and bows its head before you. What do you do?", choice = {
 				{ id = "spare", label = "Lower your blade", ending = "spare" },
 				{ id = "claim", label = "Take its fang", ending = "claim" },
 			} },
@@ -148,6 +173,9 @@ L.Scenarios = {
 		intro = "Thirty monkeys and you never went down. A big grey monkey snatched your snacks and ran off laughing!",
 		steps = {
 			{ text = "Chase his band down: defeat 15 Forest Monkeys", goal = { kind = "Kill", target = "ForestMonkey", count = 15 } },
+			-- U8 (0.1.156): the king drops out of the canopy himself (secret mini boss)
+			{ text = "Old Grabhand, the Monkey King, drops out of the canopy in the grove: beat him",
+				goal = { kind = "Kill", target = "ForestMonkey", secret = "GrabhandKing" } },
 			{ text = "The Monkey King is cornered, clutching a golden banana. What now?", choice = {
 				{ id = "forgive", label = "Let him keep the banana", ending = "forgive" },
 				{ id = "punish", label = "Take the banana back", ending = "punish" },
@@ -185,10 +213,12 @@ L.Scenarios = {
 		intro = "Ten boar charges turned aside in a row. The meadow herd has started to watch you warily.",
 		steps = {
 			{ text = "Hold your ground: parry Wild Boars 15 times in a row (getting hurt resets it)",
-				goal = { kind = "Parry", target = "WildBoar", count = 15, resetOn = "Hit" }, ending = "done" },
+				goal = { kind = "Parry", target = "WildBoar", count = 15, resetOn = "Hit" } },
+			-- U8 (0.1.156): the herd's leader comes down to the meadow (secret mini boss)
+			{ text = "One-Horn, the herd's giant old leader, comes down to the meadow: beat it", goal = { kind = "Kill", target = "WildBoar", secret = "OneHorn" } },
 		},
 		endings = {
-			done = { text = "The herd's old leader snorts once and lets you pass. You've earned its respect.", title = "Boarbreaker", items = { { "BoarTusk", 8 }, { "SteelOre", 3 } }, beli = 2000 },
+			done = { text = "One-Horn limps back into the tall grass. From now on the herd steps aside when you pass. You've earned its respect.", title = "Boarbreaker", items = { { "BoarTusk", 8 }, { "SteelOre", 3 } }, beli = 2000 },
 		},
 	},
 	RagmawMercy = {
@@ -1011,6 +1041,24 @@ L.Scenarios = {
 			done = { text = "Under the Warden's throne lies a chart drawn in light. It only shows itself to the legend of the first sea.", title = "FirstSeaLegend", items = { { "PureTidecore", 1 }, { "TreasureMap", 2 } }, beli = 30000, flag = "FirstSeaSecretMap" },
 		},
 	},
+	-- ===== U8 (0.1.156): catalog #13, the last one =====
+	-- catalog #13: up the big top's tent poles, no net
+	TrapezeNoNet = {
+		name = "Trapeze Without a Net", island = "Marmalade", tier = 2, icon = "🎪", at = "Marmalade:BigTop",
+		hints = { "The old trapeze star used to say the best seat in Marmalade is on top of the big top. Nobody's been up there since.", "From the peak of the circus tent you can see the whole town. If you can get up there." },
+		clues = { "Climb to the very top of one of the big top's two tent poles. Parkour, no ladder." },
+		trigger = { { kind = "Arrive", targets = { "Marmalade:PoleWest", "Marmalade:PoleEast" } } },
+		intro = "You stand on the peak of the big top, the whole town small below you. On the other tent pole, something glints in the wind.",
+		steps = {
+			{ text = "Cross the roof: stand on top of both tent poles without being knocked out",
+				goal = { kind = "Arrive", targets = { "Marmalade:PoleWest", "Marmalade:PoleEast" }, count = 2, distinct = true, resetOn = "Die" } },
+			{ text = "A trapeze star's old note is tied to the pole: 'My chest opens for the one who comes back when the lanterns are lit.' Stand on a pole top at night",
+				goal = { kind = "Arrive", targets = { "Marmalade:PoleWest", "Marmalade:PoleEast" }, night = true } },
+		},
+		endings = {
+			done = { text = "Under the lantern light a little chest swings open on its rope: the old star's wig, a map, and a note that says 'Never look down.'", title = "HighWire", items = { { "ConfettiWig", 1 }, { "TreasureMap", 1 } }, beli = 3000 },
+		},
+	},
 }
 
 -- self-test (runs wherever this is required): every story is reachable and ends
@@ -1020,7 +1068,9 @@ local WEAPONS = { Fists = true, Knuckles = true, Shoes = true, Sword = true, Dua
 local function checkCond(id, c, isStep)
 	assert(KINDS[c.kind], "Legends " .. id .. ": bad kind " .. tostring(c.kind))
 	if c.kind == "Arrive" then
-		assert(L.Spots[c.target or ""], "Legends " .. id .. ": Arrive at an unknown spot " .. tostring(c.target))
+		for _, t in ipairs(c.targets or { c.target or "" }) do
+			assert(L.Spots[t], "Legends " .. id .. ": Arrive at an unknown spot " .. tostring(t))
+		end
 	elseif c.kind == "Talk" then
 		assert(c.target and Islands.ById[c.island or ""], "Legends " .. id .. ": Talk needs an NPC role and a real island")
 	elseif c.kind == "Deliver" then
@@ -1031,6 +1081,10 @@ local function checkCond(id, c, isStep)
 	end
 	if c.weapon or c.within or c.noPotion or c.noSkill or c.gap or c.fruit then
 		assert(c.kind == "Kill", "Legends " .. id .. ": weapon / within / noPotion / noSkill / gap only work on a Kill")
+	end
+	if c.secret then -- U8 (0.1.156) secret mini bosses
+		assert(c.kind == "Kill" and L.Secrets[c.secret] and L.Secrets[c.secret].base == c.target, "Legends " .. id .. ": secret " .. tostring(c.secret) .. " needs a Kill of its base monster")
+		assert(isStep, "Legends " .. id .. ": a secret mini boss is a step goal (it only comes out for an active step)")
 	end
 	-- U8 batch 4: sea / standing conditions
 	if c.kind == "Island" then
@@ -1053,6 +1107,9 @@ for spotId, sp in pairs(L.Spots) do
 	assert(Islands.ById[sp.island] and (sp.r or 0) > 0, "Legends spot " .. spotId .. ": bad island or radius")
 	assert(spotId:sub(1, #sp.island + 1) == sp.island .. ":", "Legends spot " .. spotId .. ": id must start with its island")
 	assert(L.SpotPos(spotId), "Legends spot " .. spotId .. ": no position")
+end
+for sid, sd in pairs(L.Secrets) do
+	assert(L.Spots[sd.at or ""] and sd.base and sd.name, "Legends secret " .. sid .. ": needs base, name and a spot `at`")
 end
 local seen = {}
 for _, id in ipairs(L.Order) do

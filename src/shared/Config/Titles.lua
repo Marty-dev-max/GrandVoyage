@@ -157,6 +157,8 @@ add("GentlemanOutlaw", "Gentleman Outlaw", "Epic", "Special", { granted = true }
 add("MasterShipwright", "Master Shipwright", "Epic", "Special", { granted = true }, "Launched a ship with twenty kinds of parts.")
 add("FlawlessVoyager", "Flawless Voyager", "Legendary", "Special", { granted = true }, "Visited the seven main islands without being knocked out.")
 add("FirstSeaLegend", "Legend of the First Sea", "Mythic", "Special", { granted = true }, "Finished fifteen legends and found the first sea's last secret.")
+-- U8 (0.1.156): catalog #13
+add("HighWire", "High Wire", "Epic", "Special", { granted = true }, "Crossed the big top's roof and came back when the lanterns were lit.")
 -- 0.1.129 council (Config/Council): titles the Elder Tides may grant at their events
 add("TidesFavored", "Favored of the Tides", "Epic", "Special", { granted = true }, "Caught the eye of the Elder Tides.")
 add("CouncilChampion", "Council's Champion", "Legendary", "Special", { granted = true }, "Named champion by the Elder Tides.")

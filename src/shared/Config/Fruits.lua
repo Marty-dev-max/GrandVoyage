@@ -245,7 +245,7 @@ F.Drops = {
 	-- 0.1.228 Fruits v3 F4: every player with a share of the boss (GearSets.MinShare, the MVP always) rolls their own
 	-- chance by the boss level: Lv < 30 = 1%, 30-49 = 2%, 50+ = 3%
 	BossByLevel = { { below = 30, chance = 0.01 }, { below = 50, chance = 0.02 }, { chance = 0.03 } },
-	TreeInterval = 45 * 60, -- a fruit appears on a hidden Fruit Spot (Config/FruitSpots) this often (per server)
+	TreeInterval = 60 * 60, -- 0.1.250 (owner 8 Dec: every 1 hour, was 45 min): a fruit appears on a hidden Fruit Spot (Config/FruitSpots) this often (per server)
 	TreeLifetime = 15 * 60,
 	WitherFor = 3 * 60, -- its last minutes it withers (darker, shrinks, its light sputters): about to vanish
 	AnnounceRank = 5, -- Legendary and above are announced server-wide

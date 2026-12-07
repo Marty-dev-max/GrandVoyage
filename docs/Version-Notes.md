@@ -3824,3 +3824,8 @@ New version notes go at the END of the remake section.
     whose iris plates have no WeldConstraint (rigLook set looks = false then Look looped over it): rigLook now checks
     every iris plate before cloning and returns the list or false. The real EatFruit (fruit in the fist, the delayed
     flare) and the F6 / Seastone items were not seen in this round.
+
+  * 0.1.250-remake (S4 fruits lane; owner 8 Dec "เปลี่ยนให้ผลเกิดเป็นทุก1 ชั่วโมง"): Fruits.Drops.TreeInterval 45 * 60
+    -> 60 * 60 (one hidden Fruit Spot fruit per server per hour). Plan-Fruits-v3 sec 0 / 6 / 9.1 updated. The CLAUDE.md
+    line "fruit tree spawn on a random island every 45 min" is left for the owner to confirm in this session (a peer
+    session cannot ask for CLAUDE.md edits).

@@ -18,7 +18,7 @@
 | ดาเมจท่าผลทุกท่าเป็นประเภท Element | ✅ | `CombatService` บรรทัด ~597 |
 | Willpower (WIL) | มีในสเตตัส แต่ **ยังไม่ต้านผลไม้เลย** (ตอนนี้ใช้แค่ลุกจากการล้ม `WillPerWil`) | `GameConfig` |
 | Seastone | ✅ เฉพาะ Marine: PvP โอกาสผนึกผล 20-35% 3 วิ, กุญแจมือ; คนกินผลใส่ไม่ได้ | `FruitService.TrySeastone`, `Items` SeastoneBracer / Shackle |
-| ที่มาของผล | ต้นไม้สุ่มเกาะทุก 45 นาที (อยู่ 15 นาที, รู้ตำแหน่งเฉพาะคนมี Fruit Notifier), จมเรือ NPC 0.1-1%, Captain's Chest 0.5%, MVP บอส 2% | `Fruits.Drops`, `FruitService.SpawnTreeFruit` |
+| ที่มาของผล | ต้นไม้สุ่มเกาะทุก 45 นาที -> ทุก 1 ชั่วโมงตั้งแต่ 0.1.250 (อยู่ 15 นาที, รู้ตำแหน่งเฉพาะคนมี Fruit Notifier), จมเรือ NPC 0.1-1%, Captain's Chest 0.5%, MVP บอส 2% | `Fruits.Drops`, `FruitService.SpawnTreeFruit` |
 | กินผลใหม่ | ผลเก่าหาย Mastery เริ่ม 1 ใหม่ | `FruitService` "EatFruit" |
 | Talent กับผล | มีแค่การ์ดบวก FRU / Element ในสาย Tidecaller (Salt Spark, Riptide, Maelstrom ...) ไม่มีการ์ดดัดแปลงท่า | `Config/Talents` |
 | Skill Tree | ท่าผล / Toki / Mastery **ไม่มีโหนด** | `Config/SkillTree` (`NodesFor` คืนว่าง) |
@@ -162,7 +162,7 @@ Element: **Kindling** (สถานะจากท่าธาตุนานข
 
 | แหล่ง | ตอนนี้ | v3 (เสนอ) |
 |---|---|---|
-| ต้นไม้สุ่ม | ทุก 45 นาที กลางเกาะสุ่ม รัศมี 25-75% | **จุดลับ (Fruit Spots)**: เกาะละ 3-5 จุดที่ซ่อน (ยอดหน้าผา, ถ้ำ, หลังน้ำตก, ท้องเรือซาก, ใต้รากไม้ใหญ่) ทุก 45 นาทีเลือก 1 จุดในเซิร์ฟ; ผลส่องแสง + เสียงหึ่ง (`FruitSonarLoop` รออัปโหลดในเลน S1) ได้ยินในระยะ 60 studs |
+| ต้นไม้สุ่ม | ทุก 1 ชั่วโมง (เจ้าของ 8 ธ.ค., เดิม 45 นาที) กลางเกาะสุ่ม รัศมี 25-75% | **จุดลับ (Fruit Spots)**: เกาะละ 3-5 จุดที่ซ่อน (ยอดหน้าผา, ถ้ำ, หลังน้ำตก, ท้องเรือซาก, ใต้รากไม้ใหญ่) ทุก 1 ชั่วโมงเลือก 1 จุดในเซิร์ฟ; ผลส่องแสง + เสียงหึ่ง (`FruitSonarLoop` รออัปโหลดในเลน S1) ได้ยินในระยะ 60 studs |
 | ข่าวลือ | ทุกคนรู้ว่า "มีผลเกิด", เฉพาะคนมี Fruit Notifier รู้เกาะ | ทุกคนรู้ว่ามี + **คำใบ้ 1 ประโยค** จากเจ้าของโรงเตี๊ยม ("กลิ่นหวานลอยมาจากหน้าผาเหนือของ ...") ต่อจากระบบคำใบ้ Legends; Fruit Notifier = เกาะ + ลูกศร (เหมือนเดิม) |
 | ผลเน่า | หายหลัง 15 นาที | เหมือนเดิม แต่ 3 นาทีสุดท้ายผลเริ่มเหี่ยว (สีคล้ำ แสงกะพริบ) ให้รู้ว่าใกล้หาย |
 | ดรอปบอส | MVP 2% ทุกบอส | ดรอปส่วนตัว (ระบบ 0.1.52) ตามเลเวลบอส: Lv < 30 = 1%, 30-50 = 2%, 50+ = 3%; บอสทะเล (Bay Serpent, Leviathan) มีโอกาสผล Beast สูงขึ้น x3 |
@@ -239,7 +239,7 @@ Element: **Kindling** (สถานะจากท่าธาตุนานข
 | **F1 สาย + ชื่อ + Willpower** | `line` Body / Element / Beast, ป้ายสายในหน้าผล, เปลี่ยนชื่อข้อ 8 (ส่วน R7), ประเภทดาเมจตามท่า, ลักษณะสาย Body ใช้กับ PvP, ร่างธาตุ PvP, Willpower ต้าน (`Fruits.Will`), FX `WillResist` | `Config/Fruits`, `Config/Toki`, `Config/Items` (ชื่อ Seastone), `Config/Recruits`, `Config/Islands` (nextSea), `CombatService` (fruitBody PvP + resist), `Formulas`, `FruitFX`, `UI/Panels` (หน้าผล + Stats), `Hotkeys` / `HUD` (ป้ายชุด Toki) | `lune run tools/test.luau` (เช็คชื่อ IP ห้ามมีคำ Logia / Paramecia / Pistol / Gatling ใน Config), ui_harness, Studio 2 บัญชี (PvP) |
 | **F2 Mastery v3** | ตารางปลดใหม่ (ข้อ 2.1), EXP จากท่าที่โดนจริง, Fruit Points + โหนด Skill Tree ของท่าผล, ย้าย Space passive ไป Mastery 20, เซฟ `p.fruit.points / nodes` | `Config/Fruits`, `FruitService`, `Config/SkillTree` (NodesFor รับท่าผล, สกุลแต้ม fruit), `PlayerService` (ซื้อโหนด), `UI/Panels` (Skill Tree แท็บผล) | test.luau (ตารางปลด, ไม่มีท่าหายจากเซฟเก่า), ui_harness |
 | **F3 การ์ด Talent ผล** | 34 ใบข้อ 5, กลุ่ม `fruit`, การ์ดหลับเมื่อเปลี่ยนผล, mod รวมเข้าท่า | `Config/Talents`, `TalentService`, `CombatService` (อ่าน mod), `UI/Talents` | test.luau (ทุกใบมี mod ที่ท่ามีจริง), Studio |
-| **F4 จุดเกิด + ดรอป** | `Config/FruitSpots`, เลือกจุดทุก 45 นาที, คำใบ้โรงเตี๊ยม, ผลเหี่ยว, ดรอปบอสตามเลเวล, ตารางตามทะเล | `FruitService`, `Config/FruitSpots` (ใหม่), `Config/Fruits` (Drops), `BossService` / `MonsterService.RollDrops`, `Controllers/FruitAlert` | Dev "spawnfruit" ทุกจุด + ถ่ายภาพมุมสูงว่าไม่จมดิน |
+| **F4 จุดเกิด + ดรอป** | `Config/FruitSpots`, เลือกจุดทุก 1 ชั่วโมง (0.1.250, เดิม 45 นาที), คำใบ้โรงเตี๊ยม, ผลเหี่ยว, ดรอปบอสตามเลเวล, ตารางตามทะเล | `FruitService`, `Config/FruitSpots` (ใหม่), `Config/Fruits` (Drops), `BossService` / `MonsterService.RollDrops`, `Controllers/FruitAlert` | Dev "spawnfruit" ทุกจุด + ถ่ายภาพมุมสูงว่าไม่จมดิน |
 | **F5 สายไม่กินผล** | Sea's Favor, Seastone ใส่ได้ทุกคนไม่กินผล, เอนแชนต์ Seastone Edge, การ์ด Favor 6 ใบ, โหนด Arts +2, หน้าต่างยืนยันก่อนกิน | `PlayerService`, `InventoryService` (กฎใส่ Seastone), `Config/Items`, `Config/Enchants`, `Config/Talents`, `Config/SkillTree`, `Controllers/Swim`, `FruitService` | test.luau, Studio (ดำน้ำ, ตีร่างธาตุด้วย Edge) |
 | **F6 ท่า Mastery 75** | 5 ท่าใหม่ + Gear 3 ท่า / FX ของตัวเอง (ข้อ 2.3) | `Config/Fruits`, `Config/AnimClips` (+ อัปโหลดท่า), `FruitFX`, `CombatService` | เรนเดอร์ท่าก่อนอัปโหลด, Studio |
 | **F7 ผล Beast** | Pincer (หรือที่เจ้าของเลือก): 3 ร่างในวงล้อ X, เกจ Feral, คลั่งตาม WIL, 4 ท่า + Tidal Clamp, โมเดล voxel 2 ร่าง + ผลไม้ + ไอคอน | `Config/Fruits`, `FruitService`, `CombatService`, `Controllers/Combat` (วงล้อร่าง), `FruitFX`, `VoxelAvatar` (สลับร่าง), `tools/blender/voxel_monsters.py` / `voxel_pets.py`, `Config/Models`, `Config/AnimClips` | เรนเดอร์ Blender ก่อนส่ง, Studio |

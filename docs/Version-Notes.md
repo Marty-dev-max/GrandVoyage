@@ -3158,3 +3158,18 @@ New version notes go at the END of the remake section.
       studs behind you: `FarAway` 600 (fast travel) or `Lost` 160 with no step for `LostStuck` 8 s (across water); never
       while knocked out or onto a spot more than 6 studs off your feet height. Spawning while you are in the air uses a
       deep ground ray. Orders unchanged (guard = ship posts, hold = its spot, rest = tavern). Not checked in Studio yet.
+  * 0.1.189 + 0.1.195-remake (S7, owner: "make the 3 soldier shadows black, make the sacks look like sacks and attached,
+    shot 5: after shoving us he runs through the professor"): Relic Seeker.
+    - Extras with `flat = true` (navy_sil) are flattened after makeExtra: every part Neon in near-black, decals hidden.
+      Black Neon ignores light; the camera fill (blue SpotLight) + moonlight lit two of three silhouettes blue. Shot 6
+      also sets fill = 0.
+    - Build.sack rebuilt from stacked voxel layers (neck, cord, gathers, swelling belly, heavy bottom, book bulges). The
+      old Ball part is always a sphere (Roblox forces Ball to uniform size), so it read as a ball floating by the head.
+      o.flat = Neon black, o.shoulder = x1.25 and welded to the UpperTorso at SHOULDER_SACK[side] instead of the hand
+      (Cut_CarrySack raises the arm over the shoulder: hand-space "down" pointed up). Measured in Studio: the fist sits at
+      about (1.46, 1.73, 0.78) of the UpperTorso (back = +z); the neck goes at (1.05, 1.55, 0.6), tipped -18 deg back and
+      -20 deg in, so the bag hangs down the back. At -42 deg (0.1.189) it stuck out 2 studs behind.
+    - Shot 5: rob3 rounds the table end (358), shoves Quill with Cut_Give (357-366, PunchHit), then carries the sack out
+      the door. Quill plays Cut_Startle and reels from (0.2,-1.6) to (3.4,-1.0), the left of the frame, then Cut_Shield
+      again; the notebook stays in his hand. Before, the straight path (-1.4,1.2) -> (4.5,-13.5) went through him.
+    - Seen in Studio (scrub 270 / 356-370 / 440-455), no console errors.

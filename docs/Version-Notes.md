@@ -3898,3 +3898,8 @@ New version notes go at the END of the remake section.
     replayed on every hit and pulled the cuffed hands apart. Studio (0.1.254): World v69 rebuilt, 12 JailCell parts in
     Conch Bay Brig + Branch 167 Brig, brig outside + corridor/cell 3 look right (docs/screenshots/f5b_*.jpg); Cuffed
     attribute on the client = walk 7, no jump, Cuffed clip, 2 barrels + 9-link chain, "CUFFED n" billboard.
+  * 0.1.256-remake: Controllers/Cuffs restores WalkSpeed to BaseSpeed when the cuffs come off (Sprint only resets it
+    after a run, so a freed / jailed player kept CuffWalk 7). Studio check on 0.1.255 (real flow via Admin cuffme):
+    cuffs + chain + slow walk + no jump -> 20 s -> "Locked in Branch 167 Brig for 60s" (cell 1, nearest), leash keeps
+    you in the cell, cuffme free -> released into the corridor in front of the cell. Cells are tight for the camera
+    (it presses against the walls). Not checked yet: a Marine arresting a yielded monster (ARREST / SPARE card).

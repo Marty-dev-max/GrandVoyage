@@ -248,6 +248,8 @@ local function myStep()
 		hum.JumpPower = 0
 	elseif mine.on then
 		mine.on = false
+		-- 0.1.255: Sprint only resets WalkSpeed after a run, so the cuff cap stuck at CuffWalk once the cuffs came off
+		hum.WalkSpeed = player:GetAttribute("BaseSpeed") or 16
 		hum.JumpHeight = mine.jh or 7.2
 		hum.JumpPower = mine.jp or 50
 		Anim.Stop(hum, "Cuffed", 0.2)

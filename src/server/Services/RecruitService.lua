@@ -356,6 +356,19 @@ local function lowestY(part)
 	return cf.Position.Y - 0.5 * (math.abs(cf.XVector.Y) * sz.X + math.abs(cf.YVector.Y) * sz.Y + math.abs(cf.ZVector.Y) * sz.Z)
 end
 
+-- 0.1.202: the ground under a sailor's FEET (a sphere of CREW.Foot studs), not under one point: the planner's path up
+-- a staircase runs along the very edge of the steps, where one ray missed the step and dropped them to the ground
+-- beside it (then up, then down again, for ever). Only the height is taken from the hit.
+local function footGround(pos, ignore, up, depth)
+	groundParams.FilterDescendantsInstances = ignore
+	local r = CREW.Foot or 0.8
+	local hit = workspace:Spherecast(pos + Vector3.new(0, up + r, 0), r, Vector3.new(0, -(up + depth), 0), groundParams)
+	if hit and hit.Material ~= Enum.Material.Water and hit.Position.Y > (GameConfig.SeaLevel or 0) + 0.5 then
+		return Vector3.new(pos.X, hit.Position.Y, pos.Z)
+	end
+	return groundUnder(pos, ignore, up, depth)
+end
+
 local function stepGround(from, to, ignore, climb)
 	climb = climb or CREW.Climb -- 0.1.202: JumpClimb on a path waypoint the planner marked as a jump
 	groundParams.FilterDescendantsInstances = ignore
@@ -367,7 +380,7 @@ local function stepGround(from, to, ignore, climb)
 			return nil
 		end
 	end
-	local g = groundUnder(to, ignore, climb + 0.4, CREW.DropMax)
+	local g = footGround(to, ignore, climb + 0.4, CREW.DropMax)
 	if g and g.Y - from.Y <= climb then
 		return g
 	end

@@ -248,7 +248,7 @@ local function build()
 	UI.Corner(panel, 14)
 	UI.Stroke(panel, T.Gold, 2.5)
 	UI.Text(panel, "BACKPACK", 16, T.Gold, "Display", { Position = UDim2.fromOffset(14, 8), Size = UDim2.new(0.5, 0, 0, 22) })
-	UI.Text(panel, "Drag onto the hotbar  •  drag a slot off to remove  •  [`] close", 11, T.TextSoft, "Semi", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 12), Size = UDim2.new(0.62, 0, 0, 18), TextXAlignment = Enum.TextXAlignment.Right })
+	UI.Text(panel, "Drag onto the hotbar  •  drag a slot off to remove  •  [`] close", 10, T.TextSoft, "Display", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 12), Size = UDim2.new(0.62, 0, 0, 18), TextXAlignment = Enum.TextXAlignment.Right })
 	local scroll = New("ScrollingFrame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 38), Size = UDim2.new(1, -20, 1, -46), ScrollBarThickness = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = panel })
 	New("UIGridLayout", { CellSize = UDim2.fromOffset(84, 92), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
 	grid = scroll

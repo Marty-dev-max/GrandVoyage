@@ -386,6 +386,9 @@ local function sync(player)
 		swordStyles = p.swordStyles,
 		swordTrials = p.swordTrials,
 		settings = p.settings,
+		hotbar = p.hotbar, -- 0.1.207 Roblox-style hotbar (Shared/Modules/Hotbar)
+		hotbarHidden = p.hotbarHidden,
+		held = p.held,
 	}
 	local last = sentJson[player]
 	local now = { ref = p, keys = {}, derived = encode(derived[player]) }

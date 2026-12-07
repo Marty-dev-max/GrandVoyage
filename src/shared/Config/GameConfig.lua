@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.207-remake",
+	Version = "0.1.208-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -369,7 +369,9 @@ local GameConfig = {
 	-- PerStud x max HP per stud (capped at Max); DownAt or more = knocked down. Bounce (rubber) users take none.
 	Fall = { Safe = 24, PerStud = 0.011, Max = 0.9, DownAt = 110, FallVel = 6 },
 	-- hit edges (owner: thin red gradient, "just visible", no blood): alpha from damage / max HP, fades in Fade s
-	HurtEdge = { Strongest = 0.45, Weakest = 0.85, Fade = 0.4 },
+	HurtEdge = { Strongest = 0.45, Weakest = 0.85, Fade = 0.4,
+		-- 0.1.208: heals flash the edges green + a heal aura on the body (Controllers/HurtEdge); smaller gains (regen) do not show
+		Heal = { Color = { 70, 235, 120 }, MinRatio = 0.04, MinHp = 6, Range = 150 } },
 	-- Parkour (remake R1, S1-S7 + S10; Controllers/Parkour, server checks in GuardService). Speeds in studs/s, costs in stamina.
 	-- Space in the air at a wall = climb (W up, S down, A/D sideways, Space = flip off), beside a wall while running fast
 	-- = wall run (Space = jump off, chain to the next wall), falling past a ledge while pushing into the wall = hang

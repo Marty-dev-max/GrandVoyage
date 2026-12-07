@@ -3320,3 +3320,14 @@ New version notes go at the END of the remake section.
     tinted). `UI/Backpack` (IconOf, Bind(slotFrames, keyOf), drag tiles / slots, tap = first empty slot or off).
     UIKit.ItemIconName: Slingshot-line items that fire "Sling" (Projectiles.Kind) use `w_Sling_<Grade>` (Y slingshot,
     gen_pixel_icons w_sling, uploaded through Studio MCP). Player texts: "hotbar 0 = Ship in a Bottle".
+  * 0.1.207 checked in Studio (slot 1): key 1 = Fists (weapon unequipped, Brawler arts row), ` = Backpack, tapping
+    Twig Slingshot put it in slot 2 with the new Y icon, key 2 equipped it (ammo button back), key 9 held the Sea Chart,
+    no Output errors. Found: the weapon slot vanished after key 1 because the Profile push had no hotbar.
+  * 0.1.208-remake (owner: "heal = green screen like the red one, a green heal aura, green + rising"):
+    Controllers/HurtEdge has a second (green) edge set driven by heals of your own character (healLevel, fades 1.6x
+    slower than hurt) and `HurtEdge.HealAura(char, k)` for every player character within GameConfig.HurtEdge.Heal.Range
+    (150): Highlight GVHealGlow swells in 0.12 s and eases out, attachment GVHealAura at the feet with a PointLight and
+    two ParticleEmitters (px_plus rising "+" in two waves, px_square cylinder-surface sparkles), all gone after 1.6 s.
+    A gain shows only when >= Heal.MinHp and >= Heal.MinRatio (4%) of max HP and 1.5 s after the character spawned
+    (regen ticks and respawn fills stay quiet). Also: PlayerService Profile push now carries hotbar / hotbarHidden /
+    held (0.1.207 lost the weapon slot after key 1), Backpack hint in the pixel font (the ` glyph was missing).

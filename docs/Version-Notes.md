@@ -3726,3 +3726,21 @@ New version notes go at the END of the remake section.
     WalkAnim/RunAnim track (TimePosition resynced past 6% drift, speed = walk speed), and the existing Loco_LeanL / LeanR
     now also tilt toward a sideways move (on top of the turn lean); LeanF / LeanB pitch forward / back; the sprint lean
     only follows the forward part of the move.
+  * 0.1.243-remake (Edit Character lane; owner: beards + scars, more hair / eyes / mouths, smaller finer hair blocks):
+    Looks: categories BEARD (`L.Beards`, 15, colour key beard1 -> falls back to hair1 in L.Color) and SCARS (`L.Scars`,
+    15, (L)/(R) pairs), keys beard / scar in `L.Limits` (STYLE_LIMITS untouched so L.Random keeps its draw order);
+    hair 29-40, eyes 26-37, mouths 21-32 (gen_faces.py: pupil 'diamond', `tears`, closed 'dot' / 'squint', 12 mouth
+    kinds; ids in FaceImages). L.BALD = 28. L.Random(rng, classic): classic = old ranges only, no beard / scar
+    (Recruits.Look passes true so hired sailors keep their seeded looks); otherwise skips Bald, beard 30% / scar 15%.
+    `Shared/Modules/FineVox`: 16 cells per head side (f = H/16). Old 8-grid hair is refined by FV.FromCoarse (2x2x2,
+    bevel where 2+ open sides, jagged hanging tips, strand points, dark streaks v=4) + FV.Shine (light band on top);
+    new styles are FV.HAIR functions; FV.Coarse gives the 8-grid stand-in the race parts read. Beards = FV.BEARDS
+    (mustache row Y 4, mouth hole X 6-9 / Y 2-3 always open, never inside hair cells), stubble + scars = plates on a
+    32-grid (FV.Stubble / FV.SCARS, FV.Rects merge), 0.045 / 0.058 in front of the face (over the decals, under beard
+    blocks). VoxelChar: fine boxes emit with a 5th arg `true` -> buildAll keeps them out of Coplanar.Fix (O(n^2), and
+    the grid never overlaps). Part names on Limb Head: Hair / Beard / BeardBead / Stubble / Scar (S4 face system told:
+    swap decals only, never hide or tint those). LITE (NPC crews, non-hair creator tiles) keeps the coarse hair when the
+    style has no fine version. Head part counts: ~50-250 (Afro ~470). Menu: sidebar 9 categories (spacing 6, 40 px),
+    TILE_VIEW beard / scar. ModelFactory NPC_LOOK takes beard / scar names. tools/export_char.luau `heads <cat> [a] [b]`
+    = close-up sheet (2 views per option) for render_parts.py. Offline checked (test.luau, ui_harness, selene,
+    Blender sheets docs/screenshots/editchar243_*.jpg); Studio check pending.

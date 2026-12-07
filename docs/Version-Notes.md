@@ -3260,3 +3260,26 @@ New version notes go at the END of the remake section.
     - Studio (0.1.203, Mikan): both followers walk up the staircase to the top in ~4-6 s; without stairs they walk to
       the foot of the tower and wait; behind a house with no path they wait where they are. Flying / death / fast
       travel checks of 0.1.192 were done on 0.1.195 (progress.md row 0.1.192).
+  * 0.1.204-remake (owner saw z-fighting flicker all over the map): `tools/zfight_audit.luau` + DeFlicker fixes, World v67.
+    - Audit: every Part / Wedge face of the baked World bucketed by direction (a direction and its opposite share a
+      plane basis; "-0" in a key once split them and hid every contact), exact SAT-style polygon clip, gap measured at
+      the overlap's centre. Categories FLICKER / UNDER (face points down) / SLIVER (< 0.1 wide) / SAME-LOOK (same
+      material + colour) / HIDDEN (< 3% of the overlap visible: a solid part flush on it, or for real candidates a
+      third solid block the overlap lies inside, e.g. wall tops inside the roof-line trim) / SOLID (opposite faces).
+      ~2 min. Before (0.1.198 bake): 5957 FLICKER + 1452 UNDER. Now: 8 FLICKER + 54 UNDER.
+    - DeFlicker (main pass): the lifted FACE moves out and the part grows by the lift, the opposite face stays (it
+      used to push the whole part, so a part fighting on both opposite faces got +STEP and -STEP and never moved);
+      bottom faces count too; exact rectangle overlap (SAT) instead of u/v boxes (turned islands); a face covered
+      100% by flush solid parts is left out (lifting it grew the part into the one on top -> side-face strips; at 97%
+      a house top kept fighting its corner posts in the uncovered corners); `task.wait` guarded (the Lune bake has no
+      `task`: a pass over 2 s used to throw and the baked map shipped with NO DeFlicker at all).
+    - Crimson Wall: built after the main pass, so WB.Build runs `DeFlicker.Run(RedLine, { step = 0.5, maxLift = 3,
+      gap = 1.5 })` (seen from 300+ studs). Ledge tops sit 0.5 under their drum joint (flush, the drum was lifted into
+      the one above: ~550 half-stud strip pairs). Ocean water starts / ends 2 studs inside the walls at DrawMinX /
+      DrawMaxX / DrawMinZ (end faces flush with the wall's outer faces; also shifts the tile seams off the Forts tower).
+      Shackle Reef boom chain sags 4.1 (3.8 put the lowest link's face on the sea surface).
+    - Left: 8 FLICKER (river glass sides vs sand columns 14% in view, two pier posts crossing a turf column side at
+      < 2 degrees, 2 wall drums, 1 CalmWater end vs a fallen block); UNDER 54 = chest lock bottom vs lid trim (gap
+      0.012) + NPC hair vs hat bottoms. SAME-LOOK (31k) is skipped on purpose as before (same material + colour).
+    - Runtime pieces checked by reading: Greenery / DressWorld place meshes (no flat coplanar faces), Ocean shore foam
+      rings are transparent decals (sorted, no depth fight), avatars / NPC clothing go through Shared/Modules/Coplanar.

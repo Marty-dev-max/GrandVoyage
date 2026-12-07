@@ -430,7 +430,7 @@ local function boomChain(ctx, a, b)
 	local n = math.floor(dir.Magnitude / 1.7)
 	for i = 0, n do
 		local t = i / n
-		local p = pa:Lerp(pb, t) - Vector3.new(0, math.sin(t * math.pi) * 3.8, 0)
+		local p = pa:Lerp(pb, t) - Vector3.new(0, math.sin(t * math.pi) * 4.1, 0) -- (0.1.204: at 3.8 the lowest link's face lay flush with the sea surface and flickered)
 		P(Vector3.new(0.45, 1, 1.9), IRON, CFrame.lookAt(p, p + dir) * CFrame.Angles(0, 0, (i % 2) * math.pi / 2), decor({ material = M.Metal, collide = false, shadow = false }))
 	end
 	for k = 1, 5 do

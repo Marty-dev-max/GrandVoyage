@@ -28,6 +28,7 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
 | Render UI snapshots to PNG | `node tools/ui_render.js build/ui docs/screenshots/daybreak.png` (needs Playwright) |
 | Lint | `selene src` (custom std in `rbx.yml`) |
 | Swing trail / attack clip audit (limb, cut windows, ground wave, key checks per weapon) | `lune run tools/swing_audit.luau build/GrandVoyage.rbxlx` |
+| Z-fight audit (coplanar same-facing faces of the baked map: FLICKER / UNDER / SLIVER / SAME-LOOK / HIDDEN, grouped by island + part pair) | `lune run tools/zfight_audit.luau build/GrandVoyage.rbxl [report.txt] [top=60] [detail=3] [x=.. z=.. r=..] [fail=N]` (~2 min; bakes a World first if the place has none) |
 | Watch a video / YouTube ref clip | `/watch <url>` skill (`.claude/skills/watch`, MIT, from bradautomates/claude-video: yt-dlp + ffmpeg frames + captions). Cloud sessions cannot reach YouTube (proxy + bot check): run it in Claude Code on the owner's PC |
 | Upload sounds | `ROBLOX_API_KEY=... python3 tools/upload_sfx.py --user 1527424396` (already done: ids are in `Config/Sounds.lua`) |
 | Icon pack (3D-rendered, Blender) | `python tools/blender/render_icons.py -- --out assets/icons` (bpy module or `blender -b -P`), then `ROBLOX_API_KEY=... python3 tools/upload_images.py assets/icons src/shared/Config/Icons.lua` |

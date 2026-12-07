@@ -523,6 +523,10 @@ function Ship.DamageShip(ship, dmg, srcShip, player, noFlood)
 	if ship.sinking or ship.test then
 		return
 	end
+	if ship.npc and srcShip and srcShip.npc and not player then
+		-- 0.1.192 (owner): NPC Marines sank the gang ships in 1-2 min; NPC-on-NPC fights now drag on (both stay in sight)
+		dmg *= NPCShips.NpcVsNpc or 1
+	end
 	ship.hp -= dmg
 	if ship.owner then
 		pcall(R.RecruitService.ShipHit, ship, dmg) -- CR1 (owner: parked ships can sink): alert the captain who is away
@@ -1972,9 +1976,13 @@ local function npcSpawner()
 	while true do
 		task.wait(NPCShips.SpawnInterval)
 		local counts = {}
+		local byFaction = {} -- 0.1.192: [seg] = { Marine = n, Pirate = n }
 		for _, s in pairs(ships) do
 			if s.npc and s.segment then
 				counts[s.segment] = (counts[s.segment] or 0) + 1
+				local f = byFaction[s.segment] or {}
+				byFaction[s.segment] = f
+				f[s.npc.faction] = (f[s.npc.faction] or 0) + 1
 			end
 		end
 		for seg = 1, #Islands.Route do
@@ -1988,7 +1996,10 @@ local function npcSpawner()
 			end
 			if near and (counts[seg] or 0) < NPCShips.MaxPerSegment then
 				local tier = pickTier(NPCShips.SegmentTierWeights[seg] or { 1 })
-				local faction = math.random() < 0.5 and "Marine" or "Pirate"
+				-- 0.1.192 (owner: see pirates as often as Marines): the side with fewer ships on this stretch comes next
+				local f = byFaction[seg] or {}
+				local nm, np = f.Marine or 0, f.Pirate or 0
+				local faction = nm < np and "Marine" or np < nm and "Pirate" or (math.random() < 0.5 and "Marine" or "Pirate")
 				spawnNPC(faction .. tier, segmentPoint(seg), seg)
 			end
 		end

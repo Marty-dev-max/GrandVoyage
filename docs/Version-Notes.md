@@ -3134,3 +3134,18 @@ New version notes go at the END of the remake section.
       and, for Musket NPCs, always plays GESTURES.Sentry (port arms, angles solved offline: gun diagonal across the
       chest, left hand on the barrel) instead of the role gesture + wave; a state built before the attribute arrived
       is rebuilt (st.musket). Facing you while talking still works on top.
+  * 0.1.192-remake (owner: "let the pirate ships last longer so they are seen about as much; crew should not warp after
+    you, not when knocked out, not up to high places: they climb within their limits, and run on the ground when you fly,
+    per their orders"):
+    - NPC ships: `Ship.DamageShip` scales NPC-ship-on-NPC-ship damage (srcShip.npc, no player) by `NPCShips.NpcVsNpc`
+      0.2 (S2 saw NPC Marines sink the gang ships in 1-2 min). `npcSpawner` counts Marine / Pirate per stretch and spawns
+      the side with fewer ships (tie = coin flip).
+    - Crew (RecruitService followTick): the `Crew.Leash` 70 snap is gone (it also warped knocked-out sailors). Walking
+      uses `stepGround`: a probe at Climb + 0.4 in the step direction blocks walls (hits whose lowest point is above
+      Climb are canopies / lintels and pass), ground ray from Climb + 0.4 down to DropMax, step up at most `Crew.Climb` 5,
+      drops up to `DropMax` 40. Their goal is projected to the ground (captain flying = they run under you; captain on a
+      roof = they path up stairs if any, else stand at the foot). Captain dead = followers stay and defend where they are
+      (no drop + respawn by the new spawn point), then walk back. Only a cut-off sailor turns up again on the ground 14
+      studs behind you: `FarAway` 600 (fast travel) or `Lost` 160 with no step for `LostStuck` 8 s (across water); never
+      while knocked out or onto a spot more than 6 studs off your feet height. Spawning while you are in the air uses a
+      deep ground ray. Orders unchanged (guard = ship posts, hold = its spot, rest = tavern). Not checked in Studio yet.

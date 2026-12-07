@@ -338,11 +338,38 @@ local function spawnFollower(player, r, pos)
 	return f
 end
 
-local function groundUnder(pos, ignore)
+local function groundUnder(pos, ignore, up, depth)
 	groundParams.FilterDescendantsInstances = ignore
-	local hit = workspace:Raycast(pos + Vector3.new(0, 6, 0), Vector3.new(0, -16, 0), groundParams)
+	up = up or 6
+	local hit = workspace:Raycast(pos + Vector3.new(0, up, 0), Vector3.new(0, -(up + (depth or 10)), 0), groundParams)
 	if hit and hit.Material ~= Enum.Material.Water and hit.Position.Y > (GameConfig.SeaLevel or 0) + 0.5 then
 		return hit.Position
+	end
+	return nil
+end
+
+-- 0.1.192 (owner: crew never warp after you; they climb what they can and wait below what they cannot): one walking
+-- step from `from` to `to`. A wall taller than CREW.Climb in the way stops them; a ledge up to Climb they climb,
+-- a drop down to DropMax they jump off; water / nothing under them = no step. Returns the ground point or nil.
+local function lowestY(part)
+	local cf, sz = part.CFrame, part.Size
+	return cf.Position.Y - 0.5 * (math.abs(cf.XVector.Y) * sz.X + math.abs(cf.YVector.Y) * sz.Y + math.abs(cf.ZVector.Y) * sz.Z)
+end
+
+local function stepGround(from, to, ignore)
+	local climb = CREW.Climb
+	groundParams.FilterDescendantsInstances = ignore
+	local d = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+	if d.Magnitude > 0.01 then
+		-- a probe just over climbing height: a wall stops them, a canopy / lintel they walk under does not
+		local hit = workspace:Raycast(from + Vector3.new(0, climb + 0.4, 0), d.Unit * (d.Magnitude + 1.2), groundParams)
+		if hit and (hit.Instance:IsA("Terrain") or lowestY(hit.Instance) < from.Y + climb) then
+			return nil
+		end
+	end
+	local g = groundUnder(to, ignore, climb + 0.4, CREW.DropMax)
+	if g and g.Y - from.Y <= climb then
+		return g
 	end
 	return nil
 end
@@ -896,7 +923,10 @@ local function followTick(dt)
 		else
 			deck[player] = nil
 		end
-		local onLand = root and hum and hum.Health > 0 and not captainAboard
+		-- 0.1.192: a captain who goes down keeps the crew where they are (they no longer vanish and reappear by the new
+		-- spawn); after the respawn they walk back to you
+		local captainDown = hum and hum.Health <= 0
+		local onLand = root and hum and not captainAboard
 		local land = (p and root) and landList(p, onLand, root.Position) or {}
 		if #land == 0 then
 			dropFollowers(player)
@@ -957,6 +987,9 @@ local function followTick(dt)
 				if falling then
 					home = spotWant
 				end
+				if captainDown and f then
+					home, center = f.pos, f.pos -- the captain is down: stay put (and still defend yourselves)
+				end
 				local helpTarget = f and helping[f]
 				local busy = down or falling or helpTarget ~= nil
 				local foe = not busy and crewFoe(player, f, f and f.pos or home, center, radius, stance, isHold) or nil
@@ -966,33 +999,50 @@ local function followTick(dt)
 				end
 				local goal = helpTarget and helpTarget.pos or foe and foe.root.Position or enemyRoot and enemyRoot.Position or home
 				if not f then
-					local at = groundUnder(home, ignore)
+					-- (a captain in the air, e.g. jumping off the deck: they step ashore on the ground below)
+					local at = not captainDown and (groundUnder(home, ignore) or groundUnder(home, ignore, 2, 400))
 					if at then
 						f = spawnFollower(player, r, at)
 						mine[r.seed] = f
 					end
 				else
 					f.r = r
+					-- 0.1.192 (owner): the spot to walk to is on the ground. A captain flying = they run along the ground
+					-- under you; a captain up a roof or a cliff = they climb what they can and wait at the foot of it.
+					if not (foe or enemy or helpTarget) then
+						goal = groundUnder(goal, ignore, 2, 400) or goal
+					end
 					local d0 = goal - f.pos
-					if Vector3.new(d0.X, 0, d0.Z).Magnitude > CREW.Leash then
-						local g = groundUnder(goal, ignore)
-						if g then
-							f.pos, f.path = g, nil -- left far behind (fast travel, a cliff jump): catch up at once
-						end
+					local flat0 = Vector3.new(d0.X, 0, d0.Z).Magnitude
+					f.stuckAt = f.stuckAt or now
+					-- no more warping after you (owner): never while knocked out, never up to a high place. Only a sailor
+					-- truly cut off (fast travel FarAway off, or across water: Lost off with no step for LostStuck s)
+					-- turns up again, on the ground a little behind you.
+					local cutOff = not down and not captainDown and root and (flat0 > CREW.FarAway or (flat0 > CREW.Lost and now - f.stuckAt > CREW.LostStuck))
+					local back = cutOff and groundUnder((root.CFrame * CFrame.new(0, 0, 14)).Position, ignore, 2, 60)
+					if back and math.abs(back.Y - (root.Position.Y - 3)) < 6 then
+						f.pos, f.path, f.stuckAt = back, nil, now
 					elseif not down then
 						local to = stepTarget(f, goal, now)
 						local d = to - f.pos
 						local flat = Vector3.new(d.X, 0, d.Z)
 						local stop = ((foe or enemy) and to == goal) and CREW.Reach or (helpTarget and to == goal) and 2.5 or (to == goal and 0.5 or 0)
 						local move = math.max(0, flat.Magnitude - stop)
-						local speed = CREW.Speed * (d0.Magnitude > 20 and 1.6 or 1)
+						local speed = CREW.Speed * (flat0 > 20 and 1.6 or 1)
+						local stepped = move <= 0
 						if move > 0 then
 							local nextPos = f.pos + flat.Unit * math.min(move, speed * dt)
-							local g = groundUnder(nextPos, ignore)
+							local g = stepGround(f.pos, nextPos, ignore)
 							if g then
 								f.pos = g
+								stepped = true
 							end
 						end
+						if stepped then
+							f.stuckAt = now
+						end
+					else
+						f.stuckAt = now
 					end
 					f.model:SetAttribute("At", f.pos)
 					if helpTarget then

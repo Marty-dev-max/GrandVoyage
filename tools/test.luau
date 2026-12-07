@@ -542,6 +542,11 @@ do
 		check(d ~= nil and type(d.ship) == "string" and type(d.sail) == "string" and #d.sail == 6 and not d.sail:find("[^0-9A-Fa-f]"), "NPCShips.Gangs " .. islId .. ": SailArt.Island " .. tostring(g) .. " needs ship + sail hex")
 	end
 	check(type(NS.FreeChance) == "number" and NS.FreeChance >= 0 and NS.FreeChance < 1, "NPCShips.FreeChance in [0, 1)")
+	-- 0.1.192: NPC-vs-NPC damage scale; crew walk limits (no warping: climb / drop / cut-off distances)
+	check(type(NS.NpcVsNpc) == "number" and NS.NpcVsNpc > 0 and NS.NpcVsNpc <= 1, "NPCShips.NpcVsNpc in (0, 1]")
+	local CR = GameConfig.Crew
+	check(CR.Leash == nil and CR.Climb > 0 and CR.Climb < 8 and CR.DropMax > CR.Climb, "Crew.Climb / DropMax (Leash is gone)")
+	check(CR.Lost > CR.FightRadius and CR.FarAway > CR.Lost and CR.LostStuck > 0, "Crew.Lost < FarAway, LostStuck > 0")
 	print("  sail art:", errors == 0, #SA.Templates .. " templates")
 end
 -- 12) U7 living NPCs (NpcTalkService offline): offer items + costs exist, the `when` checks fire on the right state

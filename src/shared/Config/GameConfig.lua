@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.191-remake",
+	Version = "0.1.192-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -237,10 +237,12 @@ local GameConfig = {
 	-- at 0 humanoids SURRENDER (hands up: the player may ROB = full loot or SPARE = EXP only) and beasts FLEE.
 	-- Bosses, elites, ship crew and sea monsters never break.
 	-- 0.1.47 (owner): recruits follow you on land and fight what fights you (RecruitService followTick). Follow = how
-	-- many walk with you, Speed studs/s (x1.6 when > 20 behind), Leash = farther than this = they catch up at once,
-	-- FightRadius around you, Reach, one blow every AttackEvery s for (AtkBase + level x AtkPerLevel) x (1 + stars x
+	-- many walk with you, Speed studs/s (x1.6 when > 20 behind). 0.1.192 (owner: no warping after you): they climb
+	-- ledges up to Climb studs, jump down drops up to DropMax, wait at the foot of anything higher (or under you while
+	-- you fly) and never move while knocked out. Only a sailor cut off turns up again behind you: FarAway studs off
+	-- (fast travel), or Lost studs off with no step for LostStuck s (across water). FightRadius around you, Reach, one blow every AttackEvery s for (AtkBase + level x AtkPerLevel) x (1 + stars x
 	-- StarK) x skill/100.
-	Crew = { Follow = 4, Speed = 21, Leash = 70, FightRadius = 32, Reach = 4, AttackEvery = 1.3, AtkBase = 6, AtkPerLevel = 1.2, StarK = 0.15,
+	Crew = { Follow = 4, Speed = 21, Climb = 5, DropMax = 40, FarAway = 600, Lost = 160, LostStuck = 8, FightRadius = 32, Reach = 4, AttackEvery = 1.3, AtkBase = 6, AtkPerLevel = 1.2, StarK = 0.15,
 		-- 0.1.49-remake (owner): followers have HP. A monster they hit turns on them now and then (Taunt chance per
 		-- crew blow); at 0 HP they are knocked out for DownTime s, then stand at half HP. Out of a fight they heal
 		-- Regen of max HP a second. Walls between them and their spot: they walk a PathfindingService path.

@@ -65,6 +65,9 @@ return {
 	SegmentTierWeights = SegmentTierWeights,
 	Gangs = Gangs,
 	FreeChance = 0.2,
+	-- 0.1.192 (owner): damage an NPC ship's cannons do to another NPC ship (Marines vs pirates, pirates vs merchants);
+	-- 1 sank the gang ships in 1-2 min, so the duels now last several minutes. Players' shots are never scaled.
+	NpcVsNpc = 0.2,
 	MaxPerSegment = 3,
 	SpawnInterval = 25,
 }

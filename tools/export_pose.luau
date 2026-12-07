@@ -103,6 +103,21 @@ local function cfArr(cf)
 	return { x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22 }
 end
 
+-- 0.1.226: ":Weapon" after a spec draws the weapon in the hand(s) as plain boxes, mounted like WeaponService DRAWN
+-- (hand CFrame * mount, pivot on the grip, striking end along -Z) with AssetService.WEAPONS sizes. Box list per weapon:
+-- { hand, mount, length, grip, width, thick [, head = { size x, y, z at the striking end }] }
+local rad35 = CFrame.new(0, -0.15, 0) * CFrame.Angles(math.rad(-35), 0, 0)
+local plain = CFrame.new(0, -0.15, 0)
+local BLADE = { 0.26, 0.1 }
+local WEAPONS = {
+	Sword = { { "RightHand", rad35, 4.6, 0.13, BLADE[1], BLADE[2] } },
+	DualSword = { { "RightHand", rad35, 4.6, 0.13, BLADE[1], BLADE[2] }, { "LeftHand", rad35, 4.6, 0.13, BLADE[1], BLADE[2] } },
+	Hammer = { { "RightHand", plain, 4.8, 0.1, 0.22, 0.22, head = Vector3.new(1.1, 0.9, 1.3) } },
+	StormBaton = { { "RightHand", plain, 5.4, 0.35, 0.2, 0.2 } },
+	Slingshot = { { "LeftHand", plain, 1.9, 0.23, 0.18, 0.18, head = Vector3.new(0.9, 0.2, 0.5) } },
+	MedKit = { { "RightHand", CFrame.new(0, -0.45, -0.1), 1.05, 0.5, 0.8, 0.6 } },
+}
+local WEAPON_COLOR = { 0.85, 0.86, 0.92 }
 local out = { parts = {}, labels = {} }
 local look = Looks.Default()
 local n = 0
@@ -114,7 +129,8 @@ for i = 2, #process.args do
 	-- 0.1.226: "A+B@t" layers clips (A wins, B fills the parts A leaves out: an attack over the standing legs, like the
 	-- Action priority over the Idle legs in game); a label is framed gold when
 	-- t is the first clip's strike frame
-	local names, t = string.match(spec, "^([%w_%+]+)@?([%d%.]*)$")
+	local names, t, wep = string.match(spec, "^([%w_%+]+)@?([%d%.]*):?(%w*)$")
+	assert(names, "bad spec " .. spec)
 	local list = string.split(names, "+")
 	local name = list[1]
 	local clip = Clips[name]
@@ -144,7 +160,17 @@ for i = 2, #process.args do
 			table.insert(out.parts, { pose = n, cf = cfArr(off * cf), size = { b.Size.X, b.Size.Y, b.Size.Z }, color = { c.R, c.G, c.B } })
 		end
 	end
-	table.insert(out.labels, { x = n * 7, text = names .. "@" .. t, strike = clip.strike ~= nil and math.abs(t - clip.strike) < 1e-3 })
+	for _, w in (wep ~= "" and assert(WEAPONS[wep], "no weapon " .. wep) or {}) do
+			local hand, mount, len, grip = w[1], w[2], w[3], w[4]
+			local pivot = off * world[hand] * mount
+			local mid = pivot * CFrame.new(0, 0, -(0.5 - grip) * len)
+			table.insert(out.parts, { pose = n, kind = "weapon", cf = cfArr(mid), size = { w[5], w[6], len }, color = WEAPON_COLOR })
+			if w.head then
+				local tip = pivot * CFrame.new(0, 0, -(1 - grip) * len + w.head.Z / 2)
+				table.insert(out.parts, { pose = n, kind = "weapon", cf = cfArr(tip), size = { w.head.X, w.head.Y, w.head.Z }, color = { 0.55, 0.42, 0.3 } })
+			end
+		end
+		table.insert(out.labels, { x = n * 7, text = names .. "@" .. t, strike = clip.strike ~= nil and math.abs(t - clip.strike) < 1e-3 })
 	n += 1
 end
 fs.writeFile(process.args[2], serde.encode("json", out))

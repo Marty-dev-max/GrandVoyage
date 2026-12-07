@@ -224,31 +224,83 @@ C.Cook_FlyingKick = { rig = "R15", preview = true, priority = "Action2", strike 
 	{ t = 0.72, pose = TKD },
 } }
 
--- ===== Swordsman (Sword): blade forward, overhead slash -> backhand -> thrust =====
-local EN_GARDE = { RightUpperArm = { 35, 0, 12 }, RightLowerArm = { 40, 0, 0 }, LeftUpperArm = { 10, 0, -12 }, UpperTorso = { -4, 18, 0 } }
-C.Sword_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.4, keys = {
+-- ===== Swordsman (Sword) =====
+-- 0.1.229 anime key poses: swashbuckler guard (side-on, blade pointed at the foe, free hand raised behind the head),
+-- overhead diagonal -> backhand sweep -> diagonal -> lunge thrust. Each cut: wind-up (torso coils, blade cocked) ->
+-- the torso fires first (overlap key) -> strike (arm + wrist catch up) -> follow-through past the target -> recovery.
+-- M1 cuts are upper body only (the standing legs layer keeps the low base); the thrust finisher lunges the whole body.
+local EN_GARDE = {
+	UpperTorso = { -10, 16, 0 }, Head = { 8, -20, 0 },
+	RightUpperArm = { 44, 0, 24 }, RightLowerArm = { 22, 0, 0 }, RightHand = { 4, 0, 0 },
+	LeftUpperArm = { 0, 40, -112 }, LeftLowerArm = { 70, 0, 0 },
+}
+C.Sword_Stance = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.4, keys = {
 	{ t = 0, pose = EN_GARDE },
-	{ t = 0.7, pose = with(EN_GARDE, { RightUpperArm = { 38, 0, 12 }, UpperTorso = { -6, 18, 0 } }) },
+	{ t = 0.7, pose = with(EN_GARDE, { UpperTorso = { -12, 16, 0 }, RightUpperArm = { 48, 0, 24 }, LeftUpperArm = { 0, 40, -106 } }) },
 	{ t = 1.4, pose = EN_GARDE },
 } }
-C.Sword_Slash = { rig = "R15", priority = "Action", strike = 0.16, keys = {
+-- standing legs: deep fencing base, right foot leading, hips turned right side to the foe
+local GARDE_LEGS = {
+	LowerTorso = { 0, 30, 0, 0, -0.55, 0 },
+	RightUpperLeg = { 46, 0, 8 }, RightLowerLeg = { -52, 0, 0 },
+	LeftUpperLeg = { -12, 0, -14 }, LeftLowerLeg = { -40, 0, 0 },
+}
+C.Sword_StanceLegs = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.4, keys = {
+	{ t = 0, pose = GARDE_LEGS },
+	{ t = 0.7, pose = with(GARDE_LEGS, { LowerTorso = { 0, 30, 0, 0, -0.62, 0 }, RightUpperLeg = { 48, 0, 8 }, RightLowerLeg = { -58, 0, 0 }, LeftLowerLeg = { -46, 0, 0 } }) },
+	{ t = 1.4, pose = GARDE_LEGS },
+} }
+-- overhead diagonal: blade cocked behind the right shoulder, torso coiled back -> cut down across to the left hip
+C.Sword_Slash = { rig = "R15", preview = true, priority = "Action", strike = 0.16, keys = {
 	{ t = 0, pose = EN_GARDE },
-	{ t = 0.09, pose = { RightUpperArm = { 160, 0, 28 }, RightLowerArm = { 30, 0, 0 }, UpperTorso = { 6, -28, 0 }, LeftUpperArm = { 20, 0, -20 } } },
-	{ t = 0.16, pose = { RightUpperArm = { 45, 0, -38 }, RightLowerArm = { 6, 0, 0 }, UpperTorso = { -16, 38, 0 }, LeftUpperArm = { -10, 0, -25 } } },
+	{ t = 0.08, pose = { UpperTorso = { 10, -34, 0 }, Head = { 0, 24, 0 },
+		RightUpperArm = { 168, 0, 34 }, RightLowerArm = { 60, 0, 0 }, RightHand = { -30, 0, 0 },
+		LeftUpperArm = { 70, 0, -30 }, LeftLowerArm = { 20, 0, 0 } } },
+	{ t = 0.12, pose = { UpperTorso = { -6, 14, 0 }, Head = { 4, 0, 0 },
+		RightUpperArm = { 150, 0, 10 }, RightLowerArm = { 24, 0, 0 }, RightHand = { 20, 0, 0 },
+		LeftUpperArm = { 40, 0, -40 }, LeftLowerArm = { 30, 0, 0 } } },
+	{ t = 0.16, pose = { UpperTorso = { -22, 44, 0 }, Head = { 10, -30, 0 },
+		RightUpperArm = { 58, 0, -34 }, RightLowerArm = { 4, 0, 0 }, RightHand = { -30, 0, 0 },
+		LeftUpperArm = { -20, 0, -60 }, LeftLowerArm = { 30, 0, 0 } } },
+	{ t = 0.23, pose = { UpperTorso = { -26, 54, 0 }, Head = { 12, -36, 0 },
+		RightUpperArm = { 24, 0, -48 }, RightLowerArm = { 10, 0, 0 }, RightHand = { -40, 0, 0 },
+		LeftUpperArm = { -26, 0, -70 }, LeftLowerArm = { 34, 0, 0 } } },
 	{ t = 0.38, pose = EN_GARDE },
 } }
-C.Sword_Backhand = { rig = "R15", priority = "Action", strike = 0.15, keys = {
+-- backhand: blade drawn across to the left shoulder (right shoulder rolled in) -> flat sweep out to the right
+C.Sword_Backhand = { rig = "R15", preview = true, priority = "Action", strike = 0.15, keys = {
 	{ t = 0, pose = EN_GARDE },
-	{ t = 0.08, pose = { RightUpperArm = { 75, 0, -55 }, RightLowerArm = { 70, 0, 0 }, UpperTorso = { 0, 45, 0 } } },
-	{ t = 0.15, pose = { RightUpperArm = { 85, 0, 75 }, RightLowerArm = { 5, 0, 0 }, UpperTorso = { -10, -38, 0 }, LeftUpperArm = { 20, 0, -30 } } },
+	{ t = 0.08, pose = { UpperTorso = { -6, 56, 0 }, Head = { 6, -40, 0 },
+		RightUpperArm = { 84, 0, -70 }, RightLowerArm = { 96, 0, 0 }, RightHand = { 0, 0, -70 },
+		LeftUpperArm = { 0, 40, -96 }, LeftLowerArm = { 50, 0, 0 } } },
+	{ t = 0.115, pose = { UpperTorso = { -10, 10, 0 }, Head = { 6, -10, 0 },
+		RightUpperArm = { 92, 0, -40 }, RightLowerArm = { 70, 0, 0 }, RightHand = { -35, 0, -35 },
+		LeftUpperArm = { 0, 30, -100 }, LeftLowerArm = { 50, 0, 0 } } },
+	{ t = 0.15, pose = { UpperTorso = { -16, -40, 0 }, Head = { 8, 30, 0 },
+		RightUpperArm = { 92, 0, 78 }, RightLowerArm = { 6, 0, 0 }, RightHand = { -70, 0, 0 },
+		LeftUpperArm = { 40, 0, -60 }, LeftLowerArm = { 60, 0, 0 } } },
+	{ t = 0.22, pose = { UpperTorso = { -18, -52, 0 }, Head = { 8, 38, 0 },
+		RightUpperArm = { 80, 0, 98 }, RightLowerArm = { 10, 0, 0 }, RightHand = { -80, 0, 0 },
+		LeftUpperArm = { 50, 0, -56 }, LeftLowerArm = { 70, 0, 0 } } },
 	{ t = 0.36, pose = EN_GARDE },
 } }
-C.Sword_Thrust = { rig = "R15", priority = "Action", strike = 0.17, keys = {
-	{ t = 0, pose = EN_GARDE },
-	{ t = 0.1, pose = { RightUpperArm = { 55, 0, 12 }, RightLowerArm = { 95, 0, 0 }, UpperTorso = { 0, -22, 0 }, LeftUpperArm = { 35, 0, -15 } } },
-	{ t = 0.17, pose = { RightUpperArm = { 90, 0, 0 }, RightLowerArm = { 0, 0, 0 }, UpperTorso = { -16, 32, 0 }, LowerTorso = { 0, 0, 0, 0, -0.2, -0.7 },
-		RightUpperLeg = { 38, 0, 0 }, RightLowerLeg = { -25, 0, 0 }, LeftUpperLeg = { -22, 0, 0 }, LeftUpperArm = { -20, 0, -30 } } },
-	{ t = 0.42, pose = EN_GARDE },
+-- lunge thrust (finisher): blade drawn back to the hip, weight on the back leg -> full lunge, arm and blade one line,
+-- free arm flung back for balance
+C.Sword_Thrust = { rig = "R15", preview = true, priority = "Action", strike = 0.17, keys = {
+	{ t = 0, pose = with(EN_GARDE, GARDE_LEGS) },
+	{ t = 0.1, pose = { LowerTorso = { 0, 10, 0, 0, -0.7, 0.45 }, UpperTorso = { -4, -30, 0 }, Head = { 4, 30, 0 },
+		RightUpperArm = { -34, 0, 26 }, RightLowerArm = { 96, 0, 0 }, RightHand = { -15, 0, 0 },
+		LeftUpperArm = { 84, 0, -14 }, LeftLowerArm = { 6, 0, 0 },
+		RightUpperLeg = { 30, 0, 8 }, RightLowerLeg = { -70, 0, 0 }, LeftUpperLeg = { 14, 0, -14 }, LeftLowerLeg = { -70, 0, 0 } } },
+	{ t = 0.17, pose = { LowerTorso = { 0, 40, 0, 0, -0.95, -1.1 }, UpperTorso = { -24, 30, 0 }, Head = { 16, -40, 0 },
+		RightUpperArm = { 94, 0, 6 }, RightLowerArm = { 0, 0, 0 }, RightHand = { -35, 0, 0 },
+		LeftUpperArm = { -40, 50, -70 }, LeftLowerArm = { 10, 0, 0 },
+		RightUpperLeg = { 70, 0, 6 }, RightLowerLeg = { -76, 0, 0 }, LeftUpperLeg = { -44, 0, -10 }, LeftLowerLeg = { -6, 0, 0 } } },
+	{ t = 0.24, pose = { LowerTorso = { 0, 42, 0, 0, -1.0, -1.25 }, UpperTorso = { -28, 34, 0 }, Head = { 18, -42, 0 },
+		RightUpperArm = { 98, 0, 4 }, RightLowerArm = { 0, 0, 0 }, RightHand = { -32, 0, 0 },
+		LeftUpperArm = { -46, 54, -72 }, LeftLowerArm = { 14, 0, 0 },
+		RightUpperLeg = { 72, 0, 6 }, RightLowerLeg = { -80, 0, 0 }, LeftUpperLeg = { -46, 0, -10 }, LeftLowerLeg = { -6, 0, 0 } } },
+	{ t = 0.42, pose = with(EN_GARDE, GARDE_LEGS) },
 } }
 
 -- ===== remake 0.1.56 Dual Katana (DualSword): a blade in each hand. Right cut -> left cut -> right cut -> X finisher =====
@@ -265,42 +317,76 @@ local function mirror(pose)
 	end
 	return out
 end
+-- 0.1.229 anime key poses: low "wings" guard, blades spread wide and angled at the foe, chest forward; cuts are upper
+-- body only (TWIN has no legs: Dual_StanceLegs holds the wide crouch while standing), the X finisher drops the body
 local TWIN = {
-	RightUpperArm = { 35, 0, 20 }, RightLowerArm = { 55, 0, 0 }, LeftUpperArm = { 35, 0, -20 }, LeftLowerArm = { 55, 0, 0 },
-	UpperTorso = { -6, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -0.2, 0 },
-	RightUpperLeg = { 14, 0, 0 }, RightLowerLeg = { -20, 0, 0 }, LeftUpperLeg = { -4, 0, 0 }, LeftLowerLeg = { -16, 0, 0 },
+	UpperTorso = { -20, 0, 0 }, Head = { 18, 0, 0 },
+	RightUpperArm = { 38, 0, 58 }, RightLowerArm = { 40, 0, 0 }, RightHand = { 0, 0, 0 },
+	LeftUpperArm = { 38, 0, -58 }, LeftLowerArm = { 40, 0, 0 }, LeftHand = { 0, 0, 0 },
 }
-local TWIN_WIND_R = with(TWIN, { RightUpperArm = { 150, 0, 40 }, RightLowerArm = { 30, 0, 0 }, UpperTorso = { 6, -25, 0 } })
-local TWIN_CUT_R = with(TWIN, { RightUpperArm = { 50, 0, -40 }, RightLowerArm = { 5, 0, 0 }, UpperTorso = { -14, 35, 0 }, LowerTorso = { 0, 12, 0, 0, -0.25, -0.2 } })
-local TWIN_WIND_L, TWIN_CUT_L = mirror(TWIN_WIND_R), mirror(TWIN_CUT_R)
-C.Dual_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.3, keys = {
+local TWIN_LEGS = {
+	LowerTorso = { 0, 0, 0, 0, -0.64, 0 },
+	RightUpperLeg = { 40, 0, 26 }, RightLowerLeg = { -62, 0, 0 },
+	LeftUpperLeg = { 24, 0, -26 }, LeftLowerLeg = { -54, 0, 0 },
+}
+local TWIN_WIND_R = with(TWIN, { UpperTorso = { -4, -34, 0 }, Head = { 10, 30, 0 }, RightUpperArm = { 164, 0, 46 }, RightLowerArm = { 70, 0, 0 }, RightHand = { -30, 0, 0 },
+	LeftUpperArm = { 46, 0, -54 }, LeftLowerArm = { 36, 0, 0 } })
+local TWIN_FIRE_R = with(TWIN, { UpperTorso = { -14, 10, 0 }, Head = { 14, 0, 0 }, RightUpperArm = { 140, 0, 12 }, RightLowerArm = { 24, 0, 0 }, RightHand = { 20, 0, 0 },
+	LeftUpperArm = { 44, 0, -56 }, LeftLowerArm = { 38, 0, 0 } })
+local TWIN_CUT_R = with(TWIN, { UpperTorso = { -26, 42, 0 }, Head = { 20, -34, 0 }, RightUpperArm = { 52, 0, -36 }, RightLowerArm = { 4, 0, 0 }, RightHand = { 14, 0, 0 },
+	LeftUpperArm = { 30, 0, -70 }, LeftLowerArm = { 40, 0, 0 } })
+local TWIN_FOLLOW_R = with(TWIN_CUT_R, { UpperTorso = { -28, 50, 0 }, RightUpperArm = { 26, 0, -50 }, RightLowerArm = { 12, 0, 0 }, RightHand = { 26, 0, 0 } })
+local TWIN_WIND_L, TWIN_FIRE_L, TWIN_CUT_L, TWIN_FOLLOW_L = mirror(TWIN_WIND_R), mirror(TWIN_FIRE_R), mirror(TWIN_CUT_R), mirror(TWIN_FOLLOW_R)
+C.Dual_Stance = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.3, keys = {
 	{ t = 0, pose = TWIN },
-	{ t = 0.65, pose = with(TWIN, { RightUpperArm = { 38, 0, 20 }, LeftUpperArm = { 38, 0, -20 }, UpperTorso = { -8, 0, 0 } }) },
+	{ t = 0.65, pose = with(TWIN, { UpperTorso = { -23, 0, 0 }, RightUpperArm = { 42, 0, 58 }, LeftUpperArm = { 42, 0, -58 } }) },
 	{ t = 1.3, pose = TWIN },
 } }
-C.Dual_SlashR = { rig = "R15", priority = "Action", strike = 0.13, keys = {
-	{ t = 0, pose = TWIN }, { t = 0.07, pose = TWIN_WIND_R }, { t = 0.13, pose = TWIN_CUT_R }, { t = 0.32, pose = TWIN },
+C.Dual_StanceLegs = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.3, keys = {
+	{ t = 0, pose = TWIN_LEGS },
+	{ t = 0.65, pose = with(TWIN_LEGS, { LowerTorso = { 0, 0, 0, 0, -0.72, 0 }, RightLowerLeg = { -70, 0, 0 }, LeftLowerLeg = { -62, 0, 0 } }) },
+	{ t = 1.3, pose = TWIN_LEGS },
 } }
-C.Dual_SlashL = { rig = "R15", priority = "Action", strike = 0.13, keys = {
-	{ t = 0, pose = TWIN }, { t = 0.07, pose = TWIN_WIND_L }, { t = 0.13, pose = TWIN_CUT_L }, { t = 0.32, pose = TWIN },
+C.Dual_SlashR = { rig = "R15", preview = true, priority = "Action", strike = 0.13, keys = {
+	{ t = 0, pose = TWIN }, { t = 0.06, pose = TWIN_WIND_R }, { t = 0.095, pose = TWIN_FIRE_R }, { t = 0.13, pose = TWIN_CUT_R },
+	{ t = 0.19, pose = TWIN_FOLLOW_R }, { t = 0.32, pose = TWIN },
 } }
--- both blades raised crossed, then cut down and out at once: an X
-C.Dual_Cross = { rig = "R15", priority = "Action", strike = 0.18, keys = {
-	{ t = 0, pose = TWIN },
-	{ t = 0.1, pose = { RightUpperArm = { 160, 0, -25 }, RightLowerArm = { 35, 0, 0 }, LeftUpperArm = { 160, 0, 25 }, LeftLowerArm = { 35, 0, 0 }, UpperTorso = { 10, 0, 0 },
-		LowerTorso = { 0, 0, 0, 0, 0.1, 0 } } },
-	{ t = 0.18, pose = { RightUpperArm = { 55, 0, 45 }, RightLowerArm = { 5, 0, 0 }, LeftUpperArm = { 55, 0, -45 }, LeftLowerArm = { 5, 0, 0 }, UpperTorso = { -20, 0, 0 },
-		LowerTorso = { 0, 0, 0, 0, -0.35, -0.5 }, RightUpperLeg = { 35, 0, 0 }, RightLowerLeg = { -30, 0, 0 }, LeftUpperLeg = { -20, 0, 0 } } },
-	{ t = 0.46, pose = TWIN },
+C.Dual_SlashL = { rig = "R15", preview = true, priority = "Action", strike = 0.13, keys = {
+	{ t = 0, pose = TWIN }, { t = 0.06, pose = TWIN_WIND_L }, { t = 0.095, pose = TWIN_FIRE_L }, { t = 0.13, pose = TWIN_CUT_L },
+	{ t = 0.19, pose = TWIN_FOLLOW_L }, { t = 0.32, pose = TWIN },
 } }
--- Twin Rush: four cuts, right / left / right / left, 0.11 s apart (the skill's hitEvery)
-C.Dual_Flurry = { rig = "R15", priority = "Action", strike = 0.12, keys = {
+-- X finisher: both blades raised crossed overhead, body rising on the toes -> drop into a deep crouch cutting down and
+-- out at once, blades flung wide past the hips
+C.Dual_Cross = { rig = "R15", preview = true, priority = "Action", strike = 0.18, keys = {
+	{ t = 0, pose = with(TWIN, TWIN_LEGS) },
+	{ t = 0.1, pose = { LowerTorso = { 0, 0, 0, 0, 0.15, 0.2 }, UpperTorso = { 12, 0, 0 }, Head = { -8, 0, 0 },
+		RightUpperArm = { 170, 0, -28 }, RightLowerArm = { 40, 0, 0 }, RightHand = { -30, 0, 0 },
+		LeftUpperArm = { 170, 0, 28 }, LeftLowerArm = { 40, 0, 0 }, LeftHand = { -30, 0, 0 },
+		RightUpperLeg = { 10, 0, 6 }, RightLowerLeg = { -6, 0, 0 }, LeftUpperLeg = { -6, 0, -6 }, LeftLowerLeg = { -10, 0, 0 } } },
+	{ t = 0.14, pose = { LowerTorso = { 0, 0, 0, 0, -0.3, -0.3 }, UpperTorso = { -8, 0, 0 }, Head = { 6, 0, 0 },
+		RightUpperArm = { 150, 0, -6 }, RightLowerArm = { 30, 0, 0 }, RightHand = { -30, 0, 0 },
+		LeftUpperArm = { 150, 0, 6 }, LeftLowerArm = { 30, 0, 0 }, LeftHand = { -30, 0, 0 },
+		RightUpperLeg = { 30, 0, 10 }, RightLowerLeg = { -36, 0, 0 }, LeftUpperLeg = { -10, 0, -10 }, LeftLowerLeg = { -30, 0, 0 } } },
+	{ t = 0.18, pose = { LowerTorso = { 0, 0, 0, 0, -0.85, -0.6 }, UpperTorso = { -30, 0, 0 }, Head = { 24, 0, 0 },
+		RightUpperArm = { 44, 0, 76 }, RightLowerArm = { 4, 0, 0 }, RightHand = { 12, 0, 0 },
+		LeftUpperArm = { 44, 0, -76 }, LeftLowerArm = { 4, 0, 0 }, LeftHand = { 12, 0, 0 },
+		RightUpperLeg = { 56, 0, 22 }, RightLowerLeg = { -80, 0, 0 }, LeftUpperLeg = { 6, 0, -22 }, LeftLowerLeg = { -60, 0, 0 } } },
+	{ t = 0.26, pose = { LowerTorso = { 0, 0, 0, 0, -0.9, -0.65 }, UpperTorso = { -32, 0, 0 }, Head = { 26, 0, 0 },
+		RightUpperArm = { 30, 0, 80 }, RightLowerArm = { 10, 0, 0 }, RightHand = { 24, 0, 0 },
+		LeftUpperArm = { 30, 0, -80 }, LeftLowerArm = { 10, 0, 0 }, LeftHand = { 24, 0, 0 },
+		RightUpperLeg = { 58, 0, 22 }, RightLowerLeg = { -84, 0, 0 }, LeftUpperLeg = { 6, 0, -22 }, LeftLowerLeg = { -62, 0, 0 } } },
+	{ t = 0.46, pose = with(TWIN, TWIN_LEGS) },
+} }
+-- Twin Rush: four cuts, right / left / right / left, 0.11 s apart (the skill's hitEvery): each cut fires from the
+-- last one's follow-through, so the blades never stop
+C.Dual_Flurry = { rig = "R15", preview = true, priority = "Action", strike = 0.12, keys = {
 	{ t = 0, pose = TWIN },
 	{ t = 0.06, pose = TWIN_WIND_R }, { t = 0.12, pose = TWIN_CUT_R },
 	{ t = 0.175, pose = TWIN_WIND_L }, { t = 0.23, pose = TWIN_CUT_L },
 	{ t = 0.285, pose = TWIN_WIND_R }, { t = 0.34, pose = TWIN_CUT_R },
 	{ t = 0.395, pose = TWIN_WIND_L }, { t = 0.45, pose = TWIN_CUT_L },
-	{ t = 0.62, pose = TWIN },
+	{ t = 0.52, pose = TWIN_FOLLOW_L },
+	{ t = 0.66, pose = TWIN },
 } }
 
 -- ===== Shipwright (Hammer): hammer on the shoulder, overhead smash -> sweep =====
@@ -1080,10 +1166,10 @@ C.Weapons = {
 	Shoes = { combo = { "Cook_FrontKick", "Cook_SideKick", "Cook_BackKick", "Cook_AxeKick" }, stance = "Cook_Stance", stanceLegs = "Cook_StanceLegs", Melee = "Cook_FlyingKick", AoE = "Skill_Spin" },
 	-- 0.1.122: weapon users swing their weapon for every skill kind (a Dash or a Ranged slash fell back to Brawler_Cross /
 	-- Skill_Cast: a punch / a cast with a sword in hand, the trail had nothing to follow)
-	Sword = { combo = { "Sword_Slash", "Sword_Backhand", "Sword_Slash", "Sword_Thrust" }, stance = "Sword_Stance", Melee = "Sword_Thrust", AoE = "Skill_Spin", Dash = "Sword_Thrust", Ranged = "Sword_Slash" },
-	DualSword = { combo = { "Dual_SlashR", "Dual_SlashL", "Dual_SlashR", "Dual_Cross" }, stance = "Dual_Stance", Melee = "Dual_Flurry", AoE = "Skill_Spin", Ranged = "Dual_Cross", Dash = "Dual_Cross" },
+	Sword = { combo = { "Sword_Slash", "Sword_Backhand", "Sword_Slash", "Sword_Thrust" }, stance = "Sword_Stance", stanceLegs = "Sword_StanceLegs", Melee = "Sword_Thrust", AoE = "Skill_Spin", Dash = "Sword_Thrust", Ranged = "Sword_Slash" },
+	DualSword = { combo = { "Dual_SlashR", "Dual_SlashL", "Dual_SlashR", "Dual_Cross" }, stance = "Dual_Stance", stanceLegs = "Dual_StanceLegs", Melee = "Dual_Flurry", AoE = "Skill_Spin", Ranged = "Dual_Cross", Dash = "Dual_Cross" },
 	-- 0.1.57 Phantom Edge: the twin cuts, then a spinning finisher with the floating blade
-	TriSword = { combo = { "Dual_SlashR", "Dual_SlashL", "Dual_Cross", "Skill_Spin" }, stance = "Dual_Stance", Melee = "Dual_Flurry", AoE = "Skill_Spin", Ranged = "Dual_Cross", Dash = "Dual_Cross" },
+	TriSword = { combo = { "Dual_SlashR", "Dual_SlashL", "Dual_Cross", "Skill_Spin" }, stance = "Dual_Stance", stanceLegs = "Dual_StanceLegs", Melee = "Dual_Flurry", AoE = "Skill_Spin", Ranged = "Dual_Cross", Dash = "Dual_Cross" },
 	Hammer = { combo = { "Hammer_Sweep", "Hammer_Sweep", "Hammer_Sweep", "Hammer_Smash" }, stance = "Hammer_Stance", Melee = "Hammer_Smash", AoE = "Hammer_Smash", Dash = "Hammer_Sweep", Ranged = "Hammer_Sweep" },
 	Slingshot = { combo = { "Sling_Shoot", "Sling_Shoot", "Sling_Shoot", "Sling_Shoot" }, stance = "Sling_Stance", Ranged = "Sling_Shoot", Melee = "Sling_Shoot" },
 	StormBaton = { combo = { "Baton_Smash1", "Baton_Swing2", "Baton_Rise3", "Baton_Slam4" }, stance = "Baton_Stance", Ranged = "Baton_Smash1", Melee = "Baton_Smash1", AoE = "Baton_Slam4", Dash = "Baton_Swing2" },

@@ -3576,3 +3576,14 @@ New version notes go at the END of the remake section.
     `Fruits.BossChance(def.level)` (Drops.BossByLevel 1 / 2 / 3 %), was MVP-only 2%. Dev tab Cursed Fruits ->
     Next Fruit Spot (`spawnfruit next`: each spot in turn, lands you beside it, says NO GROUND if the spot is gone).
     Not done from sec 6: the Beast x3 sea-boss bonus (sea 2), SeaWeights per sea (one sea for now).
+
+  * 0.1.229-remake (anim lane, anime key poses batch 2: Sword / DualSword / TriSword): Sword_Stance (side-on, blade
+    at the foe, free hand raised behind) + Sword_StanceLegs, Dual_Stance (low "wings") + Dual_StanceLegs; TWIN has no
+    LowerTorso / legs any more (the old Dual_Stance named legs at Idle priority and froze the walk). Cuts reblocked with
+    an extra "fire" key (torso ahead of the arm, wrist cocked) before the strike and a follow-through key after it;
+    the wrist (RightHand / LeftHand) carries the blade angle: blade horizontal for the backhand = hand rx -70, cocked
+    over the left shoulder = hand rz -70 (rx -/+ on a raised arm tips the blade down / up). Dual_Cross legs kept close to
+    the crouch so SwingPlan.StrikeLimb picks the hands (a big leg change in the 0.15 s before the strike hands the
+    trail to a foot). Strike times unchanged, swing_audit clean, Twin Rush windows match hitEvery 0.11. preview = true on
+    the 9 changed clips; Sword_StanceLegs / Dual_StanceLegs have no id yet. tools/export_pose.luau: "Clip@t:Weapon"
+    draws the weapon as boxes from the WeaponService DRAWN mount + AssetService.WEAPONS size / grip.

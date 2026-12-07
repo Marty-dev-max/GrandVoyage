@@ -1279,6 +1279,29 @@ do
 	end
 	check(nFavor == 6 and not TC.Meets(TC.ById.DeepLungs, { stats = {}, level = 1, favor = false }) and TC.Meets(TC.ById.DeepLungs, { stats = {}, level = 1, favor = true }), "6 Favor cards, offered only with the Favor")
 	print("  fruits v3 F5a-1:", errors == 0, nFavor, "Favor cards")
+	-- F5a-2 (0.1.238): Seastone for anyone without a fruit, the Seastone Jitte, Seastone Edge
+	local jit, br, sh = ItemDB.Get("SeastoneJitte"), ItemDB.Get("SeastoneBracer"), ItemDB.Get("SeastoneShard")
+	check(jit ~= nil and jit.slot == "weapon" and jit.weaponType == "StormBaton" and jit.seastonePierce and jit.blade and jit.blade.form == "Jitte", "Seastone Jitte: a baton with the Jitte model")
+	check(br ~= nil and br.faction == nil and ItemDB.Get("SeastoneShackle").faction == nil, "Seastone gear is no longer Marines-only")
+	check(sh ~= nil and sh.kind == "Material" and Fr.Seastone.Edge.shards > 0 and Fr.Seastone.Anyone[1] < br.seastone[1], "Seastone Shard + Edge cost + the non-Marine cap")
+	check(ItemDB.IsSeastone({ id = "SeastoneBracer" }) and ItemDB.IsSeastone({ id = "SeastoneJitte" }) and ItemDB.IsSeastone({ id = "Sword_Plain", seaEdge = true })
+		and not ItemDB.IsSeastone({ id = "Sword_Plain" }) and not ItemDB.IsSeastone(nil), "IsSeastone")
+	local MonsCfg = req(Shared.Config.Monsters)
+	local eliteShard = false
+	for _, dr in ipairs(MonsCfg.MarineElite and MonsCfg.MarineElite.drops or (MonsCfg.ById and MonsCfg.ById.MarineElite and MonsCfg.ById.MarineElite.drops) or {}) do
+		eliteShard = eliteShard or dr[1] == "SeastoneShard"
+	end
+	check(eliteShard, "Elite Marines drop Seastone Shards")
+	local BladeModel = req(Shared.Modules.BladeModel)
+	local jm = BladeModel.Build(jit.blade, "drawn")
+	local nParts = 0
+	for _, d in ipairs(jm:GetDescendants()) do
+		if d:IsA("BasePart") then
+			nParts += 1
+		end
+	end
+	check(nParts >= 12, "the Jitte model builds (" .. nParts .. " blocks)")
+	print("  fruits v3 F5a-2:", errors == 0, "Jitte", nParts, "blocks")
 end
 -- C3 (0.1.223-remake): the Tutorial on the Origin islands (Config/Tutorial + the prologue chains in Config/Quests)
 do

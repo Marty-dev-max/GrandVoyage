@@ -252,7 +252,7 @@ local function setup()
 		if def.faction and player:GetAttribute("Faction") ~= def.faction then
 			return false, def.faction .. "s only"
 		end
-		if def.seastone and p.fruit then
+		if p.fruit and ItemDB.IsSeastone(entry) then -- 0.1.238: Seastone Edge weapons + the Jitte too
 			return false, "Seastone drains Cursed Fruit users: you cannot wear it"
 		end
 		if player:GetAttribute("Vending") then
@@ -353,7 +353,7 @@ local function setup()
 		if def.faction and player:GetAttribute("Faction") ~= def.faction then
 			return false, def.faction .. "s only"
 		end
-		if def.seastone and p.fruit then
+		if p.fruit and ItemDB.IsSeastone(entry) then -- 0.1.238: Seastone Edge weapons + the Jitte too
 			return false, "Seastone drains Cursed Fruit users: you cannot wear it"
 		end
 		-- remake: any character can use any weapon (no class locks)
@@ -637,6 +637,41 @@ local function setup()
 			Net.FX("RefineSuccess", { pos = root.Position }, root.Position, 200)
 		end
 		return { ok = true, msg = "Enchanted!", data = { ench = entry.ench } }
+	end, 0.4)
+
+	-- 0.1.238 Fruits v3 F5a-2: Seastone Edge = Seastone Shards set into a weapon's edge (entry.seaEdge): its blows always
+	-- pass Logia bodies (CombatService fruitBodyPvP via FruitService.SeastoneOf). Kept through enchants and refines;
+	-- a fruit user cannot have it set nor hold the weapon after.
+	Net.Handle("SeastoneEdge", function(player, data)
+		local p = profile(player)
+		local entry = type(data) == "table" and Formulas.FindItem(p, data.uid)
+		local def = entry and ItemDB.ForEntry(entry)
+		if not def or def.slot ~= "weapon" then
+			return false, "Only a weapon takes a Seastone Edge"
+		end
+		if entry.seaEdge or def.seastonePierce then
+			return false, "It already bites through fruit bodies"
+		end
+		if p.fruit then
+			return false, "Seastone drains Cursed Fruit users: you cannot carry it"
+		end
+		local nearSmith, smith = R.WorldBuilder.NearNPC(player, "Blacksmith")
+		if not nearSmith then
+			return false, "Stand near a Blacksmith"
+		end
+		local edge = require(Shared.Config.Fruits).Seastone.Edge
+		local cost = { SeastoneShard = edge.shards, beli = math.ceil(edge.beli * (FactionShops.SmithMult[smith.island or ""] or 1)) }
+		local ok, msg = Inv.Pay(player, cost)
+		if not ok then
+			return false, msg
+		end
+		entry.seaEdge = true
+		R.PlayerService.MarkDirty(player)
+		local root = R.PlayerService.Root(player)
+		if root then
+			Net.FX("RefineSuccess", { pos = root.Position }, root.Position, 200)
+		end
+		return { ok = true, msg = "Seastone Edge set!" }
 	end, 0.4)
 
 	Net.Handle("Refine", function(player, data)

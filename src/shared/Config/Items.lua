@@ -202,10 +202,19 @@ add("ClownNose", { name = "Clown Nose", kind = "Headgear", slot = "headgear", de
 add("CompassCharm", { name = "Compass Charm", kind = "Accessory", slot = "accessory", END = 2, WPN = 2, reqLevel = 1, slots = 1, price = 1500, rarity = "Uncommon" })
 add("TangerinePin", { name = "Tangerine Pin", kind = "Accessory", slot = "accessory", WIL = 4, maxSp = 40, reqLevel = 30, slots = 1, price = 15000, rarity = "Epic" })
 add("SharkToothNecklace", { name = "Shark Tooth Necklace", kind = "Accessory", slot = "accessory", WPN = 5, reqLevel = 50, slots = 1, price = 40000, rarity = "Legendary" })
--- Seastone gear (v0.24.14, owner's design): MARINES only. In PvP their hits may seal a Cursed Fruit user's powers
+-- Seastone gear (v0.24.14, owner's design). In PvP its hits may seal a Cursed Fruit user's powers
 -- (FruitService.TrySeastone: best equipped `seastone = { chance, seconds }`). Fruit users cannot wear Seastone.
-add("SeastoneBracer", { name = "Seastone Bracer", desc = "Marines only. PvP hits have a 20% chance to seal a fruit user's powers for 3 s. Fruit users cannot wear Seastone.", kind = "Accessory", slot = "accessory", VIT = 2, reqLevel = 20, slots = 1, price = 12000, rarity = "Rare", faction = "Marine", seastone = { 0.2, 3 }, icon = "⛓️" })
-add("SeastoneShackle", { name = "Seastone Shackle Charm", desc = "Marines only. PvP hits have a 35% chance to seal a fruit user's powers for 4 s. Fruit users cannot wear Seastone.", kind = "Accessory", slot = "accessory", VIT = 4, WPN = 3, reqLevel = 45, slots = 1, price = 60000, rarity = "Epic", faction = "Marine", seastone = { 0.35, 4 }, icon = "⛓️" })
+-- 0.1.238 Fruits v3 F5a-2 (owner answer 8): anyone WITHOUT a fruit may wear it (capped at Fruits.Seastone.Anyone =
+-- 15% for 2 s); a Marine gets the piece's own numbers and is still the only one who can cuff (MarineService).
+add("SeastoneBracer", { name = "Seastone Bracer", desc = "Quilted black leather over a Seastone core. PvP hits may seal a fruit user's powers: 15% for 2 s, a Marine's 20% for 3 s. Fruit users cannot wear Seastone.", kind = "Accessory", slot = "accessory", VIT = 2, reqLevel = 20, slots = 1, price = 12000, rarity = "Rare", seastone = { 0.2, 3 }, icon = "⛓️" })
+add("SeastoneShackle", { name = "Seastone Shackle Charm", desc = "PvP hits may seal a fruit user's powers: 15% for 2 s, a Marine's 35% for 4 s. Fruit users cannot wear Seastone.", kind = "Accessory", slot = "accessory", VIT = 4, WPN = 3, reqLevel = 45, slots = 1, price = 60000, rarity = "Epic", seastone = { 0.35, 4 }, icon = "⛓️" })
+-- the Seastone Jitte: a short iron truncheon with a side hook, shod in Seastone (block model BladeModel "Jitte").
+-- Its blows pass EVERY fruit body (flame / smoke, rubber, split, slick: CombatService fruitBodyPvP) and it seals like
+-- Seastone gear. Baton handling (StormBaton type). Elite Marines drop it.
+add("SeastoneJitte", { name = "Seastone Jitte", desc = "A harbor guard's truncheon with a side hook, shod in Seastone. Its blows pass through every fruit body (flame, smoke, rubber, split, slick) and may seal a fruit user's powers. Fruit users cannot hold it.",
+	kind = "Weapon", slot = "weapon", weaponType = "StormBaton", typeLabel = "Jitte", grade = "Master", rarity = "Epic", atk = 40, matk = 66, reqLevel = 40, slots = 2, price = 90000,
+	refinable = true, WPN = 3, WIL = 3, seastone = { 0.2, 3 }, seastonePierce = true,
+	blade = { form = "Jitte", blade = "5E7A8C", edge = "A8CCDC", guard = "2A3340", wrap = "1E2228", wrap2 = "4A3424", pommel = "B8913A" } })
 
 -- v0.25.32 (owner): the humanoid monsters' signature pieces (models in Config/Accessories, the same blocks the monster
 -- wears): dropped by that monster, some sold in the General Store; worn on the character like every gear piece
@@ -305,6 +314,8 @@ local mats = {
 	{ "RelicShard", "Relic Shard", 20, "Common", "Carved stone from the Inkwell ruins. Scholars pay for these." },
 	-- R4 0.1.55: Blacksmith enchants (Config/Enchants)
 	{ "TideRune", "Enchanting Stone", 1200, "Rare", "A sea-worn stone with a glowing heart. A Blacksmith uses it to enchant gear." },
+	-- 0.1.238 F5a-2: Elite Marines carry it; a Blacksmith sets it into a weapon's edge (Seastone Edge, Fruits.Seastone.Edge)
+	{ "SeastoneShard", "Seastone Shard", 2500, "Rare", "A chip of sea-blue stone that drinks fruit power. A Blacksmith sets 3 into a weapon's edge: Seastone Edge." },
 }
 for _, m in ipairs(mats) do
 	add(m[1], { name = m[2], kind = "Material", price = m[3], stack = true, rarity = m[4], desc = m[5] })

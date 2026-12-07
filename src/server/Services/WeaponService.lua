@@ -94,7 +94,8 @@ local function weld(model, limb)
 end
 
 -- v0.25.104: swords are block models built from the equipped item's `blade` spec (every blade its own look)
-local BLADE_MODE = { Sword = "drawn", SwordSheathed = "sheathed", Scabbard = "scabbard", SwordL = "drawn", SwordSheathedR = "sheathed", ScabbardR = "scabbard", SwordF = "drawn", SwordSheathedB = "sheathed", Hammer = "drawn" } -- Hammer: only a hammer with a blade spec (0.1.97 Siege Maul)
+local BLADE_MODE = { Sword = "drawn", SwordSheathed = "sheathed", Scabbard = "scabbard", SwordL = "drawn", SwordSheathedR = "sheathed", ScabbardR = "scabbard", SwordF = "drawn", SwordSheathedB = "sheathed", Hammer = "drawn",
+	StormBaton = "drawn", StormBatonPack = "sheathed" } -- Hammer: only a hammer with a blade spec (0.1.97 Siege Maul); batons: the Seastone Jitte (0.1.238)
 
 -- the Phantom Edge floating blade: see-through, no collisions, a violet glow
 local function phantom(w)
@@ -203,6 +204,9 @@ local function dress(char, wType, out)
 		if wType ~= "Sword" then
 			table.insert(list, { "UpperTorso", "SwordSheathedR", CFrame.new(0, 0.1, 0.8) * A(0, 0, rad(40)) * A(rad(-90), 0, 0) * A(0, 0, rad(90)) })
 		end
+	elseif not out and form == "Jitte" then
+		-- 0.1.238: the Seastone Jitte hangs through the belt at the right hip, tip down and back (the sword's angle, mirrored)
+		list = { { "LowerTorso", "StormBatonPack", CFrame.new(1.08, -0.3, 0.3) * A(rad(-143), 0, 0) } }
 	end
 	mount(char, list, "GVWeapon", spec)
 	char:SetAttribute("WeaponItem", id) -- UI.CharacterView reads it to hold the same blade

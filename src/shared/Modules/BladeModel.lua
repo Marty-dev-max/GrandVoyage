@@ -3,7 +3,7 @@
 -- Same frame as the old Wep_Sword mesh (WeaponService offsets stay valid): length along Z, tip at -Z, cutting edge -Y,
 -- the flats face +-X, pivot on the grip ("drawn"); "sheathed" (blade in its scabbard) and "scabbard" (empty) pivot on
 -- their center like the old SwordSheathed / Scabbard meshes.
--- spec = { form = "Katana" | "Cutlass" | "Wooden" | "Axe" | "Claw" | "Saw" (0.1.88), shape?, hilt?, blade, edge, guard, wrap, wrap2?, pommel?, scabbard?, glow? }
+-- spec = { form = "Katana" | "Cutlass" | "Wooden" | "Axe" | "Claw" | "Saw" (0.1.88) | "Maul" | "Jitte" (0.1.238), shape?, hilt?, blade, edge, guard, wrap, wrap2?, pommel?, scabbard?, glow? }
 -- (colors hex; shape = SHAPES key; hilt = guard style: Katana square|round|flower|oval|bar, Cutlass bow|basket|shell|cross|ring)
 local BladeModel = {}
 
@@ -298,7 +298,33 @@ local function maul(m, spec)
 	end
 end
 
-local CUSTOM = { Axe = axe, Claw = claw, Saw = saw, Maul = maul }
+-- 0.1.238 Seastone Jitte (Fruits v3 F5a-2): a short wrapped grip with a brass ring pommel, an iron collar, an
+-- eight-sided Seastone rod (two crossed blocks, a pale tip cap) and the side hook on the spine (+Y): a stem off the
+-- rod, then a prong running back up beside it toward the tip. Grip at the pivot like every drawn weapon.
+local function jitte(m, spec)
+	local stone, pale, iron, brass = hex(spec.blade), hex(spec.edge or spec.blade), hex(spec.guard), hex(spec.pommel or spec.guard)
+	block(m, "Grip", Vector3.new(0.22, 0.22, 0.95), CFrame.new(0, 0, 0.1), hex(spec.wrap), Enum.Material.Fabric)
+	bands(m, spec, -0.32, 0.52, 5)
+	block(m, "Pommel", Vector3.new(0.3, 0.3, 0.12), CFrame.new(0, 0, 0.62), brass, Enum.Material.Metal)
+	block(m, "Pommel", Vector3.new(0.08, 0.28, 0.08), CFrame.new(0, 0, 0.76), brass, Enum.Material.Metal) -- cord ring
+	block(m, "Guard", Vector3.new(0.3, 0.3, 0.16), CFrame.new(0, 0, -0.44), iron, Enum.Material.Metal)
+	local z0, len = -0.52, 2.05
+	block(m, "Blade", Vector3.new(0.17, 0.17, len), CFrame.new(0, 0, z0 - len / 2), stone, Enum.Material.Slate)
+	block(m, "Blade", Vector3.new(0.12, 0.21, len), CFrame.new(0, 0, z0 - len / 2), stone, Enum.Material.Slate) -- eight sides
+	block(m, "Blade", Vector3.new(0.21, 0.12, len), CFrame.new(0, 0, z0 - len / 2), stone, Enum.Material.Slate)
+	block(m, "Edge", Vector3.new(0.14, 0.14, 0.16), CFrame.new(0, 0, z0 - len - 0.06), pale, Enum.Material.Metal) -- tip cap
+	for _, z in ipairs({ -1.0, -1.85 }) do
+		block(m, "Edge", Vector3.new(0.22, 0.22, 0.06), CFrame.new(0, 0, z), pale, Enum.Material.Metal) -- pale Seastone rings
+	end
+	-- the hook: collar on the rod, a stem out to the spine side, the prong back toward the tip
+	local hz = -0.68
+	block(m, "Guard", Vector3.new(0.25, 0.25, 0.14), CFrame.new(0, 0, hz), brass, Enum.Material.Metal)
+	block(m, "Guard", Vector3.new(0.1, 0.3, 0.1), CFrame.new(0, 0.24, hz), iron, Enum.Material.Metal)
+	block(m, "Guard", Vector3.new(0.1, 0.1, 0.6), CFrame.new(0, 0.36, hz - 0.25), iron, Enum.Material.Metal)
+	block(m, "Guard", Vector3.new(0.08, 0.08, 0.08), CFrame.new(0, 0.33, hz - 0.58), iron, Enum.Material.Metal) -- prong tip bends in
+end
+
+local CUSTOM = { Axe = axe, Claw = claw, Saw = saw, Maul = maul, Jitte = jitte }
 
 -- mode: "drawn" (default) | "sheathed" | "scabbard" | "preview" (drawn, framed diagonally with the flat to the camera)
 function BladeModel.Build(spec, mode)

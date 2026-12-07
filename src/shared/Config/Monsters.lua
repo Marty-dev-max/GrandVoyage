@@ -164,7 +164,7 @@ mob("BountyHunter", { name = "Bounty Hunter", level = 61, hp = 7400, atk = 345, 
 	drops = { { "WantedPoster", 0.4, 1, 2 }, { "Slingshot_Master", 0.002, 1, 1 } } })
 mob("MarineElite", { name = "Elite Marine", level = 64, hp = 8200, atk = 370, def = 84, exp = 2600, jobExp = 1800, beli = { 340, 640 },
 	style = { shape = "humanoid", color = Color3.fromRGB(255, 255, 255), scale = 1.15, hat = "marine" }, aggro = true,
-	drops = { { "MarineBadge", 0.6, 2, 4 }, { "Hammer_Master", 0.002, 1, 1 }, { "PureTidecore", 0.003, 1, 1 } } })
+	drops = { { "MarineBadge", 0.6, 2, 4 }, { "SeastoneShard", 0.12, 1, 1 }, { "SeastoneJitte", 0.002, 1, 1 }, { "Hammer_Master", 0.002, 1, 1 }, { "PureTidecore", 0.003, 1, 1 } } })
 mob("MistSoldier", { name = "Mist Squad Soldier", level = 67, hp = 9000, atk = 400, def = 90, exp = 3000, jobExp = 2100, beli = { 360, 700 },
 	style = { shape = "humanoid", color = Color3.fromRGB(200, 200, 210), scale = 1.2, hat = "marine" }, aggro = true,
 	drops = { { "TidecoreShard", 0.08, 1, 1 }, { "Shoes_Master", 0.002, 1, 1 }, { "StormBaton_Master", 0.002, 1, 1 } } })

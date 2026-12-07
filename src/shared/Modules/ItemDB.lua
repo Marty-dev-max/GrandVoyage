@@ -137,4 +137,11 @@ ItemDB.RefineMaterial = ItemsCfg.RefineMaterial
 ItemDB.Cards = Cards
 ItemDB.RarityModule = Rarity
 
+-- 0.1.238 Fruits v3 F5a-2: Seastone gear (worn pieces, the Jitte) or a weapon with a Seastone Edge. Fruit users cannot
+-- equip it, and nobody may eat a fruit while wearing it.
+function ItemDB.IsSeastone(entry)
+	local def = entry and ItemDB.ForEntry(entry)
+	return def ~= nil and (def.seastone ~= nil or def.seastonePierce == true or entry.seaEdge == true)
+end
+
 return ItemDB

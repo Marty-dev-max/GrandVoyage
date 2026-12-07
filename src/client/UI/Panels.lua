@@ -195,6 +195,12 @@ local function itemInfo(parent, entry, def)
 	for _, l in ipairs(entry.ench or {}) do
 		table.insert(core, UI.Colored(Enchants.Text(l), Color3.fromRGB(199, 155, 255)))
 	end
+	-- 0.1.238 F5a-2: Seastone weapons
+	if def.seastonePierce then
+		table.insert(core, UI.Colored("Seastone: passes every fruit body", Color3.fromRGB(120, 205, 220)))
+	elseif entry.seaEdge then
+		table.insert(core, UI.Colored("Seastone Edge: passes Logia bodies", Color3.fromRGB(120, 205, 220)))
+	end
 	for _, c in ipairs(core) do
 		line(c, "Body", Color3.new(1, 1, 1), { TextSize = 17 })
 	end
@@ -2190,6 +2196,42 @@ function Panels.Refine(opts)
 		end)
 		h.AnchorPoint = Vector2.new(0.5, 1)
 		h.Position = UDim2.new(0.5, 0, 1, -10)
+		-- 0.1.238 Fruits v3 F5a-2: Seastone Edge (weapons only, top-right corner of the stage): Seastone Shards set into
+		-- the edge, its blows always pass Logia bodies (InventoryService "SeastoneEdge")
+		if def.slot == "weapon" then
+			local teal = Color3.fromRGB(120, 205, 220)
+			if e.seaEdge or def.seastonePierce then
+				local badge = New("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(176, 44), BackgroundColor3 = T.Panel, Parent = col })
+				UI.Corner(badge, 10)
+				UI.Stroke(badge, teal, 2)
+				UI.Text(badge, def.seastonePierce and "SEASTONE" or "SEASTONE EDGE", 14, teal, "Bold", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center })
+			else
+				local edge = FruitsCfg.Seastone.Edge
+				local beli = math.ceil(edge.beli * smithK)
+				local _, eh = UI.Button(col, "SEASTONE EDGE", T.Blue, UDim2.fromOffset(176, 44), function()
+					if busy then
+						return
+					end
+					if State.profile.fruit then
+						UI.Toast("Seastone drains Cursed Fruit users: you cannot carry it", "bad")
+						return
+					end
+					UI.Confirm(string.format("Set a Seastone Edge on %s?\nCosts %d Seastone Shards (you have %d) + %s Doubloons.\nIts blows always pass Logia bodies (flame, smoke).\nA fruit user cannot hold it afterwards.",
+						ItemDB.DisplayName(e), edge.shards, count("SeastoneShard"), UI.Short(beli)), function()
+						busy = true
+						local res = req("SeastoneEdge", { uid = e.uid })
+						busy = false
+						if res.ok then
+							Audio.Play("AnvilClang", { pitch = 0.9 })
+							UI.Banner("Seastone Edge!", "Its blows pass Logia bodies now", teal)
+						end
+						render()
+					end, nil, "Set Edge", "Cancel")
+				end)
+				eh.AnchorPoint = Vector2.new(1, 0)
+				eh.Position = UDim2.new(1, -8, 0, 8)
+			end
+		end
 	end
 
 	local listScroll

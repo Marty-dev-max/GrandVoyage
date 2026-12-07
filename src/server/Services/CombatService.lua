@@ -376,13 +376,11 @@ local function inSea(player)
 	local hum = R.PlayerService.Humanoid(player)
 	return hum ~= nil and (hum:GetState() == Enum.HumanoidStateType.Swimming or hum.FloorMaterial == Enum.Material.Water)
 end
--- Armament Toki (sea 2) and Seastone weapons (F5) hit Element bodies
-local function hitsElementBody(attacker)
+-- Armament Toki (sea 2) hits Element bodies. Seastone weapons (0.1.238 F5a-2, FruitService.SeastoneOf) are checked
+-- in fruitBodyPvP, after the body roll, so the victim sees "SEASTONE!" exactly when it mattered.
+local function tokiArmament(attacker)
 	local p = R.PlayerService.Profile(attacker)
-	if p and type(p.toki) == "table" and p.toki.Armament then
-		return true
-	end
-	return attacker:GetAttribute("SeastoneWeapon") == true
+	return p ~= nil and type(p.toki) == "table" and p.toki.Armament ~= nil
 end
 -- "RESISTED" / "UNMOVED" over a player whose Willpower pushed a fruit power back
 local function willResist(victim, text)
@@ -410,7 +408,7 @@ local function fruitBodyPvP(attacker, victim, dtype, ad, vd)
 	end
 	local guard
 	if f.line == "Element" then
-		guard = not hitsElementBody(attacker) and not inSea(victim)
+		guard = not tokiArmament(attacker) and not inSea(victim)
 	else
 		local g = FruitsV3.BodyGuard[fruit]
 		guard = g ~= nil and (g[dtype] == true or (dtype == "Blunt" and g.BluntBuff ~= nil and Combat.HasBuff(victim, g.BluntBuff)))
@@ -418,6 +416,12 @@ local function fruitBodyPvP(attacker, victim, dtype, ad, vd)
 	-- 0.1.223 cards Second Skin / Formless; 0.1.234 Fruit Breaker (Sea's Favor) halves it, Clear Mind lifts the WIL
 	local bodyChance = (FruitsV3.BodyChance(vd.FRU, (ad.WIL or 0) * (1 + (ad.clearMind or 0))) + (vd.fruitBody or 0)) * (1 - (ad.fruitBreaker or 0))
 	if not guard or math.random() >= bodyChance then
+		return nil
+	end
+	-- 0.1.238 F5a-2: the Seastone Jitte passes every fruit body, a Seastone Edge the Logia ones
+	local ss = R.FruitService.SeastoneOf(attacker)
+	if ss.pierce or (ss.edge and f.line == "Element") then
+		willResist(victim, "SEASTONE!")
 		return nil
 	end
 	if at then

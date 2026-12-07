@@ -926,6 +926,7 @@ local ITEM_ICON = {
 	LeviathanScale = "scale", SeaCompass = "compass", RowanCompass = "compass", EchoConch = "crabshell", SeastoneBracer = "charm", SeastoneShackle = "charm",
 	GullFeather = "gull_feather", CutPurse = "cut_purse", RustyShackle = "rusty_shackle", RelicShard = "relic_shard", -- R5 0.1.28
 	TideRune = "tide_rune", -- R4 0.1.55
+	SeastoneShard = "relic_shard", -- 0.1.238 F5a-2 (stand-in until its own icon is rendered)
 	StripedFang = "striped_fang", -- 0.1.108 (was the ore fallback)
 }
 local WEAPON_ICON = { Sword = "sword", Knuckles = "knuckles", Slingshot = "musket", Shoes = "boots", StormBaton = "staff", MedKit = "medkit", Hammer = "hammer", DualSword = "dual_swords", TriSword = "tri_swords" }

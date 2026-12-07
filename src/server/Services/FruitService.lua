@@ -186,20 +186,47 @@ function FS.OnKill(player)
 	end
 end
 
--- Marine hits in PvP may seal a fruit user's powers, if the Marine wears Seastone gear (v0.24.14, Items `seastone`)
-function FS.TrySeastone(attacker, victim)
-	if attacker:GetAttribute("Faction") ~= "Marine" or not victim:GetAttribute("Fruit") then
-		return
+-- 0.1.238 F5a-2: what Seastone a player carries. seal = { chance, seconds } of the best equipped piece (a non-Marine
+-- capped at Fruits.Seastone.Anyone, owner answer 8); edge = the weapon in hand passes Logia bodies (a Seastone Edge,
+-- or the Jitte); pierce = it passes EVERY fruit body (the Seastone Jitte). Fruit users never carry any (equip rule).
+function FS.SeastoneOf(player)
+	local p = R.PlayerService.Profile(player)
+	local out = { seal = nil, edge = false, pierce = false }
+	if not p or p.fruit then
+		return out
 	end
-	local p = R.PlayerService.Profile(attacker)
 	local chance, seconds = 0, 0
-	for _, uid in pairs(p and p.equipment or {}) do
+	for slot, uid in pairs(p.equipment or {}) do
 		local entry = Formulas.FindItem(p, uid)
 		local def = entry and ItemDB.ForEntry(entry)
-		if def and def.seastone and def.seastone[1] > chance then
-			chance, seconds = def.seastone[1], def.seastone[2]
+		if def then
+			if def.seastone and def.seastone[1] > chance then
+				chance, seconds = def.seastone[1], def.seastone[2]
+			end
+			if slot == "weapon" then
+				out.pierce = def.seastonePierce == true
+				out.edge = out.pierce or entry.seaEdge == true
+			end
 		end
 	end
+	if chance > 0 then
+		if player:GetAttribute("Faction") ~= "Marine" then
+			local cap = Fruits.Seastone.Anyone
+			chance, seconds = math.min(chance, cap[1]), math.min(seconds, cap[2])
+		end
+		out.seal = { chance, seconds }
+	end
+	return out
+end
+
+-- PvP hits may seal a fruit user's powers if the attacker wears Seastone gear (v0.24.14 Marines only; 0.1.238 anyone
+-- without a fruit, Marines stronger: FS.SeastoneOf)
+function FS.TrySeastone(attacker, victim)
+	if not victim:GetAttribute("Fruit") then
+		return
+	end
+	local seal = FS.SeastoneOf(attacker).seal
+	local chance, seconds = seal and seal[1] or 0, seal and seal[2] or 0
 	if chance > 0 and math.random() < chance and (victim:GetAttribute("SeastoneUntil") or 0) < os.clock() then
 		victim:SetAttribute("SeastoneUntil", os.clock() + seconds)
 		Net.Push(victim, "Toast", { text = "⛓️ Seastone! Fruit powers sealed for " .. seconds .. "s", kind = "bad" })
@@ -663,6 +690,12 @@ function FS.Start()
 		end
 		if player:GetAttribute("Vending") then
 			return false, "Close your stall first"
+		end
+		-- 0.1.238 F5a-2: Seastone drains fruit users, so it must come off first
+		for _, uid in pairs(p.equipment or {}) do
+			if ItemDB.IsSeastone(Formulas.FindItem(p, uid)) then
+				return false, "Take off your Seastone gear first: it drains fruit users"
+			end
 		end
 		local old = p.fruit and Fruits.ById[p.fruit.id]
 		R.InventoryService.RemoveUid(player, entry.uid, 1)

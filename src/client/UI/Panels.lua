@@ -4583,14 +4583,25 @@ function Panels.Settings(args)
 					UI.Button(grid, c[1], color, nil, function()
 						-- the box text counts even if it was never unfocused (typed, then a command tapped)
 						local t = tbox.Text:gsub("^%s+", ""):gsub("%s+$", "")
-						req("Admin", { cmd = c[2], value = c[3], target = t ~= "" and string.sub(t, 1, 40) or nil })
+						local function send()
+							req("Admin", { cmd = c[2], value = c[3], target = t ~= "" and string.sub(t, 1, 40) or nil })
+						end
+						if c[4] then -- c[4](targetText) = the question of a command that cannot be undone (asked first)
+							UI.Confirm(c[4](t), send, nil, "Yes, do it", "Cancel")
+						else
+							send()
+						end
 					end)
 				end
 			end
 			councilDev(list, function()
 				return string.sub((tbox.Text:gsub("^%s+", ""):gsub("%s+$", "")), 1, 40)
 			end)
-			devGrid("Player", "🧪", T.Accent, { { "New Player", "resetall" }, { "Reset Lv1", "resetlevel" }, { "Lv70", "level" }, { "Job Lv.10", "joblevel" }, { "+1M " .. COIN, "beli" }, { "Materials", "items" }, { "New Weapons", "weapons" }, { "Boss Drops", "bossdrops" }, { "+1000 " .. PearlsCfg.Icon, "pearls" }, { "Next Quest", "questnext" } })
+			-- 0.1.201 (owner): Reset Data (replaces "New Player"): wipes the target's character (Origin pick + intro again)
+			devGrid("Reset Data", "⚠️", T.Red, { { "Reset Data", "resetdata", nil, function(t)
+				return "Reset ALL data of " .. (t ~= "" and t or "your own character") .. "?\nThey go back to character creation. This cannot be undone."
+			end } })
+			devGrid("Player", "🧪", T.Accent, { { "Reset Lv1", "resetlevel" }, { "Lv70", "level" }, { "Job Lv.10", "joblevel" }, { "+1M " .. COIN, "beli" }, { "Materials", "items" }, { "New Weapons", "weapons" }, { "Boss Drops", "bossdrops" }, { "+1000 " .. PearlsCfg.Icon, "pearls" }, { "Next Quest", "questnext" } })
 			-- heritages (and their variants) to test on this character (respawns with the new look)
 			local LooksCfg = require(ReplicatedStorage.Shared.Config.Looks)
 			local herButtons = {}

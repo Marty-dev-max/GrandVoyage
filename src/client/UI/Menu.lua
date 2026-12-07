@@ -1657,10 +1657,18 @@ function Menu.Start()
 			end
 		end
 	end)
-	Net.OnPush(function(kind)
+	Net.OnPush(function(kind, d)
 		if kind == "SlotUnlocked" then
 			UI.Toast("Slot unlocked!", "good")
 			Menu.LoadSlots()
+		elseif kind == "ForceMenu" then
+			-- 0.1.201: the server unloaded this character (Dev tab Reset Data): back to the title menu, where a slot
+			-- without an Origin goes through character creation again
+			UI.CloseAll()
+			Menu.Open()
+			if type(d) == "table" and d.reason == "reset" then
+				UI.Toast(type(d.by) == "string" and ("Your data was reset by " .. d.by) or "Your data was reset", "bad")
+			end
 		end
 	end)
 	local btnGui = New("ScreenGui", { Name = "MenuButton", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 20, Enabled = false, Parent = player:WaitForChild("PlayerGui") })

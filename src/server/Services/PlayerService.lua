@@ -717,6 +717,26 @@ local function onPlayerAdded(player)
 	enterGame(player, 1)
 end
 
+-- save + unload the character being played (the client then shows the title menu). Used by the MENU button and,
+-- 0.1.201, by the Dev tab Reset Data (the wiped slot has no Origin, so the menu sends them through character creation)
+function PS.ReturnToMenu(player)
+	for _, fn in ipairs({ R.MarketService.CloseStall, R.ShipService.DespawnShipOf, R.ShipyardService.ExitBuild, R.PartyService.Leave }) do
+		pcall(fn, player)
+	end
+	local char = player.Character
+	player.Character = nil
+	if char then
+		char:Destroy()
+	end
+	R.DataService.Release(player) -- saves (and frees the session lock)
+	derived[player] = nil
+	dirty[player] = nil
+	sentJson[player] = nil
+	for _, a in ipairs({ "Slot", "Heritage", "HeritageMode", "BoostExp", "BoostDrop", "BoostFruit", "Origin", "IntroOrigin" }) do
+		player:SetAttribute(a, nil)
+	end
+end
+
 -- ===== title menu: character slots (open requests, allowed before the player is in the game) =====
 local entering = {}
 local function setupMenuHandlers()
@@ -889,21 +909,7 @@ local function setupMenuHandlers()
 		if not R.DataService.Get(player) then
 			return false, "Not in game"
 		end
-		for _, fn in ipairs({ R.MarketService.CloseStall, R.ShipService.DespawnShipOf, R.ShipyardService.ExitBuild, R.PartyService.Leave }) do
-			pcall(fn, player)
-		end
-		local char = player.Character
-		player.Character = nil
-		if char then
-			char:Destroy()
-		end
-		R.DataService.Release(player) -- saves (and frees the session lock)
-		derived[player] = nil
-		dirty[player] = nil
-		sentJson[player] = nil
-		for _, a in ipairs({ "Slot", "Heritage", "HeritageMode", "BoostExp", "BoostDrop", "BoostFruit" }) do
-			player:SetAttribute(a, nil)
-		end
+		PS.ReturnToMenu(player)
 		return true
 	end, 3)
 	Players.PlayerRemoving:Connect(function(player)

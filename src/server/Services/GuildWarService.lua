@@ -172,25 +172,22 @@ function GW.Start()
 			end
 			R.PlayerService.Recompute(player)
 			return true, "Reset to Lv 1"
-		elseif data.cmd == "resetall" then
-			-- like joining for the very first time: fresh Lv 1 Brawler, starter kit, tutorial quest, start island
+		elseif data.cmd == "resetdata" then
+			-- 0.1.201 (owner): Reset Data (was "New Player" / resetall): the played slot becomes a brand-new character
+			-- (DataService.ResetProfile keeps receipts, perks, guild + its faction, look, race and race spins), saved,
+			-- then the player goes back to the title menu: no Origin = character creation again, then the intro.
+			-- Cannot be undone; the Dev tab asks twice.
+			local slot = R.DataService.Slot(player)
+			warn(string.format("[Admin] RESET DATA by %s (%d) -> %s (%d) slot %s", caller.Name, caller.UserId, player.Name, player.UserId, tostring(slot)))
 			pcall(R.ShipService.DespawnShipOf, player)
 			pcall(R.MarketService.CloseStall, player)
 			pcall(R.FruitService.RemoveFruit, player)
 			pcall(R.CombatService.ClearBuffs, player)
 			R.PearlService.DevReset(player)
 			R.DataService.ResetProfile(player)
-			R.PlayerService.SetAttributes(player)
-			pcall(R.TitleService.Refresh, player, true)
-			R.PlayerService.Recompute(player)
-			R.PlayerService.MarkDirty(player)
-			R.QuestService.Push(player, true)
-			task.defer(function()
-				if player.Parent then
-					R.PlayerService.Respawn(player)
-				end
-			end)
-			return true, "Reset to a brand-new player"
+			R.PlayerService.ReturnToMenu(player)
+			Net.Push(player, "ForceMenu", { reason = "reset", by = caller ~= player and caller.DisplayName or nil })
+			return true, "Data reset: back to character creation"
 		elseif data.cmd == "heritage" then
 			-- test any heritage (+ variant) on the current character
 			local Looks = require(ReplicatedStorage.Shared.Config.Looks)

@@ -277,7 +277,7 @@ function DataService.Load(player, slot)
 	return data
 end
 
--- Dev tool (Settings -> Developer -> Reset to New Player): turn the loaded save into a brand-new one. The same table is
+-- Dev tool (Settings -> Developer -> Reset Data, 0.1.201): turn the loaded save into a brand-new one. The same table is
 -- refilled so every service holding it sees the change. Kept: real-money records (receipts, perks: a Robux purchase must
 -- never be granted twice) and the guild membership (guild member lists live in the guild store).
 function DataService.ResetProfile(player)

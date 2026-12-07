@@ -3205,3 +3205,19 @@ New version notes go at the END of the remake section.
       the materials themselves (the fee is lost). That makes TreasureWood buyable for Doubloons (15000 x 1.25).
     - Offline: tools/test.luau passes; ui_harness snaps panel_Shipwright_buy, order_confirm, order_confirm_short with
       no runtime errors. Not checked in Studio yet (lock held).
+
+  * 0.1.201-remake (owner: "reset data in the Dev tab, type a name, it resets that player's data like the other
+    commands"): Settings -> Developer section "Reset Data" (red) replaces the Player grid's "New Player" (Admin cmd
+    `resetall` is gone, now `resetdata`). It uses the 0.1.112 Target Player box (empty = yourself) and asks first:
+    devGrid entries take an optional c[4](targetText) -> question, shown with UI.Confirm before the request.
+    Server (GuildWarService runAdmin): warn("[Admin] RESET DATA by caller -> target slot n") to the Output, then ship
+    despawn, stall close, fruit removal, buffs cleared, PearlService.DevReset (Gems to 0, ledger "dev_reset"),
+    DataService.ResetProfile (KEEPS receipts, perks, guildId + faction when in a guild, look, heritage, spins and
+    __noSave; everything else = template(), so no origin / originWeapon / seenIntro), then the new
+    `PlayerService.ReturnToMenu` (the MENU button's unload, now shared: close stall, despawn ship, leave shipyard +
+    party, destroy the character, DataService.Release = save + free the lock, clear the Slot / Heritage / Boost /
+    Origin / IntroOrigin attributes) and Net.Push(target, "ForceMenu", { reason = "reset", by }). Menu.lua handles
+    ForceMenu: UI.CloseAll + Menu.Open + toast. Menu.Play on a slot without an Origin opens Menu.StartCreate, and
+    OriginService.Apply sets seenIntro = false, so the intro cutscene plays again after the new pick. Only the slot
+    being played is reset (other slots and the account's bought spins are untouched). Not checked in Studio yet
+    (Studio lock held by S7 at the time).

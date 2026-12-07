@@ -1392,8 +1392,9 @@ end
 -- 0.1.189: a sack slung over the shoulder, from the UpperTorso (front = -z): the tied neck up by the fist of
 -- Cut_CarrySack (arm raised over that shoulder), the bag tipped down the back
 local SHOULDER_SACK = {
-	R = CFrame.new(0.72, 1.25, 0.15) * CFrame.Angles(rad(-42), 0, rad(-10)),
-	L = CFrame.new(-0.72, 1.25, 0.15) * CFrame.Angles(rad(-42), 0, rad(10)),
+	R = CFrame.new(1.05, 1.55, 0.6) * CFrame.Angles(rad(-18), 0, rad(-20)), -- 0.1.195: neck at the fist (measured in Studio:
+	-- the hand sits at about (1.46, 1.73, 0.78) of the torso), the bag down the back (it stuck out 2 studs behind at -42)
+	L = CFrame.new(-1.05, 1.55, 0.6) * CFrame.Angles(rad(-18), 0, rad(20)),
 }
 
 -- 0.1.189 (owner: "make all 3 shadows black"): a flat extra (spec.flat) is pure black, unlit: Neon in black emits

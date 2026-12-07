@@ -3354,3 +3354,10 @@ New version notes go at the END of the remake section.
   * 0.1.210-remake: 0.1.209 never started a charge: Combat InputBegan passed input.Position (Vector3) to
     Combat.PickMob, which subtracts it from a Vector2 (error at Combat:696) -> Vector2.new(X, Y). The sling reticle
     itself showed and followed the mouse in that run.
+  * 0.1.211-remake (owner: reference image "a crosshair like this, not too big" = thin ring + center dot; "when
+    charging zoom in a little and a little camera shake"): Crosshair sling reticle = two ring frames (UICorner 1 +
+    UIStroke Border: dark 3.5 px at 0.45 under a white 1.5 px) + a 3 px dot on a 6 px dark disc; ring diameter
+    RING_MAX 22 -> RING_MIN 12 with ease-out charge, gold at full; arms + charge bar removed. SlingCharge binds
+    GVSlingCam (RenderPriority.Camera + 2): an ADDITIVE FOV offset (cam.FieldOfView += new - old, like Sprint) eased to
+    -Zoom x c(2 - c) while charging and back to 0 after, plus noise tremble Shake x (0.3 + 0.7c) studs (+ roll), and
+    SlingCharge.Kick(0.06 + 0.14c) on release (decays 1.6/s). Only while CameraType is Custom.

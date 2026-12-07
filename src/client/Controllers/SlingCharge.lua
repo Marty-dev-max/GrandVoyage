@@ -89,10 +89,40 @@ function SlingCharge.Release()
 	local c = SlingCharge.Charge()
 	stop()
 	Audio.Play(c > 0.5 and "SlingSnap2" or "SlingSnap", { pitch = 0.9 + 0.25 * c, volume = 0.75 + 0.35 * c })
+	SlingCharge.Kick(0.06 + 0.14 * c)
 	require(script.Parent.Combat).ChargedShot(nil, c)
 end
 
+-- 0.1.211 (owner: "while charging, zoom in a little and shake the camera a little"): the camera narrows by up to
+-- K.Zoom degrees of FOV as the band stretches (added on top of whatever FOV the game has, like Sprint does, and eased
+-- back after the shot) and trembles a little, more as the stretch tightens; the release gives one small kick
+local fovOff, kick = 0, 0
+local function camera(dt)
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local c = SlingCharge.Charge()
+	local want = st.on and -(K.Zoom or 8) * (c * (2 - c)) or 0 -- ease-out: most of the zoom early in the stretch
+	local nf = fovOff + (want - fovOff) * (1 - math.exp(-dt * (st.on and 6 or 10)))
+	if cam.CameraType == Enum.CameraType.Custom then
+		cam.FieldOfView += nf - fovOff
+		local s = (st.on and (K.Shake or 0.05) * (0.3 + 0.7 * c) or 0) + kick
+		if s > 0.001 then
+			local t = os.clock() * 32
+			cam.CFrame = cam.CFrame * CFrame.new(math.noise(t, 11) * s, math.noise(t, 12) * s, 0) * CFrame.Angles(0, 0, math.noise(t, 13) * s * 0.05)
+		end
+	end
+	fovOff = nf
+	kick = math.max(0, kick - dt * 1.6)
+end
+
+function SlingCharge.Kick(amount)
+	kick = math.max(kick, amount)
+end
+
 function SlingCharge.Start()
+	RunService:BindToRenderStep("GVSlingCam", Enum.RenderPriority.Camera.Value + 2, camera)
 	RunService.RenderStepped:Connect(function()
 		if not st.on then
 			return

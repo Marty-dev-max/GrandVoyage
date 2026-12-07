@@ -54,45 +54,49 @@ function Crosshair.Start()
 		end
 	end
 	-- 0.1.209 (owner): with a slingshot in hand the pointer IS a crosshair (it follows the mouse; the screen center
-	-- with Shift Lock): four pixel arms around a dot that close in while the band stretches, gold when fully drawn,
-	-- and a thin charge bar under it. Hidden while a window / the Backpack is open (the normal cursor comes back).
+	-- with Shift Lock). Hidden while a window / the Backpack is open (the normal cursor comes back).
+	-- 0.1.211 (owner's reference, "not too big"): a thin ring with a dot in the middle. The ring tightens while the
+	-- band stretches (RING_MAX -> RING_MIN px across) and turns gold when fully drawn; a soft dark rim keeps it
+	-- readable on bright sand and at night alike.
+	local RING_MAX, RING_MIN = 22, 12
+	local DARK, WHITE, GOLD = Color3.fromRGB(12, 10, 20), Color3.new(1, 1, 1), Color3.fromRGB(255, 214, 80)
 	local sling = Instance.new("Frame")
 	sling.AnchorPoint = Vector2.new(0.5, 0.5)
 	sling.Size = UDim2.fromOffset(2, 2)
 	sling.BackgroundTransparency = 1
 	sling.Visible = false
 	sling.Parent = gui
-	local function pixel(parent, color, z)
+	local function circle(size, z)
 		local f = Instance.new("Frame")
-		f.BorderSizePixel = 0
-		f.BackgroundColor3 = color
-		f.ZIndex = z
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Parent = parent
+		f.Position = UDim2.fromScale(0.5, 0.5)
+		f.Size = UDim2.fromOffset(size, size)
+		f.BorderSizePixel = 0
+		f.ZIndex = z
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(1, 0)
+		corner.Parent = f
+		f.Parent = sling
 		return f
 	end
-	local DARK, WHITE, GOLD = Color3.fromRGB(12, 10, 20), Color3.new(1, 1, 1), Color3.fromRGB(255, 214, 80)
-	local dotO, dot = pixel(sling, DARK, 1), pixel(sling, WHITE, 2)
-	dotO.Size, dot.Size = UDim2.fromOffset(PX * 2 + 4, PX * 2 + 4), UDim2.fromOffset(PX * 2, PX * 2)
-	dotO.Position, dot.Position = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-	local arms = {}
-	for _, d in ipairs({ Vector2.new(1, 0), Vector2.new(-1, 0), Vector2.new(0, 1), Vector2.new(0, -1) }) do
-		local len, thick = PX * 3, PX
-		local sz = d.X ~= 0 and Vector2.new(len, thick) or Vector2.new(thick, len)
-		local o, w = pixel(sling, DARK, 1), pixel(sling, WHITE, 2)
-		o.Size, w.Size = UDim2.fromOffset(sz.X + 4, sz.Y + 4), UDim2.fromOffset(sz.X, sz.Y)
-		table.insert(arms, { d = d, o = o, w = w, len = len })
+	local function ring(z, thick, color, transp)
+		local f = circle(RING_MAX, z)
+		f.BackgroundTransparency = 1
+		local s = Instance.new("UIStroke")
+		s.Thickness = thick
+		s.Color = color
+		s.Transparency = transp
+		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		s.Parent = f
+		return f, s
 	end
-	local barO = pixel(sling, DARK, 1)
-	barO.Size = UDim2.fromOffset(30, 6)
-	barO.Position = UDim2.new(0.5, 0, 0.5, 26)
-	local bar = Instance.new("Frame")
-	bar.BorderSizePixel = 0
-	bar.BackgroundColor3 = WHITE
-	bar.Position = UDim2.fromOffset(2, 2)
-	bar.Size = UDim2.fromOffset(0, 2)
-	bar.ZIndex = 2
-	bar.Parent = barO
+	local rimO = ring(1, 3.5, DARK, 0.45) -- the dark rim under the white line
+	local rimW, rimStroke = ring(2, 1.5, WHITE, 0)
+	local dotO = circle(6, 1)
+	dotO.BackgroundColor3 = DARK
+	dotO.BackgroundTransparency = 0.45
+	local dot = circle(3, 2)
+	dot.BackgroundColor3 = WHITE
 	local SlingCharge = require(script.Parent.SlingCharge)
 	local UI = require(script.Parent.Parent.UI.UIKit)
 	local Backpack = require(script.Parent.Parent.UI.Backpack)
@@ -112,19 +116,12 @@ function Crosshair.Start()
 			local m = UserInputService:GetMouseLocation()
 			sling.Position = UDim2.fromOffset(m.X, m.Y)
 			local c = SlingCharge.Charge()
-			local charging = SlingCharge.Charging()
-			local gap = 14 - 9 * c -- the arms close in as the band tightens
+			local d = math.floor(RING_MAX - (RING_MAX - RING_MIN) * c * (2 - c) + 0.5)
+			rimO.Size = UDim2.fromOffset(d, d)
+			rimW.Size = rimO.Size
 			local col = c >= 1 and GOLD or WHITE
-			for _, a in ipairs(arms) do
-				local p = a.d * (gap + a.len / 2)
-				a.o.Position = UDim2.new(0.5, p.X, 0.5, p.Y)
-				a.w.Position = a.o.Position
-				a.w.BackgroundColor3 = col
-			end
+			rimStroke.Color = col
 			dot.BackgroundColor3 = col
-			barO.Visible = charging
-			bar.Size = UDim2.fromOffset(math.floor(26 * c + 0.5), 2)
-			bar.BackgroundColor3 = col
 		end
 	end)
 end

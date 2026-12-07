@@ -49,7 +49,8 @@ end
 -- c = 0..1 (Time s for a full stretch; the server clamps the client's value to the hold time it saw itself, + Slack).
 -- A full stretch flies SpeedBonus faster, drops Straighter less, reaches RangeBonus farther and hits DamageBonus
 -- harder; a quick tap scatters inside a cone of Spread degrees (Spread x (1 - c)).
-P.SlingCharge = { Time = 1.1, SpeedBonus = 0.9, Straighter = 0.7, RangeBonus = 0.6, DamageBonus = 1.0, Spread = 7, Slack = 0.15 }
+-- 0.1.211: Zoom = FOV degrees the camera narrows at a full stretch, Shake = studs of camera tremble (client feel only)
+P.SlingCharge = { Time = 1.1, SpeedBonus = 0.9, Straighter = 0.7, RangeBonus = 0.6, DamageBonus = 1.0, Spread = 7, Slack = 0.15, Zoom = 8, Shake = 0.05 }
 
 -- a copy of the profile flown at charge c
 function P.Charged(cfg, c)

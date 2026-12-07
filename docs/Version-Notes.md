@@ -2851,3 +2851,8 @@ New version notes go at the END of the remake section.
     Hated mid-window = "Refused", red buttons. Server FactionBuy / FenceSell call `RepService.Refresh(player, true)`
     before pricing, so a sale uses the standing NOW (a bounty change only reached RepTier_Marine on the 10 s loop).
     The Rogue Smith's x1.1 does not depend on standing (nothing to refresh). Not checked in Studio.
+  * 0.1.159-remake (S7 C1 Studio run 2 of 0.1.156): the Castaway intro ran to the end, IntroSeen cleared the
+    attribute, HUD/camera came back. Fixes: the Custom camera kept orbiting from the last shot (under the character):
+    cleanup puts the camera 14 studs behind + 6 above the root first. Splash bits were huge squares: size 0.32 -> 0.05,
+    speed 12-28. Studio-only scrub: player attribute `CutsceneScrub` = "Castaway@300" plays that cutscene frozen on that
+    frame (change the value to move, clear it to end), because MCP screen captures time out during a running cutscene.

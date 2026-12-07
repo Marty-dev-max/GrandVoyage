@@ -287,13 +287,13 @@ local function burst(folder, kind, pos, n)
 		e = emitter(p, {
 			Texture = Textures.px_cube or Textures.px_square,
 			Lifetime = NumberRange.new(0.6, 1.3),
-			Speed = NumberRange.new(14, 34),
+			Speed = NumberRange.new(12, 28),
 			SpreadAngle = Vector2.new(35, 35),
 			EmissionDirection = Enum.NormalId.Top,
 			Acceleration = V3(0, -70, 0),
 			Rotation = NumberRange.new(0, 360),
 			RotSpeed = NumberRange.new(-200, 200),
-			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0.1) }),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.32), NumberSequenceKeypoint.new(1, 0.05) }),
 			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.8, 0.2), NumberSequenceKeypoint.new(1, 1) }),
 			Color = ColorSequence.new(hex("e8f6ff"), hex("9fd6ee")),
 			LightEmission = 0.2,
@@ -428,7 +428,7 @@ local function yawTo(dx, dz)
 end
 
 -- ------------------------------------------------------------------ the player
-local function run(def, ctx)
+local function run(def, ctx, opts)
 	local folder = Instance.new("Folder")
 	folder.Name = "Cutscene"
 	folder.Parent = workspace
@@ -986,6 +986,13 @@ local function run(def, ctx)
 		hideGuis()
 		local now = os.clock()
 		local f = (now - t0) * FPS
+		if opts.scrub then -- Studio check: hold the frame the attribute names (nil = stop)
+			f = opts.scrub()
+			if not f then
+				skipped = true
+				break
+			end
+		end
 		if f >= def.frames then
 			break
 		end
@@ -1086,6 +1093,12 @@ local function cleanup(ctx)
 	State.bossIntroUntil = 0
 	local cam = workspace.CurrentCamera
 	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	-- start the normal camera from behind the character (it keeps orbiting from wherever the last shot left it)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root then
+		local back = root.Position - root.CFrame.LookVector * 14 + Vector3.new(0, 6, 0)
+		cam.CFrame = CFrame.lookAt(back, root.Position + Vector3.new(0, 2, 0))
+	end
 	cam.CameraType = Enum.CameraType.Custom
 	cam.FieldOfView = 70
 	if hum then
@@ -1109,14 +1122,15 @@ local function cleanup(ctx)
 end
 
 -- play a cutscene by id (an Origin id); yields until it is over. Returns true when it ran to the end or was skipped.
-function Cutscene.Play(id)
+-- opts.scrub (Studio checks) = function returning the frame to hold, nil to stop.
+function Cutscene.Play(id, opts)
 	local def = Cfg.Get(id)
 	if not def or Cutscene.Playing then
 		return false
 	end
 	Cutscene.Playing = true
 	local ctx = { conns = {}, sounds = {}, hiddenGuis = {}, hiddenParts = {}, core = {} }
-	local ok, err = pcall(run, def, ctx)
+	local ok, err = pcall(run, def, ctx, opts or {})
 	if not ok then
 		warn("[Cutscene] " .. tostring(id) .. ": " .. tostring(err))
 	end
@@ -1165,6 +1179,26 @@ function Cutscene.Start()
 		end)
 	end
 	player:GetAttributeChangedSignal("IntroOrigin"):Connect(check)
+	-- Studio only: player attribute CutsceneScrub = "Castaway@300" holds that frame (change it to move, clear it to
+	-- end), so a shot can be checked with a still screen capture
+	if RunService:IsStudio() then
+		local function scrubFrame()
+			local v = player:GetAttribute("CutsceneScrub")
+			local id, fr = type(v) == "string" and v:match("^(%w+)@([%d%.]+)$")
+			return id, tonumber(fr)
+		end
+		player:GetAttributeChangedSignal("CutsceneScrub"):Connect(function()
+			local id = scrubFrame()
+			if id and not Cutscene.Playing then
+				task.spawn(Cutscene.Play, id, {
+					scrub = function()
+						local id2, f = scrubFrame()
+						return id2 == id and f or nil
+					end,
+				})
+			end
+		end)
+	end
 	check()
 end
 

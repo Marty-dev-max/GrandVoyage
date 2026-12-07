@@ -3331,3 +3331,20 @@ New version notes go at the END of the remake section.
     A gain shows only when >= Heal.MinHp and >= Heal.MinRatio (4%) of max HP and 1.5 s after the character spawned
     (regen ticks and respawn fills stay quiet). Also: PlayerService Profile push now carries hotbar / hotbarHidden /
     held (0.1.207 lost the weapon slot after key 1), Backpack hint in the pixel font (the ` glyph was missing).
+  * 0.1.209-remake (owner: "slingshot: hold to stretch, longer = straighter / faster / stronger, release fires; aim
+    at the cursor any direction; crosshair cursor; stretch + snap sounds; server-side damage/accuracy, charge clamped
+    to the real hold; keep the 0.1.133 projectiles"): `Controllers/SlingCharge` (Ready = a Sling-kind weapon held
+    ("w:" hotbar key), manual mode). LMB down (Combat InputBegan, before the hold-repeat path) = Begin: `SlingDraw`
+    request (server stamps os.clock in CombatService slingDraw), SlingStretch sound (pitch 0.85 -> 1.3 with charge),
+    looped `Sling_Draw` clip (runtime KeyframeSequence fallback until uploaded), BlkTick at full. LMB up = Release:
+    SlingSnap / SlingSnap2 locally, `Combat.ChargedShot(nil, c)` (waits up to 0.6 s for the M1 gap, aims with shotAim
+    at the live mouse point, sends Attack { aim, target, perfect, charge }). Server Attack for kind "Sling":
+    c = clamp(min(data.charge, (now - t0 + Slack) / Time)), cfg = `Projectiles.Charged(cfg, c)` (speed x(1 + 0.9c),
+    gravity x(1 - 0.7c), range x(1 + 0.6c)), damage x(1 + 1.0c), aim scattered in a cone of Spread x (1 - c) = 7
+    degrees (spreadAim, uniform on the disc); no SlingDraw = c 0. fx.sling + fx.charge -> VFX weaponFX.Slingshot
+    pebble branch (no flash / smoke / musket bang, snap for other players only, trail length + glow by c, full draw =
+    Flash + Ring at the fork, impact size 2.4 + 2c). Crosshair.lua: a second reticle (dot + 4 arms, gap 14 -> 5 px,
+    gold at full, charge bar) that follows GetMouseLocation while SlingCharge.Ready() and no window / Backpack is
+    open; MouseIconEnabled off only while a reticle shows. Musket-named items keep the gun shot (Projectiles.Kind).
+    Not covered: touch taps still fire uncharged (scatter 7 degrees); Auto Battle / locked-target shots (no pointer
+    aim) fly uncharged without scatter, as before.

@@ -254,6 +254,14 @@ C.Hammer_Sweep = { rig = "R15", priority = "Action", strike = 0.2, keys = {
 -- ===== Sniper (Slingshot): draw and release =====
 local SLING_READY = { LeftUpperArm = { 40, 0, -10 }, LeftLowerArm = { 30, 0, 0 }, RightUpperArm = { 20, 0, 10 }, RightLowerArm = { 50, 0, 0 } }
 C.Sling_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.4, keys = { { t = 0, pose = SLING_READY }, { t = 0.7, pose = with(SLING_READY, { UpperTorso = { 3, 0, 0 } }) }, { t = 1.4, pose = SLING_READY } } }
+-- 0.1.209 (owner): the charged slingshot holds the band drawn while the button is held (looped, SlingCharge): fork arm
+-- straight out, the pouch pulled back past the cheek, a slight tremble of the drawing arm as it strains
+local SLING_DRAW = { LeftUpperArm = { 90, 0, 0 }, LeftLowerArm = { 0, 0, 0 }, RightUpperArm = { 85, 0, -32 }, RightLowerArm = { 125, 0, 0 }, UpperTorso = { 0, -25, 0 }, Head = { 0, 20, 0 } }
+C.Sling_Draw = { rig = "R15", loop = true, priority = "Action", length = 0.5, keys = {
+	{ t = 0, pose = SLING_DRAW },
+	{ t = 0.25, pose = with(SLING_DRAW, { RightUpperArm = { 86, 0, -36 }, UpperTorso = { 2, -27, 0 } }) },
+	{ t = 0.5, pose = SLING_DRAW },
+} }
 C.Sling_Shoot = { rig = "R15", priority = "Action", strike = 0.13, trail = false, keys = {
 	{ t = 0, pose = SLING_READY },
 	{ t = 0.1, pose = { LeftUpperArm = { 90, 0, 0 }, LeftLowerArm = { 0, 0, 0 }, RightUpperArm = { 85, 0, -32 }, RightLowerArm = { 125, 0, 0 }, UpperTorso = { 0, -25, 0 }, Head = { 0, 20, 0 } } },

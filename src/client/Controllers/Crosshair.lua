@@ -53,13 +53,78 @@ function Crosshair.Start()
 			end
 		end
 	end
-	local shown = false
+	-- 0.1.209 (owner): with a slingshot in hand the pointer IS a crosshair (it follows the mouse; the screen center
+	-- with Shift Lock): four pixel arms around a dot that close in while the band stretches, gold when fully drawn,
+	-- and a thin charge bar under it. Hidden while a window / the Backpack is open (the normal cursor comes back).
+	local sling = Instance.new("Frame")
+	sling.AnchorPoint = Vector2.new(0.5, 0.5)
+	sling.Size = UDim2.fromOffset(2, 2)
+	sling.BackgroundTransparency = 1
+	sling.Visible = false
+	sling.Parent = gui
+	local function pixel(parent, color, z)
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = color
+		f.ZIndex = z
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Parent = parent
+		return f
+	end
+	local DARK, WHITE, GOLD = Color3.fromRGB(12, 10, 20), Color3.new(1, 1, 1), Color3.fromRGB(255, 214, 80)
+	local dotO, dot = pixel(sling, DARK, 1), pixel(sling, WHITE, 2)
+	dotO.Size, dot.Size = UDim2.fromOffset(PX * 2 + 4, PX * 2 + 4), UDim2.fromOffset(PX * 2, PX * 2)
+	dotO.Position, dot.Position = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	local arms = {}
+	for _, d in ipairs({ Vector2.new(1, 0), Vector2.new(-1, 0), Vector2.new(0, 1), Vector2.new(0, -1) }) do
+		local len, thick = PX * 3, PX
+		local sz = d.X ~= 0 and Vector2.new(len, thick) or Vector2.new(thick, len)
+		local o, w = pixel(sling, DARK, 1), pixel(sling, WHITE, 2)
+		o.Size, w.Size = UDim2.fromOffset(sz.X + 4, sz.Y + 4), UDim2.fromOffset(sz.X, sz.Y)
+		table.insert(arms, { d = d, o = o, w = w, len = len })
+	end
+	local barO = pixel(sling, DARK, 1)
+	barO.Size = UDim2.fromOffset(30, 6)
+	barO.Position = UDim2.new(0.5, 0, 0.5, 26)
+	local bar = Instance.new("Frame")
+	bar.BorderSizePixel = 0
+	bar.BackgroundColor3 = WHITE
+	bar.Position = UDim2.fromOffset(2, 2)
+	bar.Size = UDim2.fromOffset(0, 2)
+	bar.ZIndex = 2
+	bar.Parent = barO
+	local SlingCharge = require(script.Parent.SlingCharge)
+	local UI = require(script.Parent.Parent.UI.UIKit)
+	local Backpack = require(script.Parent.Parent.UI.Backpack)
+	local shown, slingOn = false, false
 	RunService.RenderStepped:Connect(function()
-		local want = not State.auto and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
-		if want ~= shown then
-			shown = want
+		local locked = UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
+		local wantSling = UserInputService.MouseEnabled and SlingCharge.Ready() and not UI.AnyOpen() and not Backpack.IsOpen()
+		local want = (not State.auto and locked) or wantSling
+		if want ~= shown or wantSling ~= slingOn then
+			shown, slingOn = want, wantSling
 			gui.Enabled = want
+			holder.Visible = not wantSling
+			sling.Visible = wantSling
 			UserInputService.MouseIconEnabled = not want
+		end
+		if wantSling then
+			local m = UserInputService:GetMouseLocation()
+			sling.Position = UDim2.fromOffset(m.X, m.Y)
+			local c = SlingCharge.Charge()
+			local charging = SlingCharge.Charging()
+			local gap = 14 - 9 * c -- the arms close in as the band tightens
+			local col = c >= 1 and GOLD or WHITE
+			for _, a in ipairs(arms) do
+				local p = a.d * (gap + a.len / 2)
+				a.o.Position = UDim2.new(0.5, p.X, 0.5, p.Y)
+				a.w.Position = a.o.Position
+				a.w.BackgroundColor3 = col
+			end
+			dot.BackgroundColor3 = col
+			barO.Visible = charging
+			bar.Size = UDim2.fromOffset(math.floor(26 * c + 0.5), 2)
+			bar.BackgroundColor3 = col
 		end
 	end)
 end

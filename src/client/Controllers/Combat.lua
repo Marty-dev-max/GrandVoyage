@@ -785,6 +785,37 @@ local function shotAim(screenPos)
 end
 Combat.ShotAim = shotAim
 
+-- 0.1.209 (owner): a charged slingshot shot (SlingCharge.Release): c = 0..1 how far the band was stretched. Waits a
+-- moment for the attack gap if you let go too early, then fires at the pointer (nil = the mouse / screen center).
+function Combat.ChargedShot(screenPos, c)
+	local d = State.derived
+	local interval = d and d.attackInterval or 1.2
+	task.spawn(function()
+		local giveUp = os.clock() + 0.6
+		while not m1Ready(interval) do
+			if os.clock() > giveUp then
+				return
+			end
+			task.wait()
+		end
+		local r, h = root(), hum()
+		if not r or not h or h.Health <= 0 then
+			return
+		end
+		local picked = screenPos and Combat.PickMob(screenPos)
+		if picked and picked ~= State.target then
+			Combat.SetTarget(picked)
+		end
+		local aim = shotAim(screenPos)
+		if not aim then
+			return
+		end
+		local perfect = m1Swing(interval)
+		turnTo(r, Vector3.new(aim.X, r.Position.Y, aim.Z))
+		Net.Request("Attack", { aim = aim, target = picked, perfect = perfect or nil, charge = c })
+	end)
+end
+
 -- one swing (rate-limited to your attack speed); screenPos = pointer position or nil (attack button)
 function Combat.ManualAttack(screenPos)
 	if State.auto or State.build.active or player:GetAttribute("Vending") or atHelm() then
@@ -1699,6 +1730,17 @@ function Combat.Start()
 				end
 				return
 			end
+			-- 0.1.209: a slingshot in hand: holding the button stretches the band, letting go shoots (SlingCharge)
+			local SlingCharge = require(script.Parent.SlingCharge)
+			if SlingCharge.Ready() then
+				local picked = Combat.PickMob(input.Position)
+				if picked and picked ~= State.target then
+					Combat.SetTarget(picked)
+				end
+				Combat.NotePress()
+				SlingCharge.Begin()
+				return
+			end
 			mouseHeld, holdPos = true, input.Position
 			Combat.NotePress()
 			Combat.ClickAt(input.Position)
@@ -1862,6 +1904,7 @@ function Combat.Start()
 	UserInputService.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			mouseHeld = false
+			require(script.Parent.SlingCharge).Release()
 		end
 	end)
 	RunService.Heartbeat:Connect(function()

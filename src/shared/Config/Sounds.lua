@@ -145,6 +145,10 @@ add("SliceCut", "SFX", 0.6, "", { id = "rbxassetid://9116197246" }) -- Knife Sla
 add("HammerThud", "SFX", 0.8, "", { id = "rbxassetid://9114757499", rolloff = 260 }) -- Sledgehammer Impacts 5
 add("CannonBlast", "SFX", 0.9, "", { id = "rbxassetid://9117876319", rolloff = 700 }) -- Power Explosions Big Heavy Searing Boom 1
 add("MusketShot", "SFX", 0.7, "", { id = "rbxassetid://9112912191", rolloff = 500 }) -- ProSoundEffects 12 Gauge Shotgun 2 (v0.25.80 Sharpshooter musket)
+-- 0.1.209 charged slingshot (Creator Store, ProSoundEffects): the band creaks while you hold, snaps on release
+add("SlingStretch", "SFX", 0.55, "", { id = "rbxassetid://9118743602" }) -- Rubber Stretch 1 (5 s, stopped on release)
+add("SlingSnap", "SFX", 0.6, "", { id = "rbxassetid://9119215650", rolloff = 220 }) -- Slingshot Firing Snap 1
+add("SlingSnap2", "SFX", 0.6, "", { id = "rbxassetid://9119215958", rolloff = 220 }) -- Slingshot Firing Snap 2
 -- v0.25.80 Conqueror's Roar: one burst per player (picked by UserId) + an electric crackle while the aura hangs on
 add("RoarBurst1", "SFX", 0.85, "", { id = "rbxassetid://9114315023", rolloff = 600 }) -- ProSoundEffects Energy Burst Growl 1
 add("RoarBurst2", "SFX", 0.85, "", { id = "rbxassetid://9114315137", rolloff = 600 }) -- Energy Burst Growl 3

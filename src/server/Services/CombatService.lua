@@ -33,6 +33,21 @@ local CLEAVE_MAX = 4 -- (v0.25.51: the Navigator's baton is melee now)
 local combos = {} -- player -> { n, last }
 local WeaponInfo = require(Shared.Modules.WeaponInfo)
 local Hotbar = require(Shared.Modules.Hotbar) -- 0.1.207 empty hands = no attack
+local Projectiles = require(Shared.Config.Projectiles)
+-- 0.1.209 charged slingshot: when the band started stretching (SlingDraw), on the server's own clock
+local slingDraw = {} -- player -> os.clock()
+-- a shot aimed at `aim` scattered inside a cone of `deg` degrees (uniform over the cone's disc)
+local function spreadAim(origin, aim, deg)
+	local d = aim - origin
+	if deg <= 0 or d.Magnitude < 0.5 then
+		return aim
+	end
+	local up = math.abs(d.Unit.Y) > 0.98 and Vector3.xAxis or Vector3.yAxis
+	local cf = CFrame.lookAt(origin, aim, up)
+	local a = math.rad(deg) * math.sqrt(math.random())
+	local dir = (cf * CFrame.Angles(0, 0, math.random() * 2 * math.pi) * CFrame.Angles(a, 0, 0)).LookVector
+	return origin + dir * d.Magnitude
+end
 local WeaponRange = WeaponInfo.Range
 
 function Combat.Init(registry)
@@ -897,9 +912,25 @@ local function setup()
 		local range = WeaponRange[wType] or 10
 		-- 0.1.133 projectiles: a shooting weapon fires at the client's aim point (mouse / crosshair) with or without a
 		-- target; a locked target alone = aim at its body. The server traces the flight itself (walls, first body).
-		local shotCfg = WeaponInfo.ShotOf(R.DataService.Get(player))
+		local shotCfg, shotKind = WeaponInfo.ShotOf(R.DataService.Get(player))
 		local origin = root and Shots.Origin(root.Position)
 		local aim = shotCfg and origin and Shots.Aim(origin, data.aim)
+		-- 0.1.209 (owner): a slingshot shot is charged: the client's 0..1 is clamped to the hold time the server saw
+		-- (SlingDraw .. now); more charge = faster, flatter, farther, harder and less scattered (Projectiles.SlingCharge).
+		-- A shot with no pointer aim (Auto Battle / a locked target) flies uncharged and unscattered, as before.
+		local slingC
+		if shotKind == "Sling" and origin then
+			local k = Projectiles.SlingCharge
+			local t0 = slingDraw[player]
+			slingDraw[player] = nil
+			local want = tonumber(data.charge) or 0
+			want = want == want and want or 0
+			slingC = math.clamp(math.min(want, t0 and (now - t0 + k.Slack) / k.Time or 0), 0, 1)
+			shotCfg = Projectiles.Charged(shotCfg, slingC)
+			if aim then
+				aim = spreadAim(origin, aim, k.Spread * (1 - slingC))
+			end
+		end
 		if not root or not (target or aim) then
 			return false
 		end
@@ -941,6 +972,9 @@ local function setup()
 		if perfect then
 			mult *= rh.Perfect * (flawless and rh.Flawless or 1)
 		end
+		if slingC then
+			mult *= 1 + Projectiles.SlingCharge.DamageBonus * slingC
+		end
 		-- 0.1.133: the shot flies its ballistic path from the shoulder: it hits the FIRST body on the way (the locked
 		-- target, any other monster / fair-game player, an NPC hull) or stops on a wall (no damage behind it)
 		local shot
@@ -978,6 +1012,9 @@ local function setup()
 			fx.to, fx.o, fx.vel, fx.g, fx.t = shot.pos, shot.from, shot.vel, shot.g, shot.t
 			fx.hit = shot.kind == "body" or nil
 			fx.wall = shot.kind == "wall" and shot.normal or nil
+		end
+		if slingC then
+			fx.sling, fx.charge = true, math.floor(slingC * 100 + 0.5) / 100
 		end
 		Net.FX("BasicAttack", fx, root.Position, 250)
 		local hopts = ammo and { critBonus = ammo.critBonus, ignoreDef = ammo.ignoreDef, slow = ammo.slow, splash = ammo.splash, element = ammo.element, dot = ammo.dot } or {}
@@ -1142,7 +1179,16 @@ local function setup()
 	end, 0.08)
 	Players.PlayerRemoving:Connect(function(pl)
 		slings[pl] = nil
+		slingDraw[pl] = nil
 	end)
+	-- 0.1.209: the band starts stretching (the client holds the attack button with a slingshot in hand)
+	Net.Handle("SlingDraw", function(player)
+		if not alive(player) or emptyHands(player) then
+			return false
+		end
+		slingDraw[player] = os.clock()
+		return true
+	end, 0.1)
 
 	-- ===== v0.25.79 Channel skills (Shield: Barrier Wall / Dome): start on key down, end on key up =====
 	local function endChannel(player, ch)

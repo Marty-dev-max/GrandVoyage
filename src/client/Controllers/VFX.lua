@@ -1162,6 +1162,52 @@ local weaponFX = {
 		end
 	end,
 	Slingshot = function(d)
+		if d.sling then
+			-- 0.1.209 (owner): a real SLINGSHOT shot (not a gun): no flash or smoke, the band's snap and a pebble leaving
+			-- the fork; the harder it was drawn (d.charge 0..1) the longer and brighter its streak, a full draw adds a
+			-- white release ring and a bigger impact
+			local c = math.clamp(tonumber(d.charge) or 0, 0, 1)
+			local fork = typeof(d.char) == "Instance" and d.char:FindFirstChild("LeftHand")
+			local from = fork and fork.Position or d.from
+			local dir = (d.to - from).Magnitude > 0.1 and (d.to - from).Unit or Vector3.zAxis
+			local mine = d.char == game:GetService("Players").LocalPlayer.Character
+			if not mine then -- (your own snap already played when you let go: SlingCharge)
+				Audio.Play(c > 0.5 and "SlingSnap2" or "SlingSnap", { pos = from, volume = 0.6 + 0.3 * c, pitch = 0.9 + 0.25 * c })
+			end
+			if c >= 0.95 then
+				VFX.Flash(from + dir * 0.8, Color3.fromRGB(255, 250, 225), 1.6)
+				VFX.Ring(from + dir * 0.8, 2.6, Color3.fromRGB(255, 245, 210), 0.22)
+			end
+			local stone = Color3.fromRGB(122, 116, 108)
+			local pebble = part(Vector3.one * (0.42 + 0.12 * c), stone, CFrame.lookAt(from, d.to), nil, Enum.Material.Slate, 0)
+			local a0 = Instance.new("Attachment")
+			a0.Position = Vector3.new(0, 0.16, 0)
+			a0.Parent = pebble
+			local a1 = Instance.new("Attachment")
+			a1.Position = Vector3.new(0, -0.16, 0)
+			a1.Parent = pebble
+			local tr = Instance.new("Trail")
+			tr.Attachment0, tr.Attachment1 = a0, a1
+			tr.Color = ColorSequence.new(Color3.fromRGB(255, 255, 240), c >= 0.95 and Color3.fromRGB(255, 214, 110) or Color3.fromRGB(210, 205, 195))
+			tr.Transparency = NumberSequence.new(0.25 - 0.2 * c, 1)
+			tr.WidthScale = NumberSequence.new(1, 0.2)
+			tr.Lifetime = 0.06 + 0.14 * c
+			tr.LightEmission = 0.4 + 0.6 * c
+			tr.LightInfluence = 0
+			tr.FaceCamera = true
+			tr.Parent = pebble
+			local t0 = os.clock()
+			flyShot(d, from + dir * 0.6, function(pos, vdir)
+				pebble.CFrame = CFrame.lookAt(pos, pos + vdir) * CFrame.Angles((os.clock() - t0) * 20, 0, 0)
+			end, function(at, vdir)
+				pebble:Destroy()
+				if shotEnd(d, at, vdir, Color3.fromRGB(235, 225, 200)) then
+					VFX.ImpactSplit(at, vdir, Color3.fromRGB(240, 230, 205), 2.4 + 2 * c)
+				end
+				Voxels.Blocks(at, { count = 3 + math.floor(3 * c), colors = { stone, Color3.fromRGB(170, 160, 145) }, size = 0.22, speed = 8 + 6 * c, up = 5, life = 0.45, collide = false })
+			end)
+			return
+		end
 		-- v0.25.81 (owner): the Sharpshooter's M1 fires a MUSKET BALL: muzzle flash + gunsmoke, a dark ball in a bright
 		-- streak, a split impact with iron chips (lighter than the Lead Pellet skill)
 		local hand = typeof(d.char) == "Instance" and d.char:FindFirstChild("RightHand")

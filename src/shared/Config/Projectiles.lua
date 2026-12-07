@@ -45,6 +45,22 @@ function P.For(wType, itemName)
 	return kind and P.Types[kind], kind
 end
 
+-- 0.1.209-remake (owner): a slingshot is CHARGED: hold the attack button to stretch the band, release to shoot.
+-- c = 0..1 (Time s for a full stretch; the server clamps the client's value to the hold time it saw itself, + Slack).
+-- A full stretch flies SpeedBonus faster, drops Straighter less, reaches RangeBonus farther and hits DamageBonus
+-- harder; a quick tap scatters inside a cone of Spread degrees (Spread x (1 - c)).
+P.SlingCharge = { Time = 1.1, SpeedBonus = 0.9, Straighter = 0.7, RangeBonus = 0.6, DamageBonus = 1.0, Spread = 7, Slack = 0.15 }
+
+-- a copy of the profile flown at charge c
+function P.Charged(cfg, c)
+	local k = P.SlingCharge
+	local out = table.clone(cfg)
+	out.speed = cfg.speed * (1 + k.SpeedBonus * c)
+	out.gravity = cfg.gravity * (1 - k.Straighter * c)
+	out.range = cfg.range * (1 + k.RangeBonus * c)
+	return out
+end
+
 -- how far a held aim point may be from the shooter (anything farther is pulled in along the same line)
 P.MaxAim = 600
 -- the shot leaves this far above the shooter's root (shoulder height)

@@ -41,6 +41,7 @@ T.Of = {
 	DockRat = { "Slash", "Blunt" }, -- quick with his own blade
 	HulkJailer = { "Blunt", "Slash" }, -- thick leather jerkin
 	TombRobber = { "Slash", "Pierce" }, -- padded coat
+	NavyRaider = { "Pierce", "Blunt" }, -- drilled to parry blades, nothing under the stripes
 	GullBoss = { "Pierce", "Blunt" }, -- quick on his feet, slow to get up
 	WharfKing = { "Slash", "Pierce" }, -- parries blades, wide open to a shot
 	HulkWarden = { "Blunt", "Element" }, -- iron-studded coat, hates the heat

@@ -475,10 +475,10 @@ Q.Prologue = {
 		},
 		{
 			id = "PR2", island = "InkwellIsle", title = "Stolen Archive",
-			dialog = { "Professor Quill. Tomb Robbers took the books to sell, the ones digging in the old ruins beyond the library hill.", "Bring the books back. They fight dirty: hold F to block." },
-			goal = { kind = "Kill", target = "TombRobber", count = 5 }, text = "Defeat Tomb Robbers",
-			hint = "The ruins are beyond the library hill. Click to attack, hold F to block.",
-			at = { spawn = "TombRobber" }, reward = { beli = 150, exp = 60, job = 40, items = { { "MeatOnBone", 3 } } },
+			dialog = { "Professor Quill. That was the Navy: no flag, sealed orders from the very top. They want this history gone.", "They are crating the books at their camp below the library hill. Take them back before their ship comes. They fight in drill: hold F to block." },
+			goal = { kind = "Kill", target = "NavyRaider", count = 5 }, text = "Defeat Navy Raiders",
+			hint = "Their camp is on the flat ground below the library hill. Click to attack, hold F to block.",
+			at = { spawn = "NavyRaider" }, reward = { beli = 150, exp = 60, job = 40, items = { { "MeatOnBone", 3 } } },
 		},
 		{
 			id = "PR3", island = "InkwellIsle", title = "Under Daybreak",

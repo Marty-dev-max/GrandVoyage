@@ -3059,3 +3059,11 @@ New version notes go at the END of the remake section.
     shot 5 camera rises y 305.6 -> 309.0 over 12.0-13.7 s as keyed, no console errors. 0.1.182 seen in Studio: Navy
     raiders read (stripes + white caps, officer coat), cap silhouettes in shot 6, officer line shows, a test
     always-on-top tag added mid-cutscene stayed hidden and came back after, no errors.
+  * 0.1.183-remake (S7, owner: "change PR2 to Navy"): quest PR2 "Stolen Archive" now kills 5 NavyRaider (new mob, Lv 3,
+    TombRobber stats, AGI type, MonsterLooks Sailor Stripes + MarineCap + cutlass, card armor VIT +1 Max SP +15, damage
+    weak Pierce/Blunt, faction Marine AND F.Rogue so killing them costs no Marine rep, like the Conch Bay rogues).
+    Inkwell spawn "Navy Camp" raw offset (31, 14) r 12 (world (-50, 11) from the island centre after x1.5 + 143.5 deg:
+    flat y 11 grass below the library hill, picked in Studio with raycasts, 50+ studs from every prompt NPC, 120+ from
+    the ruins / Ink Woods zones; MobZones dresses it as a camp). Tomb Robbers keep the Old Ruins (Legends #39 / #40
+    use them; TombDigger still summons them). Quill's PR2 lines retold for the Navy raid ("sealed orders from the very
+    top"). Quest progress of a player mid-PR2 keeps its count and now counts Navy Raiders. Data tests pass.

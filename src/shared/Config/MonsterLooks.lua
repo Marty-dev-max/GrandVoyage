@@ -29,6 +29,9 @@ ById.HulkJailer = look({ hair = "Bald", eyes = "Stern", mouth = "Scowl", mark = 
 ById.TombRobber = look({ hair = "Messy", eyes = "Sharp", mouth = "Flat", mark = "Stubble", shirt = "Open Vest", pants = "Cargo", shoes = "Boots",
 	hair1 = "4A3020", shirt1 = "B09060", shirt2 = "6A5030", pants1 = "6A5A40", skin = "EABE96", eyes1 = "3A6A40", eyes2 = "1A3020",
 	acc = { "SunHat" }, held = "HeldClub", attack = "Hammer_Smash" })
+ById.NavyRaider = look({ hair = "Short", eyes = "Stern", mouth = "Scowl", shirt = "Sailor Stripes", pants = "Long Pants", shoes = "Boots",
+	hair1 = "2A2018", shirt1 = "F4F4F0", shirt2 = "2C468C", pants1 = "F4F4F0", skin = "D6A478", eyes1 = "3C3C46", eyes2 = "1C1C24",
+	acc = { "MarineCap" }, held = "HeldCutlass", attack = "Sword_Slash" }) -- 0.1.183 the archive raid squad (Relic Seeker)
 ById.RoninDuelist = look({ hair = "Shaggy Long", eyes = "Stern", mouth = "Flat", mark = "Scar", shirt = "Belted Tunic", pants = "Long Pants", shoes = "Wraps",
 	hair1 = "1E1C22", shirt1 = "3E4A6A", shirt2 = "D8D0C0", pants1 = "2A2A34", skin = "E0AC80", eyes1 = "5A5A70", eyes2 = "1E1E28",
 	acc = { "Bandana" }, held = "HeldCutlass", attack = "Sword_Slash" })

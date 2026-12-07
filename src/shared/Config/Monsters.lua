@@ -56,6 +56,11 @@ mob("HulkJailer", { name = "Hulk Jailer", level = 3, hp = 120, atk = 14, def = 4
 mob("TombRobber", { name = "Tomb Robber", level = 3, hp = 120, atk = 14, def = 4, exp = 25, jobExp = 17, beli = { 10, 20 },
 	style = { shape = "humanoid", color = Color3.fromRGB(150, 130, 100), scale = 1 }, -- digs in the Inkwell ruins
 	drops = { { "RelicShard", 0.45, 1, 2 }, { "CompassCharm", 0.01, 1, 1 }, { "Bandana", 0.03, 1, 1 }, { "Tangerine", 0.15, 1, 1 } } })
+-- 0.1.183 (owner): the squad that raided the Inkwell archive (Relic Seeker intro) on sealed orders "from the very top",
+-- camped below the library hill crating the books (quest PR2). Same strength as the Tomb Robbers (Lv 1-5 island).
+mob("NavyRaider", { name = "Navy Raider", level = 3, hp = 120, atk = 14, def = 4, exp = 25, jobExp = 17, beli = { 10, 20 },
+	style = { shape = "humanoid", color = Color3.fromRGB(60, 90, 170), scale = 1 },
+	drops = { { "RelicShard", 0.45, 1, 2 }, { "MarineBadge", 0.12, 1, 1 }, { "CompassCharm", 0.01, 1, 1 }, { "Tangerine", 0.15, 1, 1 } } })
 -- R5 0.1.28: one mini boss per home island (Islands `minis`), the leader of that island's gang. Lv 5, so a fresh
 -- character can take them after the prologue; their own wearable drops at 8% (Rare: plays the item reveal).
 -- `summon` = which helper they whistle up (MonsterService miniSpecial, default CircusLion).
@@ -238,7 +243,7 @@ mob("FortCore", { name = "Giant Signal Conch", level = 80, hp = 60000, atk = 0, 
 --   (v0.25.38: PHY is gone; its two gunners keep their long range below: Rifleman = DEX, Armored Gunner = STR)
 local TYPE_OF = {
 	STR = { "HulkJailer", "HulkWarden", "BanditChief", "ArmoredGunner", "WildBoar", "MountainBandit", "CircusLion", "ArmadaRaider", "SharkfolkBrawler", "AxeCaptain", "ArmadaAdmiral", "Leviathan" },
-	AGI = { "RoninDuelist", "DockRat", "WharfKing", "SpoiledEnsign", "MarineRecruit", "NightCatPirate", "SawfolkRaider", "MarineElite", "BountyHunter", "SilentClaw", "SawtoothOverlord", "ClawCat" },
+	AGI = { "RoninDuelist", "DockRat", "NavyRaider", "WharfKing", "SpoiledEnsign", "MarineRecruit", "NightCatPirate", "SawfolkRaider", "MarineElite", "BountyHunter", "SilentClaw", "SawtoothOverlord", "ClawCat" },
 	DEX = { "GullThief", "GullBoss", "BeastTamer", "MarineRifleman", "ForestMonkey", "JungleTiger", "GuardWolf", "CircusAcrobat", "StarvedPirate", "BaySerpent", "DepthsWarden" },
 	INT = { "TombRobber", "TombDigger", "ClownGrunt", "HypnoThug", "MistSoldier", "CaptainConfetti", "RingMaster", "MistCommodore", "OctofolkBrute" },
 }

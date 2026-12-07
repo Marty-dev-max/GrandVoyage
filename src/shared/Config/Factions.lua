@@ -62,8 +62,8 @@ F.Gain = {
 F.Of = {}
 -- corrupt Marines (Conch Bay's rogue garrison): still Marine-side in fights (they clash with pirates, a Marine-friendly
 -- player is left alone), but killing them counts as Gain.Kill.Rogue, not as attacking the Marines
-F.Rogue = { MarineRecruit = true, MarineRifleman = true, SpoiledEnsign = true, AxeCaptain = true }
-for _, id in ipairs({ "MarineRecruit", "MarineRifleman", "SpoiledEnsign", "MarineElite", "MistSoldier", "MistCommodore", "AxeCaptain", "HulkJailer", "HulkWarden" }) do
+F.Rogue = { MarineRecruit = true, MarineRifleman = true, SpoiledEnsign = true, AxeCaptain = true, NavyRaider = true } -- NavyRaider: an off-the-books squad (Relic Seeker)
+for _, id in ipairs({ "MarineRecruit", "MarineRifleman", "SpoiledEnsign", "MarineElite", "MistSoldier", "MistCommodore", "AxeCaptain", "HulkJailer", "HulkWarden", "NavyRaider" }) do
 	F.Of[id] = "Marine"
 end
 for _, id in ipairs({ "MountainBandit", "BanditChief", "GullThief", "GullBoss", "DockRat", "WharfKing", "TombRobber", "TombDigger", "ClownGrunt", "CircusAcrobat", "BeastTamer", "RingMaster", "CaptainConfetti", "NightCatPirate", "HypnoThug", "ClawCat", "SilentClaw", "ArmadaRaider", "StarvedPirate", "ArmoredGunner", "ArmadaAdmiral", "SharkfolkBrawler", "SawfolkRaider", "OctofolkBrute", "SawtoothOverlord" }) do

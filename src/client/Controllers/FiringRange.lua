@@ -196,7 +196,8 @@ local function buildHud()
 	local score = UI.Text(card, "0", 32, GOLD, "Display", { Position = UDim2.fromOffset(136, 28), Size = UDim2.fromOffset(190, 40), TextWrapped = false })
 	UI.Label(card, "Best " .. tostring(run.best or 0), "Meta", { Position = UDim2.fromOffset(330, 8), Size = UDim2.fromOffset(114, 18), TextXAlignment = Enum.TextXAlignment.Right })
 	local streak = UI.Text(card, "", 12, T.TextMeta, "Bold", { Position = UDim2.fromOffset(16, 74), Size = UDim2.new(1, -32, 0, 18) })
-	local stop = UI.Button(card, "STOP", T.Red, UDim2.fromOffset(84, 34), function()
+	-- UI.Button returns (button, holder): place the holder (the button itself sits at 0, 0 inside it)
+	local _, stop = UI.Button(card, "STOP", T.Red, UDim2.fromOffset(84, 34), function()
 		Net.Request("RangeStop", {})
 	end)
 	stop.AnchorPoint = Vector2.new(1, 0)
@@ -291,13 +292,14 @@ local function results(d)
 			Position = UDim2.fromOffset(24, 298), Size = UDim2.new(1, -48, 0, 36),
 		})
 	end
-	UI.Button(body, "Again", T.Green, UDim2.fromOffset(140, 40), function()
+	local _, again = UI.Button(body, "Again", T.Green, UDim2.fromOffset(140, 40), function()
 		win.frame:Destroy()
 		local r = Net.Request("RangeBegin", {})
 		if not r.ok and r.msg then
 			UI.Toast(r.msg, "bad")
 		end
-	end).Position = UDim2.new(0.5, -70, 1, -58)
+	end)
+	again.Position = UDim2.new(0.5, -70, 1, -58)
 end
 
 local function stopRun()
@@ -342,7 +344,9 @@ local function begin(d)
 	}
 	local stand = d.stand
 	local dir = Vector3.new(d.look.X - stand.X, 0, d.look.Z - stand.Z).Unit
-	local camPos = stand.Position + Vector3.new(0, 9, 0) - dir * 9 + dir:Cross(Vector3.yAxis) * 2.4
+	-- first person from just past the shed's front posts and the bench (a camera behind the shooter looked through the
+	-- posts: Studio play-test 0.1.178); the shooter is behind it, the tracer flies in from the musket
+	local camPos = stand.Position + Vector3.new(0, 7.5, 0) + dir * 8.5
 	buildHud()
 	UserInputService.MouseIconEnabled = UI.IsMobile
 	task.delay(0.25, function()

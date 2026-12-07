@@ -565,6 +565,20 @@ function RS.Start()
 				end
 			end)
 			buildBoard()
+			-- two floodlights under the shed's front edge light the lanes (the drill at night was too dark to see)
+			local rightV = down:Cross(Vector3.yAxis)
+			for _, side in ipairs({ -1, 1 }) do
+				local at = Vector3.new(bx, ref + 12.4, bz) + down * 2 + rightV * side * 10
+				local aim = groundAt(F.Line.x, (F.NearZ + F.FarZ) / 2)
+				local lamp = part(folder, Vector3.new(1.4, 1, 1.6), CFrame.lookAt(at, aim), Color3.fromRGB(40, 40, 44), { name = "Floodlight", query = false, material = Enum.Material.Metal })
+				part(folder, Vector3.new(1.1, 0.8, 0.1), lamp.CFrame * CFrame.new(0, 0, -0.82), Color3.fromRGB(255, 240, 200), { query = false, material = Enum.Material.Neon, shadow = false })
+				local spot = Instance.new("SpotLight")
+				spot.Range, spot.Angle, spot.Brightness = 60, 70, 2.2
+				spot.Color = Color3.fromRGB(255, 236, 200)
+				spot.Shadows = true
+				spot.Parent = lamp
+				CollectionService:AddTag(spot, "TownLight")
+			end
 		end)
 		if not ok then
 			warn("[RangeService] build", err)

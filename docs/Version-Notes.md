@@ -2933,3 +2933,10 @@ New version notes go at the END of the remake section.
     `WorldCull.Reveal(pos)` brings the zones round a point back at once, `WorldCull.Pin(pos | nil)` keeps them from
     being culled; Controllers/Cutscene pins + reveals the frame's centre before building and unpins at the end, and
     sets `cam.Focus` with the camera every frame.
+  * 0.1.168-remake: Studio run 4, more fixes. Map NPC statues stand 9.6-10.9 studs (Rowan, Registrar, Old Gaff) and
+    players ~5.5: Cutscene.makeActor scales the copy of a statue to the local character's height (`personHeight` =
+    feet to head top, hat excluded) before rigging it, so desk close-ups and two-shots frame like the storyboards.
+    Night fill: 2.8 only for storm shots, 1.3 for a plain night (a white hat / hair near the lens bloomed out);
+    Bounty Hunter shot 1 `fill = 0.9` and the rowboat lantern moved to the bow (at the stern it lit the rower's face
+    from 2 studs). Board pan camera a little higher. Seen OK: Marine Cadet shots 1-2 (flag at dawn in front of the
+    Cadet Academy, cadet extras with batons + Halyard), Bounty Hunter market, wanted board (16 posters), Gaff's table.

@@ -296,7 +296,7 @@ CS.List.BountyHunter = {
 	shots = {
 		{ -- 1: from the stern of a rowboat: through a sea cave lit by hanging lanterns
 			n = 1, from = 0, to = 96, pace = "twos", ones = {}, impact = {},
-			anchor = { 40, 262 }, sea = true, clock = 21,
+			anchor = { 40, 262 }, sea = true, clock = 21, fill = 0.9, -- run 4: the full night fill blew out the rower
 			props = {
 				{ id = "cave", kind = "sea_cave", at = { 0, 0, 0 }, abs = true, face = { -40, -160 }, opt = { length = 64 } },
 				{ id = "boat", kind = "rowboat", on = "cave", yaw = 0, rock = { 2, 3, 48 }, opt = { lantern = true },
@@ -348,7 +348,7 @@ CS.List.BountyHunter = {
 			actors = {
 				{ id = "hero", player = true, on = "board", at = { -5.5, 0, -5.5 }, yaw = 165, clips = { { 168, "Loco_Idle" } } },
 			},
-			cam = { { 168, { -8.5, 7.6, -11.5 }, { -5, 6.4, 0 }, 46, on = "board" }, { 288, { -6, 7.4, -12 }, { 4.5, 6, 0 }, 44, on = "board" } },
+			cam = { { 168, { -8.5, 8.4, -12.5 }, { -5, 6.4, 0 }, 46, on = "board" }, { 288, { -6, 8.2, -13 }, { 4.5, 6, 0 }, 44, on = "board" } }, -- run 4: higher (the hero's head filled a corner)
 			sounds = { { 176, "MapFlutter", 0.4 }, { 236, "MapFlutter2", 0.35 } },
 		},
 		{ -- 4: Old Gaff counts coins at his table, the hero's heavy bag drops in: coins fly

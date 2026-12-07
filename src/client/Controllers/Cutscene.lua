@@ -399,9 +399,9 @@ function Build.rowboat(folder, o)
 		part(m, CFrame.new(sx * 2.4, 0.3, 0.6) * CFrame.Angles(0, rad(sx * 70), rad(sx * -12)), V3(0.18, 0.18, 4.4), hex("9a7a52"), Enum.Material.Wood)
 	end
 	if o.lantern then
-		cyl(m, CFrame.new(0, 1.4, 3.2), 2.4, 0.16, hex("3a2a1c"), Enum.Material.Wood)
+		cyl(m, CFrame.new(0, 1.4, -2.6), 2.4, 0.16, hex("3a2a1c"), Enum.Material.Wood)
 		local lm = Build.lantern(m)
-		lm:PivotTo(CFrame.new(0, 2.6, 3.2))
+		lm:PivotTo(CFrame.new(0, 2.6, -2.6)) -- run 4: at the bow (at the stern it blew out the rower)
 	end
 	pivotAt(m, CFrame.new())
 	return m
@@ -677,6 +677,20 @@ local function rigStatic(m, root)
 	return hum
 end
 
+-- feet to the top of the head (hat excluded)
+local PERSON_HEIGHT = 5.5
+local function personHeight(m)
+	local foot = m:FindFirstChild("LeftFoot")
+	local head = m:FindFirstChild("VoxelHead") or m:FindFirstChild("Head")
+	if not (foot and foot:IsA("BasePart") and head and head:IsA("BasePart")) then
+		return nil
+	end
+	if head.Name == "Head" and head.Transparency >= 1 and m:FindFirstChild("VoxelHead") then
+		head = m.VoxelHead
+	end
+	return head.Position.Y + head.Size.Y / 2 - (foot.Position.Y - foot.Size.Y / 2)
+end
+
 local function makeActor(src, name)
 	local was = src.Archivable
 	src.Archivable = true
@@ -702,6 +716,20 @@ local function makeActor(src, name)
 	local hum = m:FindFirstChildOfClass("Humanoid")
 	local root = m:FindFirstChild("HumanoidRootPart")
 	if not hum and root then
+		-- run 4: map NPC statues stand ~9.6-10.9 studs tall, players ~5.5: the copy takes the hero's height so
+		-- two-shots and desk close-ups frame like the storyboard (extras are already people-size: factor ~1)
+		local want = PERSON_HEIGHT
+		local pc = Players.LocalPlayer.Character
+		local ph = pc and personHeight(pc)
+		if ph and ph > 3 and ph < 9 then
+			want = ph
+		end
+		local h = personHeight(m)
+		if h and math.abs(h / want - 1) > 0.08 then
+			pcall(function()
+				m:ScaleTo(m:GetScale() * want / h)
+			end)
+		end
 		hum = rigStatic(m, root) -- map NPCs (Rowan) are anchored voxel statues: give the copy joints
 	end
 	if not hum or not root then
@@ -1399,7 +1427,8 @@ local function run(def, ctx, opts)
 		if s.def.underwater then -- the camera sits in the dark sea: a teal key so the hero + pendant read
 			fill.Brightness, fill.Color = s.def.fill or 2.4, hex("7fe0d8")
 		else
-			fill.Brightness, fill.Color = night and (s.def.fill or 2.8) or 0, hex("a8c4ff")
+			-- run 4: 2.8 only for the storm (rain + dark clouds); a plain night blew out a white hat / hair near the lens
+			fill.Brightness, fill.Color = night and (s.def.fill or (s.def.storm and 2.8 or 1.3)) or 0, hex("a8c4ff")
 		end
 		fillPart.CFrame = cf * CFrame.new(0, 1.5, 1)
 		cam.FieldOfView = (a[4] or 50) + ((b[4] or 50) - (a[4] or 50)) * k

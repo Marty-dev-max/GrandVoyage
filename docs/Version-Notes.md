@@ -3011,3 +3011,26 @@ New version notes go at the END of the remake section.
     slides runners, Scriptable camera behind the shooter, root anchored, Sling_Stance + Sling_Shoot clips, HUD card,
     a mouse-following sight (MouseIconEnabled off), results window. Combat ignores clicks / taps while Busy().
     Not checked in Studio (lock held by S7).
+  * 0.1.174-remake: Relic Seeker run 1 in Studio (0.1.173 seen for the first time). Shot def `interior = true` =
+    a lamp-lit set at night: GRADE.interior (warm tint, no brightness lift) instead of GRADE.night, and the camera
+    fill turns warm and defaults to 0 (the blue night fill + night grade washed the reading room out and blew out
+    white hair); the library lamp 1.3 -> 0.9. Moon neon dimmed (disk 8c8a7c, halo 3a4868 at 0.85, craters 817f70):
+    the bright one bloomed over the silhouettes' bodies. Shot 4 camera lower (the candles were cut off), shot 5 hero
+    lands beside the table at (-7.2, 0, 1.4) (was hidden behind it). Studio-only camera probe: the local player's
+    attribute `CutsceneCam` = "on|x,y,z|lx,ly,lz|fov[|snap]" replaces the shot's camera keys while a scrub holds a
+    frame (set it from execute_luau on the Client, nil = back to the data); screen_capture's camera_position does
+    nothing during a cutscene.
+  * 0.1.177-remake: Relic Seeker run 2. Cameras probed: shot 1 (62, 26, 118) -> (0, -2, 0) shows the whole library
+    and its open door (the old one sat behind the hill crest), clock 19.3 -> 18.7 (purple dusk, not night blue);
+    shot 2 across the room (13, 6.6, -3.6) fov 33 (a close lens = the voxel head filled it); shot 3 from behind
+    Quill (-2.6, 8.4, -10.8) with the glowing chart behind the hero; shot 7 over the kneeling Quill onto the hero's
+    face (9.4, 7.6, 5.6) + warm fill 0.5. A map NPC copied into a cutscene drops its CollectionService tags and
+    QuestGiver attribute in makeActor: NpcZones had hung its quest "!" (a 2.2 / 16 PointLight) over the copy and
+    blew out the hero next to it. Rubbing glow light 2.2 / 7 -> 1 / 5.
+  * 0.1.179-remake: Relic Seeker run 3: shot 5 (the raid) warm fill 0.6 (dark with the lamp alone; not re-seen, the
+    same fill read well in shot 7), the night glow wall outside the window 2a3866 (161c30 hid the silhouettes in
+    shot 4), shot 3 end key kept back (fov 37). Seen OK in Studio: 1 dusk library, 2 study, 3 the chart lights up,
+    4 shadows at the window, 6 silhouettes over the moon, 7 the notebook handed over, 8 the run out + card.
+    Studio pitfalls this run: the test mode had been left on "Server & Clients" (MCP start_stop_play hangs, pick
+    "Test"); scrubbing while the menu is up hides the menu and the menu camera wins (clear CutsceneScrub, click PLAY
+    for real, then scrub).

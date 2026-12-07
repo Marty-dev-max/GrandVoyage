@@ -759,7 +759,7 @@ function Build.library_room(folder, o)
 		part(m, CFrame.new(X1 - 0.1, (wy0 + wy1) / 2, z), V3(0.6, wy1 - wy0, 0.3), WOOD, Enum.Material.Wood)
 	end
 	-- outside: the night (a dim glow wall), a door frame
-	local glow = part(m, CFrame.new(X1 + 7, H / 2, -1), V3(0.4, 30, 40), hex(o.night or "161c30"), Enum.Material.Neon)
+	local glow = part(m, CFrame.new(X1 + 7, H / 2, -1), V3(0.4, 30, 40), hex(o.night or "2a3866"), Enum.Material.Neon)
 	glow.CastShadow = false
 	local outside = part(m, CFrame.new((LIB.DOOR[1] + LIB.DOOR[2]) / 2, 4, Z0 - 6), V3(16, 16, 0.4), hex("2a3560"), Enum.Material.Neon)
 	outside.CastShadow = false

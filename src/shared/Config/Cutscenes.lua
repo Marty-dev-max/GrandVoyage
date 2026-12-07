@@ -675,7 +675,7 @@ CS.List.RelicSeeker = {
 				{ id = "prof", npc = "Professor Quill", on = "table", at = { 1.6, 0, -2.3 }, face = { -0.4, 0 }, clips = { { 168, "Cut_PointDown" } } },
 				{ id = "hero", player = true, on = "table", at = { 0, 0, 2.4 }, yaw = 0, clips = { { 168, "Cut_Write" }, { 204, "Cut_SitSurprised" } } },
 			},
-			cam = { { 168, { -2.6, 8.4, -10.8 }, { 0, 4.4, 2.4 }, 38, on = "table" }, { 240, { -2.2, 8.2, -10.0 }, { 0, 4.6, 2.6 }, 35, on = "table" } }, -- 0.1.175: Quill + hero + the chart behind
+			cam = { { 168, { -2.6, 8.4, -10.8 }, { 0, 4.4, 2.4 }, 38, on = "table" }, { 240, { -2.5, 8.4, -10.6 }, { 0, 4.5, 2.5 }, 37, on = "table" } }, -- 0.1.175: Quill + hero + the chart behind
 			sounds = { { 180, "BlkTalk", 0.35 }, { 204, "CardChime", 0.6 }, { 210, "MagicCast", 0.4 } },
 		},
 		{ -- 4: the window: the candles gutter out, shadows of several men slide across the glass. Not a sound.
@@ -704,7 +704,7 @@ CS.List.RelicSeeker = {
 		{ -- 5: CRASH: Tomb Robbers through the window and the door, shelves swept into sacks; the hero is shoved down,
 			-- Quill stands his ground in front of the table with the hero's notebook clutched to his chest
 			n = 5, from = 288, to = 408, pace = "twos", ones = { { 292, 360 } }, impact = { 296 },
-			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, interior = true,
+			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, interior = true, fill = 0.6, -- 0.1.178: warm fill (the lamp alone left the fight in the dark)
 			props = {
 				room(),
 				{ kind = "books", on = "room", show = { 288, 372 } },

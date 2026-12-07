@@ -4383,6 +4383,30 @@ local function councilDev(list, targetText)
 	paint()
 	task.spawn(refresh)
 end
+-- 0.1.215 (owner: "put the PvP setting in Settings, not on the bar"): the PvP state in words, for the Settings row
+-- and the HUD pill. Returns text, tone ("forced" / "off" = OFF countdown / "safe" / "on"; nil = plain OFF), short
+-- (the pill's caption)
+function Panels.PvPStatus()
+	local forced = player:GetAttribute("PvPForced")
+	if forced then
+		return "FORCED ON: " .. tostring(forced), "forced", "PVP FORCED"
+	end
+	local offAt = player:GetAttribute("PvPOffAt")
+	local left = offAt and (offAt - workspace:GetServerTimeNow()) or 0
+	if left > 0 then
+		return "turning OFF in " .. math.ceil(left) .. " s (no PvP damage meanwhile)", "off", "PVP OFF IN " .. math.ceil(left)
+	end
+	local on = player:GetAttribute("PvPOn") == true
+	local safe = player:GetAttribute("PvPSafe")
+	if on and safe then
+		return "ON, but " .. tostring(safe) .. " is safe: nobody can attack you here", "safe", "PVP ON - SAFE ZONE"
+	end
+	if on then
+		return "ON: players with PvP ON can attack you (and your ship)", "on", "PVP ON"
+	end
+	return "OFF: players cannot hurt you or your ship", nil, nil
+end
+
 function Panels.Settings(args)
 	if args and args.cat then
 		settingsCategory = (args.cat == "Hotkeys" or args.cat == "Developer" or args.cat == "Council") and args.cat or "General"
@@ -4430,6 +4454,32 @@ function Panels.Settings(args)
 		UI.List(list, nil, 2)
 		local v = Settings.Values
 		if settingsCategory == "General" then
+			-- 0.1.215 (owner): PvP ON / OFF lives here now (it was the L slot on the hotbar; key L still toggles it).
+			-- Same server rules as 0.1.136 (PvPService SetPvP): ON at once, OFF after OffDelay s without PvP damage,
+			-- FORCED (bounty / war / outlaw) keeps it ON, SAFE plazas protect everyone
+			local Hotkeys = require(script.Parent.Parent.Controllers.Hotkeys)
+			UI.DarkSection(list, "PvP")
+			UI.DarkToggle(list, "PvP", player:GetAttribute("PvPWant") == true, function(on)
+				task.spawn(function()
+					local res = Net.Request("SetPvP", { on = on })
+					if res and res.msg then
+						UI.Toast(res.msg, on and "pvp" or (res.ok and "info" or "bad"))
+					end
+					-- not taken (too fast, not loaded): put the switch back to what the server says
+					if (player:GetAttribute("PvPWant") == true) ~= on and settingsCategory == "General" and list.Parent then
+						render()
+					end
+				end)
+			end, "Fight players (and ships) who also have PvP ON. Key " .. Hotkeys.Label("PvP"))
+			local pvpNow = UI.Text(list, "", 15, D.soft, "Semi", { Size = UDim2.new(1, -8, 0, 24), TextXAlignment = Enum.TextXAlignment.Left })
+			task.spawn(function()
+				while pvpNow.Parent do
+					local text, tone = Panels.PvPStatus()
+					pvpNow.Text = "   Now: " .. text
+					pvpNow.TextColor3 = (tone == "forced" or tone == "on") and T.Red or (tone == "safe" and T.Info or D.soft)
+					task.wait(0.25)
+				end
+			end)
 			UI.DarkSection(list, "Graphics")
 			UI.DarkChoice(list, "Quality", Settings.Presets, v.quality, function(q)
 				Settings.Set("quality", q)

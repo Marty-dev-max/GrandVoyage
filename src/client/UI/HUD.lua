@@ -823,7 +823,7 @@ local function row(parent, order)
 	return r
 end
 
--- Hotbar (0.1.207-remake, owner: Roblox-style): main row = PvP, race mode, Dash, the 10 hotbar slots (keys 1-0,
+-- Hotbar (0.1.207-remake, owner: Roblox-style): main row = race mode, Dash, the 10 hotbar slots (keys 1-0,
 -- Shared/Modules/Hotbar; was the 6 skill-set buttons), potions F1 F2, ammo; the row above = E R V Z X C, the skills of
 -- the thing in your hands (SkillSets.ForHeld).
 local itemSlots, barRows
@@ -1030,20 +1030,9 @@ local function buildSkillBar()
 	refreshHeritage()
 	HUD.heritageSlot = her
 
-	-- 0.1.136 (owner): PvP ON / OFF, the left end of the main row (key L). Red = ON, dark = OFF; ON -> OFF counts
-	-- down GameConfig.PvPOpen.OffDelay s on the slot; FORCED (bounty / guild war / outlaw) and SAFE show under it.
-	local pvp = makeSlot(main, Hotkeys.Label("PvP"), -2)
-	pvp.name.Text = "PVP"
-	pvp.name.TextSize = 11
-	pvp.name.Position = UDim2.new(0, 3, 1, -20)
-	pvp.name.Size = UDim2.new(1, -6, 0, 16)
-	pvp.name.TextWrapped = false -- 0.1.157: "FORCED" wrapped onto 2 lines on phones
-	pvp.name.ZIndex = 7
-	local pvpIcon = UI.Icon(pvp.slot, "dual_swords", 34, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), ZIndex = 3 })
-	New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(SLOT, SLOT), LayoutOrder = -2, Parent = second })
-	Hotkeys.Changed.Event:Connect(function()
-		pvp.key.Text = Hotkeys.Label("PvP")
-	end)
+	-- 0.1.136 PvP ON / OFF -> 0.1.215 (owner: "put the PvP setting in Settings, not here"): the switch moved off the
+	-- bar into Settings > General (Panels.PvPStatus); key L still toggles it. A small pill under the compass shows PvP
+	-- only while it matters in a fight (ON, the OFF countdown, FORCED); plain OFF shows nothing.
 	local function togglePvP()
 		local turnOn = player:GetAttribute("PvPWant") ~= true -- also cancels a running OFF countdown
 		task.spawn(function()
@@ -1053,28 +1042,17 @@ local function buildSkillBar()
 			end
 		end)
 	end
-	pvp.slot.Activated:Connect(togglePvP)
 	Hotkeys.On("PvP", togglePvP)
-	UI.Tooltip(pvp.slot, function()
-		local s = "<b>PvP</b>  [" .. Hotkeys.Label("PvP") .. "]\n"
-		if player:GetAttribute("PvPOn") then
-			s ..= "ON: you can fight players (and ships) who have PvP ON, and they can fight you."
-		else
-			s ..= "OFF: players cannot hurt you or your ship, and you cannot hurt theirs."
-		end
-		s ..= "\nTurning it OFF takes " .. GameConfig.PvPOpen.OffDelay .. " s without PvP damage."
-		local forced = player:GetAttribute("PvPForced")
-		if forced then
-			s ..= "\n<font color=\"#ff6b6b\">Forced ON: " .. tostring(forced) .. "</font>"
-		end
-		local safe = player:GetAttribute("PvPSafe")
-		if safe then
-			s ..= "\n<font color=\"#8fc7ff\">" .. tostring(safe) .. ": nobody can attack you here.</font>"
-		end
-		return s, T.Red
+	local pvpPill = New("Frame", { Name = "PvPPill", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 78), Size = UDim2.fromOffset(0, 24),
+		AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(150, 32, 38), BackgroundTransparency = 0.08, Visible = false, Parent = UI.Root })
+	UI.Corner(pvpPill, 12)
+	UI.Stroke(pvpPill, Color3.fromRGB(70, 10, 14), 2)
+	New("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), Parent = pvpPill })
+	local pvpPillText = UI.Text(pvpPill, "", 13, Color3.new(1, 1, 1), "Display", { Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false })
+	UI.Tooltip(pvpPill, function()
+		return "<b>PvP</b>  [" .. Hotkeys.Label("PvP") .. "]\n" .. (Panels.PvPStatus()) .. "\nSwitch it in Settings.", T.Red
 	end)
-	HUD.pvpSlot = pvp
-	HUD.pvpIcon = pvpIcon
+	HUD.pvpPill, HUD.pvpPillText = pvpPill, pvpPillText
 
 	skillSlots = {}
 	Hotkeys.Changed.Event:Connect(function()
@@ -1686,26 +1664,17 @@ local function refresh()
 			s.holder.Visible = skill ~= nil
 		end
 	end
-	-- 0.1.136 PvP slot: red when ON, the OFF countdown as a sweep + seconds, FORCED / SAFE under the label
-	if HUD.pvpSlot then
-		local s = HUD.pvpSlot
-		local on = player:GetAttribute("PvPOn") == true
-		local offAt = player:GetAttribute("PvPOffAt")
-		local left = offAt and (offAt - workspace:GetServerTimeNow()) or 0
-		local label = (player:GetAttribute("PvPForced") and "FORCED") or (player:GetAttribute("PvPSafe") and "SAFE") or (on and "ON" or "OFF")
-		if s.name.Text ~= label then
-			s.name.Text = label
+	-- 0.1.215 PvP pill under the compass: only while PvP matters (FORCED, the OFF countdown, ON); blue in a safe plaza
+	if HUD.pvpPill then
+		local _, tone, short = Panels.PvPStatus()
+		local show = tone ~= nil
+		if HUD.pvpPill.Visible ~= show then
+			HUD.pvpPill.Visible = show
 		end
-		if s.lastOn ~= on then
-			s.lastOn = on
-			s.grad.Color = on and ColorSequence.new(Color3.fromRGB(240, 90, 80), Color3.fromRGB(130, 24, 30)) or ColorSequence.new(T.PanelTop, T.PanelDeep)
-			if HUD.pvpIcon:IsA("ImageLabel") then
-				HUD.pvpIcon.ImageTransparency = on and 0 or 0.45
-			end
+		if show and HUD.pvpPillText.Text ~= short then
+			HUD.pvpPillText.Text = short
+			HUD.pvpPill.BackgroundColor3 = tone == "safe" and Color3.fromRGB(40, 92, 150) or (tone == "off" and Color3.fromRGB(110, 60, 40) or Color3.fromRGB(150, 32, 38))
 		end
-		local delay = GameConfig.PvPOpen.OffDelay
-		s.cd.Size = UDim2.new(1, 0, left > 0 and math.clamp(left / delay, 0, 1) or 0, 0)
-		s.cdText.Text = left > 0 and tostring(math.ceil(left)) or ""
 	end
 	-- dash cooldown sweep
 	if HUD.dashSlot then

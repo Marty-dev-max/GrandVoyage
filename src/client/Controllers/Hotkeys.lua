@@ -27,7 +27,7 @@ Hotkeys.Actions = {
 	{ "Party", "Party", "P" }, { "BossBoard", "Bosses", "B" }, { "Settings", "Settings", "O" }, { "MenuHub", "Menu wheel", "M" }, -- 0.1.68: M = the menu wheel; the map is the Sea Chart in the Basic set
 	{ "SwordStyle", "Next sword style", "Equals" }, -- 0.1.207: was 8 (hotbar now). 0.1.57: cycles the learned sword styles (Config/SwordStyles)
 	{ "Talents", "Talents", "T" }, -- remake R3 (T was Auto Battle, which is off in the remake)
-	{ "PvP", "PvP On / Off", "L" }, -- 0.1.136: the PvP slot left of Dash (UI/HUD)
+	{ "PvP", "PvP On / Off", "L" }, -- 0.1.136; 0.1.215: the switch is in Settings > General, the key still toggles it
 	{ "Sailors", "Sailors (tap) / crew orders wheel (hold)", "Semicolon" }, -- 0.1.144 CR1 (Controllers/CrewOrders); L went to PvP
 }
 local DEFAULT = {}

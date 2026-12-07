@@ -3401,3 +3401,11 @@ New version notes go at the END of the remake section.
     Edit made 16 templates (NOT saved: the owner saves the place); Stretch Pistol (fx Burst) spawned Cast at the
     press and Impact 0.30 s later on the strike frame in workspace.ClientFX; recolouring a template emitter during
     Play was used by the next cast (owner edit path works). Hotbar vanishing after the flight = the 0.1.x calm fade.
+  * 0.1.215-remake (owner, via the coordinator: "put the PvP setting in Settings, not here"): the 0.1.136 PvP slot
+    (left end of the hotbar main row + its spacer in the skill row) is gone. Settings > General starts with a PvP
+    section: UI.DarkToggle on the PvPWant attribute -> Net "SetPvP" (same PvPService rules: ON at once, OFF after
+    PvPOpen.OffDelay s without PvP damage, FORCED / SAFE untouched), re-rendered when the request was not taken, and a
+    live "Now:" line from `Panels.PvPStatus()` (text, tone forced/off/safe/on/nil, short caption). Key L
+    (Hotkeys "PvP") still toggles it from HUD. `HUD.pvpPill` = small pill under the compass (y 78, below the sailing
+    nav label) shown only while PvP matters: ON / OFF countdown / FORCED (red, brown, blue in a safe plaza); hidden
+    when plainly OFF. Panels cannot require HUD (HUD requires Panels), so the status helper lives in Panels.

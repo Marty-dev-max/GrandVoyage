@@ -3611,3 +3611,13 @@ New version notes go at the END of the remake section.
     the dropped keys); Layout runs it and only auto-places a weapon whose kind is not on the bar; Sanitize returns
     (slots, dropped) and SetHotbar marks dropped ones hidden; Backpack.Place runs OneEach keeping the new slot and
     tapTile puts a weapon into the slot of its kind; Migrate -> p.hotbarV 3 (the 0.1.219 tool move still runs for v1).
+
+  * 0.1.232-remake (anim lane, anime key poses batch 3: Hammer / StormBaton): Hammer combo is now Sweep (L -> R) /
+    Hammer_Backswing (R -> L, new, strike 0.2 like the Sweep) / Sweep / Smash; Hammer_Stance (maul on the shoulder) +
+    Hammer_StanceLegs, Baton_Stance (staff levelled at the foe, STAFF now names UpperTorso / Head / RightHand) +
+    Baton_StanceLegs (cat stance). Baton M1 clips no longer name LowerTorso: an Action clip turning LowerTorso without
+    the legs pops the hips back to standing height over the standing-legs crouch (feet sink); finishers name every leg.
+    Maul / staff angle: arm crossed to the left + hand ry +70 = cocked back, ry -70 = pointing forward; arm out right +
+    hand rx -70 = flat. Hammer_Smash is also the club monsters' attack (MonsterLooks attack = "Hammer_Smash"): strike
+    0.26 kept. Baton_Strike / Baton_Twirl start and end on STAFF, so they changed too. preview = true on all 13;
+    Hammer_Backswing / Hammer_StanceLegs / Baton_StanceLegs have no id yet. Strike times kept, swing_audit clean.

@@ -3380,3 +3380,16 @@ New version notes go at the END of the remake section.
     fruit Bounce, Hotbar.Held = "Fruit", not seastoned / vending / downed, cooldown 2.5 x 0.85, finite dir -> FX
     "BounceRocket" { char, dir, t } (others draw the wind lines + whoosh). Movement only, no damage. New clips run
     from the runtime KeyframeSequence fallback (not uploaded).
+  * 0.1.213-remake (owner: "remake all skill VFX prettier, as templates I can edit in Studio with my VFX plugin,
+    Rojo must not overwrite, Thai how-to"): `Shared/Modules/VFXTemplates` = 16 default templates built in code (Burst,
+    Smash, CrossSlash, WaveSlash, Tornado, Heal, Explosion, Smoke, Kick, SpinKick, Wind, AuraFire/Pink/Green/Yellow/Blue)
+    from layered blocks (gather = inward anticipation motes, hit = glow swell + delayed star + sparks, ring, dust =
+    follow-through rolling out, motes rising last), every NumberSequence fades in/out (no popping), Seed(overwrite)
+    copies them into ReplicatedStorage.VFXTemplates (not managed by Rojo: ReplicatedStorage has no $path, so Rojo 7
+    ignores unknown children there). Template = Folder (Replace, BaseRadius) with Parts Cast / Impact / Aura (Offset,
+    Duration) holding ParticleEmitters (EmitCount / EmitDelay / EmitDuration attributes), Beams / Trails / PointLights
+    (Duration). `Controllers/VFXKit.Skill(d)` (called first in VFX handlers.Skill, pcall): owner template else the
+    default; Cast at the caster facing the target now, Impact at d.to after d.strike + d.travel, Aura follows the root;
+    size + speed scaled by d.radius / BaseRadius (0.5..2.5); Replace = true skips SkillFX[d.fx] (Burst, Smash,
+    Tornado, Smoke, SpinKick, Wind), false plays on top (CrossSlash / WaveSlash blades, Explosion bomb, Kick lines, Heal
+    + Aura body glow). Lune check: all 16 build with valid properties. Thai how-to: docs/VFX-Templates.md.

@@ -1,5 +1,5 @@
 -- VFX: cartoon effects (damage numbers, slashes, explosions, cannonballs, splashes...) built from Parts + Tweens
--- Put ParticleEmitter/Blender effects in ReplicatedStorage.Assets.VFX.<Name> to replace these automatically
+-- Skill effects: editable templates in ReplicatedStorage.VFXTemplates (Controllers/VFXKit, docs/VFX-Templates.md)
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1576,7 +1576,14 @@ handlers.Skill = function(d)
 		end
 	end
 	local f = SkillFX[d.fx]
-	if not custom(d.fx or "", CFrame.new(d.to or d.from)) and f then
+	-- 0.1.213 (owner): skill VFX TEMPLATES the owner edits in Studio (ReplicatedStorage.VFXTemplates, defaults in
+	-- Shared/Modules/VFXTemplates, played by Controllers/VFXKit; docs/VFX-Templates.md). A template with Replace = true
+	-- takes the place of the code effect below, Replace = false plays on top of it.
+	local okKit, replaced = pcall(require(script.Parent.VFXKit).Skill, d)
+	if not okKit then
+		warn("[VFXKit]", replaced)
+	end
+	if not (okKit and replaced) and not custom(d.fx or "", CFrame.new(d.to or d.from)) and f then
 		f(d)
 	end
 	-- Cursed Fruit skills get their own pixel / voxel layer on top (Controllers/FruitFX, v0.25.1)

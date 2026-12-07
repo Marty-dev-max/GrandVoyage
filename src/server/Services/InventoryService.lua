@@ -252,7 +252,7 @@ local function setup()
 		if def.faction and player:GetAttribute("Faction") ~= def.faction then
 			return false, def.faction .. "s only"
 		end
-		if p.fruit and ItemDB.IsSeastone(entry) then -- 0.1.238: Seastone Edge weapons + the Jitte too
+		if p.fruit and ItemDB.FruitBanned(entry) then -- 0.1.238 Seastone Edge weapons; 0.1.253 the Jitte is allowed (owner)
 			return false, "Seastone drains Cursed Fruit users: you cannot wear it"
 		end
 		if player:GetAttribute("Vending") then
@@ -353,7 +353,7 @@ local function setup()
 		if def.faction and player:GetAttribute("Faction") ~= def.faction then
 			return false, def.faction .. "s only"
 		end
-		if p.fruit and ItemDB.IsSeastone(entry) then -- 0.1.238: Seastone Edge weapons + the Jitte too
+		if p.fruit and ItemDB.FruitBanned(entry) then -- 0.1.238 Seastone Edge weapons; 0.1.253 the Jitte is allowed (owner)
 			return false, "Seastone drains Cursed Fruit users: you cannot wear it"
 		end
 		-- remake: any character can use any weapon (no class locks)

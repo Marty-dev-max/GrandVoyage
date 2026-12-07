@@ -144,4 +144,14 @@ function ItemDB.IsSeastone(entry)
 	return def ~= nil and (def.seastone ~= nil or def.seastonePierce == true or entry.seaEdge == true)
 end
 
+-- 0.1.253 (owner): Seastone a fruit user may not equip (and must take off before eating). The Jitte is the exception
+-- (def.fruitSafe) unless it also carries a Seastone Edge.
+function ItemDB.FruitBanned(entry)
+	if not ItemDB.IsSeastone(entry) then
+		return false
+	end
+	local def = ItemDB.ForEntry(entry)
+	return not (def and def.fruitSafe and not entry.seaEdge)
+end
+
 return ItemDB

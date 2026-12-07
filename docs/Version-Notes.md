@@ -3844,3 +3844,14 @@ New version notes go at the END of the remake section.
     Lock locomotion) uploaded as owner Animation assets, ids in Config/Animations + uploaded.json, `preview = true`
     dropped. S2 QA checked the blend in Studio on 0.1.251 (AutoRotate off: D = StrafeR 1.0 + LeanR 0.75, S = Back 0.5 +
     LeanB; AutoRotate on: plain walk); the look was judged from pose renders only (feet not seen clearly in Studio).
+
+  * 0.1.253-remake (S2 QA lane; owner 8 Dec "คนกินผลใส่ Jitte ได้ ผลยางล็อคเกียร์4กับเกียร์5ในcycleไว้ก่อนเดี๋ยวค่อยทำเควสปลดล็อคภายหลัง"):
+    (1) the Seastone Jitte has `fruitSafe = true`: `ItemDB.FruitBanned(entry)` (= IsSeastone and not a fruitSafe def
+    without a Seastone Edge) replaces IsSeastone in the fruit-user equip checks (InventoryService x2) and the eat check
+    (FruitService EatFruit), so a fruit user may hold the Jitte and eat while holding it. FruitService.SeastoneOf still
+    returns nothing for a fruit user, so in their hand it is a plain baton (no pierce, no seal); the desc says so.
+    Bracer / Shackle / Seastone Edge weapons stay banned for fruit users. (2) Bounce `F_GearUp` forms: Gear4 gets
+    `questLock = true`, a placeholder `Gear5` form (name, mastery 100, questLock, no buff) is added; Combat.GearWheel
+    lists Gear3 / Gear4 / Gear5 and shows a questLock form locked with "Unlocks with a quest (coming later)";
+    CombatService CastSkill refuses a questLock form before the mastery check. The unlock quest is to come (owner).
+    Gear 5 had no moves before this and has none now. tools/test.luau checks both locks.

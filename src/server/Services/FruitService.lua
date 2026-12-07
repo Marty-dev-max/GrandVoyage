@@ -189,7 +189,7 @@ end
 
 -- 0.1.238 F5a-2: what Seastone a player carries. seal = { chance, seconds } of the best equipped piece (a non-Marine
 -- capped at Fruits.Seastone.Anyone, owner answer 8); edge = the weapon in hand passes Logia bodies (a Seastone Edge,
--- or the Jitte); pierce = it passes EVERY fruit body (the Seastone Jitte). Fruit users never carry any (equip rule).
+-- or the Jitte); pierce = it passes EVERY fruit body (the Seastone Jitte). Fruit users get none of it (0.1.253: they may hold the Jitte, but it is a plain baton in their hand).
 function FS.SeastoneOf(player)
 	local p = R.PlayerService.Profile(player)
 	local out = { seal = nil, edge = false, pierce = false }
@@ -720,7 +720,7 @@ function FS.Start()
 		end
 		-- 0.1.238 F5a-2: Seastone drains fruit users, so it must come off first
 		for _, uid in pairs(p.equipment or {}) do
-			if ItemDB.IsSeastone(Formulas.FindItem(p, uid)) then
+			if ItemDB.FruitBanned(Formulas.FindItem(p, uid)) then
 				return false, "Take off your Seastone gear first: it drains fruit users"
 			end
 		end

@@ -1318,6 +1318,7 @@ do
 	check(m75.F_SkyHurl and m75.F_SkyHurl.hurl and m75.F_SkyHurl.hits == 2, "Sky Hurl: lift + slam")
 	check(m75.F_RicochetSlide and m75.F_RicochetSlide.chain and m75.F_RicochetSlide.kind == "Dash", "Ricochet Slide: a chain")
 	check(Fr.ById.Bounce.skills[5].forms and Fr.ById.Bounce.skills[5].forms.Gear3 and Fr.ById.Bounce.skills[5].forms.Gear3.mastery == 75, "Bounce: Gear 3 at 75")
+	check(Fr.ById.Bounce.skills[5].forms.Gear4.questLock and Fr.ById.Bounce.skills[5].forms.Gear5 and Fr.ById.Bounce.skills[5].forms.Gear5.questLock, "Bounce: Gear 4 + Gear 5 quest-locked (0.1.253)")
 	local n75 = 0
 	for id, s in pairs(m75) do
 		n75 += 1

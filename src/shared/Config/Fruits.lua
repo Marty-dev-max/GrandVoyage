@@ -22,7 +22,10 @@ F.List = {
 			{ id = "F_GearUp", name = "Pump Up", kind = "Buff", sp = 35, cd = 45, duration = 18, buff = { atk = 0.35, aspd = 0.3 }, anim = "Bounce_PumpUp", mastery = 50, fx = "AuraFire", forms = {
 				-- 0.1.85 (owner: Bounce forms are picked on a wheel, hold X, and may be called Gear). Pump Up = Gear 2.
 				Gear3 = { name = "Gear 3", form = "Gear3", buffId = "F_Gear3", anim = "Bounce_Gear3", mastery = 75, sp = 45, cd = 60, duration = 15, buff = { atk = 0.6, aspd = -0.15, def = 0.15 }, desc = "Blow air into your bones: huge heavy fists, every hit lands much harder but you swing slower." },
-				Gear4 = { name = "Gear 4", form = "Gear4", buffId = "F_Gear4", mastery = 100, sp = 60, cd = 90, duration = 15, buff = { atk = 0.45, def = 0.35, aspd = 0.15 }, desc = "Harden your rubber skin and bounce on the spot: hits harder and faster and shrugs blows off." },
+				Gear4 = { name = "Gear 4", form = "Gear4", buffId = "F_Gear4", mastery = 100, questLock = true, -- 0.1.253 (owner): locked until its unlock quest exists
+					 sp = 60, cd = 90, duration = 15, buff = { atk = 0.45, def = 0.35, aspd = 0.15 }, desc = "Harden your rubber skin and bounce on the spot: hits harder and faster and shrugs blows off." },
+				-- 0.1.253 (owner): Gear 5 shows on the wheel, locked; its moves come with the unlock quest (never castable yet)
+				Gear5 = { name = "Gear 5", form = "Gear5", mastery = 100, questLock = true, desc = "Unlocks with a quest (coming later)." },
 			}, desc = "Pump your blood: steam pours off you, ATK and attack speed way up, and every Bounce move turns into a blast of compressed air: faster, shorter cooldowns, and Slingshot Launch rockets you straight through enemies." },
 		},
 	},

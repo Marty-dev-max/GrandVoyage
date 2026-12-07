@@ -211,9 +211,10 @@ add("SeastoneShackle", { name = "Seastone Shackle Charm", desc = "PvP hits may s
 -- the Seastone Jitte: a short iron truncheon with a side hook, shod in Seastone (block model BladeModel "Jitte").
 -- Its blows pass EVERY fruit body (flame / smoke, rubber, split, slick: CombatService fruitBodyPvP) and it seals like
 -- Seastone gear. Baton handling (StormBaton type). Elite Marines drop it.
-add("SeastoneJitte", { name = "Seastone Jitte", desc = "A harbor guard's truncheon with a side hook, shod in Seastone. Its blows pass through every fruit body (flame, smoke, rubber, split, slick) and may seal a fruit user's powers. Fruit users cannot hold it.",
+add("SeastoneJitte", { name = "Seastone Jitte", desc = "A harbor guard's truncheon with a side hook, shod in Seastone. Its blows pass through every fruit body (flame, smoke, rubber, split, slick) and may seal a fruit user's powers. A fruit user may hold it too, but the Seastone stays dull in their hand (no pierce, no seal).",
 	kind = "Weapon", slot = "weapon", weaponType = "StormBaton", typeLabel = "Jitte", grade = "Master", rarity = "Epic", atk = 40, matk = 66, reqLevel = 40, slots = 2, price = 90000,
 	refinable = true, WPN = 3, WIL = 3, seastone = { 0.2, 3 }, seastonePierce = true,
+	fruitSafe = true, -- 0.1.253 (owner): fruit users may hold the Jitte (other Seastone gear stays banned for them)
 	blade = { form = "Jitte", blade = "5E7A8C", edge = "A8CCDC", guard = "2A3340", wrap = "1E2228", wrap2 = "4A3424", pommel = "B8913A" } })
 
 -- v0.25.32 (owner): the humanoid monsters' signature pieces (models in Config/Accessories, the same blocks the monster

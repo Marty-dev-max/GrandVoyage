@@ -1825,6 +1825,9 @@ local function setup()
 		-- 0.1.85 Bounce Gear wheel: data.form picks one of the skill's forms (Gear 3 / Gear 4); Pump Up itself = Gear 2
 		if skill.forms and type(data.form) == "string" and skill.forms[data.form] then
 			local f = skill.forms[data.form]
+			if f.questLock then -- 0.1.253 (owner): Gear 4 / Gear 5 wait for their unlock quest
+				return false, f.name .. " unlocks with a quest (coming later)"
+			end
 			if not FruitsV3.SkillOpen(p.fruit, f) then
 				return false, f.name .. " needs Fruit Mastery " .. f.mastery
 			end

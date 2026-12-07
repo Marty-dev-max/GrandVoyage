@@ -519,9 +519,14 @@ function Combat.GearWheel(held, touch)
 	local pink = Color3.fromRGB(255, 150, 200)
 	local items = { { id = "Base", label = "Base", icon = "fruit_bounce", color = Color3.fromRGB(200, 200, 210), sub = "End your Gear" } }
 	table.insert(items, { id = "Gear2", label = "Gear 2", icon = "fruit_bounce", color = pink, locked = m < (sk.mastery or 0), sub = m < (sk.mastery or 0) and ("Fruit Mastery " .. sk.mastery) or sk.desc })
-	for _, f in ipairs({ "Gear3", "Gear4" }) do
+	for _, f in ipairs({ "Gear3", "Gear4", "Gear5" }) do
 		local fd = sk.forms[f]
-		table.insert(items, { id = f, label = fd.name, icon = "fruit_bounce", color = pink, locked = m < fd.mastery, sub = m < fd.mastery and ("Fruit Mastery " .. fd.mastery) or fd.desc })
+		if fd then
+			-- 0.1.253 (owner): questLock = shown locked until its unlock quest exists (Gear 4, Gear 5)
+			local locked = fd.questLock == true or m < fd.mastery
+			local sub = fd.questLock and "Unlocks with a quest (coming later)" or (m < fd.mastery and ("Fruit Mastery " .. fd.mastery)) or fd.desc
+			table.insert(items, { id = f, label = fd.name, icon = "fruit_bounce", color = pink, locked = locked, sub = sub })
+		end
 	end
 	require(script.Parent.Parent.UI.Wheel).Open({ title = "Gear", items = items, held = held, touch = touch, onPick = function(id)
 		if id == "Base" then

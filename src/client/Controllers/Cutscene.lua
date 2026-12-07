@@ -1011,16 +1011,33 @@ function Build.wall_chart(folder, o)
 	return m
 end
 
--- a lumpy sack of loot (pivot at its tied neck, so it hangs from a hand); o.color
+-- a lumpy sack of loot (pivot at its tied neck, so it hangs from a hand); o.color, o.flat (pure black silhouette),
+-- o.shoulder (bigger, slung over the shoulder: the hold code welds it to the UpperTorso, see SHOULDER_SACK).
+-- 0.1.189 (owner: "make it look more like a sack"): stacked voxel layers that swell from the tied neck to a heavy
+-- bottom + bulges of the books inside (was a Ball part, always a sphere: it read as a ball floating by the head)
 function Build.sack(folder, o)
 	local m = newModel(folder, "CutSack")
 	local c = hex(o.color or "8a7a5a")
-	part(m, CFrame.new(0, -1.0, 0), V3(1.5, 1.7, 1.2), c, Enum.Material.Fabric, Enum.PartType.Ball)
-	part(m, CFrame.new(0.3, -1.4, 0.2), V3(0.9, 0.9, 0.8), c:Lerp(Color3.new(0, 0, 0), 0.12), Enum.Material.Fabric)
-	part(m, CFrame.new(0, -0.1, 0), V3(0.35, 0.4, 0.35), c, Enum.Material.Fabric)
+	local mat = o.flat and Enum.Material.Neon or Enum.Material.Fabric
+	local k = o.shoulder and 1.25 or 1
+	local function blk(y, w, h, d, x, z, col)
+		local p = part(m, CFrame.new((x or 0) * k, y * k, (z or 0) * k), V3(w * k, h * k, d * k), col or c, mat)
+		p.CastShadow = not o.flat
+		return p
+	end
+	local dark = o.flat and c or c:Lerp(Color3.new(0, 0, 0), 0.14)
+	blk(-0.12, 0.34, 0.42, 0.34) -- the gathered neck
+	blk(-0.32, 0.5, 0.14, 0.5, 0, 0, o.flat and c or hex("4a3020")) -- the cord
+	blk(-0.55, 0.62, 0.36, 0.55, 0, 0, dark) -- the gathers
+	blk(-0.95, 1.05, 0.5, 0.9) -- the shoulders of the bag
+	blk(-1.45, 1.38, 0.6, 1.12) -- the belly
+	blk(-1.95, 1.42, 0.5, 1.16, 0.04, 0.02, dark) -- slumped low, heaviest
+	blk(-2.25, 1.1, 0.22, 0.92) -- the round bottom
+	blk(-1.3, 0.5, 0.6, 0.4, 0.55, 0.5, dark) -- a book corner pushing at the cloth
+	blk(-1.75, 0.45, 0.5, 0.36, -0.6, -0.45) -- another bulge
 	if not o.color then
-		part(m, CFrame.new(0, -0.25, 0), V3(0.45, 0.12, 0.45), hex("4a3020"), Enum.Material.Fabric)
-		part(m, CFrame.new(0.5, -0.35, -0.3) * CFrame.Angles(rad(20), 0, rad(-30)), V3(0.25, 0.7, 0.5), hex("2a4a7a"), Enum.Material.Fabric) -- a book corner
+		local b = part(m, CFrame.new(0.32 * k, -0.62 * k, -0.18 * k) * CFrame.Angles(rad(20), 0, rad(-30)), V3(0.22, 0.6, 0.45) * k, hex("2a4a7a"), mat)
+		b.CastShadow = true -- a book sticking out of the mouth
 	end
 	pivotAt(m, CFrame.new())
 	return m
@@ -1372,6 +1389,28 @@ local function hatBlocks(m, kind, color) -- Preview rest pose: the head cube's t
 	end
 end
 
+-- 0.1.189: a sack slung over the shoulder, from the UpperTorso (front = -z): the tied neck up by the fist of
+-- Cut_CarrySack (arm raised over that shoulder), the bag tipped down the back
+local SHOULDER_SACK = {
+	R = CFrame.new(0.72, 1.25, 0.15) * CFrame.Angles(rad(-42), 0, rad(-10)),
+	L = CFrame.new(-0.72, 1.25, 0.15) * CFrame.Angles(rad(-42), 0, rad(10)),
+}
+
+-- 0.1.189 (owner: "make all 3 shadows black"): a flat extra (spec.flat) is pure black, unlit: Neon in black emits
+-- nothing and ignores the light (the camera fill + moonlight lit two of the three Navy silhouettes blue)
+local function flatten(model)
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Material = Enum.Material.Neon
+			d.Color = Color3.fromRGB(4, 4, 6)
+			d.Reflectance = 0
+			d.CastShadow = false
+		elseif d:IsA("Decal") or d:IsA("Texture") or d:IsA("SurfaceAppearance") then
+			d.Transparency = 1
+		end
+	end
+end
+
 local function makeExtra(spec, name)
 	local function at(list, v, dflt)
 		return table.find(list, v or dflt) or table.find(list, dflt) or 1
@@ -1704,6 +1743,9 @@ local function run(def, ctx, opts)
 					spec[k] = v
 				end
 				cast[key] = makeExtra(spec, "Cut_" .. a.id) or false
+				if cast[key] and spec.flat then
+					flatten(cast[key].model)
+				end
 			elseif key and cast[key] == nil then
 				local src = a.player and char or findNpc(a.npc)
 				local actor = src and makeActor(src, "Cut_" .. (a.npc or "Hero"))
@@ -1821,14 +1863,20 @@ local function run(def, ctx, opts)
 				local entry = { spec = a, actor = actor, clip = nil, track = nil, held = {} }
 				for side, kind in pairs(a.hold or {}) do
 					local hand = actor.model:FindFirstChild(side == "L" and "LeftHand" or "RightHand")
-					local lm = hand and Build[kind] and Build[kind](sf, (a.holdOpt and a.holdOpt[side]) or {})
+					local ho = (a.holdOpt and a.holdOpt[side]) or {}
+					local lm = hand and Build[kind] and Build[kind](sf, ho)
 					if lm then
-						lm:PivotTo(hand.CFrame * CFrame.new(0, -0.35, 0))
+						local base, off = hand, CFrame.new(0, -0.35, 0)
+						local torso = ho.shoulder and actor.model:FindFirstChild("UpperTorso")
+						if torso then -- 0.1.189: slung over that shoulder, neck in the fist, the bag down the back
+							base, off = torso, SHOULDER_SACK[side]
+						end
+						lm:PivotTo(base.CFrame * off)
 						for _, bp in ipairs(lm:GetDescendants()) do
 							if bp:IsA("BasePart") then
 								bp.Anchored = false
 								bp.Massless = true
-								New("WeldConstraint", { Part0 = hand, Part1 = bp, Parent = bp })
+								New("WeldConstraint", { Part0 = base, Part1 = bp, Parent = bp })
 							end
 						end
 					end

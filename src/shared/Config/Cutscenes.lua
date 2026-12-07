@@ -606,8 +606,8 @@ CS.Extras.silhouette = { -- pure black against the moon / the night window
 	shirt1 = "050507", shirt2 = "050507", pants1 = "050507", pants2 = "050507", shoes1 = "050507", shoes2 = "050507",
 	hair1 = "050507", hair2 = "050507", eyes1 = "050507", eyes2 = "050507", skin = "050507",
 }
-CS.Extras.navy_sil = { -- the same, with a Navy cap's flat top + brim (Relic Seeker shots 4 and 6)
-	shirt = "Open Jacket", pants = "Long Pants", shoes = "Boots", hat = "marine", hatColor = "050507", hair = "Short", eyes = "Closed", mouth = "Flat",
+CS.Extras.navy_sil = { -- the same, with a Navy cap's flat top + brim (Relic Seeker shots 4 and 6); flat = unlit black (0.1.189)
+	flat = true, shirt = "Open Jacket", pants = "Long Pants", shoes = "Boots", hat = "marine", hatColor = "050507", hair = "Short", eyes = "Closed", mouth = "Flat",
 	shirt1 = "050507", shirt2 = "050507", pants1 = "050507", pants2 = "050507", shoes1 = "050507", shoes2 = "050507",
 	hair1 = "050507", hair2 = "050507", eyes1 = "050507", eyes2 = "050507", skin = "050507",
 }
@@ -615,6 +615,7 @@ local function room(o)
 	return { id = "room", kind = "library_room", at = { 0, 0, 0 }, abs = true, yaw = 0, opt = o, show = o and o.show }
 end
 local BLACK_SACK = { R = { color = "050507" } }
+local SIL_SACK = { R = { color = "040406", flat = true, shoulder = true } } -- 0.1.189: unlit, slung over the shoulder
 
 CS.List.RelicSeeker = {
 	origin = "RelicSeeker",
@@ -737,15 +738,20 @@ CS.List.RelicSeeker = {
 				{ id = "rob2", extra = "navy2", on = "room", hold = { L = "sack" }, turn = { { 288, 180 }, { 300, 180 }, { 312, 120 }, { 326, 90 } },
 					clips = { { 288, "Loco_Idle" }, { 300, "Loco_Run" }, { 326, "Cut_Sweep" } },
 					path = { { 288, { 4.5, 0, -16 } }, { 300, { 4.5, 0, -15 } }, { 312, { 0, 0, -9 } }, { 326, { -7.4, 0, -7 } } } },
-				{ id = "rob3", extra = "navy3", on = "room", hold = { R = "sack" }, turn = { { 288, 180 }, { 306, 180 }, { 318, 145 }, { 336, 145 }, { 350, 0 } },
-					clips = { { 288, "Loco_Idle" }, { 306, "Loco_Run" }, { 328, "Cut_Give" }, { 340, "Loco_Idle" }, { 352, "Cut_CarrySack" } },
-					path = { { 288, { 4.6, 0, -17 } }, { 306, { 4.6, 0, -15 } }, { 328, { -1.6, 0, 1.6 } }, { 352, { -1.4, 0, 1.2 } }, { 408, { 4.5, 0, -13.5 } } } },
+				-- 0.1.189 (owner: he ran straight through Quill): round the table end, a shove that knocks Quill aside, out the door
+				{ id = "rob3", extra = "navy3", on = "room", hold = { R = "sack" },
+					turn = { { 288, 180 }, { 306, 180 }, { 318, 145 }, { 336, 145 }, { 350, 300 }, { 356, 360 }, { 364, 360 }, { 370, 342 } },
+					clips = { { 288, "Loco_Idle" }, { 306, "Loco_Run" }, { 328, "Cut_Give" }, { 340, "Loco_Idle" }, { 352, "Cut_CarrySack" },
+						{ 357, "Cut_Give" }, { 366, "Cut_CarrySack" } },
+					path = { { 288, { 4.6, 0, -17 } }, { 306, { 4.6, 0, -15 } }, { 328, { -1.6, 0, 1.6 } }, { 352, { -1.4, 0, 1.2 } },
+						{ 358, { 0.6, 0, 0.5 } }, { 364, { 0.5, 0, -0.4 } }, { 408, { 4.5, 0, -13.5 } } } },
 				{ id = "hero", player = true, on = "room", turn = { { 288, 0 }, { 300, 0 }, { 306, 120 } },
 					clips = { { 288, "Cut_Study" }, { 298, "Cut_Startle" }, { 332, "Cut_Thrown" }, { 346, "Cut_SitFallen" } },
 					path = { { 288, { -3, 0, 2.4 } }, { 298, { -3, 0, 2.4 } }, { 304, { -3, 0, 3.6 } }, { 332, { -3, 0, 3.6 } }, { 344, { -7.2, 0, 1.4 } } } }, -- 0.1.174: lands beside the table (was hidden behind it)
-				{ id = "prof", npc = "Professor Quill", on = "room", turn = { { 288, 140 }, { 300, 120 } },
-					clips = { { 288, "Cut_PointDown" }, { 300, "Cut_Shield" } },
-					path = { { 288, { -1.4, 0, -2.3 } }, { 300, { -1.4, 0, -2.3 } }, { 310, { 0.2, 0, -1.6 } } } },
+				{ id = "prof", npc = "Professor Quill", on = "room", turn = { { 288, 140 }, { 300, 120 }, { 360, 120 }, { 368, 150 } },
+					clips = { { 288, "Cut_PointDown" }, { 300, "Cut_Shield" }, { 361, "Cut_Startle" }, { 374, "Cut_Shield" } },
+					path = { { 288, { -1.4, 0, -2.3 } }, { 300, { -1.4, 0, -2.3 } }, { 310, { 0.2, 0, -1.6 } }, { 361, { 0.2, 0, -1.6 } },
+						{ 368, { 3.4, 0, -1.0 } } } }, -- 0.1.189: shoved aside to the left of the frame, the notebook still clutched
 			},
 			fx = {
 				{ 296, "shards", on = "room", at = { 10.6, 4.8, -1 }, n = 46 },
@@ -758,21 +764,21 @@ CS.List.RelicSeeker = {
 			cam = { { 288, { -3.0, 5.6, -11.5 }, { 3.0, 3.6, 1.5 }, 58, on = "room", roll = -10 }, { 312, { -2.6, 7.4, -11.3 }, { -0.2, 2.9, 2.0 }, 57, on = "room", roll = -6 },
 				{ 332, { -2.0, 9.0, -11.0 }, { -1.6, 2.4, 2.4 }, 56, on = "room", roll = -3 }, { 408, { -1.8, 8.6, -10.4 }, { -1.4, 2.6, 2.2 }, 54, on = "room", roll = -2 } }, -- 0.1.180: rises over Quill for the shove (he hid it)
 			sounds = { { 296, "RefineBreak", 0.9 }, { 296, "ImpactThump", 0.8 }, { 300, "HammerThud", 0.9 }, { 316, "MapFlutter", 0.6 },
-				{ 330, "PunchHit", 0.6 }, { 332, "MapFlutter2", 0.5 }, { 344, "ImpactThump", 0.6 }, { 366, "MapFlutter", 0.4 }, { 376, "StepWood", 0.5 }, { 392, "StepWood", 0.5 } },
+				{ 330, "PunchHit", 0.6 }, { 361, "PunchHit", 0.5 }, { 366, "StepWood", 0.5 }, { 332, "MapFlutter2", 0.5 }, { 344, "ImpactThump", 0.6 }, { 366, "MapFlutter", 0.4 }, { 376, "StepWood", 0.5 }, { 392, "StepWood", 0.5 } },
 		},
 		{ -- 6: low angle, the full moon: the Navy raiders in black silhouette (caps), sacks on their shoulders, file over the hill
 			n = 6, from = 408, to = 480, pace = "twos", ones = {}, impact = {},
-			anchor = LIB_FRONT, clock = 22.5,
+			anchor = LIB_FRONT, clock = 22.5, fill = 0, -- 0.1.189: no camera fill (it lit the silhouettes blue)
 			who = "Navy Officer", line = "Orders from the World Government: every page, every rubbing. This history never happened.", lineFrom = 414,
 			props = {
 				{ kind = "moon", at = { -4, 30, 170 }, abs = true, yaw = 0, opt = { r = 26 } },
 			},
 			actors = {
-				{ id = "sh1", extra = "navy_sil", yaw = 90, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 408, "Cut_CarrySack" } },
+				{ id = "sh1", extra = "navy_sil", yaw = 90, hold = { R = "sack" }, holdOpt = SIL_SACK, clips = { { 408, "Cut_CarrySack" } },
 					path = { { 408, { 2, 0, 23 } }, { 480, { -16, 0, 23 } } } },
-				{ id = "sh2", extra = "navy_sil", yaw = 90, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 408, "Cut_CarrySack", 1.1 } },
+				{ id = "sh2", extra = "navy_sil", yaw = 90, hold = { R = "sack" }, holdOpt = SIL_SACK, clips = { { 408, "Cut_CarrySack", 1.1 } },
 					path = { { 408, { 6.5, 0, 24 } }, { 480, { -11.5, 0, 24 } } } },
-				{ id = "sh3", extra = "navy_sil", yaw = 90, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 408, "Cut_CarrySack", 0.95 } },
+				{ id = "sh3", extra = "navy_sil", yaw = 90, hold = { R = "sack" }, holdOpt = SIL_SACK, clips = { { 408, "Cut_CarrySack", 0.95 } },
 					path = { { 408, { 11, 0, 25 } }, { 480, { -7, 0, 25 } } } },
 			},
 			cam = { { 408, { 1.0, 0.8, -4.0 }, { -4, 6.0, 40 }, 44, snap = true }, { 480, { 0.6, 0.9, -3.6 }, { -5, 6.2, 40 }, 44, snap = true } },

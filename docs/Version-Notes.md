@@ -3117,3 +3117,20 @@ New version notes go at the END of the remake section.
     - Uploaded through Studio MCP open_cloud_invoke (owner approved assets/skillicons of this worktree in MCP
       Permissions), all Approved; ids in Config/SkillIcons (Fin_* keys), so UI/SkillLook.IconId shows them on the
       hotbar and in the Skills window with no code change. test.luau passes. Not seen in Studio yet (lock held).
+  * 0.1.188 + 0.1.190-remake (owner "อัปโหลดแอนิเมชันปืนให้ด้วย ทำคีย์เฟรมให้ดี" + "ทหารเรือ NPC ที่ branch 167 ทำท่าถือปืนแบบนี้ด้วย"):
+    - Rifle clips rewritten in Config/AnimClips (poses solved with an FK script against the VoxelChar REST layout so the
+      HeldRifle stays in the hands, warm-started so the IK does not flip between keys; side/front previews checked):
+      Rifle_Ready = port arms + 3.2 s breath loop (torso pitch/roll, head counters); Rifle_Aim = cheek on the stock,
+      left hand under the barrel, slow breath; Rifle_Shoot (strike 0.32, unchanged) = READY -> RAISE -> AIM -> SETTLE
+      (anticipation) -> snap back to AIM on the strike -> KICK (shoulder + head back, muzzle up) -> DIP -> AIM -> RAISE ->
+      READY; Rifle_Fire (strike 0.03) = the same kick from AIM. AnimBuild: per-key `dir` (PoseEasingDirection, default
+      InOut); the strike key uses Cubic + Out = a snap.
+    - 0.1.190: uploaded via Studio MCP open_cloud_invoke (owner approved assets/anims of this worktree), all Approved: ids in
+      Config/Animations + assets/anims/uploaded.json (Rifle_Aim 74876527050505, Rifle_Fire 129217875640881,
+      Rifle_Ready 93225640245035, Rifle_Shoot 138817704812401).
+    - Branch 167 NPCs: `RangeService.ArmNavy` (after the drill build) adds the HeldRifle blocks as anchored parts in a
+      Model "NpcMusket" at the right hand's REST spot (root * (1.5, -0.26, 0)) of every NPC on F.Island with a
+      VoxelHead, sets attribute Musket. Controllers/NpcLife files those blocks with the right forearm (rest position)
+      and, for Musket NPCs, always plays GESTURES.Sentry (port arms, angles solved offline: gun diagonal across the
+      chest, left hand on the barrel) instead of the role gesture + wave; a state built before the attribute arrived
+      is rebuilt (st.musket). Facing you while talking still works on top.

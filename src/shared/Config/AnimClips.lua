@@ -1205,7 +1205,7 @@ C.Mob_Yield = { rig = "R15", loop = true, priority = "Action", length = 1.6, key
 -- legs keep walking (slowly). Runtime-built (no uploaded id yet).
 local CUFFED = { RightUpperArm = { 26, 0, -26 }, RightLowerArm = { 62, 0, 0 }, LeftUpperArm = { 26, 0, 26 }, LeftLowerArm = { 62, 0, 0 },
 	UpperTorso = { -3, 0, 0 }, Head = { -12, 0, 0 } }
-C.Cuffed = { rig = "R15", loop = true, priority = "Action", length = 2.4, keys = {
+C.Cuffed = { rig = "R15", loop = true, priority = "Action3", length = 2.4, keys = {
 	{ t = 0, pose = CUFFED },
 	{ t = 1.2, pose = with(CUFFED, { RightUpperArm = { 30, 0, -24 }, LeftUpperArm = { 30, 0, 24 }, Head = { -8, 10, 0 } }) },
 	{ t = 2.4, pose = CUFFED },

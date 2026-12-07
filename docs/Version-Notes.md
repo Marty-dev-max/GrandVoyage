@@ -3891,3 +3891,10 @@ New version notes go at the END of the remake section.
     JailDoor. Plan-Fruits-v3: F5b marked done + **F9 Toki Mastery** row (owner: 3 separate tracks Armament /
     Observation / Conqueror, range per level, cap Lv 25, own liquid gauges bottom right; not started). test.luau
     block "fruits v3 F5b". Not seen in Studio yet (needs 2 players for a real cuff; a monster arrest works solo).
+  * 0.1.255-remake (F5b Studio check): Dev tab **Handcuffs** (Admin `cuffme` = a free pair, MarineService.Cuff(you, you)
+    -> 20 s -> nearest jail; `cuffme free` = sentence served now, released into the corridor next tick). Studio's
+    execute_luau gets a FRESH copy of server modules (requiring InventoryService there: R is nil), so live server
+    state can only be driven through Admin commands. `C.Cuffed` priority Action -> **Action3**: the Hurt clip (Action2)
+    replayed on every hit and pulled the cuffed hands apart. Studio (0.1.254): World v69 rebuilt, 12 JailCell parts in
+    Conch Bay Brig + Branch 167 Brig, brig outside + corridor/cell 3 look right (docs/screenshots/f5b_*.jpg); Cuffed
+    attribute on the client = walk 7, no jump, Cuffed clip, 2 barrels + 9-link chain, "CUFFED n" billboard.

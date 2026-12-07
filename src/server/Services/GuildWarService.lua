@@ -251,6 +251,22 @@ function GW.Start()
 				return false, "Unknown Toki or already has it"
 			end
 			return true, kind .. " Toki given"
+		elseif data.cmd == "cuffme" then
+			-- F5b dev check: cuff yourself (a free pair, you as the Marine), wait out the timer -> nearest jail;
+			-- value "free" = serve the rest of your sentence now (released into the corridor on the next tick)
+			if data.value == "free" then
+				local p = R.PlayerService.Profile(player)
+				if not (p and R.MarineService.Jailed(player)) then
+					return false, "Not in jail"
+				end
+				p.jailUntil = os.time()
+				return true, "Released"
+			end
+			R.InventoryService.AddItem(player, "SeastoneCuffs", 1)
+			if not R.MarineService.Cuff(player, player) then
+				return false, "Already cuffed or jailed"
+			end
+			return true, "Cuffed: jail in " .. tostring(GameConfig.Marine.CuffSeconds) .. " s"
 		elseif data.cmd == "removefruit" then
 			if not R.FruitService.RemoveFruit(player) then
 				return false, "No fruit to remove"

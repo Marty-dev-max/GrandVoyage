@@ -4737,6 +4737,8 @@ function Panels.Settings(args)
 			devGrid("Cursed Fruits", "🍎", T.Pink, fruitButtons)
 			devGrid("Role", "🏴", T.Red, { { "Four Tempests", "role", "FourTempests" }, { "Seven Privateers", "role", "SevenPrivateers" }, { "Remove Role", "role", "none" } })
 			devGrid("Toki", "👑", T.Gold, { { "Conqueror Toki", "toki", "Conqueror" }, { "Remove Toki", "toki", "none" } })
+			-- F5b (0.1.255): cuff yourself -> 20 s -> the nearest Navy jail; Free Me = sentence served now
+			devGrid("Handcuffs", "⛓️", T.Blue or T.Accent, { { "Cuff Me", "cuffme" }, { "Free Me", "cuffme", "free" } })
 			-- remake M6 tests: weather spawns where the server sees your ship (or you); Navigator levels change the save
 			devGrid("Sea Weather", "⛈", T.Purple, { { "Storm Here", "storm", "storm" }, { "Whirlpool Ahead", "storm", "whirl" }, { "Clear Test Weather", "storm", "clear" },
 				{ "Navigator Lv30", "field", "Navigator:30" }, { "Navigator Lv50", "field", "Navigator:50" }, { "Navigator Lv3 (back)", "field", "Navigator:3:24" } })

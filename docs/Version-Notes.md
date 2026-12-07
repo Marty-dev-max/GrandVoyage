@@ -3587,3 +3587,9 @@ New version notes go at the END of the remake section.
     trail to a foot). Strike times unchanged, swing_audit clean, Twin Rush windows match hitEvery 0.11. preview = true on
     the 9 changed clips; Sword_StanceLegs / Dual_StanceLegs have no id yet. tools/export_pose.luau: "Clip@t:Weapon"
     draws the weapon as boxes from the WeaponService DRAWN mount + AssetService.WEAPONS size / grip.
+  * 0.1.230-remake (S7, Studio check of 0.1.227): monster nameplates + HP bars still floated over the Marine Cadet
+    chase shot: they sit inside the monster models and CreatureAnim switched them back on, so the cutscene sweep now
+    keeps every GUI it switched off OFF each sweep, and hides every BillboardGui outside the cutscene (not only the
+    always-on-top ones; the map's own sprites under World, like the Red Line mist, stay). workspace.Ships (NPC ships +
+    their HP bars) is swept too. Checked live in 0.1.227: own body 0/256 parts visible, map NPCs 0/81, monsters 0/165,
+    no live humanoid on screen in the Bounty Hunter market shot.

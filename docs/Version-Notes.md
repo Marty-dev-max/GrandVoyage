@@ -2900,3 +2900,18 @@ New version notes go at the END of the remake section.
     side shores (+-214, 92), back cliffs (+-150, -166). WORLD_VERSION 65. Previews (three.js in headless Edge, no Blender
     on this PC): docs/screenshots/bastion167_aerial / harbor / gate / top.png. Checked: tools/build.sh (tests + bake),
     selene. NOT checked in Studio (ship through the gate, dome guns on the bastions, walk quay -> HQ -> academy).
+  * 0.1.164-remake: C2 starts: the Marine Cadet intro (Plan-OriginCutscenes 2.2, 576 frames, 7 shots from
+    shots.json). Origin home islands use `originFrame(x, z)` in Config/Cutscenes (yaw = atan2(-x, -z) in degrees:
+    WorldBuilder turns each one to face the world centre, scale 1.5), `def.island` = the island model under
+    workspace.World. New player features: `extra = "<id>"` actors are built from `CS.Extras[id]` looks (+ per-actor
+    `look` overrides) with VoxelChar.Preview like World/ModelFactory.NPC (+ hat blocks marine / hood / bandana / helmet)
+    and rigged by rigStatic, one per actor id (castKey "#id"); shot `hide = { { at, r, max } }` hides small map pieces
+    of def.island near a point till the end (the island's flag where ours goes up); prop `show = { from, to }`;
+    prop `attach = { { f, "<actor id>", "<part>", {offset}, {rot} } | { f, "@<prop id>", nil, {offset} } }` (the
+    orders: Registrar's hand -> the gull's beak); prop `flap` (flying gull bob); actor `turn = { { f, yaw } }` eased;
+    shot `freezeFrom` holds the pose from that frame (after its impact frames) under the card; `who = "@player"` =
+    your display name. Props: flagpole, flag (tagged IslandFlag, Emblem MarineFlag: SailCloth paints it), baton,
+    bugle, stamp, envelope, seal, table, desk_items. Clips (preview, to upload): Cut_Bugle, Cut_DrillStrike,
+    Cut_DrillLate, Cut_Attention, Cut_Inspect, Cut_Stamp, Cut_Give, Cut_Receive, Cut_Startle, Cut_Facepalm, Cut_Leap.
+    0.1.163 turned Bastion Rock into Navy Branch 167 but kept the academy core (flag 0,-32, yard 0,36, Registrar
+    -12,64, stores west), so the storyboard anchors still hold. Not seen in Studio yet.

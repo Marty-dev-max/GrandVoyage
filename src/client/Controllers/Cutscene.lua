@@ -24,6 +24,8 @@ local GameConfig = require(Shared.Config.GameConfig)
 local Textures = require(Shared.Config.Textures)
 local Anim = require(Shared.Modules.Anim)
 local Net = require(Shared.Modules.Net)
+local Looks = require(Shared.Config.Looks)
+local VoxelChar = require(Shared.Modules.VoxelChar)
 local UI = require(script.Parent.Parent.UI.UIKit)
 local State = require(script.Parent.Parent.State)
 local Atmos = require(script.Parent.Atmos)
@@ -248,6 +250,105 @@ function Build.gull(folder)
 	return m
 end
 
+-- ===== C2 props =====
+-- a flagpole (the island's own one is hidden while ours raises the flag); pivot at its foot
+function Build.flagpole(folder, o)
+	local m = newModel(folder, "CutFlagpole")
+	local h = o.pole or 27
+	cyl(m, CFrame.new(0, h / 2, 0), h, 0.45, hex("e8e6e0"), Enum.Material.Metal)
+	part(m, CFrame.new(0, h + 0.3, 0), V3(0.7, 0.7, 0.7), hex("e0b040"), Enum.Material.Metal, Enum.PartType.Ball)
+	cyl(m, CFrame.new(0, 0.4, 0), 0.8, 1.6, hex("8a8a90"), Enum.Material.Slate)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- the cloth on its rope: pivot at the top corner by the pole, it flies along +X. Controllers/SailCloth paints the
+-- emblem on parts tagged IslandFlag (Emblem = a SailArt.Island id)
+function Build.flag(folder, o)
+	local m = newModel(folder, "CutFlag")
+	local w, h = o.w or 6, o.h or 4
+	local cloth = part(m, CFrame.new(w / 2 + 0.3, -h / 2, 0), V3(w, h, 0.08), hex(o.color or "2c468c"), Enum.Material.Fabric)
+	cloth:SetAttribute("Emblem", o.emblem or "MarineFlag")
+	CollectionService:AddTag(cloth, "IslandFlag")
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- hand props: pivot = the grip, they point along the hand's -Z (forward out of the fist)
+function Build.baton(folder)
+	local m = newModel(folder, "CutBaton")
+	cyl(m, CFrame.new(0, 0, -1.1) * CFrame.Angles(rad(90), 0, 0), 2.8, 0.28, hex("4a3424"), Enum.Material.Wood)
+	cyl(m, CFrame.new(0, 0, 0.15) * CFrame.Angles(rad(90), 0, 0), 0.5, 0.34, hex("c8c8d0"), Enum.Material.Metal)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+function Build.bugle(folder)
+	local m = newModel(folder, "CutBugle")
+	local BRASS = hex("d8a840")
+	cyl(m, CFrame.new(0, 0.15, -0.6) * CFrame.Angles(rad(90), 0, 0), 1.6, 0.16, BRASS, Enum.Material.Metal)
+	cyl(m, CFrame.new(0, 0.15, -1.55) * CFrame.Angles(rad(90), 0, 0), 0.4, 0.55, BRASS, Enum.Material.Metal)
+	cyl(m, CFrame.new(0, -0.15, -0.5) * CFrame.Angles(rad(90), 0, 0), 1.0, 0.12, BRASS, Enum.Material.Metal)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+function Build.stamp(folder)
+	local m = newModel(folder, "CutStamp")
+	cyl(m, CFrame.new(0, -0.1, 0), 0.6, 0.3, hex("5a3a26"), Enum.Material.Wood)
+	cyl(m, CFrame.new(0, -0.55, 0), 0.35, 0.7, hex("b8322a"))
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+function Build.envelope(folder)
+	local m = newModel(folder, "CutEnvelope")
+	part(m, CFrame.new(), V3(1.3, 0.06, 0.85), hex("f2e8cc"), Enum.Material.Fabric)
+	part(m, CFrame.new(0, 0.05, 0.05) * CFrame.Angles(0, rad(45), 0), V3(0.55, 0.04, 0.55), hex("e6dab8"), Enum.Material.Fabric)
+	cyl(m, CFrame.new(0, 0.07, 0.12), 0.05, 0.3, hex("b8322a"))
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- a plain table, top at y 2.75; pivot on the floor under its middle
+function Build.table(folder, o)
+	local m = newModel(folder, "CutTable")
+	local w, d = o.w or 5, o.d or 3
+	part(m, CFrame.new(0, 2.6, 0), V3(w, 0.3, d), hex(o.wood or "6a4a30"), Enum.Material.WoodPlanks)
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, sz in ipairs({ -1, 1 }) do
+			part(m, CFrame.new(sx * (w / 2 - 0.3), 1.225, sz * (d / 2 - 0.3)), V3(0.3, 2.45, 0.3), hex("4a3220"), Enum.Material.Wood)
+		end
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- the Registrar's desk: orders envelope, wax pot + candle, ink, papers
+function Build.desk_items(folder)
+	local m = newModel(folder, "CutDesk")
+	part(m, CFrame.new(-1.2, 0.04, 0.2) * CFrame.Angles(0, rad(8), 0), V3(1.4, 0.06, 1.0), hex("f4f0e4"), Enum.Material.Fabric)
+	part(m, CFrame.new(-1.3, 0.1, 0.1) * CFrame.Angles(0, rad(-6), 0), V3(1.3, 0.06, 0.9), hex("ece4d0"), Enum.Material.Fabric)
+	cyl(m, CFrame.new(1.4, 0.2, -0.2), 0.4, 0.55, hex("3a3a40"), Enum.Material.Metal)
+	cyl(m, CFrame.new(1.4, 0.42, -0.2), 0.08, 0.4, hex("b8322a"))
+	cyl(m, CFrame.new(1.9, 0.35, 0.3), 0.7, 0.18, hex("f4ecd0"))
+	local flame = part(m, CFrame.new(1.9, 0.8, 0.3), V3(0.12, 0.22, 0.12), hex("ffc860"), Enum.Material.Neon)
+	New("PointLight", { Color = hex("ffbe6e"), Range = 6, Brightness = 1, Parent = flame })
+	cyl(m, CFrame.new(-0.2, 0.15, -0.6), 0.3, 0.3, hex("1a1a22"), Enum.Material.Glass)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- the wax seal pressed on the envelope (shown from the stamp's impact frame)
+function Build.seal(folder)
+	local m = newModel(folder, "CutSeal")
+	cyl(m, CFrame.new(), 0.08, 0.42, hex("a82820"))
+	part(m, CFrame.new(0, 0.05, 0), V3(0.08, 0.02, 0.24), hex("e0b040"), Enum.Material.Metal)
+	part(m, CFrame.new(0, 0.05, 0.08), V3(0.2, 0.02, 0.06), hex("e0b040"), Enum.Material.Metal)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
 function Build.debris(folder, o)
 	local m = newModel(folder, "CutDebris")
 	local rnd = Random.new(o.seed or 2)
@@ -445,6 +546,65 @@ local function makeActor(src, name)
 	return { model = m, hum = hum, root = root, hip = hip }
 end
 
+-- C2 extras (cadets, jailers, robbers, townsfolk): voxel people built from a look in Config/Cutscenes.Extras the
+-- way World/ModelFactory.NPC builds the map's NPCs (VoxelChar.Preview), then rigged like a map NPC
+local function hatBlocks(m, kind) -- Preview rest pose: the head cube's top is at y 6.45, its face looks -Z
+	local top = 6.45
+	local function blk(size, color, pos, mat)
+		local b = part(m, CFrame.new(pos), size, color, mat)
+		b.Name = "NpcHat"
+	end
+	if kind == "marine" then
+		blk(V3(2.0, 0.45, 2.0), Color3.new(1, 1, 1), V3(0, top + 0.2, 0))
+		blk(V3(2.05, 0.2, 2.05), hex("285ac8"), V3(0, top + 0.05, 0))
+		blk(V3(1.0, 0.12, 0.6), hex("1e326e"), V3(0, top - 0.02, -1.2))
+	elseif kind == "hood" then
+		blk(V3(2.1, 0.5, 2.1), hex("4a3c30"), V3(0, top + 0.15, 0.05), Enum.Material.Fabric)
+		blk(V3(2.1, 1.8, 0.35), hex("4a3c30"), V3(0, top - 0.8, 0.95), Enum.Material.Fabric)
+		for _, sx in ipairs({ -1, 1 }) do
+			blk(V3(0.3, 1.6, 2.0), hex("4a3c30"), V3(sx * 1.0, top - 0.75, 0.05), Enum.Material.Fabric)
+		end
+	elseif kind == "bandana" then
+		blk(V3(1.95, 0.5, 1.95), hex("dc3c3c"), V3(0, top + 0.05, 0))
+		blk(V3(0.35, 0.35, 0.5), hex("be2828"), V3(0, top - 0.25, 1.15))
+	elseif kind == "helmet" then
+		blk(V3(2.05, 0.8, 2.05), hex("9696a0"), V3(0, top + 0.1, 0), Enum.Material.Metal)
+	end
+end
+
+local function makeExtra(spec, name)
+	local function at(list, v, dflt)
+		return table.find(list, v or dflt) or table.find(list, dflt) or 1
+	end
+	local look = {
+		hair = at(Looks.Hair, spec.hair, "Short"), eyes = at(Looks.Eyes, spec.eyes, "Calm"),
+		mouth = at(Looks.Mouths, spec.mouth, "Flat"), shirt = at(Looks.Shirts, spec.shirt, "Tee"),
+		pants = at(Looks.Pants, spec.pants, "Long Pants"), shoes = at(Looks.Shoes, spec.shoes, "Boots"),
+		hair1 = "1C1A22", hair2 = "1C1A22", eyes1 = "5A6A80", eyes2 = "181F46", shirt1 = "C8C8C8", shirt2 = "F4F4F4",
+		pants1 = "545662", pants2 = "181F46", shoes1 = "462C1E", shoes2 = "1C1A22", skin = "D6A478",
+	}
+	for k, v in pairs(spec) do
+		if type(v) == "string" and (k == "skin" or k:match("^%a+%d$")) then
+			look[k] = v
+		end
+	end
+	local ok, m = pcall(function()
+		return VoxelChar.Preview(Looks.Sanitize(look), spec.race, spec.variant or 1, nil, { lite = true })
+	end)
+	if not ok or not m then
+		warn("[Cutscene] extra", name, m)
+		return nil
+	end
+	hatBlocks(m, spec.hat)
+	local root = m.PrimaryPart
+	root.Name = "HumanoidRootPart"
+	root.Size = V3(2, 2, 1)
+	root.CFrame = CFrame.new(0, 2.6, 0) -- feet at y 0 (World/ModelFactory.NPC does the same)
+	local actor = makeActor(m, name)
+	m:Destroy()
+	return actor
+end
+
 local function findNpc(name)
 	-- WorldCull stashes far island parts (Parent = nil), so a tagged NPC outside workspace still counts as long as
 	-- it has a body to copy; an in-workspace one wins
@@ -520,6 +680,25 @@ end
 
 local function yawTo(dx, dz)
 	return math.deg(math.atan2(-dx, -dz))
+end
+
+-- who plays an actor: you, a map NPC (by name) or an extra built from a look (one per actor id)
+local function castKey(a)
+	return a.player and "@player" or a.npc or (a.extra and ("#" .. (a.id or a.extra))) or nil
+end
+
+-- a value keyed by frame, eased between keys: { { f, v }, ... }
+local function keyed(list, f)
+	if f <= list[1][1] then
+		return list[1][2]
+	end
+	for i = 1, #list - 1 do
+		local a, b = list[i], list[i + 1]
+		if f <= b[1] then
+			return a[2] + (b[2] - a[2]) * ease(math.clamp((f - a[1]) / math.max(1e-3, b[1] - a[1]), 0, 1))
+		end
+	end
+	return list[#list][2]
 end
 
 -- ------------------------------------------------------------------ the player
@@ -698,8 +877,14 @@ local function run(def, ctx, opts)
 	local char = player.Character
 	for _, shot in ipairs(def.shots) do
 		for _, a in ipairs(shot.actors or {}) do
-			local key = a.player and "@player" or a.npc
-			if key and cast[key] == nil then
+			local key = castKey(a)
+			if key and cast[key] == nil and a.extra then
+				local spec = table.clone(Cfg.Extras and Cfg.Extras[a.extra] or {})
+				for k, v in pairs(a.look or {}) do
+					spec[k] = v
+				end
+				cast[key] = makeExtra(spec, "Cut_" .. a.id) or false
+			elseif key and cast[key] == nil then
 				local src = a.player and char or findNpc(a.npc)
 				local actor = src and makeActor(src, "Cut_" .. (a.npc or "Hero"))
 				if not actor and a.npc and char then
@@ -769,6 +954,27 @@ local function run(def, ctx, opts)
 			end
 			return CFrame.Angles(0, rad((fr.yaw or 0) + yaw), 0) * tilt
 		end
+		-- map pieces that would clash with a prop (the island's own flag where ours goes up): hidden till the end
+		for _, h in ipairs(shot.hide or {}) do
+			local c = s.point(h.at or { 0, 0, 0 }, true)
+			local world = workspace:FindFirstChild("World")
+			local isl = world and world:FindFirstChild(def.island or "", true)
+			for _, d in ipairs(isl and isl:GetDescendants() or {}) do
+				if d:IsA("BasePart") and d.LocalTransparencyModifier < 1 and math.max(d.Size.X, d.Size.Z) < (h.max or 9) then
+					local dp = d.Position
+					if V3(dp.X - c.X, 0, dp.Z - c.Z).Magnitude < (h.r or 4) and dp.Y > c.Y - 1 then
+						d.LocalTransparencyModifier = 1
+						table.insert(ctx.hiddenParts, d)
+						for _, g in ipairs(d:GetChildren()) do
+							if g:IsA("SurfaceGui") and g.Enabled then
+								g.Enabled = false
+								table.insert(ctx.hiddenGuis, g)
+							end
+						end
+					end
+				end
+			end
+		end
 		-- props
 		for _, p in ipairs(shot.props or {}) do
 			local o = p.opt or {}
@@ -789,7 +995,7 @@ local function run(def, ctx, opts)
 		end
 		-- actors
 		for _, a in ipairs(shot.actors or {}) do
-			local actor = cast[a.player and "@player" or a.npc]
+			local actor = cast[castKey(a)]
 			if actor then
 				actor.model.Parent = sf.Parent -- lives across shots in the main folder
 				local entry = { spec = a, actor = actor, clip = nil, track = nil, held = {} }
@@ -861,6 +1067,27 @@ local function run(def, ctx, opts)
 		if p.hop then
 			cf = cf * CFrame.new(0, math.abs(math.sin(fq * 0.35)) * 0.35, 0)
 		end
+		if p.flap then -- a flying gull: bob + wobble on its wings
+			cf = cf * CFrame.new(0, math.sin(fq * 0.9) * 0.25, 0) * CFrame.Angles(0, 0, rad(10 * math.sin(fq * 0.9)))
+		end
+		local ak = p.attach and keyAt(p.attach, fq)
+		if ak then -- { f, "<actor id>", "<part>" } or { f, "@<prop id>" }, [ {offset}, {rot} ]
+			local target = nil
+			if string.sub(ak[2], 1, 1) == "@" then
+				target = s.propCF[string.sub(ak[2], 2)]
+			else
+				for _, e in ipairs(s.actors) do
+					if e.spec.id == ak[2] then
+						local bp = e.actor.model:FindFirstChild(ak[3] or "RightHand")
+						target = bp and bp.CFrame
+					end
+				end
+			end
+			if target then
+				local o = ak[4] or { 0, -0.4, 0 }
+				cf = target * CFrame.new(o[1], o[2], o[3]) * R3(ak[5] or { 0, 0, 0 })
+			end
+		end
 		if p.grabAt and fq >= p.grabAt[1] then
 			local a = nil
 			for _, e in ipairs(s.actors) do
@@ -894,6 +1121,10 @@ local function run(def, ctx, opts)
 				e.top.Parent = k >= 0 and e.model or nil
 				e.splinters.Parent = k ~= 0 and e.model or nil
 			end
+			if e.spec.show then -- { from [, to] }: the prop is there only inside the window
+				local on = fq >= e.spec.show[1] and (e.spec.show[2] == nil or fq < e.spec.show[2])
+				e.model.Parent = on and s.folder or nil
+			end
 			e.model:PivotTo(cf)
 			if e.top and k >= 0 then -- hinge at the break point (0, 13, 5), the spar's centre 10.5 above it
 				e.top:PivotTo(cf * CFrame.new(0, 13, 5) * CFrame.Angles(rad(30 * k), 0, rad(-75 * k)) * CFrame.new(0, 10.5 - 1.2 * k, 0) * CFrame.Angles(0, 0, math.pi / 2))
@@ -913,7 +1144,7 @@ local function run(def, ctx, opts)
 			local onCF = a.on and s.propCF[a.on]
 			local at = a.path and pathAt(a.path, fq) or a.at or { 0, 0, 0 }
 			local pos = s.point(at, not a.abs and onCF == nil, onCF)
-			local R = s.rot(a, at, onCF, ids)
+			local R = a.turn and s.rot({ yaw = keyed(a.turn, fq), rot = a.rot }, at, onCF, ids) or s.rot(a, at, onCF, ids)
 			local cf
 			if a.lift then
 				cf = CFrame.new(pos + V3(0, a.lift, 0)) * R
@@ -1029,7 +1260,7 @@ local function run(def, ctx, opts)
 		-- subtitle
 		if shot.line and f >= (shot.lineFrom or shot.from) and not s.lineShown then
 			s.lineShown = true
-			who.Text = string.upper(shot.who or "")
+			who.Text = string.upper(shot.who == "@player" and player.DisplayName or shot.who or "")
 			who.TextColor3 = (def.whoColor and def.whoColor[shot.who or ""]) or hex("ffd65a")
 			line.Text = shot.line
 			for _, t in ipairs({ who, line }) do
@@ -1128,7 +1359,13 @@ local function run(def, ctx, opts)
 			shotIdx = idx
 			sc = setupShot(def.shots[idx])
 		end
-		local fq, impact = poseFrame(sc.def, f)
+		local fz = sc.def.freezeFrom -- a held frame to the end of the shot (the leap under the title card)
+		local fq, impact
+		if fz and f >= fz + 2 then
+			fq, impact = fz, false
+		else
+			fq, impact = poseFrame(sc.def, f)
+		end
 		updateProps(sc, fq)
 		updateActors(sc, fq)
 		updateCamera(sc, f, impact)

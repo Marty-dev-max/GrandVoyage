@@ -1099,6 +1099,85 @@ C.Cut_OfferHand = { rig = "R15", priority = "Action", preview = true, length = 2
 		LeftUpperArm = { 30, 0, -10 }, LeftLowerArm = { 30, 0, 0 }, RightUpperLeg = { 22, 0, 0 }, RightLowerLeg = { -28, 0, 0 } } },
 } }
 
+-- ===== C2 Marine Cadet (Plan-OriginCutscenes 2.2) =====
+C.Cut_Bugle = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- the morning call
+	{ t = 0, pose = { UpperTorso = { 6, 0, 0 }, Head = { 14, 0, 0 }, RightUpperArm = { 85, 0, -12 }, RightLowerArm = { 115, 0, 0 },
+		LeftUpperArm = { -10, 0, 18 }, LeftLowerArm = { 70, 0, 0 } } },
+	{ t = 24 * F, pose = { UpperTorso = { 9, 0, 0 }, Head = { 18, 0, 0 }, RightUpperArm = { 88, 0, -12 }, RightLowerArm = { 118, 0, 0 },
+		LeftUpperArm = { -10, 0, 18 }, LeftLowerArm = { 70, 0, 0 }, LowerTorso = { 0, 0, 0, 0, 0.05, 0 } } },
+	{ t = 48 * F, pose = { UpperTorso = { 6, 0, 0 }, Head = { 14, 0, 0 }, RightUpperArm = { 85, 0, -12 }, RightLowerArm = { 115, 0, 0 },
+		LeftUpperArm = { -10, 0, 18 }, LeftLowerArm = { 70, 0, 0 } } },
+} }
+local DRILL_UP = { UpperTorso = { 6, 0, 0 }, Head = { 4, 0, 0 }, RightUpperArm = { 165, 0, 8 }, RightLowerArm = { 35, 0, 0 },
+	LeftUpperArm = { 8, 0, -8 }, LeftLowerArm = { 20, 0, 0 }, RightUpperLeg = { 12, 0, 0 }, LeftUpperLeg = { -10, 0, 0 } }
+local DRILL_DOWN = { UpperTorso = { -14, 0, 0 }, Head = { -4, 0, 0 }, RightUpperArm = { 62, 0, 4 }, RightLowerArm = { 4, 0, 0 },
+	LeftUpperArm = { -18, 0, -8 }, LeftLowerArm = { 25, 0, 0 }, RightUpperLeg = { 30, 0, 0 }, RightLowerLeg = { -25, 0, 0 },
+	LeftUpperLeg = { -16, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -0.25, -0.3 } }
+C.Cut_DrillStrike = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- baton drill, strike on 6
+	{ t = 0, pose = DRILL_UP }, { t = 6 * F, pose = DRILL_DOWN }, { t = 12 * F, pose = DRILL_DOWN }, { t = 24 * F, pose = DRILL_UP },
+} }
+C.Cut_DrillLate = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- one beat behind the line
+	{ t = 0, pose = DRILL_UP }, { t = 6 * F, pose = with(DRILL_UP, { Head = { 6, -25, 0 } }) },
+	{ t = 11 * F, pose = DRILL_DOWN }, { t = 16 * F, pose = DRILL_DOWN }, { t = 24 * F, pose = DRILL_UP },
+} }
+local ATTENTION = { UpperTorso = { 5, 0, 0 }, Head = { 5, 0, 0 }, RightUpperArm = { 0, 0, -3 }, LeftUpperArm = { 0, 0, 3 },
+	RightLowerArm = { 5, 0, 0 }, LeftLowerArm = { 5, 0, 0 } }
+C.Cut_Attention = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- stand straight
+	{ t = 0, pose = ATTENTION }, { t = 24 * F, pose = with(ATTENTION, { UpperTorso = { 6, 0, 0 } }) }, { t = 48 * F, pose = ATTENTION },
+} }
+local BEHIND = { RightUpperArm = { -28, 0, -12 }, RightLowerArm = { 70, 0, 0 }, LeftUpperArm = { -28, 0, 12 }, LeftLowerArm = { 70, 0, 0 } }
+C.Cut_Inspect = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- hands behind the back, leaning in
+	{ t = 0, pose = with(BEHIND, { UpperTorso = { -10, 0, 0 }, Head = { -4, 0, 0 } }) },
+	{ t = 24 * F, pose = with(BEHIND, { UpperTorso = { -14, 0, 0 }, Head = { -6, 8, 0 } }) },
+	{ t = 48 * F, pose = with(BEHIND, { UpperTorso = { -10, 0, 0 }, Head = { -4, 0, 0 } }) },
+} }
+C.Cut_Stamp = { rig = "R15", priority = "Action", preview = true, length = 36 * F, strike = 12 * F, keys = { -- the seal comes down on 12
+	{ t = 0, pose = { UpperTorso = { -10, 0, 0 }, Head = { -12, 0, 0 }, RightUpperArm = { 70, 0, 6 }, RightLowerArm = { 60, 0, 0 },
+		LeftUpperArm = { 35, 0, -6 }, LeftLowerArm = { 50, 0, 0 } } },
+	{ t = 8 * F, pose = { UpperTorso = { -6, 0, 0 }, Head = { -10, 0, 0 }, RightUpperArm = { 120, 0, 8 }, RightLowerArm = { 80, 0, 0 },
+		LeftUpperArm = { 35, 0, -6 }, LeftLowerArm = { 50, 0, 0 } } },
+	{ t = 12 * F, pose = { UpperTorso = { -24, 0, 0 }, Head = { -16, 0, 0 }, RightUpperArm = { 58, 0, 4 }, RightLowerArm = { 38, 0, 0 },
+		LeftUpperArm = { 35, 0, -6 }, LeftLowerArm = { 50, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -0.1, 0 } } },
+	{ t = 22 * F, pose = { UpperTorso = { -24, 0, 0 }, Head = { -16, 0, 0 }, RightUpperArm = { 58, 0, 4 }, RightLowerArm = { 38, 0, 0 },
+		LeftUpperArm = { 35, 0, -6 }, LeftLowerArm = { 50, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -0.1, 0 } } },
+	{ t = 36 * F, pose = { UpperTorso = { -12, 0, 0 }, Head = { -8, 0, 0 }, RightUpperArm = { 80, 0, 6 }, RightLowerArm = { 60, 0, 0 },
+		LeftUpperArm = { 35, 0, -6 }, LeftLowerArm = { 50, 0, 0 } } },
+} }
+C.Cut_Give = { rig = "R15", priority = "Action", preview = true, length = 16 * F, keys = { -- the orders held out
+	{ t = 0, pose = { RightUpperArm = { 40, 0, 4 }, RightLowerArm = { 50, 0, 0 } } },
+	{ t = 10 * F, pose = { UpperTorso = { -12, 0, 0 }, RightUpperArm = { 82, 0, 2 }, RightLowerArm = { 8, 0, 0 } } },
+	{ t = 16 * F, pose = { UpperTorso = { -12, 0, 0 }, RightUpperArm = { 84, 0, 2 }, RightLowerArm = { 6, 0, 0 } } },
+} }
+C.Cut_Receive = { rig = "R15", priority = "Action", preview = true, length = 16 * F, keys = { -- reaching for them
+	{ t = 0, pose = ATTENTION },
+	{ t = 12 * F, pose = { UpperTorso = { -8, 0, 0 }, Head = { -4, 0, 0 }, RightUpperArm = { 72, 0, 0 }, RightLowerArm = { 22, 0, 0 } } },
+	{ t = 16 * F, pose = { UpperTorso = { -10, 0, 0 }, Head = { -4, 0, 0 }, RightUpperArm = { 76, 0, 0 }, RightLowerArm = { 18, 0, 0 } } },
+} }
+C.Cut_Startle = { rig = "R15", priority = "Action", preview = true, length = 12 * F, keys = { -- whoa! (the gull)
+	{ t = 0, pose = { UpperTorso = { -10, 0, 0 }, RightUpperArm = { 76, 0, 0 }, RightLowerArm = { 18, 0, 0 } } },
+	{ t = 4 * F, pose = { UpperTorso = { 14, 0, 0 }, Head = { 20, 0, 0 }, RightUpperArm = { 130, 0, 30 }, RightLowerArm = { 40, 0, 0 },
+		LeftUpperArm = { 110, 0, -35 }, LeftLowerArm = { 45, 0, 0 }, LowerTorso = { 0, 0, 0, 0, 0, 0.25 } } },
+	{ t = 12 * F, pose = { UpperTorso = { 10, 0, 0 }, Head = { 24, 0, 0 }, RightUpperArm = { 120, 0, 28 }, RightLowerArm = { 45, 0, 0 },
+		LeftUpperArm = { 100, 0, -30 }, LeftLowerArm = { 50, 0, 0 }, LowerTorso = { 0, 0, 0, 0, 0, 0.25 } } },
+} }
+local PALM = { UpperTorso = { -12, 0, 0 }, RightUpperArm = { 105, 0, -28 }, RightLowerArm = { 128, 0, 0 },
+	LeftUpperArm = { -18, 0, 14 }, LeftLowerArm = { 60, 0, 0 } }
+C.Cut_Facepalm = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- ...cadet.
+	{ t = 0, pose = with(PALM, { Head = { -22, -10, 0 } }) }, { t = 12 * F, pose = with(PALM, { Head = { -22, 10, 0 } }) },
+	{ t = 24 * F, pose = with(PALM, { Head = { -24, -10, 0 } }) }, { t = 36 * F, pose = with(PALM, { Head = { -22, 10, 0 } }) },
+	{ t = 48 * F, pose = with(PALM, { Head = { -22, -10, 0 } }) },
+} }
+C.Cut_Leap = { rig = "R15", priority = "Action", preview = true, length = 16 * F, keys = { -- the jump for the gull (held from 16)
+	{ t = 0, pose = { UpperTorso = { -20, 0, 0 }, RightUpperArm = { -30, 0, 10 }, LeftUpperArm = { -30, 0, -10 },
+		RightUpperLeg = { 45, 0, 0 }, RightLowerLeg = { -80, 0, 0 }, LeftUpperLeg = { 30, 0, 0 }, LeftLowerLeg = { -60, 0, 0 },
+		LowerTorso = { 0, 0, 0, 0, -0.7, 0 } } },
+	{ t = 8 * F, pose = { UpperTorso = { 4, 0, 0 }, Head = { 20, 0, 0 }, RightUpperArm = { 150, 0, 12 }, LeftUpperArm = { 60, 0, -30 },
+		RightUpperLeg = { -10, 0, 0 }, LeftUpperLeg = { 20, 0, 0 }, LeftLowerLeg = { -30, 0, 0 } } },
+	{ t = 16 * F, pose = { UpperTorso = { 10, 0, 0 }, Head = { 28, 0, 0 }, RightUpperArm = { 172, 0, 14 }, RightLowerArm = { 10, 0, 0 },
+		LeftUpperArm = { 45, 0, -50 }, LeftLowerArm = { 30, 0, 0 }, RightUpperLeg = { 50, 0, 0 }, RightLowerLeg = { -75, 0, 0 },
+		LeftUpperLeg = { -30, 0, 0 }, LeftLowerLeg = { -45, 0, 0 } } },
+} }
+
 -- 0.1.45: clips kimodo-gen.bat converted on the owner's PC live in AnimClipsLocal.lua (gitignored). In Studio only
 -- they replace the clips of the same name as a preview (`preview` = built at runtime, never the uploaded id);
 -- a published place ignores them (KeyframeSequenceProvider ids do not play live).

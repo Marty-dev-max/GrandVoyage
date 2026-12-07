@@ -67,7 +67,7 @@ CS.List.Castaway = {
 					path = { { 168, { 10.5, 1.5, 1.5 } }, { 186, { 13.5, 3.2, 2.0 } }, { 210, { 17.0, -2.5, 2.6 } }, { 240, { 18.0, -9.0, 2.8 } } } },
 			},
 			fx = { { 174, "splash", on = "ship", at = { 9.5, 0, 1.5 }, n = 40 }, { 206, "splash", on = "ship", at = { 17, -3.5, 2.6 }, n = 60 } },
-			cam = { { 168, { 19, 2.5, -8 }, { 10.5, 3.5, 1.5 }, 50, on = "ship", roll = -8 }, { 240, { 20, 1.0, -7 }, { 16.5, -2.0, 2.6 }, 54, on = "ship", roll = -4 } },
+			cam = { { 168, { 26, 4.5, -14 }, { 12.5, 2.5, 1.5 }, 56, on = "ship", roll = -8 }, { 240, { 27, 2.0, -13 }, { 17.0, -3.0, 2.6 }, 58, on = "ship", roll = -4 } }, -- run 3: pulled back (was cropped)
 			sounds = { { 170, "WaterGush", 1 }, { 176, "ImpactThump", 0.8 }, { 206, "Splash", 1 }, { 210, "WaterPlunge", 1 } },
 		},
 		{ -- 4: under water, the compass pendant slips off and sinks, the hand catches it, fade to black
@@ -120,7 +120,7 @@ CS.List.Castaway = {
 			actors = {
 				{ id = "rowan", npc = "Rowan", at = { 4.8, 0, 4.8 }, face = { 2.0, 2.0 }, hold = { L = "lantern" }, clips = { { 576, "Cut_OfferHand" } } },
 			},
-			cam = { { 576, { 2.3, 1.0, 2.3 }, { 3.7, 4.6, 3.7 }, 58, snap = true }, { 648, { 2.3, 1.3, 2.3 }, { 3.8, 4.8, 3.8 }, 54, snap = true } },
+			cam = { { 576, { 1.2, 1.0, 1.2 }, { 3.9, 4.2, 3.9 }, 64, snap = true }, { 648, { 1.3, 1.3, 1.3 }, { 4.0, 4.4, 4.0 }, 60, snap = true } }, -- run 3: a step further back
 			sounds = { { 600, "RewardLegend", 0.6 } },
 		},
 	},

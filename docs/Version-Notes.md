@@ -2858,3 +2858,12 @@ New version notes go at the END of the remake section.
     frame (change the value to move, clear it to end), because MCP screen captures time out during a running cutscene.
   * 0.1.160-remake: CutsceneScrub stopped at once: `local id, fr = type(v) == "string" and v:match(...)` keeps only
     match's FIRST result (an `and` expression is one value), so the frame was nil. Split into an if + match.
+  * 0.1.161-remake: Castaway fixes from Studio run 3 (frame scrub). Map NPCs are anchored voxel statues (R15-named
+    limbs + Hair/Boot/Thumb/NpcHat decor, NO Humanoid, no joints), so makeActor returned nil and Rowan fell back to the
+    hero stand-in: `rigStatic` gives the copy a Humanoid (R15), stock-named Motor6Ds at the limb tops (Root at the
+    LowerTorso centre, VoxelHead renamed Head) and welds each decor part to the limb whose box is closest. findNpc also
+    accepts a tagged NPC outside workspace / workspace.World by name. Cutscene ScreenGui sets `PxKeep` (PixelUI had
+    swapped the Fredoka subtitles + card for tiny pixel text). Base grade per mood (CutsceneCC when no impact frame):
+    night lift + cool tint, under water lift + teal tint; fill SpotLight 2.8 at night (90 deg, range 80) and a teal key
+    2.4 under water. Prop `scale` is now relative (`ScaleTo(GetScale() * scale)`): it reset Build.gull's 1.4-stud
+    normalisation (the beach gull was huge). Shot 3 and shot 7 cameras pulled back.

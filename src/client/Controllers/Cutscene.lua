@@ -41,6 +41,11 @@ local FRED = Font.fromEnum(Enum.Font.FredokaOne)
 local V3 = Vector3.new
 local HOLD_SKIP = 1 -- seconds to hold SKIP
 local CARD_HOLD = 2.2 -- seconds the title card stays after the last frame
+-- base colour grade per mood: { saturation, contrast, brightness, tint } (Studio run 3: night + sea shots were near black)
+local GRADE = {
+	night = { -0.05, 0.12, 0.14, Color3.fromRGB(205, 222, 255) },
+	underwater = { -0.1, 0.08, 0.22, Color3.fromRGB(170, 235, 228) },
+}
 
 local function hex(s)
 	return Color3.fromHex(s)
@@ -317,6 +322,81 @@ end
 -- ------------------------------------------------------------------ actors
 local STRIP = { Script = true, LocalScript = true, ModuleScript = true, BillboardGui = true, ProximityPrompt = true, ForceField = true, Sound = true, ClickDetector = true, Highlight = true }
 
+-- Map NPCs (World/NPC builders) are anchored voxel statues: R15-named limbs + decor (Hair, Boot, Thumb, NpcHat, ...)
+-- with no Humanoid and no joints (Studio run 3: Rowan fell back to the stand-in). The copy gets a Humanoid, R15
+-- Motor6Ds at the limb tops (named like stock R15 so the Cut_* clips drive them) and the decor welded to the nearest limb.
+local R15_JOINTS = { -- { motor, part0, part1 }: the joint sits at the top of part1 (Root at the LowerTorso centre)
+	{ "Root", "HumanoidRootPart", "LowerTorso" },
+	{ "Waist", "LowerTorso", "UpperTorso" },
+	{ "Neck", "UpperTorso", "Head" },
+	{ "LeftShoulder", "UpperTorso", "LeftUpperArm" },
+	{ "LeftElbow", "LeftUpperArm", "LeftLowerArm" },
+	{ "LeftWrist", "LeftLowerArm", "LeftHand" },
+	{ "RightShoulder", "UpperTorso", "RightUpperArm" },
+	{ "RightElbow", "RightUpperArm", "RightLowerArm" },
+	{ "RightWrist", "RightLowerArm", "RightHand" },
+	{ "LeftHip", "LowerTorso", "LeftUpperLeg" },
+	{ "LeftKnee", "LeftUpperLeg", "LeftLowerLeg" },
+	{ "LeftAnkle", "LeftLowerLeg", "LeftFoot" },
+	{ "RightHip", "LowerTorso", "RightUpperLeg" },
+	{ "RightKnee", "RightUpperLeg", "RightLowerLeg" },
+	{ "RightAnkle", "RightLowerLeg", "RightFoot" },
+}
+
+local function rigStatic(m, root)
+	if not m:FindFirstChild("Head") then
+		local vh = m:FindFirstChild("VoxelHead")
+		if not vh then
+			return nil
+		end
+		vh.Name = "Head"
+	end
+	local limbs = {}
+	for _, j in ipairs(R15_JOINTS) do
+		local p0, p1 = m:FindFirstChild(j[2]), m:FindFirstChild(j[3])
+		if not (p0 and p0:IsA("BasePart") and p1 and p1:IsA("BasePart")) then
+			return nil
+		end
+		limbs[p1] = true
+	end
+	local rot = root.CFrame.Rotation
+	for _, j in ipairs(R15_JOINTS) do
+		local p0, p1 = m[j[2]], m[j[3]]
+		local at = j[1] == "Root" and p1.Position or (p1.CFrame * CFrame.new(0, p1.Size.Y / 2, 0)).Position
+		local jcf = CFrame.new(at) * rot
+		local mo = Instance.new("Motor6D")
+		mo.Name = j[1]
+		mo.Part0, mo.Part1 = p0, p1
+		mo.C0, mo.C1 = p0.CFrame:Inverse() * jcf, p1.CFrame:Inverse() * jcf
+		mo.Parent = p1
+	end
+	for _, d in ipairs(m:GetDescendants()) do -- decor: weld to the limb whose box is closest
+		if d:IsA("BasePart") and d ~= root and not limbs[d] then
+			local best, bestD = nil, math.huge
+			for limb in pairs(limbs) do
+				local lp = limb.CFrame:PointToObjectSpace(d.Position)
+				local h = limb.Size / 2
+				local c = Vector3.new(math.clamp(lp.X, -h.X, h.X), math.clamp(lp.Y, -h.Y, h.Y), math.clamp(lp.Z, -h.Z, h.Z))
+				local dist = (lp - c).Magnitude
+				if dist < bestD then
+					best, bestD = limb, dist
+				end
+			end
+			if best then
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1 = best, d
+				w.Parent = d
+			end
+		end
+	end
+	local hum = Instance.new("Humanoid")
+	hum.RigType = Enum.HumanoidRigType.R15
+	hum.RequiresNeck = false
+	hum.BreakJointsOnDeath = false
+	hum.Parent = m
+	return hum
+end
+
 local function makeActor(src, name)
 	local was = src.Archivable
 	src.Archivable = true
@@ -341,6 +421,9 @@ local function makeActor(src, name)
 	end
 	local hum = m:FindFirstChildOfClass("Humanoid")
 	local root = m:FindFirstChild("HumanoidRootPart")
+	if not hum and root then
+		hum = rigStatic(m, root) -- map NPCs (Rowan) are anchored voxel statues: give the copy joints
+	end
 	if not hum or not root then
 		m:Destroy()
 		return nil
@@ -363,12 +446,24 @@ local function makeActor(src, name)
 end
 
 local function findNpc(name)
+	-- WorldCull stashes far island parts (Parent = nil), so a tagged NPC outside workspace still counts as long as
+	-- it has a body to copy; an in-workspace one wins
+	local stashed = nil
 	for _, m in ipairs(CollectionService:GetTagged("NPC")) do
-		if m:IsA("Model") and m.Name == name and m:IsDescendantOf(workspace) then
-			return m
+		if m:IsA("Model") and m.Name == name then
+			if m:IsDescendantOf(workspace) then
+				return m
+			elseif stashed == nil and m:FindFirstChildWhichIsA("BasePart", true) then
+				stashed = m
+			end
 		end
 	end
-	return nil
+	if stashed then
+		return stashed
+	end
+	local world = workspace:FindFirstChild("World")
+	local m = world and world:FindFirstChild(name, true)
+	return (m and m:IsA("Model")) and m or nil
 end
 
 -- ------------------------------------------------------------------ timeline helpers
@@ -472,7 +567,9 @@ local function run(def, ctx, opts)
 	end
 
 	-- ---------------- UI
-	local gui = New("ScreenGui", { Name = "Cutscene", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 80, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player.PlayerGui })
+	local gui = New("ScreenGui", { Name = "Cutscene", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 80, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
+	gui:SetAttribute("PxKeep", true) -- PixelUI must not swap our Fredoka subtitles / card for the tiny pixel font
+	gui.Parent = player.PlayerGui
 	ctx.gui = gui
 	local vh = workspace.CurrentCamera.ViewportSize.Y
 	local function px(k)
@@ -584,7 +681,7 @@ local function run(def, ctx, opts)
 	ctx.fx = { cc, blur }
 	local fillPart = part(folder, CFrame.new(), V3(0.2, 0.2, 0.2), Color3.new(1, 1, 1))
 	fillPart.Transparency = 1
-	local fill = New("SpotLight", { Face = Enum.NormalId.Front, Angle = 70, Range = 60, Brightness = 0, Color = hex("a8c4ff"), Shadows = false, Parent = fillPart })
+	local fill = New("SpotLight", { Face = Enum.NormalId.Front, Angle = 90, Range = 80, Brightness = 0, Color = hex("a8c4ff"), Shadows = false, Parent = fillPart })
 
 	-- ---------------- cast: you + the NPCs (clones), streamed in first
 	local streamAt = {}
@@ -683,7 +780,9 @@ local function run(def, ctx, opts)
 			end
 			if model then
 				if p.scale and p.scale ~= 1 then
-					pcall(model.ScaleTo, model, p.scale)
+					pcall(function() -- relative: Build.gull already normalised its size
+						model:ScaleTo(model:GetScale() * p.scale)
+					end)
 				end
 				table.insert(s.props, { spec = p, model = model, top = top, splinters = splinters })
 			end
@@ -880,7 +979,11 @@ local function run(def, ctx, opts)
 		end
 		cam.CFrame = cf
 		local night = s.def.clock and (s.def.clock >= 19 or s.def.clock < 5)
-		fill.Brightness = (night and not s.def.underwater) and (s.def.fill or 1.6) or 0
+		if s.def.underwater then -- the camera sits in the dark sea: a teal key so the hero + pendant read
+			fill.Brightness, fill.Color = s.def.fill or 2.4, hex("7fe0d8")
+		else
+			fill.Brightness, fill.Color = night and (s.def.fill or 2.8) or 0, hex("a8c4ff")
+		end
 		fillPart.CFrame = cf * CFrame.new(0, 1.5, 1)
 		cam.FieldOfView = (a[4] or 50) + ((b[4] or 50) - (a[4] or 50)) * k
 		if s.rainPart then
@@ -1029,13 +1132,18 @@ local function run(def, ctx, opts)
 		updateProps(sc, fq)
 		updateActors(sc, fq)
 		updateCamera(sc, f, impact)
-		cc.Enabled = impact
+		local grade = sc.def.underwater and GRADE.underwater
+			or (sc.def.clock and (sc.def.clock >= 19 or sc.def.clock < 5) and GRADE.night)
+			or nil
+		cc.Enabled = impact or grade ~= nil
 		if impact then
 			local first = math.floor(f) == fq
 			cc.Saturation = -1
 			cc.Contrast = first and 1.1 or 0.7
 			cc.Brightness = first and 0.18 or 0.05
 			cc.TintColor = first and Color3.new(1, 1, 1) or hex("ffe0d8")
+		elseif grade then -- night / under water read too dark in Studio: lift the shadows, keep the mood colour
+			cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = grade[1], grade[2], grade[3], grade[4]
 		end
 		events(sc, f, math.floor(f))
 		sc.lastF = f

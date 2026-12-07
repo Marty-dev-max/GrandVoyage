@@ -3071,3 +3071,16 @@ New version notes go at the END of the remake section.
     errors (docs/screenshots/navy-camp-0.1.183.jpg). Played through in Studio (Admin prologue RelicSeeker): PR1 Talk
     Librarian -> PR2 5 Navy Raiders killed by hand (count, reward, a surrender prompt "ROB OR SPARE" + town -4 for
     cutting one down = existing R6 rules) -> PR3 Talk Professor Quill -> PR4 Reach Daybreak starts, no errors.
+  * 0.1.184-remake (owner "เทสในstudioให้หน่อย"): U8 0.1.156 played in Studio + Dev tab "Legends (U8)".
+    - Admin `legend` (GuildWarService): value "Id" = start that story at step 1, "Id:n" = jump to step n, "Id:secret" =
+      jump to its secret mini boss step (last step whose goal has `secret`), "Id:reset" = forget it (active + done).
+      Clears s.done[id] too, so on a save that finished the story it is gone. Panels Dev grid "Legends (U8)".
+    - Seen in Studio: Trapeze pole tops are 2.1-stud cubes at Y 94.5 (top 95.55): a character pivoted to Y 99 stands
+      still (root 98.7 >= spot y 94); trigger -> LegendUnlock, both peaks -> step 2, at night (DayClock) -> LegendEnd.
+      One-Horn spawned at the BoarMeadow spot center, bottom 26.9 on ground 27.25, box 9.2 x 13.6 x 21, Lv16, MaxHP
+      2208, MobAlert toast; killed with Heavy Attack + Grand Finale -> BoarParry ending (Boarbreaker). Striped King
+      (night, Lv14, 1620) and Old Grabhand (Lv9, 864) spawned on the ground at TigerDen / MonkeyGrove; "Id:reset"
+      removed both within a tick. Finisher: Mayor Biscuit (Marmalade Guide) taught Grand Finale at Affinity tier 2;
+      it sits on key X in the BASIC set and casts (SP 267 -> 249, cd 10). No console errors.
+    - Pitfall: AffinityService.Tier is -1 on every island while Town standing is Hostile (the owner's Lv70 test save
+      had Town -89), so no Guide teaches a finisher there. Expected by the rules; set Town:0 (Dev Standing) to test.

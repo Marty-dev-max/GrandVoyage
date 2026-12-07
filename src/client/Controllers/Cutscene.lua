@@ -1690,6 +1690,33 @@ local function run(def, ctx, opts)
 			table.insert(ctx.hiddenGuis, d)
 		end
 	end
+	-- 0.1.200: the first spawn now stands in the intro's own set (where the last shot ends): the real character would
+	-- stand beside its own copy, so it goes invisible till the end (hidden after the cast is built, below) (Transparency, restored after: the camera's
+	-- TransparencyController owns LocalTransparencyModifier on your own character), nameplate and gear included
+	local function hideOwn(d)
+		if (d:IsA("BasePart") or d:IsA("Decal")) and d.Transparency < 1 then
+			table.insert(ctx.ownTransp, { d, d.Transparency })
+			d.Transparency = 1
+		elseif d:IsA("BillboardGui") and d.Enabled and not hiddenSet[d] then
+			hiddenSet[d] = true
+			d.Enabled = false
+			table.insert(ctx.hiddenGuis, d)
+		end
+	end
+	-- crew followers and pets would walk through the shots too
+	for _, name in ipairs({ "CrewFollowers", "PetsFX" }) do
+		local f = workspace:FindFirstChild(name)
+		for _, d in ipairs(f and f:GetDescendants() or {}) do
+			if (d:IsA("BasePart") or d:IsA("Decal")) and d.LocalTransparencyModifier < 1 then
+				d.LocalTransparencyModifier = 1
+				table.insert(ctx.hiddenParts, d)
+			elseif d:IsA("BillboardGui") and d.Enabled and not hiddenSet[d] then -- their nameplates
+				hiddenSet[d] = true
+				d.Enabled = false
+				table.insert(ctx.hiddenGuis, d)
+			end
+		end
+	end
 	for _, root in ipairs({ workspace, player.PlayerGui }) do
 		for _, d in ipairs(root:GetDescendants()) do
 			hideTag(d)
@@ -1772,6 +1799,21 @@ local function run(def, ctx, opts)
 	for _, actor in pairs(cast) do
 		if actor then
 			excl[#excl + 1] = actor.model
+		end
+	end
+	-- 0.1.200: hide the real character only now: the hero's copy above was cloned from it
+	local own = player.Character
+	if own then
+		for _, d in ipairs(own:GetDescendants()) do
+			hideOwn(d)
+		end
+		table.insert(ctx.conns, own.DescendantAdded:Connect(function(d)
+			task.defer(hideOwn, d)
+		end))
+		for _, d in ipairs(player.PlayerGui:GetDescendants()) do -- nameplates drawn from the PlayerGui onto the head
+			if d:IsA("BillboardGui") and d.Adornee and d.Adornee:IsDescendantOf(own) then
+				hideOwn(d)
+			end
 		end
 	end
 
@@ -2310,6 +2352,11 @@ local function cleanup(ctx)
 			p.LocalTransparencyModifier = 0
 		end
 	end
+	for _, e in ipairs(ctx.ownTransp or {}) do -- 0.1.200: your own character back
+		if e[1].Parent then
+			e[1].Transparency = e[2]
+		end
+	end
 	for _, g in ipairs(ctx.hiddenGuis) do
 		if g.Parent then
 			g.Enabled = true
@@ -2362,7 +2409,7 @@ function Cutscene.Play(id, opts)
 		return false
 	end
 	Cutscene.Playing = true
-	local ctx = { conns = {}, sounds = {}, hiddenGuis = {}, hiddenParts = {}, core = {} }
+	local ctx = { conns = {}, sounds = {}, hiddenGuis = {}, hiddenParts = {}, core = {}, ownTransp = {} }
 	local ok, err = pcall(run, def, ctx, opts or {})
 	if not ok then
 		warn("[Cutscene] " .. tostring(id) .. ": " .. tostring(err))

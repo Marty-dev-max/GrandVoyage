@@ -7,6 +7,7 @@ local Monsters = require(Shared.Config.Monsters)
 local DamageTypes = require(Shared.Config.DamageTypes)
 local Icons = require(Shared.Config.Icons)
 local GameConfig = require(Shared.Config.GameConfig)
+local TokiGain = require(Shared.Config.Toki).Mastery.Gain -- F9 Toki Mastery EXP
 local Islands = require(Shared.Config.Islands)
 local ItemDB = require(Shared.Modules.ItemDB)
 local WeaponInfo = require(Shared.Modules.WeaponInfo)
@@ -844,6 +845,7 @@ function MS.Damage(mob, amount, player, crit, kind, match)
 		mob.fightAt = mob.fightAt or {} -- U8 Legends: when this player first hurt it (KillUnder / noPotion fights)
 		mob.fightAt[player] = mob.fightAt[player] or os.clock()
 		hitExp(mob, player, dealt)
+		R.TokiService.OnHit(player) -- F9: Armament Mastery EXP (throttled)
 		if mob.def.isBoss then
 			shareUpdate(mob)
 		end
@@ -1898,6 +1900,7 @@ local function step(mob, now)
 						R.CombatService.MonsterHit(mob, target, sw and sw.mult or 1, sw and sw.hit)
 					elseif tr then
 						Net.FX("Miss", { pos = tr.Position + Vector3.new(0, 3, 0) }, tr.Position, 150)
+						R.TokiService.Gain(target, "Observation", TokiGain.ObservationDodge) -- F9: read the blow
 					end
 				end, sw and sw.delay, target and target.Character)
 				if sw and sw.delay then

@@ -1381,6 +1381,29 @@ do
 	check(string.find(netSrc, "Cuffed = true, CuffsBreak = true, JailDoor = true", 1, true) ~= nil, "F5b: cuff FX are reliable")
 	print("  fruits v3 F5b:", errors == 0)
 end
+-- F9 (0.1.257-remake): Toki Mastery, three separate tracks, cap Lv 25, range per level, one gauge each
+do
+	local Toki = req(Shared.Config.Toki)
+	local M = Toki.Mastery
+	check(M and M.Max == 25, "F9: Toki Mastery cap must be 25 (owner)")
+	check(Toki.RangeMult(1) == 1 and Toki.RangeMult(M.Max) > 1.5 and Toki.RangeMult(M.Max + 10) == Toki.RangeMult(M.Max), "F9: range grows per level and stops at the cap")
+	local total = 0
+	for lv = 1, M.Max - 1 do
+		check(Toki.NeedFor(lv) > 0 and Toki.NeedFor(lv + 1) > Toki.NeedFor(lv), "F9: EXP need must rise")
+		total += Toki.NeedFor(lv)
+	end
+	check(total > 5000 and total < 30000, "F9: Lv 25 total EXP " .. total)
+	for _, k in ipairs(Toki.Kinds) do
+		local g = M.Gauge[k.id]
+		check(g and typeof(g.top) == "Color3" and typeof(g.bottom) == "Color3" and type(g.label) == "string", "F9: gauge colors for " .. k.id)
+	end
+	for _, key in ipairs({ "RoarBase", "RoarCowed", "RoarResisted", "RoarPlayer", "ArmamentHit", "ArmamentEvery", "ObservationDodge", "ObservationCounter" }) do
+		check(type(M.Gain[key]) == "number" and M.Gain[key] > 0, "F9: Gain." .. key)
+	end
+	local gauge = place:GetService("StarterPlayer").StarterPlayerScripts.Client.UI:FindFirstChild("TokiGauge")
+	check(gauge ~= nil, "F9: UI/TokiGauge module")
+	print("  fruits v3 F9 Toki Mastery:", errors == 0)
+end
 -- C3 (0.1.223-remake): the Tutorial on the Origin islands (Config/Tutorial + the prologue chains in Config/Quests)
 do
 	local Q = req(Shared.Config.Quests)

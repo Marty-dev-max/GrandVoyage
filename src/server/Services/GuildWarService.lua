@@ -251,6 +251,28 @@ function GW.Start()
 				return false, "Unknown Toki or already has it"
 			end
 			return true, kind .. " Toki given"
+		elseif data.cmd == "tokilv" then
+			-- F9 Toki Mastery (Dev tab): "+5" = every Toki you own up 5 levels, "1" / "25" = set them, "exp" = +200 EXP each
+			local v = tostring(data.value or "")
+			local TokiCfg = require(Shared.Config.Toki)
+			local p = R.PlayerService.Profile(player)
+			local n = 0
+			for _, k in ipairs(TokiCfg.Kinds) do
+				if p and R.TokiService.Has(p, k.id) then
+					n += 1
+					if v == "exp" then
+						R.TokiService.Gain(player, k.id, 200)
+					else
+						local add = string.match(v, "^%+(%d+)$")
+						local lv = add and R.TokiService.Level(p, k.id) + tonumber(add) or tonumber(v) or 1
+						R.TokiService.SetLevel(player, k.id, lv)
+					end
+				end
+			end
+			if n == 0 then
+				return false, "No Toki to train (give one first)"
+			end
+			return true, "Toki Mastery: " .. v
 		elseif data.cmd == "cuffme" then
 			-- F5b dev check: cuff yourself (a free pair, you as the Marine), wait out the timer -> nearest jail;
 			-- value "free" = serve the rest of your sentence now (released into the corridor on the next tick)

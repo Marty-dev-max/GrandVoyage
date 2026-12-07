@@ -569,6 +569,7 @@ function Combat.MonsterHit(mob, player, mult, opts)
 			local amount = math.max(1, math.floor(Formulas.Damage(d.atk, 0, glasses.counter, 100))) -- always a crit (x1.5), no DEF
 			Net.FX("Guard", { kind = "parry", pos = proot.Position + Vector3.new(0, 1.5, 0), char = player.Character }, proot.Position, 200)
 			Net.FX("Miss", { pos = proot.Position + Vector3.new(0, 3, 0), text = "COUNTER!" }, proot.Position, 200)
+			R.TokiService.Gain(player, "Observation", require(Shared.Config.Toki).Mastery.Gain.ObservationCounter) -- F9
 			R.MonsterService.Stun(mob, mob.def.isBoss and glasses.counterStun * 0.4 or glasses.counterStun)
 			R.MonsterService.Damage(mob, amount, player, true, "slash")
 			return "parry"

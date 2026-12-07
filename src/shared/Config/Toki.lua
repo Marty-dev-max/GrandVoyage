@@ -57,6 +57,38 @@ T.Unlock = {
 	Observation = { points = 500, missPoints = 1, hitPoints = 0.2, missChance = 0.01, hitChance = 0.002 },
 }
 
+-- F9 Toki Mastery (owner 8 Dec 2026: "mastery of Toki for a longer range ... locked at level 25 for now"; one gauge
+-- per kind): each Toki you own levels on its own (p.toki[kind].lv / .exp, attributes TokiLv_<Kind> / TokiExp_<Kind>),
+-- from really using it. Every level past 1 stretches that Toki's reach (TokiService.Range): Conqueror's Roar radius
+-- now; the Armament / Observation skills of the later seas read the same multiplier. Room for more skills later.
+T.Mastery = {
+	Max = 25, -- owner: cap 25 for now (raise it here when the new Toki skills come)
+	RangePer = 0.03, -- +3% range per level: Lv 25 = x1.72 (Roar 36 -> 62 studs)
+	Gain = {
+		RoarBase = 3, -- Conqueror: a Roar with nobody around still trains a little (40 s cooldown keeps it slow)
+		RoarCowed = 12, -- ... each monster it cowed
+		RoarResisted = 4, -- ... each one too strong to cow (it still felt it)
+		RoarPlayer = 15, -- ... each rival player it stunned (PvP)
+		ArmamentHit = 1, -- Armament: a blow of yours lands on a monster (at most one per ArmamentEvery seconds)
+		ArmamentEvery = 0.35,
+		ObservationDodge = 3, -- Observation: a monster's swing finds you gone (stepped out / dashed on the strike frame)
+		ObservationCounter = 5, -- ... you countered its blow
+	},
+	-- each kind's gauge (HUD, UI/TokiGauge) in its own colors: liquid top -> bottom
+	Gauge = {
+		Conqueror = { top = Color3.fromRGB(255, 214, 92), bottom = Color3.fromRGB(196, 40, 52), label = "CONQ" },
+		Armament = { top = Color3.fromRGB(176, 150, 255), bottom = Color3.fromRGB(58, 40, 120), label = "ARM" },
+		Observation = { top = Color3.fromRGB(120, 240, 255), bottom = Color3.fromRGB(20, 120, 170), label = "OBS" },
+	},
+}
+-- EXP to go from `lv` to lv + 1 (Lv 1 -> 2 = 90 ... Lv 24 -> 25 = 780; about 10,400 in all)
+function T.NeedFor(lv)
+	return 60 + 30 * lv
+end
+function T.RangeMult(lv)
+	return 1 + T.Mastery.RangePer * (math.clamp(lv or 1, 1, T.Mastery.Max) - 1)
+end
+
 -- top-of-server titles for the beta (granted by hand): The Four Crowns (4 pirates) / Seven Sea Lords (7) / Admirals
 T.TopTitles = { Crowns = "The Four Crowns", SeaLords = "Seven Sea Lords" }
 

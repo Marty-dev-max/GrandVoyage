@@ -38,11 +38,28 @@ function TS.CanSlot(p, skillId)
 	return false
 end
 
+-- F9 Toki Mastery: this Toki's level (1 when you own it, 0 when you do not)
+function TS.Level(p, kind)
+	local e = p and type(p.toki) == "table" and p.toki[kind]
+	if not e then
+		return 0
+	end
+	return math.clamp(tonumber(e.lv) or 1, 1, TokiCfg.Mastery.Max)
+end
+
+-- a Toki skill's reach at this player's Mastery of that kind
+function TS.Range(player, kind, base)
+	local p = R.DataService.Get(player)
+	return (base or 0) * TokiCfg.RangeMult(math.max(1, TS.Level(p, kind)))
+end
+
 function TS.SetAttributes(player, p)
 	local list = {}
 	for _, k in ipairs(TokiCfg.Kinds) do
 		local e = type(p.toki) == "table" and p.toki[k.id]
 		player:SetAttribute("TokiColor_" .. k.id, e and e.color or nil)
+		player:SetAttribute("TokiLv_" .. k.id, e and TS.Level(p, k.id) or nil)
+		player:SetAttribute("TokiExp_" .. k.id, e and math.floor(tonumber(e.exp) or 0) or nil)
 		if e then
 			table.insert(list, k.id)
 		end
@@ -88,7 +105,64 @@ function TS.Remove(player, kind)
 	return true
 end
 
--- Conqueror's Roar: everything much weaker than you (by Power) is cowed
+-- F9: Toki Mastery EXP from using that Toki (Config/Toki Mastery.Gain); levels to Mastery.Max, each one more range
+function TS.Gain(player, kind, amount)
+	local p = R.DataService.Get(player)
+	local e = p and type(p.toki) == "table" and p.toki[kind]
+	if not e or not amount or amount <= 0 then
+		return
+	end
+	local max = TokiCfg.Mastery.Max
+	local lv = TS.Level(p, kind)
+	if lv >= max then
+		return
+	end
+	local exp = (tonumber(e.exp) or 0) + amount
+	local up = false
+	while lv < max and exp >= TokiCfg.NeedFor(lv) do
+		exp -= TokiCfg.NeedFor(lv)
+		lv += 1
+		up = true
+	end
+	e.lv, e.exp = lv, lv >= max and 0 or exp
+	TS.SetAttributes(player, p)
+	R.PlayerService.MarkDirty(player)
+	if up then
+		local def = TokiCfg.ById[kind]
+		R.PlayerService.Notify(player, string.format("%s Mastery %s! Range x%.2f", def and def.name or kind, lv >= max and "MAX" or ("Lv " .. lv), TokiCfg.RangeMult(lv)), "good")
+	end
+end
+
+-- Armament: one of your blows landed on a monster (MonsterService.Damage); at most one gain per ArmamentEvery s
+local lastArm = setmetatable({}, { __mode = "k" })
+function TS.OnHit(player)
+	local p = player and R.DataService.Get(player)
+	if not TS.Has(p, "Armament") then
+		return
+	end
+	local g = TokiCfg.Mastery.Gain
+	local now = os.clock()
+	if now - (lastArm[player] or 0) < g.ArmamentEvery then
+		return
+	end
+	lastArm[player] = now
+	TS.Gain(player, "Armament", g.ArmamentHit)
+end
+
+-- dev: set a Toki's Mastery level (Admin tokilv)
+function TS.SetLevel(player, kind, lv)
+	local p = R.DataService.Get(player)
+	local e = p and type(p.toki) == "table" and p.toki[kind]
+	if not e then
+		return false
+	end
+	e.lv, e.exp = math.clamp(math.floor(lv), 1, TokiCfg.Mastery.Max), 0
+	TS.SetAttributes(player, p)
+	R.PlayerService.MarkDirty(player)
+	return true
+end
+
+-- Conqueror's Roar: everything much weaker than you (by Power) is cowed; its radius grows with Conqueror Mastery
 function TS.Roar(player, skill)
 	local p = R.DataService.Get(player)
 	local root = R.PlayerService.Root(player)
@@ -98,8 +172,10 @@ function TS.Roar(player, skill)
 	end
 	local cfg = TokiCfg.Conqueror
 	local mine = Formulas.Power(d, p.baseLevel)
+	local radius = TS.Range(player, "Conqueror", skill.radius or 36)
 	local cowed, resisted = {}, {}
-	for _, mob in ipairs(R.MonsterService.InRadius(root.Position, skill.radius or 36)) do
+	local stunned = 0
+	for _, mob in ipairs(R.MonsterService.InRadius(root.Position, radius)) do
 		if not mob.dead and not mob.def.isBoss and not mob.def.isLeviathan and Formulas.MonsterPower(mob.def) < mine * cfg.Cow then
 			R.MonsterService.Cow(mob, cfg.MonsterStun)
 			table.insert(cowed, mob.model)
@@ -109,17 +185,20 @@ function TS.Roar(player, skill)
 	end
 	for _, pl in ipairs(Players:GetPlayers()) do
 		local r = pl ~= player and R.PlayerService.Root(pl)
-		if r and (r.Position - root.Position).Magnitude <= (skill.radius or 36) and R.PvPService.CanFight(player, pl) then
+		if r and (r.Position - root.Position).Magnitude <= radius and R.PvPService.CanFight(player, pl) then
 			local pp = R.DataService.Get(pl)
 			local pd = R.PlayerService.Derived(pl)
 			if pp and pd and Formulas.Power(pd, pp.baseLevel) < mine * cfg.Cow then
 				Net.Push(pl, "Stun", { seconds = cfg.PlayerStun })
+				stunned += 1
 				Net.FX("Miss", { pos = r.Position + Vector3.new(0, 3, 0), text = "COWED!" }, r.Position, 200)
 			end
 		end
 	end
 	local e = p.toki.Conqueror
-	Net.FX("TokiRoar", { char = player.Character, color = e and e.color, radius = skill.radius or 36, cowed = cowed, resisted = resisted }, root.Position, 450)
+	Net.FX("TokiRoar", { char = player.Character, color = e and e.color, radius = radius, cowed = cowed, resisted = resisted }, root.Position, 450 + radius)
+	local g = TokiCfg.Mastery.Gain
+	TS.Gain(player, "Conqueror", g.RoarBase + g.RoarCowed * #cowed + g.RoarResisted * #resisted + g.RoarPlayer * stunned)
 	return true
 end
 

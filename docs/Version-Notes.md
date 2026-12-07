@@ -3903,3 +3903,15 @@ New version notes go at the END of the remake section.
     cuffs + chain + slow walk + no jump -> 20 s -> "Locked in Branch 167 Brig for 60s" (cell 1, nearest), leash keeps
     you in the cell, cuffme free -> released into the corridor in front of the cell. Cells are tight for the camera
     (it presses against the walls). Not checked yet: a Marine arresting a yielded monster (ARREST / SPARE card).
+  * 0.1.257-remake: **Fruits v3 F9 Toki Mastery** (owner 8 Dec: "Toki Mastery", range grows, cap Lv 25, a gauge per kind).
+    Config/Toki `T.Mastery` (Max 25, RangePer 0.03 = Lv 25 x1.72, Gain table, Gauge colors per kind), `T.NeedFor(lv)` =
+    60 + 30 lv (~10,400 EXP to 25), `T.RangeMult(lv)`. Save: `p.toki[kind].lv / .exp` (old saves = Lv 1); attributes
+    TokiLv_<Kind> / TokiExp_<Kind>. TokiService: `Level`, `Range(player, kind, base)` (every Toki skill reads it; the
+    Roar radius now), `Gain` (level-ups toast "Range x1.xx"), `OnHit` (Armament: a landed blow on a monster, MonsterService
+    .Damage, 1 per 0.35 s), `SetLevel` (dev). EXP: Conqueror = each Roar (3 + 12 per cowed + 4 per resisted + 15 per
+    stunned rival); Observation = a monster swing finds you out of reach (MonsterService miss branch) 3, a COUNTER 5.
+    Client: `UI/TokiGauge` = one small liquid tube per owned Toki (Armament / Observation / Conqueror, own colors, icon +
+    level on top, CONQ/ARM/OBS under it, tooltip EXP + range), left of the Fruit Mastery tube (stacked above it on
+    touch screens, the rocket button is to its left); TokiFX roar radius cap 60 -> 70. Dev tab Toki: Armament /
+    Observation grants + Toki +5 Lv / Lv 25 / Lv 1 / +200 EXP (Admin `tokilv`). Armament / Observation still have no
+    skills of their own in sea 1: their range bonus waits for the sea-2 skills (room left in the config).

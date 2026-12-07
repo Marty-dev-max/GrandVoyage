@@ -101,7 +101,7 @@ local function roar(d)
 	-- the core of a bolt: white for dark colors, near-black for very light ones
 	local lum = color.R * 0.3 + color.G * 0.59 + color.B * 0.11
 	local core = lum > 0.75 and Color3.fromRGB(30, 26, 40) or Color3.new(1, 1, 1)
-	local radius = math.min(tonumber(d.radius) or 36, 60)
+	local radius = math.min(tonumber(d.radius) or 36, 70) -- F9: Conqueror Mastery stretches it (Lv 25 = 62)
 	local at = root.Position
 	local feet = at - Vector3.new(0, 2.7, 0)
 	-- a dark flash sphere of blocks at the body

@@ -3520,3 +3520,13 @@ New version notes go at the END of the remake section.
     aims the pull 1.5 outside and 3.5 above the top it finds (was: straight at the eave = stuck under it). Soaring into
     a rideable slope (hit normal Y > 0.3, a roof / hill) projects the velocity along it (climb capped at SoarUp)
     instead of ending the flight.
+  * 0.1.225-remake (Fruits v3 F3, docs/Plan-Fruits-v3.md sec 5 + 9): Config/Talents groups `fruit` (= fruit id, 4 cards
+    each at need.fruitMastery 5 / 15 / 30 / 50) and `fruitLine` (Body: Iron Flesh, Second Skin; Element: Kindling,
+    Formless; text tokens {Body} / {Element} -> Fruits.LineNames). `T.FruitAwake(t, profile.fruit)` = the card only
+    counts while you hold that fruit / a fruit of that line (Meets offers it, Bonus / FruitMods use it); TalentService
+    ctx carries `fruit = p.fruit`. Fruit cards carry `mod = { [skillId] = { field = delta } }`: `T.FruitMods(profile,
+    skill)` adds the deltas to the skill's own fields (T.ModFields), `Combat.Upgraded(p, skill)` = SkillTree.Apply then
+    setmetatable(mods, skill), used by CastSkill AND ChannelStart / StairsStart (those two skipped Skill Tree nodes
+    before: Barrier Wall / Dome / Glass Stairway nodes now work). splash / slow / stun are read by every damage skill;
+    other mod fields must already exist on the skill (test.luau F3 checks it). New derived stat `fruitBody` (Second
+    Skin / Formless) adds to Fruits.BodyChance in CombatService.fruitBodyPvP. Pincer + Zoan cards wait for sea 2.

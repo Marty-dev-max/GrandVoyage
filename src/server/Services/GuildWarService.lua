@@ -494,6 +494,37 @@ function GW.Start()
 				R.AffinityService.Add(player, id, tonumber(v) or 0, "dev")
 			end
 			return true, id .. ": " .. R.AffinityService.Score(p, id)
+		elseif data.cmd == "legend" then -- U8 tests: "Id" = start that story at step 1, "Id:n" = jump to step n,
+			-- "Id:secret" = jump to its secret mini boss step, "Id:reset" = forget it (active and done)
+			local Legends = require(Shared.Config.Legends)
+			local id, arg = tostring(data.value or ""):match("^(%w+):?(%w*)$")
+			local sc = id and Legends.Scenarios[id]
+			local p = R.PlayerService.Profile(player)
+			if not sc or not p then
+				return false, "use StoryId, StoryId:2, StoryId:secret or StoryId:reset"
+			end
+			local s = R.LegendService.StateOf(p)
+			s.done[id] = nil
+			local step = tonumber(arg) or 1
+			if arg == "secret" then
+				step = nil
+				for i, st in ipairs(sc.steps) do
+					if st.goal and st.goal.secret then
+						step = i
+					end
+				end
+				if not step then
+					return false, id .. " has no secret step"
+				end
+			end
+			if arg == "reset" then
+				s.active[id] = nil
+			else
+				s.active[id] = { step = math.clamp(step, 1, #sc.steps), n = 0 }
+			end
+			R.LegendService.Refresh(player)
+			R.PlayerService.MarkDirty(player)
+			return true, id .. (s.active[id] and (" -> step " .. s.active[id].step) or " reset")
 		elseif data.cmd == "wfclear" then -- 0.1.101: wipe the Studio World First store + your own claims
 			return R.WorldFirstService.Clear(player)
 		elseif data.cmd == "clearflag" then -- 0.1.120 (O9): reset a crew flag: value = crew name / id, else the target's crew

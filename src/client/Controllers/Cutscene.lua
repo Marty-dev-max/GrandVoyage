@@ -1184,7 +1184,10 @@ function Cutscene.Start()
 	if RunService:IsStudio() then
 		local function scrubFrame()
 			local v = player:GetAttribute("CutsceneScrub")
-			local id, fr = type(v) == "string" and v:match("^(%w+)@([%d%.]+)$")
+			if type(v) ~= "string" then
+				return nil, nil
+			end
+			local id, fr = v:match("^(%w+)@([%d%.]+)$") -- (an `and` before match would keep only its first result)
 			return id, tonumber(fr)
 		end
 		player:GetAttributeChangedSignal("CutsceneScrub"):Connect(function()

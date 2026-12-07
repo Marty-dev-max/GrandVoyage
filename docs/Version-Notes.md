@@ -2856,3 +2856,5 @@ New version notes go at the END of the remake section.
     cleanup puts the camera 14 studs behind + 6 above the root first. Splash bits were huge squares: size 0.32 -> 0.05,
     speed 12-28. Studio-only scrub: player attribute `CutsceneScrub` = "Castaway@300" plays that cutscene frozen on that
     frame (change the value to move, clear it to end), because MCP screen captures time out during a running cutscene.
+  * 0.1.160-remake: CutsceneScrub stopped at once: `local id, fr = type(v) == "string" and v:match(...)` keeps only
+    match's FIRST result (an `and` expression is one value), so the frame was nil. Split into an if + match.

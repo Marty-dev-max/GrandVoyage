@@ -2959,3 +2959,8 @@ New version notes go at the END of the remake section.
     shot 5 camera further back + fill 1.0, shots 7-8 moved into the flat camp clearing (4, -86) / its south edge
     (10, -128) facing the hulk (40, -110 was against a slope: the lens was in the ground). Seen OK: ship in the
     storm with the anchor sails, the hold + Marine Jailer, the crash, the wreck deck with Rumhold's lights, Rattle Jack.
+  * 0.1.171-remake: Outlaw Studio run 2 fixes: shot 2 lantern moved to (-4.6, 6.6, -5) off the camera line (its glow
+    hid the hero), hold fill 0.7 -> 0.4 (shots 2-4 were washed blue), shot 4 key-grab camera pulled back to the
+    corner (-7, 1.6, -9.6) fov 56, fight fov 70/66 (the hold is 16 studs wide: no room to back off), shot 5 fill 0.6,
+    shots 7-8 fill 0.8 (white hair blew out at 1.0-1.4), shot 7 camera beside the post (the hero stood between lens
+    and post), shot 8 camera back to (9.5, 7.5, 10) (the head filled the frame).

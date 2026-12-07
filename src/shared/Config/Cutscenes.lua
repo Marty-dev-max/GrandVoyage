@@ -458,12 +458,12 @@ CS.List.Outlaw = {
 		},
 		{ -- 2: in the hold, over the jailer's shoulder: the hero chained in the cell, the jailer points his baton
 			n = 2, from = 96, to = 192, pace = "twos", ones = {}, impact = {},
-			anchor = OFF_TIP, anchorY = HOLD_Y, clock = 23, fill = 0.7,
+			anchor = OFF_TIP, anchorY = HOLD_Y, clock = 23, fill = 0.4,
 			who = "Marine Jailer", line = "Enjoy the ride. Next stop's the gallows.", lineFrom = 140,
 			props = {
 				CELL,
 				{ kind = "cell_door", on = "cell", at = { -1.6, 0, -3 }, yaw = 0 },
-				{ kind = "lantern", on = "cell", at = { 3, 6.6, -6 } },
+				{ kind = "lantern", on = "cell", at = { -4.6, 6.6, -5 } }, -- off the camera line (it hid the hero)
 			},
 			actors = {
 				{ id = "hero", player = true, on = "cell", at = { 0.9, 0, 6.4 }, yaw = 0, hold = { L = "shackle", R = "shackle" },
@@ -478,7 +478,7 @@ CS.List.Outlaw = {
 		},
 		{ -- 3: the ship hits the reef: the whole set lurches, everything slides, the jailer cracks his head on the bars
 			n = 3, from = 192, to = 240, pace = "twos", ones = {}, impact = { 196 },
-			anchor = OFF_TIP, anchorY = HOLD_Y, clock = 23, fill = 0.7,
+			anchor = OFF_TIP, anchorY = HOLD_Y, clock = 23, fill = 0.4,
 			props = {
 				CELL,
 				{ kind = "cell_door", on = "cell", at = { -1.6, 0, -3 }, yaw = 0 },
@@ -496,7 +496,7 @@ CS.List.Outlaw = {
 		},
 		{ -- 4: the keys slid close: the hero hooks them, unlocks the cell; the jailer gets up and swings -> duck + uppercut
 			n = 4, from = 240, to = 336, pace = "twos", ones = { { 300, 330 } }, impact = { 318 },
-			anchor = OFF_TIP, anchorY = HOLD_Y, clock = 23, fill = 0.7,
+			anchor = OFF_TIP, anchorY = HOLD_Y, clock = 23, fill = 0.4,
 			props = {
 				CELL,
 				{ kind = "cell_door", on = "cell", at = { -1.6, 0, -3 }, yaw = 0, show = { 240, 280 } },
@@ -514,13 +514,13 @@ CS.List.Outlaw = {
 					path = { { 240, { 1.8, 0, -4.4 } }, { 286, { 1.8, 0, -4.4 } }, { 296, { 0.4, 0, -8.8 } }, { 318, { 0.4, 0, -8.8 } }, { 330, { 0.6, 0, -11.0 } } } },
 			},
 			-- run 4: from the left at floor level (from the right the lens sat inside the fallen jailer)
-			cam = { { 240, { -4.6, 1.2, -6.6 }, { -0.4, 0.6, -3.4 }, 50, on = "cell" }, { 262, { -4.8, 3.2, -8.8 }, { 0.2, 2.4, -3.0 }, 50, on = "cell" },
-				{ 296, { 7.0, 4.0, -7.4 }, { 0.3, 3.0, -7.4 }, 56, on = "cell" }, { 336, { 7.0, 3.8, -8.2 }, { 0.3, 2.6, -8.2 }, 54, on = "cell" } }, -- side profile for the fight
+			cam = { { 240, { -7.0, 1.6, -9.6 }, { -0.4, 0.8, -3.4 }, 56, on = "cell" }, { 262, { -7.2, 3.4, -11.6 }, { 0.2, 2.4, -3.0 }, 56, on = "cell" },
+				{ 296, { 7.2, 4.2, -7.4 }, { 0.3, 3.0, -7.4 }, 70, on = "cell" }, { 336, { 7.2, 4.0, -8.2 }, { 0.3, 2.6, -8.4 }, 66, on = "cell" } }, -- side profile for the fight (wide: the hold is only 16 studs across)
 			sounds = { { 246, "StepWood", 0.4 }, { 258, "StepWood", 0.5 }, { 276, "ChestOpen", 0.6 }, { 304, "Whoosh", 0.8 }, { 318, "PunchHeavy", 1 }, { 326, "HammerThud", 0.7 } },
 		},
 		{ -- 5: up on the tilted deck of the wreck, rain, the torn navy flag; across the reef the lights of Rumhold
 			n = 5, from = 336, to = 456, pace = "twos", ones = {}, impact = {},
-			anchor = { -70, -275 }, sea = true, clock = 23, storm = 1, rain = 700, flashes = { 380, 430 }, fill = 1.0,
+			anchor = { -70, -275 }, sea = true, clock = 23, storm = 1, rain = 700, flashes = { 380, 430 }, fill = 0.6,
 			props = {
 				{ id = "ship", kind = "ship", at = { 0, 1.5, 0 }, abs = true, face = { 24, 138 }, rot = { 6, 0, 13 }, opt = WRECK },
 				{ kind = "town_lights", at = { 24, 0, 138 }, face = { 0, 0 }, opt = { n = 9 } },
@@ -549,7 +549,7 @@ CS.List.Outlaw = {
 		},
 		{ -- 7: a wet WANTED poster (the navy seal, the hero's face, 5,000) slaps onto a post; the hero tears it off
 			n = 7, from = 576, to = 648, pace = "twos", ones = {}, impact = {},
-			anchor = { 4, -86 }, clock = 23, storm = 1, rain = 800, fill = 1.4, -- run 4: in the camp clearing (40, -110 was against a slope)
+			anchor = { 4, -86 }, clock = 23, storm = 1, rain = 800, fill = 0.8, -- run 4: in the camp clearing (40, -110 was against a slope)
 			props = {
 				{ id = "post", kind = "post", at = { 0, 0, 0 }, yaw = 0 },
 				{ kind = "poster", on = "post", at = { 0.1, 3.3, -0.6 }, rot = { 0, 0, -9 }, show = { 576, 616 },
@@ -560,12 +560,12 @@ CS.List.Outlaw = {
 			actors = {
 				{ id = "hero", player = true, on = "post", at = { 2.3, 0, -1.9 }, face = { 0.1, -0.6 }, hold = { R = "shackle" }, clips = { { 576, "Loco_Idle" }, { 604, "Cut_TakePoster" } } },
 			},
-			cam = { { 576, { -3.4, 5.0, -10.8 }, { 0.9, 3.8, -0.6 }, 44, on = "post" }, { 648, { -3.0, 5.0, -9.8 }, { 1.2, 3.8, -0.6 }, 42, on = "post" } },
+			cam = { { 576, { -1.0, 4.4, -9.6 }, { 1.2, 3.6, -1.0 }, 46, on = "post" }, { 648, { -0.6, 4.4, -9.0 }, { 1.4, 3.6, -1.0 }, 44, on = "post" } }, -- 0.1.171: the hero beside the post, not in front of it
 			sounds = { { 580, "BlkFlap", 0.6 }, { 616, "BlkFlap", 0.5 } },
 		},
 		{ -- 8: the hero crumples it and hurls it into the sea, the wrecked hulk on the reef behind -> title card
 			n = 8, from = 648, to = 720, pace = "twos", ones = { { 650, 662 } }, impact = {},
-			anchor = { 10, -128 }, clock = 23, storm = 1, rain = 700, fill = 1.4, -- the camp's south edge, the hulk ahead
+			anchor = { 10, -128 }, clock = 23, storm = 1, rain = 700, fill = 0.8, -- the camp's south edge, the hulk ahead
 			props = {
 				{ kind = "paper_ball", attach = { { 648, "hero", "RightHand", { 0, -0.5, -0.2 } } }, show = { 648, 662 } },
 				{ kind = "paper_ball", show = { 662 }, path = { { 662, { -3.1, 6.6, -7.4 } }, { 672, { -6.6, 8.5, -15.6 } }, { 700, { -14.8, -2, -35 } } } },
@@ -573,7 +573,7 @@ CS.List.Outlaw = {
 			actors = {
 				{ id = "hero", player = true, at = { 0, 0, 0 }, face = { -60, -141 }, hold = { L = "shackle" }, clips = { { 648, "Cut_Throw" } } },
 			},
-			cam = { { 648, { 5.5, 6.2, 5.3 }, { -5.5, 3.6, -12.9 }, 46, snap = true }, { 720, { 5.8, 6.4, 5.8 }, { -5.5, 3.8, -12.9 }, 44, snap = true } },
+			cam = { { 648, { 9.5, 7.5, 10.0 }, { -5.5, 3.6, -12.9 }, 48, snap = true }, { 720, { 9.8, 7.7, 10.5 }, { -5.5, 3.8, -12.9 }, 46, snap = true } }, -- 0.1.171: further back (the head filled the frame)
 			sounds = { { 650, "BlkFlap", 0.5 }, { 662, "Whoosh", 0.7 }, { 672, "RewardLegend", 0.6 }, { 700, "Splash", 0.3 } },
 		},
 	},

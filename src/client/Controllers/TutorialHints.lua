@@ -273,6 +273,32 @@ local function followPulse()
 end
 
 -- ===== reports the server cannot see =====
+-- 0.1.251 (Studio play-through): the dummies stand inside the teacher's Talk range, so E (Skill 1 on the card)
+-- opened the talk instead of casting (Combat passes E to a shown prompt). Training steps 2-7 have no Talk goal: the
+-- teacher's Talk prompt (Role Guide) is off on this client till the step needs a talk again (Report, Sail ...).
+local mutedPrompts = {}
+local function muteTeacher(on)
+	if not on then
+		for pr in pairs(mutedPrompts) do
+			if pr.Parent then
+				pr.Enabled = true
+			end
+		end
+		table.clear(mutedPrompts)
+		return
+	end
+	for _, m in ipairs(game:GetService("CollectionService"):GetTagged("NPC")) do
+		if m:GetAttribute("Role") == "Guide" then
+			for _, pr in ipairs(m:GetDescendants()) do
+				if pr:IsA("ProximityPrompt") and pr.Enabled then
+					pr.Enabled = false
+					mutedPrompts[pr] = true
+				end
+			end
+		end
+	end
+end
+
 local function stepWants(kind)
 	local step = current and current.step
 	return step and step.goal.kind == "Tut" and step.goal.target == kind
@@ -292,13 +318,18 @@ end
 
 function TH.Start()
 	build()
+	local function refresh()
+		render()
+		local st = current and current.step
+		muteTeacher(st ~= nil and st.tut ~= nil and st.tut >= 2 and st.tut <= 7)
+	end
 	State.Changed:Connect(function(kind)
 		if kind == "quest" or kind == "profile" then
-			render()
+			refresh()
 		end
 	end)
 	Hotkeys.Changed.Event:Connect(render)
-	render()
+	refresh()
 	if player.Character then
 		task.spawn(watchCharacter, player.Character)
 	end

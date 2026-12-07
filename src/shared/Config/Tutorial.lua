@@ -59,9 +59,9 @@ T.Steps = {
 	},
 	{
 		n = 6, title = "Guard Up", kind = "Parry", count = 1, text = "Parry the sparring dummy", prop = "sparring",
-		keys = { { action = "Block", label = "Hold: block" }, { action = "Block", label = "Tap when it glows yellow: PARRY" } },
-		touch = { { label = "BLOCK button: hold = block, tap on the yellow glow = parry", pulse = "block" } },
-		hint = "Hold F to block. When the sparring dummy glows YELLOW, tap F right before it hits: a parry.",
+		keys = { { action = "Block", label = "Hold: block" }, { action = "Block", label = "Press as it glows yellow, keep holding: PARRY" } },
+		touch = { { label = "BLOCK button: hold = block, press on the yellow glow and keep holding = parry", pulse = "block" } },
+		hint = "Hold F to block. When the sparring dummy glows YELLOW, press F right before it hits and keep holding through the blow: a parry (a quick tap lets go too early: WHIFF).",
 	},
 	{
 		n = 7, title = "Show Some Technique", kind = "Skill", count = 2, text = "Use a skill twice", prop = "dummy",
@@ -79,7 +79,7 @@ T.Lines = {
 		[3] = { "See that wall I put up for the young ones? Face it and climb. Mind your Stamina: hang on too long and you drop." },
 		[4] = { "Monkeys swing fast. Dash out of the way, twice, so I know it wasn't luck." },
 		[5] = { "Now hit the straw dummy. Three blows in a row, don't stop between them." },
-		[6] = { "This one swings back, slow. Hold your guard... and when it glows yellow, tap it right before the hit. That's a parry." },
+		[6] = { "This one swings back, slow. Hold your guard... and when it glows yellow, raise it right before the hit and hold. That's a parry." },
 		[7] = { "Last trick: your skills. They cost spirit, the blue bar, so pick your moment." },
 	},
 	MarineCadet = {
@@ -88,7 +88,7 @@ T.Lines = {
 		[3] = { "The wall, cadet. Face it, climb it. Watch your Stamina or you'll be scraping yourself off the ground." },
 		[4] = { "A Marine who cannot dodge is a dead Marine. Dash. Twice." },
 		[5] = { "The straw dummy. Three strikes, one breath. Go!" },
-		[6] = { "The sparring dummy swings back. Guard up! When it glints yellow, tap your guard at the last moment: parry." },
+		[6] = { "The sparring dummy swings back. Guard up! When it glints yellow, raise your guard at the last moment and hold it: parry." },
 		[7] = { "Now your techniques. Skills burn spirit, so don't waste them." },
 	},
 	BountyHunter = {
@@ -97,7 +97,7 @@ T.Lines = {
 		[3] = { "Climb that wall. Rooftops are a hunter's best friend. Mind your Stamina, kid." },
 		[4] = { "Dash! Quick feet keep a hunter's head on his shoulders. Twice." },
 		[5] = { "Hit the dummy. Three in a row. Don't stop to admire it." },
-		[6] = { "That one hits back. Block, and when it flashes yellow, tap your guard right before the blow. Parry." },
+		[6] = { "That one hits back. Block, and when it flashes yellow, raise your guard right before the blow and hold. Parry." },
 		[7] = { "Now show me your tricks. Skills cost spirit: spend it on the ones that matter." },
 	},
 	Outlaw = {
@@ -106,7 +106,7 @@ T.Lines = {
 		[3] = { "That wall's how we got over the stockade. Face it and climb. Don't let your Stamina run dry halfway." },
 		[4] = { "Jailers swing heavy and slow. Dash out of the way. Twice." },
 		[5] = { "Beat on that straw jailer. Three in a row. Feels good, don't it?" },
-		[6] = { "This one swings back. Block it, and when it glows yellow, tap your guard just before: parry. Leaves them wide open." },
+		[6] = { "This one swings back. Block it, and when it glows yellow, raise your guard just before and hold it: parry. Leaves them wide open." },
 		[7] = { "Got any tricks? Use your skills. They cost spirit, the blue bar." },
 	},
 	RelicSeeker = {
@@ -115,7 +115,7 @@ T.Lines = {
 		[3] = { "Ruins are built of walls. Face this one and climb. Your Stamina will tell you when to stop." },
 		[4] = { "A quick step saves more scholars than any book. Dash, twice." },
 		[5] = { "Strike the dummy. Three times, in one flowing motion. Yes, really." },
-		[6] = { "This one strikes back, gently. Hold your guard, and when it glows yellow, tap it just before the blow: a parry." },
+		[6] = { "This one strikes back, gently. Hold your guard, and when it glows yellow, raise it just before the blow and hold: a parry." },
 		[7] = { "And your techniques. Skills draw on your spirit, the blue bar. Use them wisely." },
 	},
 }

@@ -1749,8 +1749,13 @@ local function run(def, ctx, opts)
 	end
 	hideGuis()
 	-- 0.1.182: always-on-top world tags (the sea event beacon tag, WANTED, nameplates) drew over the set in Studio
+	-- 0.1.228 (Studio check): every billboard, not only the always-on-top ones: the monsters' overhead name + HP bars
+	-- (CreatureAnim) live outside their models and floated over the set with the monsters hidden. The cutscene's own
+	-- folder + GUI keep theirs.
 	local function hideTag(d)
-		if d:IsA("BillboardGui") and d.AlwaysOnTop and d.Enabled and not hiddenSet[d] then
+		local world = workspace:FindFirstChild("World")
+		if d:IsA("BillboardGui") and d.Enabled and not hiddenSet[d] and not d:IsDescendantOf(folder) and not d:IsDescendantOf(gui)
+			and (d.AlwaysOnTop or not (world and d:IsDescendantOf(world))) then -- the map's own sprites (mist) stay
 			hiddenSet[d] = true
 			d.Enabled = false
 			table.insert(ctx.hiddenGuis, d)
@@ -1906,6 +1911,12 @@ local function run(def, ctx, opts)
 	end
 	local LIVE_TAGS = { "NPC", "Recruit", "CrewFollower", "ShipCrew", "Chest", "CursedFruit" }
 	local function sweep()
+		-- scripts switch some of them back on (mob HP bars, nameplates): keep them off
+		for _, g in ipairs(ctx.hiddenGuis) do
+			if g.Parent and g:IsA("LayerCollector") and g.Enabled then
+				g.Enabled = false
+			end
+		end
 		local own = player.Character
 		if own then
 			for _, d in ipairs(own:GetDescendants()) do
@@ -1929,7 +1940,7 @@ local function run(def, ctx, opts)
 				end
 			end
 		end
-		for _, name in ipairs({ "Monsters", "CrewFollowers", "PetsFX", "TutorialYards" }) do
+		for _, name in ipairs({ "Monsters", "CrewFollowers", "PetsFX", "TutorialYards", "Ships" }) do
 			local f = workspace:FindFirstChild(name)
 			if f then
 				hideLive(f)

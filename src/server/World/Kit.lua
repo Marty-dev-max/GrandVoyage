@@ -608,13 +608,14 @@ function Kit.House(cf, w, d, wall, roof, opts)
 			P(Vector3.new(0.3, DH - 0.6, DW / 2 - 0.2), Color3.fromRGB(110, 70, 42), cf * CFrame.new(sx * (DW / 2 + 1.05), 1.2 + (DH - 0.6) / 2, -d / 2 - DW / 4 - 0.4), decor({ material = M.WoodPlanks, collide = false }))
 		end
 		P(Vector3.new(DW + 2.4, 0.9, 0.7), trim, cf * CFrame.new(0, 1.2 + DH + 0.45, -d / 2 - 0.2), decor({ material = M.Wood }))
-		P(Vector3.new(DW + 0.6, 0.5, 2.4), C.Stone, cf * CFrame.new(0, 0.25, -d / 2 - 1.6), { material = M.Cobblestone })
+		-- 0.1.206: doorsteps sink 0.05 under the foundation (bottoms were flush: z-fight seen from below on a slope)
+		P(Vector3.new(DW + 0.6, 0.55, 2.4), C.Stone, cf * CFrame.new(0, 0.225, -d / 2 - 1.6), { material = M.Cobblestone })
 		P(Vector3.new(DW, 0.2, 1.2), Color3.fromRGB(150, 102, 64), cf * CFrame.new(0, 1.1, -d / 2 + 0.5), { material = M.WoodPlanks })
 	else
 		P(Vector3.new(3.2, 5.6, 0.4), Color3.fromRGB(110, 70, 42), cf * CFrame.new(0, 1.2 + 2.8, -d / 2 - 0.1), { material = M.Wood })
 		P(Vector3.new(3.8, 6.2, 0.3), trim, cf * CFrame.new(0, 1.2 + 3, -d / 2 - 0.02), decor())
 		Ball(0.4, Color3.fromRGB(255, 210, 80), (cf * CFrame.new(1, 4, -d / 2 - 0.35)).Position, decor({ collide = false }))
-		P(Vector3.new(4.6, 0.5, 2), C.Stone, cf * CFrame.new(0, 0.25, -d / 2 - 1.4), { material = M.Cobblestone })
+		P(Vector3.new(4.6, 0.55, 2), C.Stone, cf * CFrame.new(0, 0.225, -d / 2 - 1.4), { material = M.Cobblestone })
 	end
 	-- roof with overhang + ridge
 	local roofH = math.min(w, d) * 0.45 + 2

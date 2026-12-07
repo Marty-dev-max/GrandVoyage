@@ -3298,3 +3298,10 @@ New version notes go at the END of the remake section.
     title went to slot 1 (the owner's main): resetdata now stamps lastPlayed = os.time() on the fresh profile.
     Both fixes rechecked live in Studio on 0.1.205 (toasts over the title, "SLOT 3 - LV.1 NO ORIGIN YET" selected, PLAY ->
     Origin pick).
+  * 0.1.206-remake (owner: "the 54 pairs left under the chest locks too"): the last UNDER pairs of tools/zfight_audit.luau,
+    World v68. 53 of them were the chest padlock: LockBody's bottom (1.25) sat 0.01 above the bottom of the upper dark
+    wood band (1.24) and chests are built after DeFlicker, so nothing lifted it. LockBody now at 1.56 (bottom 1.29, inside
+    the band), keyhole 1.52; the shackle legs (1.77..2.11) still run into the body. The 0.1.204 note's "NPC hair vs hat
+    bottoms" was wrong: the 54th pair was a house doorstep (Kit house, both door variants) whose bottom was flush with the
+    foundation's bottom, seen from below on the Honeyslope slope: doorsteps are now 0.55 tall at 0.225 (bottom 0.05 into
+    the ground, top unchanged at 0.5). Audit after: FLICKER 8 (the accepted set from 0.1.204), UNDER 0.

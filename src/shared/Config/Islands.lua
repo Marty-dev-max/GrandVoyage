@@ -165,10 +165,11 @@ local Islands = {
 		id = "BastionRock",
 		origin = "MarineCadet",
 		name = "Bastion Rock",
-		subtitle = "Cadet Academy",
+		subtitle = "Navy Branch 167", -- 0.1.163 (owner 7 Dec): the Navy base, Branch 167 (was "Cadet Academy")
 		layout = "BastionRock",
 		x = 850, z = -1150, -- 0.1.64 (owner: islands too close): was 720, -820
-		radius = 150,
+		radius = 230, -- 0.1.163: was 150 (Navy Branch 167: the walled harbor; gaps to Whetstone / Smuggler's Hollow > 360 raw)
+		bay = { angle = math.pi / 2, width = 0.44, depth = 0.42 }, -- the harbor basin in the front (IslandOutline)
 		levels = { 1, 5 },
 		palette = { sand = Color3.fromRGB(236, 226, 200), grass = Color3.fromRGB(120, 196, 104), dirt = Color3.fromRGB(150, 130, 110), accent = Color3.fromRGB(62, 110, 210), wall = Color3.fromRGB(236, 234, 228) },
 		theme = "CadetAcademy",

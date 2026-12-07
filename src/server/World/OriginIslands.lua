@@ -2,7 +2,8 @@
 -- west of Daybreak (Config/Islands, `origin`). Coordinates are local and unturned: +Z = the front, which faces
 -- Daybreak once the island turns, so every island has its jetty + spawn on the +Z side. Docks stay at local +-x and
 -- the shipyard group (Shipwright, Tavern Keeper, Courier Gull Post) is placed and turned by WorldBuilder.
---   Bastion Rock      (Marine Cadet)   the cadet academy on a rock plateau, a drill yard, supply sheds raided by thieves
+--   Bastion Rock      (Marine Cadet)   Navy Branch 167 (0.1.163): the walled harbor (sea wall, gun bastions, sea gate,
+--                                      signal tower, frigates at the pier), HQ + barracks, the cadet academy on its plateau
 --   Smuggler's Hollow (Bounty Hunter)  a cave in a sea cliff over a wharf town: the Rusty Hook bar + a wanted wall
 --   Rumhold           (Outlaw)         the pirate haven (0.1.129 O2, id ShackleReef): a bay town of lashed ships and
 --                                      stilt houses; the Marine prison hulk on Shackle Reef at the tip, the escapees' camp
@@ -120,7 +121,7 @@ local function greenery(ctx, trees, kind)
 	end
 end
 
-local function shoreRocks(ctx, n)
+local function shoreRocks(ctx, n, skip)
 	local rng = Kit.rng
 	local r = ctx.r
 	for i = 1, n do
@@ -130,7 +131,7 @@ local function shoreRocks(ctx, n)
 		local front = z > r - 40 and math.abs(x) < 30
 		local docks = math.abs(z) < 30 and math.abs(x) > r - 50
 		local bay = Outline.InBay(ctx.island, a) > 0 -- 0.1.129: Rumhold's bay stays open water
-		if not front and not docks and not bay then
+		if not front and not docks and not bay and not (skip and skip(x, z)) then
 			if i % 3 == 0 then
 				Kit.RockCluster(ctx.c + Vector3.new(x, -0.5, z), rng:NextNumber(6, 10))
 			else
@@ -163,70 +164,6 @@ local function trader(ctx, api, x, z, face)
 	if t then
 		api.npc(ctx, "Trader", t.name, Color3.fromRGB(120, 210, 160), nil, x, z, { SubTitle = "🔁 Trades" }, face)
 	end
-end
-
--- ===================================================================================================================
--- Bastion Rock (Marine Cadet): plateau + academy, drill yard in front, supply sheds west
-local function bastionRock(ctx, api)
-	local WHITE, NAVY, STONE = Color3.fromRGB(242, 240, 234), Color3.fromRGB(44, 70, 140), Color3.fromRGB(176, 172, 166)
-	L.Tiers(ctx, { { x = 0, z = -62, r = 48, h = 14, force = true, stairs = { SOUTH } } })
-	local top = ctx.at(0, -70)
-	Kit.House(CFrame.lookAt(top, top + Vector3.new(0, 0, 1)), 34, 18, WHITE, NAVY, {
-		floors = 2, floorHeight = 10, trim = NAVY, shutter = Color3.fromRGB(70, 110, 190), stone = STONE, sign = "CADET ACADEMY",
-	})
-	for _, sx in ipairs({ -1, 1 }) do
-		Kit.Tower(ctx.at(sx * 34, -48), 10, 26, WHITE, NAVY, { band = Color3.fromRGB(70, 110, 190) })
-	end
-	Kit.Flag(ctx.at(0, -32), Color3.fromRGB(60, 110, 220), 18)
-	-- the drill yard: packed sand, a row of training dummies, flags on the corners
-	local yard = ctx.at(0, 36)
-	P(Vector3.new(46, 0.3, 30), Color3.fromRGB(226, 206, 160), CFrame.new(yard + Vector3.new(0, 0.12, 0)), { material = M.Sand })
-	for _, x in ipairs({ -18, -10, 10, 18 }) do -- the middle stays open: the academy stairs come down there
-		dummy(CFrame.new(ctx.at(x, 30)) * CFrame.Angles(0, math.pi, 0))
-	end
-	for _, c in ipairs({ v(-22, 22), v(22, 22), v(-22, 50), v(22, 50) }) do
-		Kit.Flag(ctx.at(c.X, c.Y), Color3.fromRGB(60, 110, 220), 9)
-	end
-	ctx.reserve(0, 36, 26)
-	-- weapon racks by the yard
-	for _, sx in ipairs({ -1, 1 }) do
-		local rk = CFrame.new(ctx.at(sx * 30, 36)) * CFrame.Angles(0, math.pi / 2, 0)
-		P(Vector3.new(6, 0.5, 1), DARK, rk * CFrame.new(0, 3.5, 0), { material = M.Wood })
-		for k = -2, 2 do
-			P(Vector3.new(0.3, 5, 0.3), Color3.fromRGB(190, 190, 200), rk * CFrame.new(k * 1.1, 2.6, 0.4) * CFrame.Angles(0.15, 0, 0), decor({ material = M.Metal, collide = false }))
-		end
-	end
-	-- supply sheds the thieves raid (west), crates spilled about
-	for _, s in ipairs({ { -70, 96, 0.4 }, { -118, 30, 1.2 } }) do
-		local p = ctx.at(s[1], s[2])
-		Kit.House(CFrame.new(p) * CFrame.Angles(0, s[3], 0), 12, 9, Color3.fromRGB(200, 176, 140), Color3.fromRGB(120, 86, 60), { floors = 1, trim = DARK, sign = "STORES" })
-		ctx.reserve(s[1], s[2], 9)
-	end
-	Kit.CrateStack(ctx.at(-58, 74))
-	Kit.Crate(ctx.at(-96, 74), 3, 0.5)
-	Kit.Barrel(ctx.at(-104, 46) + Vector3.new(0, 0.5, 0))
-	-- people: the Marine Registrar (Marine Cadets start in front of him) and the instructor
-	api.npc(ctx, "Marine", "Marine Registrar", Color3.fromRGB(70, 110, 200), "marine", -12, 64, { SubTitle = "Join the Marines" }, v(-12, 100))
-	guide(ctx, api, 14, 64, v(14, 100))
-	trader(ctx, api, 26, 84, v(0, 84))
-	-- O3 (0.1.147-remake): the Navy Commissary, a white supply office east of the main path (role Commissary,
-	-- Config/FactionShops: General Store goods + Marine supplies, priced by your Marines standing)
-	local coAt = ctx.at(60, 66)
-	Kit.House(CFrame.lookAt(coAt, coAt + Vector3.new(-1, 0, 0)), 18, 14, WHITE, NAVY, {
-		floors = 1, floorHeight = 10, hollow = "shop", sign = "NAVY COMMISSARY", trim = NAVY, stone = STONE,
-	})
-	ctx.reserve(60, 66, 13)
-	local coSpot = v(60, 66) + v(1, 0) * Kit.InteriorSpot(14)
-	api.npc(ctx, "Commissary", "Navy Quartermaster", Color3.fromRGB(70, 110, 200), "marine", coSpot.X, coSpot.Y, { SubTitle = "Navy Commissary", Lift = coAt.Y + 1.4 - GROUND }, v(0, 66))
-	Kit.Flag(ctx.at(46, 56), Color3.fromRGB(60, 110, 220), 9)
-	Kit.CrateStack(ctx.at(48, 80))
-	path(ctx, { v(4, 66), v(50, 66) }, 5, Color3.fromRGB(196, 176, 140), M.Cobblestone)
-	path(ctx, { v(0, 132), v(0, 96), v(0, 58) }, 8, Color3.fromRGB(196, 176, 140), M.Cobblestone)
-	path(ctx, { v(-24, 40), v(-50, 60), v(-66, 86) }, 6)
-	jetty(ctx)
-	spawnPoint(ctx, 0, 112)
-	greenery(ctx, 70, "pine")
-	shoreRocks(ctx, 36)
 end
 
 -- ===================================================================================================================
@@ -781,6 +718,379 @@ local function shackleReef(ctx, api)
 	greenery(ctx, 90, "palm")
 	greenery(ctx, 40, "mixed")
 	shoreRocks(ctx, 50)
+end
+
+-- ===================================================================================================================
+-- Bastion Rock (Marine Cadet; owner 7 Dec 2026: "expand Bastion Rock into the Navy base, make it Branch 167",
+-- docs/Plan-Origins-v2.md sec 3.2): Navy Branch 167. Front (+Z, toward Daybreak) = the walled harbor: a bay cut into
+-- the coast (Islands `bay`), a white stone sea wall out from both headlands with round gun bastions (the dome guns
+-- spawn there at runtime from Config/CoastBatteries), the sea gate between two square towers (open gate leaves, red /
+-- green harbor lights, BRANCH 167 boards), a stone quay + pier at the bay head with two Navy frigates moored, the
+-- signal tower on the west headland. Middle = the branch: HQ by the quay, barracks, the Navy Commissary (O3), the
+-- drill yard. Back = the cadet academy on its rock plateau; the raided supply sheds west (quests keep their spots).
+-- Our own layout (the owner's reference only gave the feel: no crescent bay with a giant dome in the middle).
+local NAVY_WHITE = Color3.fromRGB(242, 240, 234)
+local NAVY_BLUE = Color3.fromRGB(44, 70, 140)
+local NAVY_SKY = Color3.fromRGB(70, 110, 190)
+local WALL_STONE = Color3.fromRGB(232, 230, 224)
+local WALL_WET = Color3.fromRGB(128, 142, 128)
+local WALL_TOP = 12 -- raw y of the sea wall walk (GROUND 7.6 + 4.4)
+local wallK = 0
+
+-- one straight run of the sea wall from a to b (raw local x, z); `out` = a point on the sea side (parapet + buttresses)
+local function seaWall(ctx, a, b, out)
+	local cx = ctx.c.X
+	local pa, pb = Vector3.new(cx + a.X, 0, a.Y), Vector3.new(cx + b.X, 0, b.Y)
+	local len = (pb - pa).Magnitude
+	local mid = (pa + pb) / 2
+	local cf = CFrame.lookAt(mid, pb)
+	-- which local x side faces the sea
+	local toOut = Vector3.new(cx + out.X, 0, out.Y) - mid
+	local side = toOut:Dot(cf.RightVector) >= 0 and 1 or -1
+	wallK += 1
+	local dy = (wallK % 3) * 0.04 -- joints overlap: never two coplanar tops
+	local bottom = -12
+	P(Vector3.new(10, WALL_TOP - 0.6 - bottom, len), WALL_STONE, cf * CFrame.new(0, (WALL_TOP - 0.6 + bottom) / 2, 0), { material = M.Cobblestone })
+	P(Vector3.new(10.8, 0.6, len + 0.4), Color3.fromRGB(214, 210, 202), cf * CFrame.new(0, WALL_TOP - 0.3 + dy, 0), { material = M.Slate })
+	P(Vector3.new(10.4, 2.2, len + 0.1), WALL_WET, cf * CFrame.new(0, 0.6, 0), decor({ material = M.Slate }))
+	P(Vector3.new(10.3, 1, len + 0.05), NAVY_BLUE, cf * CFrame.new(0, WALL_TOP - 2.6, 0), decor({ material = M.Slate }))
+	-- the parapet on the sea side: a low wall with merlons
+	P(Vector3.new(1.4, 2, len), WALL_STONE, cf * CFrame.new(side * 4.6, WALL_TOP + 1 + dy, 0), { material = M.Cobblestone })
+	local n = math.floor(len / 4)
+	for k = 0, n - 1 do
+		local z = -len / 2 + 2 + k * (len / n)
+		if k % 2 == 0 then
+			P(Vector3.new(1.6, 1.4, 2), WALL_STONE, cf * CFrame.new(side * 4.6, WALL_TOP + 2.7 + dy, z), decor({ material = M.Cobblestone }))
+		end
+	end
+	-- buttresses on the sea face
+	for k = 1, math.floor(len / 18) do
+		local z = -len / 2 + k * len / (math.floor(len / 18) + 1)
+		P(Vector3.new(2.4, WALL_TOP - 2 - bottom, 3), WALL_STONE:Lerp(Color3.new(0, 0, 0), 0.06), cf * CFrame.new(side * 6, (WALL_TOP - 2 + bottom) / 2, z), { material = M.Cobblestone })
+	end
+	-- lamps on the inner edge
+	for k = 1, math.max(1, math.floor(len / 30)) do
+		local z = -len / 2 + k * len / (math.max(1, math.floor(len / 30)) + 1)
+		Kit.Lamp((cf * CFrame.new(-side * 4, WALL_TOP, z)).Position)
+	end
+end
+
+-- a round bastion on the wall (a dome gun spawns on top at runtime when `gun`); d = diameter
+local function bastion(ctx, x, z, d, top)
+	local p = Vector3.new(ctx.c.X + x, 0, z)
+	local bottom = -12
+	top = top or WALL_TOP
+	Cyl(top - bottom, d, WALL_STONE, p + Vector3.new(0, (top + bottom) / 2, 0), { material = M.Cobblestone })
+	Cyl(0.7, d + 0.8, Color3.fromRGB(214, 210, 202), p + Vector3.new(0, top + 0.35, 0), { material = M.Slate })
+	Cyl(1.1, d + 0.5, NAVY_BLUE, p + Vector3.new(0, top - 2.6, 0), decor({ material = M.Slate }))
+	Cyl(2.2, d + 0.4, WALL_WET, p + Vector3.new(0, 0.6, 0), decor({ material = M.Slate }))
+	for i = 0, 11 do -- corbels under the rim
+		local a = i / 12 * math.pi * 2
+		P(Vector3.new(1.6, 1.6, 1.2), WALL_STONE:Lerp(Color3.new(0, 0, 0), 0.08), CFrame.new(p + Vector3.new(math.cos(a) * d / 2, top - 1.4, math.sin(a) * d / 2)) * CFrame.Angles(0, -a + math.pi / 2, 0), decor({ material = M.Cobblestone }))
+	end
+end
+
+-- a square tower of the sea gate; light = harbor light color; board = text on its sea face
+local function gateTower(ctx, x, z, light, board)
+	local p = Vector3.new(ctx.c.X + x, 0, z)
+	local H, bottom = 30, -12
+	P(Vector3.new(15, H - bottom, 15), WALL_STONE, CFrame.new(p + Vector3.new(0, (H + bottom) / 2, 0)), { material = M.Cobblestone })
+	P(Vector3.new(15.4, 2.2, 15.4), WALL_WET, CFrame.new(p + Vector3.new(0, 0.6, 0)), decor({ material = M.Slate }))
+	for _, y in ipairs({ WALL_TOP - 2.6, H - 3 }) do
+		P(Vector3.new(15.3, 1.1, 15.3), NAVY_BLUE, CFrame.new(p + Vector3.new(0, y, 0)), decor({ material = M.Slate }))
+	end
+	P(Vector3.new(16.2, 0.8, 16.2), Color3.fromRGB(214, 210, 202), CFrame.new(p + Vector3.new(0, H + 0.4, 0)), { material = M.Slate })
+	for i = -1, 1 do -- merlons round the roof
+		for _, s in ipairs({ -1, 1 }) do
+			P(Vector3.new(2.6, 2, 1.4), WALL_STONE, CFrame.new(p + Vector3.new(i * 5.4, H + 1.8, s * 7.4)), decor({ material = M.Cobblestone }))
+			P(Vector3.new(1.4, 2, 2.6), WALL_STONE, CFrame.new(p + Vector3.new(s * 7.4, H + 1.8, i * 5.4)), decor({ material = M.Cobblestone }))
+		end
+	end
+	for _, y in ipairs({ 16, 23 }) do -- arrow-slit windows on the sea face and the gate face
+		P(Vector3.new(1, 3, 0.3), Color3.fromRGB(30, 34, 44), CFrame.new(p + Vector3.new(0, y, 7.6)), decor({ collide = false }))
+		P(Vector3.new(0.3, 3, 1), Color3.fromRGB(30, 34, 44), CFrame.new(p + Vector3.new(-math.sign(x) * 7.6, y, 0)), decor({ collide = false }))
+	end
+	-- the harbor light: a lamp house with a colored glow (red to port, green to starboard)
+	P(Vector3.new(4.6, 0.6, 4.6), IRON, CFrame.new(p + Vector3.new(0, H + 1.1, 0)), decor({ material = M.Metal }))
+	local lamp = P(Vector3.new(3.4, 3.6, 3.4), light, CFrame.new(p + Vector3.new(0, H + 3.2, 0)), decor({ material = M.Neon, collide = false, transparency = 0.1 }))
+	P(Vector3.new(4.6, 0.8, 4.6), NAVY_BLUE, CFrame.new(p + Vector3.new(0, H + 5.4, 0)), decor({ material = M.Metal }))
+	P(Vector3.new(2.4, 1, 2.4), NAVY_BLUE, CFrame.new(p + Vector3.new(0, H + 6.3, 0)), decor({ material = M.Metal }))
+	local l = Instance.new("PointLight")
+	l.Range = 40
+	l.Brightness = 2
+	l.Color = light
+	l.Parent = lamp
+	CollectionService:AddTag(l, "TownLight")
+	Kit.Sign(board, CFrame.new(p + Vector3.new(0, 19.5, 7.9)), Vector2.new(12, 3.2), Color3.fromRGB(255, 255, 255), NAVY_BLUE)
+end
+
+-- the signal tower on the west headland: a tall white round tower, a gallery, a lantern room, signal flags
+local function signalTower(pos)
+	local H = 40
+	Kit.Tower(pos, 13, H, NAVY_WHITE, nil, { band = NAVY_BLUE, material = M.Cobblestone })
+	Cyl(2, 15, NAVY_WHITE, pos + Vector3.new(0, H + 0.6, 0), { material = M.Slate }) -- the gallery floor
+	Cyl(1, 15.6, NAVY_BLUE, pos + Vector3.new(0, H - 0.8, 0), decor({ material = M.Slate }))
+	local glow = Cyl(5.4, 7, Color3.fromRGB(255, 226, 150), pos + Vector3.new(0, H + 4.3, 0), decor({ material = M.Neon, collide = false, transparency = 0.15 }))
+	local l = Instance.new("PointLight")
+	l.Range = 60
+	l.Brightness = 2.4
+	l.Color = Color3.fromRGB(255, 226, 160)
+	l.Parent = glow
+	CollectionService:AddTag(l, "TownLight")
+	for i = 0, 5 do -- the lantern room's frame
+		local a = i / 6 * math.pi * 2
+		P(Vector3.new(0.5, 5.4, 0.5), IRON, CFrame.new(pos + Vector3.new(math.cos(a) * 3.7, H + 4.3, math.sin(a) * 3.7)), decor({ material = M.Metal }))
+	end
+	for i = 0, 2 do -- the stepped cap
+		Cyl(1.2, 8.6 - i * 2.6, NAVY_BLUE, pos + Vector3.new(0, H + 7.6 + i * 1.2, 0), decor({ material = M.Metal }))
+	end
+	Ball(1.2, Color3.fromRGB(255, 210, 60), pos + Vector3.new(0, H + 10.6, 0), decor({ material = M.Metal }))
+	-- the signal mast beside it: a yard with a line of colored signal flags to the tower
+	local mast = pos + Vector3.new(11, 0, 4)
+	P(Vector3.new(0.7, 30, 0.7), Color3.fromRGB(230, 230, 236), CFrame.new(mast + Vector3.new(0, 15, 0)), { material = M.Metal })
+	P(Vector3.new(9, 0.5, 0.5), Color3.fromRGB(230, 230, 236), CFrame.new(mast + Vector3.new(0, 25, 0)), decor({ material = M.Metal }))
+	local FLAGS = { Color3.fromRGB(220, 50, 46), Color3.fromRGB(255, 214, 60), NAVY_BLUE, Color3.fromRGB(245, 245, 240), Color3.fromRGB(60, 150, 80) }
+	for side = -1, 1, 2 do
+		local a, b = mast + Vector3.new(side * 4.4, 25, 0), pos + Vector3.new(side * 3, H + 0.6, 0)
+		local dir = b - a
+		for k = 1, 5 do
+			local p = a:Lerp(b, (k - 0.5) / 5)
+			P(Vector3.new(0.12, 1.6, 1.4), FLAGS[(k + side) % #FLAGS + 1], CFrame.lookAt(p, p + dir) * CFrame.new(0, -0.9, 0), decor({ material = M.Fabric, collide = false, shadow = false }))
+		end
+		local mid = (a + b) / 2
+		P(Vector3.new(0.1, 0.1, dir.Magnitude), Color3.fromRGB(60, 60, 64), CFrame.lookAt(mid, b), decor({ collide = false, shadow = false }))
+	end
+	Kit.Flag(mast + Vector3.new(0, 30, 0), Color3.fromRGB(60, 110, 220), 4)
+end
+
+-- a Navy frigate moored for good: cf = deck centre at deck height, -Z = the bow. White upper hull, navy stripe with gun
+-- ports, dark lower hull, two masts with furled white sails and the Marine pennant
+local function navyShip(cf, n, beam)
+	local seg = 6
+	local DARKHULL = Color3.fromRGB(58, 56, 60)
+	for k = -n, n do
+		local t = math.abs(k) / (n + 0.6)
+		local w = beam * (1 - t * t * 0.6)
+		local c = cf * CFrame.new(0, 0, k * seg)
+		P(Vector3.new(w, 4.4, seg + 0.05), NAVY_WHITE, c * CFrame.new(0, -2.2, 0), { material = M.WoodPlanks })
+		P(Vector3.new(w - 0.5, 6.6, seg + 0.05), DARKHULL, c * CFrame.new(0, -7.6, 0), { material = M.WoodPlanks })
+		P(Vector3.new(w + 0.3, 1.2, seg + 0.1), NAVY_BLUE, c * CFrame.new(0, -3.4, 0), decor({ material = M.WoodPlanks }))
+		P(Vector3.new(w - 1.4, 0.5, seg), Color3.fromRGB(196, 160, 116):Lerp(Color3.fromRGB(176, 140, 98), (k % 2) * 0.5), c * CFrame.new(0, -0.25, 0), { material = M.WoodPlanks })
+		for _, sx in ipairs({ -1, 1 }) do
+			P(Vector3.new(0.7, 1.3, seg + 0.05), NAVY_WHITE, c * CFrame.new(sx * (w / 2 - 0.35), 0.65, 0), { material = M.Wood })
+			if math.abs(k) < n then -- gun ports on the stripe
+				P(Vector3.new(0.2, 0.9, 1.2), Color3.fromRGB(24, 24, 28), c * CFrame.new(sx * (w / 2 + 0.25), -3.4, 0), decor({ collide = false }))
+			end
+		end
+	end
+	local bow = cf * CFrame.new(0, 0, -(n + 0.5) * seg - 1.5)
+	P(Vector3.new(beam * 0.3, 10, 3), NAVY_WHITE, bow * CFrame.new(0, -4, 0), { material = M.WoodPlanks })
+	P(Vector3.new(1.1, 1.1, 14), Color3.fromRGB(110, 80, 56), bow * CFrame.new(0, 2, -5) * CFrame.Angles(math.rad(18), 0, 0), decor({ material = M.Wood }))
+	-- the stern castle: white with a navy trim and lit windows
+	local sternZ = (n - 0.6) * seg
+	local sw = beam * 0.72
+	P(Vector3.new(sw, 4.6, 9), NAVY_WHITE, cf * CFrame.new(0, 2.3, sternZ), { material = M.WoodPlanks })
+	P(Vector3.new(sw + 1, 0.6, 10), NAVY_BLUE, cf * CFrame.new(0, 4.9, sternZ), { material = M.Wood })
+	P(Vector3.new(2.6, 3.4, 0.3), Color3.fromRGB(40, 44, 60), cf * CFrame.new(0, 1.7, sternZ - 4.6), decor({ collide = false }))
+	for _, sx in ipairs({ -1, 1 }) do
+		P(Vector3.new(1.8, 1.4, 0.3), Color3.fromRGB(255, 214, 150), cf * CFrame.new(sx * sw * 0.3, 2.8, sternZ + 4.6), decor({ material = M.Neon, collide = false }))
+	end
+	-- masts, yards, furled sails, a crow's nest and the pennant on the main mast
+	for i, mz in ipairs({ -seg * 1.6, seg * 0.6 }) do
+		local h = i == 1 and 22 or 26
+		local foot = (cf * CFrame.new(0, 0, mz)).Position
+		Cyl(h, 1.5, Color3.fromRGB(110, 80, 56), foot + Vector3.new(0, h / 2, 0), { material = M.Wood })
+		for _, yy in ipairs({ h - 5, h - 12 }) do
+			local yard = cf * CFrame.new(0, yy, mz)
+			local yw = beam * (yy == h - 5 and 0.85 or 1.05)
+			P(Vector3.new(yw + 2, 0.6, 0.6), Color3.fromRGB(90, 66, 48), yard, decor({ material = M.Wood }))
+			P(Vector3.new(yw, 1.4, 1.4), Color3.fromRGB(246, 244, 236), yard * CFrame.new(0, -0.9, 0), decor({ material = M.Fabric, collide = false }))
+		end
+		if i == 2 then
+			Cyl(1, 4.4, Color3.fromRGB(110, 80, 56), foot + Vector3.new(0, h - 3, 0), decor({ material = M.Wood }))
+		end
+		emblemFlag(foot + Vector3.new(0, h, 0), 3, "MarineFlag", MARINE_BLUE, i == 2 and 1.1 or 0.8)
+	end
+end
+
+local function bastionRock(ctx, api)
+	local WHITE, NAVY, STONE = NAVY_WHITE, NAVY_BLUE, Color3.fromRGB(176, 172, 166)
+	local cx = ctx.c.X
+	local function at(x, z, y)
+		return Vector3.new(cx + x, y or GROUND, z)
+	end
+	L.Tiers(ctx, {
+		{ x = 0, z = -62, r = 48, h = 14, force = true, stairs = { SOUTH } }, -- the academy plateau
+		{ x = -122, z = 170, r = 30, h = 12, force = true }, -- the west headland (signal tower)
+		{ x = 124, z = 174, r = 26, h = 8, force = true }, -- the east headland (the Navy flag)
+	})
+	-- ===== the cadet academy (back) =====
+	local top = ctx.at(0, -70)
+	Kit.House(CFrame.lookAt(top, top + Vector3.new(0, 0, 1)), 34, 18, WHITE, NAVY, {
+		floors = 2, floorHeight = 10, trim = NAVY, shutter = NAVY_SKY, stone = STONE, sign = "CADET ACADEMY",
+	})
+	for _, sx in ipairs({ -1, 1 }) do
+		Kit.Tower(ctx.at(sx * 34, -48), 10, 26, WHITE, NAVY, { band = NAVY_SKY })
+	end
+	Kit.Flag(ctx.at(0, -32), Color3.fromRGB(60, 110, 220), 18)
+	-- the drill yard: packed sand, a row of training dummies, flags on the corners
+	local yard = ctx.at(0, 36)
+	P(Vector3.new(46, 0.3, 30), Color3.fromRGB(226, 206, 160), CFrame.new(yard + Vector3.new(0, 0.12, 0)), { material = M.Sand })
+	for _, x in ipairs({ -18, -10, 10, 18 }) do -- the middle stays open: the academy stairs come down there
+		dummy(CFrame.new(ctx.at(x, 30)) * CFrame.Angles(0, math.pi, 0))
+	end
+	for _, c in ipairs({ v(-22, 22), v(22, 22), v(-22, 50), v(22, 50) }) do
+		Kit.Flag(ctx.at(c.X, c.Y), Color3.fromRGB(60, 110, 220), 9)
+	end
+	ctx.reserve(0, 36, 26)
+	for _, sx in ipairs({ -1, 1 }) do -- weapon racks by the yard
+		local rk = CFrame.new(ctx.at(sx * 30, 36)) * CFrame.Angles(0, math.pi / 2, 0)
+		P(Vector3.new(6, 0.5, 1), DARK, rk * CFrame.new(0, 3.5, 0), { material = M.Wood })
+		for k = -2, 2 do
+			P(Vector3.new(0.3, 5, 0.3), Color3.fromRGB(190, 190, 200), rk * CFrame.new(k * 1.1, 2.6, 0.4) * CFrame.Angles(0.15, 0, 0), decor({ material = M.Metal, collide = false }))
+		end
+	end
+	-- supply sheds the thieves raid (west), crates spilled about
+	for _, s in ipairs({ { -70, 96, 0.4 }, { -118, 30, 1.2 } }) do
+		local p = ctx.at(s[1], s[2])
+		Kit.House(CFrame.new(p) * CFrame.Angles(0, s[3], 0), 12, 9, Color3.fromRGB(200, 176, 140), Color3.fromRGB(120, 86, 60), { floors = 1, trim = DARK, sign = "STORES" })
+		ctx.reserve(s[1], s[2], 9)
+	end
+	Kit.CrateStack(ctx.at(-58, 74))
+	Kit.Crate(ctx.at(-96, 74), 3, 0.5)
+	Kit.Barrel(ctx.at(-104, 46) + Vector3.new(0, 0.5, 0))
+
+	-- ===== the harbor: quay + pier at the bay head (bay head ~z 140), two frigates moored =====
+	-- the stone masses that stand in the water (quay block, sea wall, bastions, gate towers) are built into a model with
+	-- NoPad: VoxelBase would otherwise flatten the land round their feet down to the sea floor
+	local works = Instance.new("Model")
+	works.Name = "HarborWorks"
+	works:SetAttribute("NoPad", true)
+	works.Parent = Kit.parent
+	local outer = Kit.parent
+	Kit.parent = works
+	P(Vector3.new(100, GROUND + 10, 32), Color3.fromRGB(206, 202, 194), CFrame.new(at(0, 142, (GROUND - 10) / 2 - 0.6)), { material = M.Cobblestone })
+	P(Vector3.new(100.4, 1, 32.4), NAVY, CFrame.new(at(0, 142, GROUND - 2.4)), decor({ material = M.Slate }))
+	Kit.parent = outer
+	P(Vector3.new(100.6, 0.6, 32.6), Color3.fromRGB(220, 216, 208), CFrame.new(at(0, 142, GROUND - 0.3)), { material = M.Slate })
+	P(Vector3.new(12, 1.2, 60), Color3.fromRGB(220, 216, 208), CFrame.new(at(0, 187, GROUND - 0.9)), { material = M.Slate })
+	for z = 164, 214, 10 do -- the pier's stone piles
+		for _, sx in ipairs({ -1, 1 }) do
+			P(Vector3.new(2.4, GROUND + 10, 2.4), Color3.fromRGB(190, 186, 178), CFrame.new(at(sx * 4.8, z, (GROUND - 10) / 2 - 1.5)), decor({ material = M.Cobblestone, collide = false }))
+		end
+	end
+	for _, b in ipairs({ { -46, 157.6 }, { -26, 157.6 }, { 26, 157.6 }, { 46, 157.6 }, { -5, 176 }, { 5, 176 }, { -5, 200 }, { 5, 200 } }) do
+		Cyl(1.4, 1.5, IRON, at(b[1], b[2], GROUND + (b[2] > 160 and 0.4 or 0.7)), { material = M.Metal })
+	end
+	for _, x in ipairs({ -44, -16, 16, 44 }) do
+		Kit.Lamp(at(x, 132))
+	end
+	Kit.Lamp(at(5.2, 214, GROUND - 0.3))
+	Kit.Lamp(at(-5.2, 214, GROUND - 0.3))
+	ctx.reserve(0, 140, 50)
+	local deck = GROUND + 0.6
+	navyShip(CFrame.new(at(-21, 190, deck)) * CFrame.Angles(0, math.pi, 0), 4, 13)
+	navyShip(CFrame.new(at(21, 194, deck + 0.2)) * CFrame.Angles(0, math.pi, 0), 4, 12)
+	for _, g in ipairs({ { -6, -14.5, 180 }, { 6, 14.6, 186 } }) do -- gangplanks pier -> deck
+		local a, b = at(g[1], g[3], GROUND - 0.2), at(g[2], g[3], deck + 0.1)
+		local mid = (a + b) / 2
+		P(Vector3.new(3.6, 0.4, (b - a).Magnitude + 1), Color3.fromRGB(170, 130, 88), CFrame.lookAt(mid, b), { material = M.WoodPlanks })
+	end
+	Kit.CrateStack(at(-36, 134))
+	Kit.Barrel(at(36, 136, GROUND + 0.5))
+	Kit.Barrel(at(38.5, 137.5, GROUND + 0.5))
+	Kit.Rowboat(CFrame.new(at(-40, 168, 0.4)) * CFrame.Angles(0, 0.3, 0), NAVY_SKY)
+	Kit.Rowboat(CFrame.new(at(44, 172, 0.4)) * CFrame.Angles(0, -0.2, 0), NAVY_SKY)
+
+	-- ===== the sea wall: out from both headlands, round gun bastions, the sea gate in the middle =====
+	-- west arm (east mirrored): headland -> corner bastion -> mid bastion -> gate tower
+	local ARM = { v(-114, 186), v(-110, 244), v(-62, 258), v(-24, 266) }
+	Kit.parent = works
+	for _, sx in ipairs({ -1, 1 }) do
+		local pts = {}
+		for i, p in ipairs(ARM) do
+			pts[i] = v(-p.X * sx, p.Y)
+		end
+		for i = 2, #pts do
+			local a, b = pts[i - 1], pts[i]
+			local m = (a + b) / 2
+			seaWall(ctx, a, b, m + (m - v(0, 200)).Unit * 20)
+		end
+		bastion(ctx, pts[2].X, pts[2].Y, 26)
+		bastion(ctx, pts[3].X, pts[3].Y, 24)
+		gateTower(ctx, pts[4].X, pts[4].Y, sx < 0 and Color3.fromRGB(255, 70, 60) or Color3.fromRGB(80, 255, 120), sx < 0 and "BRANCH" or "167")
+		-- the sea gate leaf, swung open against the inside of the wall
+		local hinge = at(pts[4].X * 0.69, pts[4].Y - 9, 0)
+		local leaf = CFrame.new(hinge) * CFrame.Angles(0, sx * 0.06, 0) * CFrame.new(sx * 8, 7, 0)
+		P(Vector3.new(16, 18, 1.4), Color3.fromRGB(96, 70, 50), leaf, decor({ material = M.WoodPlanks, collide = false }))
+		for _, y in ipairs({ -6, 0, 6 }) do
+			P(Vector3.new(16.2, 1, 1.6), IRON, leaf * CFrame.new(0, y, 0), decor({ material = M.Metal, collide = false }))
+		end
+	end
+	Kit.parent = outer
+	Kit.Flag(ctx.at(124, 178), Color3.fromRGB(60, 110, 220), 22)
+	signalTower(ctx.at(-126, 166))
+
+	-- ===== Navy Branch 167: HQ by the quay, barracks east, the Commissary (O3) =====
+	local hq = ctx.at(80, 116)
+	Kit.House(CFrame.lookAt(hq, ctx.at(30, 140)), 30, 18, WHITE, NAVY, {
+		floors = 3, floorHeight = 10, trim = NAVY, shutter = NAVY_SKY, stone = STONE, sign = "NAVY BRANCH 167",
+	})
+	ctx.reserve(80, 116, 20)
+	local hqFlag = (CFrame.lookAt(hq, ctx.at(30, 140)) * CFrame.new(0, 0, -16)).Position
+	Kit.Flag(hqFlag + Vector3.new(-7, 0, 0), Color3.fromRGB(60, 110, 220), 16)
+	Kit.Flag(hqFlag + Vector3.new(7, 0, 0), Color3.fromRGB(245, 245, 240), 16)
+	for _, b in ipairs({ { 132, 30 }, { 146, 78 } }) do
+		local p = ctx.at(b[1], b[2])
+		Kit.House(CFrame.lookAt(p, p + Vector3.new(-1, 0, 0)), 30, 12, WHITE, NAVY, { floors = 1, floorHeight = 10, trim = NAVY, stone = STONE, sign = "BARRACKS" })
+		ctx.reserve(b[1], b[2], 18)
+	end
+	P(Vector3.new(26, 0.3, 40), Color3.fromRGB(196, 188, 170), CFrame.new(ctx.at(110, 54) + Vector3.new(0, 0.14, 0)), { material = M.Slate })
+	Kit.Flag(ctx.at(110, 54), Color3.fromRGB(60, 110, 220), 14)
+	ctx.reserve(110, 54, 16)
+	-- O3 (0.1.147-remake): the Navy Commissary, a white supply office east of the main path (role Commissary,
+	-- Config/FactionShops: General Store goods + Marine supplies, priced by your Marines standing)
+	local coAt = ctx.at(60, 66)
+	Kit.House(CFrame.lookAt(coAt, coAt + Vector3.new(-1, 0, 0)), 18, 14, WHITE, NAVY, {
+		floors = 1, floorHeight = 10, hollow = "shop", sign = "NAVY COMMISSARY", trim = NAVY, stone = STONE,
+	})
+	ctx.reserve(60, 66, 13)
+	local coSpot = v(60, 66) + v(1, 0) * Kit.InteriorSpot(14)
+	api.npc(ctx, "Commissary", "Navy Quartermaster", Color3.fromRGB(70, 110, 200), "marine", coSpot.X, coSpot.Y, { SubTitle = "Navy Commissary", Lift = coAt.Y + 1.4 - GROUND }, v(0, 66))
+	Kit.Flag(ctx.at(46, 56), Color3.fromRGB(60, 110, 220), 9)
+	Kit.CrateStack(ctx.at(48, 80))
+
+	-- people: the Marine Registrar (Marine Cadets start in front of him), the instructor, the trader
+	api.npc(ctx, "Marine", "Marine Registrar", Color3.fromRGB(70, 110, 200), "marine", -12, 64, { SubTitle = "Join the Marines" }, v(-12, 100))
+	guide(ctx, api, 14, 64, v(14, 100))
+	trader(ctx, api, 26, 84, v(0, 84))
+
+	-- paths: quay -> academy, branch roads east, the shed trail west
+	local COBBLE = Color3.fromRGB(196, 176, 140)
+	path(ctx, { v(0, 126), v(0, 96), v(0, 58) }, 8, COBBLE, M.Cobblestone)
+	path(ctx, { v(4, 66), v(50, 66) }, 5, COBBLE, M.Cobblestone)
+	path(ctx, { v(4, 104), v(64, 108) }, 6, COBBLE, M.Cobblestone)
+	path(ctx, { v(66, 70), v(96, 56), v(122, 40) }, 5, COBBLE, M.Cobblestone)
+	path(ctx, { v(96, 56), v(134, 76) }, 5, COBBLE, M.Cobblestone)
+	path(ctx, { v(-24, 40), v(-50, 60), v(-66, 86) }, 6)
+	path(ctx, { v(-30, 132), v(-80, 140), v(-108, 150) }, 5, COBBLE, M.Cobblestone)
+	spawnPoint(ctx, 0, 112)
+	greenery(ctx, 150, "pine")
+	-- shore rocks, kept off the sea wall
+	local function nearWall(x, z)
+		for _, sx in ipairs({ -1, 1 }) do
+			for i = 2, #ARM do
+				local a, b = v(-ARM[i - 1].X * sx, ARM[i - 1].Y), v(-ARM[i].X * sx, ARM[i].Y)
+				local ab, ap = b - a, v(x, z) - a
+				local t = math.clamp(ap:Dot(ab) / ab:Dot(ab), 0, 1)
+				if (a + ab * t - v(x, z)).Magnitude < 22 then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	shoreRocks(ctx, 56, nearWall)
 end
 
 -- ===================================================================================================================

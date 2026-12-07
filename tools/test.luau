@@ -609,7 +609,7 @@ do
 		check(#f.guns > 0, "CoastBatteries " .. tostring(f.island) .. " has no guns")
 		for i, g in ipairs(f.guns) do
 			nGuns += 1
-			check(g.base == "wall" or g.base == "wreck" or g.base == "cliff", "CoastBatteries " .. f.island .. " gun " .. i .. ": base " .. tostring(g.base))
+			check(g.base == "wall" or g.base == "bastion" or g.base == "wreck" or g.base == "cliff", "CoastBatteries " .. f.island .. " gun " .. i .. ": base " .. tostring(g.base))
 			if isl and isl.raw then
 				local d = math.sqrt(g.x * g.x + g.z * g.z)
 				check(d > isl.raw.radius * 0.8 and d < isl.raw.radius * 1.25, "CoastBatteries " .. f.island .. " gun " .. i .. " is not by the shore (" .. math.floor(d) .. ")")

@@ -44,14 +44,17 @@ C.Types = {
 }
 
 -- strongholds: island id -> owner faction (Config/Factions key), the guns' look and their spots
--- gun = { x, z (island-local raw studs), base = "wall" | "wreck" | "cliff", lift = extra studs up (optional) }
+-- gun = { x, z (island-local raw studs), base = "wall" | "bastion" | "wreck" | "cliff", lift = extra studs up (optional) }
 C.Forts = {
 	{
 		island = "BastionRock", owner = "Marine", name = "Bastion Rock", type = "Dome",
+		-- 0.1.163 (Navy Branch 167, World/OriginIslands bastionRock, radius 230): four on the sea wall's round bastions
+		-- (base "bastion" = no wall stubs: the wall is real), two on the side shores, two on the back cliffs
 		guns = {
-			{ x = -70, z = 134, base = "wall" }, { x = 70, z = 134, base = "wall" }, -- flanking the harbor jetty
-			{ x = -128, z = 78, base = "wall" }, { x = 128, z = 78, base = "wall" }, -- between the front and the docks
-			{ x = -104, z = -110, base = "wall" }, { x = 104, z = -110, base = "wall" }, -- the back cliffs
+			{ x = -110, z = 244, base = "bastion" }, { x = 110, z = 244, base = "bastion" }, -- the wall's corner bastions
+			{ x = -62, z = 258, base = "bastion" }, { x = 62, z = 258, base = "bastion" }, -- either side of the sea gate
+			{ x = -214, z = 92, base = "wall" }, { x = 214, z = 92, base = "wall" }, -- the side shores
+			{ x = -150, z = -166, base = "wall" }, { x = 150, z = -166, base = "wall" }, -- the back cliffs
 		},
 	},
 	{

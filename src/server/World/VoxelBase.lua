@@ -77,6 +77,11 @@ local function inEnv(o, f)
 		if m:IsA("Model") and CollectionService:HasTag(m, "EnvProp") then
 			return true
 		end
+		-- 0.1.163: stone works standing in the water (Bastion Rock's sea wall, quay block) make no flat ground: their
+		-- feet are on the sea floor, a pad there would dig the shore down
+		if m:GetAttribute("NoPad") then
+			return true
+		end
 		m = m.Parent
 	end
 	return false

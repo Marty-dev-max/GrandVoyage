@@ -2878,3 +2878,25 @@ New version notes go at the END of the remake section.
     SeaEvents, Readability aggro "!", NpcTalk TreasureMark, EchoConch and Welcome choices keep AlwaysOnTop = true.
     QuestPath's ScreenGui pin (0.1.154) and Sailing's screen range label (v0.25.156) work and stay; their comments
     are corrected. Rule added to CLAUDE.md (check billboards with a computer-use screenshot of Studio).
+  * 0.1.163-remake (owner 7 Dec: "expand Bastion Rock into the Navy base, make it Branch 167"; docs/Plan-Origins-v2.md
+    sec 3.2): Bastion Rock = **Navy Branch 167**. Config/Islands BastionRock radius 150 -> 230 (gaps to Whetstone /
+    Smuggler's Hollow stay > 360 raw), `bay = { angle = pi/2, width = 0.44, depth = 0.42 }` (head ~z 140, headlands
+    ~(+-110, 195)), subtitle "Navy Branch 167". World/OriginIslands bastionRock rewritten (moved below shackleReef to
+    use its helpers), raw local, +Z = the harbor: headland Tiers (-122, 170) r30 h12 (signal tower) and (124, 174) r26
+    h8 (Navy flag); the academy plateau / drill yard / sheds / NPCs / Commissary keep their spots (quests, Legends
+    areas, Welcome). New helpers: `seaWall(ctx, a, b, out)` (white Cobblestone core from y -12 to WALL_TOP 12, slate
+    coping, wet band, navy band, sea-side parapet + merlons, buttresses, lamps; joints alternate +0.04),
+    `bastion(ctx, x, z, d)` (round gun platform), `gateTower(ctx, x, z, light, board)` (square tower 15 wide, top 30,
+    red / green harbor light = Neon + TownLight PointLight, BRANCH / 167 board), `signalTower(pos)` (Kit.Tower + gallery
+    + lantern room + signal-flag lines), `navyShip(cf, n, beam)` (white upper hull, navy gun-port stripe, dark lower
+    hull, stern castle, two masts with furled sails, MarineFlag pennants via emblemFlag). Wall arm (west, east
+    mirrored): (-114, 186) -> corner bastion (-110, 244) d26 -> mid bastion (-62, 258) d24 -> gate tower (-24, 266);
+    gate gap 34 raw; open gate leaves against the inside. Quay (0, 142) 100 x 32 + pier (0, 187) 12 x 60, frigates at
+    (+-21, ~192) bows out. HQ "NAVY BRANCH 167" (80, 116) 3 floors facing the quay, BARRACKS (132, 30) + (146, 78),
+    parade plate (110, 54). The quay block and every wall / bastion / tower part sit in a Model "HarborWorks" with
+    attribute **NoPad**: World/VoxelBase.inEnv now skips parts under a NoPad ancestor (their feet are on the sea floor:
+    a pad would dig the shore down to y 1). `shoreRocks(ctx, n, skip)` takes a skip(x, z) (rocks kept 22 off the wall).
+    Config/CoastBatteries Bastion Rock: 8 guns = 4 on the bastions (base "bastion" = no wall stubs; test.luau accepts it),
+    side shores (+-214, 92), back cliffs (+-150, -166). WORLD_VERSION 65. Previews (three.js in headless Edge, no Blender
+    on this PC): docs/screenshots/bastion167_aerial / harbor / gate / top.png. Checked: tools/build.sh (tests + bake),
+    selene. NOT checked in Studio (ship through the gate, dome guns on the bastions, walk quay -> HQ -> academy).

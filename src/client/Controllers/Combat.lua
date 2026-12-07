@@ -794,6 +794,7 @@ function Combat.ChargedShot(screenPos, c)
 		local giveUp = os.clock() + 0.6
 		while not m1Ready(interval) do
 			if os.clock() > giveUp then
+				require(script.Parent.SlingCharge).Slack()
 				return
 			end
 			task.wait()
@@ -808,6 +809,7 @@ function Combat.ChargedShot(screenPos, c)
 		end
 		local aim = shotAim(screenPos)
 		if not aim then
+			require(script.Parent.SlingCharge).Slack()
 			return
 		end
 		local perfect = m1Swing(interval)

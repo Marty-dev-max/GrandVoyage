@@ -24,6 +24,7 @@ local K = Projectiles.SlingCharge
 local player = Players.LocalPlayer
 local st = { on = false, t0 = 0, snd = nil, full = false, aim = nil, input = nil }
 local touch -- the finger that may become a charge: { input, start, t0 }
+local DRAW_W0 = 0.4 -- Sling_Draw weight at the start of a stretch (1 = full draw at a full charge)
 local lastTouchShot = 0
 
 local function hum()
@@ -81,13 +82,21 @@ function SlingCharge.Begin(input)
 	st.snd = Audio.Play("SlingStretch", { pitch = 0.85 })
 	local h = hum()
 	if h then
-		Anim.Play(h, "Sling_Draw", { fade = 0.12 })
+		-- 0.1.218: the draw starts part way and its weight follows the charge (RenderStepped below), so the drawing
+		-- hand comes back as the band stretches (SlingBand pins the pouch to that hand)
+		Anim.Play(h, "Sling_Draw", { fade = 0.12, weight = DRAW_W0 })
 	end
+end
+
+-- the band goes slack without a shot: tell the server (other players stop drawing our band, SlingBand)
+function SlingCharge.Slack()
+	task.spawn(Net.Request, "SlingDraw", { off = true })
 end
 
 function SlingCharge.Cancel()
 	if st.on then
 		stop()
+		SlingCharge.Slack()
 	end
 end
 
@@ -226,9 +235,15 @@ function SlingCharge.Start()
 		end
 		if not SlingCharge.Ready() then
 			stop() -- switched weapon, Auto Battle on, died...
+			SlingCharge.Slack()
 			return
 		end
 		local c = SlingCharge.Charge()
+		local h = hum()
+		local tr = h and Anim.Track(h, "Sling_Draw")
+		if tr and tr.IsPlaying then
+			tr:AdjustWeight(DRAW_W0 + (1 - DRAW_W0) * c * (2 - c), 0.05)
+		end
 		if st.snd then
 			-- the band creaks higher as it tightens, and holds its note once fully drawn
 			st.snd.PlaybackSpeed = 0.85 + 0.45 * c

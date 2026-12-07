@@ -923,6 +923,9 @@ local function setup()
 			local k = Projectiles.SlingCharge
 			local t0 = slingDraw[player]
 			slingDraw[player] = nil
+			if root and root.Parent then
+				root.Parent:SetAttribute("SlingDrawAt", nil) -- 0.1.218: the band lets go for everyone (SlingBand)
+			end
 			local want = tonumber(data.charge) or 0
 			want = want == want and want or 0
 			slingC = math.clamp(math.min(want, t0 and (now - t0 + k.Slack) / k.Time or 0), 0, 1)
@@ -1216,11 +1219,26 @@ local function setup()
 		slingDraw[pl] = nil
 	end)
 	-- 0.1.209: the band starts stretching (the client holds the attack button with a slingshot in hand)
-	Net.Handle("SlingDraw", function(player)
+	-- 0.1.218: everyone sees the band stretch: the character carries SlingDrawAt (server time it began; SlingBand on
+	-- every client draws the strands to the drawing hand); { off = true } = let go without a shot. The slingshot comes
+	-- into the hand right away (it used to appear only with the shot).
+	Net.Handle("SlingDraw", function(player, data)
+		local char = player.Character
+		if type(data) == "table" and data.off then
+			slingDraw[player] = nil
+			if char then
+				char:SetAttribute("SlingDrawAt", nil)
+			end
+			return true
+		end
 		if not alive(player) or emptyHands(player) then
 			return false
 		end
 		slingDraw[player] = os.clock()
+		if char then
+			char:SetAttribute("SlingDrawAt", workspace:GetServerTimeNow())
+			R.WeaponService.Draw(player, weaponType(player))
+		end
 		return true
 	end, 0.1)
 

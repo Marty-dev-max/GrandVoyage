@@ -3430,3 +3430,17 @@ New version notes go at the END of the remake section.
     40 studs ahead along the flat camera look at chest height. Crosshair: the touch ring follows
     `SlingCharge.TouchAiming()` (charging with a finger/button aim), not `not MouseEnabled` (the simulator and touch
     laptops report both mouse and touch).
+  * 0.1.218-remake (owner: "show the band stretching out to the hand, like a real draw"): `Controllers/SlingBand`
+    draws, on every client for every character holding a slingshot, 2 rubber Beams (Terrain attachments) from the
+    fork tips to a leather pouch Part pinned to the DRAWING hand (the hand not welded to the GVWeapon_Slingshot mesh;
+    pinch point hand * (0, -0.45 Y, 0)), stepped on Heartbeat (after animation, no lag). Tips are measured on the
+    mesh: one MeshPart 0.8686 x 0.2171 x 1.9, tips at part (+-0.37, 0, -0.868), the baked slack band's middle at
+    z -0.66 (scaled with Part.Size). Strand width 0.1 * sqrt(rest / length) clamped 0.035..0.1 (longer = thinner).
+    Draw start: the pouch is pulled out of the fork into the hand over 0.1 s. Release: 0.16 s snap through the fork
+    to 0.55 past it along the shot line (ease out) and back (smoothstep), then hidden: at rest the mesh's own baked
+    band shows (no band-less mesh: re-exporting Wep_Slingshot without it needs an upload with the API key).
+    SlingCharge: Sling_Draw starts at weight DRAW_W0 0.4 and AdjustWeight follows the charge (ease-out) so the hand
+    comes back as the band stretches (weights replicate). Others: CombatService SlingDraw sets char attribute
+    SlingDrawAt = GetServerTimeNow() and draws the weapon at once (WeaponService.Draw: the slingshot used to appear
+    only with the shot), the shot clears it, `SlingDraw {off = true}` = slack without a shot (SlingCharge.Slack():
+    Cancel, the not-Ready stop, ChargedShot giving up / no aim); clients ignore a SlingDrawAt older than 10 s.

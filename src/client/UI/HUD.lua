@@ -18,6 +18,7 @@ local Net = require(Shared.Modules.Net)
 local UI = require(script.Parent.UIKit)
 local CardReveal = require(script.Parent.CardReveal)
 local ItemReveal = require(script.Parent.ItemReveal)
+local FruitGauge = require(script.Parent.FruitGauge) -- 0.1.221 Fruits v3: Mastery tube bottom-right
 local Panels = require(script.Parent.Panels)
 local State = require(script.Parent.Parent.State)
 local Combat = require(script.Parent.Parent.Controllers.Combat)
@@ -1969,6 +1970,12 @@ function HUD.Layout()
 	if attackHolder then
 		attackHolder.Size = UDim2.fromOffset(compact and 120 or 110, compact and 120 or 110)
 	end
+	-- 0.1.221 Fruit Mastery tube: bottom-right corner; touch screens = left of the attack button
+	if UI.IsMobile and attackHolder then
+		FruitGauge.Place(UDim2.new(1, -(24 + attackHolder.Size.X.Offset + 10), 1, -130), 0.8)
+	else
+		FruitGauge.Place(UDim2.new(1, -16, 1, -18), compact and 0.85 or 1)
+	end
 end
 
 function HUD.Start()
@@ -1977,6 +1984,7 @@ function HUD.Start()
 	buildSkillBar()
 	buildTarget()
 	buildLoot()
+	pcall(FruitGauge.Build) -- 0.1.221: never blocks the HUD
 	HUD.Layout()
 	-- remake HUD (owner): the hotbar fades away after HotbarFade.Calm quiet seconds and comes back on a fight
 	-- (State.lastCombat), a click, any non-movement key, the pointer near the bottom, blocking or low HP.

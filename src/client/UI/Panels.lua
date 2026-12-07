@@ -249,7 +249,8 @@ function Panels.FruitChoice(uid, def)
 	end
 	UI.Button(row, "🍎 EAT", T.Pink, UDim2.fromOffset(150, 50), function()
 		local cur = State.profile.fruit
-		local warn = cur and ("\nYou will LOSE your current fruit power (" .. (FruitsCfg.ById[cur.id] and FruitsCfg.ById[cur.id].name or cur.id) .. ").") or ""
+		-- 0.1.221 Fruits v3: every fruit keeps its own Mastery (FruitService shelf)
+		local warn = cur and ("\nYour current fruit power (" .. (FruitsCfg.ById[cur.id] and FruitsCfg.ById[cur.id].name or cur.id) .. ") leaves you. Its Mastery is kept if you ever eat that fruit again.") or ""
 		gui.Enabled = false
 		UI.Confirm("Eat the " .. def.name .. "?" .. warn .. "\nFruit users can never swim again.", function()
 			local res = req("EatFruit", { uid = uid })
@@ -1346,7 +1347,7 @@ local function tierSkills(p, tier)
 	elseif tier == "Fruit" then
 		local fruit = p.fruit and FruitsCfg.ById[p.fruit.id]
 		for _, s in ipairs(fruit and fruit.skills or {}) do
-			local open = p.fruit.mastery >= s.mastery
+			local open = FruitsCfg.SkillOpen(p.fruit, s) -- 0.1.221: older saves keep what they had open
 			table.insert(out, { s, open and 1 or 0, 1, not open })
 		end
 	elseif tier == "Basic" then
@@ -1448,7 +1449,7 @@ function Panels.Skills(args)
 			return
 		end
 		UI.Pad(right, 14)
-		local lv = sk.fruit and ((p.fruit and p.fruit.mastery >= (sk.mastery or 1)) and 1 or 0) or (p.skills[sk.id] or 0)
+		local lv = sk.fruit and (FruitsCfg.SkillOpen(p.fruit, sk) and 1 or 0) or (p.skills[sk.id] or 0)
 		local owned = (p.skillNodes or {})[sk.id] or {}
 		local nd = skillsView.node and SkillTree.Node(sk, skillsView.node)
 		if nd then

@@ -1025,7 +1025,7 @@ local function stepsLoop()
 		local c = me.Character
 		local h = c and c:FindFirstChildOfClass("Humanoid")
 		local r = c and c:FindFirstChild("HumanoidRootPart")
-		if not h or not r or h.Health <= 0 or me:GetAttribute("Fruit") ~= "Ward" or c:GetAttribute("Downed") then
+		if not h or not r or h.Health <= 0 or me:GetAttribute("Fruit") ~= "Ward" or not me:GetAttribute("FruitSpace") or c:GetAttribute("Downed") then
 			return
 		end
 		local airborne = h.FloorMaterial == Enum.Material.Air
@@ -2342,7 +2342,7 @@ local function skateLoop()
 		local c = me.Character
 		local h = c and c:FindFirstChildOfClass("Humanoid")
 		local r = c and c:FindFirstChild("HumanoidRootPart")
-		local okNow = h and r and h.Health > 0 and me:GetAttribute("Fruit") == "Slick" and not c:GetAttribute("Downed")
+		local okNow = h and r and h.Health > 0 and me:GetAttribute("Fruit") == "Slick" and me:GetAttribute("FruitSpace") == true and not c:GetAttribute("Downed")
 			and not c:GetAttribute("Flying") and h:GetState() ~= Enum.HumanoidStateType.Swimming and not h.SeatPart
 			and not UIS:GetFocusedTextBox()
 		if not okNow then

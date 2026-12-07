@@ -17,7 +17,7 @@ F.List = {
 		skills = {
 			{ id = "F_StretchPistol", name = "Stretch Pistol", kind = "Ranged", sp = 10, cd = 3, range = 32, mult = 2.3, charge = true, anim = "Bounce_Pistol", chargeAnim = "Bounce_Wind", pumped = { line = 4.5, range = 40 }, mastery = 1, fx = "Burst", desc = "Hold to wind the arm back, release: a stretching long-range punch." },
 			{ id = "F_BounceGatling", name = "Bounce Gatling", kind = "Melee", sp = 18, cd = 6, range = 14, mult = 0.5, hits = 8, hitEvery = 0.07, pumped = { hits = 12, hitEvery = 0.045 }, anim = "Bounce_Gatling", mastery = 10, fx = "Burst", desc = "A storm of stretching rubber punches, too fast to see." },
-			{ id = "F_RecoilCannon", name = "Recoil Cannon", kind = "Ranged", sp = 24, cd = 9, range = 24, mult = 3.2, charge = true, anim = "Bounce_Cannon", chargeAnim = "Bounce_WindBoth", splash = 8, knockDist = 26, knockPower = 3, pumped = { splash = 12, knockDist = 34 }, mastery = 25, fx = "Burst", desc = "Hold to stretch both arms far back, release: a two-palm blast that sends enemies flying." },
+			{ id = "F_RecoilCannon", name = "Recoil Cannon", kind = "Ranged", sp = 24, cd = 9, range = 24, mult = 3.2, charge = true, anim = "Bounce_Cannon", chargeAnim = "Bounce_WindBoth", splash = 8, knockDist = 26, knockPower = 3, pumped = { splash = 12, knockDist = 34 }, mastery = 30, fx = "Burst", desc = "Hold to stretch both arms far back, release: a two-palm blast that sends enemies flying." },
 			{ id = "F_BalloonBody", name = "Balloon Body", kind = "Buff", sp = 20, cd = 25, duration = 12, buff = { def = 0.5 }, anim = "Bounce_Balloon", mastery = 35, fx = "AuraPink", desc = "Puff up like a balloon: DEF way up, and blunt blows and bullets from any side bounce back at the attacker." },
 			{ id = "F_GearUp", name = "Pump Up", kind = "Buff", sp = 35, cd = 45, duration = 18, buff = { atk = 0.35, aspd = 0.3 }, anim = "Bounce_PumpUp", mastery = 50, fx = "AuraFire", forms = {
 				-- 0.1.85 (owner: Bounce forms are picked on a wheel, hold X, and may be called Gear). Pump Up = Gear 2.
@@ -35,7 +35,7 @@ F.List = {
 		skills = {
 			{ id = "F_FireFist", name = "Blaze Fist", kind = "Ranged", sp = 14, cd = 4, range = 48, mult = 2.6, charge = true, anim = "Blaze_Fist", chargeAnim = "Blaze_Wind", mastery = 1, fx = "Firebird", desc = "Hold: the arm bursts into flame. Release: a giant fist of fire." },
 			{ id = "F_FlamePillar", name = "Flame Twister", kind = "GroundAoE", sp = 22, cd = 8, range = 45, radius = 14, mult = 0.6, ticks = 5, tickEvery = 0.35, anim = "Blaze_Twister", mastery = 10, fx = "Tornado", desc = "A twister of fire spins up from the ground, burning again and again." },
-			{ id = "F_Emberflies", name = "Emberflies", kind = "GroundAoE", sp = 18, cd = 9, range = 40, radius = 12, mult = 0.7, ticks = 4, tickEvery = 0.18, delay = 1.0, anim = "Blaze_Ember", mastery = 25, fx = "None", desc = "Green sparks drift onto your foes, then burst into fire, hit after hit." },
+			{ id = "F_Emberflies", name = "Emberflies", kind = "GroundAoE", sp = 18, cd = 9, range = 40, radius = 12, mult = 0.7, ticks = 4, tickEvery = 0.18, delay = 1.0, anim = "Blaze_Ember", mastery = 30, fx = "None", desc = "Green sparks drift onto your foes, then burst into fire, hit after hit." },
 			-- v0.25.77 (owner): both arms up, a giant fireball grows (hold), then hurled the way you aim; bursts into a sea of fire
 			{ id = "F_Inferno", name = "Inferno", kind = "Ranged", sp = 40, cd = 20, range = 50, mult = 2.4, splash = 18, travel = 0.4, charge = true, anim = "Blaze_BallThrow", chargeAnim = "Blaze_BallCharge", mastery = 50, fx = "None", desc = "Hold: a giant fireball grows over your head. Release: hurl it, and it bursts into a sea of fire." },
 		},
@@ -49,7 +49,7 @@ F.List = {
 		skills = {
 			{ id = "F_SmokeFist", name = "Smoke Fist", kind = "Ranged", sp = 12, cd = 4, range = 44, mult = 2.4, charge = true, anim = "Blaze_Fist", chargeAnim = "Blaze_Wind", mastery = 1, fx = "Smoke", desc = "Hold to gather smoke in your fist, release: a heavy fist of smoke." },
 			{ id = "F_SmokeScreen", name = "Smoke Screen", kind = "GroundAoE", sp = 20, cd = 9, range = 40, radius = 16, mult = 1.5, smoke = 6, delay = 0.3, anim = "Blaze_Fist", mastery = 10, fx = "None", desc = "Punch a fist of smoke at the spot you pick: it bursts into a choking cloud: for 6 s monsters inside it miss half their blows." },
-			{ id = "F_SmokeGrip", name = "Smoke Grip", kind = "Ranged", sp = 16, cd = 7, range = 36, mult = 2.0, pull = true, anim = "Haze_Grip", mastery = 25, fx = "Smoke", desc = "A long arm of smoke coils around the enemy and drags it to you." },
+			{ id = "F_SmokeGrip", name = "Smoke Grip", kind = "Ranged", sp = 16, cd = 7, range = 36, mult = 2.0, pull = true, anim = "Haze_Grip", mastery = 30, fx = "Smoke", desc = "A long arm of smoke coils around the enemy and drags it to you." },
 			{ id = "F_WhiteOut", name = "White Out", kind = "AoE", sp = 38, cd = 20, radius = 18, mult = 0.55, ticks = 6, tickEvery = 0.4, vanish = 2.6, anim = "Haze_Vanish", mastery = 50, fx = "Tornado", desc = "You vanish into a whirling tornado of smoke: nothing can hit you while it spins." },
 		},
 	},
@@ -65,7 +65,7 @@ F.List = {
 			-- v0.25.79 Channel skills (owner): HOLD the key = the barrier stands and SP drains each second; let go (or run out of
 			-- SP / time) = it bursts outward. Auto / a tap holds it for TapHold seconds.
 			{ id = "F_BarrierWall", name = "Barrier Wall", kind = "Channel", shape = "Wall", sp = 8, spPerSec = 7, maxHold = 6, cd = 10, mult = 1.8, pushRadius = 9, anim = "Shield_Hold", releaseAnim = "Bounce_Cannon", mastery = 10, fx = "None", desc = "Hold: a wall of barrier in front of you blocks every blow from that side (SP drains). Let go: it slams forward and knocks enemies back." },
-			{ id = "F_GlassStairs", name = "Glass Stairway", kind = "Stairs", sp = 6, spPerStep = 1.5, cd = 12, maxSteps = 120, maxHold = 40, mult = 1.4, mastery = 25, fx = "None", desc = "Hold and drag the pointer: barrier steps build out wherever you drag (up into the sky, over the sea) for as long as your SP lasts. Steps that burst out under or into enemies hurt them. Anyone can walk on them for a while." },
+			{ id = "F_GlassStairs", name = "Glass Stairway", kind = "Stairs", sp = 6, spPerStep = 1.5, cd = 12, maxSteps = 120, maxHold = 40, mult = 1.4, mastery = 30, fx = "None", desc = "Hold and drag the pointer: barrier steps build out wherever you drag (up into the sky, over the sea) for as long as your SP lasts. Steps that burst out under or into enemies hurt them. Anyone can walk on them for a while." },
 			{ id = "F_BarrierDome", name = "Barrier Dome", kind = "Channel", shape = "Dome", radius = 14, sp = 12, spPerSec = 10, maxHold = 8, cd = 25, mult = 0.8, anim = "Shield_DomeHold", releaseAnim = "Skill_PowerUp", mastery = 50, fx = "None", desc = "Hold: a glass dome closes over you and your crew; nothing outside can hit anyone inside (SP drains). Let go: it bursts outward." },
 		},
 	},
@@ -78,7 +78,7 @@ F.List = {
 		skills = {
 			{ id = "F_SplitCannon", name = "Rocket Forearm", kind = "Ranged", sp = 10, cd = 3, range = 40, mult = 2.2, travel = 0.25, charge = true, anim = "Bounce_Pistol", chargeAnim = "Bounce_Wind", mastery = 1, fx = "None", desc = "Hold to wind up, release: your forearm flies off and punches across the field." },
 			{ id = "F_ChopRush", name = "Phantom Hand", kind = "Melee", dtype = "Pierce", sp = 16, cd = 6, range = 16, mult = 0.75, hits = 4, hitEvery = 0.18, anim = "Haze_Grip", mastery = 10, fx = "None", desc = "Your hand flies off behind you and swoops back to stab, again and again." },
-			{ id = "F_SplitRunner", name = "Split Runner", kind = "Dash", sp = 18, cd = 9, range = 26, mult = 1.9, mastery = 25, fx = "None", desc = "Your legs spin off as a wheel and run down everything in the way." },
+			{ id = "F_SplitRunner", name = "Split Runner", kind = "Dash", sp = 18, cd = 9, range = 26, mult = 1.9, mastery = 30, fx = "None", desc = "Your legs spin off as a wheel and run down everything in the way." },
 			{ id = "F_SplitFestival", name = "Scatter Storm", kind = "AoE", sp = 34, cd = 18, radius = 16, mult = 0.45, ticks = 7, tickEvery = 0.3, mastery = 50, fx = "None", desc = "Every piece of you whirls around in a wild circle, hitting over and over." },
 		},
 	},
@@ -92,7 +92,7 @@ F.List = {
 			-- v0.25.84 phase 7 (docs/Plan-Fruits-v2.md): a longer charge also slides further (CombatService: range x 0.7..1.3)
 			{ id = "F_SlickSlide", name = "Slick Slide", kind = "Dash", sp = 10, cd = 5, range = 22, mult = 1.5, charge = true, anim = "Slick_SlidePunch", chargeAnim = "Slick_Crouch", mastery = 1, fx = "None", desc = "Hold to crouch down like a sprinter, release: slide forward on a streak of oil into a punch. The longer you hold, the further and harder." },
 			{ id = "F_SlipAway", name = "Slip Away", kind = "Buff", sp = 18, cd = 25, duration = 12, buff = { flee = 45 }, mastery = 10, fx = "None", desc = "Your whole body turns glossy with oil: blunt blows (fists, clubs, bites) slide right off you, and FLEE goes way up. Blades, bullets and bosses still hit." },
-			{ id = "F_SlickSpin", name = "Slick Spin", kind = "AoE", sp = 18, cd = 8, radius = 11, mult = 0.42, ticks = 8, tickEvery = 0.1, knockDist = 10, knockPower = 2, anim = "Slick_Spin", mastery = 25, fx = "None", desc = "Drop into a handstand and spin on a ring of oil: 8 fast kicks on everything around you, the last one sends them sliding away." },
+			{ id = "F_SlickSpin", name = "Slick Spin", kind = "AoE", sp = 18, cd = 8, radius = 11, mult = 0.42, ticks = 8, tickEvery = 0.1, knockDist = 10, knockPower = 2, anim = "Slick_Spin", mastery = 30, fx = "None", desc = "Drop into a handstand and spin on a ring of oil: 8 fast kicks on everything around you, the last one sends them sliding away." },
 			{ id = "F_OilSlick", name = "Oil Slick", kind = "GroundAoE", sp = 26, cd = 12, range = 40, radius = 15, mult = 1.9, delay = 0.3, oil = 7, anim = "Slick_Pour", mastery = 50, fx = "None", desc = "Fling a wave of oil at the ground: the spot turns glossy for a while. Monsters on it are slowed and slip on their own blows." },
 		},
 	},
@@ -178,8 +178,42 @@ for _, f in ipairs(F.List) do
 	end
 end
 
--- Mastery: EXP per fruit-skill use, EXP needed for the next level = Base + PerLevel * level
-F.Mastery = { Max = 100, ExpPerCast = 2, ExpPerKill = 6, Base = 20, PerLevel = 4, DamagePerLevel = 0.01 }
+-- Mastery: EXP needed for the next level = Base + PerLevel * level.
+-- 0.1.221 Fruits v3 F2 (owner OK 8 Dec): EXP only from skills that LAND: ExpPerHit per target, at most HitsPerCast
+-- targets per cast; a kill with a fruit skill = ExpPerKill; bosses and players x BossMult / PvPMult; a monster
+-- LowMobGap+ levels under you gives LowMobMult. Casting into the air gives nothing. Unlocks: skills at their own
+-- `mastery` (1 / 10 / 30 / 50, Bounce Balloon 35), the Space passive (flight, barrier steps, skate, slingshot) at
+-- SpaceAt. Every fruit keeps its own Mastery (p.fruitShelf[id]): eat it again later and carry on.
+F.Mastery = { Max = 100, ExpPerHit = 1, HitsPerCast = 3, ExpPerKill = 6, BossMult = 2, PvPMult = 2, LowMobGap = 10, LowMobMult = 0.25,
+	Base = 20, PerLevel = 4, DamagePerLevel = 0.01, SpaceAt = 20, SaveVersion = 3 }
+
+function F.NeedFor(level)
+	return F.Mastery.Base + F.Mastery.PerLevel * level
+end
+
+-- is this fruit skill (or "Space" = the Space passive) open for a fruit state { id, mastery, keep }? `keep` holds what
+-- an older save had already unlocked (the 0.1.221 table moved skill 3 from 25 to 30 and Space from 1 to 20)
+function F.SkillOpen(state, skill)
+	if not state then
+		return false
+	end
+	local id = type(skill) == "table" and skill.id or skill
+	local need = type(skill) == "table" and (skill.mastery or 1) or (skill == "Space" and F.Mastery.SpaceAt or 1)
+	return (state.mastery or 0) >= need or (type(state.keep) == "table" and state.keep[id] == true)
+end
+-- Mastery EXP for one landed fruit hit (target: "mob" / "boss" / "player"; gap = your level - the monster's)
+function F.HitExp(kind, gap)
+	local M = F.Mastery
+	local e = M.ExpPerHit
+	if kind == "boss" then
+		e *= M.BossMult
+	elseif kind == "player" then
+		e *= M.PvPMult
+	elseif (gap or 0) >= M.LowMobGap then
+		e *= M.LowMobMult
+	end
+	return e
+end
 
 -- Drop chances (per event) and the natural fruit-tree spawn
 F.Drops = {

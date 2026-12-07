@@ -21,14 +21,43 @@ end
 
 -- ===== mastery =====
 function FS.NeedFor(level)
-	return M.Base + M.PerLevel * level
+	return Fruits.NeedFor(level)
 end
 
+-- 0.1.221 Fruits v3 F2: an older save keeps what it had open under the old table (skill 3 at Mastery 25, the Space
+-- passive from Mastery 1); every fruit keeps its own Mastery on a shelf (p.fruitShelf[id]) when you eat another
+local function migrate(p)
+	local f = p.fruit
+	if f and (f.v or 1) < M.SaveVersion then
+		f.keep = type(f.keep) == "table" and f.keep or {}
+		local def = Fruits.ById[f.id]
+		for _, s in ipairs(def and def.skills or {}) do
+			if s.mastery == 30 and (f.mastery or 0) >= 25 then
+				f.keep[s.id] = true
+			end
+		end
+		f.keep.Space = true
+		f.v = M.SaveVersion
+	end
+end
+FS.Migrate = migrate
+
 local function setAttrs(player, p)
+	migrate(p)
 	player:SetAttribute("Fruit", p.fruit and p.fruit.id or nil)
 	player:SetAttribute("FruitMastery", p.fruit and p.fruit.mastery or nil)
+	player:SetAttribute("FruitExp", p.fruit and math.floor(p.fruit.exp or 0) or nil) -- the HUD Mastery gauge
+	player:SetAttribute("FruitSpace", (p.fruit and Fruits.SkillOpen(p.fruit, "Space")) or nil) -- clients gate the Space passive
 end
 FS.SetAttributes = setAttrs
+
+-- put the current fruit's progress on the shelf (it comes back if you eat that fruit again)
+local function shelve(p)
+	if p.fruit and p.fruit.id then
+		p.fruitShelf = type(p.fruitShelf) == "table" and p.fruitShelf or {}
+		p.fruitShelf[p.fruit.id] = p.fruit
+	end
+end
 
 -- dev / testing: lose the fruit power (skills leave the bar), back to a normal swimmer
 function FS.RemoveFruit(player)
@@ -39,6 +68,7 @@ function FS.RemoveFruit(player)
 	R.PlayerService.BarRemoveIf(p, function(id)
 		return string.match(id, "^F_") ~= nil
 	end)
+	shelve(p) -- 0.1.221: its Mastery waits on the shelf
 	p.fruit = nil
 	setAttrs(player, p)
 	R.PlayerService.Recompute(player)
@@ -51,7 +81,7 @@ local function unlockedSkills(p)
 	local def = p.fruit and Fruits.ById[p.fruit.id]
 	if def then
 		for _, s in ipairs(def.skills) do
-			if p.fruit.mastery >= s.mastery then
+			if Fruits.SkillOpen(p.fruit, s) then
 				table.insert(out, s)
 			end
 		end
@@ -82,16 +112,19 @@ function FS.GainMastery(player, amount)
 		leveled = true
 		local def = Fruits.ById[f.id]
 		for _, s in ipairs(def.skills) do
-			if s.mastery == f.mastery then
+			if s.mastery == f.mastery and not (f.keep and f.keep[s.id]) then
 				Net.Push(player, "Banner", { title = "New Fruit Skill!", subtitle = s.name .. "  •  " .. def.name })
 			end
+		end
+		if f.mastery == M.SpaceAt and not (f.keep and f.keep.Space) then
+			Net.Push(player, "Banner", { title = "Fruit Power Unlocked!", subtitle = "Space passive  •  " .. def.name })
 		end
 	end
 	if leveled then
 		addToBar(p)
-		setAttrs(player, p)
 		Net.Push(player, "Toast", { text = "Fruit Mastery Lv." .. f.mastery, kind = "good" })
 	end
+	setAttrs(player, p) -- every gain: the HUD gauge fills live (FruitExp)
 	R.PlayerService.MarkDirty(player)
 end
 
@@ -101,7 +134,7 @@ function FS.SkillLevel(player, skill)
 	if not p or not p.fruit or p.fruit.id ~= skill.fruit then
 		return nil, "You have not eaten that fruit"
 	end
-	if p.fruit.mastery < skill.mastery then
+	if not Fruits.SkillOpen(p.fruit, skill) then
 		return nil, "Needs Fruit Mastery " .. skill.mastery
 	end
 	if (player:GetAttribute("SeastoneUntil") or 0) > os.clock() then
@@ -121,10 +154,23 @@ function FS.CanSlot(p, skillId)
 end
 
 local lastCast = {}
+local castHits = {} -- 0.1.221: landed hits that paid EXP since the last cast
 function FS.OnCast(player)
 	lastCast[player] = os.clock()
-	FS.GainMastery(player, M.ExpPerCast)
+	castHits[player] = 0 -- 0.1.221 F2: casting gives nothing by itself, the hits that land do (FS.OnHit)
 	R.QuestService.Event(player, "FruitSkill")
+end
+Players.PlayerRemoving:Connect(function(player)
+	lastCast[player], castHits[player] = nil, nil
+end)
+
+-- a fruit skill landed on a target: kind = "mob" / "boss" / "player", gap = your level - the monster's
+function FS.OnHit(player, kind, gap)
+	if not lastCast[player] or os.clock() - lastCast[player] > 6 or (castHits[player] or 0) >= M.HitsPerCast then
+		return
+	end
+	castHits[player] = (castHits[player] or 0) + 1
+	FS.GainMastery(player, Fruits.HitExp(kind, gap))
 end
 
 -- kills count toward mastery if a fruit skill was used in the last 4 seconds
@@ -398,7 +444,7 @@ function FS.Start()
 	Net.Handle("SkateState", function(player, data)
 		local c = player.Character
 		if c and type(data) == "table" then
-			c:SetAttribute("Skating", (data.on == true and player:GetAttribute("Fruit") == "Slick") or nil)
+			c:SetAttribute("Skating", (data.on == true and player:GetAttribute("Fruit") == "Slick" and player:GetAttribute("FruitSpace") == true) or nil)
 		end
 		return true
 	end, 0.1)
@@ -433,7 +479,14 @@ function FS.Start()
 			end)
 		end
 		clearHeld(player)
-		p.fruit = { id = f.id, mastery = 1, exp = 0 }
+		-- 0.1.221 F2 (owner: Mastery kept per fruit): the old fruit's progress goes on the shelf, and a fruit you had
+		-- before comes back at the Mastery you left it
+		shelve(p)
+		local back = type(p.fruitShelf) == "table" and p.fruitShelf[f.id]
+		if back then
+			p.fruitShelf[f.id] = nil
+		end
+		p.fruit = back or { id = f.id, mastery = 1, exp = 0, v = M.SaveVersion }
 		addToBar(p)
 		setAttrs(player, p)
 		R.PlayerService.Recompute(player)

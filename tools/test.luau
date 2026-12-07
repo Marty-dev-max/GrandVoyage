@@ -1154,6 +1154,26 @@ do
 	check(Fr.WillControl(100, 30) == 0 and Fr.WillControl(20, 40) == 1 and Fr.WillControl(300, 280) < 1, "WillControl")
 	check(Fr.BodyChance(90, 30) == W.BodyMax and Fr.BodyChance(30, 90) == 0, "BodyChance")
 	print("  fruits v3 F1:", errors == 0)
+	-- F2 (0.1.221): unlock table, keep-what-you-had, hit EXP
+	local M = Fr.Mastery
+	for _, f in ipairs(Fr.List) do
+		local seen = {}
+		for i, s in ipairs(f.skills) do
+			check(s.mastery == ({ 1, 10, 30, 50 })[i] or (f.id == "Bounce" and ((i == 4 and s.mastery == 35) or (i == 5 and s.mastery == 50))), f.id .. " skill " .. i .. " unlock " .. tostring(s.mastery))
+			seen[s.mastery] = true
+		end
+		check(not seen[25] and not seen[M.SpaceAt], f.id .. ": nothing unlocks at 25 / SpaceAt any more")
+	end
+	local s3 = Fr.ById.Blaze.skills[3]
+	check(not Fr.SkillOpen({ mastery = 25 }, s3) and Fr.SkillOpen({ mastery = 25, keep = { [s3.id] = true } }, s3) and Fr.SkillOpen({ mastery = 30 }, s3), "SkillOpen + keep")
+	check(not Fr.SkillOpen({ mastery = 19 }, "Space") and Fr.SkillOpen({ mastery = 20 }, "Space") and Fr.SkillOpen({ mastery = 1, keep = { Space = true } }, "Space"), "Space at SpaceAt")
+	check(Fr.HitExp("mob", 0) == M.ExpPerHit and Fr.HitExp("boss", 0) == M.ExpPerHit * M.BossMult and Fr.HitExp("player") == M.ExpPerHit * M.PvPMult and Fr.HitExp("mob", M.LowMobGap) == M.ExpPerHit * M.LowMobMult, "HitExp")
+	local total = 0
+	for lv = 1, M.Max - 1 do
+		total += Fr.NeedFor(lv)
+	end
+	check(total > 15000 and total < 30000, "Mastery 1->100 total EXP " .. total)
+	print("  fruits v3 F2:", errors == 0, "EXP to 100 =", total)
 end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then

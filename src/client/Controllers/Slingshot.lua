@@ -47,7 +47,7 @@ end
 
 local function canUse()
 	local h, r, c = hum(), root(), char()
-	if not h or not r or h.Health <= 0 or player:GetAttribute("Fruit") ~= "Bounce" then
+	if not h or not r or h.Health <= 0 or player:GetAttribute("Fruit") ~= "Bounce" or not player:GetAttribute("FruitSpace") then
 		return false
 	end
 	if c:GetAttribute("Downed") or h.SeatPart or player:GetAttribute("Vending") then

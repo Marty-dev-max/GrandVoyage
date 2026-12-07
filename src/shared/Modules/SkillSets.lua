@@ -53,7 +53,7 @@ function S.Skills(p, n)
 	elseif set.id == "Fruit" then
 		local f = p.fruit and FruitsCfg.ById[p.fruit.id]
 		for _, sk in ipairs(f and f.skills or {}) do
-			add(sk, (p.fruit.mastery or 0) >= (sk.mastery or 1))
+			add(sk, FruitsCfg.SkillOpen(p.fruit, sk)) -- 0.1.221
 		end
 	elseif set.id == "Basic" then
 		-- 0.1.207: Ship in a Bottle, Sea Chart and Echo Conch left the set: they are hotbar tools now (Modules/Hotbar)

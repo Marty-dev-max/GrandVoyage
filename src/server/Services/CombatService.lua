@@ -732,6 +732,11 @@ local function hitTarget(attacker, target, mult, magic, opts)
 			return
 		end
 		R.MonsterService.Damage(mob, dmg, attacker, isCrit, opts.element, match)
+		if magic == "fruit" then
+			-- 0.1.221 Fruits v3 F2: Mastery EXP from hits that land (bosses x2, much weaker monsters x1/4)
+			local ap = R.PlayerService.Profile(attacker)
+			R.FruitService.OnHit(attacker, mob.def.isBoss and "boss" or "mob", ((ap and ap.baseLevel) or 1) - (mob.def.level or 1))
+		end
 		R.MonsterService.AddStance(mob, nil, attacker, dmg, opts) -- 0.1.87: every hit wears its stance down
 		R.PetService.OnOwnerHit(attacker, mob)
 		talentAfterHit(attacker, d, mob, dmg, isCrit, opts.element, match)
@@ -833,6 +838,9 @@ local function hitTarget(attacker, target, mult, magic, opts)
 			return
 		end
 		Combat.DamagePlayer(target.player, guarded, { crit = isCrit, killer = attacker })
+		if magic == "fruit" then
+			R.FruitService.OnHit(attacker, "player") -- 0.1.221: Mastery EXP from landed hits
+		end
 		-- 0.1.220: a fruit skill's shove moves players too, as far as their Willpower lets it
 		if magic == "fruit" and opts.knock and alive(target.player) then
 			local k = fruitControl(attacker, target.player)
@@ -1342,7 +1350,7 @@ local function setup()
 		if type(data) ~= "table" or not root or not alive(player) or player:GetAttribute("Vending") then
 			return false
 		end
-		if player:GetAttribute("Fruit") ~= "Bounce" then
+		if player:GetAttribute("Fruit") ~= "Bounce" or not player:GetAttribute("FruitSpace") then -- 0.1.221: Space passive at Fruit Mastery 20
 			return false, "Only a rubber body can do that"
 		end
 		if (player:GetAttribute("SeastoneUntil") or 0) > os.clock() then
@@ -1543,7 +1551,7 @@ local function setup()
 	-- Barrier Steps (Shield passive): the stepping client tells the server so the others see the step
 	Net.Handle("BarrierStep", function(player, data)
 		local root = R.PlayerService.Root(player)
-		if player:GetAttribute("Fruit") ~= "Ward" or not root or type(data) ~= "table" or typeof(data.pos) ~= "Vector3" or (data.pos - root.Position).Magnitude > 12 then
+		if player:GetAttribute("Fruit") ~= "Ward" or not player:GetAttribute("FruitSpace") or not root or type(data) ~= "table" or typeof(data.pos) ~= "Vector3" or (data.pos - root.Position).Magnitude > 12 then
 			return false
 		end
 		Net.FX("Skill", { skill = "F_BarrierStep", from = data.pos, to = data.pos, stepper = player.UserId }, root.Position, 300)
@@ -1690,7 +1698,7 @@ local function setup()
 		-- 0.1.85 Bounce Gear wheel: data.form picks one of the skill's forms (Gear 3 / Gear 4); Pump Up itself = Gear 2
 		if skill.forms and type(data.form) == "string" and skill.forms[data.form] then
 			local f = skill.forms[data.form]
-			if not p.fruit or (p.fruit.mastery or 0) < (f.mastery or 0) then
+			if not FruitsV3.SkillOpen(p.fruit, f) then
 				return false, f.name .. " needs Fruit Mastery " .. f.mastery
 			end
 			skill = setmetatable(table.clone(f), { __index = skill })

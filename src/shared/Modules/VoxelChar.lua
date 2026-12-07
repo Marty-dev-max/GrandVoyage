@@ -1340,6 +1340,7 @@ function VC.Apply(char, look, heritage, variant, mode)
 		w.Parent = b
 		b.Parent = model
 	end)
+	pcall(function() model:AddTag("VoxelFace") end) -- 0.1.248 F7 (Controllers/Faces)
 	model.Parent = char
 	-- hide the R15 body under the blocks (and its face decal / any clothing images)
 	for _, p in pairs(parts) do
@@ -1387,6 +1388,7 @@ function VC.Preview(look, heritage, variant, mode, opts)
 		b.Parent = model
 	end)
 	model.WorldPivot = CFrame.new()
+	pcall(function() model:AddTag("VoxelFace") end) -- 0.1.248 F7: Controllers/Faces animates every voxel face (blink, glance, hurt ...)
 	LITE = false
 	return model
 end

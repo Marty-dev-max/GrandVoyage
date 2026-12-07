@@ -1604,6 +1604,10 @@ handlers.Skill = function(d)
 		require(script.Parent.FruitFX).Play(d)
 	end
 end
+-- 0.1.248 Fruits v3 F7: the fruit-eating scene (bite, chew, bitter shudder, throwing up: Controllers/FruitEat)
+handlers.FruitEat = function(d)
+	require(script.Parent.FruitEat).Play(d)
+end
 handlers.LevelUp = function(d)
 	local gold, pale = Color3.fromRGB(255, 215, 80), Color3.fromRGB(255, 245, 200)
 	-- glowing cubes bursting out and floating up around the character (voxel level up)

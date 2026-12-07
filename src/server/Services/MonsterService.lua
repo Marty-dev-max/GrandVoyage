@@ -1057,6 +1057,9 @@ function MS.Stun(mob, seconds)
 	if mob.hum then
 		mob.hum:MoveTo(mob.root.Position)
 	end
+	if mob.model then -- 0.1.248 F7: Controllers/Faces shows a dazed face until then
+		mob.model:SetAttribute("DazedUntil", workspace:GetServerTimeNow() + seconds)
+	end
 	Net.FX("Miss", { pos = mob.root.Position + Vector3.new(0, 4, 0), text = "DAZED" }, mob.root.Position, 200)
 end
 -- Conqueror's Roar: frozen in fear for `seconds`, forgets its target
@@ -1068,6 +1071,9 @@ function MS.Cow(mob, seconds)
 	mob.target = nil
 	if mob.hum then
 		mob.hum:MoveTo(mob.root.Position)
+	end
+	if mob.model then -- 0.1.248 F7: a frightened face (Controllers/Faces)
+		mob.model:SetAttribute("FearUntil", workspace:GetServerTimeNow() + seconds)
 	end
 	Net.FX("Miss", { pos = mob.root.Position + Vector3.new(0, 4, 0), text = "COWED!" }, mob.root.Position, 200)
 end

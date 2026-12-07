@@ -1325,6 +1325,40 @@ do
 		check(#nodes >= 4 and #nodes <= 6, id .. " gets fruit nodes")
 	end
 	print("  fruits v3 F6:", errors == 0, n75, "Mastery 75 moves")
+	-- F7 (0.1.248): the face system (every face = Edit Character eyes / mouths that exist as images) + the eating scene
+	local Faces = req(Shared.Modules.Faces)
+	local LooksCfg = req(Shared.Config.Looks)
+	local FaceImg = req(Shared.Config.FaceImages)
+	local nFaces = 0
+	for name, e in pairs(Faces.EXPR) do
+		nFaces += 1
+		local ei, mi = e.eyes and table.find(LooksCfg.Eyes, e.eyes), e.mouth and table.find(LooksCfg.Mouths, e.mouth)
+		check(e.eyes == nil or (ei and FaceImg["eye" .. ei .. "_white"] and FaceImg["eye" .. ei .. "_over"]), "face " .. name .. ": eyes " .. tostring(e.eyes))
+		check(e.mouth == nil or (mi and FaceImg["mouth" .. mi]), "face " .. name .. ": mouth " .. tostring(e.mouth))
+	end
+	-- every `expr` a cutscene asks for is a face
+	local seen = {}
+	local function walk(t)
+		if type(t) ~= "table" or seen[t] then
+			return
+		end
+		seen[t] = true
+		if type(t.expr) == "table" then
+			for _, k in ipairs(t.expr) do
+				check(type(k) == "table" and Faces.EXPR[k[2]] ~= nil, "cutscene face " .. tostring(type(k) == "table" and k[2]))
+			end
+		end
+		for _, v in pairs(t) do
+			walk(v)
+		end
+	end
+	walk(req(Shared.Config.Cutscenes))
+	local Clips = req(Shared.Config.AnimClips)
+	check(Clips.Fruit_Eat and Clips.Fruit_Eat.strike < Fr.EatSeconds and Clips.Fruit_Eat.keys[#Clips.Fruit_Eat.keys].t <= Fr.EatSeconds + 0.1, "Fruit_Eat clip fits Fruits.EatSeconds")
+	for _, k in ipairs({ "Bite", "Chew", "Bitter", "Gag", "Vomit", "Queasy", "Blink", "Hurt", "Pain", "Drowning", "Dead" }) do
+		check(Faces.EXPR[k] ~= nil, "face " .. k)
+	end
+	print("  fruits v3 F7:", errors == 0, nFaces, "faces")
 end
 -- C3 (0.1.223-remake): the Tutorial on the Origin islands (Config/Tutorial + the prologue chains in Config/Quests)
 do

@@ -921,6 +921,38 @@ C.Bounce_Gear3 = { rig = "R15", priority = "Action", strike = 0.82, trail = fals
 	{ t = 0.82, pose = G3_SLAM }, { t = 1.05, pose = G3_SLAM },
 	{ t = 1.35 },
 } }
+-- 0.1.248 Fruits v3 F7 Fruit_Eat (owner: "bite -> bitter face -> throw up"): the fruit (Controllers/FruitEat welds it to
+-- the right hand) comes up to the mouth, a big bite torn off, chewing, a shudder with the head turned away, then doubled
+-- over with a hand on the stomach and throwing up (strike = the retch, the vomit voxels), then wiping the mouth.
+-- Faces (Shared/Modules/Faces) plays Bite / Chew / Bitter / Gag / Vomit / Queasy in step with it.
+local EAT_BITE = { RightUpperArm = { 62, 0, -24 }, RightLowerArm = { 128, 0, 0 }, Head = { -8, 0, 0 }, UpperTorso = { -6, 0, 0 } }
+local EAT_CHEW = { RightUpperArm = { 30, 0, -12 }, RightLowerArm = { 85, 0, 0 }, Head = { -3, 0, 0 } }
+local EAT_BITTER = { UpperTorso = { 4, 0, 0 }, Head = { -6, 28, 8 }, RightUpperArm = { 20, 0, -34 }, RightLowerArm = { 40, 0, 0 },
+	LeftUpperArm = { 10, 0, -20 }, LeftLowerArm = { 20, 0, 0 } }
+local EAT_GAG = { LowerTorso = { 0, 0, 0, 0, -0.35, 0 }, UpperTorso = { -26, 0, 0 }, Head = { -12, 0, 0 },
+	LeftUpperArm = { 45, 0, 8 }, LeftLowerArm = { 95, 0, 0 }, RightUpperArm = { -10, 0, -14 }, RightLowerArm = { 20, 0, 0 },
+	RightUpperLeg = { 25, 0, 4 }, RightLowerLeg = { -35, 0, 0 }, LeftUpperLeg = { 25, 0, -4 }, LeftLowerLeg = { -35, 0, 0 } }
+local EAT_RETCH = { LowerTorso = { 0, 0, 0, 0, -0.55, 0 }, UpperTorso = { -42, 0, 0 }, Head = { -22, 0, 0 },
+	LeftUpperArm = { 55, 0, 10 }, LeftLowerArm = { 100, 0, 0 }, RightUpperArm = { -20, 0, -16 }, RightLowerArm = { 25, 0, 0 },
+	RightUpperLeg = { 35, 0, 4 }, RightLowerLeg = { -50, 0, 0 }, LeftUpperLeg = { 35, 0, -4 }, LeftLowerLeg = { -50, 0, 0 } }
+C.Fruit_Eat = { rig = "R15", priority = "Action", strike = 2.2, trail = false, keys = {
+	{ t = 0 },
+	{ t = 0.3, pose = { RightUpperArm = { 45, 0, -18 }, RightLowerArm = { 95, 0, 0 }, Head = { -4, 0, 0 } } },
+	{ t = 0.55, pose = EAT_BITE },
+	{ t = 0.7, pose = { RightUpperArm = { 55, 0, -20 }, RightLowerArm = { 112, 0, 0 }, Head = { 6, 0, 0 }, UpperTorso = { -2, 0, 0 } } },
+	{ t = 0.85, pose = EAT_CHEW },
+	{ t = 1.0, pose = with(EAT_CHEW, { Head = { 2, 0, 0 } }) },
+	{ t = 1.15, pose = EAT_CHEW },
+	{ t = 1.3, pose = with(EAT_CHEW, { Head = { 2, 0, 0 } }) },
+	{ t = 1.55, pose = EAT_BITTER },
+	{ t = 1.7, pose = with(EAT_BITTER, { Head = { -6, -14, -6 } }) },
+	{ t = 1.82, pose = with(EAT_BITTER, { Head = { -6, 22, 6 } }) },
+	{ t = 1.95, pose = EAT_GAG },
+	{ t = 2.2, pose = EAT_RETCH },
+	{ t = 2.45, pose = with(EAT_RETCH, { Head = { -26, 0, 0 } }) },
+	{ t = 2.7, pose = { UpperTorso = { -10, 0, 0 }, RightUpperArm = { 70, 0, -30 }, RightLowerArm = { 120, 0, 0 }, Head = { 2, 8, 0 } } },
+	{ t = 2.95 },
+} }
 -- Slingshot Launch: braced and leaning back while both arms hold the far point, then flying arms-first after them
 C.Bounce_SlingGrab = { rig = "R15", loop = true, priority = "Action", length = 0.4, keys = {
 	{ t = 0, pose = { RightUpperArm = { 98, 0, -6 }, LeftUpperArm = { 98, 0, 6 }, UpperTorso = { 16, 0, 0 }, Head = { -10, 0, 0 },

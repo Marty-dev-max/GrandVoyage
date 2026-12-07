@@ -320,6 +320,9 @@ F.Slingshot = { Range = 70, MinDist = 8, Cooldown = 2.5, Speed = 95, GrabSeconds
 F.SinkSeconds = 1.5
 F.DrownPerSecond = 0.07 -- fraction of max HP a fruit user loses every second under the sea (no wash-ashore)
 -- Seastone: Marine PvP hits have this chance to disable fruit skills for this long
+-- 0.1.248 F7: eating a fruit plays a short scene (bite -> chew -> bitter -> throw up, Controllers/FruitEat + clip
+-- Fruit_Eat); the power flare + server-wide announcement wait this long
+F.EatSeconds = 2.9
 F.Seastone = { Chance = 0.2, Seconds = 3,
 	-- 0.1.238 F5a-2 (owner answer 8): a non-Marine wearing Seastone seals at most this { chance, seconds }
 	-- (a Marine uses the piece's own numbers)

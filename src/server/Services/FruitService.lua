@@ -5,6 +5,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Fruits = require(Shared.Config.Fruits)
+local EAT_SECONDS = Fruits.EatSeconds or 2.9
 local Islands = require(Shared.Config.Islands)
 local Rarity = require(Shared.Modules.Rarity)
 local Formulas = require(Shared.Modules.Formulas)
@@ -647,6 +648,32 @@ local function holdModel(f)
 	return m
 end
 
+-- the fruit model gripped in the right fist (Hold, and the eating scene of 0.1.248)
+local function putInHand(char, hand, f)
+	local m = holdModel(f)
+	-- v0.25.36 (owner): gripped in the fist from the side (the hand covers its back), not hung by the stem
+	local _, size = m:GetBoundingBox()
+	m:PivotTo(hand.CFrame * CFrame.new(0, -0.3, -(math.max(size.X, size.Z) * 0.45 + 0.1)))
+	local main = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = hand
+			w.Part1 = d
+			w.Parent = d
+		end
+	end
+	if main then
+		local light = Instance.new("PointLight")
+		light.Color = f.color
+		light.Range = 6
+		light.Brightness = 1.5
+		light.Parent = main
+	end
+	m.Parent = char
+	return m
+end
+
 function FS.Init(registry)
 	R = registry
 end
@@ -706,6 +733,18 @@ function FS.Start()
 			end)
 		end
 		clearHeld(player)
+		-- 0.1.248 F7: the fruit sits in the right fist for the bites and chewing (Fruit_Eat clip), then it is gone
+		local ec = player.Character
+		local eh = ec and ec:FindFirstChild("RightHand")
+		if eh then
+			local em = putInHand(ec, eh, f)
+			em.Name = "EatingFruit"
+			task.delay(1.45, function()
+				if em.Parent then
+					em:Destroy()
+				end
+			end)
+		end
 		-- 0.1.221 F2 (owner: Mastery kept per fruit): the old fruit's progress goes on the shelf, and a fruit you had
 		-- before comes back at the Mastery you left it
 		shelve(p)
@@ -722,11 +761,19 @@ function FS.Start()
 		R.PlayerService.Recompute(player)
 		local root = R.PlayerService.Root(player)
 		if root then
-			Net.FX("JobChange", { pos = root.Position, color = f.color }, root.Position, 300)
+			-- 0.1.248 F7: the eating scene first (bite -> chew -> bitter -> throw up, Controllers/FruitEat on every client
+			-- nearby), then the power flares up once it is down
+			Net.FX("FruitEat", { char = player.Character, fruit = f.id, color = f.color, pos = root.Position }, root.Position, 300)
 		end
-		Net.PushAll("Announce", { text = player.DisplayName .. " ate the " .. f.name .. "!", rarity = f.rarity })
+		task.delay(EAT_SECONDS, function()
+			local r = player.Parent and R.PlayerService.Root(player)
+			if r then
+				Net.FX("JobChange", { pos = r.Position, color = f.color }, r.Position, 300)
+			end
+			Net.PushAll("Announce", { text = player.DisplayName .. " ate the " .. f.name .. "!", rarity = f.rarity })
+		end)
 		if lostFavor then
-			task.delay(2.5, function()
+			task.delay(EAT_SECONDS + 2.5, function()
 				if player.Parent then
 					Net.Push(player, "Toast", { text = "🌊 The sea turns its back on you: Sea's Favor is gone for good.", kind = "bad" })
 				end
@@ -746,28 +793,8 @@ function FS.Start()
 			return false, "That is not a Cursed Fruit"
 		end
 		clearHeld(player)
-		local m = holdModel(f)
+		local m = putInHand(char, hand, f)
 		m.Name = "HeldFruit"
-		-- v0.25.36 (owner): gripped in the fist from the side (the hand covers its back), not hung by the stem
-		local _, size = m:GetBoundingBox()
-		m:PivotTo(hand.CFrame * CFrame.new(0, -0.3, -(math.max(size.X, size.Z) * 0.45 + 0.1)))
-		local main = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
-		for _, d in ipairs(m:GetDescendants()) do
-			if d:IsA("BasePart") then
-				local w = Instance.new("WeldConstraint")
-				w.Part0 = hand
-				w.Part1 = d
-				w.Parent = d
-			end
-		end
-		if main then
-			local light = Instance.new("PointLight")
-			light.Color = f.color
-			light.Range = 6
-			light.Brightness = 1.5
-			light.Parent = main
-		end
-		m.Parent = char
 		char:SetAttribute("HeldFruit", entry.uid)
 		return true
 	end, 0.5)

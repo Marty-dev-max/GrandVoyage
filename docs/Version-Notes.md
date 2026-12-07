@@ -3790,3 +3790,30 @@ New version notes go at the END of the remake section.
     the fresh uploads; harmless). Fix: tile captions "Eye Slash (L)" wrapped and the clipped second line hid the side;
     Menu buildGrid shows side-marked names as one line "EYE SLASH L" (TextWrapped off for them only). Note: looks can
     only be saved from the title menu (MenuSaveLook answers "Already in game"; in game use MENU -> title first).
+
+  * 0.1.248-remake (S4 fruits lane, Fruits v3 F7; owner 8 Dec: "an eating animation: bite -> bitter face -> throw
+    up" + "facial expressions for players and monsters: blink, looking at things, hurt, drowning, other faces that
+    fit"). FACES: `Shared/Modules/Faces` (client side, cosmetic) swaps a voxel face's FaceDecal textures (attribute Img
+    = FaceImages key) for other Edit Character images by NAME (Faces.EXPR: Blink = Closed eyes; Hurt Squint+Clench;
+    Pain Closed+Shout; Dead Spiral+Open; Dazed Spiral+Nervous; Fear Shocked+Nervous; Weak Tired+Nervous; HoldBreath
+    Squint+Pucker; Drowning Teary+Open; Surprised / Angry / Shout / Focused / Determined / Grim / Smile / Smirk / Happy /
+    Sad; eating Bite / Chew / Bitter / Gag / Vomit / Queasy), eye tints kept. API Set(model, name, {hold}|{secs}),
+    Clear, SetAuto, Blink, Look(x, y), Play(seq), Step. Priority hold > timed > auto, a blink closes the eyes of any
+    face that keeps its own. Look = the iris + iris2 plates get a client-made copy on a Weld to the head (C0 nudged
+    5.5% / 8% of the plate), originals hidden locally; plates without a WeldConstraint (anchored previews) do not
+    glance. Cutscene.lua's existing hook (Shared/Modules/Faces Set/Clear) now drives its `expr` tracks (every name the
+    cutscenes use is in EXPR, test.luau checks it). VoxelChar.Apply tags VoxelBody and VC.Preview tags the model
+    "VoxelFace"; `Controllers/Faces` (started in init) ticks 10/s for the 24 closest faces within 90 studs: blink every
+    2-5.5 s (15% double), glance every 1.2-4 s (own character: where the camera looks; else the nearest other face
+    within 25, a random side, or ahead; eyes dart with a 0.55 lerp), Hurt on any HP drop / Pain on >= 12% max, state
+    faces (Dead, Drowning attr, HoldBreath = head under sea level, Dazed = Humanoid Stunned or model DazedUntil,
+    Fear = FearUntil, Weak < 25% HP), Happy next to a LevelUp FX, Shout on a Skill FX. MonsterService.Stun / Cow set
+    DazedUntil / FearUntil (server time) on the mob model. Humanoid monsters (ModelFactory VoxelChar) get all of it;
+    mesh voxel monsters have no face decals (unchanged). EATING: EatFruit keeps the server logic instant but puts the
+    fruit model in the right fist (`putInHand`, shared with HoldFruit, "EatingFruit", gone at 1.45 s) and fires the
+    reliable FX "FruitEat" { char, fruit, color, pos }; the JobChange flare + server-wide announcement wait
+    `Fruits.EatSeconds` 2.9 (Sea's Favor toast + 2.5 after). `Controllers/FruitEat` (VFX handlers.FruitEat): the
+    eater's client plays clip `Fruit_Eat` (AnimClips, runtime-built until uploaded: lift 0.3, bite 0.55, tear 0.7,
+    chew to 1.3, bitter shudder head turned away 1.55-1.82, gag hand on stomach 1.95, retch strike 2.2-2.45, wipe the
+    mouth 2.7, rest 2.95), every client runs the face sequence, bite crumbs (PunchHit pitch 1.9), grey "yuck" pixels,
+    3 gushes of sick-green + fruit-colored voxel goo forward-down (WaterGush pitch 1.35). Not seen in Studio yet.

@@ -38,6 +38,7 @@ Cutscene.Playing = false
 local player = Players.LocalPlayer
 local New, Tween = UI.New, UI.Tween
 local FPS = Cfg.FPS or 24
+local BLEND = 5 -- frames a new actor clip takes to blend in (0.1.224)
 local SEA = GameConfig.SeaLevel or 0
 local rad = math.rad
 local FRED = Font.fromEnum(Enum.Font.FredokaOne)
@@ -1481,15 +1482,46 @@ local function keyAt(list, f) -- the last { frame, ... } entry at or before f
 	return cur
 end
 
-local function pathAt(path, f)
+-- 0.1.224 (owner: "the hero's animation is not smooth"): paths were straight lines between keys, so the speed jumped at
+-- every key (a robot walk). Now a Hermite curve through the keys: through-keys keep their speed (Catmull-Rom tangent),
+-- a key next to a hold (same point twice) or the first / last key eases (half speed at the ends: no dead stop + foot
+-- slide, no snap off the mark). `linear = true` on the actor / prop keeps straight segments (a thrown ball).
+local function samePt(p, q)
+	return math.abs(p[1] - q[1]) + math.abs(p[2] - q[2]) + math.abs(p[3] - q[3]) < 1e-3
+end
+local function pathVel(path, i)
+	local n = #path
+	local p = path[i][2]
+	if (i > 1 and samePt(path[i - 1][2], p)) or (i < n and samePt(path[i + 1][2], p)) then
+		return { 0, 0, 0 }
+	end
+	local lo, hi, half = path[math.max(1, i - 1)], path[math.min(n, i + 1)], 1
+	if i == 1 or i == n then
+		half = 0.5
+	end
+	local dt = math.max(1e-3, hi[1] - lo[1])
+	return { (hi[2][1] - lo[2][1]) / dt * half, (hi[2][2] - lo[2][2]) / dt * half, (hi[2][3] - lo[2][3]) / dt * half }
+end
+local function pathAt(path, f, linear)
 	if f <= path[1][1] then
 		return path[1][2]
 	end
 	for i = 1, #path - 1 do
 		local a, b = path[i], path[i + 1]
 		if f <= b[1] then
-			local k = (f - a[1]) / math.max(1e-3, b[1] - a[1])
-			return { a[2][1] + (b[2][1] - a[2][1]) * k, a[2][2] + (b[2][2] - a[2][2]) * k, a[2][3] + (b[2][3] - a[2][3]) * k }
+			local d = math.max(1e-3, b[1] - a[1])
+			local u = (f - a[1]) / d
+			if linear or samePt(a[2], b[2]) then
+				return { a[2][1] + (b[2][1] - a[2][1]) * u, a[2][2] + (b[2][2] - a[2][2]) * u, a[2][3] + (b[2][3] - a[2][3]) * u }
+			end
+			local va, vb = pathVel(path, i), pathVel(path, i + 1)
+			local u2, u3 = u * u, u * u * u
+			local h00, h10, h01, h11 = 2 * u3 - 3 * u2 + 1, u3 - 2 * u2 + u, -2 * u3 + 3 * u2, u3 - u2
+			local out = {}
+			for k = 1, 3 do
+				out[k] = h00 * a[2][k] + h10 * d * va[k] + h01 * b[2][k] + h11 * d * vb[k]
+			end
+			return out
 		end
 	end
 	return path[#path][2]
@@ -1539,6 +1571,40 @@ local function keyed(list, f)
 		end
 	end
 	return list[#list][2]
+end
+
+-- 0.1.224 (owner: "bring the facial expressions being built"): actors' `expr` tracks go to the face system of Fruits v3
+-- F7 (players + monsters: blink, look, hurt, ...) once it exists: Shared/Modules/Faces or Controllers/Faces with
+-- Set(model, name, opts) and Clear(model). Until then this finds nothing and the faces stay as they are.
+local faceMod = nil
+local function faces()
+	if faceMod == nil then
+		faceMod = false
+		local shared = game:GetService("ReplicatedStorage"):FindFirstChild("Shared")
+		local cands = { shared and shared:FindFirstChild("Modules") and shared.Modules:FindFirstChild("Faces"), script.Parent:FindFirstChild("Faces") }
+		for _, m in ipairs(cands) do
+			if m and m:IsA("ModuleScript") then
+				local ok, mod = pcall(require, m)
+				if ok and type(mod) == "table" and type(mod.Set) == "function" then
+					faceMod = mod
+					break
+				end
+			end
+		end
+	end
+	return faceMod or nil
+end
+local function faceHook(model, name)
+	local F = faces()
+	if F and model then
+		pcall(F.Set, model, name, { hold = true, cutscene = true })
+	end
+end
+local function faceClear(model)
+	local F = faces()
+	if F and model and type(F.Clear) == "function" then
+		pcall(F.Clear, model)
+	end
 end
 
 -- ------------------------------------------------------------------ the player
@@ -1801,18 +1867,180 @@ local function run(def, ctx, opts)
 			excl[#excl + 1] = actor.model
 		end
 	end
-	-- 0.1.200: hide the real character only now: the hero's copy above was cloned from it
-	local own = player.Character
-	if own then
-		for _, d in ipairs(own:GetDescendants()) do
+	-- 0.1.200: hide the real character only now: the hero's copy above was cloned from it.
+	-- 0.1.224 (owner: "objects of the real world, our character and the map's NPCs are in the cutscene's shots"):
+	-- one pass at the start was not enough: gear scripts write Transparency back (holster / draw), the avatar is rebuilt,
+	-- a respawn brings a new body, NPCs + other players + monsters stream in while it plays. So everything alive is
+	-- swept every SWEEP s till the end: your own body (Transparency, the camera owns its LocalTransparencyModifier),
+	-- every other living thing (LocalTransparencyModifier), their tags and prompts.
+	local ownSeen = {}
+	local function hideOwnSweep(d)
+		if (d:IsA("BasePart") or d:IsA("Decal")) and d.Transparency < 1 then
+			if not ownSeen[d] then
+				ownSeen[d] = true
+				table.insert(ctx.ownTransp, { d, d.Transparency })
+			end
+			d.Transparency = 1
+		elseif d:IsA("BillboardGui") and d.Enabled and not hiddenSet[d] then
 			hideOwn(d)
 		end
-		table.insert(ctx.conns, own.DescendantAdded:Connect(function(d)
-			task.defer(hideOwn, d)
-		end))
-		for _, d in ipairs(player.PlayerGui:GetDescendants()) do -- nameplates drawn from the PlayerGui onto the head
-			if d:IsA("BillboardGui") and d.Adornee and d.Adornee:IsDescendantOf(own) then
-				hideOwn(d)
+	end
+	local liveSeen = {}
+	local function hideLive(m)
+		if not m or m:IsDescendantOf(folder) then
+			return
+		end
+		for _, d in ipairs(m:GetDescendants()) do
+			if (d:IsA("BasePart") or d:IsA("Decal") or d:IsA("Texture")) and d.LocalTransparencyModifier < 1 then
+				d.LocalTransparencyModifier = 1
+				if not liveSeen[d] then
+					liveSeen[d] = true
+					table.insert(ctx.hiddenParts, d)
+				end
+			elseif (d:IsA("BillboardGui") or d:IsA("ProximityPrompt") or d:IsA("Beam") or d:IsA("ParticleEmitter")) and d.Enabled and not hiddenSet[d] then
+				hiddenSet[d] = true
+				d.Enabled = false
+				table.insert(ctx.hiddenGuis, d)
+			end
+		end
+	end
+	local LIVE_TAGS = { "NPC", "Recruit", "CrewFollower", "ShipCrew", "Chest", "CursedFruit" }
+	local function sweep()
+		local own = player.Character
+		if own then
+			for _, d in ipairs(own:GetDescendants()) do
+				hideOwnSweep(d)
+			end
+			for _, d in ipairs(player.PlayerGui:GetDescendants()) do -- nameplates drawn from the PlayerGui onto the head
+				if d:IsA("BillboardGui") and d.Enabled and d.Adornee and d.Adornee:IsDescendantOf(own) then
+					hideOwn(d)
+				end
+			end
+		end
+		for _, pl in ipairs(Players:GetPlayers()) do
+			if pl ~= player then
+				hideLive(pl.Character)
+			end
+		end
+		for _, tag in ipairs(LIVE_TAGS) do
+			for _, m in ipairs(CollectionService:GetTagged(tag)) do
+				if m:IsDescendantOf(workspace) then
+					hideLive(m)
+				end
+			end
+		end
+		for _, name in ipairs({ "Monsters", "CrewFollowers", "PetsFX", "TutorialYards" }) do
+			local f = workspace:FindFirstChild(name)
+			if f then
+				hideLive(f)
+			end
+		end
+	end
+	sweep()
+	local SWEEP, nextSweep = 0.25, 0
+	table.insert(ctx.conns, RunService.Heartbeat:Connect(function()
+		local t = os.clock()
+		if t >= nextSweep then
+			nextSweep = t + SWEEP
+			sweep()
+		end
+	end))
+
+	-- 0.1.224: the set is cleared of small standing map props (crates, barrels, signs, lamps, bushes, trees) where the
+	-- actors and our props stand: a circle per land shot around its points (radius from the shot's spread + CLEAR_PAD,
+	-- or `clear = <studs>` on the shot, `clear = false` keeps it). Floors, paths, walls and houses stay (size + "stands on
+	-- the ground" checks).
+	local CLEAR_PAD, CLEAR_MIN, CLEAR_MAX = 4, 7, 24
+	local zones = {}
+	for _, shot in ipairs(def.shots) do
+		if not shot.sea and shot.clear ~= false then
+			local A = V3(shot.anchor[1] * S, 0, shot.anchor[2] * S)
+			local far = 0
+			local function spread(pt)
+				if type(pt) == "table" and type(pt[1]) == "number" then
+					far = math.max(far, math.sqrt(pt[1] * pt[1] + (pt[3] or 0) * (pt[3] or 0)))
+				end
+			end
+			for _, a in ipairs(shot.actors or {}) do
+				if not a.on then
+					spread(a.at)
+					for _, k in ipairs(a.path or {}) do
+						spread(k[2])
+					end
+				end
+			end
+			for _, pr in ipairs(shot.props or {}) do
+				if not pr.on then
+					spread(pr.at)
+				end
+			end
+			local r = type(shot.clear) == "number" and shot.clear or math.clamp(far + CLEAR_PAD, CLEAR_MIN, CLEAR_MAX)
+			local w = FM * A
+			table.insert(zones, { c = w, r = r })
+		end
+	end
+	local function inZone(pos)
+		for _, z in ipairs(zones) do
+			if V3(pos.X - z.c.X, 0, pos.Z - z.c.Z).Magnitude < z.r then
+				return true
+			end
+		end
+		return false
+	end
+	local function standing(cf, size)
+		local g = groundAt(cf.Position.X, cf.Position.Z)
+		local bottom, top = cf.Position.Y - size.Y / 2, cf.Position.Y + size.Y / 2
+		return top > g + 1.2 and bottom > g - 1.2 and size.Y < 30
+	end
+	local function hidePart(d)
+		if d.LocalTransparencyModifier < 1 then
+			d.LocalTransparencyModifier = 1
+			table.insert(ctx.hiddenParts, d)
+		end
+		for _, g in ipairs(d:GetChildren()) do
+			if (g:IsA("SurfaceGui") or g:IsA("BillboardGui") or g:IsA("ProximityPrompt") or g:IsA("PointLight") or g:IsA("SpotLight") or g:IsA("ParticleEmitter")) and g.Enabled then
+				g.Enabled = false
+				table.insert(ctx.hiddenGuis, g)
+			end
+		end
+	end
+	if #zones > 0 then
+		local world = workspace:FindFirstChild("World")
+		local roots = { world and world:FindFirstChild(def.island or "", true), workspace:FindFirstChild("Handmade") }
+		-- inBig = inside a big model (a house, a dock): only whole small sub-models count there, never loose parts
+		-- (a house's short wall or post would vanish)
+		local function visit(inst, inBig)
+			for _, d in ipairs(inst:GetChildren()) do
+				if d:IsA("Model") then
+					if d:FindFirstChildOfClass("Humanoid") then
+						continue -- living things: the sweep above
+					end
+					local ok, cf, size = pcall(d.GetBoundingBox, d)
+					if not ok then
+						continue
+					end
+					local foot = math.max(size.X, size.Z)
+					if foot <= 14 and inZone(cf.Position) and standing(cf, size) then
+						for _, x in ipairs(d:GetDescendants()) do
+							if x:IsA("BasePart") then
+								hidePart(x)
+							end
+						end
+					elseif foot > 14 then
+						visit(d, true)
+					end
+				elseif d:IsA("BasePart") then
+					if not inBig and math.max(d.Size.X, d.Size.Z) <= 5 and d.Size.Y <= 8 and inZone(d.Position) and standing(d.CFrame, d.Size) then
+						hidePart(d)
+					end
+				elseif d:IsA("Folder") then
+					visit(d, inBig)
+				end
+			end
+		end
+		for _, r in ipairs(roots) do
+			if r then
+				visit(r, false)
 			end
 		end
 	end
@@ -1957,6 +2185,14 @@ local function run(def, ctx, opts)
 			if e.track then
 				e.track:Stop(0)
 			end
+			if e.prev then
+				e.prev:Stop(0)
+				e.prev = nil
+			end
+			if e.expr then
+				faceClear(e.actor.model)
+				e.expr = nil
+			end
 			e.actor.model.Parent = nil
 		end
 		s.folder:Destroy()
@@ -1967,7 +2203,7 @@ local function run(def, ctx, opts)
 		local p = entry.spec
 		local ids = {}
 		local onCF = p.on and s.propCF[p.on]
-		local at = p.path and pathAt(p.path, fq) or p.at or { 0, 0, 0 }
+		local at = p.path and pathAt(p.path, fq, p.linear) or p.at or { 0, 0, 0 }
 		local pos = s.point(at, not p.abs and onCF == nil, onCF)
 		local cf = CFrame.new(pos) * s.rot(p, at, onCF, ids)
 		if p.rock then
@@ -2047,13 +2283,13 @@ local function run(def, ctx, opts)
 		local ids = {}
 		for _, e in ipairs(s.actors) do
 			if e.spec.id then
-				ids[e.spec.id] = e.spec.path and pathAt(e.spec.path, fq) or e.spec.at or { 0, 0, 0 }
+				ids[e.spec.id] = e.spec.path and pathAt(e.spec.path, fq, e.spec.linear) or e.spec.at or { 0, 0, 0 }
 			end
 		end
 		for _, e in ipairs(s.actors) do
 			local a = e.spec
 			local onCF = a.on and s.propCF[a.on]
-			local at = a.path and pathAt(a.path, fq) or a.at or { 0, 0, 0 }
+			local at = a.path and pathAt(a.path, fq, a.linear) or a.at or { 0, 0, 0 }
 			local pos = s.point(at, not a.abs and onCF == nil, onCF)
 			local R = a.turn and s.rot({ yaw = keyed(a.turn, fq), rot = a.rot }, at, onCF, ids) or s.rot(a, at, onCF, ids)
 			local cf
@@ -2064,16 +2300,33 @@ local function run(def, ctx, opts)
 			end
 			e.actor.model:PivotTo(cf)
 			-- the clip: speed 0, time set by hand (twos)
+			local ek = a.expr and keyAt(a.expr, fq)
+			if ek and e.expr ~= ek then
+				e.expr = ek
+				faceHook(e.actor.model, ek[2])
+			end
+			-- 0.1.224: a new clip blends in over BLEND frames from the last pose of the one before (it held frozen) instead
+			-- of a hard cut; a clip key { f, "Clip", speed, "cut" } snaps (an impact, a camera cut on the same frame)
 			local ck = keyAt(a.clips or {}, fq)
 			if ck then
 				if e.clip ~= ck then
-					if e.track then
+					if e.prev then
+						e.prev:Stop(0)
+						e.prev = nil
+					end
+					local blend = e.track ~= nil and ck[4] ~= "cut" and fq > ck[1] - 0.5 and fq < ck[1] + BLEND
+					if e.track and blend then
+						e.prev, e.prevFrom = e.track, ck[1]
+					elseif e.track then
 						e.track:Stop(0)
 					end
 					e.clip = ck
 					e.track = Anim.Track(e.actor.hum, ck[2])
+					if e.prev and e.prev == e.track then -- the same clip again (tracks are cached): no blend
+						e.prev, blend = nil, false
+					end
 					if e.track then
-						e.track:Play(0, 1, 0)
+						e.track:Play(0, blend and 0.001 or 1, 0)
 					end
 				end
 				local tr = e.track
@@ -2085,6 +2338,23 @@ local function run(def, ctx, opts)
 						tr.TimePosition = t
 					end
 					tr:AdjustSpeed(0)
+				end
+				if e.prev then
+					local k = math.clamp((fq - e.prevFrom) / BLEND, 0, 1)
+					k = k * k * (3 - 2 * k)
+					if k >= 1 then
+						e.prev:Stop(0)
+						e.prev = nil
+						if tr then
+							tr:AdjustWeight(1, 0)
+						end
+					else
+						e.prev:AdjustWeight(math.max(0.001, 1 - k), 0)
+						e.prev:AdjustSpeed(0)
+						if tr then
+							tr:AdjustWeight(math.max(0.001, k), 0)
+						end
+					end
 				end
 			end
 		end

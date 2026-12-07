@@ -362,6 +362,9 @@ function GW.Start()
 					q.progress = q.pro.keep -- the main step's progress from before the test
 				end
 				q.pro = nil
+				if R.TutorialService then
+					R.TutorialService.Release(player) -- C3: kit back, no-death off, training props gone
+				end
 			elseif v == "talk" then
 				if not (s and s.goal.kind == "Talk") then
 					return false, "not a Talk step"
@@ -375,8 +378,12 @@ function GW.Start()
 				R.QuestService.Event(player, "Kill", s.goal.target, s.goal.count or 1)
 				return true
 			elseif Quests.Prologue[v] then
-				q.pro = { origin = v, i = 1, keep = q.pro and q.pro.keep or q.progress }
+				q.pro = { origin = v, i = 1, v = Quests.ProVersion, keep = q.pro and q.pro.keep or q.progress }
 				q.progress = 0
+				-- C3: like a new character (no Sea Chart / Ship until the teacher's kit step, no death); "off" undoes it
+				if R.TutorialService then
+					R.TutorialService.NewCharacter(p)
+				end
 			else
 				return false, "use an Origin id, off, talk or kill"
 			end

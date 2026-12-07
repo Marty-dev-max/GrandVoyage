@@ -14,6 +14,9 @@
 -- Actors: `player = true` = a copy of YOUR character (look + weapon, owner rule); `npc = "<name>"` = a copy of that NPC
 -- from the map. `clips = { { f, "Clip" [, speed] } }` (Config/AnimClips, Cut_*), `path = { { f, {x, y, z} } }` moves
 -- them, `rot` tilts them (prone), `hold = { R = "lantern" }`.
+-- `expr = { { f, "Surprised" } }` = the face from that frame on (0.1.224, owner: "bring the facial expressions"): played by
+-- the face module of Fruits v3 F7 when it lands (Controllers/Cutscene faceHook; does nothing before). Names: Neutral,
+-- Determined, Focused, Surprised, Fear, Pain, Dazed, Angry, Grim, Smirk, Smile.
 local CS = {}
 
 CS.FPS = 24
@@ -55,7 +58,7 @@ CS.List.Castaway = {
 				{ id = "ship", kind = "ship", at = { 0, 3, 0 }, abs = true, yaw = 35, rot = { 9, 0, 20 }, rock = { 4, 7, 60 }, opt = { hull = "4A3428", breakAt = 130, breakTo = 142, torn = true } },
 			},
 			actors = {
-				{ id = "hero", player = true, on = "ship", at = { 4.6, 0.2, 2 }, yaw = -90, clips = { { 96, "Cut_GripRail" } } },
+				{ id = "hero", expr = { { 96, "Fear" } }, player = true, on = "ship", at = { 4.6, 0.2, 2 }, yaw = -90, clips = { { 96, "Cut_GripRail" } } },
 			},
 			cam = { { 96, { 10.5, 4.6, -3.5 }, { 3.0, 7.0, 3.5 }, 55, on = "ship" }, { 168, { 9.6, 4.2, -2.4 }, { 3.0, 7.8, 3.5 }, 52, on = "ship" } },
 			sounds = { { 98, "ShipCreak", 0.9 }, { 112, "ThunderCrack", 0.6 }, { 130, "ShipHit", 1 }, { 134, "HammerThud", 0.8 } },
@@ -67,7 +70,7 @@ CS.List.Castaway = {
 				{ id = "ship", kind = "ship", at = { 0, 3, 0 }, abs = true, yaw = 35, rot = { 9, 0, 20 }, rock = { 4, 7, 60 }, opt = { hull = "4A3428", broken = true, torn = true } },
 			},
 			actors = {
-				{ id = "hero", player = true, on = "ship", yaw = -90, clips = { { 168, "Cut_Thrown", 0.5 } },
+				{ id = "hero", expr = { { 168, "Pain" } }, player = true, on = "ship", yaw = -90, clips = { { 168, "Cut_Thrown", 0.5 } },
 					path = { { 168, { 10.5, 1.5, 1.5 } }, { 186, { 13.5, 3.2, 2.0 } }, { 210, { 17.0, -2.5, 2.6 } }, { 240, { 18.0, -9.0, 2.8 } } } },
 			},
 			fx = { { 174, "splash", on = "ship", at = { 9.5, 0, 1.5 }, n = 40 }, { 206, "splash", on = "ship", at = { 17, -3.5, 2.6 }, n = 60 } },
@@ -82,7 +85,7 @@ CS.List.Castaway = {
 					path = { { 240, { 0.6, -7.2, -1.0 } }, { 300, { 0.6, -10.6, -1.3 } }, { 312, { 0.6, -11.0, -1.4 } } }, grabAt = { 312, "hero", "RightHand" } },
 			},
 			actors = {
-				{ id = "hero", player = true, abs = true, yaw = 0, clips = { { 240, "Cut_Sink" }, { 300, "Cut_SwimReach" } },
+				{ id = "hero", expr = { { 240, "Dazed" }, { 300, "Determined" } }, player = true, abs = true, yaw = 0, clips = { { 240, "Cut_Sink" }, { 300, "Cut_SwimReach" } },
 					path = { { 240, { 0.2, -8.0, 2.6 } }, { 360, { 0.2, -10.2, 2.4 } } } },
 			},
 			fx = { { 242, "bubbles", abs = true, at = { 0.2, -9, 2.4 }, n = 40 } },
@@ -97,7 +100,7 @@ CS.List.Castaway = {
 				{ kind = "debris", at = { -6, 0, -6 }, opt = { seed = 2, n = 5 } },
 			},
 			actors = {
-				{ id = "hero", player = true, at = { 0, 0, 0 }, face = { 10, 10 }, rot = { -90, 0, 0 }, lift = 0.7, clips = { { 360, "Cut_Prone" } } },
+				{ id = "hero", expr = { { 360, "Dazed" } }, player = true, at = { 0, 0, 0 }, face = { 10, 10 }, rot = { -90, 0, 0 }, lift = 0.7, clips = { { 360, "Cut_Prone" } } },
 			},
 			cam = { { 360, { -24, 9, -12 }, { 2, 1.5, 2 }, 40 }, { 456, { -20.5, 7.6, -9.5 }, { 2, 1.4, 2 }, 38 } },
 			sounds = { { 364, "WaterSurface", 0.5 }, { 420, "WaterSurface", 0.4 } },
@@ -110,8 +113,8 @@ CS.List.Castaway = {
 				{ kind = "gull", at = { -1.6, 0, 3.0 }, face = { 1.5, 1.2 }, scale = 0.75 },
 			},
 			actors = {
-				{ id = "hero", player = true, at = { 0, 0, 0 }, face = { 10, 10 }, rot = { -90, 0, 0 }, lift = 0.7, clips = { { 456, "Cut_Prone" } } },
-				{ id = "rowan", npc = "Rowan", face = { 2.2, 2.2 }, hold = { R = "lantern" },
+				{ id = "hero", expr = { { 456, "Dazed" } }, player = true, at = { 0, 0, 0 }, face = { 10, 10 }, rot = { -90, 0, 0 }, lift = 0.7, clips = { { 456, "Cut_Prone" } } },
+				{ id = "rowan", expr = { { 456, "Focused" } }, npc = "Rowan", face = { 2.2, 2.2 }, hold = { R = "lantern" },
 					clips = { { 456, "Loco_Walk" }, { 508, "Cut_LeanLook" } },
 					path = { { 456, { 13, 0, 13 } }, { 508, { 5.6, 0, 5.6 } } } },
 			},
@@ -123,7 +126,7 @@ CS.List.Castaway = {
 			n = 7, from = 576, to = 648, pace = "twos", ones = {}, impact = {},
 			anchor = BEACH, clock = 6.4, blur = { 576, 600, 24 },
 			actors = {
-				{ id = "rowan", npc = "Rowan", at = { 4.8, 0, 4.8 }, face = { 2.0, 2.0 }, hold = { L = "lantern" }, clips = { { 576, "Cut_OfferHand" } } },
+				{ id = "rowan", expr = { { 576, "Smile" } }, npc = "Rowan", at = { 4.8, 0, 4.8 }, face = { 2.0, 2.0 }, hold = { L = "lantern" }, clips = { { 576, "Cut_OfferHand" } } },
 			},
 			cam = { { 576, { 1.2, 1.0, 1.2 }, { 3.9, 4.2, 3.9 }, 64, snap = true }, { 648, { 1.3, 1.3, 1.3 }, { 4.0, 4.4, 4.0 }, 60, snap = true } }, -- run 3: a step further back
 			sounds = { { 600, "RewardLegend", 0.6 } },
@@ -201,8 +204,8 @@ CS.List.MarineCadet = {
 				{ id = "c4", extra = "cadet", at = { 1.5, 0, 0 }, yaw = 0, hold = { R = "baton" }, clips = { { 96, "Cut_DrillStrike" } }, look = { skin = "A06C48" } },
 				{ id = "c5", extra = "cadet", at = { 6, 0, 0 }, yaw = 0, hold = { R = "baton" }, clips = { { 96, "Cut_DrillStrike" } }, look = { skin = "FFE2C4" } },
 				{ id = "c6", extra = "cadet", at = { 10.5, 0, 0 }, yaw = 0, hold = { R = "baton" }, clips = { { 96, "Cut_DrillStrike" } }, look = { skin = "D6A478" } },
-				{ id = "hero", player = true, at = { 15, 0, 0 }, yaw = 0, hold = { R = "baton" }, clips = { { 96, "Cut_DrillLate" } } },
-				{ id = "halyard", npc = "Instructor Halyard", at = { -18, 0, -7 }, face = { 0, 0 }, clips = { { 96, "Cut_Inspect" } } },
+				{ id = "hero", expr = { { 96, "Focused" } }, player = true, at = { 15, 0, 0 }, yaw = 0, hold = { R = "baton" }, clips = { { 96, "Cut_DrillLate" } } },
+				{ id = "halyard", expr = { { 96, "Grim" } }, npc = "Instructor Halyard", at = { -18, 0, -7 }, face = { 0, 0 }, clips = { { 96, "Cut_Inspect" } } },
 			},
 			cam = { { 96, { 12, 3.6, -11 }, { -9, 3.4, 0.5 }, 42 }, { 150, { 21, 3.4, -9.5 }, { 3, 3.4, 0.5 }, 40 }, { 168, { 23, 3.4, -9 }, { 4, 3.4, 0.5 }, 40 } },
 			sounds = { { 104, "StepStone", 0.5 }, { 126, "ImpactThump", 0.9 }, { 130, "Whoosh", 0.5 }, { 150, "Whoosh", 0.4 } },
@@ -215,7 +218,7 @@ CS.List.MarineCadet = {
 				{ id = "c4", extra = "cadet", at = { 1.5, 0, 0 }, yaw = 0, hold = { R = "baton" }, clips = { { 168, "Cut_Attention" } }, look = { skin = "A06C48" } },
 				{ id = "c5", extra = "cadet", at = { 6, 0, 0 }, yaw = 0, hold = { R = "baton" }, clips = { { 168, "Cut_Attention" } }, look = { skin = "FFE2C4" } },
 				{ id = "c6", extra = "cadet", at = { 10.5, 0, 0 }, yaw = 0, hold = { R = "baton" }, clips = { { 168, "Cut_Attention" } }, look = { skin = "D6A478" } },
-				{ id = "hero", player = true, at = { 15, 0, 0 }, yaw = 0, hold = { R = "baton" }, clips = { { 168, "Cut_Attention" } } },
+				{ id = "hero", expr = { { 168, "Determined" } }, player = true, at = { 15, 0, 0 }, yaw = 0, hold = { R = "baton" }, clips = { { 168, "Cut_Attention" } } },
 				{ id = "halyard", npc = "Instructor Halyard", turn = { { 206, -90 }, { 216, 180 } },
 					clips = { { 168, "Loco_Walk", 0.8 }, { 210, "Cut_Inspect" } },
 					path = { { 168, { 0, 0, -2.8 } }, { 210, { 15, 0, -2.8 } } } },
@@ -250,8 +253,8 @@ CS.List.MarineCadet = {
 				{ kind = "envelope", attach = { { 336, "registrar", "RightHand", { 0, -0.6, -0.3 } }, { 356, "@gull", nil, { 0, 0.9, -0.9 } } } },
 			},
 			actors = {
-				{ id = "registrar", npc = "Marine Registrar", at = { 0, 0, -2.6 }, yaw = 180, clips = { { 336, "Cut_Give" }, { 358, "Cut_Startle" } } },
-				{ id = "hero", player = true, at = { 0, 0, 2.4 }, yaw = 0, clips = { { 336, "Cut_Receive" }, { 358, "Cut_Startle" } } },
+				{ id = "registrar", expr = { { 336, "Neutral" }, { 358, "Surprised" } }, npc = "Marine Registrar", at = { 0, 0, -2.6 }, yaw = 180, clips = { { 336, "Cut_Give" }, { 358, "Cut_Startle" } } },
+				{ id = "hero", expr = { { 336, "Determined" }, { 358, "Surprised" } }, player = true, at = { 0, 0, 2.4 }, yaw = 0, clips = { { 336, "Cut_Receive" }, { 358, "Cut_Startle" } } },
 			},
 			cam = { { 336, { 9.5, 5.2, 1.0 }, { 0, 4.2, 0 }, 44 }, { 384, { 9.0, 5.6, 0.6 }, { -1, 5.0, 0 }, 48 } },
 			sounds = { { 346, "BlkFlap", 0.8 }, { 356, "Whoosh", 0.9 }, { 360, "MobAlert", 0.6 }, { 368, "BlkFlap", 0.6 } },
@@ -265,9 +268,9 @@ CS.List.MarineCadet = {
 				{ kind = "envelope", attach = { { 384, "@gull", nil, { 0, 0.9, -0.9 } } } },
 			},
 			actors = {
-				{ id = "hero", player = true, face = { -26, 15 }, clips = { { 384, "Loco_Run" } },
+				{ id = "hero", expr = { { 384, "Determined" } }, player = true, face = { -26, 15 }, clips = { { 384, "Loco_Run" } },
 					path = { { 384, { -2, 0, 1 } }, { 504, { -28, 0, 16 } } } },
-				{ id = "halyard", npc = "Instructor Halyard", at = { 3, 0, -3 }, face = { -12, 6 }, clips = { { 384, "Cut_Facepalm" } } },
+				{ id = "halyard", expr = { { 384, "Grim" } }, npc = "Instructor Halyard", at = { 3, 0, -3 }, face = { -12, 6 }, clips = { { 384, "Cut_Facepalm" } } },
 			},
 			cam = { { 384, { 9, 5, -9 }, { 0, 6, 2 }, 60 }, { 398, { 9, 5, -9 }, { -18, 6.5, 10 }, 52, roll = -7 }, { 504, { 8, 5.5, -8 }, { -24, 7, 13 }, 50, roll = -4 } },
 			sounds = { { 384, "Whoosh", 1 }, { 392, "BlkFlap", 0.7 }, { 400, "StepGrass", 0.6 }, { 412, "StepGrass", 0.6 }, { 424, "StepGrass", 0.6 }, { 436, "StepGrass", 0.6 } },
@@ -281,7 +284,7 @@ CS.List.MarineCadet = {
 				{ kind = "envelope", attach = { { 504, "@gull", nil, { 0, 0.9, -0.9 } } } },
 			},
 			actors = {
-				{ id = "hero", player = true, face = { -6, 2 }, clips = { { 504, "Cut_Leap" } },
+				{ id = "hero", expr = { { 504, "Determined" } }, player = true, face = { -6, 2 }, clips = { { 504, "Cut_Leap" } },
 					path = { { 504, { 2.5, 0, -1 } }, { 512, { 1.4, 0.6, -0.5 } }, { 520, { 0, 3.2, 0 } } } },
 			},
 			cam = { { 504, { 5.5, 1.6, -8.5 }, { -1, 4.6, 0.5 }, 48 }, { 520, { 4.5, 1.4, -8 }, { -1.5, 5.6, 0.5 }, 46 }, { 576, { 4.3, 1.4, -7.6 }, { -1.5, 5.7, 0.5 }, 45 } },
@@ -315,7 +318,7 @@ CS.List.BountyHunter = {
 					path = { { 0, { 0, 0.4, -14 } }, { 96, { 0, 0.4, -34 } } } },
 			},
 			actors = {
-				{ id = "hero", player = true, on = "boat", at = { 0, 0.2, 1.2 }, yaw = 180, clips = { { 0, "Cut_Row" } } },
+				{ id = "hero", expr = { { 0, "Focused" } }, player = true, on = "boat", at = { 0, 0.2, 1.2 }, yaw = 180, clips = { { 0, "Cut_Row" } } },
 			},
 			cam = { { 0, { 0.6, 4, -3 }, { 0, 2.8, -38 }, 50, on = "cave" }, { 96, { 0.6, 4, -22 }, { 0, 2.8, -57 }, 50, on = "cave" } },
 			sounds = { { 0, "AmbienceNight", 0.3 }, { 10, "WaterSurface", 0.35 }, { 34, "WaterSurface", 0.35 }, { 58, "WaterSurface", 0.35 }, { 82, "WaterSurface", 0.35 } },
@@ -330,7 +333,7 @@ CS.List.BountyHunter = {
 				{ id = "seller2", extra = "folk2", at = { 24, 0, 4 }, face = { 16, 4 }, clips = { { 96, "Cut_Haggle", 1.3 } } },
 				{ id = "pair1", extra = "folk2", at = { 3, 0, -8 }, face = { 6, -11 }, clips = { { 96, "Cut_ArmsCrossed", 0.8 } }, look = { skin = "EABE96" } },
 				{ id = "pair2", extra = "folk1", at = { 6, 0, -11 }, face = { 3, -8 }, clips = { { 96, "Cut_Haggle", 0.8 } }, look = { skin = "7C5236" } },
-				{ id = "hero", player = true, face = { 0, -10 }, clips = { { 96, "Loco_Walk" } }, path = { { 96, { -1, 0, 16 } }, { 168, { -1, 0, 6 } } } },
+				{ id = "hero", expr = { { 96, "Neutral" } }, player = true, face = { 0, -10 }, clips = { { 96, "Loco_Walk" } }, path = { { 96, { -1, 0, 16 } }, { 168, { -1, 0, 6 } } } },
 			},
 			cam = { { 96, { -2, 13, 36 }, { -1, 3, -12 }, 52 }, { 168, { -2, 11.5, 31 }, { -1, 3, -12 }, 50 } },
 			sounds = { { 98, "BlkTalk", 0.25 }, { 120, "Coin", 0.3 }, { 136, "BlkTalk", 0.2 }, { 150, "StepWood", 0.4 } },
@@ -358,7 +361,7 @@ CS.List.BountyHunter = {
 				{ kind = "poster", on = "board", at = { 4.5, 2.6, -0.1 }, opt = { face = "red", amount = "2,200" } },
 			},
 			actors = {
-				{ id = "hero", player = true, on = "board", at = { -5.5, 0, -5.5 }, yaw = 165, clips = { { 168, "Loco_Idle" } } },
+				{ id = "hero", expr = { { 168, "Focused" } }, player = true, on = "board", at = { -5.5, 0, -5.5 }, yaw = 165, clips = { { 168, "Loco_Idle" } } },
 			},
 			cam = { { 168, { -8.5, 8.4, -12.5 }, { -5, 6.4, 0 }, 46, on = "board" }, { 288, { -6, 8.2, -13 }, { 4.5, 6, 0 }, 44, on = "board" } }, -- run 4: higher (the hero's head filled a corner)
 			sounds = { { 176, "MapFlutter", 0.4 }, { 236, "MapFlutter2", 0.35 } },
@@ -375,7 +378,7 @@ CS.List.BountyHunter = {
 				{ kind = "lantern", on = "table", at = { 2.0, 4.2, -0.8 } },
 			},
 			actors = {
-				{ id = "gaff", npc = "Old Gaff", at = { 0, 0, -2.4 }, yaw = 180, clips = { { 288, "Cut_CountCoins" } } },
+				{ id = "gaff", expr = { { 288, "Smirk" } }, npc = "Old Gaff", at = { 0, 0, -2.4 }, yaw = 180, clips = { { 288, "Cut_CountCoins" } } },
 			},
 			fx = { { 318, "coins", on = "table", at = { 0.6, 3.0, 0.3 }, n = 26 } },
 			cam = { { 288, { 3.2, 5.0, 3.0 }, { 0.2, 3.0, 0 }, 40 }, { 360, { 2.8, 4.7, 2.6 }, { 0.2, 3.0, 0 }, 37 } },
@@ -393,8 +396,8 @@ CS.List.BountyHunter = {
 				{ kind = "lantern", on = "table", at = { 2.0, 4.2, -0.8 } },
 			},
 			actors = {
-				{ id = "gaff", npc = "Old Gaff", at = { 0, 0, -2.4 }, yaw = 180, clips = { { 360, "Cut_Grin" } } },
-				{ id = "hero", player = true, at = { -0.4, 0, 2.3 }, yaw = 0, clips = { { 360, "Loco_Idle" } } },
+				{ id = "gaff", expr = { { 360, "Smirk" } }, npc = "Old Gaff", at = { 0, 0, -2.4 }, yaw = 180, clips = { { 360, "Cut_Grin" } } },
+				{ id = "hero", expr = { { 360, "Neutral" } }, player = true, at = { -0.4, 0, 2.3 }, yaw = 0, clips = { { 360, "Loco_Idle" } } },
 			},
 			cam = { { 360, { -3.5, 5.4, 4.0 }, { 0, 4.6, -2.4 }, 38 }, { 456, { -3.1, 5.3, 3.4 }, { 0, 4.7, -2.4 }, 34 } },
 			sounds = { { 372, "BlkTalk", 0.4 } },
@@ -414,7 +417,7 @@ CS.List.BountyHunter = {
 			},
 			actors = {
 				{ id = "gaff", npc = "Old Gaff", on = "board", at = { -2.6, 0, -2.2 }, yaw = 160, hold = { R = "hammer" }, clips = { { 456, "Cut_Hammer" } } },
-				{ id = "hero", player = true, on = "board", at = { 2.4, 0, -2.6 }, yaw = 215, clips = { { 456, "Loco_Idle" }, { 482, "Cut_TakePoster" } } },
+				{ id = "hero", expr = { { 456, "Neutral" }, { 482, "Smirk" } }, player = true, on = "board", at = { 2.4, 0, -2.6 }, yaw = 215, clips = { { 456, "Loco_Idle" }, { 482, "Cut_TakePoster" } } },
 			},
 			cam = { { 456, { 0.8, 6.4, -12.5 }, { -0.2, 4.8, 0 }, 44, on = "board" }, { 528, { 0.6, 6.2, -11.0 }, { -0.2, 4.9, 0 }, 41, on = "board" } },
 			sounds = { { 470, "HammerThud", 1 }, { 470, "ImpactThump", 0.5 }, { 494, "MapFlutter", 0.6 } },
@@ -423,7 +426,7 @@ CS.List.BountyHunter = {
 			n = 7, from = 528, to = 600, pace = "twos", ones = {}, impact = {},
 			anchor = { 0, 72 }, clock = 21,
 			actors = {
-				{ id = "hero", player = true, yaw = 180, hold = { L = "poster_item" }, holdOpt = { L = { face = "red", amount = "2,000", text = "BANDIT CHIEF", tilt = 10 } },
+				{ id = "hero", expr = { { 528, "Smirk" } }, player = true, yaw = 180, hold = { L = "poster_item" }, holdOpt = { L = { face = "red", amount = "2,000", text = "BANDIT CHIEF", tilt = 10 } },
 					clips = { { 528, "Loco_Walk" } }, path = { { 528, { 0, 0, 0 } }, { 600, { 0, 0, 10 } } } },
 			},
 			cam = { { 528, { 3.5, 4.4, -10.5 }, { -0.2, 3.2, 4 }, 46 }, { 600, { 3.0, 4.6, -5 }, { -0.2, 3.4, 12 }, 44 } },
@@ -482,7 +485,7 @@ CS.List.Outlaw = {
 				{ kind = "lantern", on = "cell", at = { -4.6, 6.6, -5 } }, -- off the camera line (it hid the hero)
 			},
 			actors = {
-				{ id = "hero", player = true, on = "cell", at = { 0.9, 0, 6.4 }, yaw = 0, hold = { L = "shackle", R = "shackle" },
+				{ id = "hero", expr = { { 96, "Dazed" }, { 150, "Angry" } }, player = true, on = "cell", at = { 0.9, 0, 6.4 }, yaw = 0, hold = { L = "shackle", R = "shackle" },
 					clips = { { 96, "Cut_SitChained" }, { 150, "Cut_SitGlare" } } },
 				{ id = "jailer", extra = "jailer", on = "cell", face = { 0.9, 6.4 }, hold = { R = "baton" },
 					clips = { { 96, "Loco_Walk" }, { 132, "Cut_Point" } },
@@ -502,7 +505,7 @@ CS.List.Outlaw = {
 				{ kind = "lantern", on = "cell", at = { 5.4, 1.6, -14 } }, -- slid to the far corner (it sat between the lens and the fight)
 			},
 			actors = {
-				{ id = "hero", player = true, on = "cell", yaw = 0, hold = { L = "shackle", R = "shackle" }, clips = { { 192, "Cut_Thrown" } },
+				{ id = "hero", expr = { { 192, "Pain" } }, player = true, on = "cell", yaw = 0, hold = { L = "shackle", R = "shackle" }, clips = { { 192, "Cut_Thrown" } },
 					path = { { 192, { 0.9, 0, 6.4 } }, { 206, { -1.2, 0, -1.4 } } } },
 				{ id = "jailer", extra = "jailer", on = "cell", yaw = 160, hold = { R = "baton" }, clips = { { 192, "Cut_FallBack" } },
 					path = { { 192, { -0.6, 0, -5.6 } }, { 204, { 1.8, 0, -4.4 } } } },
@@ -521,7 +524,7 @@ CS.List.Outlaw = {
 				{ kind = "lantern", on = "cell", at = { 5.4, 1.6, -14 } }, -- slid to the far corner (it sat between the lens and the fight)
 			},
 			actors = {
-				{ id = "hero", player = true, on = "cell", yaw = 0, hold = { L = "shackle", R = "shackle" },
+				{ id = "hero", expr = { { 240, "Focused" }, { 300, "Angry" } }, player = true, on = "cell", yaw = 0, hold = { L = "shackle", R = "shackle" },
 					clips = { { 240, "Cut_ReachKeys" }, { 262, "Cut_Unlock" }, { 282, "Loco_Walk" }, { 300, "Cut_Counter" } },
 					path = { { 240, { -0.6, 0, -1.8 } }, { 262, { -0.6, 0, -1.8 } }, { 266, { 0.6, 0, -2.2 } }, { 282, { 0.6, 0, -2.2 } }, { 300, { 0.3, 0, -5.9 } } } },
 				{ id = "jailer", extra = "jailer", on = "cell", hold = { R = "baton" },
@@ -542,7 +545,7 @@ CS.List.Outlaw = {
 				{ kind = "town_lights", at = { 24, 0, 138 }, face = { 0, 0 }, opt = { n = 9 } },
 			},
 			actors = {
-				{ id = "hero", player = true, on = "ship", yaw = 0, hold = { L = "shackle", R = "shackle" },
+				{ id = "hero", expr = { { 336, "Determined" } }, player = true, on = "ship", yaw = 0, hold = { L = "shackle", R = "shackle" },
 					clips = { { 336, "Loco_Walk" }, { 376, "Cut_LookOut" } },
 					path = { { 336, { 3.4, -3.2, 11 } }, { 360, { 3.4, 0.25, 9.5 } }, { 376, { 3.4, 0.25, 8 } } } },
 			},
@@ -558,7 +561,7 @@ CS.List.Outlaw = {
 				{ kind = "rock", at = { 0, 2.6, 0 }, yaw = 0, opt = { size = 6, seed = 11 } },
 			},
 			actors = {
-				{ id = "jack", npc = "Rattle Jack", at = { 0, 2.6, 0 }, face = { -3.6, 9.5 }, hold = { R = "lantern" }, clips = { { 456, "Cut_LanternWave" } } },
+				{ id = "jack", expr = { { 456, "Smile" } }, npc = "Rattle Jack", at = { 0, 2.6, 0 }, face = { -3.6, 9.5 }, hold = { R = "lantern" }, clips = { { 456, "Cut_LanternWave" } } },
 			},
 			cam = { { 456, { -3.6, 1.6, 9.5 }, { 0, 7.8, 0 }, 50, snap = true }, { 576, { -3.2, 1.8, 8.6 }, { 0, 8.0, 0 }, 47, snap = true } },
 			sounds = { { 458, "WindGust", 0.5 }, { 482, "BlkTalk", 0.35 } },
@@ -574,7 +577,7 @@ CS.List.Outlaw = {
 				{ kind = "lantern", on = "post", at = { -0.9, 6.4, -0.6 } },
 			},
 			actors = {
-				{ id = "hero", player = true, on = "post", at = { 2.3, 0, -1.9 }, face = { 0.1, -0.6 }, hold = { R = "shackle" }, clips = { { 576, "Loco_Idle" }, { 604, "Cut_TakePoster" } } },
+				{ id = "hero", expr = { { 576, "Neutral" }, { 604, "Smirk" } }, player = true, on = "post", at = { 2.3, 0, -1.9 }, face = { 0.1, -0.6 }, hold = { R = "shackle" }, clips = { { 576, "Loco_Idle" }, { 604, "Cut_TakePoster" } } },
 			},
 			cam = { { 576, { -2.6, 5.0, -14.0 }, { 0.9, 3.4, -1.0 }, 44, on = "post" }, { 648, { -2.0, 5.0, -13.0 }, { 1.0, 3.4, -1.0 }, 42, on = "post" } }, -- 0.1.172: 13 studs back (the hero filled the frame)
 			sounds = { { 580, "BlkFlap", 0.6 }, { 616, "BlkFlap", 0.5 } },
@@ -584,10 +587,10 @@ CS.List.Outlaw = {
 			anchor = { 10, -128 }, clock = 23, storm = 1, rain = 700, fill = 0.8, -- the camp's south edge, the hulk ahead
 			props = {
 				{ kind = "paper_ball", attach = { { 648, "hero", "RightHand", { 0, -0.5, -0.2 } } }, show = { 648, 662 } },
-				{ kind = "paper_ball", show = { 662 }, path = { { 662, { -3.1, 6.6, -7.4 } }, { 672, { -6.6, 8.5, -15.6 } }, { 700, { -14.8, -2, -35 } } } },
+				{ kind = "paper_ball", show = { 662 }, linear = true, path = { { 662, { -3.1, 6.6, -7.4 } }, { 672, { -6.6, 8.5, -15.6 } }, { 700, { -14.8, -2, -35 } } } },
 			},
 			actors = {
-				{ id = "hero", player = true, at = { 0, 0, 0 }, face = { -60, -141 }, hold = { L = "shackle" }, clips = { { 648, "Cut_Throw" } } },
+				{ id = "hero", expr = { { 648, "Grim" } }, player = true, at = { 0, 0, 0 }, face = { -60, -141 }, hold = { L = "shackle" }, clips = { { 648, "Cut_Throw" } } },
 			},
 			cam = { { 648, { 9.5, 7.5, 10.0 }, { -5.5, 3.6, -12.9 }, 48, snap = true }, { 720, { 9.8, 7.7, 10.5 }, { -5.5, 3.8, -12.9 }, 46, snap = true } }, -- 0.1.171: further back (the head filled the frame)
 			sounds = { { 650, "BlkFlap", 0.5 }, { 662, "Whoosh", 0.7 }, { 672, "RewardLegend", 0.6 }, { 700, "Splash", 0.3 } },
@@ -673,7 +676,7 @@ CS.List.RelicSeeker = {
 				{ kind = "magnifier", on = "table", at = { -0.9, 2.8, -0.7 }, rot = { 90, 0, 0 }, show = { 120 } },
 			},
 			actors = {
-				{ id = "hero", player = true, on = "table", at = { 0, 0, 2.4 }, yaw = 0, clips = { { 72, "Cut_Study" }, { 120, "Cut_Write" } } },
+				{ id = "hero", expr = { { 72, "Focused" } }, player = true, on = "table", at = { 0, 0, 2.4 }, yaw = 0, clips = { { 72, "Cut_Study" }, { 120, "Cut_Write" } } },
 			},
 			cam = { { 72, { 13.0, 6.6, -3.6 }, { -0.2, 2.9, 0.9 }, 33, on = "table" }, { 168, { 11.8, 6.0, -3.0 }, { -0.2, 3.0, 0.9 }, 30, on = "table" } }, -- 0.1.175: across the room (the voxel head filled a close lens)
 			sounds = { { 76, "MapFlutter2", 0.3 }, { 122, "MapFlutter", 0.25 } },
@@ -699,8 +702,8 @@ CS.List.RelicSeeker = {
 				{ kind = "magnifier", on = "table", at = { -0.9, 2.8, -0.7 }, rot = { 90, 0, 0 } },
 			},
 			actors = {
-				{ id = "prof", npc = "Professor Quill", on = "table", at = { 1.6, 0, -2.3 }, face = { -0.4, 0 }, clips = { { 168, "Cut_PointDown" } } },
-				{ id = "hero", player = true, on = "table", at = { 0, 0, 2.4 }, yaw = 0, clips = { { 168, "Cut_Write" }, { 204, "Cut_SitSurprised" } } },
+				{ id = "prof", expr = { { 168, "Focused" } }, npc = "Professor Quill", on = "table", at = { 1.6, 0, -2.3 }, face = { -0.4, 0 }, clips = { { 168, "Cut_PointDown" } } },
+				{ id = "hero", expr = { { 168, "Focused" }, { 204, "Surprised" } }, player = true, on = "table", at = { 0, 0, 2.4 }, yaw = 0, clips = { { 168, "Cut_Write" }, { 204, "Cut_SitSurprised" } } },
 			},
 			cam = { { 168, { -2.6, 8.4, -10.8 }, { 0, 4.4, 2.4 }, 38, on = "table" }, { 240, { -2.5, 8.4, -10.6 }, { 0, 4.5, 2.5 }, 37, on = "table" } }, -- 0.1.175: Quill + hero + the chart behind
 			sounds = { { 180, "BlkTalk", 0.35 }, { 204, "CardChime", 0.6 }, { 210, "MagicCast", 0.4 } },
@@ -765,10 +768,10 @@ CS.List.RelicSeeker = {
 						{ 357, "Cut_Give" }, { 366, "Cut_CarrySack" } },
 					path = { { 288, { 4.6, 0, -17 } }, { 306, { 4.6, 0, -15 } }, { 328, { -1.6, 0, 1.6 } }, { 352, { -1.4, 0, 1.2 } },
 						{ 358, { 0.6, 0, 0.5 } }, { 364, { 0.5, 0, -0.4 } }, { 408, { 4.5, 0, -13.5 } } } },
-				{ id = "hero", player = true, on = "room", turn = { { 288, 0 }, { 300, 0 }, { 306, 120 } },
+				{ id = "hero", expr = { { 288, "Focused" }, { 298, "Surprised" }, { 332, "Pain" }, { 346, "Dazed" } }, player = true, on = "room", turn = { { 288, 0 }, { 300, 0 }, { 306, 120 } },
 					clips = { { 288, "Cut_Study" }, { 298, "Cut_Startle" }, { 332, "Cut_Thrown" }, { 346, "Cut_SitFallen" } },
 					path = { { 288, { -3, 0, 2.4 } }, { 298, { -3, 0, 2.4 } }, { 304, { -3, 0, 3.6 } }, { 332, { -3, 0, 3.6 } }, { 344, { -7.2, 0, 1.4 } } } }, -- 0.1.174: lands beside the table (was hidden behind it)
-				{ id = "prof", npc = "Professor Quill", on = "room", turn = { { 288, 140 }, { 300, 120 }, { 360, 120 }, { 368, 150 } },
+				{ id = "prof", expr = { { 288, "Fear" } }, npc = "Professor Quill", on = "room", turn = { { 288, 140 }, { 300, 120 }, { 360, 120 }, { 368, 150 } },
 					clips = { { 288, "Cut_PointDown" }, { 300, "Cut_Shield" }, { 361, "Cut_Startle" }, { 374, "Cut_Shield" } },
 					path = { { 288, { -1.4, 0, -2.3 } }, { 300, { -1.4, 0, -2.3 } }, { 310, { 0.2, 0, -1.6 } }, { 361, { 0.2, 0, -1.6 } },
 						{ 368, { 3.4, 0, -1.0 } } } }, -- 0.1.189: shoved aside to the left of the frame, the notebook still clutched
@@ -819,8 +822,8 @@ CS.List.RelicSeeker = {
 				{ kind = "papers_floor", on = "room", at = { -1, 0, -2 }, opt = { n = 18, r = 7 } },
 			},
 			actors = {
-				{ id = "prof", npc = "Professor Quill", on = "room", at = { 1.5, 0, 1.6 }, yaw = 0, hold = { R = "notebook" }, clips = { { 480, "Cut_KneelOffer" } } },
-				{ id = "hero", player = true, on = "room", at = { 1.5, 0, -1.8 }, yaw = 180, clips = { { 480, "Loco_Idle" }, { 500, "Cut_Receive" } } },
+				{ id = "prof", expr = { { 480, "Determined" } }, npc = "Professor Quill", on = "room", at = { 1.5, 0, 1.6 }, yaw = 0, hold = { R = "notebook" }, clips = { { 480, "Cut_KneelOffer" } } },
+				{ id = "hero", expr = { { 480, "Grim" }, { 500, "Determined" } }, player = true, on = "room", at = { 1.5, 0, -1.8 }, yaw = 180, clips = { { 480, "Loco_Idle" }, { 500, "Cut_Receive" } } },
 			},
 			cam = { { 480, { 9.4, 7.6, 5.6 }, { 1.2, 3.4, -0.8 }, 46, on = "room" }, { 528, { 9.0, 7.2, 5.0 }, { 1.2, 3.6, -0.9 }, 42, on = "room" } }, -- 0.1.175: over Quill onto the hero's face
 			sounds = { { 482, "WindGust", 0.3 }, { 486, "BlkTalk", 0.35 }, { 506, "MapFlutter2", 0.3 } },
@@ -829,7 +832,7 @@ CS.List.RelicSeeker = {
 			n = 8, from = 528, to = 576, pace = "twos", ones = { { 530, 545 } }, impact = {},
 			anchor = LIB_FRONT, clock = 22.5,
 			actors = {
-				{ id = "hero", player = true, yaw = 180, hold = { L = "notebook" }, clips = { { 528, "Loco_Run" } },
+				{ id = "hero", expr = { { 528, "Determined" } }, player = true, yaw = 180, hold = { L = "notebook" }, clips = { { 528, "Loco_Run" } },
 					path = { { 528, { 0, 0, -10 } }, { 576, { 0, 0, 7 } } } },
 			},
 			fx = { { 530, "papers", at = { 0, 3, -8 }, n = 16 } },

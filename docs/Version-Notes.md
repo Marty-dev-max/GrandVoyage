@@ -3543,3 +3543,21 @@ New version notes go at the END of the remake section.
     Config/Animations + assets/anims/uploaded.json, then drop the preview flags. Pose previews: tools/export_pose.luau
     now takes "A+B@t" (A wins, B fills missing parts; label framed gold on A's strike), tools/render_pose.py is plain
     Python (Pillow only) with a ground line. Slingshot clips belong to the Hotbar lane (0.1.209-0.1.219): ask first.
+  * 0.1.227-remake (S7, cutscene fixes; owner 8 Dec: "real-world objects, our character and the map's NPCs are in the
+    cutscene shots", "the hero's animation is not smooth: proper keyframes + blocking from the storyboard", "bring the
+    facial expressions"): Controllers/Cutscene now SWEEPS every 0.25 s for the whole intro (one pass at the start missed
+    a respawn, gear scripts writing Transparency back, things streaming in): own body (Transparency, restored), other
+    players, every NPC / Recruit / CrewFollower / ShipCrew / Chest / CursedFruit tag, Monsters, CrewFollowers, PetsFX,
+    TutorialYards (LocalTransparencyModifier; tags, prompts, beams, particles off). Set clearing: per land shot a circle
+    (actors' + props' spread + 4, 7..24 studs, `clear = n | false` on a shot) hides small standing map props in
+    World/<island> + Handmade (models <= 14 studs across that stand on the ground; loose parts only <= 5 x 8 and never
+    inside a big model, so house walls stay). Motion: paths are Hermite curves (Catmull-Rom through keys, ease at
+    holds, half speed at the ends; `linear = true` keeps straight segments: the paper ball); a new actor clip blends in
+    over BLEND 5 frames from the held last pose of the one before (clip key 4th field "cut" snaps). Hero clips
+    re-blocked (lengths + strike frames kept): Cut_Thrown, SwimReach, Receive, Startle, Leap, TakePoster, Throw, Counter,
+    SitSurprised (no longer looped: the head snapped every 16 frames), ReachKeys; Cut_SitFallen / SitGlare / PointDown
+    loops now end on their first pose (test.luau checks every looped Cut_* clip). Faces: actor `expr` tracks (39 keys,
+    names in the Cutscenes header) call the F7 face module through faceHook (Shared/Modules/Faces or Controllers/Faces,
+    Set(model, name, opts) / Clear(model)); nothing happens until F7 lands. All Cut_* clips still run from the runtime
+    build (preview = true), none uploaded yet. Admin `prologue <Origin>` now starts the C3 chain version (and `off` gives
+    the kit back).

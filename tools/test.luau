@@ -1290,6 +1290,41 @@ do
 	check(place:GetService("StarterPlayer").StarterPlayerScripts.Client.Controllers:FindFirstChild("TutorialHints") ~= nil, "Controllers/TutorialHints missing")
 	print("  tutorial C3:", errors == 0)
 end
+-- 0.1.227 cutscenes: every actor clip exists, every face key is a known expression, looped Cut_* clips are seamless
+do
+	local CSs = req(Shared.Config.Cutscenes)
+	local Clips = req(Shared.Config.AnimClips)
+	local EXPR = { Neutral = true, Determined = true, Focused = true, Surprised = true, Fear = true, Pain = true, Dazed = true, Angry = true, Grim = true, Smirk = true, Smile = true }
+	for id, def in pairs(CSs.List) do
+		for _, shot in ipairs(def.shots) do
+			for _, a in ipairs(shot.actors or {}) do
+				for _, c in ipairs(a.clips or {}) do
+					check(Clips[c[2]] ~= nil, "Cutscene " .. id .. " shot " .. tostring(shot.n) .. ": no clip " .. tostring(c[2]))
+				end
+				for _, e in ipairs(a.expr or {}) do
+					check(EXPR[e[2]] == true and e[1] >= shot.from - 1 and e[1] <= shot.to, "Cutscene " .. id .. " shot " .. tostring(shot.n) .. ": face key " .. tostring(e[2]) .. "@" .. tostring(e[1]))
+				end
+			end
+		end
+	end
+	for name, c in pairs(Clips) do
+		if string.sub(name, 1, 4) == "Cut_" and c.loop then
+			local a, b = c.keys[1].pose, c.keys[#c.keys].pose
+			local same = true
+			for k, v in pairs(a) do
+				local w = b[k]
+				for i = 1, #v do
+					same = same and w ~= nil and math.abs(v[i] - (w[i] or 0)) < 0.01
+				end
+			end
+			for k in pairs(b) do
+				same = same and a[k] ~= nil
+			end
+			check(same, name .. " loops but its last key is not its first (it jumps every loop)")
+		end
+	end
+	print("  cutscene clips + faces:", errors == 0)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

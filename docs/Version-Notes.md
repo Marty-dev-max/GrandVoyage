@@ -3672,3 +3672,15 @@ New version notes go at the END of the remake section.
     pulled back (5 strikes): now PlayerService.TeleportTo(player, cf, true), sticks (7-10 studs from the fruit).
     A natural spawn 60 s after start replaces a dev fruit (one fruit per server). Not seen yet: tavern hint, wither,
     Favor nodes on a fruitless save, fruit Talent offers, PvP fruit bodies (S2 2-player).
+
+  * 0.1.239-remake (anim lane, hit feedback; owner: hit spark on every hit, a sword slash through the target along
+    the swing, a little screen shake): `Controllers/HitFX` (called from VFX handlers.Damage at the strike frame, also with
+    damage numbers off) plays templates HitSpark (contact point = where a line from the attacker's chest enters the
+    victim's bounding box, faces into the target, k = 0.75 + log10(dmg) * 0.3, x1.35 crit, colour VFX.KindColor) and,
+    for blades, HitSlash (beams From/To along +X = SwingTrails.LastCut(char).dir projected off the blow direction;
+    a level cut without a fresh cut; attachment X stretched by the target's size). Damage FX now names the attacker:
+    toPlayer payloads carry `by` (monster model / PvP attacker's character), `src` (PvP attacker UserId -> attacker
+    shake + style meter in PvP) and `cut` (monster dmg type "slash"). VFXKit: `Tint` attribute (0..1) colours
+    pieces per hit, Beam `Sweep` / `FadeOut`, PlayPart/Play opts { tint, len }. SliceLine dropped from the blade
+    weaponFX (HitSlash replaces it); the non-crit damage flash is the spark now. Settings.screenShake (slider, 0..1)
+    scales CharAnim.addShake: attacker 0.14 / heavy skill 0.3 / crit 0.4, victim 0.22 + share of max HP (cap 0.6).

@@ -110,8 +110,11 @@ end
 
 -- ===== camera shake (local player) =====
 local shake = 0
+local heavyUntil = 0 -- 0.1.237: my heavy / area skill is out: its hits shake harder
 local function addShake(amount)
-	shake = math.min(1.2, shake + amount)
+	-- 0.1.237: Settings -> Screen Shake (0 = off .. 1 = full)
+	local k = tonumber(require(script.Parent.Settings).Values.screenShake) or 1
+	shake = math.min(1.2, shake + amount * math.clamp(k, 0, 1))
 end
 
 -- hitstop: freeze my swing for a beat when it connects (at the strike frame)
@@ -171,14 +174,22 @@ function CharAnim.Start()
 			local spd = tonumber(d.speed) or 1 -- v0.25.69: pumped Bounce moves play faster (server strike / speed)
 			CharAnim.Stats.speed = spd
 			local heavy = sk and sk.heavy and Clips.HeavyFor(weaponOf(d.char))
+			if sk and (sk.heavy or sk.kind == "AoE" or (sk.mult or 0) >= 2.5) then
+				heavyUntil = os.clock() + 1.4
+			end
 			action, actionAt = play((sk and sk.anim) or heavy or w[k] or Clips.SkillKinds[k] or "Skill_Cast", { speed = spd }), os.clock()
 		elseif kind == "Damage" then
+			local tick = d.kind == "burn" or d.kind == "poison" or d.kind == "bleed"
 			if d.toPlayer and mine then
 				play("Hurt", { fade = 0.03 })
-				addShake(0.35)
-			elseif d.src == player.UserId and d.kind ~= "burn" and d.kind ~= "poison" then
-				-- damage now arrives on the strike frame: just the shake (the hitstop already ran on the swing)
-				addShake(d.crit and 0.55 or 0.18)
+				-- 0.1.237: a slight shake, more for a big bite out of your HP and for a crit
+				local hum = humanoid()
+				local frac = hum and hum.MaxHealth > 0 and (tonumber(d.amount) or 0) / hum.MaxHealth or 0
+				addShake(math.min(0.6, 0.22 + math.min(1, frac * 4) * 0.2 + (d.crit and 0.15 or 0)))
+			elseif d.src == player.UserId and not tick then
+				-- damage now arrives on the strike frame: just the shake (the hitstop already ran on the swing);
+				-- 0.1.237: kept small (it fires on every hit), crits and heavy skills hit harder
+				addShake(d.crit and 0.4 or (os.clock() < heavyUntil and 0.3 or 0.14))
 			end
 		end
 	end)

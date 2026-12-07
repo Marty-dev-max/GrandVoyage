@@ -1101,25 +1101,22 @@ local weaponFX = {
 			VFX.SpeedLines(d.from, d.to, Color3.fromRGB(210, 235, 255), 8)
 			VFX.Impact(at, steel, 5.5)
 			VFX.Shockwave(at, dir, Color3.fromRGB(225, 242, 255), 5.5)
-			VFX.SliceLine(at, dir, steel)
-		else
-			VFX.SliceLine(at, dir, steel)
 		end
+		-- 0.1.237: the cut line through the target is Controllers/HitFX's HitSlash now (along the real swing)
 	end,
 	-- remake 0.1.56 Dual Katana: odd hits cut from the right, even from the left; the finisher is an X of two cuts
 	-- (0.1.122: the X of crescents comes from SwingTrails now: both blades leave their own arcs)
 	DualSword = function(d, n)
-		local at, dir = hitPoint(d)
+		local at = hitPoint(d)
 		local steel = Color3.fromRGB(170, 255, 230)
 		if isFin("DualSword", n) then
 			VFX.Impact(at, steel, 5)
 		end
-		VFX.SliceLine(at, dir, steel)
 	end,
 	-- 0.1.57 Phantom Edge: the twin cuts plus a violet cut from the floating blade; the finisher = a ring of three cuts
 	TriSword = function(d, n)
 		local cf = CFrame.lookAt(d.from, d.to) * CFrame.new(0, 0, -3)
-		local at, dir = hitPoint(d)
+		local at = hitPoint(d)
 		local ghost = Color3.fromRGB(200, 170, 255)
 		if isFin("TriSword", n) then
 			for k = 0, 2 do
@@ -1129,7 +1126,6 @@ local weaponFX = {
 		else
 			VFX.Slash(cf * CFrame.Angles(0, 0, math.pi * 0.5), ghost, 5.5) -- the floating blade's cut (the hand blades trail)
 		end
-		VFX.SliceLine(at, dir, ghost)
 	end,
 	Hammer = function(d, n)
 		local at, dir = hitPoint(d)
@@ -1337,14 +1333,11 @@ local function damageFX(d)
 		local weak = d.match == "weak"
 		VFX.Number(d.pos + Vector3.new(0, 2.2, 0), weak and "WEAK!" or "RESIST", weak and Color3.fromRGB(120, 245, 130) or Color3.fromRGB(170, 170, 185), false, nil, 0.75)
 	end
-	-- every hit flashes; crits get focus lines and a shockwave (anime impact frame)
+	-- crits get a red flash and focus lines (anime impact frame); the spark of every hit is Controllers/HitFX (0.1.237)
 	local hitPos = d.pos - Vector3.new(0, 1.5, 0)
 	if d.crit then
 		VFX.Flash(hitPos, Color3.fromRGB(255, 80, 90), 7)
 		VFX.Focus(hitPos, Color3.fromRGB(255, 230, 230))
-		VFX.Sparks(hitPos, Color3.fromRGB(255, 200, 120), 10, 9)
-	elseif not d.toPlayer then
-		VFX.Flash(hitPos, Color3.fromRGB(255, 240, 200), 3)
 	end
 	if d.src == localPlayer.UserId then
 		local UI = require(script.Parent.Parent.UI.UIKit)
@@ -1366,12 +1359,22 @@ handlers.Damage = function(d)
 		end
 	end
 	-- a player's hit arrives with the swing: show it when the fist/blade actually connects
+	-- 0.1.237: the hit spark / sword slash / shake (Controllers/HitFX) play even with damage numbers turned off
+	local function show()
+		if Settings.Values.damageNumbers then
+			damageFX(d)
+		end
+		local ok, err = pcall(require(script.Parent.HitFX).OnDamage, d)
+		if not ok then
+			warn("[HitFX]", err)
+		end
+	end
 	if d.src and not d.toPlayer then
 		local at = strikeAt[d.src]
 		local wait = (at and at - os.clock() > -0.3) and math.max(0, at - os.clock()) or 0
-		task.delay(wait, damageFX, d)
+		task.delay(wait, show)
 	else
-		damageFX(d)
+		show()
 	end
 end
 handlers.Miss = function(d)
@@ -2772,9 +2775,6 @@ function VFX.Start()
 			if ok and name then
 				Audio.Play(name, { pos = pos, pitch = pitch })
 			end
-		end
-		if kind == "Damage" and not Settings.Values.damageNumbers then
-			return
 		end
 		if h and type(data) == "table" then
 			local ok, err = pcall(h, data)

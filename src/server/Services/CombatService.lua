@@ -188,6 +188,17 @@ end
 -- ===== Damage to players =====
 local castCount = setmetatable({}, { __mode = "k" }) -- player -> skills cast (talent free cast)
 local cheatReady = setmetatable({}, { __mode = "k" }) -- player -> os.clock() when the talent cheat-death is back
+-- 0.1.237 hit feedback: the Damage FX names the attacker (by = its model / character, src = a PvP attacker's UserId) so
+-- clients put the hit spark on the side it came from, cut a sword slash through the victim and shake the attacker
+local function hurtFX(player, root, amount, info)
+	local killer = info and info.killer
+	return {
+		pos = root.Position + Vector3.new(0, 3, 0), amount = amount, crit = info and info.crit, toPlayer = true, char = player.Character,
+		by = (info and info.by) or (killer and killer.Character) or nil,
+		cut = info and info.cut or nil, -- a bladed monster (cutlass, claws, axe, trident): the victim gets the slash line
+		src = killer and killer ~= player and killer.UserId or nil,
+	}
+end
 function Combat.DamagePlayer(player, amount, info)
 	local hum = R.PlayerService.Humanoid(player)
 	local root = R.PlayerService.Root(player)
@@ -220,7 +231,7 @@ function Combat.DamagePlayer(player, amount, info)
 		end
 	end
 	if hum.Health - amount <= 0 and (cuff or not (info and info.killer)) and GameConfig.Knockdown.Enabled then
-		Net.FX("Damage", { pos = root.Position + Vector3.new(0, 3, 0), amount = amount, crit = info and info.crit, toPlayer = true, char = player.Character }, root.Position, 200)
+		Net.FX("Damage", hurtFX(player, root, amount, info), root.Position, 200)
 		R.KnockdownService.Down(player)
 		if info and info.killer then
 			pcall(R.BountyService.OnDowned, player, info.killer) -- R4: a hunter's takedown collects the notice
@@ -229,7 +240,7 @@ function Combat.DamagePlayer(player, amount, info)
 	end
 	hum.Health = math.max(0, hum.Health - amount)
 	lastHurt[player] = os.clock()
-	Net.FX("Damage", { pos = root.Position + Vector3.new(0, 3, 0), amount = amount, crit = info and info.crit, toPlayer = true, char = player.Character }, root.Position, 200)
+	Net.FX("Damage", hurtFX(player, root, amount, info), root.Position, 200)
 	if hum.Health <= 0 and info and info.killer then
 		R.PvPService.OnPlayerKilled(player, info.killer)
 	end
@@ -538,7 +549,7 @@ function Combat.MonsterHit(mob, player, mult, opts)
 	end
 	local raw = dmg
 	dmg = guarded
-	Combat.DamagePlayer(player, dmg, crit and { crit = true } or nil)
+	Combat.DamagePlayer(player, dmg, { crit = crit or nil, by = mob.model, cut = monsterDmgType(mob.def) == "slash" or nil })
 	mob.hurt = mob.hurt or {} -- U1 Legends: a "flawless" kill needs this monster to never hurt you
 	mob.hurt[player] = true
 	R.LegendService.Event(player, "Hit", mob.def.id)

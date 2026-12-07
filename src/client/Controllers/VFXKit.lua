@@ -38,9 +38,68 @@ local function scaleSeq(s, k)
 	return NumberSequence.new(kps)
 end
 
+-- 0.1.237: an emitter / beam / light with a `Tint` attribute (0..1) takes the colour of the hit that plays it:
+-- Color = tint lightened toward white by Tint -> tint (0 = pure tint, 1 = white)
+local WHITE = Color3.new(1, 1, 1)
+local function applyTint(e, tint)
+	local w = tonumber(e:GetAttribute("Tint"))
+	if not w or not tint then
+		return
+	end
+	local head = tint:Lerp(WHITE, math.clamp(w, 0, 1))
+	if e:IsA("Light") then
+		e.Color = head
+	else
+		e.Color = ColorSequence.new(head, tint)
+	end
+end
+
+-- 0.1.237 Beam attributes: Sweep (s) = Attachment1 slides out from Attachment0 to its place (a cut drawn across),
+-- FadeOut (s) = after Duration the beam fades away instead of switching off
+local function animateBeam(e, dur)
+	local sweep = tonumber(e:GetAttribute("Sweep")) or 0
+	local fadeOut = tonumber(e:GetAttribute("FadeOut")) or 0
+	local a0, a1 = e.Attachment0, e.Attachment1
+	local base = e.Transparency
+	local to = a1 and a1.Position
+	local from = a0 and a0.Position
+	if sweep > 0 and a1 and a0 and a1.Parent == a0.Parent then
+		a1.Position = from
+	end
+	local t0 = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - t0
+		if not e.Parent then
+			conn:Disconnect()
+			return
+		end
+		if sweep > 0 and to and from and a1.Parent == a0.Parent then
+			local s = math.clamp(t / sweep, 0, 1)
+			a1.Position = from:Lerp(to, 1 - (1 - s) * (1 - s))
+		end
+		if fadeOut > 0 and t > dur then
+			local f = math.clamp((t - dur) / fadeOut, 0, 1)
+			local kps = {}
+			for _, kp in ipairs(base.Keypoints) do
+				table.insert(kps, NumberSequenceKeypoint.new(kp.Time, kp.Value + (1 - kp.Value) * f))
+			end
+			e.Transparency = NumberSequence.new(kps)
+			if f >= 1 then
+				e.Enabled = false
+				conn:Disconnect()
+			end
+		elseif t > math.max(dur, sweep) and fadeOut <= 0 then
+			conn:Disconnect()
+		end
+	end)
+end
+
 -- play one phase Part of a template at cf; k = size scale; follow = a part to stay on (auras)
-function Kit.PlayPart(tpl, cf, k, follow)
+-- opts (0.1.237): tint = Color3 for the Tint-tagged pieces, len = stretch of Attachment positions (a longer cut)
+function Kit.PlayPart(tpl, cf, k, follow, opts)
 	k = k or 1
+	opts = opts or {}
 	local p = tpl:Clone()
 	local off = p:GetAttribute("Offset")
 	local base = cf * CFrame.new(typeof(off) == "Vector3" and off * math.max(1, k * 0.5 + 0.5) or Vector3.zero)
@@ -52,6 +111,14 @@ function Kit.PlayPart(tpl, cf, k, follow)
 	local last = 0.2
 	local dur = p:GetAttribute("Duration")
 	for _, e in ipairs(p:GetDescendants()) do
+		if e:IsA("Attachment") and opts.len and opts.len ~= 1 then
+			e.Position *= opts.len
+		end
+	end
+	for _, e in ipairs(p:GetDescendants()) do
+		if e:IsA("ParticleEmitter") or e:IsA("Beam") or e:IsA("Light") then
+			applyTint(e, opts.tint)
+		end
 		if e:IsA("ParticleEmitter") then
 			if k ~= 1 then
 				e.Size = scaleSeq(e.Size, k)
@@ -79,10 +146,19 @@ function Kit.PlayPart(tpl, cf, k, follow)
 			end)
 		elseif e:IsA("Beam") or e:IsA("Trail") then
 			local d = tonumber(e:GetAttribute("Duration")) or 0.4
-			last = math.max(last, d + 0.5)
-			task.delay(d, function()
-				e.Enabled = false
-			end)
+			local fadeOut = e:IsA("Beam") and tonumber(e:GetAttribute("FadeOut")) or 0
+			last = math.max(last, d + fadeOut + 0.5)
+			if e:IsA("Beam") then
+				if k ~= 1 then
+					e.Width0, e.Width1 = e.Width0 * k, e.Width1 * k
+				end
+				animateBeam(e, d)
+			end
+			if fadeOut <= 0 then
+				task.delay(d, function()
+					e.Enabled = false
+				end)
+			end
 		elseif e:IsA("Light") then
 			local d = tonumber(e:GetAttribute("Duration")) or 0.4
 			local b = e.Brightness
@@ -148,11 +224,11 @@ function Kit.Skill(d)
 end
 
 -- other code can play a named template phase (e.g. Kit.Play("Smash", "Impact", cf))
-function Kit.Play(name, phase, cf, k)
+function Kit.Play(name, phase, cf, k, opts)
 	local t = Kit.Get(name)
 	local p = t and t:FindFirstChild(phase or "Impact")
 	if p then
-		return Kit.PlayPart(p, cf, k)
+		return Kit.PlayPart(p, cf, k, nil, opts)
 	end
 end
 

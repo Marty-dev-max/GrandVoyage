@@ -350,6 +350,73 @@ D.AuraGreen = aura(Color3.fromRGB(120, 255, 150))
 D.AuraYellow = aura(Color3.fromRGB(255, 230, 80))
 D.AuraBlue = aura(Color3.fromRGB(120, 180, 255))
 
+-- ===== 0.1.237 hit feedback (Controllers/HitFX): not skills, played on every hit that lands =====
+-- Pieces with a `Tint` attribute take the hit's colour (element / damage kind; warm white by default): 0 = the
+-- colour itself, 1 = white. The Impact part faces the way the blow travels (its front = into the target) and sits
+-- on the target's body where the blow came in. k (size) grows with the damage and with a crit.
+
+-- the hit spark: a white flash, a sharp star, streaks thrown THROUGH the target and a few embers falling off
+D.HitSpark = function()
+	local imp = host("Impact")
+	emitter(imp, "Flash", { Texture = Tex.glow, Color = CS(WHITE), Size = NS({ 0, 0.6 }, { 0.2, 3 }, { 1, 3.6 }), Transparency = NS({ 0, 0.1 }, { 0.4, 0.4 }, { 1, 1 }),
+		Lifetime = NumberRange.new(0.12), Speed = NumberRange.new(0), ZOffset = 2 }, { 1, 0 }):SetAttribute("Tint", 0.75)
+	emitter(imp, "Star", { Texture = Tex.burst, Color = CS(WHITE), Size = NS({ 0, 0.4 }, { 0.25, 2.4 }, { 1, 2.8 }), Transparency = NS({ 0, 0 }, { 0.5, 0.15 }, { 1, 1 }),
+		Lifetime = NumberRange.new(0.1), Speed = NumberRange.new(0), Rotation = NumberRange.new(0, 360), ZOffset = 2.5 }, { 1, 0 }):SetAttribute("Tint", 0.45)
+	emitter(imp, "Streaks", { Texture = Tex.speedline, Color = CS(WHITE), Size = NS({ 0, 0.5 }, { 1, 0 }), Transparency = NS(0, 0.6),
+		Lifetime = NumberRange.new(0.1, 0.18), Speed = NumberRange.new(30, 48), SpreadAngle = Vector2.new(55, 55), EmissionDirection = Enum.NormalId.Front,
+		Orientation = Enum.ParticleOrientation.VelocityParallel, Squash = NS(2, 2), Drag = 9, ZOffset = 2 }, { 8, 0 }):SetAttribute("Tint", 0.25)
+	emitter(imp, "Back", { Texture = Tex.speedline, Color = CS(WHITE), Size = NS({ 0, 0.35 }, { 1, 0 }), Transparency = NS(0.1, 0.7),
+		Lifetime = NumberRange.new(0.08, 0.14), Speed = NumberRange.new(18, 30), SpreadAngle = Vector2.new(70, 70), EmissionDirection = Enum.NormalId.Back,
+		Orientation = Enum.ParticleOrientation.VelocityParallel, Squash = NS(2, 2), Drag = 9, ZOffset = 2 }, { 4, 0 }):SetAttribute("Tint", 0.4)
+	emitter(imp, "Embers", { Texture = Tex.sparkle, Color = CS(WHITE), Size = NS({ 0, 0.35 }, { 0.3, 0.5 }, { 1, 0 }), Transparency = NS(0, 0.3),
+		Lifetime = NumberRange.new(0.25, 0.45), Speed = NumberRange.new(8, 16), SpreadAngle = Vector2.new(75, 75), EmissionDirection = Enum.NormalId.Front,
+		Drag = 3, Acceleration = Vector3.new(0, -30, 0) }, { 6, 0.02 }):SetAttribute("Tint", 0.1)
+	light(imp, WHITE, 2.5, 9, 0.16):SetAttribute("Tint", 0.5)
+	local f = Instance.new("Folder")
+	return f, { imp }
+end
+
+-- the sword slash: a thin bright line drawn across the target along the blade's real path (the Impact part's
+-- +X = the way the blade was moving), a coloured glow under it, a glint in the middle and sparks flung along the cut
+local function beam(parent, name, a0, a1, props)
+	local b = Instance.new("Beam")
+	b.Name = name
+	b.Attachment0, b.Attachment1 = a0, a1
+	b.FaceCamera = true
+	b.LightEmission, b.LightInfluence = 1, 0
+	b.TextureMode = Enum.TextureMode.Stretch
+	b.Segments = 2
+	b.ZOffset = 0
+	for k, v in pairs(props) do
+		b[k] = v
+	end
+	b.Parent = parent
+	return b
+end
+D.HitSlash = function()
+	local imp = host("Impact")
+	local a0 = Instance.new("Attachment")
+	a0.Name, a0.Position, a0.Parent = "From", Vector3.new(-3.6, 0, 0), imp
+	local a1 = Instance.new("Attachment")
+	a1.Name, a1.Position, a1.Parent = "To", Vector3.new(3.6, 0, 0), imp
+	local core = beam(imp, "Core", a0, a1, { Texture = Tex.speedline, Color = CS(WHITE), Width0 = 0.32, Width1 = 0.32, Transparency = NS(0, 0) })
+	core:SetAttribute("Sweep", 0.05)
+	core:SetAttribute("Duration", 0.07)
+	core:SetAttribute("FadeOut", 0.14)
+	local glow = beam(imp, "Glow", a0, a1, { Texture = Tex.speedline, Color = CS(WHITE), Width0 = 1.3, Width1 = 1.3, Transparency = NS(0.35, 0.35) })
+	glow:SetAttribute("Sweep", 0.05)
+	glow:SetAttribute("Duration", 0.05)
+	glow:SetAttribute("FadeOut", 0.2)
+	glow:SetAttribute("Tint", 0.2)
+	emitter(imp, "Glint", { Texture = Tex.sparkle, Color = CS(WHITE), Size = NS({ 0, 0 }, { 0.3, 2.6 }, { 1, 0 }), Transparency = NS(0, 0.2),
+		Lifetime = NumberRange.new(0.14), Speed = NumberRange.new(0), ZOffset = 3 }, { 1, 0.03 }):SetAttribute("Tint", 0.7)
+	emitter(imp, "CutSparks", { Texture = Tex.speedline, Color = CS(WHITE), Size = NS({ 0, 0.4 }, { 1, 0 }), Transparency = NS(0, 0.6),
+		Lifetime = NumberRange.new(0.1, 0.2), Speed = NumberRange.new(26, 42), SpreadAngle = Vector2.new(22, 22), EmissionDirection = Enum.NormalId.Right,
+		Orientation = Enum.ParticleOrientation.VelocityParallel, Squash = NS(2, 2), Drag = 8, ZOffset = 2 }, { 7, 0.03 }):SetAttribute("Tint", 0.3)
+	local f = Instance.new("Folder")
+	return f, { imp }
+end
+
 T.Defaults = D
 
 -- a fresh copy of the default template `name` (nil when there is no default)

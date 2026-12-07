@@ -29,6 +29,16 @@ local SwingTrails = {}
 local Clips = Anim.Clips
 local RANGE = 160 -- studs from the camera
 SwingTrails.Stats = { swings = 0, cuts = 0, arcs = 0, waves = 0, last = "-" }
+-- 0.1.237 hit feedback: the way each character's last swing was moving at its strike frame (Controllers/HitFX cuts
+-- the sword slash through the target along it). char -> { dir = unit world vector, color, blade, at = os.clock(), tip }
+local lastCut = setmetatable({}, { __mode = "k" })
+function SwingTrails.LastCut(char, maxAge)
+	local c = char and lastCut[char]
+	if c and os.clock() - c.at <= (maxAge or 0.45) then
+		return c
+	end
+	return nil
+end
 
 -- pixel twins of the VFX textures (v0.24 voxel / pixel FX), like Controllers/VFX
 local Tex = {}
@@ -526,6 +536,7 @@ local function onTrack(char, track)
 	end
 	local struck = false
 	local conn
+	local hist = {} -- layer -> its tip's last few positions { pos, t } (the cut direction at the strike frame)
 	local function open(L)
 		L.on = true
 		L.samples = { L.tip.WorldPosition }
@@ -583,10 +594,37 @@ local function onTrack(char, track)
 			if L.on then
 				table.insert(L.samples, L.tip.WorldPosition)
 			end
+			local h = hist[L] or {}
+			hist[L] = h
+			table.insert(h, { L.tip.WorldPosition, os.clock() })
+			if #h > 6 then
+				table.remove(h, 1)
+			end
 		end
 		if not struck and t >= plan.strike then
 			struck = true
 			local L = layers[1]
+			-- the cut: the tip that travelled farthest over the last ~0.08 s (a twin cut picks the blade that swung)
+			local best, bestLen = nil, 0.05
+			for _, l2 in ipairs(layers) do
+				local h = hist[l2]
+				if h and #h >= 2 then
+					local now, from = h[#h], h[1]
+					for i = #h - 1, 1, -1 do
+						from = h[i]
+						if now[2] - h[i][2] >= 0.08 then
+							break
+						end
+					end
+					local mv = now[1] - from[1]
+					if mv.Magnitude > bestLen then
+						best, bestLen = { dir = mv.Unit, color = l2.color, blade = l2.blade, at = os.clock(), tip = now[1] }, mv.Magnitude
+					end
+				end
+			end
+			if best then
+				lastCut[char] = best
+			end
 			-- a glint on the edge at the moment of impact
 			emitAt(CFrame.new(L.tip.WorldPosition), { Texture = Tex.sparkle, Color = ColorSequence.new(WHITE, L.color),
 				Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(0.3, L.blade and 2.6 or 1.8), NumberSequenceKeypoint.new(1, 0) }),

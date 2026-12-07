@@ -23,6 +23,7 @@ Settings.Values = {
 	ambience = 0.7,
 	uiScale = 1,
 	damageNumbers = true,
+	screenShake = 1, -- 0.1.237: camera shake on hits (0 = off, 1 = full; CharAnim)
 	rangeRings = true,
 	navGuide = true,
 	activeSet = 3, -- v0.25.71 (new players start on Basic: Heavy Attack is ready from Lv1): the skill set the hotbar shows (keys 1-6, Shared/Modules/SkillSets)

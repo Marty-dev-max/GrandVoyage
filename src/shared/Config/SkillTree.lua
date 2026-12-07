@@ -65,6 +65,14 @@ function ST.NodesFor(sk)
 	if out[#out].id == "T" and out[#out - 1].name == "Thrift" then
 		out[#out].name = "Thrift II"
 	end
+	-- 0.1.234 Fruits v3 F5a: Sea's Favor (never ate a fruit) opens 2 more nodes on weapon / class skills, paid with
+	-- Favor Points (Fruits.FavorPoints: 1 every 10 levels). Eat a fruit = they sleep for good (ST.Effects / ST.NodesOf).
+	if not sk.fruit then
+		local power = hasPower(sk)
+		add({ id = "FV1", name = "Sea's Favor I", favor = true, needs = power and { "P2", "H2" } or { "H2" }, any = power or nil,
+			text = power and ("+10% " .. what .. " (Sea's Favor)") or "Cooldown -10% (Sea's Favor)", eff = power and { dmg = 0.1 } or { cd = 0.1 } })
+		add({ id = "FV2", name = "Sea's Favor II", favor = true, needs = { "FV1" }, text = "Cooldown -10%, SP cost -10% (Sea's Favor)", eff = { cd = 0.1, sp = 0.1 } })
+	end
 	cache[sk.id] = out
 	return out
 end
@@ -110,26 +118,46 @@ function ST.Owned(p, sk)
 	return p.skillNodes and p.skillNodes[sk.id]
 end
 
--- the points that pay for this skill's nodes: Fruit Points for fruit skills, skill points for the rest
-function ST.Points(p, sk)
+-- the points that pay for this node (or this skill's nodes): Fruit Points for fruit skills, Favor Points for the Sea's
+-- Favor nodes (0.1.234), skill points for the rest
+function ST.Points(p, sk, node)
 	if not p then
 		return 0
 	end
 	if sk and sk.fruit then
 		return require(script.Parent.Fruits).FruitPoints(p.fruit and p.fruit.id == sk.fruit and p.fruit or nil)
 	end
+	if node and node.favor then
+		return require(script.Parent.Fruits).FavorPoints(p)
+	end
 	return p.skillPoints or 0
 end
 
--- summed effects of the nodes a profile bought for a skill
+-- the nodes a player can see for a skill: the Sea's Favor nodes only while they still have the Favor
+function ST.NodesOf(p, sk)
+	local all = ST.NodesFor(sk)
+	if require(script.Parent.Fruits).HasFavor(p) then
+		return all
+	end
+	local out = {}
+	for _, n in ipairs(all) do
+		if not n.favor then
+			table.insert(out, n)
+		end
+	end
+	return out
+end
+
+-- summed effects of the nodes a profile bought for a skill (Sea's Favor nodes sleep once a fruit was eaten)
 function ST.Effects(p, sk)
 	local e = {}
 	local owned = ST.Owned(p, sk)
 	if not owned then
 		return e
 	end
+	local favor = require(script.Parent.Fruits).HasFavor(p)
 	for _, n in ipairs(ST.NodesFor(sk)) do
-		if owned[n.id] then
+		if owned[n.id] and (favor or not n.favor) then
 			for k, v in pairs(n.eff) do
 				e[k] = (e[k] or 0) + v
 			end
@@ -179,13 +207,13 @@ end
 do
 	local melee = { id = "_t1", kind = "Melee", mult = 2, cd = 10, sp = 20, range = 9 }
 	local nodes = ST.NodesFor(melee)
-	assert(#nodes == 6 and ST.Node(melee, "M").cost == 2, "skill tree: melee has 6 nodes")
+	assert(#nodes == 8 and ST.Node(melee, "M").cost == 2 and ST.Node(melee, "FV2").favor, "skill tree: melee has 6 nodes + 2 Sea's Favor")
 	assert(ST.CanBuy(melee, "P1", {}) and not ST.CanBuy(melee, "P2", {}) and not ST.CanBuy(melee, "M", { P1 = true }), "skill tree needs")
 	assert(ST.CanBuy(melee, "M", { H1 = true, H2 = true }), "skill tree: M needs P2 or H2")
 	local s = ST.Apply(melee, ST.Effects({ skillNodes = { _t1 = { P1 = true, P2 = true, M = true } } }, melee))
 	assert(math.abs(s.mult - 2.4) < 1e-9 and s.stun == 0.5 and s.cd == 10 and s.id == "_t1", "skill tree apply")
 	local util = { id = "_t2", kind = "HeldMap", cd = 5, sp = 10 }
-	assert(#ST.NodesFor(util) == 4 and ST.Node(util, "T").name == "Thrift II", "skill tree: utility has 4 nodes")
+	assert(#ST.NodesFor(util) == 6 and ST.Node(util, "T").name == "Thrift II", "skill tree: utility has 4 nodes + 2 Sea's Favor")
 	cache._t1, cache._t2 = nil, nil
 end
 

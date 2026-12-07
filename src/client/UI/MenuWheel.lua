@@ -212,7 +212,7 @@ function MenuWheel.Toggle(items, onPick)
 	end
 	center.Activated:Connect(close)
 
-	local points = (player:GetAttribute("StatPoints") or 0) + (player:GetAttribute("SkillPoints") or 0) + (player:GetAttribute("TalentPicks") or 0) + (player:GetAttribute("FruitPoints") or 0)
+	local points = (player:GetAttribute("StatPoints") or 0) + (player:GetAttribute("SkillPoints") or 0) + (player:GetAttribute("TalentPicks") or 0) + (player:GetAttribute("FruitPoints") or 0) + (player:GetAttribute("FavorPoints") or 0)
 	for i, it in ipairs(order) do
 		local at = slots[i]
 		if not at then

@@ -49,6 +49,11 @@ local function setAttrs(player, p)
 	player:SetAttribute("FruitExp", p.fruit and math.floor(p.fruit.exp or 0) or nil) -- the HUD Mastery gauge
 	player:SetAttribute("FruitSpace", (p.fruit and Fruits.SkillOpen(p.fruit, "Space")) or nil) -- clients gate the Space passive
 	player:SetAttribute("FruitPoints", p.fruit and Fruits.FruitPoints(p.fruit) or nil) -- 0.1.222: the Skills badge counts them
+	-- 0.1.234 F5a Sea's Favor: an old save that ever ate a fruit (held or shelved) lost it already
+	if p.seaFavor == nil and (p.fruit or (type(p.fruitShelf) == "table" and next(p.fruitShelf))) then
+		p.seaFavor = false
+	end
+	player:SetAttribute("SeaFavor", Fruits.HasFavor(p) or nil) -- Swim / Stamina / Panels read it
 end
 FS.SetAttributes = setAttrs
 
@@ -641,6 +646,9 @@ function FS.Start()
 			p.fruitShelf[f.id] = nil
 		end
 		p.fruit = back or { id = f.id, mastery = 1, exp = 0, v = M.SaveVersion }
+		-- 0.1.234 F5a: the first fruit costs the Sea's Favor for good (its nodes, Favor Points and cards sleep)
+		local lostFavor = p.seaFavor ~= false
+		p.seaFavor = false
 		addToBar(p)
 		setAttrs(player, p)
 		R.PlayerService.Recompute(player)
@@ -649,6 +657,14 @@ function FS.Start()
 			Net.FX("JobChange", { pos = root.Position, color = f.color }, root.Position, 300)
 		end
 		Net.PushAll("Announce", { text = player.DisplayName .. " ate the " .. f.name .. "!", rarity = f.rarity })
+		if lostFavor then
+			task.delay(2.5, function()
+				if player.Parent then
+					Net.Push(player, "Toast", { text = "🌊 The sea turns its back on you: Sea's Favor is gone for good.", kind = "bad" })
+				end
+			end)
+		end
+		R.PlayerService.SetAttributes(player)
 		return true, "You ate the " .. f.name .. "! (You can no longer swim)"
 	end, 1)
 	Net.Handle("HoldFruit", function(player, data)

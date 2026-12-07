@@ -269,6 +269,10 @@ function PS.Recompute(player)
 	player:SetAttribute("MaxSP", d.maxSp)
 	player:SetAttribute("MaxStamina", d.maxStamina) -- Endurance (Controllers/Stamina)
 	player:SetAttribute("StaminaRegen", d.staminaRegen)
+	-- 0.1.234 Sea's Favor cards Deep Lungs / Tidewalker / Long Swell (Controllers/Swim + the server swim check)
+	player:SetAttribute("BreathBonus", (d.breathPct or 0) > 0 and d.breathPct or nil)
+	player:SetAttribute("SwimBonus", (d.swimPct or 0) > 0 and d.swimPct or nil)
+	player:SetAttribute("SeaTimeBonus", (d.seaTimePct or 0) > 0 and d.seaTimePct or nil)
 	player:SetAttribute("DashCut", d.dashCut) -- 0.1.92 C2 Agile (Controllers/Combat dash cooldown)
 	player:SetAttribute("SP", math.min(sp, d.maxSp))
 	PS.MarkDirty(player)
@@ -299,6 +303,9 @@ function PS.SetAttributes(player)
 	player:SetAttribute("Merit", p.merit)
 	player:SetAttribute("StatPoints", p.statPoints)
 	player:SetAttribute("SkillPoints", p.skillPoints)
+	-- 0.1.234 F5a: Sea's Favor + its points (1 every 10 levels) for Swim / Stamina / the Skills window
+	player:SetAttribute("SeaFavor", FruitsCfg.HasFavor(p) or nil)
+	player:SetAttribute("FavorPoints", FruitsCfg.HasFavor(p) and FruitsCfg.FavorPoints(p) or nil)
 	player:SetAttribute("Crew", p.crew)
 	-- set here (on load) so the HUD shows Pearls right away instead of 0 until the first purchase
 	player:SetAttribute("Pearls", (p.pearls or 0) + (p.pearlsBound or 0))
@@ -343,6 +350,8 @@ local function sync(player)
 		stats = p.stats,
 		skills = p.skills,
 		skillNodes = p.skillNodes or {}, -- 0.1.84 Skill Tree
+		seaFavor = FruitsCfg.HasFavor(p), -- 0.1.234 F5a (the client view has no fruit shelf: the flag says it all)
+		favorSpent = p.favorSpent,
 		skillBar = p.skillBar,
 		itemBar = p.itemBar,
 		titles = p.titles,
@@ -1143,10 +1152,20 @@ local function setupHandlers()
 		if not SkillTree.CanBuy(skill, node.id, owned) then
 			return false, "Buy the node before it first"
 		end
-		if p.skillPoints < node.cost then
+		if node.favor then
+			-- 0.1.234 F5a: the Sea's Favor nodes cost Favor Points (1 every 10 levels) while you still have the Favor
+			if not FruitsCfg.HasFavor(p) then
+				return false, "Sea's Favor is gone (you ate a Cursed Fruit)"
+			end
+			if FruitsCfg.FavorPoints(p) < node.cost then
+				return false, "Needs " .. node.cost .. " Favor Point" .. (node.cost > 1 and "s" or "") .. " (1 every " .. FruitsCfg.Favor.PointEvery .. " levels)"
+			end
+			p.favorSpent = (p.favorSpent or 0) + node.cost
+		elseif p.skillPoints < node.cost then
 			return false, "Needs " .. node.cost .. " skill point" .. (node.cost > 1 and "s" or "")
+		else
+			p.skillPoints -= node.cost
 		end
-		p.skillPoints -= node.cost
 		owned[node.id] = true
 		p.skillNodes[skill.id] = owned
 		PS.SetAttributes(player)
@@ -1499,7 +1518,7 @@ function PS.Start()
 			else
 				player:SetAttribute("Drowning", nil)
 			end
-			if not drowning and (sank or swimTime[player] > SWIM.SeaSeconds + 3 or (underTime[player] or 0) > SWIM.BreathSeconds * (player:GetAttribute("Heritage") == "Tidekin" and 1.6 or 1) + 3) then
+			if not drowning and (sank or swimTime[player] > SWIM.SeaSeconds * (1 + (player:GetAttribute("SeaTimeBonus") or 0)) + 3 or (underTime[player] or 0) > SWIM.BreathSeconds * (player:GetAttribute("Heritage") == "Tidekin" and 1.6 or 1) * (player:GetAttribute("SeaFavor") and FruitsCfg.Favor.Breath or 1) * (1 + (player:GetAttribute("BreathBonus") or 0)) + 3) then
 				local p = PS.Profile(player)
 				if p then
 					swimTime[player] = 0

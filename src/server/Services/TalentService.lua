@@ -30,6 +30,7 @@ local function ctxOf(player, p)
 		level = p.baseLevel or 1,
 		paths = TalentsCfg.PathCounts(p),
 		fruit = p.fruit, -- 0.1.223: fruit cards need that fruit (and its Mastery)
+		favor = require(game:GetService("ReplicatedStorage").Shared.Config.Fruits).HasFavor(p), -- 0.1.234 Sea's Favor cards
 	}
 end
 

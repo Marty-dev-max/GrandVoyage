@@ -17,7 +17,16 @@ local function maxNow()
 	return player:GetAttribute("MaxStamina") or CFG.Max
 end
 local function regenNow()
-	return player:GetAttribute("StaminaRegen") or CFG.Regen
+	local r = player:GetAttribute("StaminaRegen") or CFG.Regen
+	-- 0.1.234 F5a: Sea's Favor refills stamina faster in the water
+	if player:GetAttribute("SeaFavor") then
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		local ok, swim = pcall(require, script.Parent.Swim)
+		if (ok and swim.IsSwimming and swim.IsSwimming()) or (hum and hum:GetState() == Enum.HumanoidStateType.Swimming) then
+			r *= require(game:GetService("ReplicatedStorage").Shared.Config.Fruits).Favor.SwimStamina
+		end
+	end
+	return r
 end
 
 function Stamina.Max()

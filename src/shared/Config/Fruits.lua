@@ -240,6 +240,22 @@ F.Drops = {
 	WitherFor = 3 * 60, -- its last minutes it withers (darker, shrinks, its light sputters): about to vanish
 	AnnounceRank = 5, -- Legendary and above are announced server-wide
 }
+-- 0.1.234 Fruits v3 F5a: Sea's Favor (docs/Plan-Fruits-v3.md sec 7). Everyone starts with it; the first fruit eaten
+-- takes it away for good (p.seaFavor = false; old saves that held a fruit lost it already). While you have it: swim and
+-- dive x SwimSpeed, breath x Breath, stamina refills x SwimStamina in the water, 1 Favor Point every PointEvery levels
+-- (pays for the 2 Sea's Favor nodes of weapon skills, SkillTree FV1 / FV2), the Favor Talent cards.
+F.Favor = { SwimSpeed = 1.2, Breath = 1.5, SwimStamina = 1.5, PointEvery = 10 }
+function F.HasFavor(p)
+	-- a fruit user (or anyone with a shelved fruit: ate one before) never has it, old save or not
+	return type(p) == "table" and p.seaFavor ~= false and p.fruit == nil and not (type(p.fruitShelf) == "table" and next(p.fruitShelf) ~= nil)
+end
+function F.FavorPoints(p)
+	if not F.HasFavor(p) then
+		return 0
+	end
+	return math.max(0, math.floor((p.baseLevel or 1) / F.Favor.PointEvery) - (p.favorSpent or 0))
+end
+
 -- 0.1.228 F4: where a spot is, in words ({dir} = compass side of the island, {island} = its name / "an island to the
 -- west" / "this island"), and the tavern keeper's lines around it (FruitService.Rumor)
 F.SpotWords = {

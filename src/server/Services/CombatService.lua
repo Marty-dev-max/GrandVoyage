@@ -415,7 +415,9 @@ local function fruitBodyPvP(attacker, victim, dtype, ad, vd)
 		local g = FruitsV3.BodyGuard[fruit]
 		guard = g ~= nil and (g[dtype] == true or (dtype == "Blunt" and g.BluntBuff ~= nil and Combat.HasBuff(victim, g.BluntBuff)))
 	end
-	if not guard or math.random() >= FruitsV3.BodyChance(vd.FRU, ad.WIL) + (vd.fruitBody or 0) then -- 0.1.223 cards Second Skin / Formless
+	-- 0.1.223 cards Second Skin / Formless; 0.1.234 Fruit Breaker (Sea's Favor) halves it, Clear Mind lifts the WIL
+	local bodyChance = (FruitsV3.BodyChance(vd.FRU, (ad.WIL or 0) * (1 + (ad.clearMind or 0))) + (vd.fruitBody or 0)) * (1 - (ad.fruitBreaker or 0))
+	if not guard or math.random() >= bodyChance then
 		return nil
 	end
 	if at then
@@ -432,7 +434,7 @@ end
 -- a fruit's control power (knock / pull / slow) on a player, after the victim's Willpower: 0 = unmoved
 local function fruitControl(attacker, victim)
 	local ad, vd = R.PlayerService.Derived(attacker), R.PlayerService.Derived(victim)
-	local k = FruitsV3.WillControl(vd and vd.WIL, ad and ad.FRU)
+	local k = FruitsV3.WillControl(vd and (vd.WIL or 0) * (1 + (vd.clearMind or 0)), ad and ad.FRU) -- 0.1.234 Clear Mind
 	if k <= 0 then
 		willResist(victim, "UNMOVED")
 	elseif k < 1 - FruitsV3.Will.ShowAt then
@@ -821,7 +823,7 @@ local function hitTarget(attacker, target, mult, magic, opts)
 		end
 		-- 0.1.220: Willpower cuts fruit skill damage; a Body-line fruit user takes extra Element damage
 		if magic == "fruit" then
-			local cut = FruitsV3.WillDamageCut(td.WIL, d.FRU)
+			local cut = FruitsV3.WillDamageCut((td.WIL or 0) * (1 + (td.clearMind or 0)), d.FRU) -- 0.1.234 Clear Mind
 			if cut > 0 then
 				pk *= 1 - cut
 				if cut >= FruitsV3.Will.ShowAt then
@@ -831,6 +833,9 @@ local function hitTarget(attacker, target, mult, magic, opts)
 		end
 		do
 			local vf = FruitsV3.ById[target.player:GetAttribute("Fruit") or ""]
+			if vf and (d.vsFruit or 0) > 0 then
+				pk *= 1 + d.vsFruit -- 0.1.234 Salt Blood (Sea's Favor)
+			end
 			local weak = vf and FruitsV3.LineWeakness[vf.line]
 			if weak and weak[dtype] then
 				pk *= 1 + weak[dtype]

@@ -251,6 +251,10 @@ function Panels.FruitChoice(uid, def)
 		local cur = State.profile.fruit
 		-- 0.1.221 Fruits v3: every fruit keeps its own Mastery (FruitService shelf)
 		local warn = cur and ("\nYour current fruit power (" .. (FruitsCfg.ById[cur.id] and FruitsCfg.ById[cur.id].name or cur.id) .. ") leaves you. Its Mastery is kept if you ever eat that fruit again.") or ""
+		-- 0.1.234 F5a: the first fruit costs the Sea's Favor for good
+		if FruitsCfg.HasFavor(State.profile) then
+			warn ..= "\nYou lose SEA'S FAVOR forever (faster swimming, longer breath, Favor nodes + cards)."
+		end
 		gui.Enabled = false
 		UI.Confirm("Eat the " .. def.name .. "?" .. warn .. "\nFruit users can never swim again.", function()
 			local res = req("EatFruit", { uid = uid })
@@ -1185,9 +1189,9 @@ local skillNode -- defined below (big skill node)
 -- 0.1.84 Skill Tree node graph (docs/Plan-SkillTree.md): the tab's emblem in the middle (core), its skills on a ring,
 -- each skill's upgrade nodes fanned out behind it in two rows. Pan = scroll / drag, zoom = the - / + buttons.
 local TREE_SIZE, RING = 1200, 270
-local NODE_SLOT = { P1 = { -1, 1 }, X = { 0, 1 }, H1 = { 1, 1 }, P2 = { -1, 2 }, M = { 0, 2 }, T = { 0, 2 }, H2 = { 1, 2 } }
-local NODE_COLOR = { P = Color3.fromRGB(255, 120, 70), H = Color3.fromRGB(90, 210, 255), X = Color3.fromRGB(120, 230, 120), T = Color3.fromRGB(120, 230, 120), M = Color3.fromRGB(255, 205, 60) }
-local NODE_TAG = { P1 = "PWR I", P2 = "PWR II", H1 = "CD I", H2 = "CD II", M = "MOD" }
+local NODE_SLOT = { P1 = { -1, 1 }, X = { 0, 1 }, H1 = { 1, 1 }, P2 = { -1, 2 }, M = { 0, 2 }, T = { 0, 2 }, H2 = { 1, 2 }, FV1 = { -0.55, 3 }, FV2 = { 0.55, 3 } }
+local NODE_COLOR = { P = Color3.fromRGB(255, 120, 70), H = Color3.fromRGB(90, 210, 255), X = Color3.fromRGB(120, 230, 120), T = Color3.fromRGB(120, 230, 120), M = Color3.fromRGB(255, 205, 60), F = Color3.fromRGB(60, 205, 190) }
+local NODE_TAG = { P1 = "PWR I", P2 = "PWR II", H1 = "CD I", H2 = "CD II", M = "MOD", FV1 = "SEA I", FV2 = "SEA II" }
 local function treeLine(parent, a, b, color, lit)
 	local d = b - a
 	New("Frame", {
@@ -1255,7 +1259,7 @@ local function skillTreeCanvas(left, p, list, core, onPick)
 		local learned = lv > 0
 		local col = SkillLook.Color(sk)
 		treeLine(world, C, at, col, learned)
-		local nodes = SkillTree.NodesFor(sk)
+		local nodes = SkillTree.NodesOf(p, sk) -- 0.1.234: Sea's Favor nodes only while you have it
 		local owned = SkillTree.Owned(p, sk) or {} -- 0.1.222: fruit skills keep theirs in the fruit
 		local pos = {}
 		for _, nd in ipairs(nodes) do
@@ -1397,6 +1401,13 @@ function Panels.Skills(args)
 				fcard.LayoutOrder = 11
 				UI.Text(fcard, "FRUIT POINTS", 13, T.TextSoft, "Display", { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 18) })
 				UI.Text(fcard, tostring(fp), 30, fp > 0 and T.Pink or T.Text, "Number", { Position = UDim2.fromOffset(10, 26), Size = UDim2.new(1, -20, 0, 36) })
+			elseif FruitsCfg.HasFavor(p) then
+				-- 0.1.234 F5a: Sea's Favor (never ate a fruit): Favor Points (1 every 10 levels) pay for the SEA nodes
+				local vp = FruitsCfg.FavorPoints(p)
+				local vcard = UI.Card(side, UDim2.new(1, -6, 0, 70), T.PanelDeep)
+				vcard.LayoutOrder = 11
+				UI.Text(vcard, "FAVOR POINTS", 13, T.TextSoft, "Display", { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 18) })
+				UI.Text(vcard, tostring(vp), 30, vp > 0 and Color3.fromRGB(60, 205, 190) or T.Text, "Number", { Position = UDim2.fromOffset(10, 26), Size = UDim2.new(1, -20, 0, 36) })
 			end
 		end
 	end
@@ -1475,21 +1486,21 @@ function Panels.Skills(args)
 				return names
 			end)(), nd.any and " or " or " and "))
 			UI.Text(right, needTxt, 15, T.TextSoft, "Semi", { Position = UDim2.fromOffset(0, 130), Size = UDim2.new(1, 0, 0, 40), TextWrapped = true })
-			UI.Text(right, "Cost: " .. nd.cost .. (sk.fruit and " Fruit Point" or " skill point") .. (nd.cost > 1 and "s" or ""), 16, T.Gold, "Bold", { Position = UDim2.fromOffset(0, 172), Size = UDim2.new(1, 0, 0, 22) })
-			local can = lv > 0 and SkillTree.CanBuy(sk, nd.id, owned) and SkillTree.Points(p, sk) >= nd.cost
+			UI.Text(right, "Cost: " .. nd.cost .. (sk.fruit and " Fruit Point" or (nd.favor and " Favor Point" or " skill point")) .. (nd.cost > 1 and "s" or ""), 16, T.Gold, "Bold", { Position = UDim2.fromOffset(0, 172), Size = UDim2.new(1, 0, 0, 22) })
+			local can = lv > 0 and SkillTree.CanBuy(sk, nd.id, owned) and SkillTree.Points(p, sk, nd) >= nd.cost
 			local label = owned[nd.id] and "OWNED" or (lv == 0 and (sk.fruit and ("NEEDS FRUIT MASTERY " .. (sk.mastery or 1)) or "LEARN THE SKILL FIRST") or "BUY")
 			local _, h = UI.Button(right, label, can and T.Green or T.Grey, UDim2.new(1, 0, 0, 52), function()
 				if can then
 					req("BuySkillNode", { skillId = sk.id, node = nd.id }, "LevelUp")
 				else
-					UI.Toast(owned[nd.id] and "Already bought" or (lv == 0 and "Learn the skill first" or (SkillTree.Points(p, sk) < nd.cost and (sk.fruit and "Not enough Fruit Points (1 every 5 Fruit Mastery)" or "Not enough skill points") or "Buy the node before it first")), "bad")
+					UI.Toast(owned[nd.id] and "Already bought" or (lv == 0 and "Learn the skill first" or (SkillTree.Points(p, sk, nd) < nd.cost and (sk.fruit and "Not enough Fruit Points (1 every 5 Fruit Mastery)" or (nd.favor and "Not enough Favor Points (1 every 10 levels)" or "Not enough skill points")) or "Buy the node before it first")), "bad")
 				end
 			end)
 			h.AnchorPoint = Vector2.new(0, 1)
 			h.Position = UDim2.fromScale(0, 1)
 			return
 		end
-		local nodes = SkillTree.NodesFor(sk)
+		local nodes = SkillTree.NodesOf(p, sk) -- 0.1.234: Sea's Favor nodes only while you have it
 		local bought = 0
 		for _, x in ipairs(nodes) do
 			bought += owned[x.id] and 1 or 0

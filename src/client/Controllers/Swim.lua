@@ -10,6 +10,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local UI = require(script.Parent.Parent.UI.UIKit)
 local Audio = require(script.Parent.Audio)
+local FAVOR = require(ReplicatedStorage.Shared.Config.Fruits).Favor
+-- 0.1.234 F5a: Sea's Favor swims and dives this much faster
+local function favorSwim()
+	local me = Players.LocalPlayer
+	return (me:GetAttribute("SeaFavor") and FAVOR.SwimSpeed or 1) * (1 + (me:GetAttribute("SwimBonus") or 0)) -- + Tidewalker
+end
 
 local Swim = {}
 local player = Players.LocalPlayer
@@ -21,7 +27,8 @@ local swimming = false
 local sinkWarned = false
 local function maxBreath()
 	-- Tidekin heritage breathes 60% longer (server mirrors it in PlayerService)
-	return CFG.BreathSeconds * (player:GetAttribute("Heritage") == "Tidekin" and 1.6 or 1)
+	-- 0.1.234 F5a: Sea's Favor (never ate a fruit) breathes Favor.Breath x longer
+	return CFG.BreathSeconds * (player:GetAttribute("Heritage") == "Tidekin" and 1.6 or 1) * (player:GetAttribute("SeaFavor") and FAVOR.Breath or 1) * (1 + (player:GetAttribute("BreathBonus") or 0))
 end
 local breath = CFG.BreathSeconds
 local seaTime = 0
@@ -87,7 +94,7 @@ local function setSwimming(on, root, hum)
 	swimming = on
 	if on then
 		normalSpeed = hum.WalkSpeed
-		hum.WalkSpeed = CFG.Speed
+		hum.WalkSpeed = CFG.Speed * favorSwim()
 		depth = math.clamp(GameConfig.SeaLevel - CFG.SurfaceOffset - root.Position.Y, 0, CFG.MaxDepth)
 		local att = root:FindFirstChild("RootAttachment") or New("Attachment", { Name = "RootAttachment", Parent = root })
 		float = New("LinearVelocity", {
@@ -169,9 +176,9 @@ function Swim.Start()
 			if outOfBreath then
 				depth = math.max(0, depth - CFG.RiseSpeed * 1.4 * dt)
 			elseif diveHeld and not rising then
-				depth = math.min(maxD, depth + CFG.DiveSpeed * dt)
+				depth = math.min(maxD, depth + CFG.DiveSpeed * favorSwim() * dt)
 			elseif rising then
-				depth = math.max(0, depth - CFG.RiseSpeed * dt)
+				depth = math.max(0, depth - CFG.RiseSpeed * favorSwim() * dt)
 			else
 				depth = math.max(0, depth - CFG.Buoyancy * dt)
 			end
@@ -207,7 +214,7 @@ function Swim.Start()
 			if submerged or breath < maxBreath() - 0.05 then
 				k, label = breath / maxBreath(), "🫧 BREATH"
 			else
-				k, label = math.max(0, 1 - seaTime / CFG.SeaSeconds), "🏊 SWIM"
+				k, label = math.max(0, 1 - seaTime / (CFG.SeaSeconds * (1 + (player:GetAttribute("SeaTimeBonus") or 0)))), "🏊 SWIM" -- + Long Swell
 			end
 			barFill.Size = UDim2.fromScale(k, 1)
 			barText.Text = k < 0.25 and (submerged and "🫧 OUT OF BREATH!" or "🏊 TIRED: GET OUT!") or label

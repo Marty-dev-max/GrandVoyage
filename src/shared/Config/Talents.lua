@@ -332,6 +332,16 @@ add("fruitLine", "Element", {
 	{ id = "Kindling", name = "Kindling", rarity = "Rare", icon = "flame", need = { fruitMastery = 20 }, bonus = { dotPct = 0.25 }, text = "{Element} fruit: your burns and other damage over time +25%" },
 	{ id = "Formless", name = "Formless", rarity = "Epic", icon = "tide_rune", need = { fruitMastery = 40 }, bonus = { fruitBody = 0.1, dmgElement = 0.05 }, text = "{Element} fruit: player blows pass through you 10% more often; Element damage +5%" },
 })
+-- 0.1.234 Fruits v3 F5a: Sea's Favor cards (docs/Plan-Fruits-v3.md sec 7): offered, and working, only while you never
+-- ate a Cursed Fruit (Fruits.HasFavor; eat one = they sleep for good, like a line card without its fruit)
+add("favor", "Sea", {
+	{ id = "DeepLungs", name = "Deep Lungs", rarity = "Common", icon = "tide_rune", need = {}, bonus = { breathPct = 0.5 }, text = "Sea's Favor: hold your breath 50% longer under water" },
+	{ id = "Tidewalker", name = "Tidewalker", rarity = "Common", icon = "anchor", need = {}, bonus = { swimPct = 0.15 }, text = "Sea's Favor: swim and dive 15% faster" },
+	{ id = "LongSwell", name = "Long Swell", rarity = "Rare", icon = "compass", need = { level = 15 }, bonus = { seaTimePct = 0.5 }, text = "Sea's Favor: swim on the surface 50% longer before the waves carry you back" },
+	{ id = "ClearMind", name = "Clear Mind", rarity = "Rare", icon = "tide_rune", need = { level = 10 }, bonus = { clearMind = 0.25 }, text = "Sea's Favor: your Willpower counts 25% more against fruit powers" },
+	{ id = "SaltBlood", name = "Salt Blood", rarity = "Rare", icon = "crabshell", need = { level = 20 }, bonus = { vsFruit = 0.1 }, text = "Sea's Favor: +10% damage to fruit users" },
+	{ id = "FruitBreaker", name = "Fruit Breaker", rarity = "Epic", icon = "anchor", need = { level = 30 }, bonus = { fruitBreaker = 0.5 }, text = "Sea's Favor: a fruit user's body tricks (rubber, smoke, slick, split) stop your blows half as often" },
+})
 
 T.ById = {}
 for _, t in ipairs(T.List) do
@@ -377,7 +387,10 @@ end
 
 -- ctx = { stats = { VIT = 12, ... } (totals), mastery = { Cook = 3 }, level = 5, paths = PathCounts }
 -- 0.1.223: ctx.fruit = the eaten fruit's state { id, mastery } (fruit cards need it, at need.fruitMastery)
-function T.FruitAwake(t, fruit)
+function T.FruitAwake(t, fruit, favor)
+	if t.favor then
+		return favor == true -- 0.1.234 Sea's Favor cards: only while you never ate a fruit
+	end
 	if not t.fruit and not t.fruitLine then
 		return true
 	end
@@ -392,7 +405,7 @@ function T.Meets(t, ctx)
 	if n.level and (ctx.level or 1) < n.level then
 		return false
 	end
-	if not T.FruitAwake(t, ctx.fruit) or (n.fruitMastery and ((ctx.fruit and ctx.fruit.mastery) or 0) < n.fruitMastery) then
+	if not T.FruitAwake(t, ctx.fruit, ctx.favor) or (n.fruitMastery and ((ctx.fruit and ctx.fruit.mastery) or 0) < n.fruitMastery) then
 		return false
 	end
 	for k, v in pairs(n.stats or {}) do
@@ -451,6 +464,9 @@ function T.NeedText(t)
 		local who = t.fruit and (FruitsCfg.ById[t.fruit] and FruitsCfg.ById[t.fruit].name or t.fruit) or ((FruitsCfg.LineNames[t.fruitLine] or t.fruitLine) .. " fruit")
 		table.insert(out, who .. (n.fruitMastery and (" Mastery " .. n.fruitMastery) or ""))
 	end
+	if t.favor then
+		table.insert(out, "Sea's Favor (never ate a Cursed Fruit)")
+	end
 	return #out > 0 and table.concat(out, ", ") or "Anyone"
 end
 
@@ -462,7 +478,7 @@ function T.Bonus(profile, weaponType)
 	for _, id in ipairs(profile and profile.talents or {}) do
 		local t = T.ById[id]
 		local on = t ~= nil and (t.weapon == nil or t.weapon == weaponType or (t.weapon == "Knuckles" and FIST[weaponType or ""] == true))
-			and T.FruitAwake(t, profile.fruit) -- 0.1.223: fruit cards sleep while you hold another fruit (or none)
+			and T.FruitAwake(t, profile.fruit, FruitsCfg.HasFavor(profile)) -- 0.1.223: fruit cards sleep while you hold another fruit (or none); 0.1.234 favor cards once you ate one
 		if on then
 			for k, v in pairs(t.bonus or {}) do
 				out[k] = (out[k] or 0) + v

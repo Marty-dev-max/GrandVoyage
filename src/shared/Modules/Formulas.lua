@@ -394,7 +394,7 @@ function F.Compute(profile, buffs)
 	d.dmgVsSeafolk = b.dmgVsSeafolk or 0
 	-- Talent v2 hooks (Config/Talents header; used by CombatService / MonsterService / ChestService / StoreService)
 	for _, k in ipairs({ "firstHit", "mark", "execute", "vsStronger", "killshot", "bleedOnHit", "dotPct", "openVeins",
-		"twinHit", "bossSlow", "noMercy", "cheatDeath", "reflectBlock", "freeCast", "doubleBeli", "chestPct", "trophy", "arrestDmg", "fruitBody" }) do
+		"twinHit", "bossSlow", "noMercy", "cheatDeath", "reflectBlock", "freeCast", "doubleBeli", "chestPct", "trophy", "arrestDmg", "fruitBody", "clearMind", "fruitBreaker", "vsFruit", "breathPct", "swimPct", "seaTimePct" }) do
 		d[k] = b[k] or 0
 	end
 	d.isMagic = cls.id == "Navigator" or cls.id == "Doctor"

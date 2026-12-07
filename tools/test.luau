@@ -1249,6 +1249,36 @@ do
 	end
 	check(Fr.BossChance(10) == 0.01 and Fr.BossChance(30) == 0.02 and Fr.BossChance(49) == 0.02 and Fr.BossChance(80) == 0.03, "BossChance by level")
 	print("  fruits v3 F4:", errors == 0, nSpots, "Fruit Spots")
+	-- F5a-1 (0.1.234): Sea's Favor
+	check(Fr.HasFavor({}) and not Fr.HasFavor({ seaFavor = false }) and not Fr.HasFavor({ fruit = { id = "Blaze" } }) and not Fr.HasFavor({ fruitShelf = { Haze = {} } }), "HasFavor")
+	check(Fr.FavorPoints({ baseLevel = 35 }) == 3 and Fr.FavorPoints({ baseLevel = 35, favorSpent = 2 }) == 1 and Fr.FavorPoints({ baseLevel = 60, seaFavor = false }) == 0, "FavorPoints")
+	local Classes5 = req(Shared.Config.Classes)
+	local wsk
+	for _, s in pairs(Classes5.SkillById) do
+		if not s.fruit and not s.toki and not s.mastery and s.mult then
+			wsk = s
+			break
+		end
+	end
+	local fv = wsk and ST.Node(wsk, "FV1")
+	check(fv ~= nil and fv.favor and ST.Node(wsk, "FV2") ~= nil, "weapon skills get the 2 Sea's Favor nodes")
+	check(ST.Node(Fr.ById.Blaze.skills[1], "FV1") == nil, "fruit skills have no Sea's Favor nodes")
+	if wsk then
+		local own = { skillNodes = { [wsk.id] = { P1 = true, P2 = true, FV1 = true } }, baseLevel = 30 }
+		check(ST.Effects(own, wsk).dmg > 0.3 - 1e-6 and #ST.NodesOf(own, wsk) == #ST.NodesFor(wsk), "Favor node counts with the Favor")
+		own.seaFavor = false
+		check(math.abs(ST.Effects(own, wsk).dmg - 0.2) < 1e-6 and #ST.NodesOf(own, wsk) == #ST.NodesFor(wsk) - 2, "Favor nodes sleep once a fruit was eaten")
+		check(ST.Points(own, wsk, fv) == 0 and ST.Points({ baseLevel = 20 }, wsk, fv) == 2, "Favor nodes paid with Favor Points")
+	end
+	local nFavor = 0
+	for _, t in ipairs(TC.List) do
+		if t.favor then
+			nFavor += 1
+			check(TC.FruitAwake(t, nil, true) and not TC.FruitAwake(t, { id = "Blaze" }, false), t.id .. " favor gating")
+		end
+	end
+	check(nFavor == 6 and not TC.Meets(TC.ById.DeepLungs, { stats = {}, level = 1, favor = false }) and TC.Meets(TC.ById.DeepLungs, { stats = {}, level = 1, favor = true }), "6 Favor cards, offered only with the Favor")
+	print("  fruits v3 F5a-1:", errors == 0, nFavor, "Favor cards")
 end
 -- C3 (0.1.223-remake): the Tutorial on the Origin islands (Config/Tutorial + the prologue chains in Config/Quests)
 do

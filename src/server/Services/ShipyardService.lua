@@ -180,9 +180,19 @@ local function setup()
 		local cost = ShipHull.Cost(clean)
 		local pay, refund, gift = ShipHull.Delta(cost, old.paid or ShipHull.Cost(old), old.gift)
 		if next(pay) then
-			local ok, why = R.InventoryService.Pay(player, pay)
-			if not ok then
-				return false, why
+			-- 0.1.199 (owner): short on materials = the Shipwright orders them (data.order + maxOrder, the total the
+			-- player confirmed); without it a short save answers with the quote so the builder can offer the order
+			if data.order == true then
+				local ok, why, q = R.InventoryService.PayOrdered(player, pay, tonumber(data.maxOrder))
+				if not ok then
+					return false, why, { order = q }
+				end
+			else
+				local ok, why = R.InventoryService.Pay(player, pay)
+				if not ok then
+					local q = R.InventoryService.OrderQuote(player, pay)
+					return false, why, (#q.lines > 0 or q.blocked) and { order = q } or nil
+				end
 			end
 		end
 		if next(refund) then
@@ -266,9 +276,16 @@ local function setupPresets()
 			return false, "Leave the builder first"
 		end
 		local p = R.DataService.Get(player)
-		local ok, msg = R.InventoryService.Pay(player, ShipPresets.Cost(preset.design))
+		local cost = ShipPresets.Cost(preset.design)
+		local ok, msg, q
+		if data.order == true then -- 0.1.199 (owner): the Shipwright orders the missing Wood into the same payment
+			ok, msg, q = R.InventoryService.PayOrdered(player, cost, tonumber(data.maxOrder))
+		else
+			ok, msg = R.InventoryService.Pay(player, cost)
+			q = not ok and R.InventoryService.OrderQuote(player, cost) or nil
+		end
 		if not ok then
-			return false, msg
+			return false, msg, q and (#q.lines > 0 or q.blocked) and { order = q } or nil
 		end
 		local old = p.ships[slot]
 		if old and old.v == 2 then
@@ -289,6 +306,15 @@ local function setupPresets()
 		R.PlayerService.MarkDirty(player)
 		return true, preset.name .. " is yours! Edit it any time here"
 	end, 1)
+
+	-- 0.1.199: what the Shipwright would charge for the missing materials of every preset (the Buy tab shows it)
+	Net.Handle("ShipOrderQuote", function(player)
+		local out = {}
+		for _, e in ipairs(ShipPresets.List) do
+			out[e.id] = R.InventoryService.OrderQuote(player, ShipPresets.Cost(e.design))
+		end
+		return true, nil, out
+	end, 0.5)
 end
 
 function Yard.Start()

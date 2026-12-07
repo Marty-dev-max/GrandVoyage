@@ -2916,6 +2916,12 @@ local function shipShop(body, reopen)
 		slotBtns[s] = b
 	end
 	paintSlots()
+	-- 0.1.199 (owner): what the Shipwright charges to order the missing Wood (server prices, +markup, island mult)
+	local quotes = {}
+	local qres = Net.Request("ShipOrderQuote", {})
+	if qres.ok and type(qres.data) == "table" then
+		quotes = qres.data
+	end
 	for i, e in ipairs(ShipPresets.List) do
 		local card = UI.Card(row, UDim2.new(1 / 3, -7, 1, 0))
 		card.LayoutOrder = i
@@ -2949,16 +2955,49 @@ local function shipShop(body, reopen)
 			UI.Icon(f, k == "beli" and "coin" or (UI.ItemIconName(ItemDB.Get("Wood")) or "ore"), 20)
 			UI.Text(f, UI.Format(v), 18, short and T.Red or T.Text, "Number", { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), TextWrapped = false })
 		end
-		local _, buy = UI.Button(card, "BUY", can and T.Green or T.Red, UDim2.new(1, -20, 0, 46), function()
+		-- short on materials: the Shipwright orders them (one Doubloon total, shown here and on the order card)
+		local q = quotes[e.id]
+		local orderable = not can and type(q) == "table" and type(q.lines) == "table" and #q.lines > 0 and not q.blocked
+		if orderable then
+			local affordable = (q.have or 0) >= (q.total or 0)
+			local f = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 318), Size = UDim2.new(1, -20, 0, 22), Parent = card })
+			UI.List(f, Enum.FillDirection.Horizontal, 4).VerticalAlignment = Enum.VerticalAlignment.Center
+			UI.Text(f, "With order:", 14, T.TextSoft, "Semi", { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), TextWrapped = false, LayoutOrder = 1 })
+			UI.Icon(f, "coin", 18).LayoutOrder = 2
+			UI.Text(f, UI.Format(q.total), 16, affordable and T.Gold or T.Red, "Number", { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), TextWrapped = false, LayoutOrder = 3 })
+		end
+		local _, buy = UI.Button(card, orderable and "BUY + ORDER" or "BUY", can and T.Green or (orderable and T.Orange or T.Red), UDim2.new(1, -20, 0, 46), function()
 			local target = p.ships[pick]
-			local function go()
-				local res = req("BuyShipPreset", { id = e.id, slot = pick }, "Purchase")
+			local function done(res)
 				if res.ok then
 					p.ships[pick] = ShipHull.Clone(e.design)
 					p.activeShip = pick
 					shipwrightTab = "ships"
 					reopen()
 				end
+			end
+			local function order(quote)
+				UI.OrderConfirm("Buy the " .. e.name .. ": you are short of materials. The Shipwright can order them for you:", quote, function(qq)
+					done(req("BuyShipPreset", { id = e.id, slot = pick, order = true, maxOrder = qq.order }, "Purchase"))
+				end)
+			end
+			local function go()
+				if orderable then
+					order(q)
+					return
+				end
+				local res = Net.Request("BuyShipPreset", { id = e.id, slot = pick })
+				if not res.ok and type(res.data) == "table" and type(res.data.order) == "table" and #res.data.order.lines > 0 then
+					order(res.data.order) -- (short after all: the bag changed since the tab opened)
+					return
+				end
+				if res.msg and not res.throttled then
+					UI.Toast(res.msg, res.ok and "good" or "bad")
+				end
+				if res.ok then
+					Audio.Play("Purchase")
+				end
+				done(res)
 			end
 			if target then
 				UI.Confirm("Replace " .. target.name .. " in slot " .. pick .. "?\nIts parts are refunded.", go, nil, "Replace", "Cancel")
@@ -2971,7 +3010,10 @@ local function shipShop(body, reopen)
 	end
 end
 
-function Panels.Shipwright()
+function Panels.Shipwright(opts)
+	if type(opts) == "table" and (opts.tab == "ships" or opts.tab == "buy") then
+		shipwrightTab = opts.tab -- (0.1.199: the UI harness opens the Buy tab)
+	end
 	UI.CloseWindow("Shipyard")
 	local win = UI.Window("Shipyard", "Shipyard", UDim2.fromOffset(820, 600), T.OceanDark, "⚓")
 	local function reopen()

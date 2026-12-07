@@ -166,6 +166,68 @@ function Inv.Pay(player, cost, mult)
 	return true
 end
 
+-- 0.1.199-remake (owner): the Shipwright orders the materials you are short of (GameConfig.Ship.MaterialOrder).
+-- quote = { lines = { { id, name, qty, unit, total } }, order = Doubloons for the ordered items, beli = the cost's own
+-- Doubloons, total = both, have = your Doubloons, markup, blocked = name of an item that cannot be ordered }.
+-- Prices come from the server's ItemDB only; the island is the one you stand on (OnIsland, set by AffinityService).
+function Inv.OrderQuote(player, cost)
+	local p = profile(player)
+	local oc = GameConfig.Ship.MaterialOrder
+	local island = player:GetAttribute("OnIsland")
+	local ok, mult = pcall(R.AffinityService.PriceMult, player, island, "Shipwright")
+	mult = ok and tonumber(mult) or 1
+	local q = { lines = {}, order = 0, beli = math.max(0, math.floor(cost.beli or 0)), have = p and p.beli or 0, markup = oc.Markup }
+	local keys = {}
+	for k in pairs(cost) do
+		if k ~= "beli" then
+			table.insert(keys, k)
+		end
+	end
+	table.sort(keys)
+	for _, k in ipairs(keys) do
+		local need = math.floor(cost[k]) - Inv.Count(player, k)
+		if need > 0 then
+			local def = ItemDB.Get(k)
+			if not def or (def.price or 0) <= 0 or oc.NoOrder[k] then
+				q.blocked = q.blocked or (def and def.name or k)
+			else
+				local unit = math.max(1, math.ceil(def.price * (1 + oc.Markup) * mult))
+				table.insert(q.lines, { id = k, name = def.name, qty = need, unit = unit, total = unit * need })
+				q.order += unit * need
+			end
+		end
+	end
+	q.total = q.beli + q.order
+	return q
+end
+
+-- pay `cost`, ordering what is missing (one Doubloon total). maxOrder = the order total the player was shown: a
+-- higher price now (moved to another island, standing changed) asks again instead of charging more.
+function Inv.PayOrdered(player, cost, maxOrder)
+	local q = Inv.OrderQuote(player, cost)
+	if q.blocked then
+		return false, q.blocked .. " cannot be ordered: you have to find it yourself", q
+	end
+	if maxOrder and q.order > maxOrder then
+		return false, "The Shipwright's prices changed: check the new total", q
+	end
+	if q.have < q.total then
+		return false, "Not enough Doubloons: you need " .. q.total .. " (you have " .. q.have .. ")", q
+	end
+	for k, v in pairs(cost) do
+		if k ~= "beli" then
+			local take = math.min(math.floor(v), Inv.Count(player, k))
+			if take > 0 and not Inv.RemoveItem(player, k, take) then
+				return false, "Could not take your materials", q -- (equipped copies only: nothing paid yet)
+			end
+		end
+	end
+	if q.total > 0 then
+		R.PlayerService.AddBeli(player, -q.total)
+	end
+	return true, nil, q
+end
+
 function Inv.Refund(player, cost)
 	for k, v in pairs(cost) do
 		if k == "beli" then

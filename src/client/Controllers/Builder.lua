@@ -633,14 +633,31 @@ end
 -- ===== saving =====
 local function save(after)
 	local res = Net.Request("BuildSave", { design = work })
-	if res.ok then
+	local function saved()
 		adoptSave = true
 		status("Saved", T.Green)
 		if after then
 			after()
 		end
+	end
+	if res.ok then
+		saved()
 	elseif not res.throttled then
 		status(res.msg or "Could not save", T.Red)
+		-- 0.1.199 (owner): short on materials = offer the Shipwright's order (server quote) and save in one go
+		local q = type(res.data) == "table" and res.data.order
+		if type(q) == "table" and type(q.lines) == "table" and (#q.lines > 0 or q.blocked) then
+			UI.OrderConfirm(nil, q, function(qq)
+				local r2 = Net.Request("BuildSave", { design = work, order = true, maxOrder = qq.order })
+				if r2.ok then
+					UI.Toast("Materials ordered and the ship saved", "good")
+					saved()
+				elseif not r2.throttled then
+					status(r2.msg or "Could not save", T.Red)
+					UI.Toast(r2.msg or "Could not save", "bad")
+				end
+			end, "BUY & SAVE")
+		end
 	end
 	return res.ok
 end

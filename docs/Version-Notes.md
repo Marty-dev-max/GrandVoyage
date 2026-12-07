@@ -3184,3 +3184,24 @@ New version notes go at the END of the remake section.
     - FOV push = `GameConfig.Sprint.AutoFov` (2, eased at rate 3) instead of Fov 6 at rate 8, so the camera does not
       pulse at every start. Off = the old double-tap W behaviour, unchanged.
     - Toggle uses UI.DarkToggle in its own Movement section after Graphics (visible without scrolling on PC + phone).
+  * 0.1.199-remake (owner: "when buying or building a ship and I'm short of wood etc., let the shipwright order it:
+    charge it all together plus a fee"): Shipwright material order.
+    - `GameConfig.Ship.MaterialOrder` = { Markup 0.25, NoOrder { MarineBadge, TreasureMap } } (earned faction tokens
+      are never ordered). Unit price = ceil(ItemDB price x (1 + Markup) x AffinityService.PriceMult(player, OnIsland,
+      "Shipwright")); OnIsland is the server-set attribute of the island you stand on (no island = x1).
+    - `InventoryService.OrderQuote(player, cost)` -> { lines {id,name,qty,unit,total}, order, beli, total, have,
+      markup, blocked }. `InventoryService.PayOrdered(player, cost, maxOrder)`: takes what you own, orders the rest and
+      charges cost.beli + order in ONE AddBeli; refuses (nothing charged) when an item is NoOrder / unpriced, when the
+      order now costs more than `maxOrder` (the total the player confirmed) or when Doubloons are short ("Not enough
+      Doubloons: you need X (you have Y)").
+    - `BuyShipPreset` and `BuildSave` take `order = true, maxOrder`; without it a short payment fails as before but the
+      reply carries `data.order` (the quote). New request `ShipOrderQuote` = quotes for every preset (Buy tab).
+    - Client: `UI.OrderConfirm(title, quote, onYes, yesLabel)` (UIKit) lists the missing items (qty, unit, line total),
+      the ship's own Doubloons and the TOTAL with the fee %, your Doubloons (red when short, button greyed). Buy tab
+      cards that are short show "With order: <total>" and a "BUY + ORDER" button; the builder's Save opens the card
+      when the server answers with a quote ("BUY & SAVE"). `Panels.Shipwright({ tab = "buy" })` opens the Buy tab.
+    - Launch has no material cost (a sunk ship's repair is Doubloons only) and repairs use kits, so only buy + build
+      order. Ordered materials go straight into the ship (`paid` counts them), so taking the ship apart later refunds
+      the materials themselves (the fee is lost). That makes TreasureWood buyable for Doubloons (15000 x 1.25).
+    - Offline: tools/test.luau passes; ui_harness snaps panel_Shipwright_buy, order_confirm, order_confirm_short with
+      no runtime errors. Not checked in Studio yet (lock held).

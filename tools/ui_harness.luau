@@ -601,6 +601,33 @@ for _, p in panels do
 		snapshot("panel_" .. p[1] .. ((p[2] and p[2].tab) and ("_" .. p[2].tab) or ""))
 	end
 end
+-- 0.1.199 (owner): the Shipwright orders missing materials: Buy tab with a quote, then the order card
+do
+	local sloopQ = { lines = { { id = "Wood", name = "Ship Timber", qty = 140, unit = 25, total = 3500 }, { id = "IronIngot", name = "Iron Ingot", qty = 3, unit = 150, total = 450 } }, order = 3950, beli = 21000, total = 24950, have = 30000, markup = 0.25 }
+	fakeResponses.ShipOrderQuote = { ok = true, data = { Sloop = sloopQ, Galleon = { lines = { { id = "Wood", name = "Ship Timber", qty = 400, unit = 25, total = 10000 } }, order = 10000, beli = 60000, total = 70000, have = 30000, markup = 0.25 } } }
+	step("CloseAll", UI.CloseAll)
+	if step("Panel Shipwright buy", function()
+		Panels.Open("Shipwright", { tab = "buy" })
+	end) then
+		snapshot("panel_Shipwright_buy")
+	end
+	step("CloseAll", UI.CloseAll)
+	if step("UI.OrderConfirm", function()
+		UI.OrderConfirm(nil, sloopQ, function() end)
+	end) then
+		snapshot("order_confirm")
+	end
+	step("CloseAll", UI.CloseAll)
+	if step("UI.OrderConfirm short", function()
+		UI.OrderConfirm(nil, { lines = sloopQ.lines, order = 3950, beli = 0, total = 3950, have = 1200, markup = 0.25 }, function() end, "BUY & SAVE")
+	end) then
+		snapshot("order_confirm_short")
+	end
+	step("Shipwright tab reset", function()
+		Panels.Open("Shipwright", { tab = "ships" })
+	end)
+	fakeResponses.ShipOrderQuote = nil
+end
 -- 0.1.158 (S2 bug): an open Fence / Black Market / Commissary window follows a standing change live
 for _, sp in { { "Fence", nil, "Pirate" }, { "BlackMarket", { panel = "BlackMarket" }, "Pirate" }, { "Commissary", { panel = "Commissary" }, "Marine" } } do
 	step("CloseAll", UI.CloseAll)

@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.198-remake",
+	Version = "0.1.199-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -132,6 +132,14 @@ local GameConfig = {
 		-- BottleClear = studs around the spot that must also be open water (server rays).
 		BottleRange = 140,
 		BottleClear = 14,
+		-- 0.1.199-remake (owner): short on materials when buying a preset or saving a build? The Shipwright orders the
+		-- missing ones: each item's price (Config/Items) x (1 + Markup) x the island's Shipwright price mult
+		-- (AffinityService.PriceMult), all paid in Doubloons with the build in one step (InventoryService.OrderQuote /
+		-- PayOrdered). NoOrder = earned tokens the Shipwright cannot get for you.
+		MaterialOrder = {
+			Markup = 0.25,
+			NoOrder = { MarineBadge = true, TreasureMap = true },
+		},
 	},
 
 	-- ===== PvP / Guild =====

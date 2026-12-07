@@ -2387,6 +2387,60 @@ function UI.Confirm(text, onYes, onNo, yesLabel, noLabel)
 	end)
 end
 
+-- 0.1.199-remake (owner): "Buy missing materials" at the Shipwright. `q` = the server's quote
+-- (InventoryService.OrderQuote: lines { id, name, qty, unit, total }, order, beli, total, have, markup, blocked).
+-- Lists the missing items, the build's own Doubloons and the one total; onYes(q) is called on BUY & BUILD.
+function UI.OrderConfirm(title, q, onYes, yesLabel)
+	local ItemDB = require(ReplicatedStorage.Shared.Modules.ItemDB)
+	local n = #q.lines
+	local win = UI.Window("OrderConfirm", "Shipwright Order", UDim2.fromOffset(520, 250 + n * 38 + (q.beli > 0 and 34 or 0)), T.Orange, "⚓")
+	local col = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -64), Parent = win.body })
+	UI.List(col, Enum.FillDirection.Vertical, 6)
+	local head = UI.Text(col, title or "You are short of some materials. The Shipwright can order them for you:", 16, T.Text, "Semi", { Size = UDim2.new(1, 0, 0, 44) })
+	head.TextWrapped = true
+	head.LayoutOrder = 0
+	local function line(order, icon, label, amount, color)
+		local r = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 32), LayoutOrder = order, Parent = col })
+		UI.Icon(r, icon, 28, { Position = UDim2.fromOffset(0, 2) })
+		UI.Text(r, label, 17, T.Text, "Semi", { Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -190, 1, 0) })
+		local c = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 5), Size = UDim2.fromOffset(150, 22), Parent = r })
+		UI.List(c, Enum.FillDirection.Horizontal, 4, Enum.HorizontalAlignment.Right).VerticalAlignment = Enum.VerticalAlignment.Center
+		UI.Icon(c, "coin", 20).LayoutOrder = 1
+		UI.Text(c, UI.Format(amount), 18, color or T.Text, "Number", { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), TextWrapped = false, LayoutOrder = 2 })
+	end
+	for i, l in ipairs(q.lines) do
+		local def = ItemDB.Get(l.id)
+		line(i, (def and UI.ItemIconName(def)) or "ore", string.format("%s x%s  (%s each)", l.name, UI.Format(l.qty), UI.Format(l.unit)), l.total)
+	end
+	if q.beli > 0 then
+		line(n + 1, "anchor", "The ship's own price", q.beli)
+	end
+	local short = q.have < q.total
+	local tot = UI.Text(col, string.format("TOTAL  %s  (materials +%d%% fee)", UI.Format(q.total), math.floor((q.markup or 0) * 100 + 0.5)), 20, T.Gold, "Display", { Size = UDim2.new(1, 0, 0, 28), LayoutOrder = n + 2 })
+	tot.TextXAlignment = Enum.TextXAlignment.Right
+	local haveT = UI.Text(col, short and ("Not enough Doubloons: you have " .. UI.Format(q.have)) or ("You have " .. UI.Format(q.have)), 15, short and T.Red or T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 20), LayoutOrder = n + 3 })
+	haveT.TextXAlignment = Enum.TextXAlignment.Right
+	if q.blocked then
+		haveT.Text = q.blocked .. " cannot be ordered: find it yourself"
+		haveT.TextColor3 = T.Red
+	end
+	local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 54), Position = UDim2.new(0, 0, 1, -58), Parent = win.body })
+	UI.List(row, Enum.FillDirection.Horizontal, 16, Enum.HorizontalAlignment.Center)
+	local can = not short and not q.blocked
+	UI.Button(row, yesLabel or "BUY & BUILD", can and "primary" or T.Grey, UDim2.fromOffset(190, 50), function()
+		if not can then
+			UI.Toast(q.blocked and (q.blocked .. " cannot be ordered") or "Not enough Doubloons", "bad")
+			return
+		end
+		win:Destroy()
+		onYes(q)
+	end)
+	UI.Button(row, "Cancel", "secondary", UDim2.fromOffset(160, 50), function()
+		win:Destroy()
+	end)
+	return win
+end
+
 -- Floating "+123" popup at a screen position (e.g. currency gain)
 function UI.FloatText(text, color, pos)
 	local t = UI.Text(gui, text, 30, color or T.Gold, "Display", { AnchorPoint = Vector2.new(0.5, 0.5), Position = pos or UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(300, 40), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 50 })

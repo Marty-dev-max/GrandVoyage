@@ -3782,3 +3782,11 @@ New version notes go at the END of the remake section.
     Pitch / Volume) onto its own ScreenGui (DisplayOrder 31, over Crosshair 30), at the crosshair: screen centre
     under LockCenter, SlingCharge touch aim, the mouse, else the target projected; follows it while it shows. A new
     hit replaces the last marker. Tick = BlkTick (kill: deeper + doubled). Head shots are not tracked (d.head ready).
+  * 0.1.247-remake (Edit Character lane): 0.1.243 seen in Studio on 0.1.244 (computer-use shots of the Studio window;
+    the MCP capture leaves the 3D preview blank): BEARD / SCARS tabs + tiles, Full Beard + beard colour + Cross Scar on
+    the live preview, saved on a test slot -> in game the server character has Beard / Scar / Hair parts (replicated),
+    the Bag statue too (two copies in its WorldModel = the water reflection, mirrorPairs), no script errors. New face
+    image ids print "Asset content representation is being generated" on their first load (Roblox still processing
+    the fresh uploads; harmless). Fix: tile captions "Eye Slash (L)" wrapped and the clipped second line hid the side;
+    Menu buildGrid shows side-marked names as one line "EYE SLASH L" (TextWrapped off for them only). Note: looks can
+    only be saved from the title menu (MenuSaveLook answers "Already in game"; in game use MENU -> title first).

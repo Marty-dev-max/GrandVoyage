@@ -870,7 +870,10 @@ local function buildEdit()
 			New("UIStroke", { Color = PIXEL.edge, Thickness = 2, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = t })
 			New("ViewportFrame", { Name = "View", BackgroundColor3 = Color3.fromRGB(14, 16, 28), BorderSizePixel = 0, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -30),
 				Ambient = Color3.fromRGB(170, 170, 180), LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(-0.4, -1, 0.6), Parent = t })
-			local cap = New("TextLabel", { Name = "Cap", BackgroundTransparency = 1, Text = string.upper(name), FontFace = F.Display, TextSize = 10, TextScaled = true, TextWrapped = true, TextColor3 = PIXEL.cream,
+			-- 0.1.245: "Eye Slash (L)" wrapped and the clipped second line hid the side: one line "EYE SLASH L"
+			local side = name:match(" %((%a)%)$")
+			local capText = side and (name:gsub(" %(%a%)$", "") .. " " .. side) or name
+			local cap = New("TextLabel", { Name = "Cap", BackgroundTransparency = 1, Text = string.upper(capText), FontFace = F.Display, TextSize = 10, TextScaled = true, TextWrapped = not side, TextColor3 = PIXEL.cream,
 				AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 3, 1, -2), Size = UDim2.new(1, -6, 0, 24), Parent = t })
 			cap:SetAttribute("MenuGrown", true)
 			cap:SetAttribute("PxDone", true)

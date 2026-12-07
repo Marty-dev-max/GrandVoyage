@@ -682,9 +682,14 @@ end
 
 -- remake R6 surrender: the player who answered the prompt robs it (EXP + the loot, to them) or spares it (EXP only);
 -- what it still had left of its HP counts as their damage, then it runs off (MobBrain.Leave -> MS.Vanish)
+-- F5b: rob = "arrest" (a Marine's answer, MarineService): EXP only like a spare, merit + Marine standing, the monster
+-- is cuffed where it knelt and taken off to the jail (stands still, gone in a puff when its leave timer ends)
 function MS.Yield(mob, player, rob, quiet)
 	if mob.dead or mob.state ~= "surrender" then
 		return false
+	end
+	if rob == "arrest" and player:GetAttribute("Faction") ~= "Marine" then
+		rob = true -- only Marines arrest
 	end
 	-- O7: a welcome gang answers as one (WelcomeService); quiet = that call itself, no per-monster deed
 	if mob.opts.onYield and not quiet then
@@ -693,12 +698,21 @@ function MS.Yield(mob, player, rob, quiet)
 			return r
 		end
 	end
+	local arrest = rob == "arrest"
 	mob.damageBy[player] = (mob.damageBy[player] or 0) + math.max(0, mob.hp)
 	hitExp(mob, player, math.max(0, mob.hp))
 	Brain.Leave(mob, player, rob) -- state "leave" first: no second answer
-	rewards(mob, rob and { to = player } or { noDrops = true })
+	if arrest then
+		if mob.hum then
+			mob.hum.WalkSpeed = 0
+		end
+		if not quiet then
+			pcall(R.MarineService.ArrestMob, mob, player)
+		end
+	end
+	rewards(mob, (rob and not arrest) and { to = player } or { noDrops = true })
 	if not quiet then
-		Brain.Deed(player, rob and "robbed" or "spared", mob.def)
+		Brain.Deed(player, arrest and "arrested" or rob and "robbed" or "spared", mob.def)
 	end
 	return true
 end
@@ -1976,7 +1990,8 @@ function MS.Start()
 		if (root.Position - mob.root.Position).Magnitude > GameConfig.MobAI.Surrender.Reach then
 			return false, "Too far"
 		end
-		return MS.Yield(mob, player, data.rob == true)
+		-- F5b: { arrest = true } from a Marine (Yield turns it into a rob for anyone else)
+		return MS.Yield(mob, player, data.arrest == true and "arrest" or data.rob == true)
 	end, 0.5)
 	MS.SpawnIslandMobs()
 	Life.Start()

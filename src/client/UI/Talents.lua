@@ -316,7 +316,7 @@ local function renderStanding(body)
 		UI.Text(row, effect .. why, 13, e.tier >= 1 and T.Green or (e.tier <= -1 and T.Orange or T.TextSoft), "Semi", { Position = UDim2.fromOffset(90, 70), Size = UDim2.new(1, -106, 0, 40), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true })
 	end
 	local d = st.deeds or {}
-	UI.Text(sc, "Spared " .. (d.spared or 0) .. "   Robbed " .. (d.robbed or 0) .. "   Cut down after they gave up " .. (d.ruthless or 0), 14, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 22), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 10 })
+	UI.Text(sc, "Spared " .. (d.spared or 0) .. "   Robbed " .. (d.robbed or 0) .. ((d.arrested or 0) > 0 and ("   Arrested " .. d.arrested) or "") .. "   Cut down after they gave up " .. (d.ruthless or 0), 14, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 22), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 10 })
 	UI.Text(sc, "Bad standing fades slowly while you play.", 13, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 11 })
 	renderIslands(sc)
 end

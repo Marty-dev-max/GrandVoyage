@@ -54,6 +54,7 @@ F.Gain = {
 		Rogue = { Marine = 1, Town = 1 } }, -- owner (4 Dec 2026): putting down corrupt Marines pleases the honest ones
 	Spare = { Town = 3, Own = 2 }, -- Own = the faction of the monster you spared
 	Rob = { Town = -2, Own = -1 },
+	Arrest = { Marine = 3, Town = 2, Own = -2 }, -- F5b: a Marine player arrests one that gave up (no loot)
 	Ruthless = { Town = -8, Own = -5 }, -- cut down a monster that had surrendered
 	Ship = { Marine = { Marine = -6, Pirate = 3 }, Pirate = { Pirate = -5, Marine = 3, Town = 2 }, Town = { Town = -10, Marine = -3, Pirate = 2 } }, -- Town = a robbed merchant (Sea Events)
 }

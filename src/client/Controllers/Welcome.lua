@@ -68,14 +68,16 @@ function Welcome.ShowChoice(model, text, seconds)
 	label:SetAttribute("PxKeep", true)
 	New("UICorner", { CornerRadius = UDim.new(0, 10), Parent = label })
 	New("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), Parent = label })
+	-- F5b (owner): a Marine answers ARREST / RELEASE instead of ROB / RELEASE
+	local marine = player:GetAttribute("Faction") == "Marine"
 	local function answer(rob)
-		local r = req("WelcomeChoice", { rob = rob })
+		local r = req("WelcomeChoice", (rob and marine) and { arrest = true } or { rob = rob })
 		if r.ok then
-			Audio.Play(rob and "Coin" or "CardChime", { volume = 0.6 })
+			Audio.Play(rob and (marine and "AnvilClang" or "Coin") or "CardChime", { volume = 0.6 })
 			clearButtons()
 		end
 	end
-	button(holder, "ROB", T.Red, 0.25, function()
+	button(holder, marine and "ARREST" or "ROB", marine and T.Blue or T.Red, 0.25, function()
 		answer(true)
 	end)
 	button(holder, "RELEASE", T.Green, 0.75, function()

@@ -12,6 +12,7 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Kit = require(script.Parent.Kit)
+local Jail = require(script.Parent.Jail)
 local L = require(script.Parent.IslandLayouts)
 local Outline = require(ReplicatedStorage.Shared.Modules.IslandOutline)
 local P, Cyl, Ball = Kit.P, Kit.Cyl, Kit.Ball
@@ -1233,6 +1234,11 @@ local function bastionRock(ctx, api)
 	api.npc(ctx, "Commissary", "Navy Quartermaster", Color3.fromRGB(70, 110, 200), "marine", coSpot.X, coSpot.Y, { SubTitle = "Navy Commissary", Lift = coAt.Y + 1.4 - GROUND }, v(0, 66))
 	Kit.Flag(ctx.at(46, 56), Color3.fromRGB(60, 110, 220), 9)
 	Kit.CrateStack(ctx.at(48, 80))
+	-- F5b (owner, 8 Dec 2026: "forts you can walk into, many cells"): the Branch 167 Brig, a walk-in cell block east
+	-- of the drill yard (World/Jail: corridor + 6 barred cells tagged JailCell), doorway west toward the yard
+	local brig = ctx.at(70, 12)
+	Jail.Build(CFrame.lookAt(brig, brig + Vector3.new(-1, 0, 0)), "Branch 167 Brig", { wall = WHITE, trim = NAVY, roof = Color3.fromRGB(70, 76, 92), sign = "NAVY BRIG" })
+	ctx.reserve(70, 12, 22)
 
 	-- ===== the back (0.1.175): the powder magazine west, the firing range east (lanes run toward the back shore) =====
 	powderMagazine(ctx, -66, -130)
@@ -1254,6 +1260,7 @@ local function bastionRock(ctx, api)
 	path(ctx, { v(-30, 132), v(-80, 140), v(-108, 150) }, 5, COBBLE, M.Cobblestone)
 	path(ctx, { v(-50, 60), v(-76, 4), v(-84, -56), v(-66, -102) }, 5) -- round the academy rock to the magazine
 	path(ctx, { v(122, 40), v(118, -14), v(102, -64), v(92, -96) }, 5, COBBLE, M.Cobblestone) -- barracks -> firing range
+	path(ctx, { v(59, 12), v(30, 14) }, 5, COBBLE, M.Cobblestone) -- F5b: the Brig door -> the drill yard
 	spawnPoint(ctx, 0, 112)
 	greenery(ctx, 150, "pine")
 	-- shore rocks, kept off the sea wall

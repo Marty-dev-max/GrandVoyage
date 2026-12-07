@@ -108,7 +108,7 @@ function B.Deed(player, kind, def)
 		p.deeds[kind] = (p.deeds[kind] or 0) + 1
 	end
 	pcall(R.RepService.OnDeed, player, kind, def) -- L2 faction memory
-	local lk = kind == "spared" and "Spare" or kind == "robbed" and "Rob"
+	local lk = kind == "spared" and "Spare" or kind == "robbed" and "Rob" or kind == "arrested" and "Arrest"
 	if lk and def then
 		pcall(R.LegendService.Event, player, lk, def.id) -- U1 Legends
 	end
@@ -690,6 +690,7 @@ function B.Surrender(mob, from)
 	local pp = Instance.new("ProximityPrompt")
 	pp.Name = "YieldPrompt"
 	pp.ActionText = "Rob or Spare"
+	pp:SetAttribute("MarineText", "Arrest or Spare") -- F5b: a Marine sees (and answers) ARREST instead of ROB (Interact)
 	pp.ObjectText = mob.def.name
 	pp.HoldDuration = 0
 	pp.MaxActivationDistance = 12
@@ -697,7 +698,9 @@ function B.Surrender(mob, from)
 	pp.Parent = mob.root
 	pp.Triggered:Connect(function(pl)
 		if mob.state == "surrender" and not mob.dead then
-			Net.Push(pl, "Prompt", { kind = "Surrender", uid = mob.uid, text = mob.def.name .. " gives up! Take what it carries, or let it go?" })
+			local marine = pl:GetAttribute("Faction") == "Marine"
+			Net.Push(pl, "Prompt", { kind = "Surrender", uid = mob.uid, marine = marine or nil,
+				text = mob.def.name .. (marine and " gives up! Put it in irons, or let it go?" or " gives up! Take what it carries, or let it go?") })
 		end
 	end)
 end
@@ -722,7 +725,7 @@ function B.Leave(mob, from, robbed)
 		mob.hum.WalkSpeed = mob.def.moveSpeed * 1.3
 	end
 	if robbed ~= nil then
-		say(mob, robbed and "ROBBED!" or "THANK YOU!")
+		say(mob, robbed == "arrest" and "ARRESTED!" or robbed and "ROBBED!" or "THANK YOU!")
 	end
 end
 

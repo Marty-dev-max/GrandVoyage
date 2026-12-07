@@ -1361,6 +1361,26 @@ do
 	end
 	print("  fruits v3 F7:", errors == 0, nFaces, "faces")
 end
+-- Fruits v3 F5b: Marine handcuffs + Navy jails + ARREST / SPARE
+do
+	local M = GameConfig.Marine
+	local cuffDef = ItemDB.Get(M.CuffItem)
+	check(cuffDef ~= nil and cuffDef.stack == true and (cuffDef.price or 0) > 0, "F5b: Seastone Handcuffs item")
+	local FS = req(Shared.Config.FactionShops)
+	check(table.find(FS.Shops.Commissary.extra, M.CuffItem) ~= nil, "F5b: the Navy Commissary sells the handcuffs")
+	check(table.find(FS.Shops.BlackMarket.extra, M.CuffItem) == nil, "F5b: no handcuffs in the Black Market")
+	check(M.CuffSeconds >= 10 and M.CuffSeconds <= 30 and M.RescueHold > 0 and M.CuffWalk > 0, "F5b: cuff window numbers")
+	check(M.ArrestMobMerit > 0 and M.ArrestGangMerit > 0 and type(M.ArrestGangRep) == "table", "F5b: arrest rewards")
+	local Fac = req(Shared.Config.Factions)
+	check(Fac.Gain.Arrest and Fac.Gain.Arrest.Marine > 0, "F5b: Factions.Gain.Arrest pleases the Marines")
+	local Clips = req(Shared.Config.AnimClips)
+	check(Clips.Cuffed ~= nil and Clips.Cuffed.loop == true, "F5b: Cuffed clip")
+	local Icons = req(Shared.Config.Icons)
+	check(type(Icons.seastone_cuffs) == "string", "F5b: handcuffs icon")
+	local netSrc = Shared.Modules.Net.Source -- (Net needs RunService: read its source)
+	check(string.find(netSrc, "Cuffed = true, CuffsBreak = true, JailDoor = true", 1, true) ~= nil, "F5b: cuff FX are reliable")
+	print("  fruits v3 F5b:", errors == 0)
+end
 -- C3 (0.1.223-remake): the Tutorial on the Origin islands (Config/Tutorial + the prologue chains in Config/Quests)
 do
 	local Q = req(Shared.Config.Quests)

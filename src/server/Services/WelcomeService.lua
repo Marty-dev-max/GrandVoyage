@@ -264,7 +264,13 @@ local function yieldAll(player, g)
 end
 
 -- ROB or RELEASE the whole gang (floating buttons, or one member's own yield prompt)
+-- F5b: rob = "arrest" from a Marine player = ARREST: every member cuffed and taken to the jail, no purse, merit +
+-- Marine standing (Marine.ArrestGangRep; the gang's own side takes it like a robbery), the grudge stays where it was
 function WS.Choose(player, rob)
+	local arrest = rob == "arrest" and player:GetAttribute("Faction") == "Marine"
+	if rob == "arrest" then
+		rob = not arrest -- a non-Marine "arrest" is a rob
+	end
 	local g = gangs[player]
 	if not g or g.state ~= "yield" then
 		return false, "Nobody is waiting for your answer"
@@ -283,12 +289,28 @@ function WS.Choose(player, rob)
 	local count = #g.all
 	for _, m in ipairs(g.members) do
 		if alive(m) and m.state == "surrender" then
-			pcall(R.MonsterService.Yield, m, player, rob, true)
+			if arrest and m.model and m.root then
+				Net.FX("Cuffed", { char = m.model, seconds = 2.5, mob = true }, m.root.Position, 250)
+			end
+			pcall(R.MonsterService.Yield, m, player, arrest and "arrest" or rob, true)
 		end
 	end
 	local c = g.cfg
 	local now = WS.Grudge(player, g.island)
-	if rob then
+	if arrest then
+		local M = GameConfig.Marine
+		local p = profileOf(player)
+		if p then
+			p.merit = (p.merit or 0) + M.ArrestGangMerit
+			R.PlayerService.MarkDirty(player)
+		end
+		local rep = table.clone(M.ArrestGangRep)
+		if c.faction ~= "Marine" then
+			rep[c.faction] = (rep[c.faction] or 0) + W.Rob.Rep
+		end
+		R.RepService.Add(player, rep)
+		R.PlayerService.Notify(player, "Arrested the welcome party: +" .. M.ArrestGangMerit .. " Merit. They're off to the Navy jail.", "good")
+	elseif rob then
 		local p = profileOf(player)
 		local purse = W.Rob.PurseLevel * (p and p.baseLevel or 1) * count
 		R.PlayerService.AddBeli(player, purse)
@@ -305,9 +327,9 @@ function WS.Choose(player, rob)
 			R.PlayerService.Notify(player, "You let them go. " .. c.name .. " respects that.", "good")
 		end
 	end
-	pcall(R.LegendService.Event, player, rob and "Rob" or "Spare", c.leader.look)
-	Net.Push(player, "WelcomeEnd", { why = rob and "rob" or "release" })
-	return true, rob and "ROBBED!" or "RELEASED"
+	pcall(R.LegendService.Event, player, arrest and "Arrest" or rob and "Rob" or "Spare", c.leader.look)
+	Net.Push(player, "WelcomeEnd", { why = arrest and "arrest" or rob and "rob" or "release" })
+	return true, arrest and "ARRESTED!" or rob and "ROBBED!" or "RELEASED"
 end
 
 -- ===== dev =====
@@ -411,7 +433,7 @@ end
 function WS.Init(registry)
 	R = registry
 	Net.Handle("WelcomeChoice", function(player, data)
-		return WS.Choose(player, type(data) == "table" and data.rob == true)
+		return WS.Choose(player, type(data) == "table" and (data.arrest == true and "arrest" or data.rob == true))
 	end, 0.5)
 	Net.Handle("WelcomeRansom", function(player)
 		local g = gangs[player]

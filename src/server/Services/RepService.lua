@@ -84,9 +84,10 @@ function RS.OnKill(player, def)
 	end
 end
 
--- kind = "spared" | "robbed" | "ruthless" (MobBrain.Deed)
+-- kind = "spared" | "robbed" | "arrested" (F5b, a Marine's answer) | "ruthless" (MobBrain.Deed)
 function RS.OnDeed(player, kind, def)
-	local g = kind == "spared" and F.Gain.Spare or kind == "robbed" and F.Gain.Rob or kind == "ruthless" and F.Gain.Ruthless
+	local g = kind == "spared" and F.Gain.Spare or kind == "robbed" and F.Gain.Rob or kind == "arrested" and F.Gain.Arrest
+		or kind == "ruthless" and F.Gain.Ruthless
 	if g then
 		apply(player, g, def and F.Of[def.id])
 	end

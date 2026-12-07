@@ -317,6 +317,8 @@ local mats = {
 	{ "TideRune", "Enchanting Stone", 1200, "Rare", "A sea-worn stone with a glowing heart. A Blacksmith uses it to enchant gear." },
 	-- 0.1.238 F5a-2: Elite Marines carry it; a Blacksmith sets it into a weapon's edge (Seastone Edge, Fruits.Seastone.Edge)
 	{ "SeastoneShard", "Seastone Shard", 2500, "Rare", "A chip of sea-blue stone that drinks fruit power. A Blacksmith sets 3 into a weapon's edge: Seastone Edge." },
+	-- F5b (owner): a Marine cuffs a downed pirate with a pair (used up), then the nearest Navy jail (MarineService)
+	{ "SeastoneCuffs", "Seastone Handcuffs", 1500, "Uncommon", "Two heavy Seastone cuffs on a loose chain. A Marine cuffs a downed pirate with a pair (used up): 20 s for their friends to break them, then the nearest Navy jail." },
 }
 for _, m in ipairs(mats) do
 	add(m[1], { name = m[2], kind = "Material", price = m[3], stack = true, rarity = m[4], desc = m[5] })

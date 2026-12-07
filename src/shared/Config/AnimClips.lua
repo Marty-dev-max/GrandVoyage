@@ -1201,6 +1201,15 @@ C.Mob_Yield = { rig = "R15", loop = true, priority = "Action", length = 1.6, key
 	{ t = 0.8, pose = with(YIELD, { RightUpperArm = { 166, 0, 18 }, LeftUpperArm = { 166, 0, -18 }, Head = { -22, 4, 0 } }) },
 	{ t = 1.6, pose = YIELD },
 } }
+-- F5b (Controllers/Cuffs): cuffed in Seastone, hands together in front of the belly, head down; upper body only so the
+-- legs keep walking (slowly). Runtime-built (no uploaded id yet).
+local CUFFED = { RightUpperArm = { 26, 0, -26 }, RightLowerArm = { 62, 0, 0 }, LeftUpperArm = { 26, 0, 26 }, LeftLowerArm = { 62, 0, 0 },
+	UpperTorso = { -3, 0, 0 }, Head = { -12, 0, 0 } }
+C.Cuffed = { rig = "R15", loop = true, priority = "Action", length = 2.4, keys = {
+	{ t = 0, pose = CUFFED },
+	{ t = 1.2, pose = with(CUFFED, { RightUpperArm = { 30, 0, -24 }, LeftUpperArm = { 30, 0, 24 }, Head = { -8, 10, 0 } }) },
+	{ t = 2.4, pose = CUFFED },
+} }
 -- ===== remake R1 parkour (Controllers/Parkour): climb, hang, mantle, vault, wall run, wall jump / flip, slide, roll =====
 -- Whole-body flips and rolls turn LowerTorso (the root joint) in 90 degree steps so every key-to-key blend takes the
 -- intended way round: +rx = head goes back (back flip), -rx = head goes forward (forward roll).

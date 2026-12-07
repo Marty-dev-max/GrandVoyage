@@ -39,6 +39,7 @@ return {
 	acc_SawfinHelm = "rbxassetid://100951461126459",
 	acc_SeastoneBracer = "rbxassetid://76148035793398", -- 0.1.238: redrawn (tools/icons/seastone_bracer.html)
 	acc_SeastoneShackle = "rbxassetid://81927986915012",
+	seastone_cuffs = "rbxassetid://97230201444751", -- F5b: Seastone Handcuffs (tools/icons/seastone_cuffs.html)
 	acc_SerpentFangCharm = "rbxassetid://84069302748680",
 	acc_SerpentHood = "rbxassetid://74356068778561",
 	acc_SerpentVest = "rbxassetid://130176345462013",

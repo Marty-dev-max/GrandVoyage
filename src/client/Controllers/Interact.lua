@@ -38,6 +38,18 @@ local function buildPrompt(prompt, inputType)
 		prompt.Enabled = false
 		return
 	end
+	-- F5b: Break Cuffs = everyone but Marines (NotFaction), never on your own body (NotSelf)
+	local notF = prompt:GetAttribute("NotFaction")
+	if (notF and player:GetAttribute("Faction") == notF)
+		or (prompt:GetAttribute("NotSelf") and player.Character and prompt:IsDescendantOf(player.Character)) then
+		prompt.Enabled = false
+		return
+	end
+	-- F5b: a yielded monster's prompt reads "Arrest or Spare" for a Marine (local text only)
+	local mt = prompt:GetAttribute("MarineText")
+	if type(mt) == "string" and player:GetAttribute("Faction") == "Marine" and prompt.ActionText ~= mt then
+		prompt.ActionText = mt
+	end
 	-- v0.25.33 (owner): your own Revive prompt while downed = WILL POWER, one try per knockdown (KnockdownService)
 	local char = player.Character
 	local mine = prompt.Name == "RevivePrompt" and char ~= nil and prompt:IsDescendantOf(char)

@@ -1062,7 +1062,7 @@ L.Scenarios = {
 }
 
 -- self-test (runs wherever this is required): every story is reachable and ends
-local KINDS = { Kill = true, Parry = true, Spare = true, Rob = true, Arrive = true, Talk = true, Veteran = true, Grudge = true, Defend = true, Deliver = true,
+local KINDS = { Kill = true, Parry = true, Spare = true, Rob = true, Arrest = true, Arrive = true, Talk = true, Veteran = true, Grudge = true, Defend = true, Deliver = true,
 	Sail = true, Island = true, Launch = true, Legend = true } -- U8 batch 4: sea events
 local WEAPONS = { Fists = true, Knuckles = true, Shoes = true, Sword = true, DualSword = true, TriSword = true, Hammer = true, StormBaton = true, Slingshot = true, MedKit = true }
 local function checkCond(id, c, isStep)

@@ -3855,3 +3855,39 @@ New version notes go at the END of the remake section.
     lists Gear3 / Gear4 / Gear5 and shows a questLock form locked with "Unlocks with a quest (coming later)";
     CombatService CastSkill refuses a questLock form before the mastery check. The unlock quest is to come (owner).
     Gear 5 had no moves before this and has none now. tools/test.luau checks both locks.
+  * 0.1.254-remake (Fruits v3 F5b, owner 8 Dec 2026: "handcuffs + jail", "a Marine gets ARREST or SPARE instead of
+    ROB or SPARE", cuff art reference with a little sea water in the background). **Seastone Handcuffs** (Items
+    SeastoneCuffs, Material, stack, 1500, Navy Commissary `extra`, icon `seastone_cuffs` 97230201444751 drawn in
+    `tools/icons/seastone_cuffs.html`: two slate barrel cuffs with pale rims + hinge pins + lugs, a chunky chain in a
+    U, a deep sea-blue tile with bubbles; uploaded through Studio MCP upload_image from a Lune net.serve on
+    localhost, PNG in assets/icons). MarineService rewritten: `CanDown` (Marine vs Pirate with Seastone gear OR
+    handcuffs: CombatService downs instead of killing) and `CanCuff` (needs a pair). Hold Arrest (Handcuffs) on a
+    downed pirate -> `MS.Cuff`: one pair used, the prisoner stands up CUFFED (attribute Cuffed = server time the
+    window ends, on the player AND the character) for Marine.CuffSeconds 20: CombatService refuses every attack /
+    skill / dash / fruit request while Cuffed (the request handlers that check alive + Vending); BreakCuffsPrompt
+    (hold RescueHold 2.5, attributes NotFaction Marine + NotSelf, Interact hides it from Marines and the prisoner;
+    the server refuses Marines too) -> `MS.Uncuff` (CuffsBreak FX). Time up, dying or leaving while cuffed ->
+    `MS.Jail`: the jail nearest to where they stand (`MS.PickCell`: JailCell parts grouped by attribute Jail, the
+    emptiest cell), p.jailName saved so a rejoin goes back to the same jail, moves through PS.TeleportTo (far = stream
+    the jail first; a server move resets MoveGuard), leash 6 studs from the cell spot, freed into the corridor in
+    front of the bars (cell -Z). Merit / bounty share go to the Marine only if still in the game. **Jails**
+    (`World/Jail.Build(cf, name, opts)`, Kit.Human = people size on scaled islands): a walk-in cell block 38 x 18 x
+    10, doorway on the cf LookVector side, corridor with 3 always-lit lamps, 6 barred cells (posts, bars every
+    ~0.75, rails, padlock box, number board, cot + blanket, bucket), divider walls up to the roof, barred slit
+    windows, navy band, sign; each cell's invisible JailCell part (Jail = name, Cell = i, LookVector = the bars).
+    Conch Bay Brig in the garrison's west yard (-45, -50, door +X; the v0.25.129 open cage is gone) and Branch 167
+    Brig east of the drill yard (70, 12, door -X, path to the yard). WORLD_VERSION 69. **ARREST / SPARE**: the
+    yield prompt carries MarineText "Arrest or Spare" (Interact shows it to Marines), the Surrender push says
+    marine = true -> UI.Confirm ARREST / SPARE -> YieldChoice { arrest = true } -> MS.Yield(mob, player, "arrest")
+    (non-Marines get a rob): EXP only, no loot, the monster stands still cuffed (Cuffed FX with mob = true) and goes
+    in a puff when its leave timer ends, `MarineService.ArrestMob` = Marine.ArrestMobMerit 4 merit + notice, Deed
+    "arrested" -> Factions.Gain.Arrest { Marine 3, Town 2, Own -2 }, Legends event "Arrest" (new kind), Standing tab
+    counts Arrested. O7 welcome gang: Welcome buttons ARREST / RELEASE for Marines -> WS.Choose(player, "arrest"):
+    every member cuffed, no purse, ArrestGangMerit 12 + ArrestGangRep (+ the gang's own side takes the rob hit),
+    grudge unchanged. Client `Controllers/Cuffs`: barrel cuffs welded to both hands (voxel hands first), a chain of 9
+    oval links re-hung every frame with a sag (anchored, in workspace, outside the body), faint bubble + sparkle
+    emitters, CUFFED / BREAK THEM! countdown over the head (AlwaysOnTop), your own body capped at Marine.CuffWalk 7
+    with no jump + clip "Cuffed" (hands together, runtime-built, not uploaded). Reliable FX Cuffed / CuffsBreak /
+    JailDoor. Plan-Fruits-v3: F5b marked done + **F9 Toki Mastery** row (owner: 3 separate tracks Armament /
+    Observation / Conqueror, range per level, cap Lv 25, own liquid gauges bottom right; not started). test.luau
+    block "fruits v3 F5b". Not seen in Studio yet (needs 2 players for a real cuff; a monster arrest works solo).

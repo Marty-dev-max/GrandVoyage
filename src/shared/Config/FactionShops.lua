@@ -29,7 +29,7 @@ S.Shops = {
 		icon = "⚓",
 		color = Color3.fromRGB(70, 120, 220),
 		drop = {},
-		extra = { "SeastoneShackle", "CaptainsLog" },
+		extra = { "SeastoneShackle", "SeastoneCuffs", "CaptainsLog" }, -- F5b: handcuffs for arrests
 		mult = { Ammo_Musket = 0.8, Bandage = 0.8, RepairKit = 0.85, PatchPlanks = 0.85 },
 		refuse = "Navy stores are for friends of the Navy. Move along.", -- 0.1.176: was the pirate line
 	},

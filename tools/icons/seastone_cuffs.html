@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- F5b (Fruits v3, owner 8 Dec 2026): the Seastone Handcuffs icon, 32x32 pixel art in the icon pack's style (dark
+     #0D0B17 outline, soft drop shadow, 8x nearest-neighbour = 256 px). Our own design after the owner's reference:
+     two thick, short barrel cuffs in dark slate (#4a4e52) with a soft gloss on top, a pale inner rim band (#9a9ea2)
+     round a dark hollow, a small hinge pin, a side lug on each that the chain runs through, a long loose chain of chunky
+     oval links (#c8c8c8, darker inside each link). Background: a deep sea-blue tile (darker in the middle, lighter cyan
+     toward the top-right) with soft white bubbles / bokeh ("a touch of sea water"). Render (Edge or Chrome):
+       msedge headless=new, default-background-color=00000000, window-size=256,256, screenshot=seastone_cuffs.png -->
+<html><head><style>html,body{margin:0;background:transparent}svg{display:block}</style></head>
+<body><div id="c"></div>
+<script>{
+const N = 32;
+const grid = () => { const g = []; for (let y = 0; y < N; y++) g.push(new Array(N).fill(null)); return g; };
+const bg = grid(), px = grid();
+const set = (g, x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < N && y < N) g[y][x] = c; };
+const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const mix = (a, b, t) => { const A = hex(a), B = hex(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+const C = {
+	out: "#0D0B17",
+	s0: "#2A2D31", s1: "#3A3E42", s2: "#4A4E52", s3: "#5E6368", s4: "#7A8086", gloss: "#B8C2CA",
+	rim: "#9A9EA2", rimL: "#C4C8CC", hole: "#101216",
+	l0: "#6E6E74", l1: "#A6A6AC", l2: "#C8C8C8", l3: "#ECECEC",
+	pin: "#D6DADE",
+};
+// ===== the sea tile: deep blue, darker in the middle, lighter cyan to the top-right; 1 px rounded corners =====
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+	if ((x === 0 || x === N - 1) && (y === 0 || y === N - 1)) continue;
+	const tr = Math.hypot(x - 29, y - 2) / 40; // 0 at the top-right corner
+	let c = mix("#4FC6E2", "#155A86", Math.min(1, tr * 1.25));
+	const mid = Math.max(0, 1 - Math.hypot(x - 15, y - 17) / 15);
+	c = mix(c, "#082C4A", mid * 0.55);
+	// banded dither so the gradient reads as pixel art, not a smooth blur
+	if ((x + y) % 4 === 0 && tr > 0.2) c = mix(c, "#0A3556", 0.12);
+	set(bg, x, y, c);
+}
+// bokeh (big faint discs) and bubbles (rings with a lit pixel)
+const disc = (cx, cy, r, col) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + 0.5) { const yy = cy + y, xx = cx + x; if (bg[yy] && bg[yy][xx]) bg[yy][xx] = mix(bg[yy][xx], col, 0.18); } };
+disc(26, 6, 3, "#FFFFFF"); disc(5, 24, 2, "#FFFFFF"); disc(27, 27, 2, "#BFF4FF");
+const bubble = (cx, cy, r) => {
+	for (let a = 0; a < 360; a += 12) { const x = Math.round(cx + Math.cos(a * Math.PI / 180) * r), y = Math.round(cy + Math.sin(a * Math.PI / 180) * r); if (bg[y] && bg[y][x]) bg[y][x] = mix(bg[y][x], "#FFFFFF", 0.55); }
+	if (bg[cy - r + 1]) set(bg, cx - r + 1, cy - r + 1, "#FFFFFF");
+};
+bubble(4, 5, 2); bubble(28, 13, 1); bubble(7, 15, 1); bubble(24, 3, 1); bubble(3, 29, 1); bubble(29, 21, 2);
+// ===== the cuffs: a barrel (side, darker, offset back) then the front ring: slate body, pale rim, dark hollow =====
+function barrel(cx, cy, rx, ry, depth) {
+	// the barrel's side: the ring repeated toward the back, slate shaded darker
+	for (let k = depth; k >= 1; k--) for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
+		if ((x * x) / (rx * rx) + (y * y) / (ry * ry) <= 1.02) set(px, cx + x + k, cy + y + Math.round(k * 0.5), y < -ry * 0.3 ? C.s2 : y < ry * 0.4 ? C.s1 : C.s0);
+	}
+	// the front face: lit top-left, shadowed bottom-right
+	for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
+		const e = (x * x) / (rx * rx) + (y * y) / (ry * ry);
+		if (e > 1.02) continue;
+		const light = (-x / rx - y / ry) * 0.5; // -1..1, top-left = lit
+		set(px, cx + x, cy + y, light > 0.45 ? C.s4 : light > 0.1 ? C.s3 : light > -0.35 ? C.s2 : C.s1);
+	}
+	// the inner rim band and the hollow
+	const ix = rx - 1.6, iy = ry - 1.6;
+	for (let y = -iy; y <= iy; y++) for (let x = -ix; x <= ix; x++) {
+		const e = (x * x) / (ix * ix) + (y * y) / (iy * iy);
+		if (e > 1.05) continue;
+		set(px, cx + x, cy + y, e > 0.42 ? (y < 0 ? C.rimL : C.rim) : C.hole);
+	}
+	// the hollow shows a sliver of the inside wall at the bottom-right
+	set(px, cx + 1, cy + 1, C.s0);
+	// gloss on the top
+	set(px, cx - Math.round(rx * 0.45), cy - ry + 1, C.gloss);
+	set(px, cx - Math.round(rx * 0.45) + 1, cy - ry + 1, C.gloss);
+	set(px, cx - Math.round(rx * 0.75), cy - ry + 2, C.s4);
+}
+function pin(x, y) { set(px, x, y, C.pin); set(px, x + 1, y, C.rim); set(px, x, y + 1, C.rim); }
+function lug(x, y, w, h) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(px, x + i, y + j, j === 0 ? C.s4 : i === w - 1 ? C.s1 : C.s3); }
+// two cuffs side by side on top, lugs underneath, the chain hangs between them in a loose U
+barrel(8, 10, 5, 6, 2);
+pin(6, 3);
+lug(8, 17, 3, 2);
+barrel(23, 9, 5, 6, 2);
+pin(21, 2);
+lug(23, 16, 3, 2);
+// ===== the chain: a long loose loop of chunky oval links from lug to lug =====
+const path = [[9, 19], [9, 22], [11, 25], [14, 27], [17, 27], [20, 26], [23, 23], [24, 19]];
+function along(t) { // piecewise linear walk along the path, t in 0..1
+	const segs = []; let total = 0;
+	for (let i = 1; i < path.length; i++) { const d = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); segs.push(d); total += d; }
+	let s = t * total;
+	for (let i = 0; i < segs.length; i++) { if (s <= segs[i]) { const u = s / segs[i]; return [path[i][0] + (path[i + 1][0] - path[i][0]) * u, path[i][1] + (path[i + 1][1] - path[i][1]) * u, path[i + 1][0] - path[i][0], path[i + 1][1] - path[i][1]]; } s -= segs[i]; }
+	const l = path[path.length - 1]; return [l[0], l[1], 1, 0];
+}
+const LINKS = 9;
+for (let k = 0; k < LINKS; k++) {
+	const [x, y, dx, dy] = along((k + 0.5) / LINKS);
+	const cx = Math.round(x), cy = Math.round(y);
+	const flat = Math.abs(dx) > Math.abs(dy);
+	if (k % 2 === 0) {
+		// a link seen face on: a 3 x 3 (or 4 x 3 along the chain) ring, dark inside
+		const w = flat ? 4 : 3, h = flat ? 3 : 4;
+		for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+			const edge = i === 0 || j === 0 || i === w - 1 || j === h - 1;
+			const corner = (i === 0 || i === w - 1) && (j === 0 || j === h - 1);
+			if (corner) continue;
+			set(px, cx - 1 + i, cy - 1 + j, edge ? (j === 0 || i === 0 ? C.l3 : C.l1) : C.l0);
+		}
+	} else {
+		// a link seen edge on: a short bright bar across the chain
+		if (flat) { set(px, cx, cy - 1, C.l2); set(px, cx, cy, C.l2); set(px, cx, cy + 1, C.l1); }
+		else { set(px, cx - 1, cy, C.l2); set(px, cx, cy, C.l3); set(px, cx + 1, cy, C.l1); }
+	}
+}
+// ===== outline (1 px round the object) + a soft drop shadow (down-right) onto the sea =====
+const filled = px.map(row => row.map(c => c !== null));
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!filled[y][x]) {
+	for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < N && xx >= 0 && xx < N && filled[yy][xx]) { px[y][x] = C.out; break; } }
+}
+const shape = px.map(row => row.map(c => c !== null));
+for (let y = 0; y < N - 1; y++) for (let x = 0; x < N - 1; x++) if (shape[y][x] && !shape[y + 1][x + 1] && bg[y + 1][x + 1]) bg[y + 1][x + 1] = mix(bg[y + 1][x + 1], "#000000", 0.35);
+let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"256\" height=\"256\" shape-rendering=\"crispEdges\">";
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+	const c = px[y][x] || bg[y][x];
+	if (c) svg += `<rect x="${x * 8}" y="${y * 8}" width="8" height="8" fill="${c}"/>`;
+}
+document.getElementById("c").innerHTML = svg + "</svg>";
+}</script></body></html>

@@ -88,6 +88,7 @@ local FiringRangeCtl = require(script.Controllers.FiringRange) -- 0.1.178: the F
 local WelcomeCtl = require(script.Controllers.Welcome) -- O7: outsider welcome (ROB / RELEASE buttons, ransom card)
 local TutorialHints = require(script.Controllers.TutorialHints) -- C3: the Tutorial key caps + Jump / Climb reports
 local FacesCtl = require(script.Controllers.Faces) -- 0.1.248 F7: living voxel faces (blink, glance, hurt, drowning ...)
+local CuffsCtl = require(script.Controllers.Cuffs) -- F5b: Seastone Handcuffs on cuffed players / arrested monsters
 local RedTideCtl = require(script.Controllers.RedTide) -- U3: blood-red tint + red moon during the Red Tide
 local CouncilCtl = require(script.Controllers.Council) -- 0.1.129: own council state + the Sovereign's unmasking eclipse
 
@@ -441,11 +442,12 @@ local handlers = {
 	end,
 	Prompt = function(d) -- v0.25.118 (owner): no bell on party / duel / crew invites
 		if d.kind == "Surrender" then -- remake R6: a monster gave up (MobBrain): rob it or let it go
+			-- F5b (owner): a Marine gets ARREST / SPARE (the server sends marine = true)
 			UI.Confirm(d.text, function()
-				Net.Request("YieldChoice", { uid = d.uid, rob = true })
+				Net.Request("YieldChoice", d.marine and { uid = d.uid, arrest = true } or { uid = d.uid, rob = true })
 			end, function()
 				Net.Request("YieldChoice", { uid = d.uid, rob = false })
-			end, "ROB", "SPARE")
+			end, d.marine and "ARREST" or "ROB", "SPARE")
 			return
 		end
 		local answer = d.kind == "Duel" and "DuelRespond" or (d.kind == "CrewInvite" and "CrewRespond" or "PartyRespond")
@@ -502,7 +504,7 @@ end)
 for _, c in ipairs({
 	{ "Sailing", Sailing }, { "Builder", Builder }, { "VFX", VFX }, { "Readability", Readability }, { "Swim", Swim },
 	{ "Pets", PetsCtl }, { "Titles", Titles }, { "Ocean", Ocean }, { "VoxelSea", VoxelSea }, { "Atmos", Atmos }, { "GrassField", GrassField },
-	{ "CreatureAnim", CreatureAnim }, { "CharAnim", CharAnim }, { "Interact", Interact }, { "ChartsView", ChartsView }, { "ShipBars", ShipBars }, { "Underwater", Underwater }, { "SerpentBody", SerpentBody }, { "BeastBody", BeastBody }, { "Heritage", Heritage }, { "Flight", Flight }, { "Crosshair", Crosshair }, { "HitMarker", HitMarker }, { "HeritageAnim", HeritageAnim }, { "QuestPath", QuestPath }, { "WorldCull", WorldCull }, { "FruitFX", FruitFX }, { "Footsteps", Footsteps }, { "ShiftLock", ShiftLock }, { "FruitAlert", FruitAlert }, { "NpcLife", NpcLife }, { "RecruitLife", RecruitLife }, { "Slingshot", Slingshot }, { "SlingCharge", SlingChargeCtl }, { "SlingBand", SlingBand }, { "BounceRocket", BounceRocketCtl }, { "ShipBottle", ShipBottle }, { "HeldMap", HeldMap }, { "SeaMorale", SeaMorale }, { "TokiFX", TokiFX }, { "Sprint", Sprint }, { "Stamina", Stamina }, { "Guard", Guard }, { "HurtEdge", HurtEdge }, { "Parkour", Parkour }, { "IslandEnter", IslandEnter }, { "NpcZones", NpcZones }, { "Shields", Shields }, { "BossIntro", BossIntro }, { "Cutscene", Cutscene }, { "PowerBoard", PowerBoard }, { "SailCloth", SailCloth }, { "Weather", WeatherCtl }, { "SeaEvents", SeaEventsCtl }, { "BountyHunt", BountyHuntCtl }, { "Rowing", Rowing }, { "Wake", Wake }, { "PhantomBlade", PhantomBlade }, { "ChestAura", ChestAura }, { "Backflow", Backflow }, { "SwingTrails", SwingTrails }, { "Locomotion", Locomotion }, { "LegendCompass", LegendCompass }, { "RedTide", RedTideCtl }, { "EchoConch", EchoConchCtl }, { "IslandEvents", IslandEventsCtl }, { "MobLife", MobLifeCtl }, { "NpcTalk", NpcTalkCtl }, { "Welcome", WelcomeCtl }, { "CoastBatteries", CoastBatteriesCtl }, { "FiringRange", FiringRangeCtl }, { "Council", CouncilCtl }, { "TutorialHints", TutorialHints }, { "Faces", FacesCtl },
+	{ "CreatureAnim", CreatureAnim }, { "CharAnim", CharAnim }, { "Interact", Interact }, { "ChartsView", ChartsView }, { "ShipBars", ShipBars }, { "Underwater", Underwater }, { "SerpentBody", SerpentBody }, { "BeastBody", BeastBody }, { "Heritage", Heritage }, { "Flight", Flight }, { "Crosshair", Crosshair }, { "HitMarker", HitMarker }, { "HeritageAnim", HeritageAnim }, { "QuestPath", QuestPath }, { "WorldCull", WorldCull }, { "FruitFX", FruitFX }, { "Footsteps", Footsteps }, { "ShiftLock", ShiftLock }, { "FruitAlert", FruitAlert }, { "NpcLife", NpcLife }, { "RecruitLife", RecruitLife }, { "Slingshot", Slingshot }, { "SlingCharge", SlingChargeCtl }, { "SlingBand", SlingBand }, { "BounceRocket", BounceRocketCtl }, { "ShipBottle", ShipBottle }, { "HeldMap", HeldMap }, { "SeaMorale", SeaMorale }, { "TokiFX", TokiFX }, { "Sprint", Sprint }, { "Stamina", Stamina }, { "Guard", Guard }, { "HurtEdge", HurtEdge }, { "Parkour", Parkour }, { "IslandEnter", IslandEnter }, { "NpcZones", NpcZones }, { "Shields", Shields }, { "BossIntro", BossIntro }, { "Cutscene", Cutscene }, { "PowerBoard", PowerBoard }, { "SailCloth", SailCloth }, { "Weather", WeatherCtl }, { "SeaEvents", SeaEventsCtl }, { "BountyHunt", BountyHuntCtl }, { "Rowing", Rowing }, { "Wake", Wake }, { "PhantomBlade", PhantomBlade }, { "ChestAura", ChestAura }, { "Backflow", Backflow }, { "SwingTrails", SwingTrails }, { "Locomotion", Locomotion }, { "LegendCompass", LegendCompass }, { "RedTide", RedTideCtl }, { "EchoConch", EchoConchCtl }, { "IslandEvents", IslandEventsCtl }, { "MobLife", MobLifeCtl }, { "NpcTalk", NpcTalkCtl }, { "Welcome", WelcomeCtl }, { "CoastBatteries", CoastBatteriesCtl }, { "FiringRange", FiringRangeCtl }, { "Council", CouncilCtl }, { "TutorialHints", TutorialHints }, { "Faces", FacesCtl }, { "Cuffs", CuffsCtl },
 }) do
 	task.spawn(start, c[1], c[2])
 end

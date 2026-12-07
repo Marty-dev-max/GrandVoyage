@@ -213,7 +213,7 @@ function Combat.DamagePlayer(player, amount, info)
 	end
 	-- v0.25.14: a lethal monster hit knocks you DOWN (KnockdownService); PvP (info.killer) still kills,
 	-- v0.25.129: except a Marine with Seastone gear on a Pirate: down, so they can be cuffed (MarineService)
-	local cuff = info and info.killer and (R.MarineService.CanCuff(info.killer, player) or R.PvPService.DownsInstead(player, info.killer))
+	local cuff = info and info.killer and (R.MarineService.CanDown(info.killer, player) or R.PvPService.DownsInstead(player, info.killer))
 	-- 0.1.83 talents Second Life / Unbroken / Stubborn Pulse: a blow that would down you leaves 1 HP (cooldown per card)
 	if hum.Health - amount <= 0 and hum.Health > 1 then
 		local d = R.PlayerService.Derived(player)
@@ -1133,7 +1133,7 @@ local function setup()
 		end)
 	end)
 	Net.Handle("Attack", function(player, data)
-		if not alive(player) or player:GetAttribute("Vending") then
+		if not alive(player) or player:GetAttribute("Cuffed") ~= nil or player:GetAttribute("Vending") then
 			return false
 		end
 		if emptyHands(player) then
@@ -1312,7 +1312,7 @@ local function setup()
 	-- Manual mode swing at the air (owner, v0.22.8: a click always punches, even with nothing in reach): the same
 	-- attack clip for everyone to see, no target, no damage, no ammo; shares the attack-speed limit with Attack
 	Net.Handle("Swing", function(player, data)
-		if not alive(player) or player:GetAttribute("Vending") then
+		if not alive(player) or player:GetAttribute("Cuffed") ~= nil or player:GetAttribute("Vending") then
 			return false
 		end
 		if emptyHands(player) then
@@ -1345,7 +1345,7 @@ local function setup()
 			return false
 		end
 		local root = R.PlayerService.Root(player)
-		if not root or not alive(player) or typeof(data.dir) ~= "Vector3" or R.KnockdownService.IsDowned(player) then
+		if not root or not alive(player) or player:GetAttribute("Cuffed") ~= nil or typeof(data.dir) ~= "Vector3" or R.KnockdownService.IsDowned(player) then
 			return false
 		end
 		lastDash[player] = now
@@ -1411,13 +1411,13 @@ local function setup()
 			end
 			return true
 		end
-		if player:GetAttribute("Fruit") ~= "Bounce" or not p or Hotbar.Held(p) ~= "Fruit" or not alive(player) then
+		if player:GetAttribute("Fruit") ~= "Bounce" or not p or Hotbar.Held(p) ~= "Fruit" or not alive(player) or player:GetAttribute("Cuffed") ~= nil then
 			return false
 		end
 		if (player:GetAttribute("SeastoneUntil") or 0) > now then
 			return false, "Seastone! Your fruit powers are sealed"
 		end
-		if player:GetAttribute("Vending") or R.KnockdownService.IsDowned(player) then
+		if player:GetAttribute("Vending") or player:GetAttribute("Cuffed") ~= nil or R.KnockdownService.IsDowned(player) then
 			return false
 		end
 		if data.phase == "grab" then
@@ -1467,7 +1467,7 @@ local function setup()
 		local st = slings[player] or { last = 0 }
 		slings[player] = st
 		local root = R.PlayerService.Root(player)
-		if type(data) ~= "table" or not root or not alive(player) or player:GetAttribute("Vending") then
+		if type(data) ~= "table" or not root or not alive(player) or player:GetAttribute("Cuffed") ~= nil or player:GetAttribute("Vending") then
 			return false
 		end
 		if player:GetAttribute("Fruit") ~= "Bounce" or not player:GetAttribute("FruitSpace") then -- 0.1.221: Space passive at Fruit Mastery 20
@@ -1548,7 +1548,7 @@ local function setup()
 			end
 			return true
 		end
-		if not alive(player) or emptyHands(player) then
+		if not alive(player) or player:GetAttribute("Cuffed") ~= nil or emptyHands(player) then
 			return false
 		end
 		slingDraw[player] = os.clock()
@@ -1574,7 +1574,7 @@ local function setup()
 		skillCd[player] = skillCd[player] or {}
 		skillCd[player][skill.id] = os.clock() + skill.cd
 		local root = R.PlayerService.Root(player)
-		if not root or not alive(player) then
+		if not root or not alive(player) or player:GetAttribute("Cuffed") ~= nil then
 			return
 		end
 		-- the release: the wall slams forward / the dome bursts outward, knocking back what it hits
@@ -1591,7 +1591,7 @@ local function setup()
 	end
 	Net.Handle("ChannelStart", function(player, data)
 		local skill = ClassesCfg.SkillById[type(data) == "table" and data.skillId or ""]
-		if not skill or skill.kind ~= "Channel" or channels[player] or not alive(player) then
+		if not skill or skill.kind ~= "Channel" or channels[player] or not alive(player) or player:GetAttribute("Cuffed") ~= nil then
 			return false
 		end
 		local lv, why = R.FruitService.SkillLevel(player, skill)
@@ -1690,7 +1690,7 @@ local function setup()
 	local stairs = {}
 	Net.Handle("StairsStart", function(player, data)
 		local skill = ClassesCfg.SkillById[type(data) == "table" and data.skillId or ""]
-		if not skill or skill.kind ~= "Stairs" or not alive(player) then
+		if not skill or skill.kind ~= "Stairs" or not alive(player) or player:GetAttribute("Cuffed") ~= nil then
 			return false
 		end
 		local lv, why = R.FruitService.SkillLevel(player, skill)
@@ -1761,7 +1761,7 @@ local function setup()
 		return true
 	end, 0.3)
 	Net.Handle("CastSkill", function(player, data)
-		if not alive(player) or player:GetAttribute("Vending") then
+		if not alive(player) or player:GetAttribute("Cuffed") ~= nil or player:GetAttribute("Vending") then
 			return false
 		end
 		local p = R.DataService.Get(player)

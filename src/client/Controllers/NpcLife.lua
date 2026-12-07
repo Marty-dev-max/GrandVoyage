@@ -15,6 +15,7 @@ local SHOULDER_Y, ELBOW_Y, HIP_Y = 1.95, 0.94, 0.1
 
 local states = {} -- model -> state
 local facing = {} -- model -> true while talking
+local watched = {} -- model -> DescendantAdded connection (0.1.191)
 
 local function build(model)
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
@@ -124,12 +125,25 @@ local function step(now, dt)
 		-- 0.1.40 (owner: talkable NPCs vanished): a client that saw the NPC while the server was still placing the
 		-- island (raw spot, before the move + x1.5) kept pulling the blocks back there; re-read the rest layout
 		-- whenever the server moves the root
-		if st and ((st.rootPart.CFrame.Position - st.root.Position).Magnitude > 0.05 or st.musket ~= (model:GetAttribute("Musket") == true)) then
+		if st and (st.rootPart.CFrame.Position - st.root.Position).Magnitude > 0.05 then
+			st = nil
+		elseif st and (st.dirty or st.musket ~= (model:GetAttribute("Musket") == true)) then
+			-- 0.1.191: blocks added after the layout was read (the runtime musket reaches a joining client after the
+			-- baked body): put the posed blocks back at rest first, so the re-read sees the rest layout, not a pose
+			NpcLife.Rest(model)
 			st = nil
 		end
 		if st == nil and model.Parent and model:IsA("Model") then
 			st = build(model)
 			states[model] = st
+			if st and not watched[model] then
+				watched[model] = model.DescendantAdded:Connect(function(d)
+					local s2 = states[model]
+					if s2 and d:IsA("BasePart") then
+						s2.dirty = true
+					end
+				end)
+			end
 		end
 		if st and model.Parent and (st.root.Position - cam.CFrame.Position).Magnitude < RANGE then
 			-- body yaw toward the player while talking (released once you walk away)
@@ -207,6 +221,10 @@ local function step(now, dt)
 		if not m.Parent then
 			states[m] = nil
 			facing[m] = nil
+			if watched[m] then
+				watched[m]:Disconnect()
+				watched[m] = nil
+			end
 		end
 	end
 end

@@ -586,17 +586,19 @@ function RS.Start()
 	end)
 end
 
--- 0.1.188 (owner: "the Navy NPCs at Branch 167 hold the gun like this too"): every NPC on the Branch 167 island gets the
+-- 0.1.188 (owner: "the Navy NPCs at Branch 167 hold the gun like this too"): the Navy NPCs on the Branch 167 island (NAVY_ROLES) get the
 -- HeldRifle musket. NPCs are anchored VoxelChar blocks with no rig (posed by the client's Controllers/NpcLife), so the
 -- musket blocks are placed at the right hand's REST spot (root + (1.5, -0.26, 0): the root stands 2.6 above the feet)
 -- and NpcLife files them with the right forearm by their rest position; the attribute Musket = true makes NpcLife hold
 -- them at port arms (its Sentry gesture) instead of the role gesture and the wave. Baked NPCs: done at runtime.
 local NPC_HAND = CFrame.new(1.5, -0.26, 0)
+-- only the Navy staff: the harbour's Shipwright, Informant and Tavern Keeper are civilians (seen in Studio, 0.1.191)
+local NAVY_ROLES = { Guide = true, Commissary = true, Trader = true, Marine = true }
 function RS.ArmNavy()
 	local n = 0
 	for _, m in ipairs(CollectionService:GetTagged("NPC")) do
 		local root = m:IsA("Model") and (m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart)
-		if root and m:GetAttribute("Island") == F.Island and not m:GetAttribute("Musket") and m:FindFirstChild("VoxelHead", true) then
+		if root and m:GetAttribute("Island") == F.Island and NAVY_ROLES[m:GetAttribute("Role") or ""] and not m:GetAttribute("Musket") and m:FindFirstChild("VoxelHead", true) then
 			local hand = root.CFrame * NPC_HAND
 			local gun = Instance.new("Model")
 			gun.Name = "NpcMusket"

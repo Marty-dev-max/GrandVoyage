@@ -3090,3 +3090,21 @@ New version notes go at the END of the remake section.
     else stays original. "the very top" -> "the World Government" in Cutscenes RelicSeeker shot 6 (Navy Officer line),
     Quests PR2 dialog ("...sealed orders from the World Government above them..."), Origins RelicSeeker story and comments.
     Text only, not replayed in Studio.
+  * 0.1.185-remake (owner: "look at how the gun is held" + two navy flintlock reference pictures, then "make the rifle
+    monsters like this too"): one flintlock musket for the rifle monsters (Rogue Rifleman, Armored Gunner, Mist
+    Soldier) and the Firing Drill = `Config/Accessories` HeldRifle, 17 blocks (red-brown full stock, brass butt plate,
+    comb, iron barrel past the wood, 3 steel bands, ramrod, lock plate + cock + frizzen + brass pan on the right, brass
+    trigger guard + front sight), written in studs for a (1, 0.3, 1) R15 hand (y / 0.3), barrel along the hand's -Z.
+    The old pose bug: rifle monsters attacked with Sling_Shoot and the drill used Sling_Stance; both pull the right
+    hand back like a slingshot band, which pointed a hand-held gun at the sky. New clips in AnimClips (RIFLE_AIM /
+    RIFLE_KICK / RIFLE_READY): Rifle_Ready (loop, Idle: port arms, diagonal across the chest), Rifle_Shoot (monster
+    attack: shoulder, aim, fire at strike 0.32, recoil, back), Rifle_Aim (drill loop, Action) + Rifle_Fire (recoil,
+    Action2). Solved offline with forward kinematics on the VoxelChar rest layout (export_pose math): arm angles by
+    search to put the hands on the gun, then the RightHand (wrist) rotation turns the gun level, since a cube hand
+    shows no wrist bend. Lune pitfall again: CFrame.lookAt is wrong in Lune, build rotations with fromMatrix.
+    MonsterLooks `hold` -> ModelFactory attribute HoldClip -> MonsterService plays it over Roblox's R15 idle / walk.
+    RangeService gives the drill musket with Accessory.Wear(char, "HeldRifle", "RangeMusket") and names the block
+    farthest along the barrel Muzzle (the tracer start). Seen in Studio: port arms, aim with the cheek on the stock
+    (side + 3/4 views of posed copies), the drill shooter aiming down range, no console errors. The 4 Rifle clips have
+    no uploaded ids yet (built at runtime by Anim's KeyframeSequenceProvider fallback); assets/anims/Rifle_*.rbxm are
+    ready for tools/upload_models.py.

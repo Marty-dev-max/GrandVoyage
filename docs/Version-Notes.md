@@ -3626,3 +3626,13 @@ New version notes go at the END of the remake section.
     no stance), combo Med_Toss / Med_Fling (new side-arm whip) alternating, both strike 0.17 (VFX Burst Tonic flask
     timing and the Adrenaline / Burst Tonic / Scalpel skills read Med_Toss). preview = true on Med_Toss; Med_Fling /
     Med_Stance / Med_StanceLegs have no id yet. Slingshot clips left alone (hotbar lane owns the charge / shot clips).
+  * 0.1.233-remake (S7, Studio check of 0.1.230): the Gull Thief nameplates still floated over the Marine Cadet chase
+    shot: Readability.updateMobs sets every monster Nameplate.Enabled each RenderStepped (nearest 3 / hurt / target),
+    after the cutscene's Heartbeat sweep. Cutscene.Play now sets a LOCAL player attribute `InCutscene` (cleared at the
+    end) and Readability keeps monster plates off while it is set. Seen: MarineCadet@346 / @440 = 0 billboards outside
+    the cutscene. Any other per-frame GUI that must stay hidden in intros should read `InCutscene` too.
+    C3 seen on the Marine Cadet prologue (Admin prologue): walk to Instructor Halyard (close-up dialog), yard props
+    (Straw + Sparring Dummy, climb wall), hint card 1/7 (WASD / Right-drag / Wheel) and 2/7 (W W / Space, 0/3), Jump x3
+    -> Up the Wall. Not played through: climb, dash, combo, parry, skill, mini boss, kit hand-over. Studio MCP note:
+    execute_luau resets Camera.CameraType to what it saw when it ran (it left a Scriptable camera behind once), and
+    MoveGuard pulls back a client PivotTo teleport: walk with Humanoid:MoveTo in tests.

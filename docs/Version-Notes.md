@@ -3657,3 +3657,8 @@ New version notes go at the END of the remake section.
     right hand cocked by the chest) on its own SLING_GUARD table (Sling_Shoot still starts from SLING_READY) +
     Sling_StanceLegs. Sling_Draw / Sling_Shoot / Bounce_Sling* / Bounce_Rocket* are the hotbar lane's: untouched.
     SlingCharge blends Sling_Draw (Action) over the stance by weight; SlingBand reads the fork weld for the pouch hand.
+  * 0.1.236-remake (S2 QA, owner: the title said "SLOT 1 - NEW CHARACTER" over a Lv70 save): Menu.slotLine read
+    `slots` before MenuSlots answered. Until then it now says LOADING YOUR CHARACTERS..., and COULD NOT LOAD - PRESS
+    PLAY TO RETRY if the load gave up (MenuSlots now tries 10 times over ~30 s, was 5 over ~10 s). PLAY while the
+    slots are unknown toasts "Loading your characters..." (and retries a failed load) instead of starting slot 1
+    blind, which skipped the empty-slot / Origin-pick checks.

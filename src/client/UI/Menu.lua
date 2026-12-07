@@ -37,6 +37,7 @@ local hidden = {} -- ScreenGui -> Enabled it wants once the menu closes
 local hideConns = {}
 local slots = {} -- [i] = summary | false
 local slotsLoaded = false -- v0.25.156: until MenuSlots answers, the stage stays empty (it showed the default look)
+local slotsFailed = false -- 0.1.236: MenuSlots gave up (the title line says so instead of "NEW CHARACTER")
 local bankSpins = 0 -- bought spins on the account (any slot can use them)
 local slotLocked = {} -- [i] = true while a paid slot is still locked
 local current = 1 -- selected slot
@@ -464,6 +465,10 @@ end
 local refreshTitle, refreshSlots, refreshEdit
 
 local function slotLine(i)
+	-- 0.1.236 (owner): before MenuSlots answered, the title said "SLOT 1 - NEW CHARACTER" over a played save
+	if not slotsLoaded then
+		return slotsFailed and "COULD NOT LOAD - PRESS PLAY TO RETRY" or "LOADING YOUR CHARACTERS..."
+	end
 	local s = slots[i]
 	if not s then
 		return "SLOT " .. i .. "  -  NEW CHARACTER"
@@ -1427,6 +1432,14 @@ function Menu.Play()
 	if playing then
 		return
 	end
+	-- 0.1.236: PLAY before the slots are known would start slot 1 blind (an empty slot skipped Origin pick)
+	if not slotsLoaded then
+		if slotsFailed then
+			Menu.LoadSlots()
+		end
+		UI.Toast("Loading your characters...", "info")
+		return
+	end
 	-- remake R2: an empty slot is created first, a slot without an Origin picks one first
 	if slotsLoaded and not slotLocked[current] then
 		local s = slots[current]
@@ -1700,17 +1713,32 @@ function Menu.Start()
 end
 
 -- the account's slots (title + slot cards)
+local slotsLoading = false
 function Menu.LoadSlots()
+	if slotsLoading then
+		return
+	end
+	slotsLoading = true
+	slotsFailed = false
+	if Menu.IsOpen and refreshTitle then
+		refreshTitle()
+	end
 	task.spawn(function()
 		local res
-		for _ = 1, 5 do
+		-- 0.1.236: 10 tries over ~30 s (5 over ~10 s gave up while a busy Studio server was still starting)
+		for try = 1, 10 do
 			res = Net.Request("MenuSlots")
 			if res.ok then
 				break
 			end
-			task.wait(2)
+			task.wait(math.min(2 + try * 0.5, 5))
 		end
+		slotsLoading = false
 		if not res or not res.ok then
+			slotsFailed = true
+			if Menu.IsOpen and refreshTitle then
+				refreshTitle()
+			end
 			UI.Toast((res and res.msg) or "Could not load your characters", "bad")
 			return
 		end

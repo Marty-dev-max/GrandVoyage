@@ -759,7 +759,7 @@ function Build.library_room(folder, o)
 		part(m, CFrame.new(X1 - 0.1, (wy0 + wy1) / 2, z), V3(0.6, wy1 - wy0, 0.3), WOOD, Enum.Material.Wood)
 	end
 	-- outside: the night (a dim glow wall), a door frame
-	local glow = part(m, CFrame.new(X1 + 7, H / 2, -1), V3(0.4, 30, 40), hex(o.night or "222e52"), Enum.Material.Neon)
+	local glow = part(m, CFrame.new(X1 + 7, H / 2, -1), V3(0.4, 30, 40), hex(o.night or "161c30"), Enum.Material.Neon)
 	glow.CastShadow = false
 	local outside = part(m, CFrame.new((LIB.DOOR[1] + LIB.DOOR[2]) / 2, 4, Z0 - 6), V3(16, 16, 0.4), hex("2a3560"), Enum.Material.Neon)
 	outside.CastShadow = false
@@ -907,7 +907,7 @@ function Build.rubbing(folder, o)
 			if glowing then
 				local l = part(m, CFrame.new(x, 0.3, z), V3(0.1, 0.1, 0.1), col)
 				l.Transparency = 1
-				New("PointLight", { Color = col, Range = 7, Brightness = 2.2, Parent = l })
+				New("PointLight", { Color = col, Range = 5, Brightness = 1, Parent = l }) -- 0.1.175: 2.2 / 7 blew out the hair over it
 			end
 		end
 	end
@@ -1281,6 +1281,18 @@ local function makeActor(src, name)
 		return nil
 	end
 	m.Name = name
+	-- 0.1.174: a map NPC's copy loses its tags + quest attributes, or NpcZones hung its glowing quest "!" (a 2.2
+	-- PointLight) over the copy and blew out the hero beside it
+	local function untag(inst)
+		for _, tag in ipairs(CollectionService:GetTags(inst)) do
+			CollectionService:RemoveTag(inst, tag)
+		end
+	end
+	untag(m)
+	for _, d in ipairs(m:GetDescendants()) do
+		untag(d)
+	end
+	m:SetAttribute("QuestGiver", nil)
 	for _, d in ipairs(m:GetDescendants()) do
 		if STRIP[d.ClassName] then
 			d:Destroy()

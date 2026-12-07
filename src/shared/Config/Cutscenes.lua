@@ -622,8 +622,8 @@ CS.List.RelicSeeker = {
 	shots = {
 		{ -- 1: wide, dusk: the library on its hill under an ink-blue sky, warm lamplight in the windows
 			n = 1, from = 0, to = 72, pace = "twos", ones = {}, impact = {},
-			anchor = LIBRARY, clock = 19.3,
-			cam = { { 0, { 46, 10, 96 }, { 0, 14, 0 }, 42, snap = true }, { 72, { 40, 9, 88 }, { 0, 14, 0 }, 40, snap = true } },
+			anchor = LIBRARY, clock = 18.7, -- 0.1.175: sunset, not night blue
+			cam = { { 0, { 62, 26, 118 }, { 0, -2, 0 }, 40, snap = true }, { 72, { 56, 24, 108 }, { 0, -1, 0 }, 38, snap = true } }, -- 0.1.175: the whole library + open door (was cut by the hill)
 			sounds = { { 0, "WindGust", 0.45 }, { 18, "Bell", 0.22 }, { 50, "Bell", 0.16 } },
 		},
 		{ -- 2: close on the reading table: the hero with a glass over a stone rubbing, then writing the reading down
@@ -648,7 +648,7 @@ CS.List.RelicSeeker = {
 			actors = {
 				{ id = "hero", player = true, on = "table", at = { 0, 0, 2.4 }, yaw = 0, clips = { { 72, "Cut_Study" }, { 120, "Cut_Write" } } },
 			},
-			cam = { { 72, { 3.8, 5.4, -3.4 }, { 0.2, 3.8, 1.4 }, 46, on = "table" }, { 168, { 3.2, 5.0, -2.8 }, { 0.1, 3.6, 1.6 }, 40, on = "table" } },
+			cam = { { 72, { 13.0, 6.6, -3.6 }, { -0.2, 2.9, 0.9 }, 33, on = "table" }, { 168, { 11.8, 6.0, -3.0 }, { -0.2, 3.0, 0.9 }, 30, on = "table" } }, -- 0.1.175: across the room (the voxel head filled a close lens)
 			sounds = { { 76, "MapFlutter2", 0.3 }, { 122, "MapFlutter", 0.25 } },
 		},
 		{ -- 3: over Professor Quill's shoulder: he taps one mark, it glows, and the route on the wall chart lights up
@@ -675,7 +675,7 @@ CS.List.RelicSeeker = {
 				{ id = "prof", npc = "Professor Quill", on = "table", at = { 1.6, 0, -2.3 }, face = { -0.4, 0 }, clips = { { 168, "Cut_PointDown" } } },
 				{ id = "hero", player = true, on = "table", at = { 0, 0, 2.4 }, yaw = 0, clips = { { 168, "Cut_Write" }, { 204, "Cut_SitSurprised" } } },
 			},
-			cam = { { 168, { 3.4, 7.2, -6.6 }, { -0.4, 4.4, 2.4 }, 44, on = "table" }, { 240, { 3.0, 7.0, -6.0 }, { -0.4, 4.6, 2.6 }, 40, on = "table" } },
+			cam = { { 168, { -2.6, 8.4, -10.8 }, { 0, 4.4, 2.4 }, 38, on = "table" }, { 240, { -2.2, 8.2, -10.0 }, { 0, 4.6, 2.6 }, 35, on = "table" } }, -- 0.1.175: Quill + hero + the chart behind
 			sounds = { { 180, "BlkTalk", 0.35 }, { 204, "CardChime", 0.6 }, { 210, "MagicCast", 0.4 } },
 		},
 		{ -- 4: the window: the candles gutter out, shadows of several men slide across the glass. Not a sound.
@@ -772,7 +772,7 @@ CS.List.RelicSeeker = {
 		},
 		{ -- 7: the empty reading room: Quill on one knee holds out the only thing left, the hero's notebook
 			n = 7, from = 480, to = 528, pace = "twos", ones = {}, impact = {},
-			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, interior = true,
+			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, interior = true, fill = 0.5,
 			who = "Professor Quill", line = "They took every book. Not what's in your head. Go get the rest back.", lineFrom = 484,
 			props = {
 				room(),
@@ -788,7 +788,7 @@ CS.List.RelicSeeker = {
 				{ id = "prof", npc = "Professor Quill", on = "room", at = { 1.5, 0, 1.6 }, yaw = 0, hold = { R = "notebook" }, clips = { { 480, "Cut_KneelOffer" } } },
 				{ id = "hero", player = true, on = "room", at = { 1.5, 0, -1.8 }, yaw = 180, clips = { { 480, "Loco_Idle" }, { 500, "Cut_Receive" } } },
 			},
-			cam = { { 480, { 10.0, 4.6, -0.4 }, { 0.5, 3.2, -0.1 }, 50, on = "room" }, { 528, { 9.4, 4.4, -0.4 }, { 0.5, 3.2, -0.1 }, 46, on = "room" } },
+			cam = { { 480, { 9.4, 7.6, 5.6 }, { 1.2, 3.4, -0.8 }, 46, on = "room" }, { 528, { 9.0, 7.2, 5.0 }, { 1.2, 3.6, -0.9 }, 42, on = "room" } }, -- 0.1.175: over Quill onto the hero's face
 			sounds = { { 482, "WindGust", 0.3 }, { 486, "BlkTalk", 0.35 }, { 506, "MapFlutter2", 0.3 } },
 		},
 		{ -- 8: out of the library door at a run, the notebook in hand, loose pages swirling -> title card

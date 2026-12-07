@@ -483,7 +483,7 @@ CS.List.Outlaw = {
 				CELL,
 				{ kind = "cell_door", on = "cell", at = { -1.6, 0, -3 }, yaw = 0 },
 				{ kind = "keyring", on = "cell", at = { -0.4, 0.06, -4.2 }, yaw = 30, show = { 206 } },
-				{ kind = "lantern", on = "cell", at = { 2.6, 1.6, -7.4 } },
+				{ kind = "lantern", on = "cell", at = { 5.4, 1.6, -14 } }, -- slid to the far corner (it sat between the lens and the fight)
 			},
 			actors = {
 				{ id = "hero", player = true, on = "cell", yaw = 0, hold = { L = "shackle", R = "shackle" }, clips = { { 192, "Cut_Thrown" } },
@@ -502,7 +502,7 @@ CS.List.Outlaw = {
 				{ kind = "cell_door", on = "cell", at = { -1.6, 0, -3 }, yaw = 0, show = { 240, 280 } },
 				{ kind = "cell_door", on = "cell", at = { -1.6, 0, -3 }, yaw = -100, show = { 280 } },
 				{ kind = "keyring", attach = { { 256, "hero", "RightHand", { 0, -0.5, -0.2 } } }, at = { -0.4, 0.06, -4.2 }, on = "cell", yaw = 30 },
-				{ kind = "lantern", on = "cell", at = { 2.6, 1.6, -7.4 } },
+				{ kind = "lantern", on = "cell", at = { 5.4, 1.6, -14 } }, -- slid to the far corner (it sat between the lens and the fight)
 			},
 			actors = {
 				{ id = "hero", player = true, on = "cell", yaw = 0, hold = { L = "shackle", R = "shackle" },
@@ -560,7 +560,7 @@ CS.List.Outlaw = {
 			actors = {
 				{ id = "hero", player = true, on = "post", at = { 2.3, 0, -1.9 }, face = { 0.1, -0.6 }, hold = { R = "shackle" }, clips = { { 576, "Loco_Idle" }, { 604, "Cut_TakePoster" } } },
 			},
-			cam = { { 576, { -1.0, 4.4, -9.6 }, { 1.2, 3.6, -1.0 }, 46, on = "post" }, { 648, { -0.6, 4.4, -9.0 }, { 1.4, 3.6, -1.0 }, 44, on = "post" } }, -- 0.1.171: the hero beside the post, not in front of it
+			cam = { { 576, { -2.6, 5.0, -14.0 }, { 0.9, 3.4, -1.0 }, 44, on = "post" }, { 648, { -2.0, 5.0, -13.0 }, { 1.0, 3.4, -1.0 }, 42, on = "post" } }, -- 0.1.172: 13 studs back (the hero filled the frame)
 			sounds = { { 580, "BlkFlap", 0.6 }, { 616, "BlkFlap", 0.5 } },
 		},
 		{ -- 8: the hero crumples it and hurls it into the sea, the wrecked hulk on the reef behind -> title card

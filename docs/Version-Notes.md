@@ -2964,3 +2964,7 @@ New version notes go at the END of the remake section.
     corner (-7, 1.6, -9.6) fov 56, fight fov 70/66 (the hold is 16 studs wide: no room to back off), shot 5 fill 0.6,
     shots 7-8 fill 0.8 (white hair blew out at 1.0-1.4), shot 7 camera beside the post (the hero stood between lens
     and post), shot 8 camera back to (9.5, 7.5, 10) (the head filled the frame).
+  * 0.1.172-remake: Outlaw run 3: the fallen lantern (shots 3-4) slid to the far corner (5.4, 1.6, -14): it sat between
+    the fight camera and the actors and blew out the hero's shirt; shot 7 camera 13 studs back (at 8 studs a 5.5-stud
+    hero fills a fov-44 frame). Seen OK after 0.1.171: hero chained behind the bars with the jailer's line, the key
+    grab with the jailer down, the throw with the wrecked hulk behind.

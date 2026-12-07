@@ -2980,3 +2980,14 @@ New version notes go at the END of the remake section.
     Cut_Write, Cut_SitSurprised, Cut_PointDown, Cut_Shield, Cut_Sweep, Cut_CarrySack (walk legs from gait()), Cut_KneelOffer;
     reused Cut_Leap / Cut_Startle / Cut_Thrown / Cut_SitFallen / Cut_Give / Cut_Receive / Loco_Run. Exterior shots
     (1, 6, 8) still need their cameras tuned against the real hill in Studio.
+  * 0.1.175-remake (owner: "add a shooting range and a powder magazine at the back of the island"): Branch 167's back.
+    OriginIslands `powderMagazine(ctx, -66, -130)`: 40 x 44 stone blast-wall yard (grass on the banks, a 10-wide gap
+    at +Z), a 14 x 20 vault (stone block + a Cylinder roof turned onto Z, a turf cylinder over it so the stone ends
+    show), iron-banded door + POWDER board, vents, lightning-rod mast, red powder flag, navy sentry box, NO FLAME sign,
+    sand-bucket rack, powder cart; no lamps inside the wall. `firingRange(ctx, 92, -108)`: open shed (posts, blue
+    plank roof tilted -0.15, shooting bench with muskets on it, FIRING RANGE board), 4 lanes x 12 wide x 66 long
+    toward -Z (sand strips alternating shade, rope lines on white posts, 25 / 50 boards), odd lanes bullseye discs
+    (Cylinder parts turned onto Z, 5 rings stepped 0.06 forward), even lanes pirate cut-outs, earth berm (block +
+    Wedge turned pi so the slope faces the shooters) with a log revetment + sandbags, red live-fire flag. Paths:
+    (-50, 60) round the academy rock to the magazine gap; barracks road (122, 40) -> the range. Scenery only (no
+    target mini-game). WORLD_VERSION 66. Kept clear of the back coast guns (+-150, -166) and CliffPines (-92, -46).

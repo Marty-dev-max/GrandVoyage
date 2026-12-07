@@ -727,7 +727,8 @@ end
 -- spawn there at runtime from Config/CoastBatteries), the sea gate between two square towers (open gate leaves, red /
 -- green harbor lights, BRANCH 167 boards), a stone quay + pier at the bay head with two Navy frigates moored, the
 -- signal tower on the west headland. Middle = the branch: HQ by the quay, barracks, the Navy Commissary (O3), the
--- drill yard. Back = the cadet academy on its rock plateau; the raided supply sheds west (quests keep their spots).
+-- drill yard. Back = the cadet academy on its rock plateau; the raided supply sheds west (quests keep their spots);
+-- behind the academy (0.1.175) the powder magazine (west) and the firing range (east).
 -- Our own layout (the owner's reference only gave the feel: no crescent bay with a giant dome in the middle).
 local NAVY_WHITE = Color3.fromRGB(242, 240, 234)
 local NAVY_BLUE = Color3.fromRGB(44, 70, 140)
@@ -913,6 +914,179 @@ local function navyShip(cf, n, beam)
 	end
 end
 
+-- 0.1.175 (owner: "add a shooting range and a powder magazine at the back of the island")
+-- the powder magazine: a stone vault under an earth roof inside a blast wall (gap toward the path at +Z), iron door,
+-- red powder flag, lightning rod, a sentry box, sand buckets, a powder cart. No lamps inside the wall (powder).
+local function powderMagazine(ctx, x, z)
+	local GRAY = Color3.fromRGB(168, 164, 156)
+	local EARTH = Color3.fromRGB(92, 138, 74)
+	local RED = Color3.fromRGB(196, 40, 36)
+	local c = ctx.at(x, z)
+	-- the blast wall: a thick stone bank round a 40 x 44 yard, a 10-wide gap in the +Z side
+	local W, D, H = 40, 44, 4.4
+	local function bank(cx, cz, sx, sz)
+		P(Vector3.new(sx, H, sz), GRAY, CFrame.new(c + Vector3.new(cx, H / 2, cz)), { material = M.Cobblestone })
+		P(Vector3.new(sx + 0.3, 0.5, sz + 0.3), EARTH, CFrame.new(c + Vector3.new(cx, H + 0.25, cz)), decor({ material = M.Grass }))
+	end
+	bank(-W / 2, 0, 3, D) -- west
+	bank(W / 2, 0, 3, D) -- east
+	bank(0, -D / 2, W + 3.02, 3) -- back
+	bank(-(W + 10) / 4 - 0.01, D / 2, (W - 10) / 2 + 3, 3) -- front, either side of the gap
+	bank((W + 10) / 4 + 0.01, D / 2, (W - 10) / 2 + 3, 3)
+	-- the vault: thick stone walls, a barrel roof (stone ends show), turf on top; long axis along Z, door at +Z
+	local vz = -4
+	local vc = c + Vector3.new(0, 0, vz)
+	P(Vector3.new(14, 7, 20), GRAY, CFrame.new(vc + Vector3.new(0, 3.5, 0)), { material = M.Cobblestone })
+	P(Vector3.new(14.6, 1.2, 20.6), GRAY:Lerp(Color3.new(0, 0, 0), 0.12), CFrame.new(vc + Vector3.new(0, 0.6, 0)), decor({ material = M.Cobblestone }))
+	local axisZ = CFrame.Angles(0, math.pi / 2, 0) -- a Cylinder part's axis is its X: turn it onto Z
+	P(Vector3.new(20.4, 14, 14), GRAY, CFrame.new(vc + Vector3.new(0, 7, 0)) * axisZ, { shape = Enum.PartType.Cylinder, material = M.Cobblestone })
+	P(Vector3.new(18.6, 15.2, 15.2), EARTH, CFrame.new(vc + Vector3.new(0, 7.1, 0)) * axisZ, decor({ shape = Enum.PartType.Cylinder, material = M.Grass }))
+	-- the door: a stone frame, an iron-banded door, a red board over it
+	local face = vc + Vector3.new(0, 0, 10.25)
+	P(Vector3.new(6.2, 7.4, 0.6), GRAY:Lerp(Color3.new(1, 1, 1), 0.15), CFrame.new(face + Vector3.new(0, 3.7, 0)), decor({ material = M.Slate }))
+	P(Vector3.new(4.4, 6, 0.4), Color3.fromRGB(70, 58, 50), CFrame.new(face + Vector3.new(0, 3, 0.4)), decor({ material = M.WoodPlanks }))
+	for _, y in ipairs({ 1.2, 3, 4.8 }) do
+		P(Vector3.new(4.5, 0.45, 0.3), IRON, CFrame.new(face + Vector3.new(0, y, 0.65)), decor({ material = M.Metal }))
+	end
+	Ball(0.5, Color3.fromRGB(190, 160, 70), face + Vector3.new(1.4, 3, 0.8), decor({ material = M.Metal }))
+	Kit.Sign("POWDER", CFrame.new(face + Vector3.new(0, 8.6, 0.5)), Vector2.new(9, 2.2), Color3.fromRGB(255, 240, 220), RED)
+	for _, sx in ipairs({ -1, 1 }) do -- air vents along the sides
+		for k = -1, 1 do
+			P(Vector3.new(0.3, 0.8, 2), Color3.fromRGB(30, 30, 34), CFrame.new(vc + Vector3.new(sx * 7.05, 2, k * 6)), decor({ collide = false }))
+		end
+	end
+	-- the lightning rod on its own mast beside the vault, the red powder flag by the gate
+	local rod = c + Vector3.new(-13, 0, -14)
+	P(Vector3.new(0.6, 22, 0.6), IRON, CFrame.new(rod + Vector3.new(0, 11, 0)), { material = M.Metal })
+	P(Vector3.new(0.25, 3, 0.25), Color3.fromRGB(200, 130, 70), CFrame.new(rod + Vector3.new(0, 23.5, 0)), decor({ material = M.Metal }))
+	Ball(0.7, Color3.fromRGB(200, 130, 70), rod + Vector3.new(0, 22.2, 0), decor({ material = M.Metal }))
+	Kit.Flag(c + Vector3.new(9, 0, D / 2 + 4), RED, 16)
+	-- a navy sentry box at the gap
+	local sb = c + Vector3.new(-9, 0, D / 2 + 4)
+	P(Vector3.new(4, 7, 4), NAVY_WHITE, CFrame.new(sb + Vector3.new(0, 3.5, 0)), { material = M.WoodPlanks })
+	P(Vector3.new(3, 5, 0.3), Color3.fromRGB(40, 44, 60), CFrame.new(sb + Vector3.new(0, 2.6, 2.02)), decor({ collide = false }))
+	P(Vector3.new(5, 0.6, 5), NAVY_BLUE, CFrame.new(sb + Vector3.new(0, 7.3, 0)), { material = M.Wood })
+	P(Vector3.new(4.06, 0.8, 4.06), NAVY_BLUE, CFrame.new(sb + Vector3.new(0, 6.2, 0)), decor({ material = M.Wood }))
+	Kit.Sign("NO FLAME", CFrame.new(c + Vector3.new(5.6, 3.4, D / 2 + 1.6)), Vector2.new(6, 1.6), Color3.fromRGB(255, 240, 220), RED)
+	-- sand buckets on a rack, a hand cart of powder kegs, kegs waiting by the door
+	local rack = c + Vector3.new(9, 0, 9)
+	P(Vector3.new(6, 0.4, 1.2), DARK, CFrame.new(rack + Vector3.new(0, 3.2, 0)), decor({ material = M.Wood }))
+	for _, sx in ipairs({ -2.6, 2.6 }) do
+		P(Vector3.new(0.4, 3.4, 0.4), DARK, CFrame.new(rack + Vector3.new(sx, 1.7, 0)), decor({ material = M.Wood }))
+	end
+	for k = -1, 1 do
+		Cyl(1.2, 1.1, RED, rack + Vector3.new(k * 1.8, 2.4, 0.2), decor({ material = M.Metal }))
+	end
+	local cart = CFrame.new(c + Vector3.new(-10, 0, 10)) * CFrame.Angles(0, 0.4, 0)
+	P(Vector3.new(4, 0.5, 6), WOOD, cart * CFrame.new(0, 1.8, 0), { material = M.WoodPlanks })
+	for _, sx in ipairs({ -1, 1 }) do
+		P(Vector3.new(0.4, 2.6, 2.6), DARK, cart * CFrame.new(sx * 2.2, 1.3, 0) * CFrame.Angles(math.pi / 4, 0, 0), decor({ material = M.Wood }))
+	end
+	P(Vector3.new(0.3, 0.3, 4), DARK, cart * CFrame.new(0, 1.6, 4.6), decor({ material = M.Wood }))
+	for k = -1, 1, 2 do
+		Kit.Barrel((cart * CFrame.new(0, 2.55, k * 1.5)).Position)
+	end
+	Kit.Barrel(vc + Vector3.new(4.6, 0.5, 11.6))
+	Kit.Barrel(vc + Vector3.new(-4.6, 0.5, 11.8))
+	ctx.reserve(x, z, 28)
+end
+
+-- the firing range: an open timber firing shed (shooting bench, musket rests), four sand lanes split by rope lines,
+-- bullseye and pirate cut-out targets, an earth backstop berm with a log revetment. Firing line faces -Z.
+local function firingRange(ctx, x, z)
+	local SAND1, SAND2 = Color3.fromRGB(222, 202, 158), Color3.fromRGB(210, 188, 142)
+	local LANES, LW, LEN = 4, 12, 66
+	local c = ctx.at(x, z) -- centre of the firing line
+	local half = LANES * LW / 2
+	-- the shed: posts, a sloped plank roof, the shooting bench along its front edge
+	local SH = 9
+	for k = 0, LANES do
+		for _, dz in ipairs({ -4, 4 }) do
+			P(Vector3.new(1, SH + (dz > 0 and 1.2 or 0), 1), DARK, CFrame.new(c + Vector3.new(-half + k * LW, (SH + (dz > 0 and 1.2 or 0)) / 2, dz)), { material = M.Wood })
+		end
+	end
+	P(Vector3.new(LANES * LW + 4, 0.6, 11), Color3.fromRGB(56, 80, 140), CFrame.new(c + Vector3.new(0, SH + 0.9, 0)) * CFrame.Angles(-0.15, 0, 0), { material = M.WoodPlanks })
+	P(Vector3.new(LANES * LW + 4.4, 0.8, 0.8), NAVY_WHITE, CFrame.new(c + Vector3.new(0, SH + 0.1, -5.6)), decor({ material = M.Wood }))
+	P(Vector3.new(LANES * LW + 1, 0.4, 9), Color3.fromRGB(176, 140, 98), CFrame.new(c + Vector3.new(0, 0.2, 0)), { material = M.WoodPlanks })
+	P(Vector3.new(LANES * LW, 0.5, 2), WOOD, CFrame.new(c + Vector3.new(0, 3.2, -3.4)), { material = M.WoodPlanks })
+	P(Vector3.new(LANES * LW, 2.8, 0.5), DARK, CFrame.new(c + Vector3.new(0, 1.5, -3.9)), { material = M.WoodPlanks })
+	Kit.Sign("FIRING RANGE", CFrame.new(c + Vector3.new(0, SH - 0.6, 4.6)), Vector2.new(16, 2.8), Color3.fromRGB(255, 255, 255), NAVY_BLUE)
+	-- each lane: muskets on the bench, a sand strip, rope lines, a target (bullseye or a pirate cut-out)
+	for k = 1, LANES do
+		local lx = -half + (k - 0.5) * LW
+		for _, mx in ipairs({ -2.4, 2.4 }) do -- two muskets resting on forked stands
+			local m = CFrame.new(c + Vector3.new(lx + mx, 3.7, -3.4)) * CFrame.Angles(0, 0.08 * mx, 0)
+			P(Vector3.new(0.35, 0.35, 4.6), Color3.fromRGB(60, 60, 66), m * CFrame.new(0, 0, -0.6), decor({ material = M.Metal, collide = false }))
+			P(Vector3.new(0.5, 0.6, 1.8), Color3.fromRGB(120, 78, 46), m * CFrame.new(0, -0.1, 2.2), decor({ material = M.Wood, collide = false }))
+		end
+		P(Vector3.new(0.3, 0.3, 0.3), IRON, CFrame.new(c + Vector3.new(lx, 3.6, -2.8)), decor({ material = M.Metal })) -- powder flask
+		P(Vector3.new(LW - 0.6, 0.25, LEN), k % 2 == 0 and SAND1 or SAND2, CFrame.new(c + Vector3.new(lx, 0.1 + k * 0.015, -4 - LEN / 2)), { material = M.Sand })
+		local tz = -4 - LEN + 6
+		local tp = c + Vector3.new(lx, 0, tz)
+		P(Vector3.new(0.6, 6, 0.6), DARK, CFrame.new(tp + Vector3.new(-2.6, 3, -0.4)), { material = M.Wood })
+		P(Vector3.new(0.6, 6, 0.6), DARK, CFrame.new(tp + Vector3.new(2.6, 3, -0.4)), { material = M.Wood })
+		if k % 2 == 1 then
+			local disc = CFrame.new(tp + Vector3.new(0, 5.4, 0)) * CFrame.Angles(0, math.pi / 2, 0)
+			local RINGS = { Color3.fromRGB(245, 242, 232), Color3.fromRGB(206, 40, 36), Color3.fromRGB(245, 242, 232), Color3.fromRGB(206, 40, 36), Color3.fromRGB(255, 210, 60) }
+			for i, col in ipairs(RINGS) do
+				P(Vector3.new(0.3, 6.4 - (i - 1) * 1.35, 6.4 - (i - 1) * 1.35), col, disc * CFrame.new(-(i - 1) * 0.06, 0, 0), decor({ shape = Enum.PartType.Cylinder, material = M.Wood, collide = i == 1 }))
+			end
+			P(Vector3.new(6, 0.5, 0.5), DARK, CFrame.new(tp + Vector3.new(0, 2.2, -0.4)), decor({ material = M.Wood }))
+		else -- a pirate cut-out: plank body, round head, a bandana and a cutlass painted on
+			local PLANK = Color3.fromRGB(150, 104, 68)
+			P(Vector3.new(3.4, 4, 0.4), PLANK, CFrame.new(tp + Vector3.new(0, 4, 0)), { material = M.WoodPlanks })
+			P(Vector3.new(0.4, 2.4, 2.4), Color3.fromRGB(222, 178, 128), CFrame.new(tp + Vector3.new(0, 7, 0)) * CFrame.Angles(0, math.pi / 2, 0), decor({ shape = Enum.PartType.Cylinder, material = M.WoodPlanks }))
+			P(Vector3.new(2.5, 0.7, 0.2), Color3.fromRGB(196, 40, 36), CFrame.new(tp + Vector3.new(0, 7.8, 0.25)), decor({ material = M.Fabric, collide = false }))
+			P(Vector3.new(0.3, 2.6, 0.15), Color3.fromRGB(220, 220, 228), CFrame.new(tp + Vector3.new(1.9, 4.6, 0.25)) * CFrame.Angles(0, 0, -0.5), decor({ material = M.Metal, collide = false }))
+			P(Vector3.new(0.6, 0.6, 0.2), Color3.fromRGB(30, 30, 34), CFrame.new(tp + Vector3.new(0, 4.4, 0.25)), decor({ collide = false })) -- a bullet hole
+			P(Vector3.new(6, 0.5, 0.5), DARK, CFrame.new(tp + Vector3.new(0, 2.2, -0.4)), decor({ material = M.Wood }))
+		end
+		-- distance boards along the lane
+		if k == 1 then
+			for _, d in ipairs({ 20, 40 }) do
+				Kit.Sign(tostring(d + d // 4), CFrame.new(c + Vector3.new(-half - 2, 1.6, -4 - d * (LEN - 6) / 60)) * CFrame.Angles(0, math.pi / 2, 0), Vector2.new(3, 1.6), Color3.fromRGB(255, 255, 255), NAVY_BLUE)
+			end
+		end
+	end
+	for k = 0, LANES do -- rope lines between the lanes: short posts, a red-white rope
+		local lx = -half + k * LW
+		local n = 6
+		for i = 0, n do
+			local pz = -6 - i * (LEN - 12) / n
+			P(Vector3.new(0.5, 2.4, 0.5), NAVY_WHITE, CFrame.new(c + Vector3.new(lx, 1.2, pz)), { material = M.Wood })
+		end
+		P(Vector3.new(0.15, 0.15, LEN - 12), Color3.fromRGB(200, 50, 46), CFrame.new(c + Vector3.new(lx, 2.1, -6 - (LEN - 12) / 2)), decor({ collide = false, shadow = false }))
+	end
+	-- the backstop: an earth berm (slope toward the shooters), a log revetment at its foot, sandbags
+	local bz = -4 - LEN - 6
+	local BW = LANES * LW + 14
+	local EARTH = Color3.fromRGB(132, 104, 72)
+	P(Vector3.new(BW, 10, 8), EARTH, CFrame.new(c + Vector3.new(0, 5, bz - 4)), { material = M.Sand })
+	Kit.Wedge(Vector3.new(BW, 10, 9), EARTH, CFrame.new(c + Vector3.new(0, 5, bz + 4.5)) * CFrame.Angles(0, math.pi, 0), { material = M.Sand })
+	P(Vector3.new(BW + 0.4, 0.6, 8.4), Color3.fromRGB(92, 138, 74), CFrame.new(c + Vector3.new(0, 10.3, bz - 4)), decor({ material = M.Grass }))
+	for i = 0, 2 do -- logs along the foot
+		local lg = CFrame.new(c + Vector3.new(0, 0.7 + i * 1.25, bz + 9.6 - i * 1.1))
+		P(Vector3.new(BW - i * 0.6, 1.3, 1.3), Color3.fromRGB(110, 80, 56):Lerp(Color3.fromRGB(90, 64, 44), i * 0.3), lg, { shape = Enum.PartType.Cylinder, material = M.Wood })
+	end
+	for _, sx in ipairs({ -1, 1 }) do -- sandbag walls closing the range sides at the berm
+		for i = 0, 3 do
+			P(Vector3.new(2.4, 1.1, 3.4), Color3.fromRGB(196, 178, 136), CFrame.new(c + Vector3.new(sx * (half + 3), 0.55 + i * 1.05, bz + 9 + (i % 2) * 0.3)), decor({ material = M.Fabric }))
+		end
+	end
+	-- the range flag (red = live fire) and an ammunition stack behind the shed
+	Kit.Flag(c + Vector3.new(half + 4, 0, -2), Color3.fromRGB(210, 40, 36), 16)
+	Kit.CrateStack(c + Vector3.new(-half - 6, 0, 8))
+	Kit.Crate(c + Vector3.new(half + 5, 0, 8), 3, 0.3)
+	Kit.Barrel(c + Vector3.new(half + 5, 0.5, 11.5))
+	Kit.Bench(CFrame.new(c + Vector3.new(-10, 0, 9)))
+	Kit.Bench(CFrame.new(c + Vector3.new(10, 0, 9)))
+	Kit.Lamp(c + Vector3.new(-half - 2, 0, 3))
+	Kit.Lamp(c + Vector3.new(half + 2, 0, 3))
+	ctx.reserve(x, z - LEN / 2 - 4, LEN / 2 + 16)
+	ctx.reserve(x - half / 2, z, 14)
+	ctx.reserve(x + half / 2, z, 14)
+end
+
 local function bastionRock(ctx, api)
 	local WHITE, NAVY, STONE = NAVY_WHITE, NAVY_BLUE, Color3.fromRGB(176, 172, 166)
 	local cx = ctx.c.X
@@ -1060,6 +1234,10 @@ local function bastionRock(ctx, api)
 	Kit.Flag(ctx.at(46, 56), Color3.fromRGB(60, 110, 220), 9)
 	Kit.CrateStack(ctx.at(48, 80))
 
+	-- ===== the back (0.1.175): the powder magazine west, the firing range east (lanes run toward the back shore) =====
+	powderMagazine(ctx, -66, -130)
+	firingRange(ctx, 92, -108)
+
 	-- people: the Marine Registrar (Marine Cadets start in front of him), the instructor, the trader
 	api.npc(ctx, "Marine", "Marine Registrar", Color3.fromRGB(70, 110, 200), "marine", -12, 64, { SubTitle = "Join the Marines" }, v(-12, 100))
 	guide(ctx, api, 14, 64, v(14, 100))
@@ -1074,6 +1252,8 @@ local function bastionRock(ctx, api)
 	path(ctx, { v(96, 56), v(134, 76) }, 5, COBBLE, M.Cobblestone)
 	path(ctx, { v(-24, 40), v(-50, 60), v(-66, 86) }, 6)
 	path(ctx, { v(-30, 132), v(-80, 140), v(-108, 150) }, 5, COBBLE, M.Cobblestone)
+	path(ctx, { v(-50, 60), v(-76, 4), v(-84, -56), v(-66, -102) }, 5) -- round the academy rock to the magazine
+	path(ctx, { v(122, 40), v(118, -14), v(102, -64), v(92, -96) }, 5, COBBLE, M.Cobblestone) -- barracks -> firing range
 	spawnPoint(ctx, 0, 112)
 	greenery(ctx, 150, "pine")
 	-- shore rocks, kept off the sea wall

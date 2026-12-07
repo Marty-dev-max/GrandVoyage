@@ -231,11 +231,37 @@ end
 F.Drops = {
 	Ship = { [1] = 0.001, [2] = 0.003, [3] = 0.01 }, -- NPC ship sunk, by tier
 	CaptainChest = 0.005,
-	Boss = 0.02, -- MVP
-	TreeInterval = 45 * 60, -- a fruit appears on a random island this often (per server)
+	Boss = 0.02, -- (old MVP-only roll; 0.1.228 uses BossByLevel below)
+	-- 0.1.228 Fruits v3 F4: every player with a share of the boss (GearSets.MinShare, the MVP always) rolls their own
+	-- chance by the boss level: Lv < 30 = 1%, 30-49 = 2%, 50+ = 3%
+	BossByLevel = { { below = 30, chance = 0.01 }, { below = 50, chance = 0.02 }, { chance = 0.03 } },
+	TreeInterval = 45 * 60, -- a fruit appears on a hidden Fruit Spot (Config/FruitSpots) this often (per server)
 	TreeLifetime = 15 * 60,
+	WitherFor = 3 * 60, -- its last minutes it withers (darker, shrinks, its light sputters): about to vanish
 	AnnounceRank = 5, -- Legendary and above are announced server-wide
 }
+-- 0.1.228 F4: where a spot is, in words ({dir} = compass side of the island, {island} = its name / "an island to the
+-- west" / "this island"), and the tavern keeper's lines around it (FruitService.Rumor)
+F.SpotWords = {
+	peak = "up on the highest rocks of {island}",
+	tree = "under the roots of the tallest tree on {island}",
+	shore = "on a lonely {dir} beach of {island}",
+	den = "at the mouth of a beast's den on {island}",
+	hollow = "inside a hollow stump on {island}",
+}
+F.SpotRumor = {
+	"A sweet smell's been drifting from %s. Something strange is growing there.",
+	"Gulls keep circling %s. A glowing fruit, if you ask me.",
+	"A fisherman swears he saw a light %s last night. Hummed like a bee, he said.",
+}
+function F.BossChance(level)
+	for _, b in ipairs(F.Drops.BossByLevel) do
+		if not b.below or (level or 1) < b.below then
+			return b.chance
+		end
+	end
+	return 0
+end
 
 -- Slingshot Launch (Bounce passive, v0.25.66): hold right mouse to aim a spot, hold left mouse = both arms stretch out
 -- and grab it, let go = fling yourself there (Controllers/Slingshot; server CombatService "Sling" checks it)

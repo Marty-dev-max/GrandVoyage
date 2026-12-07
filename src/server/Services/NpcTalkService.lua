@@ -503,7 +503,9 @@ function NT.OnTalk(player, entry)
 		return
 	end
 	lastRumor[player] = now
-	say(player, entry.model, NT.Rumor(), 0.8)
+	-- 0.1.228 Fruits v3 F4: while a strange fruit is out, the tavern keeper talks of where it grows
+	local fruitLine = entry.role == "Tavern" and R.FruitService and R.FruitService.Rumor(player, entry.island)
+	say(player, entry.model, fruitLine or NT.Rumor(), 0.8)
 end
 
 -- the Informant: beside each island's Tavern (else its Shop), facing the same way, on the ground found there

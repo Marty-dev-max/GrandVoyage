@@ -270,11 +270,24 @@ local function dress(m)
 	e:Emit(30)
 	task.spawn(function()
 		while m.Parent and body.Parent do
-			task.wait(1.8 + math.random() * 0.6)
-			flash(0.8)
-			e:Emit(8)
-			task.wait(0.22)
-			flash(0.5)
+			if m:GetAttribute("Withering") then
+				-- 0.1.228 F4: about to vanish: the light sputters (dips + weak uneven blinks), few dull sparks
+				task.wait(0.5 + math.random() * 1.2)
+				if light then
+					light.Brightness = 0.4
+					TweenService:Create(light, TweenInfo.new(0.25), { Brightness = 1.6 }):Play()
+				end
+				if math.random() < 0.4 then
+					flash(0.25)
+					e:Emit(2)
+				end
+			else
+				task.wait(1.8 + math.random() * 0.6)
+				flash(0.8)
+				e:Emit(8)
+				task.wait(0.22)
+				flash(0.5)
+			end
 		end
 	end)
 end

@@ -1229,6 +1229,26 @@ do
 	local tw = TC.FruitMods({ talents = { "WanderingTwister" }, fruit = blaze }, Fr.ById.Blaze.skills[2])
 	check(tw ~= nil and tw.ticks == Fr.ById.Blaze.skills[2].ticks + 2, "FruitMods adds to the skill's own field")
 	print("  fruits v3 F3:", errors == 0, nFruit, "fruit cards +", nLine, "line cards")
+	-- F4 (0.1.228): hidden Fruit Spots for every island (tools/fruit_spots.luau), boss chance by level, hint words
+	local Spots = req(Shared.Config.FruitSpots)
+	local IslandsCfg = req(Shared.Config.Islands)
+	local ids, nSpots = {}, 0
+	for _, isl in ipairs(IslandsCfg.List) do
+		local e = Spots[isl.id]
+		check(e ~= nil and #e.spots >= 3 and #e.spots <= 5, isl.id .. " needs 3-5 Fruit Spots (re-run tools/fruit_spots.luau)")
+		for _, s in ipairs(e and e.spots or {}) do
+			check(not ids[s.id] and Fr.SpotWords[s.kind] ~= nil and s.pos.Y > 1.5, "Fruit Spot " .. s.id)
+			ids[s.id] = true
+			nSpots += 1
+			local d = math.sqrt((s.pos.X - isl.x) ^ 2 + (s.pos.Z - (isl.z or 0)) ^ 2)
+			check(d < isl.radius * 2.5, s.id .. " is " .. math.floor(d) .. " studs from " .. isl.id .. "'s middle (wrong island?)")
+		end
+	end
+	for _, k in ipairs({ "peak", "tree", "shore", "den", "hollow" }) do
+		check(Fr.SpotWords[k] ~= nil, "SpotWords." .. k)
+	end
+	check(Fr.BossChance(10) == 0.01 and Fr.BossChance(30) == 0.02 and Fr.BossChance(49) == 0.02 and Fr.BossChance(80) == 0.03, "BossChance by level")
+	print("  fruits v3 F4:", errors == 0, nSpots, "Fruit Spots")
 end
 -- C3 (0.1.223-remake): the Tutorial on the Origin islands (Config/Tutorial + the prologue chains in Config/Quests)
 do

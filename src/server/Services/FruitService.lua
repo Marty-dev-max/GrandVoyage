@@ -328,25 +328,177 @@ local function groundAt(x, z)
 end
 
 -- (Dev tab "spawnfruit" too: since v0.25.61 the tester is told only if they hold the Fruit Notifier, like everyone)
-function FS.SpawnTreeFruit()
+-- ===== Fruit Spots (0.1.228 Fruits v3 F4, docs/Plan-Fruits-v3.md sec 6) =====
+-- Config/FruitSpots (tools/fruit_spots.luau: peak / tree / shore per island) + monster dens and grove hollows that
+-- MobZones builds at server start (attr FruitSpot + SpotAt). One spot is picked per spawn; its ground is re-checked
+-- with a ray, a spot without ground is skipped. Tavern keepers hint where (NT.Rumor -> FS.Rumor).
+local FruitSpots = require(Shared.Config.FruitSpots)
+local active -- { island, spot, hint words } while a spawned fruit is out
+local function spotList()
+	local list = {}
+	for _, isl in ipairs(Islands.List) do
+		local entry = FruitSpots[isl.id]
+		for _, s in ipairs(entry and entry.spots or {}) do
+			table.insert(list, { id = s.id, kind = s.kind, pos = s.pos, island = isl })
+		end
+	end
+	for i, s in ipairs(FruitSpots.Extra or {}) do
+		local isl = Islands.ById[s.island]
+		if isl then
+			table.insert(list, { id = "Extra_" .. i, kind = s.kind or "peak", pos = s.pos, island = isl })
+		end
+	end
+	local zones = workspace:FindFirstChild("World") and workspace.World:FindFirstChild("MobZones")
+	for _, d in ipairs(zones and zones:GetChildren() or {}) do
+		local kind, at = d:GetAttribute("FruitSpot"), d:GetAttribute("SpotAt")
+		if kind and typeof(at) == "Vector3" and R.AffinityService then
+			local isl = Islands.ById[R.AffinityService.IslandAt(at) or ""]
+			if isl then
+				table.insert(list, { id = kind .. "_" .. math.floor(at.X) .. "_" .. math.floor(at.Z), kind = kind, pos = at, island = isl })
+			end
+		end
+	end
+	return list
+end
+FS.SpotList = spotList
+
+-- the ground under a spot (nil = gone: the map changed under it)
+local function spotGround(pos)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip = { workspace:FindFirstChild("Monsters"), workspace:FindFirstChild("Ships") }
+	for _, pl in ipairs(Players:GetPlayers()) do
+		table.insert(skip, pl.Character)
+	end
+	params.FilterDescendantsInstances = skip
+	params.RespectCanCollide = true
+	local hit = workspace:Raycast(pos + Vector3.new(0, 4, 0), Vector3.new(0, -12, 0), params) -- under a den roof (6 up)
+	if hit and hit.Material ~= Enum.Material.Water and hit.Position.Y > 1.5 then
+		return hit.Position
+	end
+	return nil
+end
+
+local DIRS = { "east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east" }
+local function compass(from, to)
+	local d = to - from
+	if Vector2.new(d.X, d.Z).Magnitude < 1 then
+		return "middle"
+	end
+	-- +x = east, -z = north
+	local a = math.atan2(d.Z, d.X)
+	return DIRS[(math.floor(a / (math.pi / 4) + 0.5) % 8) + 1]
+end
+
+-- where the fruit is, in words: "on the lonely west beach of Conch Bay" (island = its name or "an island")
+function FS.SpotWords(kind, dir, island)
+	local W = Fruits.SpotWords[kind] or Fruits.SpotWords.peak
+	return (string.gsub(string.gsub(W, "{dir}", dir), "{island}", island))
+end
+
+-- a tavern keeper's line about the fruit out there (nil = none): the place where it grows; the island by name
+-- only if you charted it, else the direction from this island
+function FS.Rumor(player, islandId)
+	if not active or not active.model.Parent then
+		return nil
+	end
+	local p = profile(player)
+	local Charts = require(Shared.Modules.Charts)
+	local isl = active.island
+	local name
+	if p and Charts.Known(isl.id, p.unlocked, p.quest and p.quest.step) then
+		name = isl.name
+	else
+		local here = Islands.ById[islandId or ""]
+		name = here and here ~= isl and ("an island to the " .. compass(Vector3.new(here.x, 0, here.z or 0), Vector3.new(isl.x, 0, isl.z or 0)))
+			or "this island"
+	end
+	if isl.id == islandId then
+		name = "this island"
+	end
+	local lines = Fruits.SpotRumor
+	return string.format(lines[math.random(1, #lines)], FS.SpotWords(active.kind, active.dir, name))
+end
+
+-- withering: the last Drops.WitherFor seconds the fruit darkens, shrinks and its light sputters (FruitAlert flickers)
+local function wither(m, f)
+	m:SetAttribute("Withering", true)
+	local body = m.PrimaryPart
+	local light = body and body:FindFirstChildOfClass("PointLight")
+	local dark = Color3.fromRGB(70, 50, 35)
+	local start, scale0 = os.clock(), m:GetScale()
+	local base = {}
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then
+			base[d] = d.Color
+		end
+	end
+	while m.Parent do
+		local t = math.clamp((os.clock() - start) / Fruits.Drops.WitherFor, 0, 1)
+		for d, c in pairs(base) do
+			if d.Parent then
+				d.Color = c:Lerp(dark, t * 0.75)
+			end
+		end
+		pcall(function()
+			m:ScaleTo(scale0 * (1 - 0.3 * t))
+		end)
+		if light then
+			light.Color = f.color:Lerp(dark, t * 0.6)
+		end
+		task.wait(1)
+	end
+end
+
+-- spotId (Dev tab): that spot, else a random one; falls back to the old random island ground when no spot is left
+function FS.SpawnTreeFruit(spotId)
 	if spawned and spawned.Parent then
 		spawned:Destroy()
 	end
-	local island = Islands.List[math.random(1, #Islands.List)]
-	local pos
-	for _ = 1, 30 do
-		local a, d = math.random() * math.pi * 2, island.radius * (0.25 + math.random() * 0.5)
-		pos = groundAt(island.x + math.cos(a) * d, (island.z or 0) + math.sin(a) * d)
-		if pos then
+	local spots = spotList()
+	local spot, pos
+	for _ = 1, 12 do
+		local s
+		if spotId then
+			for _, c in ipairs(spots) do
+				if c.id == spotId then
+					s = c
+				end
+			end
+		elseif #spots > 0 then
+			s = spots[math.random(1, #spots)]
+		end
+		pos = s and spotGround(s.pos)
+		if pos or spotId then
+			spot = s
 			break
 		end
 	end
+	local island = spot and spot.island or Islands.List[math.random(1, #Islands.List)]
 	if not pos then
-		return
+		spot = nil
+		for _ = 1, 30 do
+			local a, d = math.random() * math.pi * 2, island.radius * (0.25 + math.random() * 0.5)
+			pos = groundAt(island.x + math.cos(a) * d, (island.z or 0) + math.sin(a) * d)
+			if pos then
+				break
+			end
+		end
+	end
+	if not pos then
+		return nil
 	end
 	local f = pickFruit()
 	local m, prompt = fruitModel(f, pos)
 	spawned = m
+	local centerAt = FruitSpots[island.id] and FruitSpots[island.id].center or Vector3.new(island.x, 0, island.z or 0)
+	active = { model = m, island = island, kind = spot and spot.kind or "peak", dir = compass(centerAt, pos) }
+	m:SetAttribute("SpotKind", active.kind)
+	task.delay(math.max(0, Fruits.Drops.TreeLifetime - Fruits.Drops.WitherFor), function()
+		if m.Parent then
+			wither(m, f)
+		end
+	end)
 	-- Fruit Notifier holders (Store) learn the island + get a marker and the narrator (FruitAlert); never which fruit
 	-- v0.25.59 (owner): only Fruit Notifier holders are told (announce + FruitAlert); nobody else hears of it
 	for _, pl in ipairs(game:GetService("Players"):GetPlayers()) do
@@ -357,7 +509,7 @@ function FS.SpawnTreeFruit()
 			Net.Push(pl, "Announce", { text = "📡 A strange fruit has appeared on " .. island.name .. "!", rarity = "Epic" })
 			Net.Push(pl, "FruitSpawn", { knows = true, island = island.id, name = island.name, pos = m.PrimaryPart.Position, life = Fruits.Drops.TreeLifetime })
 		else
-			Net.Push(pl, "Announce", { text = "🍎 A strange fruit has appeared somewhere in the sea...", rarity = "Epic" })
+			Net.Push(pl, "Announce", { text = "🍎 A strange fruit has appeared somewhere in the sea... tavern keepers may have heard where.", rarity = "Epic" })
 		end
 	end
 	prompt.Triggered:Connect(function(player)
@@ -373,6 +525,7 @@ function FS.SpawnTreeFruit()
 			m:Destroy()
 		end
 	end)
+	return m, island, spot
 end
 
 -- ===== holding a fruit (v0.25.33, owner): Use in the Bag puts it in your right hand; a click then picks

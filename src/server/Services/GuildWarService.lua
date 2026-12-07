@@ -13,6 +13,7 @@ local ItemDB = require(Shared.Modules.ItemDB)
 
 local GW = {}
 local R
+local devFruitSpot = 0 -- Dev tab "Next Fruit Spot" (0.1.228)
 local active = false
 local endsAt = 0
 local owners = {} -- fortId -> { guildId, guildName, faction }
@@ -297,6 +298,20 @@ function GW.Start()
 		elseif data.cmd == "mastery" then
 			R.FruitService.GainMastery(player, 5000)
 		elseif data.cmd == "spawnfruit" then
+			-- 0.1.228 F4: "next" = the next Fruit Spot in order, you land beside it (check every spot: not in the ground)
+			if tostring(data.value) == "next" then
+				local list = R.FruitService.SpotList()
+				if #list == 0 then
+					return false, "no Fruit Spots"
+				end
+				devFruitSpot = devFruitSpot % #list + 1
+				local s = list[devFruitSpot]
+				local m, _, spot = R.FruitService.SpawnTreeFruit(s.id)
+				if m and m.PrimaryPart and player.Character then
+					player.Character:PivotTo(CFrame.new(m.PrimaryPart.Position + Vector3.new(5, 3, 5), m.PrimaryPart.Position))
+				end
+				return true, string.format("Fruit Spot %d/%d %s (%s, %s)%s", devFruitSpot, #list, s.id, s.kind, s.island.name, spot and "" or " - NO GROUND there, fell back to a random place")
+			end
 			R.FruitService.SpawnTreeFruit() -- alert only if the tester holds the Fruit Notifier (v0.25.61)
 		elseif data.cmd == "models" then
 			local n = R.AssetService.Gallery(caller)

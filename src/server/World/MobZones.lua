@@ -173,7 +173,9 @@ function LAIR.den(p, out)
 	end
 	local yaw = math.atan2(out.X, out.Z)
 	blk(Vector3.new(14, 3, 9), stone:Lerp(Color3.new(1, 1, 1), 0.05), CFrame.new(p + Vector3.new(0, 7.5, 0) + out * 1.5) * CFrame.Angles(0, yaw, 0), M.Slate, { collide = true })
-	blk(Vector3.new(5.5, 5.5, 0.4), Color3.fromRGB(16, 14, 14), CFrame.new(p + Vector3.new(0, 2.9, 0) - out * 1.2) * CFrame.Angles(0, yaw, 0), M.SmoothPlastic)
+	local mouth = blk(Vector3.new(5.5, 5.5, 0.4), Color3.fromRGB(16, 14, 14), CFrame.new(p + Vector3.new(0, 2.9, 0) - out * 1.2) * CFrame.Angles(0, yaw, 0), M.SmoothPlastic)
+	mouth:SetAttribute("FruitSpot", "den") -- 0.1.228 Fruits v3 F4: a hidden fruit may grow under the roof (FruitService)
+	mouth:SetAttribute("SpotAt", p)
 	blk(Vector3.new(9, 3.5, 3), Color3.fromRGB(96, 130, 70), CFrame.new(p + Vector3.new(0, 9.6, 0) + out * 2) * CFrame.Angles(0, yaw, 0), M.Grass)
 	bones(p - out * 6 + side * 3, 0.4)
 	bones(p - out * 9 - side * 4, 2.1)
@@ -194,7 +196,9 @@ function LAIR.grove(p, out)
 			blk(Vector3.new(1.6, 1.8, 1.2), Color3.fromRGB(250, 214, 60), CFrame.new(q + Vector3.new(0, 11.4, 0)), M.SmoothPlastic)
 		end
 	end
-	blk(Vector3.new(3.2, 3.6, 0.3), Color3.fromRGB(30, 20, 14), CFrame.new(p + Vector3.new(0, 1.8, 0) - out * 4.1) * CFrame.Angles(0, math.atan2(out.X, out.Z), 0), M.SmoothPlastic)
+	local hollow = blk(Vector3.new(3.2, 3.6, 0.3), Color3.fromRGB(30, 20, 14), CFrame.new(p + Vector3.new(0, 1.8, 0) - out * 4.1) * CFrame.Angles(0, math.atan2(out.X, out.Z), 0), M.SmoothPlastic)
+	hollow:SetAttribute("FruitSpot", "hollow") -- 0.1.228 Fruits v3 F4: a hidden fruit may sit in the stump hollow
+	hollow:SetAttribute("SpotAt", p - out * 5.4)
 end
 function LAIR.wallow(p, out)
 	-- mud pools with a shine and a broken fence behind them

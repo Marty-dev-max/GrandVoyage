@@ -598,7 +598,13 @@ local function rewards(mob, o)
 		R.PvPService.OnMobKilled(top, def)
 		R.FruitService.OnKill(top)
 		if def.isBoss then
-			R.FruitService.RollDrop(top, require(Shared.Config.Fruits).Drops.Boss, "MVP " .. def.name)
+			-- 0.1.228 Fruits v3 F4: personal fruit roll for everyone who earned a share, chance by the boss level
+			local fruitChance = require(Shared.Config.Fruits).BossChance(def.level)
+			for pl, dmg in pairs(mob.damageBy or {}) do
+				if not o.noDrops and pl.Parent and (pl == top or dmg / mob.maxHp >= GearSets.MinShare) then
+					R.FruitService.RollDrop(pl, fruitChance, (pl == top and "MVP " or "") .. def.name)
+				end
+			end
 			R.PearlService.Earn(top, require(Shared.Config.Pearls).Sources.MVP, "mvp")
 			R.QuestService.Event(top, "Boss", def.id)
 		end

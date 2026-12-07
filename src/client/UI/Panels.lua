@@ -4677,6 +4677,7 @@ function Panels.Settings(args)
 			table.insert(fruitButtons, { "+Mastery", "mastery" })
 			table.insert(fruitButtons, { "Remove Fruit", "removefruit" })
 			table.insert(fruitButtons, { "Spawn Tree Fruit", "spawnfruit" })
+			table.insert(fruitButtons, { "Next Fruit Spot", "spawnfruit", "next" }) -- 0.1.228: each hidden spot in turn, you land beside it
 			devGrid("Cursed Fruits", "🍎", T.Pink, fruitButtons)
 			devGrid("Role", "🏴", T.Red, { { "Four Tempests", "role", "FourTempests" }, { "Seven Privateers", "role", "SevenPrivateers" }, { "Remove Role", "role", "none" } })
 			devGrid("Toki", "👑", T.Gold, { { "Conqueror Toki", "toki", "Conqueror" }, { "Remove Toki", "toki", "none" } })

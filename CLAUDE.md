@@ -49,7 +49,10 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
   is offset by the padding (UI.Button fitBevel + icon x -26 compensate). The pixel font (Press Start 2P) has no
   arrows / pencil glyphs like ▾ ▴ ✎ (they draw as a box): use ASCII or a pixel icon. Live UI check: Studio MCP
   start_stop_play, click PLAY with user_mouse_input at the button's AbsolutePosition (GUI space, inset excluded), then
-  keys (I, K, ...) + screen_capture. Never require client modules from execute_luau to drive the game: it gets a
+  keys (I, K, ...) + screen_capture. The MCP screen_capture does NOT draw `AlwaysOnTop = true` BillboardGuis
+  (shields, damage numbers, prompt cards, WANTED / event tags): they DO draw in the real Studio window and in game
+  (0.1.162, checked with a computer-use screenshot of Studio with every post effect on). To check one, screenshot the
+  Studio window with computer-use; never "fix" a billboard because screen_capture misses it. Never require client modules from execute_luau to drive the game: it gets a
   separate copy (Menu.Play there sent MenuPlay but left the real menu stuck).
 - Never add custom fields or methods to Roblox Instances (`function btn:Foo()` errors and silently broke the whole HUD once).
   Use module functions such as `UI.SetButtonColor(btn, color)`.

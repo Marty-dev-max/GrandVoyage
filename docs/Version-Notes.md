@@ -2867,3 +2867,14 @@ New version notes go at the END of the remake section.
     night lift + cool tint, under water lift + teal tint; fill SpotLight 2.8 at night (90 deg, range 80) and a teal key
     2.4 under water. Prop `scale` is now relative (`ScaleTo(GetScale() * scale)`): it reset Build.gull's 1.4-stud
     normalisation (the beach gull was huge). Shot 3 and shot 7 cameras pulled back.
+  * 0.1.162-remake (AlwaysOnTop check): `AlwaysOnTop = true` BillboardGuis DO draw in this game. The 0.1.154 /
+    v0.25.156 "never drew" findings were a tool artifact: Studio's MCP `screen_capture` leaves out the AlwaysOnTop
+    billboard layer. Proof in Play (Ultra, UltraDOF + menu DepthOfField + UIBlur + Bloom + SunRays + Stylize all on):
+    a red AlwaysOnTop square, a magenta AlwaysOnTop square parented to PlayerGui and a green AlwaysOnTop = false
+    square all showed in a computer-use screenshot of the Studio window, while screen_capture of the same moment
+    showed only the green one; in the world the SAFE shield (Shields.lua) showed on the chest in the real window and
+    was missing from screen_capture. Post effects (DepthOfField included) do not hide them. So no billboard was
+    changed: Shields, Interact prompt cards, VFX damage numbers + MobAlert "!", BountyHunt, FruitAlert, IslandEvents,
+    SeaEvents, Readability aggro "!", NpcTalk TreasureMark, EchoConch and Welcome choices keep AlwaysOnTop = true.
+    QuestPath's ScreenGui pin (0.1.154) and Sailing's screen range label (v0.25.156) work and stay; their comments
+    are corrected. Rule added to CLAUDE.md (check billboards with a computer-use screenshot of Studio).

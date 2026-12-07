@@ -19,7 +19,8 @@
 --    The arrow's heading eases toward the aim (no snapping) with a small dead zone.
 --  * 0.1.143 (owner): a pixel map-pin marker floats over the objective (BillboardGui, AlwaysOnTop, scroll icon + distance),
 --    seen from afar; it fades out when you are within MARK_NEAR studs and back in past MARK_FAR.
---    0.1.154: drawn on its own ScreenGui at the objective's screen point (an AlwaysOnTop BillboardGui never drew here).
+--    0.1.154: drawn on its own ScreenGui at the objective's screen point (0.1.162: AlwaysOnTop billboards DO draw; the
+--    0.1.154 "never drew" came from Studio MCP screen_capture, which leaves them out. The ScreenGui pin is kept).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local PathfindingService = game:GetService("PathfindingService")
@@ -271,10 +272,11 @@ local PIN = {
 local PIN_COLORS = { O = Color3.fromRGB(26, 18, 8), G = Color3.fromRGB(214, 138, 18), Y = Color3.fromRGB(255, 212, 60) }
 local PX = 4
 local mark -- { gui, bb (holder frame), scale, fades = { {obj, prop, base} }, dist, shown }
--- 0.1.154 (Studio check): an AlwaysOnTop BillboardGui never drew in this game (seen in Play: an AlwaysOnTop test
--- square did not draw, the same square with AlwaysOnTop = false did; Sailing's range tag hit the same in v0.25.156)
--- and without AlwaysOnTop the trees hide the pin. So the pin is a plain frame on its own ScreenGui, moved to the
--- objective's screen point every frame. Cutscene hides every ScreenGui each frame: never force Enabled back on here.
+-- 0.1.154: the pin is a plain frame on its own ScreenGui, moved to the objective's screen point every frame (seen
+-- through trees, under the HUD windows). It was moved off an AlwaysOnTop BillboardGui because the pin "never drew",
+-- but 0.1.162 found that was the Studio MCP screen_capture tool: it leaves out AlwaysOnTop billboards, which DO draw
+-- in the real Studio window and in game. The ScreenGui pin works and stays. Cutscene hides every ScreenGui each
+-- frame: never force Enabled back on here.
 local function buildMarker()
 	local w, h = #PIN[1], #PIN
 	local gui = Instance.new("ScreenGui")

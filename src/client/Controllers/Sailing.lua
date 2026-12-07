@@ -694,7 +694,8 @@ local function cannonsOf(ship)
 	return list
 end
 -- v0.25.155 (#31): with a crow's nest the aim shows the range: distance to the pointer / the gun's reach
--- v0.25.156: a screen label over the landing mark (the first try, a BillboardGui on the mark, never drew in Play)
+-- v0.25.156: a screen label over the landing mark (the first try, a BillboardGui on the mark, "never drew in Play":
+-- 0.1.162 found the Studio MCP screen_capture leaves out AlwaysOnTop billboards; the screen label works and stays)
 local rangeGui, rangeLabel
 local tagged = false
 local function rangeTag(mark, target, c)

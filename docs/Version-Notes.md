@@ -3221,3 +3221,25 @@ New version notes go at the END of the remake section.
     OriginService.Apply sets seenIntro = false, so the intro cutscene plays again after the new pick. Only the slot
     being played is reset (other slots and the account's bought spins are untouched). Not checked in Studio yet
     (Studio lock held by S7 at the time).
+  * 0.1.197 + 0.1.200-remake (S7, owner: "make the spawn after character creation match the story"): audit in Studio
+    (0.1.196) = every Origin cut from the end of its intro to somewhere else: Castaway beach (320,145) vs Daybreak
+    SpawnPoint (241,12) ~155 studs; Marine Cadet ~75 (stores vs Registrar); Bounty Hunter ~63 (wharf street vs Bounty
+    Board); Outlaw ~40 and facing the other way (camp south edge vs Rattle Jack); Relic Seeker ~45, outside the library
+    door vs in front of the Librarian INSIDE it.
+    - Config/Cutscenes: each intro has `land = { at = {x, z}, look = {dx, dz} | lookNpc = role }` in the same anchor
+      units as its shots (world = frame CFrame * (a * scale, 0, b * scale)).
+    - `OriginService.SpawnCFrame`: landCFrame(o) first = raycast from y 600 (RespectCanCollide, Monsters + player
+      characters excluded), never water / at or below SeaLevel + 0.5, 3 x 5.5 x 3 room box free of CanCollide parts;
+      else rings of 8 at 3 / 6 studs; facing the lookNpc (WorldBuilder.FindNPC) or the look direction. The old spot in
+      front of the Origin NPC stays as the fallback. Still first spawn only (`originSpawn`): skip = the same spot (the
+      spawn happens before the intro), later logins use lastPos, knock-outs the home port. `O.LandCFrame(id)` + Admin
+      `originland <OriginId>` (GuildWarService) teleport there for tests.
+    - 0.1.200: since the real character now stands on the set where the last shot ends, the client Cutscene hides it
+      for the intro: its BaseParts/Decals Transparency -> 1 (saved in ctx.ownTransp, NOT LocalTransparencyModifier: the
+      camera's TransparencyController owns that on your own character), new descendants too, its billboards (PlayerGui
+      nameplates adorned on it) disabled; crew followers (workspace.CrewFollowers) + pets (PetsFX) get LTM 1 + billboards
+      off. Done AFTER the cast loop (the hero copy is cloned from the character). Restored on end / skip.
+    - Studio (0.1.200): originland puts all 5 on solid ground (Rock / Grass / WoodPlanks / Grass / Grass); scrub to the
+      last shot shows only the cutscene hero; clearing it brings the camera behind you at that spot with crew + pets
+      back. Testing Outlaw with a non-Outlaw save on Rumhold triggers the WelcomeService gang (outsider) as designed;
+      a real Outlaw is a local and is never welcomed.

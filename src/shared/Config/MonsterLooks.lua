@@ -1,7 +1,8 @@
 -- MonsterLooks (v0.25.32, owner): humanoid monsters are voxel characters like the players (Modules/VoxelChar on an
 -- R15 rig) that keep their old design: outfit colors, hair, face, and their signature accessories (Config/Accessories)
 -- which are also items they drop. Style names come from Config/Looks; colors are hex like the player looks.
---   attack = the R15 clip they swing with (Config/AnimClips), held = the weapon block model in their hand.
+--   attack = the R15 clip they swing with (Config/AnimClips), held = the weapon block model in their hand,
+--   hold = an upper-body loop they carry it with (0.1.185: the rifle monsters' Rifle_Ready port arms).
 local Looks = require(script.Parent.Looks)
 
 local L = {}
@@ -67,7 +68,7 @@ ById.MarineRecruit = look({ hair = "Short", eyes = "Stern", mouth = "Flat", shir
 	acc = { "MarineCap" }, held = "HeldCutlass", attack = "Sword_Slash" })
 ById.MarineRifleman = look({ hair = "Buzz", eyes = "Stern", mouth = "Clench", shirt = "Sailor Stripes", pants = "Long Pants", shoes = "Boots",
 	hair1 = "1C1A22", shirt1 = "DCE6FA", shirt2 = "3C5AAA", pants1 = "3C5AAA", skin = "EABE96", eyes1 = "3C3C46", eyes2 = "1C1C24",
-	acc = { "MarineCap" }, held = "HeldRifle", attack = "Sling_Shoot" })
+	acc = { "MarineCap" }, held = "HeldRifle", hold = "Rifle_Ready", attack = "Rifle_Shoot" })
 ById.ClownGrunt = look({ hair = "Bald", eyes = "Crazed", mouth = "Painted", mark = "ClownPaint", shirt = "Belted Tunic", pants = "Baggy", shoes = "Clogs",
 	shirt1 = "FF7878", shirt2 = "FFF0B4", pants1 = "4678D2", skin = "FAF0EB", eyes1 = "30B040", eyes2 = "106020",
 	acc = { "ClownWig", "ClownNose" }, held = "HeldClub", attack = "Hammer_Smash" })
@@ -88,7 +89,7 @@ ById.StarvedPirate = look({ hair = "Shaggy Long", eyes = "Tired", mouth = "Nervo
 	acc = { "Bandana", "BeardBrown" }, held = "HeldCutlass", attack = "Sword_Slash" })
 ById.ArmoredGunner = look({ hair = "Buzz", eyes = "Stern", mouth = "Scowl", mark = "Scar", shirt = "Armor Vest", pants = "Cargo", shoes = "Tall Boots",
 	hair1 = "1C1A22", shirt1 = "6E6E78", shirt2 = "46464E", pants1 = "3C3C46", skin = "BE8860", eyes1 = "3C3C46", eyes2 = "1C1C24",
-	acc = { "IronHelmet" }, held = "HeldRifle", attack = "Sling_Shoot" })
+	acc = { "IronHelmet" }, held = "HeldRifle", hold = "Rifle_Ready", attack = "Rifle_Shoot" })
 ById.BountyHunter = look({ hair = "Long Straight", eyes = "Cool", mouth = "Smirk", mark = "Stubble", shirt = "Open Jacket", pants = "Long Pants", shoes = "Buckle Boots",
 	hair1 = "462C1E", shirt1 = "64503C", shirt2 = "C8A064", pants1 = "322822", skin = "EABE96", eyes1 = "70A0A0", eyes2 = "305050",
 	acc = { "Bandana" }, held = "HeldPistol", attack = "Sling_Shoot" })
@@ -97,7 +98,7 @@ ById.MarineElite = look({ hair = "Side Part", eyes = "Determined", mouth = "Flat
 	acc = { "MarineCap", "MarineCoat" }, held = "HeldCutlass", attack = "Sword_Slash" })
 ById.MistSoldier = look({ hair = "Buzz", eyes = "Stern", mouth = "Flat", shirt = "Long Sleeve", pants = "Cargo", shoes = "Boots",
 	hair1 = "54545E", shirt1 = "C8C8D2", shirt2 = "6E6E82", pants1 = "6E6E82", skin = "E2C8AA", eyes1 = "8A8A9A", eyes2 = "4A4A5A",
-	acc = { "MarineCap" }, held = "HeldRifle", attack = "Sling_Shoot" })
+	acc = { "MarineCap" }, held = "HeldRifle", hold = "Rifle_Ready", attack = "Rifle_Shoot" })
 
 -- fish-folk = Tidekin bodies (race + variant from Config/Looks: 1 reef, 2 shark, 3 lionfish, 4 manta)
 ById.SharkfolkBrawler = look({ race = "Tidekin", variant = 2, hair = "Buzz", eyes = "Beady", mouth = "Fang", mark = "Gills", shirt = "Open Vest", pants = "Wide Hakama", shoes = "Barefoot",

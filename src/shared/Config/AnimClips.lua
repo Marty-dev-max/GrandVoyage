@@ -261,6 +261,40 @@ C.Sling_Shoot = { rig = "R15", priority = "Action", strike = 0.13, trail = false
 	{ t = 0.36, pose = SLING_READY },
 } }
 
+-- ===== Musket (Accessories.HeldRifle in the right hand): rifle monsters + the Firing Drill =====
+-- 0.1.185 (owner: "look at how the gun is held" + navy flintlock reference). The Sling clips pulled the right hand back
+-- like a slingshot band, which pointed a held musket at the sky. These poses were solved offline (forward kinematics
+-- on the VoxelChar rest layout, the same math as tools/export_pose.luau) so the hands meet the gun:
+--   AIM   bladed stance (torso turned, left shoulder toward the target, head turned back), the musket level at cheek
+--         height with the butt in the right shoulder, the left hand under the forestock; the wrist (RightHand) turns
+--         the gun level since the musket runs along the hand's -Z.
+--   KICK  the recoil: leaning back, muzzle 14 degrees up.
+--   READY port arms: diagonal across the chest, butt by the right hip, muzzle up past the left shoulder.
+local RIFLE_AIM = { UpperTorso = { 0, -30, 0 }, Head = { -4, 28, 0 }, RightUpperArm = { 114, 53, -56 }, RightLowerArm = { 66, 0, 0 }, RightHand = { -145, -19, -52 },
+	LeftUpperArm = { 20, 42, 64 }, LeftLowerArm = { 38, 0, 0 } }
+local RIFLE_KICK = { UpperTorso = { -5, -30, 0 }, Head = { -8, 28, 0 }, RightUpperArm = { 87, 52, -52 }, RightLowerArm = { 97, 0, 0 }, RightHand = { -136, -39, -19 },
+	LeftUpperArm = { 31, 16, 67 }, LeftLowerArm = { 67, 0, 0 } }
+local RIFLE_READY = { UpperTorso = { 0, -8, 0 }, Head = { 0, 6, 0 }, RightUpperArm = { 13, 35, -20 }, RightLowerArm = { 68, 0, 0 }, RightHand = { -17, 31, -136 },
+	LeftUpperArm = { 46, -29, 43 }, LeftLowerArm = { 79, 0, 0 } }
+-- rifle monsters carry it at port arms while they idle and walk (upper body only: the legs keep Roblox's walk)
+C.Rifle_Ready = { rig = "R15", loop = true, priority = "Idle", length = 1.6, keys = { { t = 0, pose = RIFLE_READY }, { t = 0.8, pose = with(RIFLE_READY, { UpperTorso = { 2, -8, 0 } }) }, { t = 1.6, pose = RIFLE_READY } } }
+-- the monster attack: shoulder, aim, fire (strike), recoil, back to port arms
+C.Rifle_Shoot = { rig = "R15", priority = "Action", strike = 0.32, trail = false, keys = {
+	{ t = 0, pose = RIFLE_READY },
+	{ t = 0.2, pose = RIFLE_AIM },
+	{ t = 0.32, pose = RIFLE_AIM },
+	{ t = 0.38, pose = RIFLE_KICK },
+	{ t = 0.62, pose = RIFLE_AIM },
+	{ t = 0.9, pose = RIFLE_READY },
+} }
+-- the Firing Drill: aimed the whole drill (breathing), a short recoil on each shot (Action2: over the aim)
+C.Rifle_Aim = { rig = "R15", loop = true, priority = "Action", length = 2, keys = { { t = 0, pose = RIFLE_AIM }, { t = 1, pose = with(RIFLE_AIM, { UpperTorso = { 1, -30, 0 } }) }, { t = 2, pose = RIFLE_AIM } } }
+C.Rifle_Fire = { rig = "R15", priority = "Action2", strike = 0.03, trail = false, keys = {
+	{ t = 0, pose = RIFLE_AIM },
+	{ t = 0.05, pose = RIFLE_KICK },
+	{ t = 0.32, pose = RIFLE_AIM },
+} }
+
 -- ===== Navigator (StormBaton): staff strike that throws lightning =====
 local STAFF = { RightUpperArm = { 25, 0, 10 }, RightLowerArm = { 70, 0, 0 } }
 C.Baton_Stance = { rig = "R15", loop = true, priority = "Idle", length = 1.6, keys = { { t = 0, pose = STAFF }, { t = 0.8, pose = with(STAFF, { RightUpperArm = { 28, 0, 10 } }) }, { t = 1.6, pose = STAFF } } }

@@ -17,6 +17,7 @@ local GameConfig = require(Shared.Config.GameConfig)
 local Islands = require(Shared.Config.Islands)
 local Batteries = require(Shared.Config.CoastBatteries)
 local F = require(Shared.Config.FiringRange)
+local Accessory = require(Shared.Modules.Accessory)
 
 local RS = {}
 local R
@@ -185,31 +186,26 @@ end
 
 -- ===== the musket in the shooter's hand =====
 local function giveMusket(char)
-	local hand = char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")
-	if not hand then
+	-- 0.1.185 (owner): the same flintlock the rifle monsters carry (Config/Accessories HeldRifle), held with the
+	-- Rifle_Aim / Rifle_Fire clips; its muzzle block (farthest along the barrel) is named Muzzle for the tracer
+	local hand = char:FindFirstChild("RightHand")
+	if not hand or not Accessory.Has("HeldRifle") then
 		return nil
 	end
-	local m = Instance.new("Model")
-	m.Name = "RangeMusket"
-	local cf = hand.CFrame * CFrame.new(0, -0.2, -1.2)
-	local stock = part(m, Vector3.new(0.4, 0.55, 1.9), cf * CFrame.new(0, -0.05, 0.9), Color3.fromRGB(120, 78, 46), { query = false, material = Enum.Material.Wood })
-	part(m, Vector3.new(0.26, 0.26, 3.6), cf * CFrame.new(0, 0.08, -1.3), Color3.fromRGB(60, 60, 66), { query = false, material = Enum.Material.Metal, name = "Barrel" })
-	part(m, Vector3.new(0.34, 0.3, 1.4), cf * CFrame.new(0, -0.02, -0.4), Color3.fromRGB(110, 72, 42), { query = false, material = Enum.Material.Wood })
-	part(m, Vector3.new(0.3, 0.3, 0.2), cf * CFrame.new(0, 0.08, -3.15), Color3.fromRGB(40, 40, 44), { query = false, material = Enum.Material.Metal, name = "Muzzle" })
+	local m = Accessory.Wear(char, "HeldRifle", "RangeMusket")
+	local fwd = hand.CFrame.LookVector
+	local best, bestD
 	for _, p in ipairs(m:GetChildren()) do
-		p.Anchored = false
-		p.Massless = true
-		if p ~= stock then
-			local w = Instance.new("WeldConstraint")
-			w.Part0, w.Part1 = stock, p
-			w.Parent = p
+		if p:IsA("BasePart") then
+			local d = (p.Position - hand.Position):Dot(fwd)
+			if not bestD or d > bestD then
+				best, bestD = p, d
+			end
 		end
 	end
-	local w = Instance.new("WeldConstraint")
-	w.Part0, w.Part1 = hand, stock
-	w.Parent = stock
-	m.PrimaryPart = stock
-	m.Parent = char
+	if best then
+		best.Name = "Muzzle"
+	end
 	return m
 end
 

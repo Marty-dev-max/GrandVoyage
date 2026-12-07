@@ -3,7 +3,7 @@
 --    it appears and falls back flat when the server drops it (hit or timed out); runners slide between their A and B
 --    attributes. Moved here only (anchored server parts), for everyone near the range.
 --  * your own drill ("RangeStart" push): the camera stands behind you looking down range, the mouse becomes a gun
---    sight, a click / tap shoots (Sling_Shoot clip, musket sound, flash + smoke + tracer), the hit is scored by the
+--    sight, a click / tap shoots (Rifle_Fire recoil, musket sound, flash + smoke + tracer), the hit is scored by the
 --    server ("RangeShot"); a HUD shows the time, score and streak; Esc or the STOP button quits.
 --  * "RangeEnd": the camera comes back and a result window shows the rank, score, accuracy, best and rewards.
 -- Other players see your shots through the "RangeShot" FX (flash + smoke at your musket).
@@ -156,7 +156,7 @@ local function shoot(screenPos, viewport)
 	local m = res and targetOf(res.Instance)
 	local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
 	if hum then
-		Anim.Play(hum, "Sling_Shoot")
+		Anim.Play(hum, "Rifle_Fire")
 	end
 	shotFX(muzzle(), to, m ~= nil)
 	local payload = { id = m and m:GetAttribute("Id") or nil, part = m and res.Instance.Name or nil }
@@ -326,7 +326,7 @@ local function stopRun()
 	end
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if hum then
-		Anim.Stop(hum, "Sling_Stance", 0.2)
+		Anim.Stop(hum, "Rifle_Aim", 0.2)
 	end
 end
 
@@ -361,7 +361,7 @@ local function begin(d)
 		end
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		if hum then
-			Anim.Play(hum, "Sling_Stance", { fade = 0.2 })
+			Anim.Play(hum, "Rifle_Aim", { fade = 0.2 })
 		end
 	end)
 	cam.CameraType = Enum.CameraType.Scriptable

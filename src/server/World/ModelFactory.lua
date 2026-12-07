@@ -116,6 +116,7 @@ function MF.VoxelMonster(def)
 		m:SetAttribute("RealModel", true)
 		m:SetAttribute("R15Mob", true)
 		m:SetAttribute("AttackClip", e.attack or "Brawler_Hook")
+		m:SetAttribute("HoldClip", e.hold) -- 0.1.185: carry loop (rifle port arms), nil = none
 		templates[def.id] = m
 	end
 	local m = templates[def.id]:Clone()

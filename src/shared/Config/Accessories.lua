@@ -204,7 +204,36 @@ A.MistGreatcoat = plus(coat(C(225, 228, 238), C(110, 120, 150), C(200, 205, 220)
 local STEEL, WOOD, DARK, GOLD = C(200, 206, 218), C(120, 82, 50), C(50, 52, 60), C(255, 200, 60)
 A.HeldClub = { { "RightHand", V(0.3, 0.9, 2.4), V(0, 0, -1.2), WOOD }, { "RightHand", V(0.6, 2.2, 1.1), V(0, 0, -2.7), WOOD:Lerp(Color3.new(0, 0, 0), 0.15) } }
 A.HeldCutlass = { { "RightHand", V(0.6, 1.1, 0.14), V(0, 0, -0.32), GOLD }, { "RightHand", V(0.14, 0.6, 3.4), V(0, 0, -2.05), STEEL, M.Metal }, { "RightHand", V(0.16, 0.9, 0.5), V(0, -0.3, -3.6), STEEL, M.Metal } }
-A.HeldRifle = { { "RightHand", V(0.22, 0.7, 3.8), V(0, 0.5, -1.7), DARK, M.Metal }, { "RightHand", V(0.4, 1.6, 1.6), V(0, -0.2, 0.3), WOOD } }
+-- 0.1.185 (owner, reference pictures of a navy flintlock): a long full-stock flintlock musket. Red-brown stock with a
+-- brass butt plate, the iron barrel on top running past the wood, three steel bands, a ramrod underneath, the lock
+-- (plate, cock, frizzen, brass pan) on the right just ahead of the hand, a brass trigger guard. Written in studs for an
+-- R15 hand of (1, 0.3, 1) (y is divided by the hand's 0.3 below). The hand grips the wrist of the stock: the barrel
+-- runs through the hand centre along -Z, the butt sticks out behind it. The musket's muzzle is the block farthest
+-- along -Z (RangeService looks it up that way). Held by the rifle monsters and the Firing Drill musket; their clips
+-- (Rifle_* in Config/AnimClips) turn the hand so the barrel lies level when aiming.
+local RWOOD, RWOOD_D, IRON, BRASS = C(122, 66, 38), C(92, 50, 30), C(62, 64, 72), C(214, 170, 74)
+local function gun(sx, sy, sz, px, py, pz, color, mat)
+	return { "RightHand", V(sx, sy / 0.3, sz), V(px, py / 0.3, pz), color, mat }
+end
+A.HeldRifle = {
+	gun(0.3, 0.58, 0.8, 0, -0.18, 0.9, RWOOD_D), -- butt
+	gun(0.32, 0.6, 0.06, 0, -0.18, 1.32, BRASS, M.Metal), -- butt plate
+	gun(0.24, 0.12, 0.5, 0, 0.06, 0.66, RWOOD), -- comb
+	gun(0.24, 0.26, 1.0, 0, -0.03, 0, RWOOD), -- wrist (in the hand)
+	gun(0.28, 0.24, 2.4, 0, 0.02, -1.7, RWOOD), -- forestock
+	gun(0.15, 0.15, 3.6, 0, 0.17, -1.4, IRON, M.Metal), -- barrel
+	gun(0.31, 0.37, 0.07, 0, 0.07, -1.3, STEEL, M.Metal), -- bands
+	gun(0.31, 0.37, 0.07, 0, 0.07, -2.1, STEEL, M.Metal),
+	gun(0.31, 0.37, 0.07, 0, 0.07, -2.85, STEEL, M.Metal),
+	gun(0.05, 0.05, 2.3, 0, -0.14, -1.9, STEEL, M.Metal), -- ramrod
+	gun(0.04, 0.15, 0.42, 0.15, 0.06, -0.72, STEEL, M.Metal), -- lock plate
+	gun(0.05, 0.2, 0.08, 0.16, 0.2, -0.55, IRON, M.Metal), -- cock
+	gun(0.05, 0.15, 0.06, 0.16, 0.19, -0.88, IRON, M.Metal), -- frizzen
+	gun(0.06, 0.04, 0.1, 0.15, 0.13, -0.8, BRASS, M.Metal), -- pan
+	gun(0.07, 0.05, 0.4, 0, -0.2, -0.5, BRASS, M.Metal), -- trigger guard
+	gun(0.04, 0.06, 0.06, 0, 0.27, -3.1, BRASS, M.Metal), -- front sight
+	gun(0.19, 0.19, 0.1, 0, 0.17, -3.24, DARK, M.Metal), -- muzzle
+}
 A.HeldPistol = { { "RightHand", V(0.24, 0.9, 1.3), V(0, 0.5, -0.7), DARK, M.Metal }, { "RightHand", V(0.3, 1.4, 0.4), V(0, -0.1, -0.05), WOOD } }
 local function claws(hand)
 	return { { hand, V(0.08, 0.5, 0.9), V(-0.3, -0.2, -0.85), STEEL, M.Metal }, { hand, V(0.08, 0.5, 1.05), V(0, -0.2, -0.95), STEEL, M.Metal }, { hand, V(0.08, 0.5, 0.9), V(0.3, -0.2, -0.85), STEEL, M.Metal } }

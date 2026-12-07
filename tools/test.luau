@@ -669,6 +669,33 @@ do
 	check(FR.RewardFor(900, 0, true).beli == FR.RewardFor(900, 0, false).beli + FR.Reward.BestBonus, "new best bonus")
 	print("  firing range:", errors == before)
 end
+-- 0.1.185 musket (owner reference: navy flintlock): one HeldRifle model for the rifle monsters + the drill, Rifle_* clips
+do
+	local Acc = req(Shared.Config.Accessories)
+	local Clips = req(Shared.Config.AnimClips)
+	local ML = req(Shared.Config.MonsterLooks)
+	local before = errors
+	check(Acc.HeldRifle ~= nil and #Acc.HeldRifle >= 10, "HeldRifle: detailed flintlock blocks")
+	local fwd = 0
+	for _, b in ipairs(Acc.HeldRifle) do
+		check(b[1] == "RightHand", "HeldRifle blocks sit on the right hand")
+		fwd = math.min(fwd, b[3].Z - b[2].Z / 2)
+	end
+	check(fwd < -3, "HeldRifle barrel reaches past 3 studs ahead of the hand")
+	for _, n in ipairs({ "Rifle_Ready", "Rifle_Shoot", "Rifle_Aim", "Rifle_Fire" }) do
+		check(Clips[n] and Clips[n].keys and #Clips[n].keys >= 2, "clip " .. n)
+	end
+	check(Clips.Rifle_Shoot.strike and Clips.Rifle_Fire.strike, "rifle clips have a strike")
+	local n = 0
+	for id, look in pairs(ML.ById) do
+		if look.held == "HeldRifle" then
+			n += 1
+			check(look.attack == "Rifle_Shoot" and look.hold == "Rifle_Ready", id .. " uses the rifle clips")
+		end
+	end
+	check(n >= 3, "rifle monsters found")
+	print("  musket:", errors == before, n .. " rifle looks")
+end
 -- 0.1.129 council (Config/Council, docs/Plan-Council.md): seats unique with titles, the grant whitelist holds only
 -- real Special titles and none of the restricted ones (Developer, the ruler, the Elder seats, the two big roles)
 do

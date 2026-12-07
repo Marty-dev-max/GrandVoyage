@@ -378,6 +378,11 @@ function MS.Spawn(monsterId, position, opts)
 				mob.walkRate = 14
 				mob.attackClip = model:GetAttribute("AttackClip")
 				mob.hitClip = "Hurt"
+				-- 0.1.185: a carry loop over the upper body (rifle monsters hold the musket at port arms)
+				local hold = model:GetAttribute("HoldClip")
+				if hold then
+					Anim.Play(hum, hold, { fade = 0 })
+				end
 			else
 				Anim.Play(hum, "Mon_Idle", { fade = 0 })
 				mob.walkTrack = Anim.Play(hum, "Mon_Walk", { fade = 0, weight = 0.01 })

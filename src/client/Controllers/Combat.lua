@@ -1590,7 +1590,7 @@ function Combat.Start()
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			if require(script.Parent.Slingshot).Busy() or require(script.Parent.ShipBottle).Busy() then -- v0.25.66 Slingshot / 0.1.48 bottle own the click
+			if require(script.Parent.Slingshot).Busy() or require(script.Parent.ShipBottle).Busy() or require(script.Parent.FiringRange).Busy() then -- v0.25.66 Slingshot / 0.1.48 bottle / 0.1.178 Firing Drill own the click
 				return
 			end
 			if State.heldFruit then -- v0.25.33: a held Cursed Fruit takes the click (Eat / Store / Drop)
@@ -1741,7 +1741,7 @@ function Combat.Start()
 	-- Taps (not drags, not on buttons) select monsters on touch screens
 	UserInputService.TouchTapInWorld:Connect(function(pos, processedByUI)
 		if not processedByUI then
-			if require(script.Parent.ShipBottle).Busy() then
+			if require(script.Parent.ShipBottle).Busy() or require(script.Parent.FiringRange).Busy() then
 				return
 			end
 			if State.heldFruit then

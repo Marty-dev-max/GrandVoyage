@@ -2995,3 +2995,19 @@ New version notes go at the END of the remake section.
     `FactionShops.Shops[id].refuse` (InventoryService FactionBuy quotes it, fallback "Not to you."). Black Market keeps
     "Not to you. Get off my island."; the Navy Commissary now says "Navy stores are for friends of the Navy. Move
     along." (it used the pirate line, found by S2 in Studio 0.1.161).
+  * 0.1.178-remake (owner: "make the target shooting mini-game"): the Firing Drill on Branch 167's range.
+    `Config/FiringRange` (spots in raw island coords like CoastBatteries, kinds Bull / Pirate / Navy (friendly,
+    -40) / Runner, pace Start -> End, ranks, rewards; pure F.Points / RankOf / PaceAt / PickKind / RewardFor, tested
+    in tools/test.luau). `Services/RangeService` builds at runtime (no WORLD_VERSION bump) in workspace.FiringRange:
+    an invisible RangeBench part with the "Firing Drill" ProximityPrompt, the TOP SHOTS SurfaceGui board, pop-up
+    targets in .Targets (Model "RangeTarget", PrimaryPart Base on the sand, -Z faces the shooter, attrs Id / Kind /
+    Up, runners A / B / T0 / Dur; hit parts Ring1..5 / Body / Head, decor CanQuery = false). The stand point is
+    raycast from UNDER the shed roof (ref = open lane sand + 6), or it lands on the roof. One drill at a time;
+    requests RangeShot { id, part } (server checks drill owner, time window, ShotGap, live target), RangeStop,
+    RangeBegin (Again button); pushes RangeStart / RangeEnd; FX RangeShot (others' muzzle flash). Drill ends on
+    time, STOP, death, leaving > LeaveDist from the stand. Rewards only for reason "done" and score >= MinScore:
+    PS.AddBeli + MasteryService.Add Gunner; p.range = { best, day (UTC day number), runs }. A range musket is
+    welded to RightHand (pose never seen yet). `Controllers/FiringRange`: tilts targets up/down (overshoot) and
+    slides runners, Scriptable camera behind the shooter, root anchored, Sling_Stance + Sling_Shoot clips, HUD card,
+    a mouse-following sight (MouseIconEnabled off), results window. Combat ignores clicks / taps while Busy().
+    Not checked in Studio (lock held by S7).

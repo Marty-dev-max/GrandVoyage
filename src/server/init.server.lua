@@ -34,6 +34,7 @@ local order = {
 	"RecruitService",
 	"SeaEventService",
 	"CoastBatteryService", -- O8: fort guns of Bastion Rock / Shackle Reef shell unwelcome ships (Config/CoastBatteries)
+	"RangeService", -- 0.1.178: the Firing Drill target shooting on Navy Branch 167 (Config/FiringRange)
 	"BountyService",
 	"MarketService",
 	"QuestService",

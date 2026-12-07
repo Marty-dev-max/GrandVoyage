@@ -636,6 +636,39 @@ do
 	check(L({ owner = "Pirate", tier = -2, score = -90, test = 1 }) == 1, "Dev tab override wins")
 	print("  coast batteries:", errors == 0, #CBC.Forts .. " forts, " .. nGuns .. " guns")
 end
+-- 0.1.178 Firing Drill (Config/FiringRange): the island exists, kinds have points, scoring / streak / rank / reward
+do
+	local FR = req(Shared.Config.FiringRange)
+	local Isl = req(Shared.Config.Islands)
+	local before = errors
+	check(Isl.ById[FR.Island] ~= nil, "FiringRange: island " .. tostring(FR.Island))
+	check(#FR.Lanes == 4 and FR.NearZ > FR.FarZ and FR.Seconds > 10 and FR.ShotGap > 0.2, "FiringRange: lanes / zone / timing")
+	for _, id in ipairs(FR.KindOrder) do
+		check(FR.Kinds[id] ~= nil and FR.Kinds[id].weight > 0, "FiringRange kind " .. id)
+	end
+	local p, st = FR.Points("Bull", "Ring5", 0)
+	check(p == 50 and st == 1, "bullseye centre 50, streak 1")
+	p, st = FR.Points("Pirate", "Head", 10)
+	check(p == 120 and st == 11, "pirate head at x2 = 120")
+	p, st = FR.Points("Pirate", "Head", 25)
+	check(p == 120, "streak bonus caps at StreakMax")
+	p, st = FR.Points("Navy", "Body", 6)
+	check(p < 0 and st == 0, "Navy cut-out: penalty, streak reset")
+	p, st = FR.Points("Bull", "Post", 3)
+	check(p == 0 and st == 3, "unknown part scores nothing")
+	check(FR.RankOf(0) == "D" and FR.RankOf(1000) == "S" and FR.RankOf(5000) == "SS", "ranks")
+	check(FR.PickKind(0) == FR.KindOrder[1] and FR.PickKind(0.9999) == FR.KindOrder[#FR.KindOrder], "kind roll ends")
+	local a, b = FR.PaceAt(0), FR.PaceAt(1)
+	check(a.gap > b.gap and a.life > b.life and a.max <= b.max and b.max <= #FR.Lanes, "pace gets harder, never more targets than lanes")
+	local r = FR.RewardFor(10, 0, false)
+	check(r.beli == 0 and r.xp == 0, "too low a score pays nothing")
+	r = FR.RewardFor(99999, 0, false)
+	check(r.beli == FR.Reward.BeliCap and r.xp == FR.Reward.XpCap, "rewards capped")
+	local late = FR.RewardFor(900, FR.Reward.FullRuns, false)
+	check(late.late and late.beli < FR.RewardFor(900, 0, false).beli, "late drills pay less")
+	check(FR.RewardFor(900, 0, true).beli == FR.RewardFor(900, 0, false).beli + FR.Reward.BestBonus, "new best bonus")
+	print("  firing range:", errors == before)
+end
 -- 0.1.129 council (Config/Council, docs/Plan-Council.md): seats unique with titles, the grant whitelist holds only
 -- real Special titles and none of the restricted ones (Developer, the ruler, the Elder seats, the two big roles)
 do

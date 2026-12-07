@@ -1031,11 +1031,20 @@ local function followTick(dt)
 						local speed = CREW.Speed * (flat0 > 20 and 1.6 or 1)
 						local stepped = move <= 0
 						if move > 0 then
-							local nextPos = f.pos + flat.Unit * math.min(move, speed * dt)
-							local g = stepGround(f.pos, nextPos, ignore)
-							if g then
+							-- 0.1.196: walk the tick's distance in short hops (SubStep studs). One long step (up to
+							-- 6.7 studs at 1.6x) sent the wall probe 2-3 stairs ahead, so a stair higher than Climb
+							-- above the feet read as a wall and a sailor stood stuck beside a staircase (S2 QA).
+							local left = math.min(move, speed * dt)
+							local dir = flat.Unit
+							while left > 1e-3 do
+								local hop = math.min(left, CREW.SubStep or 1.5)
+								local g = stepGround(f.pos, f.pos + dir * hop, ignore)
+								if not g then
+									break
+								end
 								f.pos = g
 								stepped = true
+								left -= hop
 							end
 						end
 						if stepped then

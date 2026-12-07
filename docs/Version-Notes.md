@@ -3068,4 +3068,6 @@ New version notes go at the END of the remake section.
     use them; TombDigger still summons them). Quill's PR2 lines retold for the Navy raid ("sealed orders from the very
     top"). Quest progress of a player mid-PR2 keeps its count and now counts Navy Raiders. Data tests pass. Seen in
     Studio: 28 mob zones dressed (was 27), 5 Navy Raiders at the camp (stripes, caps, cutlasses, Lv.3 plates), no
-    errors (docs/screenshots/navy-camp-0.1.183.jpg). The PR2 quest itself was not played through.
+    errors (docs/screenshots/navy-camp-0.1.183.jpg). Played through in Studio (Admin prologue RelicSeeker): PR1 Talk
+    Librarian -> PR2 5 Navy Raiders killed by hand (count, reward, a surrender prompt "ROB OR SPARE" + town -4 for
+    cutting one down = existing R6 rules) -> PR3 Talk Professor Quill -> PR4 Reach Daybreak starts, no errors.

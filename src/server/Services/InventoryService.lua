@@ -10,6 +10,7 @@ local Formulas = require(Shared.Modules.Formulas)
 local Net = require(Shared.Modules.Net)
 local Affinity = require(Shared.Config.Affinity) -- U4 secret stock
 local FactionShops = require(Shared.Config.FactionShops) -- O3 Black Market / Navy Commissary / Fence / Rogue Smith
+local Hotbar = require(Shared.Modules.Hotbar) -- 0.1.207 Roblox-style hotbar (Hold / SetHotbar)
 
 local Inv = {}
 local R
@@ -239,12 +240,107 @@ function Inv.Refund(player, cost)
 end
 
 local function setup()
+	-- can this entry go on? (shared by EquipItem and the hotbar's Hold)
+	local function canEquip(player, p, entry)
+		local def = entry and ItemDB.ForEntry(entry)
+		if not def or not def.slot then
+			return false, "Cannot equip"
+		end
+		if (def.reqLevel or 1) > p.baseLevel then
+			return false, "Requires Lv." .. def.reqLevel
+		end
+		if def.faction and player:GetAttribute("Faction") ~= def.faction then
+			return false, def.faction .. "s only"
+		end
+		if def.seastone and p.fruit then
+			return false, "Seastone drains Cursed Fruit users: you cannot wear it"
+		end
+		if player:GetAttribute("Vending") then
+			return false, "Close your stall first"
+		end
+		return true, def
+	end
+
+	-- 0.1.207 hotbar (Shared/Modules/Hotbar): keys 1-0 pick what is in your hands. Fists = the weapon goes away
+	-- (bare-hand arts), a weapon slot = equip that weapon, fruit / Toki / tools change no gear. "" = empty hands.
+	Net.Handle("Hold", function(player, data)
+		local p = profile(player)
+		local key = type(data) == "table" and data.key
+		if not p or type(key) ~= "string" or #key > 48 then
+			return false
+		end
+		p.hotbar = Hotbar.Layout(p) -- keep what the bar shows before the gear changes
+		if key ~= "" then
+			local r = Hotbar.Resolve(p, key)
+			if not r then
+				return false, "You do not have that any more"
+			end
+			if r.kind == "fists" and p.equipment.weapon then
+				if player:GetAttribute("Vending") then
+					return false, "Close your stall first"
+				end
+				p.equipment.weapon = nil
+				R.PlayerService.Recompute(player)
+				R.WeaponService.RefreshOutfit(player)
+				R.PlayerService.FollowWeapon(player)
+			elseif r.kind == "weapon" and p.equipment.weapon ~= r.entry.uid then
+				local ok, why = canEquip(player, p, r.entry)
+				if not ok then
+					return false, why
+				end
+				p.equipment.weapon = r.entry.uid
+				R.PlayerService.Recompute(player)
+				R.WeaponService.RefreshOutfit(player)
+				R.PlayerService.FollowWeapon(player)
+			end
+		end
+		p.held = key
+		player:SetAttribute("Held", key)
+		return true, { held = key, hotbar = p.hotbar }
+	end, 0.12)
+
+	-- the layout from the Backpack (drag in / out / swap); hidden = keys dragged out, so they stay out
+	Net.Handle("SetHotbar", function(player, data)
+		local p = profile(player)
+		if not p or type(data) ~= "table" then
+			return false
+		end
+		p.hotbar = Hotbar.Sanitize(p, data.slots)
+		local hidden, n = {}, 0
+		if type(data.hidden) == "table" then
+			for k, v in pairs(data.hidden) do
+				if type(k) == "string" and #k <= 48 and v == true and n < 40 then
+					hidden[k] = true
+					n += 1
+				end
+			end
+		end
+		for _, k in ipairs(p.hotbar) do
+			hidden[k] = nil
+		end
+		p.hotbarHidden = hidden
+		return true, { hotbar = p.hotbar, hidden = p.hotbarHidden }
+	end, 0.3)
+
+	R.DataService.Loaded:Connect(function(player)
+		local p = profile(player)
+		if p and type(p.hotbar) ~= "table" then
+			p.hotbar = Hotbar.Layout(p)
+		end
+		if p then
+			player:SetAttribute("Held", Hotbar.Held(p))
+		end
+	end)
+
 	Net.Handle("EquipItem", function(player, data)
 		local p = profile(player)
 		local entry = Formulas.FindItem(p, data.uid)
 		local def = entry and ItemDB.ForEntry(entry)
 		if not def or not def.slot then
 			return false, "Cannot equip"
+		end
+		if def.slot == "weapon" then
+			p.hotbar = Hotbar.Layout(p) -- the weapon in hand so far keeps its hotbar slot
 		end
 		if (def.reqLevel or 1) > p.baseLevel then
 			return false, "Requires Lv." .. def.reqLevel
@@ -264,6 +360,11 @@ local function setup()
 		R.WeaponService.RefreshOutfit(player)
 		if def.slot == "weapon" then
 			R.PlayerService.FollowWeapon(player) -- remake R3 Weapon Arts
+			local h = Hotbar.Held(p) -- 0.1.207: fists / a weapon in hand -> this weapon is in hand now
+			if h == "Fists" or string.sub(h, 1, 2) == "w:" or h == "" then
+				p.held = "w:" .. entry.uid
+				player:SetAttribute("Held", p.held)
+			end
 		end
 		return true
 	end)
@@ -277,6 +378,10 @@ local function setup()
 		R.WeaponService.RefreshOutfit(player)
 		if data.slot == "weapon" then
 			R.PlayerService.FollowWeapon(player) -- remake R3: bare hands = Brawler arts
+			if string.sub(Hotbar.Held(p), 1, 2) == "w:" then
+				p.held = "Fists" -- 0.1.207 hotbar
+				player:SetAttribute("Held", p.held)
+			end
 		end
 		return true
 	end)

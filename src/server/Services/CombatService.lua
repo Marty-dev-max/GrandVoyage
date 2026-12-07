@@ -32,6 +32,7 @@ local CLEAVE = { Fists = 0.6, Knuckles = 0.6, Shoes = 0.7, Sword = 0.75, DualSwo
 local CLEAVE_MAX = 4 -- (v0.25.51: the Navigator's baton is melee now)
 local combos = {} -- player -> { n, last }
 local WeaponInfo = require(Shared.Modules.WeaponInfo)
+local Hotbar = require(Shared.Modules.Hotbar) -- 0.1.207 empty hands = no attack
 local WeaponRange = WeaponInfo.Range
 
 function Combat.Init(registry)
@@ -156,6 +157,12 @@ end
 local function weaponType(player)
 	-- equipped weapon, else the class's own style (Modules/WeaponInfo, shared with the client)
 	return WeaponInfo.TypeOf(R.DataService.Get(player))
+end
+
+-- 0.1.207 hotbar: empty hands (key put away) or a tool in hand (map, bottle) = no attacks, no combat skills
+local function emptyHands(player)
+	local p = R.DataService.Get(player)
+	return p ~= nil and not Hotbar.Fights(p)
 end
 
 local function alive(player)
@@ -873,6 +880,9 @@ local function setup()
 		if not alive(player) or player:GetAttribute("Vending") then
 			return false
 		end
+		if emptyHands(player) then
+			return false, "Your hands are empty: pick a slot with 1-0"
+		end
 		local d = R.PlayerService.Derived(player)
 		local now = os.clock()
 		local gap = m1Gap(player, d)
@@ -1020,6 +1030,9 @@ local function setup()
 	Net.Handle("Swing", function(player, data)
 		if not alive(player) or player:GetAttribute("Vending") then
 			return false
+		end
+		if emptyHands(player) then
+			return false, "Your hands are empty: pick a slot with 1-0"
 		end
 		local d = R.PlayerService.Derived(player)
 		local now = os.clock()
@@ -1336,6 +1349,9 @@ local function setup()
 		end
 		local p = R.DataService.Get(player)
 		local skill = ClassesCfg.SkillById[data.skillId]
+		if skill and emptyHands(player) then
+			return false, "Your hands are empty: pick a slot with 1-0"
+		end
 		if skill and (skill.kind == "Channel" or skill.kind == "Stairs") then
 			return false -- held barriers go through ChannelStart / ChannelEnd, Glass Stairway through StairsStart
 		end

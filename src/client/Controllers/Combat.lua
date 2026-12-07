@@ -1270,19 +1270,119 @@ Combat.SKILL_KEY_LABELS = setmetatable({}, {
 	end,
 })
 
--- v0.25.71 (owner): skill SETS. Keys 1-6 pick the set, E R F Z X C (Skill1-6) cast slot i of that set
-State.activeSet = 3 -- Basic until the saved choice arrives (Settings.OnLoad)
-function Combat.ActiveSet()
+-- 0.1.207 (owner: a normal Roblox hotbar, Shared/Modules/Hotbar): keys 1-0 pick what is in your hands, the same key
+-- again puts it away. The skill row (E R V Z X C) = the skills of the thing in hand (SkillSets.ForHeld): fists / a
+-- weapon = its arts + the common skills, the fruit = its skills, a Toki = its skills, a tool / empty hands = none.
+-- State.held = the key in hand (set at once here, the server agrees in Hold; p.held comes back in the profile).
+local Hotbar = require(Shared.Modules.Hotbar)
+State.held = nil
+function Combat.Held()
 	local p = State.profile
-	if p and not SkillSets.Open(p, State.activeSet) then
-		State.activeSet = 1 -- the fruit / Toki of that set is gone
+	if State.held == nil then
+		return p and Hotbar.Held(p) or ""
 	end
-	return State.activeSet
+	if State.held ~= "" and p and not Hotbar.Resolve(p, State.held) then
+		return "" -- sold / lost what was in hand
+	end
+	return State.held
+end
+function Combat.Fights()
+	local p = State.profile
+	local r = p and Hotbar.Resolve(p, Combat.Held())
+	return r ~= nil and r.kind ~= "tool"
+end
+function Combat.HeldSkills()
+	return SkillSets.ForHeld(State.profile, Combat.Held())
+end
+-- the set index of the thing in hand (Fruit 2, Toki 4-6, fists / weapon 1); nil = nothing
+function Combat.ActiveSet()
+	local _, n = Combat.HeldSkills()
+	return n
 end
 function Combat.BarId(i)
-	return SkillSets.Id(State.profile, Combat.ActiveSet(), i)
+	local e = (Combat.HeldSkills())[i]
+	return e and e.ready and e.skill.id or ""
 end
-local saveSetAt = 0
+local function closeTools(except)
+	local HeldMap = require(script.Parent.HeldMap)
+	if except ~= "SeaChart" and HeldMap.IsOpen() then
+		HeldMap.Close()
+	end
+	local Bottle = require(script.Parent.ShipBottle)
+	if except ~= "ShipBottle" and Bottle.Busy() then
+		Bottle.Use() -- (while picking a spot, Use = cancel)
+	end
+	local Conch = require(script.Parent.EchoConch)
+	if except ~= "EchoConch" and Conch.IsOpen() then
+		Conch.Close()
+	end
+end
+-- put `key` in your hands ("" = put away). Tools are used at once (uncork the ship, hold the chart, the conch)
+function Combat.Hold(key)
+	local p = State.profile
+	if not p or State.build.active then
+		return
+	end
+	local r = key ~= "" and Hotbar.Resolve(p, key) or nil
+	if key ~= "" and not r then
+		return
+	end
+	local before = Combat.Held()
+	closeTools(r and r.kind == "tool" and key or nil)
+	State.held = key
+	require(script.Parent.Audio).Play(key == "" and "UIClick" or "Equip")
+	State.Fire("cooldown") -- the hotbar redraws
+	State.Fire("held")
+	if r and r.kind == "tool" then
+		if key == "SeaChart" then
+			require(script.Parent.HeldMap).Open()
+		elseif key == "ShipBottle" then
+			require(script.Parent.ShipBottle).Use()
+		elseif key == "EchoConch" then
+			require(script.Parent.EchoConch).Open()
+		end
+	end
+	task.spawn(function()
+		local ok, res = Net.Request("Hold", { key = key })
+		if ok and type(res) == "table" then
+			p.held = res.held
+			if type(res.hotbar) == "table" then
+				p.hotbar = res.hotbar
+			end
+		elseif not ok then
+			if State.held == key then
+				State.held = before
+			end
+			if type(res) == "string" then
+				UI.Toast(res, "bad")
+			end
+		end
+		State.Fire("cooldown")
+		State.Fire("held")
+	end)
+end
+-- key n of the hotbar (1..10): pick that slot, or put it away when it is already in hand
+function Combat.PressSlot(n)
+	local p = State.profile
+	if not p then
+		return
+	end
+	local key = Hotbar.Layout(p)[n] or ""
+	if key == "" then
+		return
+	end
+	if key == "EchoConch" then
+		require(script.Parent.EchoConch).Toggle() -- a window, not something you hold: what is in hand stays
+		return
+	end
+	if Combat.Held() == key then
+		-- the key again = put it away (closeTools in Hold cancels a bottle aim / folds the chart)
+		Combat.Hold("")
+	else
+		Combat.Hold(key)
+	end
+end
+-- old callers (Skills window "Sets" tab): set n -> what to hold for it
 function Combat.SetActiveSet(n)
 	local p = State.profile
 	local set = SkillSets.Sets[n]
@@ -1293,20 +1393,14 @@ function Combat.SetActiveSet(n)
 		UI.Toast(set.id == "Fruit" and "Eat a Cursed Fruit to use this set" or (set.name .. ": you do not have it yet"), "bad")
 		return
 	end
-	if State.activeSet ~= n then
-		State.activeSet = n
-		require(script.Parent.Audio).Play("UIClick")
-		State.Fire("cooldown") -- the hotbar redraws
+	if set.id == "Fruit" then
+		Combat.Hold("Fruit")
+	elseif set.toki then
+		Combat.Hold("Toki:" .. set.toki)
+	else
+		local uid = p.equipment and p.equipment.weapon
+		Combat.Hold(uid and ("w:" .. uid) or "Fists")
 	end
-	-- remember it (one save a few seconds after the last switch)
-	local Settings = require(script.Parent.Settings)
-	Settings.Values.activeSet = n
-	saveSetAt = os.clock() + 3
-	task.delay(3.1, function()
-		if os.clock() >= saveSetAt then
-			Settings.Set("activeSet", State.activeSet)
-		end
-	end)
 end
 
 -- quick slot i: F1 = HP potion, F2 = SP potion (v0.25.55)
@@ -1597,6 +1691,14 @@ function Combat.Start()
 				State.heldFruit.choose()
 				return
 			end
+			if not Combat.Fights() then
+				-- 0.1.207: empty hands / a tool in hand: the click is not an attack (the chart, bottle... use it themselves)
+				if Combat.Held() == "" and os.clock() > (State.emptyHint or 0) then
+					State.emptyHint = os.clock() + 6
+					UI.Toast("Your hands are empty: press 1-0 to pick something", "info")
+				end
+				return
+			end
 			mouseHeld, holdPos = true, input.Position
 			Combat.NotePress()
 			Combat.ClickAt(input.Position)
@@ -1663,15 +1765,18 @@ function Combat.Start()
 			end
 		end)
 	end
-	for n = 1, #SkillSets.Sets do
-		Hotkeys.On("Set" .. n, function()
+	-- 0.1.207 hotbar keys 1-0; holding the key of a sword slot a moment = the sword style wheel (was key 3)
+	for n = 1, Hotbar.Size do
+		Hotkeys.On("Slot" .. n, function()
 			if State.build.active then
 				return false
 			end
-			Combat.SetActiveSet(n)
-			local key = n == 3 and Hotkeys.Key("Set3")
+			Combat.PressSlot(n)
+			local p = State.profile
+			local r = p and Hotbar.Resolve(p, Hotbar.Layout(p)[n] or "")
+			local key = Hotkeys.Key("Slot" .. n)
 			local kc = key and Enum.KeyCode[key]
-			if kc then
+			if kc and r and (r.kind == "weapon" or r.kind == "fists") then
 				task.delay(HOLD, function()
 					if UserInputService:IsKeyDown(kc) then
 						Combat.SwordWheel(function()
@@ -1682,15 +1787,12 @@ function Combat.Start()
 			end
 		end)
 	end
-	local Settings = require(script.Parent.Settings)
-	local prevLoad = Settings.OnLoad
-	Settings.OnLoad = function()
-		if prevLoad then
-			prevLoad()
+	Hotkeys.On("Backpack", function()
+		if State.build.active then
+			return false
 		end
-		State.activeSet = math.clamp(math.floor(tonumber(Settings.Values.activeSet) or 3), 1, #SkillSets.Sets)
-		State.Fire("cooldown")
-	end
+		require(script.Parent.Parent.UI.Backpack).Toggle()
+	end)
 	Hotkeys.On("Auto", function()
 		Combat.ToggleAuto()
 	end)

@@ -15,14 +15,17 @@ Hotkeys.Actions = {
 	{ "Slide", "Climb (facing a wall) / Slide (running)", "LeftControl" },
 	{ "Skill1", "Skill 1", "E" }, { "Skill2", "Skill 2", "R" }, { "Skill3", "Skill 3", "V" },
 	{ "Skill4", "Skill 4", "Z" }, { "Skill5", "Skill 5", "X" }, { "Skill6", "Skill 6", "C" },
-	-- v0.25.71 (owner): 1-6 pick the skill SET (Shared/Modules/SkillSets), E R F Z X C cast that set's skills
-	{ "Set1", "Set 1: Weapon Arts", "One" }, { "Set2", "Set 2: Fruit", "Two" }, { "Set3", "Set 3: Basic", "Three" },
-	{ "Set4", "Set 4: Armament", "Four" }, { "Set5", "Set 5: Observation", "Five" }, { "Set6", "Set 6: Conqueror", "Six" },
-	{ "Dash", "Dash", "Q" }, { "Auto", "Auto / Manual", "F10" }, { "Target", "Nearest target", "Tab" }, { "Race", "Race mode", "Seven" }, { "Sling", "Slingshot Launch (Bounce)", "U" },
+	-- 0.1.207 (owner): a normal Roblox hotbar: 1-0 pick what is in your hands (Shared/Modules/Hotbar), the same key
+	-- again puts it away; ` opens the Backpack to drag things on / off the bar. (1-6 used to pick skill sets.)
+	{ "Slot1", "Hotbar 1", "One" }, { "Slot2", "Hotbar 2", "Two" }, { "Slot3", "Hotbar 3", "Three" },
+	{ "Slot4", "Hotbar 4", "Four" }, { "Slot5", "Hotbar 5", "Five" }, { "Slot6", "Hotbar 6", "Six" },
+	{ "Slot7", "Hotbar 7", "Seven" }, { "Slot8", "Hotbar 8", "Eight" }, { "Slot9", "Hotbar 9", "Nine" },
+	{ "Slot10", "Hotbar 0", "Zero" }, { "Backpack", "Backpack (hotbar items)", "Backquote" },
+	{ "Dash", "Dash", "Q" }, { "Auto", "Auto / Manual", "F10" }, { "Target", "Nearest target", "Tab" }, { "Race", "Race mode", "Minus" }, { "Sling", "Slingshot Launch (Bounce)", "U" },
 	{ "Inventory", "Bag", "I" }, { "Skills", "Skills", "K" }, { "Quests", "Quests", "J" },
 	{ "Pets", "Pets", "N" }, { "PearlShop", "Store", "H" }, { "Stats", "Stats", "Y" }, { "Guild", "Crew", "G" },
 	{ "Party", "Party", "P" }, { "BossBoard", "Bosses", "B" }, { "Settings", "Settings", "O" }, { "MenuHub", "Menu wheel", "M" }, -- 0.1.68: M = the menu wheel; the map is the Sea Chart in the Basic set
-	{ "SwordStyle", "Next sword style", "Eight" }, -- 0.1.57: cycles the learned sword styles (Config/SwordStyles)
+	{ "SwordStyle", "Next sword style", "Equals" }, -- 0.1.207: was 8 (hotbar now). 0.1.57: cycles the learned sword styles (Config/SwordStyles)
 	{ "Talents", "Talents", "T" }, -- remake R3 (T was Auto Battle, which is off in the remake)
 	{ "PvP", "PvP On / Off", "L" }, -- 0.1.136: the PvP slot left of Dash (UI/HUD)
 	{ "Sailors", "Sailors (tap) / crew orders wheel (hold)", "Semicolon" }, -- 0.1.144 CR1 (Controllers/CrewOrders); L went to PvP

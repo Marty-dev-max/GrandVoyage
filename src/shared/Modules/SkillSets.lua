@@ -56,14 +56,7 @@ function S.Skills(p, n)
 			add(sk, (p.fruit.mastery or 0) >= (sk.mastery or 1))
 		end
 	elseif set.id == "Basic" then
-		add(ClassesCfg.ShipBottle, true) -- 0.1.48-remake: the ship lives in a bottle (always ready)
-		add(ClassesCfg.HeldMap, true) -- 0.1.68-remake: the sea chart (was the M key)
-		for _, e in ipairs(p.inventory or {}) do -- U5: carry an Echo Conch = it sits in the set
-			if e.id == "EchoConch" then
-				add(ClassesCfg.EchoConch, true)
-				break
-			end
-		end
+		-- 0.1.207: Ship in a Bottle, Sea Chart and Echo Conch left the set: they are hotbar tools now (Modules/Hotbar)
 		for _, sk in ipairs(ClassesCfg.Classes.Common.skills) do
 			add(sk, (p.skills[sk.id] or 0) > 0)
 		end
@@ -85,6 +78,38 @@ function S.Skills(p, n)
 		end
 	end
 	return out
+end
+
+-- 0.1.207 (owner: Roblox hotbar): the skill row of the thing in hand (a Modules/Hotbar key). Fists / a weapon = its
+-- arts (Class set) then the common skills (Basic set) up to S.Size; the fruit = set 2; a Toki = its set; a tool or
+-- empty hands = nothing. Returns list, set index (nil = no set)
+function S.ForHeld(p, heldKey)
+	if not p or type(heldKey) ~= "string" or heldKey == "" then
+		return {}, nil
+	end
+	if heldKey == "Fruit" then
+		return S.Skills(p, 2), 2
+	end
+	local kind = string.match(heldKey, "^Toki:(%a+)$")
+	if kind then
+		for n, set in ipairs(S.Sets) do
+			if set.toki == kind then
+				return S.Skills(p, n), n
+			end
+		end
+		return {}, nil
+	end
+	if heldKey ~= "Fists" and string.sub(heldKey, 1, 2) ~= "w:" then
+		return {}, nil -- a tool
+	end
+	local out = S.Skills(p, 1)
+	for _, e in ipairs(S.Skills(p, 3)) do
+		if #out >= S.Size then
+			break
+		end
+		table.insert(out, e)
+	end
+	return out, 1
 end
 
 -- can you switch to set n at all? (a fruit to use, a Toki you have)

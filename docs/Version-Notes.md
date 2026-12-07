@@ -3305,3 +3305,18 @@ New version notes go at the END of the remake section.
     bottoms" was wrong: the 54th pair was a house doorstep (Kit house, both door variants) whose bottom was flush with the
     foundation's bottom, seen from below on the Honeyslope slope: doorsteps are now 0.55 tall at 0.225 (bottom 0.05 into
     the ground, top unchanged at 0.5). Audit after: FLICKER 8 (the accepted set from 0.1.204), UNDER 0.
+  * 0.1.207-remake (owner: "a normal Roblox hotbar"): `Shared/Modules/Hotbar` (keys Fists / w:<uid> / Fruit /
+    Toki:<Kind> / ShipBottle / SeaChart / EchoConch; Layout(p) = p.hotbar minus lost things + auto-placed core keys
+    unless in p.hotbarHidden, fighting keys from slot 1, tools from slot 0 down; Held(p) = p.held, nil = old save =
+    equipped weapon else Fists; Fights(p)). Server InventoryService `Hold` { key } (Fists unequips the weapon, a weapon
+    key equips it through canEquip, Recompute + RefreshOutfit + FollowWeapon; persists p.hotbar first; char attr Held)
+    and `SetHotbar` { slots, hidden }; EquipItem / UnequipItem keep p.held in step. CombatService `emptyHands` refuses
+    Attack / Swing / CastSkill while nothing (or a tool) is in hand. SkillSets: tools left the Basic set,
+    `ForHeld(p, key)` = fists / weapon -> Class set + Basic commons (max 6), Fruit -> set 2, Toki -> its set.
+    Client Combat Held / Fights / HeldSkills / Hold / PressSlot (same key = put away, closes chart / bottle aim / conch),
+    ActiveSet + BarId follow the held key, SetActiveSet kept for the Skills "Sets" tab. Hotkeys Slot1-10 (One..Zero)
+    replace Set1-6, Backpack = Backquote, Race -> Minus, SwordStyle -> Equals (holding a weapon / fists slot key = the
+    sword wheel). HUD: 10 slots on the main row (empty ones only while the Backpack is open, gap before slot 8, tools
+    tinted). `UI/Backpack` (IconOf, Bind(slotFrames, keyOf), drag tiles / slots, tap = first empty slot or off).
+    UIKit.ItemIconName: Slingshot-line items that fire "Sling" (Projectiles.Kind) use `w_Sling_<Grade>` (Y slingshot,
+    gen_pixel_icons w_sling, uploaded through Studio MCP). Player texts: "hotbar 0 = Ship in a Bottle".

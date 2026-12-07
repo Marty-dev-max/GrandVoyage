@@ -1367,7 +1367,7 @@ local function buildPanel()
 			if not res.ok then
 				status(res.msg or "Save this ship first", T.Red)
 			else
-				status("In your bottle: use Ship in a Bottle (BASIC set) by the sea", T.Green)
+				status("In your bottle: use Ship in a Bottle (hotbar 0) by the sea", T.Green)
 			end
 		end
 		if isDirty() then

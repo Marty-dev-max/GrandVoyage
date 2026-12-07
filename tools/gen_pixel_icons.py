@@ -1644,6 +1644,9 @@ ICONS.update({'fish': fish, 'striped_fang': striped_fang, 'slingshot': musket, '
               'acc_StillhandWatch': acc_still_watch})
 for _i, _g in enumerate(GRADES):
     ICONS['w_Slingshot_%s' % _g] = w_musket(_i + 1)
+# 0.1.207 (owner): a Slingshot-line item that fires pellets (not a musket by name) shows a real Y slingshot
+for _i, _g in enumerate(GRADES):
+    ICONS['w_Sling_%s' % _g] = w_sling(_i + 1)
 
 
 def render(name):

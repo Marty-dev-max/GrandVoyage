@@ -1,0 +1,191 @@
+-- Hotbar (0.1.207-remake, owner: "a normal Roblox hotbar"). Keys 1 2 3 4 5 6 7 8 9 0 pick a slot; the same key again
+-- puts it away (empty hands, nothing used). A slot holds one thing you can have in your hands:
+--   "Fists"                 bare hands (the old BASIC set button): Brawler arts + the common skills
+--   "w:<uid>"               a weapon from your bag: picking it equips it (its arts + the common skills)
+--   "Fruit"                 your Cursed Fruit's skills (held fruit = the click is the fruit's own move, e.g. Bounce Rocket)
+--   "Toki:<Kind>"           a Toki you have (Armament / Observation / Conqueror)
+--   "ShipBottle" "SeaChart" "EchoConch"   tools: picking one uses it (uncork the ship, hold the chart up, the conch window)
+-- The layout is saved on the profile (p.hotbar = 10 keys, "" = empty; p.hotbarHidden = keys the player dragged out to
+-- the Backpack, so they are not put back by themselves). p.held = the key in hand ("" = empty hands; nil = old save:
+-- the equipped weapon, else Fists). Shared by the server (Hold / SetHotbar, CombatService empty-hands check) and the
+-- client (UI/HUD hotbar + UI/Backpack, the ` key).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage.Shared
+local ItemDB = require(Shared.Modules.ItemDB)
+local Formulas = require(Shared.Modules.Formulas)
+local ClassesCfg = require(Shared.Config.Classes)
+local FruitsCfg = require(Shared.Config.Fruits)
+
+local H = {}
+H.Size = 10
+H.TOOLS = { ShipBottle = ClassesCfg.ShipBottle, SeaChart = ClassesCfg.HeldMap, EchoConch = ClassesCfg.EchoConch }
+H.TOKI = { "Armament", "Observation", "Conqueror" }
+H.TOKI_SET = { Armament = 4, Observation = 5, Conqueror = 6 } -- Shared/Modules/SkillSets index
+H.TOKI_ICON = { Armament = "toki_arm", Observation = "toki_obs", Conqueror = "toki_conq" }
+
+local function hasToki(p, kind)
+	return type(p.toki) == "table" and p.toki[kind] ~= nil
+end
+
+local function hasItem(p, id)
+	for _, e in ipairs(p.inventory or {}) do
+		if e.id == id then
+			return true
+		end
+	end
+	return false
+end
+
+-- the weapon entry of a "w:<uid>" key (nil = not in the bag any more / not a weapon)
+function H.WeaponEntry(p, key)
+	local uid = type(key) == "string" and string.match(key, "^w:(.+)$")
+	local e = uid and Formulas.FindItem(p, uid)
+	local def = e and ItemDB.ForEntry(e)
+	if def and def.slot == "weapon" then
+		return e, def
+	end
+	return nil
+end
+
+-- what a key is right now: { kind = "fists" | "weapon" | "fruit" | "toki" | "tool", key, name, icon, def/entry/skill }
+-- nil = you do not have it (sold weapon, no fruit, no Toki, no conch)
+function H.Resolve(p, key)
+	if not p or type(key) ~= "string" or key == "" then
+		return nil
+	end
+	if key == "Fists" then
+		return { kind = "fists", key = key, name = "Fists", icon = "knuckles" }
+	elseif key == "Fruit" then
+		local f = p.fruit and FruitsCfg.ById[p.fruit.id]
+		return f and { kind = "fruit", key = key, name = f.name or p.fruit.id, icon = "fruit_" .. string.lower(p.fruit.id), fruit = f } or nil
+	elseif H.TOOLS[key] then
+		if key == "EchoConch" and not hasItem(p, "EchoConch") then
+			return nil
+		end
+		local sk = H.TOOLS[key]
+		return { kind = "tool", key = key, name = sk.name, skill = sk }
+	end
+	local kind = string.match(key, "^Toki:(%a+)$")
+	if kind then
+		return (H.TOKI_SET[kind] and hasToki(p, kind)) and { kind = "toki", key = key, name = kind .. " Toki", icon = H.TOKI_ICON[kind], toki = kind } or nil
+	end
+	local e, def = H.WeaponEntry(p, key)
+	if e then
+		return { kind = "weapon", key = key, name = def.name or e.id, entry = e, def = def }
+	end
+	return nil
+end
+
+-- everything you could put on the hotbar (the Backpack grid), in a stable order
+function H.Entries(p)
+	local out = {}
+	local function add(key)
+		local r = H.Resolve(p, key)
+		if r then
+			table.insert(out, r)
+		end
+	end
+	add("Fists")
+	for _, e in ipairs(p and p.inventory or {}) do
+		local def = ItemDB.ForEntry(e)
+		if def and def.slot == "weapon" then
+			add("w:" .. e.uid)
+		end
+	end
+	add("Fruit")
+	for _, k in ipairs(H.TOKI) do
+		add("Toki:" .. k)
+	end
+	add("EchoConch")
+	add("SeaChart")
+	add("ShipBottle")
+	return out
+end
+
+local function equippedKey(p)
+	local uid = p and p.equipment and p.equipment.weapon
+	return uid and ("w:" .. uid) or nil
+end
+
+-- the 10 slots as they show: the saved layout without things you lost, plus new things put in by themselves
+-- (Fists, the weapon in hand, your fruit, Toki, the tools) unless you dragged them out (p.hotbarHidden)
+function H.Layout(p)
+	local slots = {}
+	local used = {}
+	local saved = p and type(p.hotbar) == "table" and p.hotbar or {}
+	for i = 1, H.Size do
+		local k = saved[i]
+		if type(k) == "string" and k ~= "" and not used[k] and H.Resolve(p, k) then
+			slots[i] = k
+			used[k] = true
+		else
+			slots[i] = ""
+		end
+	end
+	local hidden = p and type(p.hotbarHidden) == "table" and p.hotbarHidden or {}
+	local function place(key, fromEnd)
+		if not key or used[key] or hidden[key] or not H.Resolve(p, key) then
+			return
+		end
+		local a, b, step = 1, H.Size, 1
+		if fromEnd then
+			a, b, step = H.Size, 1, -1
+		end
+		for i = a, b, step do
+			if slots[i] == "" then
+				slots[i] = key
+				used[key] = true
+				return
+			end
+		end
+	end
+	-- fighting things from slot 1 up, tools from slot 0 down (they stay apart: 1 2 3 ... 8 9 0)
+	place("Fists")
+	place(equippedKey(p))
+	place("Fruit")
+	for _, k in ipairs(H.TOKI) do
+		place("Toki:" .. k)
+	end
+	place("ShipBottle", true)
+	place("SeaChart", true)
+	place("EchoConch", true)
+	return slots
+end
+
+-- the key in hand: p.held, or for an old save the weapon (else Fists); a held thing you lost = empty hands
+function H.Held(p)
+	if not p then
+		return ""
+	end
+	local k = p.held
+	if k == nil then
+		return equippedKey(p) or "Fists"
+	end
+	if k ~= "" and not H.Resolve(p, k) then
+		return ""
+	end
+	return k
+end
+
+-- do the hands fight? (fists, a weapon, the fruit or a Toki; not empty hands and not a tool)
+function H.Fights(p)
+	local r = H.Resolve(p, H.Held(p))
+	return r ~= nil and r.kind ~= "tool"
+end
+
+-- a layout sent by the client: 10 strings, each one you really have (or ""), no repeats
+function H.Sanitize(p, slots)
+	local out, used = {}, {}
+	for i = 1, H.Size do
+		local k = type(slots) == "table" and slots[i]
+		if type(k) == "string" and #k <= 48 and k ~= "" and not used[k] and H.Resolve(p, k) then
+			out[i] = k
+			used[k] = true
+		else
+			out[i] = ""
+		end
+	end
+	return out
+end
+
+return H

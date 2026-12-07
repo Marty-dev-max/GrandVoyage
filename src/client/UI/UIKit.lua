@@ -941,6 +941,11 @@ function UI.ItemIconName(def)
 	if def.kind == "Card" and def.mtype and Icons["card_" .. def.mtype] then
 		return "card_" .. def.mtype
 	end
+	-- 0.1.207 (owner): a Slingshot-line item that fires pellets (its name is no musket / gun) = a Y slingshot icon
+	if def.weaponType == "Slingshot" and def.grade and Icons["w_Sling_" .. def.grade]
+		and require(ReplicatedStorage.Shared.Config.Projectiles).Kind("Slingshot", def.name) == "Sling" then
+		return "w_Sling_" .. def.grade
+	end
 	-- v0.25.97: every weapon grade has its own pixel icon (tools/gen_pixel_icons.py WEAPON_GRADE_ICONS)
 	local wIcon = def.weaponType and def.grade and ("w_" .. def.weaponType .. "_" .. def.grade)
 	if wIcon and Icons[wIcon] then

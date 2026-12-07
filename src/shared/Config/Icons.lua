@@ -213,6 +213,11 @@ return {
 	w_Slingshot_Master = "rbxassetid://94692757897259",
 	w_Slingshot_Plain = "rbxassetid://91324927640223",
 	w_Slingshot_Supreme = "rbxassetid://71424936157926",
+	w_Sling_Plain = "rbxassetid://91529100117646", -- 0.1.207 Y slingshot (gen_pixel_icons w_sling)
+	w_Sling_Keen = "rbxassetid://134234478493647",
+	w_Sling_Master = "rbxassetid://94876501650398",
+	w_Sling_Grand = "rbxassetid://98759911213990",
+	w_Sling_Supreme = "rbxassetid://81286859286169",
 	w_StormBaton_Grand = "rbxassetid://103920645339911",
 	w_StormBaton_Keen = "rbxassetid://85714187375685",
 	w_StormBaton_Master = "rbxassetid://126426748454645",

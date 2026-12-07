@@ -133,9 +133,9 @@ Q.Main = {
 	},
 	{
 		id = "T11", island = "Daybreak", title = "Set Sail!",
-		dialog = { "You're ready. Walk down to the harbor past the plaza, where the water is open.", "Your ship lives in a bottle now: pick the BASIC set (key 3), use Ship in a Bottle and click open water. Steer with A/D, raise sails with W." },
+		dialog = { "You're ready. Walk down to the harbor past the plaza, where the water is open.", "Your ship lives in a bottle now: press 0 on the hotbar (Ship in a Bottle) and click open water. Steer with A/D, raise sails with W." },
 		goal = { kind = "Launch" }, text = "Uncork your ship",
-		hint = "BASIC set (key 3) > Ship in a Bottle, then click open water.",
+		hint = "Hotbar 0 = Ship in a Bottle, then click open water.",
 		at = { npc = "Shipwright" }, reward = { beli = 300, exp = 100, job = 50, items = { { "RepairKit", 2 } } },
 	},
 	{
@@ -372,7 +372,7 @@ Q.Main = {
 -- R5 (0.1.27): a short prologue on each Origin's home island (World/OriginIslands), played before the Daybreak
 -- tutorial: meet your Origin's NPC, clear the island's own troublemakers, report, then make your way to Daybreak.
 -- Saved as quest.pro = { origin, i } (OriginService.Apply starts it); the Castaway has none.
-local SAIL_HINT = "Uncork your ship (BASIC set > Ship in a Bottle, click the water), then row or sail toward the arrow."
+local SAIL_HINT = "Uncork your ship (hotbar 0 = Ship in a Bottle, click the water), then row or sail toward the arrow."
 local SAIL_LINES = { "Daybreak lies west. Call your ship at a dock and follow the arrow." }
 Q.Prologue = {
 	MarineCadet = {

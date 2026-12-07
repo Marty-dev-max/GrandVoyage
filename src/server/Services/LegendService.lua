@@ -566,8 +566,8 @@ function LS.TeachFinisher(player, islandId)
 	task.delay(1.6, function() -- after the quest dialog opens
 		if player.Parent then
 			Net.Push(player, "Toast", {
-				text = new and ("🗝️ This island trusts you. Secret finisher learned: " .. sk.name .. " (Skills, BASIC set)")
-					or ("🗝️ " .. sk.name .. " is your finisher again (BASIC set)"),
+				text = new and ("🗝️ This island trusts you. Secret finisher learned: " .. sk.name .. " (skill row of your fists / weapon)")
+					or ("🗝️ " .. sk.name .. " is your finisher again (fists / weapon skill row)"),
 				kind = "good",
 			})
 		end

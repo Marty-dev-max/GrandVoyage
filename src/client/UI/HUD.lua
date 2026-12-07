@@ -25,6 +25,8 @@ local Hotkeys = require(script.Parent.Parent.Controllers.Hotkeys)
 local Audio = require(script.Parent.Parent.Controllers.Audio)
 local Readability = require(script.Parent.Parent.Controllers.Readability)
 local SkillSets = require(Shared.Modules.SkillSets)
+local Hotbar = require(Shared.Modules.Hotbar) -- 0.1.207 Roblox-style hotbar (keys 1-0)
+local Backpack = require(script.Parent.Backpack)
 
 local HUD = {}
 local player = Players.LocalPlayer
@@ -821,22 +823,11 @@ local function row(parent, order)
 	return r
 end
 
--- Hotbar (v0.25.71, owner): main row = race mode, Dash, the 6 SET buttons (keys 1-6: Class / Fruit / Basic / three
--- Toki), potions F1 F2, ammo, AUTO; the row above = E R F Z X C, the skills of the picked set (Shared/Modules/SkillSets).
+-- Hotbar (0.1.207-remake, owner: Roblox-style): main row = PvP, race mode, Dash, the 10 hotbar slots (keys 1-0,
+-- Shared/Modules/Hotbar; was the 6 skill-set buttons), potions F1 F2, ammo; the row above = E R V Z X C, the skills of
+-- the thing in your hands (SkillSets.ForHeld).
 local itemSlots, barRows
-local setSlots = {}
--- the icon a set button shows
-local SET_ICON = { Basic = "anchor", Armament = "toki_arm", Observation = "toki_obs", Conqueror = "toki_conq" }
-local SET_LABEL = { Class = "ARTS", Fruit = "FRUIT", Basic = "BASIC", Armament = "ARM", Observation = "OBS", Conqueror = "CONQ" }
-local function setIcon(p, set)
-	if set.id == "Class" then
-		local c = p and ClassesCfg.Classes[p.class]
-		return c and c.icon or "sword"
-	elseif set.id == "Fruit" then
-		return p and p.fruit and ("fruit_" .. string.lower(p.fruit.id)) or "fruit_unknown"
-	end
-	return SET_ICON[set.id] or "skills"
-end
+local setSlots = {} -- the hotbar slots (name kept from the set buttons)
 
 -- a drawn bullet (round pellet with a shine): ammo has no rendered icons
 function HUD.Pellet(parent, color, size)
@@ -1091,51 +1082,66 @@ local function buildSkillBar()
 			s.key.Text = Combat.SKILL_KEY_LABELS[i]
 		end
 		for n, s in ipairs(setSlots) do
-			s.key.Text = Hotkeys.Label("Set" .. n)
+			s.key.Text = Hotkeys.Label("Slot" .. n)
 		end
 	end)
-	-- the 6 set buttons on the main row
-	for n, set in ipairs(SkillSets.Sets) do
-		local s = makeSlot(main, Hotkeys.Label("Set" .. n), n)
+	-- 0.1.207 (owner: a normal Roblox hotbar, Shared/Modules/Hotbar): 10 slots, keys 1-0. A slot = what you can
+	-- hold (fists, a weapon, the fruit, a Toki, Ship in a Bottle, the Sea Chart, the Echo Conch); gold = in hand.
+	-- Empty slots show only while the Backpack (`) is open, so you can drop things onto them.
+	local hotFrames = {}
+	for n = 1, Hotbar.Size do
+		local s = makeSlot(main, Hotkeys.Label("Slot" .. n), n)
 		setSlots[n] = s
-		s.set = set
+		hotFrames[n] = s.slot
 		s.name.Position = UDim2.new(0, 3, 1, -18)
 		s.name.Size = UDim2.new(1, -6, 0, 15)
 		s.name.TextSize = 10
 		s.name.ZIndex = 4
-		s.icon.Size = UDim2.fromOffset(SLOT - 26, SLOT - 26)
+		s.icon.Size = UDim2.fromOffset(SLOT - 22, SLOT - 22)
 		s.sp.TextXAlignment = Enum.TextXAlignment.Center
 		s.sp.AnchorPoint = Vector2.new(0.5, 1)
 		s.sp.Position = UDim2.new(0.5, 0, 1, -2)
 		s.sp.TextSize = 10
 		s.icon.Position = UDim2.fromScale(0.5, 0.42)
-		s.slot.Activated:Connect(function()
-			Combat.SetActiveSet(n)
-		end)
-		if n == 3 then
-			-- 0.1.85: hold the Basic set button = the sword style wheel (drag onto a slice, lift to pick)
-			s.slot.InputBegan:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.Touch then
-					task.delay(0.35, function()
-						if input.UserInputState == Enum.UserInputState.Begin or input.UserInputState == Enum.UserInputState.Change then
-							Combat.SwordWheel(nil, input)
-						end
-					end)
-				end
-			end)
+		if n == 8 then
+			-- a small gap: tools live at the right end (8 9 0), fighting things from 1
+			New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(4, 4), LayoutOrder = n, Name = "ToolGap", Parent = main })
 		end
+		s.slot.Activated:Connect(function()
+			if Backpack.IsOpen() then
+				return -- (dragging / arranging)
+			end
+			Combat.PressSlot(n)
+		end)
+		s.slot.InputBegan:Connect(function(input)
+			-- touch: hold a sword slot = the sword style wheel (was the Basic set button)
+			if input.UserInputType == Enum.UserInputType.Touch and not Backpack.IsOpen() then
+				task.delay(0.35, function()
+					local r = State.profile and Hotbar.Resolve(State.profile, Hotbar.Layout(State.profile)[n] or "")
+					if r and (r.kind == "weapon" or r.kind == "fists") and (input.UserInputState == Enum.UserInputState.Begin or input.UserInputState == Enum.UserInputState.Change) then
+						Combat.SwordWheel(nil, input)
+					end
+				end)
+			end
+		end)
 		UI.Tooltip(s.slot, function()
 			local p = State.profile
-			local list = {}
-			for _, e in ipairs(SkillSets.Skills(p, n)) do
-				table.insert(list, (e.ready and "" or "(locked) ") .. e.skill.name)
+			local key = p and Hotbar.Layout(p)[n] or ""
+			local r = p and Hotbar.Resolve(p, key)
+			if not r then
+				return "Empty slot  [" .. Hotkeys.Label("Slot" .. n) .. "]\nDrag something here from the Backpack [`].", T.TextSoft
 			end
-			local open = SkillSets.Open(p, n)
-			return "<b>Set " .. n .. ": " .. set.name .. "</b>  [" .. Hotkeys.Label("Set" .. n) .. "]\n"
-				.. (open and (#list > 0 and table.concat(list, " • ") or "No skills yet") or (set.id == "Fruit" and "Eat a Cursed Fruit to unlock" or "You do not have this Toki yet"))
-				.. "\nAuto Battle: " .. (SkillSets.Auto(p, n) and "uses this set" or "skips this set"), T.Gold
+			local lines = {}
+			for _, e in ipairs((SkillSets.ForHeld(p, key))) do
+				table.insert(lines, (e.ready and "" or "(locked) ") .. e.skill.name)
+			end
+			local what = r.kind == "tool" and (r.skill.desc or "") or (#lines > 0 and ("Skills: " .. table.concat(lines, " • ")) or "")
+			return "<b>" .. r.name .. "</b>  [" .. Hotkeys.Label("Slot" .. n) .. "]\n" .. what .. "\nPress again to put it away.", T.Gold
 		end)
 	end
+	Backpack.Bind(hotFrames, function(i)
+		return State.profile and Hotbar.Layout(State.profile)[i] or ""
+	end)
 	-- the skills of the picked set on the row above (E R F Z X C)
 	for i = 1, GameConfig.SkillBarSize do
 		local s = makeSlot(second, Combat.SKILL_KEY_LABELS[i], i)
@@ -1168,7 +1174,7 @@ local function buildSkillBar()
 				return
 			end
 			local id = Combat.BarId(i)
-			local e = SkillSets.Skills(State.profile, Combat.ActiveSet())[i]
+			local e = (Combat.HeldSkills())[i]
 			if id and id ~= "" then
 				Combat.CastSkill(id)
 			elseif e then
@@ -1186,10 +1192,10 @@ local function buildSkillBar()
 		end)
 		UI.Tooltip(s.slot, function()
 			local p = State.profile
-			local e = SkillSets.Skills(p, Combat.ActiveSet())[i]
+			local e = (Combat.HeldSkills())[i]
 			local sk = e and e.skill
 			if not sk then
-				return "Empty: this set has no skill here", T.TextSoft
+				return "Empty: nothing in hand has a skill here", T.TextSoft
 			end
 			local lvText = sk.fruit and ("Mastery " .. (p.fruit and p.fruit.mastery or 0)) or ("Lv." .. (p.skills[sk.id] or 0))
 			return string.format("<b>%s</b>  %s\n%s\nSP %d  •  Cooldown %ss", sk.name, lvText, sk.desc or "", sk.sp, sk.cd), skillColor(sk)
@@ -1615,36 +1621,41 @@ local function refresh()
 			UI.Pop(b)
 		end
 	end
-	-- v0.25.71 set buttons: the picked one lit gold, locked ones dim, a green dot = Auto Battle uses it
+	-- 0.1.207 hotbar slots: the thing in hand lit gold; tools tinted sea blue; empty slots only with the Backpack open
 	local p = State.profile
-	local active = Combat.ActiveSet()
+	local layout = p and Hotbar.Layout(p) or {}
+	local held = Combat.Held()
+	local bpOpen = Backpack.IsOpen()
 	for n, s in ipairs(setSlots) do
-		local open = SkillSets.Open(p, n)
-		local icon = setIcon(p, s.set)
-		if s.lastIcon ~= icon then
-			s.lastIcon = icon
-			local img = UI.IconId(icon)
+		local key = layout[n] or ""
+		local r = p and key ~= "" and Hotbar.Resolve(p, key) or nil
+		local img = r and Backpack.IconOf(r)
+		local iconKey = key .. "|" .. tostring(img)
+		if s.lastIcon ~= iconKey then
+			s.lastIcon = iconKey
 			s.icon.Image = img or ""
 			s.icon.Visible = img ~= nil
-			s.name.Text = img and "" or s.set.name
+			s.name.Text = (r and not img) and r.name or ""
 		end
-		s.icon.ImageTransparency = open and 0 or 0.65
-		s.sp.Text = SET_LABEL[s.set.id] or ""
-		s.sp.TextColor3 = n == active and T.Gold or T.TextSoft
-		-- 0.1.141 UI cleanup: the picked set = gold frame on a gold-tinted navy slot (was a full gold fill + 4 px white)
-		s.grad.Color = n == active and ColorSequence.new(T.PanelTop:Lerp(T.Gold, 0.35), T.PanelDeep:Lerp(T.Gold, 0.12)) or ColorSequence.new(open and T.PanelTop or T.PanelDeep, T.PanelDeep)
-		s.stroke.Color = n == active and T.Focus or T.Edge
-		s.stroke.Thickness = n == active and 2.5 or 2
-		s.stroke.Transparency = n == active and 0 or 0.15
-		s.auto.Visible = open and SkillSets.Auto(p, n)
-		-- remake R1 (less clutter): a set you cannot use yet (no fruit, no Toki) is not shown at all
-		if s.holder.Visible ~= open then
-			s.holder.Visible = open
+		local on = r ~= nil and key == held
+		s.sp.Text = r and (r.kind == "weapon" and "" or string.upper(r.kind == "fists" and "FISTS" or r.kind == "fruit" and "FRUIT" or r.kind == "toki" and string.sub(r.toki, 1, 4) or "")) or ""
+		s.sp.TextColor3 = on and T.Gold or T.TextSoft
+		local tool = r and r.kind == "tool"
+		local top = tool and T.PanelTop:Lerp(T.Ocean, 0.4) or T.PanelTop
+		s.grad.Color = on and ColorSequence.new(T.PanelTop:Lerp(T.Gold, 0.35), T.PanelDeep:Lerp(T.Gold, 0.12)) or ColorSequence.new(r and top or T.PanelDeep, T.PanelDeep)
+		s.stroke.Color = on and T.Focus or T.Edge
+		s.stroke.Thickness = on and 2.5 or 2
+		s.stroke.Transparency = on and 0 or 0.15
+		s.auto.Visible = false
+		s.slot.BackgroundTransparency = r and 0 or 0.5
+		local show = r ~= nil or bpOpen
+		if s.holder.Visible ~= show then
+			s.holder.Visible = show
 		end
 	end
 	-- the skills of the picked set (E R F Z X C)
 	local now = os.clock()
-	local setList = SkillSets.Skills(p, active)
+	local setList = Combat.HeldSkills()
 	for i, s in ipairs(skillSlots) do
 		local entry = setList[i]
 		local id = entry and entry.skill.id

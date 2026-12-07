@@ -1105,6 +1105,31 @@ local function setupHandlers()
 		if not p or not node then
 			return false, "Unknown node"
 		end
+		-- 0.1.222 Fruits v3 F2b: fruit skill nodes are paid with Fruit Points and kept in the fruit's own state
+		if skill.fruit then
+			local f = p.fruit
+			if not f or f.id ~= skill.fruit or not FruitsCfg.SkillOpen(f, skill) then
+				return false, "Unlock the skill with Fruit Mastery first"
+			end
+			f.nodes = type(f.nodes) == "table" and f.nodes or {}
+			local fowned = f.nodes[skill.id] or {}
+			if fowned[node.id] then
+				return false, "Already bought"
+			end
+			if not SkillTree.CanBuy(skill, node.id, fowned) then
+				return false, "Buy the node before it first"
+			end
+			if FruitsCfg.FruitPoints(f) < node.cost then
+				return false, "Needs " .. node.cost .. " Fruit Point" .. (node.cost > 1 and "s" or "") .. " (1 every " .. FruitsCfg.Points.Every .. " Fruit Mastery)"
+			end
+			f.spent = (f.spent or 0) + node.cost
+			fowned[node.id] = true
+			f.nodes[skill.id] = fowned
+			R.FruitService.SetAttributes(player, p)
+			PS.SetAttributes(player)
+			PS.MarkDirty(player)
+			return true, skill.name .. ": " .. node.name
+		end
 		if (p.skills[skill.id] or 0) < 1 then
 			return false, "Learn the skill first"
 		end

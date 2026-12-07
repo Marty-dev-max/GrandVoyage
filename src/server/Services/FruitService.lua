@@ -48,6 +48,7 @@ local function setAttrs(player, p)
 	player:SetAttribute("FruitMastery", p.fruit and p.fruit.mastery or nil)
 	player:SetAttribute("FruitExp", p.fruit and math.floor(p.fruit.exp or 0) or nil) -- the HUD Mastery gauge
 	player:SetAttribute("FruitSpace", (p.fruit and Fruits.SkillOpen(p.fruit, "Space")) or nil) -- clients gate the Space passive
+	player:SetAttribute("FruitPoints", p.fruit and Fruits.FruitPoints(p.fruit) or nil) -- 0.1.222: the Skills badge counts them
 end
 FS.SetAttributes = setAttrs
 

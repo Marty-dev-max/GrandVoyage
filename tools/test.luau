@@ -1174,6 +1174,23 @@ do
 	end
 	check(total > 15000 and total < 30000, "Mastery 1->100 total EXP " .. total)
 	print("  fruits v3 F2:", errors == 0, "EXP to 100 =", total)
+	-- F2b (0.1.222): Fruit Points + fruit skill nodes
+	local ST = req(Shared.Config.SkillTree)
+	local cost = 0
+	for _, s in ipairs(Fr.ById.Blaze.skills) do
+		local nodes = ST.NodesFor(s)
+		check(#nodes >= 4 and #nodes <= 6, s.id .. " has " .. #nodes .. " fruit nodes")
+		for _, n in ipairs(nodes) do
+			cost += n.cost
+		end
+	end
+	check(Fr.FruitPoints({ mastery = 100 }) == 20 and Fr.FruitPoints({ mastery = 4 }) == 0 and Fr.FruitPoints({ mastery = 50, spent = 7 }) == 3, "FruitPoints")
+	check(cost > Fr.FruitPoints({ mastery = 100 }), "fruit nodes must cost more than the 20 Fruit Points (pick a build): " .. cost)
+	local fist = Fr.ById.Blaze.skills[1]
+	local prof = { skillPoints = 9, skillNodes = { [fist.id] = { P1 = true } }, fruit = { id = "Blaze", mastery = 40, spent = 1, nodes = { [fist.id] = { H1 = true } } } }
+	check(ST.Owned(prof, fist).H1 == true and ST.Owned(prof, fist).P1 == nil and ST.Points(prof, fist) == 7 and ST.Effects(prof, fist).cd ~= nil, "fruit nodes live in the fruit")
+	check(ST.Owned({ fruit = { id = "Haze", mastery = 40, nodes = { [fist.id] = { H1 = true } } } }, fist) == nil, "another fruit's nodes do not count")
+	print("  fruits v3 F2b:", errors == 0, "Blaze nodes cost", cost)
 end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then

@@ -1256,7 +1256,7 @@ local function skillTreeCanvas(left, p, list, core, onPick)
 		local col = SkillLook.Color(sk)
 		treeLine(world, C, at, col, learned)
 		local nodes = SkillTree.NodesFor(sk)
-		local owned = (p.skillNodes or {})[sk.id] or {}
+		local owned = SkillTree.Owned(p, sk) or {} -- 0.1.222: fruit skills keep theirs in the fruit
 		local pos = {}
 		for _, nd in ipairs(nodes) do
 			local slot = NODE_SLOT[nd.id]
@@ -1390,6 +1390,14 @@ function Panels.Skills(args)
 			pts.LayoutOrder = 10
 			UI.Text(pts, "SKILL POINTS", 13, T.TextSoft, "Display", { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 18) })
 			UI.Text(pts, tostring(p.skillPoints or 0), 30, (p.skillPoints or 0) > 0 and T.Gold or T.Text, "Number", { Position = UDim2.fromOffset(10, 26), Size = UDim2.new(1, -20, 0, 36) })
+			-- 0.1.222 Fruits v3: Fruit Points (1 every 5 Fruit Mastery) pay for the fruit skills' nodes
+			if p.fruit then
+				local fp = FruitsCfg.FruitPoints(p.fruit)
+				local fcard = UI.Card(side, UDim2.new(1, -6, 0, 70), T.PanelDeep)
+				fcard.LayoutOrder = 11
+				UI.Text(fcard, "FRUIT POINTS", 13, T.TextSoft, "Display", { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 18) })
+				UI.Text(fcard, tostring(fp), 30, fp > 0 and T.Pink or T.Text, "Number", { Position = UDim2.fromOffset(10, 26), Size = UDim2.new(1, -20, 0, 36) })
+			end
 		end
 	end
 
@@ -1450,7 +1458,7 @@ function Panels.Skills(args)
 		end
 		UI.Pad(right, 14)
 		local lv = sk.fruit and (FruitsCfg.SkillOpen(p.fruit, sk) and 1 or 0) or (p.skills[sk.id] or 0)
-		local owned = (p.skillNodes or {})[sk.id] or {}
+		local owned = SkillTree.Owned(p, sk) or {} -- 0.1.222: fruit skills keep theirs in the fruit
 		local nd = skillsView.node and SkillTree.Node(sk, skillsView.node)
 		if nd then
 			-- an upgrade node: what it adds, what it needs, BUY
@@ -1467,14 +1475,14 @@ function Panels.Skills(args)
 				return names
 			end)(), nd.any and " or " or " and "))
 			UI.Text(right, needTxt, 15, T.TextSoft, "Semi", { Position = UDim2.fromOffset(0, 130), Size = UDim2.new(1, 0, 0, 40), TextWrapped = true })
-			UI.Text(right, "Cost: " .. nd.cost .. " skill point" .. (nd.cost > 1 and "s" or ""), 16, T.Gold, "Bold", { Position = UDim2.fromOffset(0, 172), Size = UDim2.new(1, 0, 0, 22) })
-			local can = lv > 0 and SkillTree.CanBuy(sk, nd.id, owned) and (p.skillPoints or 0) >= nd.cost
-			local label = owned[nd.id] and "OWNED" or (lv == 0 and "LEARN THE SKILL FIRST" or "BUY")
+			UI.Text(right, "Cost: " .. nd.cost .. (sk.fruit and " Fruit Point" or " skill point") .. (nd.cost > 1 and "s" or ""), 16, T.Gold, "Bold", { Position = UDim2.fromOffset(0, 172), Size = UDim2.new(1, 0, 0, 22) })
+			local can = lv > 0 and SkillTree.CanBuy(sk, nd.id, owned) and SkillTree.Points(p, sk) >= nd.cost
+			local label = owned[nd.id] and "OWNED" or (lv == 0 and (sk.fruit and ("NEEDS FRUIT MASTERY " .. (sk.mastery or 1)) or "LEARN THE SKILL FIRST") or "BUY")
 			local _, h = UI.Button(right, label, can and T.Green or T.Grey, UDim2.new(1, 0, 0, 52), function()
 				if can then
 					req("BuySkillNode", { skillId = sk.id, node = nd.id }, "LevelUp")
 				else
-					UI.Toast(owned[nd.id] and "Already bought" or (lv == 0 and "Learn the skill first" or ((p.skillPoints or 0) < nd.cost and "Not enough skill points" or "Buy the node before it first")), "bad")
+					UI.Toast(owned[nd.id] and "Already bought" or (lv == 0 and "Learn the skill first" or (SkillTree.Points(p, sk) < nd.cost and (sk.fruit and "Not enough Fruit Points (1 every 5 Fruit Mastery)" or "Not enough skill points") or "Buy the node before it first")), "bad")
 				end
 			end)
 			h.AnchorPoint = Vector2.new(0, 1)
@@ -1536,7 +1544,7 @@ function Panels.Skills(args)
 					UI.Toast("No skill points left", "bad")
 				end
 			end)
-		elseif not sk.fruit and not sk.toki and #nodes > 0 then
+		elseif not sk.toki and #nodes > 0 and lv > 0 then
 			UI.Text(btns, "Tap the small nodes around it to upgrade", 14, T.Gold, "Semi", { Size = UDim2.new(0.5, -5, 0, 52), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Center })
 		end
 		if lv > 0 then

@@ -187,6 +187,18 @@ end
 F.Mastery = { Max = 100, ExpPerHit = 1, HitsPerCast = 3, ExpPerKill = 6, BossMult = 2, PvPMult = 2, LowMobGap = 10, LowMobMult = 0.25,
 	Base = 20, PerLevel = 4, DamagePerLevel = 0.01, SpaceAt = 20, SaveVersion = 3 }
 
+-- 0.1.222 Fruits v3 F2b (owner OK 8 Dec): Fruit Points buy the Skill Tree nodes of fruit skills (Config/SkillTree
+-- makes 4-6 per skill like weapon skills). One point every Every levels of Fruit Mastery (20 at Mastery 100) and a
+-- fruit's 5 skills need ~30, so each player picks which moves to grow. Points + nodes live in the fruit's own state
+-- (p.fruit.spent, p.fruit.nodes[skillId]) and ride the shelf with it.
+F.Points = { Every = 5 }
+function F.FruitPoints(state)
+	if not state then
+		return 0
+	end
+	return math.max(0, math.floor((state.mastery or 0) / F.Points.Every) - (state.spent or 0))
+end
+
 function F.NeedFor(level)
 	return F.Mastery.Base + F.Mastery.PerLevel * level
 end

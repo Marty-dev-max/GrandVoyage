@@ -5,7 +5,9 @@
 --   third branch by what the skill has), T Thrift (SP cost) for skills with no Power, M Mod (2 points, needs P2 or
 --   H2: a small change in how it plays, read by CombatService as normal skill fields stun / slow / power / duration).
 -- Owner (4 Dec 2026): 4-6 nodes per skill is enough for the first sea; seas 2-3 add more nodes (extend NodesFor).
--- Saved as p.skillNodes = { [skillId] = { P1 = true, ... } }. Fruit / Toki / Mastery skills have no nodes.
+-- Saved as p.skillNodes = { [skillId] = { P1 = true, ... } }. Toki / Mastery skills have no nodes.
+-- 0.1.222 (Fruits v3 F2b): fruit skills DO get nodes, saved in the fruit's own state p.fruit.nodes[skillId] and
+-- bought with Fruit Points (Fruits.FruitPoints), not skill points: use ST.Owned / ST.Points, never p.skillNodes.
 local ST = {}
 
 local function hasPower(sk)
@@ -27,7 +29,7 @@ local MODS = {
 local cache = {}
 -- the upgrade nodes of a skill: { id, name, text, needs = { ids }, any = true (one of needs), cost, eff }
 function ST.NodesFor(sk)
-	if not sk or sk.fruit or sk.toki or sk.mastery then
+	if not sk or sk.toki or (sk.mastery and not sk.fruit) then
 		return {}
 	end
 	if cache[sk.id] then
@@ -96,10 +98,33 @@ function ST.CanBuy(sk, id, owned)
 	return not n.any
 end
 
+-- the nodes a profile owns for a skill (fruit skills: in the eaten fruit's state), or nil
+function ST.Owned(p, sk)
+	if not p or not sk then
+		return nil
+	end
+	if sk.fruit then
+		local f = p.fruit
+		return f and f.id == sk.fruit and type(f.nodes) == "table" and f.nodes[sk.id] or nil
+	end
+	return p.skillNodes and p.skillNodes[sk.id]
+end
+
+-- the points that pay for this skill's nodes: Fruit Points for fruit skills, skill points for the rest
+function ST.Points(p, sk)
+	if not p then
+		return 0
+	end
+	if sk and sk.fruit then
+		return require(script.Parent.Fruits).FruitPoints(p.fruit and p.fruit.id == sk.fruit and p.fruit or nil)
+	end
+	return p.skillPoints or 0
+end
+
 -- summed effects of the nodes a profile bought for a skill
 function ST.Effects(p, sk)
 	local e = {}
-	local owned = p and p.skillNodes and p.skillNodes[sk.id]
+	local owned = ST.Owned(p, sk)
 	if not owned then
 		return e
 	end

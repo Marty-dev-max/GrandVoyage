@@ -1613,7 +1613,7 @@ local function refresh()
 	pointsBtn.Parent.Visible = false
 	local _ = pts
 	-- 0.1.68: one badge on the Skills tile for all three pages (Skills / Stats / Talents)
-	for panel, n in pairs({ Skills = (player:GetAttribute("StatPoints") or 0) + (player:GetAttribute("SkillPoints") or 0) + (player:GetAttribute("TalentPicks") or 0) }) do
+	for panel, n in pairs({ Skills = (player:GetAttribute("StatPoints") or 0) + (player:GetAttribute("SkillPoints") or 0) + (player:GetAttribute("TalentPicks") or 0) + (player:GetAttribute("FruitPoints") or 0) }) do
 		-- 0.1.78: the right tile row is hidden; the GPO "Menu" tab carries the same badge
 		for _, badge in ipairs({ HUD.badges and HUD.badges[panel] or false, vitals and vitals.tabBadges.MenuHub or false }) do
 			if not badge then

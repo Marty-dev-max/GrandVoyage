@@ -592,6 +592,9 @@ end
 -- and NpcLife files them with the right forearm by their rest position; the attribute Musket = true makes NpcLife hold
 -- them at port arms (its Sentry gesture) instead of the role gesture and the wave. Baked NPCs: done at runtime.
 local NPC_HAND = CFrame.new(1.5, -0.26, 0)
+-- 0.1.194: the musket sits in the hand with a wrist turn, so NpcLife's Sentry pose (hand at the right hip) holds it
+-- diagonally across the chest up past the left shoulder (solved offline with NpcLife's arm math)
+local NPC_WRIST = CFrame.Angles(-0.16, 0.906, 0.127)
 -- only the Navy staff: the harbour's Shipwright, Informant and Tavern Keeper are civilians (seen in Studio, 0.1.191)
 local NAVY_ROLES = { Guide = true, Commissary = true, Trader = true, Marine = true }
 function RS.ArmNavy()
@@ -602,7 +605,7 @@ function RS.ArmNavy()
 			-- 0.1.191: island NPCs are built x1.5 (head 2.625 vs VoxelChar.HEAD 1.75): the hand spot and the gun scale too
 			local head = m:FindFirstChild("VoxelHead", true)
 			local k = head:IsA("BasePart") and head.Size.X / 1.75 or 1
-			local hand = root.CFrame * CFrame.new(NPC_HAND.Position * k)
+			local hand = root.CFrame * CFrame.new(NPC_HAND.Position * k) * NPC_WRIST
 			local gun = Instance.new("Model")
 			gun.Name = "NpcMusket"
 			Accessory.Build("HeldRifle", function()

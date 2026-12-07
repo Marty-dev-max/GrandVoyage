@@ -37,7 +37,9 @@ local function build(model)
 			end
 			-- limbs by side first (arms hang at x +-1.5 down past the hips, legs at +-0.5), then by height
 			local kind, side = "body", p.X >= 0 and 1 or -1
-			if math.abs(p.X) > 1.0 and p.Y < SHOULDER_Y + 0.3 then
+			if d.Parent and d.Parent.Name == "NpcMusket" then
+				kind, side = "fore", 1 -- 0.1.194: RangeService.ArmNavy's musket rides the right forearm (its rest spot crosses the body)
+			elseif math.abs(p.X) > 1.0 and p.Y < SHOULDER_Y + 0.3 then
 				kind = p.Y >= ELBOW_Y and "upper" or "fore"
 			elseif p.Y < HIP_Y then
 				kind = "leg"
@@ -101,12 +103,12 @@ local GESTURES = {
 GESTURES.Guide = GESTURES.Lookout
 GESTURES.Marine = GESTURES.Lookout
 -- 0.1.188 (owner): Branch 167's Navy NPCs hold the musket (RangeService.ArmNavy, model attribute Musket) at port arms:
--- the right forearm (which carries the musket blocks) turned so the gun runs diagonally up across the chest, butt by
--- the right hip, the left hand on the barrel at chest height. Angles solved offline from this file's arm math; a slow
+-- right hand at the right hip (the musket is set in it with a wrist turn, RangeService NPC_WRIST, so it runs from the
+-- hip up past the left shoulder, muzzle left of the face), the left hand on the barrel at chest height (0.1.194 re-solve). Angles solved offline from this file's arm math; a slow
 -- breath moves both arms together so the hands stay on the gun. Always on (no 7 s cycle, no wave).
 GESTURES.Sentry = function(t)
 	local b = 0.025 * math.sin(t * 1.3)
-	return { [1] = { 0.51 + b, 0.34, 0.95, -1.45 }, [-1] = { 1.6 + b, 0.81, 0.01, 0.52 }, lean = 0.02 }
+	return { [1] = { 0.57 + b, 0.11, 0.06, -0.99 }, [-1] = { 1.5 + b, -0.16, 0.36, 1.47 }, lean = 0.02 }
 end
 NpcLife.Gestures = GESTURES
 

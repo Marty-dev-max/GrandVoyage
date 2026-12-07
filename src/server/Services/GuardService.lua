@@ -129,6 +129,7 @@ function GS.Check(player, fromPos, dmg, opts)
 		publish(player, s)
 		fxAt(player, "parry")
 		R.QuestService.Event(player, "Guard")
+		R.QuestService.Event(player, "Parry") -- C3 Tutorial step 6
 		return nil, "parry"
 	end
 	local hum = R.PlayerService.Humanoid(player)

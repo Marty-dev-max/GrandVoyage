@@ -9,6 +9,7 @@ local Quests = require(Shared.Config.Quests)
 local Islands = require(Shared.Config.Islands)
 local Charts = require(Shared.Modules.Charts)
 local Net = require(Shared.Modules.Net)
+local Tutorial = require(Shared.Config.Tutorial)
 
 local QS = {}
 local R
@@ -24,8 +25,19 @@ local ACTION_EVENTS = {
 	FactionBuy = "Buy", -- O3 Black Market / Navy Commissary
 	RecruitCrew = "Hire",
 	LaunchShip = "Launch",
+	Dash = "Dash", -- C3 Tutorial step 4
 }
 local STATE_KINDS = { Reach = true, JobLevel = true, Level = true, Class = true, Talent = true, Arrive = true, Trials = true }
+
+-- C3: a TutorialService call that never breaks the quest flow (nil when it is missing / fails)
+local function tut(fn, ...)
+	local TS = R and R.TutorialService
+	if not TS then
+		return nil
+	end
+	local ok, v = pcall(TS[fn], ...)
+	return ok and v or nil
+end
 
 local function questOf(p)
 	if type(p.quest) ~= "table" then
@@ -48,9 +60,40 @@ local function questOf(p)
 	return q
 end
 
+-- C3 (0.1.219): a prologue save from before the Tutorial was put in front: move it by step id (a step that is gone,
+-- e.g. PM1, lands on the first story step after the training). Those characters already had their ship and map.
+local function migratePro(q)
+	local pro = q.pro
+	if (pro.v or 1) >= Quests.ProVersion then
+		return
+	end
+	pro.v = Quests.ProVersion
+	local chain = Quests.Prologue[pro.origin or ""]
+	local old = Quests.ProOld[pro.origin or ""]
+	if not chain or not old then
+		return
+	end
+	local id = old[pro.i or 1]
+	local firstStory
+	for i, s in ipairs(chain) do
+		if s.id == id then
+			pro.i = i
+			return
+		end
+		if not firstStory and not s.tut then
+			firstStory = i
+		end
+	end
+	pro.i = firstStory or 1
+	q.progress = 0
+end
+
 -- R5 (0.1.27): the Origin prologue (quest.pro = { origin, i }) runs before main step 1; returns the chain + index
 local function proChain(q)
 	local pro = type(q.pro) == "table" and q.pro or nil
+	if pro then
+		migratePro(q)
+	end
 	local chain = pro and Quests.Prologue[pro.origin or ""]
 	if chain and (pro.i or 1) <= #chain then
 		return chain, pro.i or 1
@@ -104,6 +147,7 @@ local function push(player, showDialog)
 		pro = chain and { i = i, n = #chain } or nil,
 		trials = QS.TrialsOpen and QS.TrialsOpen(p) and QS.TrialsView(p) or nil, -- O1 board (Quests -> Story)
 	})
+	tut("Sync", player, s) -- C3: training props, the mini boss, no-death flag
 end
 QS.Push = push
 
@@ -157,9 +201,12 @@ local function complete(player)
 		proChain(q)
 		if not q.pro and keep then
 			q.progress = keep
+		elseif not q.pro and s.island == "Daybreak" and q.step == 1 then
+			q.step = 2 -- C3: the Castaway trained with Rowan already (T01 = "Talk to Rowan")
 		end
 		R.PlayerService.MarkDirty(player)
 		grant(player, s.reward)
+		tut("OnStepDone", player, s) -- C3: kit, end of training, end of no-death
 		pcall(R.AffinityService.OnQuestStep, player, s) -- U4 Island Affinity
 		Net.Push(player, "QuestComplete", { title = s.title, reward = s.reward })
 		push(player, true)
@@ -170,6 +217,7 @@ local function complete(player)
 	q.progress = 0
 	R.PlayerService.MarkDirty(player)
 	grant(player, s.reward)
+	tut("OnStepDone", player, s) -- C3: the Castaway's no-death ends after T05
 	pcall(R.AffinityService.OnQuestStep, player, s) -- U4 Island Affinity
 	local PearlsCfg = require(Shared.Config.Pearls)
 	R.PearlService.Earn(player, PearlsCfg.Sources.QuestStep + (s.index == Quests.TutorialEnd and PearlsCfg.Sources.TutorialDone or 0), "quest")
@@ -392,9 +440,29 @@ function QS.TrialEvent(player, kind, target, info)
 	end
 end
 
+-- C3: the Daybreak steps the Origin training already taught pass by themselves; a character still without its
+-- Sea Chart + Ship in a Bottle gets them from Rowan before "Set Sail!" (T11), at the latest
+local T11 = Quests.ById.T11
+local function tutorialCheck(player, p, s)
+	local q = questOf(p)
+	if p.kitPending and not proChain(q) and T11 and q.step >= T11.index then
+		if tut("GiveKit", player, true) then
+			Net.Push(player, "QuestDialog", { speaker = Quests.Guide.Daybreak, lines = { "Before you go, take these. My old sea chart, and your own little ship, corked in a bottle.", "Pick the bottle on your hotbar and uncork it on open water." } })
+		end
+	end
+	if s and not s.prologue and Tutorial.AutoPass[s.id] and type(p.tut) == "table" and p.tut.done then
+		complete(player)
+		return true
+	end
+	return false
+end
+
 function QS.Check(player)
 	local p = R.PlayerService.Profile(player)
 	local s = p and stepOf(p)
+	if p and tutorialCheck(player, p, s) then
+		return
+	end
 	if p and checkTrials(player, p) then -- O1: Legends finished elsewhere pay their trial here
 		push(player, false)
 	end
@@ -524,6 +592,7 @@ function QS.Start()
 		q.step = Quests.TutorialEnd + 1
 		q.progress = 0
 		q.pro = nil -- the Origin prologue goes with it
+		tut("Release", player) -- C3: the ship + chart, no-death off, the yard cleared
 		if R.InventoryService.Count(player, "SeaCompass") <= 0 then
 			R.InventoryService.AddItem(player, "SeaCompass", 1)
 		end

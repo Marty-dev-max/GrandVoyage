@@ -2574,6 +2574,10 @@ function Ship.Start()
 		if not root then
 			return false
 		end
+		local pk = R.DataService.Get(player)
+		if pk and pk.kitPending and not ship then
+			return false, "You have no ship yet: your teacher will hand it over" -- C3 (TutorialService.GiveKit)
+		end
 		local spot = type(data) == "table" and typeof(data.pos) == "Vector3" and data.pos or nil
 		if spot and not ship then
 			local flatD = Vector2.new(spot.X - root.Position.X, spot.Z - root.Position.Z).Magnitude

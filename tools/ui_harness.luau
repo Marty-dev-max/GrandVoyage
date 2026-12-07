@@ -628,6 +628,26 @@ do
 	end)
 	fakeResponses.ShipOrderQuote = nil
 end
+-- C3 (0.1.219): the Tutorial key caps above the hotbar (a training step, the final test, the sailing step)
+do
+	step("CloseAll", UI.CloseAll)
+	local TH = mod("Controllers.TutorialHints")
+	step("TutorialHints.Start", TH.Start)
+	for _, q in { { id = "TU3M", progress = 0, shot = "tutorial_climb" }, { id = "TU6M", progress = 0, shot = "tutorial_parry" }, { id = "TU9M", progress = 0, shot = "tutorial_boss" }, { id = "PM4", progress = 0, shot = "tutorial_sail" } } do
+		if step("Tutorial hints " .. q.id, function()
+			State.quest = { id = q.id, progress = q.progress }
+			local dlg = UI.Root:FindFirstChild("QuestDialog")
+			if dlg then
+				dlg.Visible = false
+			end
+			TH.Render()
+		end) then
+			snapshot(q.shot)
+		end
+	end
+	State.quest = nil
+	TH.Render()
+end
 -- 0.1.158 (S2 bug): an open Fence / Black Market / Commissary window follows a standing change live
 for _, sp in { { "Fence", nil, "Pirate" }, { "BlackMarket", { panel = "BlackMarket" }, "Pirate" }, { "Commissary", { panel = "Commissary" }, "Marine" } } do
 	step("CloseAll", UI.CloseAll)

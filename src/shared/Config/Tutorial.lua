@@ -1,0 +1,142 @@
+-- Tutorial on the Origin islands (C3, docs/Plan-OriginCutscenes.md 3.3; owner 8 Dec 2026: "ทำ Tutorial C3 ต่อ มีสอนบอกปุ่มในเกมด้วยนะ").
+-- The first part of chapter 1: the Origin's teacher trains you one mechanic at a time right where the intro left you,
+-- then the island's own story (the Kill step = the test, the island mini boss = the final test), then the teacher
+-- hands over the Sea Chart + Ship in a Bottle (owner: "the map and the ship come later, from the first quest giver,
+-- when you head for Daybreak") and you sail.
+--   * Config/Quests builds the prologue chains from `Steps` (QuestService runs them; goal kinds Talk / Tut / Dash /
+--     Combo / Parry / Skill, see Quests.lua header).
+--   * Services/TutorialService: training props built at run time next to the teacher (a climbing wall, a straw dummy
+--     that never hits back, a sparring dummy that swings slowly with the yellow tell), no death until the mini boss
+--     falls (`p.tut.safe`), the mini boss (a personal copy if the island's own one is down), the kit hand-over, the
+--     "skip the training?" offer for accounts that already finished it once.
+--   * Controllers/TutorialHints: the key caps for the current step (real keys from Controllers/Hotkeys, so a rebind
+--     shows; touch screens get the on-screen button's name and the button itself pulses), and the Tut reports
+--     (Jump / Climb) the server cannot see.
+local T = {}
+
+-- the teacher (quest role "Guide" on the Origin's island) and the island's mini boss = the final test
+T.Origins = {
+	Castaway = { island = "Daybreak", teacher = "Rowan" }, -- trains on Daybreak (its story = the main Daybreak chain)
+	MarineCadet = { island = "BastionRock", teacher = "Instructor Halyard", boss = "GullBoss" },
+	BountyHunter = { island = "SmugglersHollow", teacher = "Old Gaff", boss = "WharfKing" },
+	Outlaw = { island = "ShackleReef", teacher = "Rattle Jack", boss = "HulkWarden" },
+	RelicSeeker = { island = "InkwellIsle", teacher = "Professor Quill", boss = "TombDigger" },
+}
+
+-- one key cap = { action = Hotkeys action id } (shows the player's own binding) | { key = "literal" };
+-- label = what it does. touch = the on-screen control (pulse = the GUI TutorialHints makes glow).
+-- `prop` = the training prop the step uses (TutorialService builds it; the hint arrow points at it).
+-- ids: "TU<n>" + the Origin letter (Quests: TU1M, TU1B, ...); `n` = the plan's step number.
+T.Steps = {
+	{
+		n = 1, title = "Find Your Feet", kind = "Talk", text = "Walk to %s",
+		keys = { { key = "W A S D", label = "Walk" }, { key = "Right-drag", label = "Look around" }, { key = "Wheel", label = "Zoom" } },
+		touch = { { label = "Left thumb: walk" }, { label = "Drag the screen: look" }, { label = "Pinch: zoom" } },
+	},
+	{
+		n = 2, title = "Run and Jump", kind = "Tut", target = "Jump", count = 3, text = "Jump 3 times",
+		keys = { { key = "W W", label = "Double-tap: run" }, { key = "Space", label = "Jump" } },
+		touch = { { label = "JUMP button", pulse = "jump" }, { label = "Settings > Auto Run: always run" } },
+		hint = "Double-tap W to run (hold it to keep running), Space to jump. Running jumps go further.",
+	},
+	{
+		n = 3, title = "Up the Wall", kind = "Tut", target = "Climb", count = 1, text = "Climb the training wall", prop = "wall",
+		keys = { { action = "Slide", label = "Climb (face the wall)" }, { key = "Space", label = "Kick off / jump up" } },
+		touch = { { label = "Walk into the wall + JUMP", pulse = "jump" } },
+		hint = "Walk up to the wall and press Ctrl while facing it. Climbing burns Stamina (the yellow bar): let go before it runs out.",
+	},
+	{
+		n = 4, title = "Quick Feet", kind = "Dash", count = 2, text = "Dash twice",
+		keys = { { action = "Dash", label = "Dash (the way you move)" } },
+		touch = { { label = "DASH button", pulse = "dash" } },
+		hint = "Dash the way you are walking. A dash at the right moment slips through a blow.",
+	},
+	{
+		n = 5, title = "Hit the Dummy", kind = "Combo", count = 1, text = "Land a 3-hit combo on the dummy", prop = "dummy",
+		keys = { { key = "Click", label = "Attack (keep clicking = combo)" }, { key = "Hold click", label = "Keep swinging" } },
+		touch = { { label = "Attack button (the swords)", pulse = "attack" } },
+		hint = "Click three times in a row on the straw dummy. It never hits back.",
+	},
+	{
+		n = 6, title = "Guard Up", kind = "Parry", count = 1, text = "Parry the sparring dummy", prop = "sparring",
+		keys = { { action = "Block", label = "Hold: block" }, { action = "Block", label = "Tap when it glows yellow: PARRY" } },
+		touch = { { label = "BLOCK button: hold = block, tap on the yellow glow = parry", pulse = "block" } },
+		hint = "Hold F to block. When the sparring dummy glows YELLOW, tap F right before it hits: a parry.",
+	},
+	{
+		n = 7, title = "Show Some Technique", kind = "Skill", count = 2, text = "Use a skill twice", prop = "dummy",
+		keys = { { action = "Skill1", label = "Skill 1" }, { action = "Skill2", label = "Skill 2" }, { action = "Slot1", label = "Hotbar: what is in your hands" } },
+		touch = { { label = "Tap a skill above the hotbar", pulse = "skill" } },
+		hint = "Skills cost SP (the blue bar). Keys 1-0 pick what is in your hands: each weapon has its own skills.",
+	},
+}
+
+-- the lines of each teacher, per step (step 1 = the greeting when you reach them)
+T.Lines = {
+	Castaway = {
+		[1] = { "Easy now, you washed up half-drowned. Name's Rowan. Thirty years at sea, and this beach is where I fish strays out of the surf.", "Before you go wandering my island, let's see if your legs still work. I'll walk you through it." },
+		[2] = { "Run a little, jump a little. The sand won't bite." },
+		[3] = { "See that wall I put up for the young ones? Face it and climb. Mind your Stamina: hang on too long and you drop." },
+		[4] = { "Monkeys swing fast. Dash out of the way, twice, so I know it wasn't luck." },
+		[5] = { "Now hit the straw dummy. Three blows in a row, don't stop between them." },
+		[6] = { "This one swings back, slow. Hold your guard... and when it glows yellow, tap it right before the hit. That's a parry." },
+		[7] = { "Last trick: your skills. They cost spirit, the blue bar, so pick your moment." },
+	},
+	MarineCadet = {
+		[1] = { "Cadet! Instructor Halyard. Your papers are signed, but nobody leaves this academy without one last drill.", "Fall in. We start with the basics, and we finish when I say so." },
+		[2] = { "Double time! Run, and clear the obstacles. Jump!" },
+		[3] = { "The wall, cadet. Face it, climb it. Watch your Stamina or you'll be scraping yourself off the ground." },
+		[4] = { "A Marine who cannot dodge is a dead Marine. Dash. Twice." },
+		[5] = { "The straw dummy. Three strikes, one breath. Go!" },
+		[6] = { "The sparring dummy swings back. Guard up! When it glints yellow, tap your guard at the last moment: parry." },
+		[7] = { "Now your techniques. Skills burn spirit, so don't waste them." },
+	},
+	BountyHunter = {
+		[1] = { "Old Gaff. You're the new face asking about work? Fine. First I see if you can walk without tripping over a crate.", "Every hunter I ever trained started right here on this wharf." },
+		[2] = { "Run. Jump. Rats don't wait for you to catch your breath." },
+		[3] = { "Climb that wall. Rooftops are a hunter's best friend. Mind your Stamina, kid." },
+		[4] = { "Dash! Quick feet keep a hunter's head on his shoulders. Twice." },
+		[5] = { "Hit the dummy. Three in a row. Don't stop to admire it." },
+		[6] = { "That one hits back. Block, and when it flashes yellow, tap your guard right before the blow. Parry." },
+		[7] = { "Now show me your tricks. Skills cost spirit: spend it on the ones that matter." },
+	},
+	Outlaw = {
+		[1] = { "Another one walked out of that wreck? Ha! Name's Rattle Jack. The storm cracked the hulk open, and half the cells with it.", "Your legs are stiff from the irons. Let's loosen them before the jailers come counting." },
+		[2] = { "Run! Jump! Free legs, use them." },
+		[3] = { "That wall's how we got over the stockade. Face it and climb. Don't let your Stamina run dry halfway." },
+		[4] = { "Jailers swing heavy and slow. Dash out of the way. Twice." },
+		[5] = { "Beat on that straw jailer. Three in a row. Feels good, don't it?" },
+		[6] = { "This one swings back. Block it, and when it glows yellow, tap your guard just before: parry. Leaves them wide open." },
+		[7] = { "Got any tricks? Use your skills. They cost spirit, the blue bar." },
+	},
+	RelicSeeker = {
+		[1] = { "You made it out! Professor Quill. They took everything, but they did not take you, or your notebook.", "We'll get the books back. But first, you have spent four years at a desk. Let us wake those legs up." },
+		[2] = { "Run, jump! Field work is mostly running and jumping, I'm afraid." },
+		[3] = { "Ruins are built of walls. Face this one and climb. Your Stamina will tell you when to stop." },
+		[4] = { "A quick step saves more scholars than any book. Dash, twice." },
+		[5] = { "Strike the dummy. Three times, in one flowing motion. Yes, really." },
+		[6] = { "This one strikes back, gently. Hold your guard, and when it glows yellow, tap it just before the blow: a parry." },
+		[7] = { "And your techniques. Skills draw on your spirit, the blue bar. Use them wisely." },
+	},
+}
+
+-- after the training (step 7): Daybreak steps that teach the same thing pass by themselves (Quests ids)
+T.AutoPass = { T03 = true, T04 = true }
+
+-- no death until this step is done (HP stops at 1, CombatService). Castaway: the first real Daybreak fights.
+-- The 4 other Origins: their island's mini boss (the prologue step id "TU9<letter>")
+T.SafeUntil = { Castaway = "T05" }
+
+-- props: studs from the teacher (TutorialService searches outward for flat, dry, free ground)
+T.Yard = {
+	near = 10, far = 34, -- search ring around the teacher
+	wall = { size = Vector3.new(10, 11, 2) }, -- climbing wall (one stamina bar climbs it with room to spare)
+	dummy = { atk = 0 },
+	sparring = { atk = 6, every = 3.2, windup = 0.55, reach = 8 }, -- slow, telegraphed swings
+	cleanAfter = 20, -- s after the training is over
+}
+
+-- the boss step: a personal copy if the island's own mini boss is dead / far away for this long
+T.BossWait = 6
+
+return T

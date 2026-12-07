@@ -3491,3 +3491,22 @@ New version notes go at the END of the remake section.
     `SkillTree.Owned(p, sk)` / `SkillTree.Points(p, sk)` (Effects uses Owned, so CombatService + the client cooldown
     pick fruit nodes up by themselves). PlayerService "BuySkillNode" has a fruit branch. Attr FruitPoints feeds the
     Skills / menu badge; Skills sidebar shows a FRUIT POINTS card. No refund / reset of fruit nodes yet.
+  * 0.1.223-remake (S7, C3 Tutorial on the Origin islands; owner 8 Dec: "teach the keys in game", "the map + ship come
+    from the first quest giver later"): `Config/Tutorial` (teachers, 7 training steps with key caps per PC / touch,
+    teacher lines per Origin, Yard numbers) + `Config/Quests` prologue chains rebuilt: TU1..TU7<letter> training (Talk,
+    Tut Jump x3, Tut Climb, Dash x2, Combo, Parry, Skill x2), then the island story, TU9<letter> = kill the island's mini
+    boss (tutEnd), then a `kit` step (the teacher hands over the Sea Chart + Ship in a Bottle) and the sail step.
+    Castaway trains on Daybreak with Rowan (T01 skipped; the kit comes when the main chain reaches T11; T03 / T04 pass by
+    themselves after the training, `Tutorial.AutoPass`). Saves: `quest.pro.v` = Quests.ProVersion 2, QuestService
+    migratePro maps old step ids (Quests.ProOld). `Services/TutorialService`: props per player in
+    workspace.TutorialYards/<UserId> (wall; straw dummy + sparring dummy are static MonsterService mobs with onDamage
+    that never die and only count their owner's hits; spots = rings around the teacher, flat dry ground, box check),
+    no death while `p.tut.safe` (CombatService.DamagePlayer leaves 1 HP, "HANG ON!"), personal copy of the mini boss if
+    the island's one is down for BossWait s, kit = `p.tools` ShipBottle/SeaChart (Hotbar.HasTool, 0.1.219 placement
+    untouched) + p.kitPending (ShipService refuses SummonShip before it), accounts that finished once get
+    "Skip the training?" (DataService.MarkAccount acct tutDone, Net "TutorialSkip"). Client reports the server cannot
+    see: Net "Tut" {kind Jump|Climb} (server checks the step + a wall around you for Climb). GuardService parry fires
+    QS.Event "Parry"; Dash is an ACTION_EVENT. `Controllers/TutorialHints`: card above the skill row (real keys from
+    Hotkeys.Label, touch labels + a gold ring pulsing on the control), hides while the QuestDialog is open; sizes are
+    explicit (nested AutomaticSize frames overlapped in the renderer); phones scale it 1.5x. Not done: rolling-crate
+    dash, stamina-fail wall, Quests -> How to play, first level-up stats popup.

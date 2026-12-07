@@ -212,6 +212,13 @@ function Combat.DamagePlayer(player, amount, info)
 			Net.FX("Miss", { pos = root.Position + Vector3.new(0, 4, 0), text = "UNBROKEN!" }, root.Position, 200)
 		end
 	end
+	-- C3 Tutorial (Config/Tutorial): no death until the training's final test is won; HP stops at 1
+	if hum.Health - amount <= 0 and player:GetAttribute("TutorialSafe") and R.TutorialService and R.TutorialService.Safe(player) then
+		amount = math.max(0, hum.Health - 1)
+		if os.clock() - (lastHurt[player] or 0) > 2 then
+			Net.FX("Miss", { pos = root.Position + Vector3.new(0, 4, 0), text = "HANG ON!" }, root.Position, 200)
+		end
+	end
 	if hum.Health - amount <= 0 and (cuff or not (info and info.killer)) and GameConfig.Knockdown.Enabled then
 		Net.FX("Damage", { pos = root.Position + Vector3.new(0, 3, 0), amount = amount, crit = info and info.crit, toPlayer = true, char = player.Character }, root.Position, 200)
 		R.KnockdownService.Down(player)

@@ -1192,6 +1192,66 @@ do
 	check(ST.Owned({ fruit = { id = "Haze", mastery = 40, nodes = { [fist.id] = { H1 = true } } } }, fist) == nil, "another fruit's nodes do not count")
 	print("  fruits v3 F2b:", errors == 0, "Blaze nodes cost", cost)
 end
+-- C3 (0.1.223-remake): the Tutorial on the Origin islands (Config/Tutorial + the prologue chains in Config/Quests)
+do
+	local Q = req(Shared.Config.Quests)
+	local Tut = req(Shared.Config.Tutorial)
+	local Mon = req(Shared.Config.Monsters)
+	local ids = {}
+	for origin, o in pairs(Tut.Origins) do
+		local chain = Q.Prologue[origin]
+		check(chain ~= nil, "Tutorial: no prologue chain for " .. origin)
+		check(Q.Guide[o.island] ~= nil, "Tutorial: no teacher (Guide) on " .. o.island)
+		check(Tut.Lines[origin] ~= nil and #Tut.Lines[origin] >= 7, "Tutorial: lines missing for " .. origin)
+		local training, kitAt, arriveAt, bossAt = 0, nil, nil, nil
+		for i, s in ipairs(chain or {}) do
+			check(not ids[s.id], "Tutorial: step id used twice " .. s.id)
+			ids[s.id] = true
+			check(s.island == o.island, "Tutorial: " .. s.id .. " not on " .. o.island)
+			check(type(s.dialog) == "table" and #s.dialog > 0, "Tutorial: " .. s.id .. " has no dialog")
+			if s.tut and s.tut <= 7 then
+				training += 1
+				check(s.tut == i, "Tutorial: training step " .. s.id .. " out of order")
+			end
+			if s.kit then
+				kitAt = i
+			end
+			if s.goal.kind == "Arrive" then
+				arriveAt = i
+			end
+			if s.tutEnd then
+				bossAt = i
+				check(s.goal.kind == "Kill" and s.goal.target == o.boss and Mon[o.boss] ~= nil, "Tutorial: " .. s.id .. " must kill the island mini boss")
+				local isl = Islands.ById[o.island]
+				local found = false
+				for _, m in ipairs(isl and isl.minis or {}) do
+					found = found or m.monster == o.boss
+				end
+				check(found, "Tutorial: " .. o.boss .. " is not a mini boss of " .. o.island)
+			end
+		end
+		check(training == 7, "Tutorial: " .. origin .. " needs 7 training steps, has " .. training)
+		if origin ~= "Castaway" then
+			check(bossAt ~= nil and kitAt ~= nil and arriveAt ~= nil and bossAt < kitAt and kitAt < arriveAt, "Tutorial: " .. origin .. " must go boss -> kit -> sail")
+			for _, old in ipairs(Q.ProOld[origin] or {}) do
+				check(Q.ById[old] ~= nil or old:sub(-1) == "1", "Tutorial: old step " .. old .. " vanished (only the first may go)")
+			end
+		else
+			check(Tut.SafeUntil.Castaway and Q.ById[Tut.SafeUntil.Castaway] ~= nil, "Tutorial: Castaway SafeUntil step missing")
+		end
+	end
+	for id in pairs(Tut.AutoPass) do
+		check(Q.ById[id] ~= nil and not Q.ById[id].prologue, "Tutorial.AutoPass " .. id .. " is not a main step")
+	end
+	-- a new character has no ship / chart on the hotbar until the kit step
+	local Hb = req(Shared.Modules.Hotbar)
+	local pNew = { kitPending = true, tools = {}, inventory = {}, hotbar = {} }
+	check(Hb.Resolve(pNew, "ShipBottle") == nil and Hb.Resolve(pNew, "SeaChart") == nil, "Hotbar: a new character has no bottle + chart")
+	local pKit = { tools = { ShipBottle = true, SeaChart = true }, inventory = {}, hotbar = {} }
+	check(Hb.Resolve(pKit, "ShipBottle") ~= nil and table.find(Hb.Layout(pKit), "ShipBottle") ~= nil, "Hotbar: the bottle must show once the kit is given")
+	check(place:GetService("StarterPlayer").StarterPlayerScripts.Client.Controllers:FindFirstChild("TutorialHints") ~= nil, "Controllers/TutorialHints missing")
+	print("  tutorial C3:", errors == 0)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

@@ -1,0 +1,341 @@
+-- TutorialHints (C3, docs/Plan-OriginCutscenes.md 3.2; owner 8 Dec: "teach the keys in the game too").
+-- While a Tutorial step is the quest (Config/Tutorial via Config/Quests, `tut`), a small card above the hotbar shows
+-- the step and the keys it teaches as key caps. The caps read Controllers/Hotkeys, so a rebound key shows as rebound.
+-- Touch screens get the on-screen control's name instead, and that control pulses (gold ring).
+-- Later story steps keep a short key reminder (the island's fights, the mini boss, the sailing step shows the hotbar
+-- key the Ship in a Bottle sits on). It also reports what the server cannot see: jumps and climbs (request "Tut").
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage.Shared
+local Net = require(Shared.Modules.Net)
+local Quests = require(Shared.Config.Quests)
+local Tutorial = require(Shared.Config.Tutorial)
+local Hotbar = require(Shared.Modules.Hotbar)
+local State = require(script.Parent.Parent.State)
+local UI = require(script.Parent.Parent.UI.UIKit)
+local Hotkeys = require(script.Parent.Hotkeys)
+
+local TH = {}
+local player = Players.LocalPlayer
+local T = UI.Theme
+local New = function(class, props)
+	local o = Instance.new(class)
+	for k, v in pairs(props) do
+		if k ~= "Parent" then
+			o[k] = v
+		end
+	end
+	o.Parent = props.Parent
+	return o
+end
+
+local BY_N = {}
+for _, st in ipairs(Tutorial.Steps) do
+	BY_N[st.n] = st
+end
+
+-- key reminders for the steps after the training (the island's fights, the mini boss, sailing)
+local FIGHT_KEYS = {
+	{ key = "Click", label = "Attack" }, { action = "Block", label = "Block / parry" }, { action = "Dash", label = "Dash" }, { action = "Skill1", label = "Skill" },
+}
+local FIGHT_TOUCH = { { label = "Attack button", pulse = "attack" }, { label = "BLOCK", pulse = "block" }, { label = "DASH", pulse = "dash" } }
+
+local card, titleL, progL, row, pulseRing
+local current -- { step, keys, touch }
+local want = false -- the card has something to show (it hides while the quest dialog sits in the same spot)
+
+local function capText(e)
+	if e.action then
+		local k = Hotkeys.Label(e.action)
+		return k ~= "" and k or "?"
+	end
+	return e.key or ""
+end
+
+local function plainGlyphs(s)
+	return string.match(s, "^[%w %-]+$") ~= nil -- the pixel font has letters, digits, spaces, dashes
+end
+
+-- text width estimate (explicit sizes: nested AutomaticSize frames collapsed in the renderer and overlapped)
+local function textW(txt, size, font)
+	return math.ceil(#txt * size * (font == "Display" and 1.0 or 0.47)) + 4
+end
+
+-- one key cap + its label; returns the frame and its width
+local function addCap(parent, e, order)
+	local holder = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 30), LayoutOrder = order, Parent = parent })
+	local x = 0
+	if not UI.IsMobile then
+		local txt = capText(e)
+		local font = plainGlyphs(txt) and "Display" or "Semi"
+		local cw = math.max(30, textW(txt, 13, font) + 16)
+		local cap = New("Frame", { BackgroundColor3 = T.Inset, Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(cw, 26), Parent = holder })
+		UI.Corner(cap, 6)
+		UI.Stroke(cap, T.Trim, 1.5)
+		UI.Text(cap, txt, 13, T.Gold, font, {
+			Size = UDim2.fromScale(1, 1), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center,
+		})
+		x = cw + 6
+	end
+	local label = e.label or ""
+	local lw = textW(label, 14, "Semi")
+	UI.Text(holder, label, 14, T.TextBody, "Semi", {
+		Position = UDim2.fromOffset(x, 2), Size = UDim2.fromOffset(lw, 26), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left,
+	})
+	local w = x + lw
+	holder.Size = UDim2.fromOffset(w, 30)
+	return holder, w
+end
+
+local PAD_X, GAP = 14, 16
+local TOUCH_SCALE = 1.5 -- phones shrink the whole UI; the card is the thing to read, so it grows back
+
+local function build()
+	card = New("Frame", {
+		Name = "TutorialHints", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -178),
+		Size = UDim2.fromOffset(200, 70), BackgroundColor3 = T.PanelDeep,
+		BackgroundTransparency = 0.15, Visible = false, Parent = UI.Root,
+	})
+	UI.Corner(card, 10)
+	UI.Stroke(card, T.Line, 1.5)
+	if UI.IsMobile then
+		New("UIScale", { Scale = TOUCH_SCALE, Parent = card })
+	end
+	titleL = UI.Text(card, "", 13, T.Gold, "Display", { Position = UDim2.fromOffset(PAD_X, 8), Size = UDim2.fromOffset(100, 18), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left })
+	progL = UI.Text(card, "", 13, T.Positive, "Display", { Position = UDim2.fromOffset(PAD_X, 8), Size = UDim2.fromOffset(60, 18), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left })
+	row = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(PAD_X, 32), Size = UDim2.fromOffset(100, 30), Parent = card })
+	-- the gold ring that pulses over a touch control
+	pulseRing = New("Frame", { Name = "TutorialPulse", BackgroundTransparency = 1, Visible = false, ZIndex = 50, Parent = UI.Root })
+	UI.Corner(pulseRing, 999)
+	local st = UI.Stroke(pulseRing, T.Gold, 4)
+	TweenService:Create(st, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.8 }):Play()
+end
+
+-- lays the caps out in one line, or one per line when the line would not fit the screen; sizes the card
+local function layout(items)
+	local tw = textW(titleL.Text, 13, "Display")
+	local pw = progL.Text ~= "" and textW(progL.Text, 13, "Display") or 0
+	titleL.Size = UDim2.fromOffset(tw, 18)
+	progL.Position = UDim2.fromOffset(PAD_X + tw + 10, 8)
+	progL.Size = UDim2.fromOffset(pw, 18)
+	local ok, size = pcall(function()
+		return UI.Root.AbsoluteSize
+	end)
+	local screenW = (ok and size and size.X > 0 and size.X or 1280) / UI.GetScale() / (UI.IsMobile and TOUCH_SCALE or 1)
+	local maxW = math.max(240, screenW - 40 - PAD_X * 2)
+	local line = 0
+	for i, it in ipairs(items) do
+		line += it.w + (i > 1 and GAP or 0)
+	end
+	local rowW, rowH
+	if line <= maxW then
+		local x = 0
+		for _, it in ipairs(items) do
+			it.f.Position = UDim2.fromOffset(x, 0)
+			x += it.w + GAP
+		end
+		rowW, rowH = line, 30
+	else
+		rowW = 0
+		for i, it in ipairs(items) do
+			it.f.Position = UDim2.fromOffset(0, (i - 1) * 30)
+			rowW = math.max(rowW, it.w)
+		end
+		rowH = #items * 30
+	end
+	row.Size = UDim2.fromOffset(rowW, rowH)
+	local inner = math.max(rowW, tw + (pw > 0 and pw + 10 or 0))
+	row.Position = UDim2.fromOffset(PAD_X + math.floor((inner - rowW) / 2), 32)
+	card.Size = UDim2.fromOffset(inner + PAD_X * 2, 32 + rowH + 8)
+end
+
+-- the touch control a pulse name points at
+local function pulseTarget(name)
+	local ok, HUD = pcall(require, script.Parent.Parent.UI.HUD)
+	HUD = ok and HUD or {}
+	local pg = player:FindFirstChild("PlayerGui")
+	if not pg then
+		return nil
+	end
+	if name == "jump" then
+		local tg = pg:FindFirstChild("TouchGui")
+		return tg and tg:FindFirstChild("JumpButton", true)
+	elseif name == "dash" then
+		return HUD.dashSlot and HUD.dashSlot.slot
+	elseif name == "attack" then
+		return HUD.attackBtn
+	elseif name == "block" then
+		local g = pg:FindFirstChild("GuardButton")
+		return g and g:FindFirstChildWhichIsA("GuiButton", true)
+	elseif name == "skill" then
+		return HUD.skillSlots and HUD.skillSlots[1] and HUD.skillSlots[1].slot
+	end
+	return nil
+end
+
+-- where the Ship in a Bottle sits on the hotbar (its key), nil = not there yet
+local function bottleKey()
+	local p = State.profile
+	if not p then
+		return nil
+	end
+	for i, k in ipairs(Hotbar.Layout(p)) do
+		if k == "ShipBottle" then
+			return Hotkeys.Label("Slot" .. i)
+		end
+	end
+	return nil
+end
+
+local function render()
+	local q = State.quest
+	local step = q and Quests.ById[q.id or ""]
+	current = nil
+	if not card then
+		return
+	end
+	for _, c in ipairs(row:GetChildren()) do
+		if c:IsA("Frame") then
+			c:Destroy()
+		end
+	end
+	if not step or not step.prologue and not (step.tut or step.tutEnd) then
+		want = false
+		card.Visible = false
+		pulseRing.Visible = false
+		return
+	end
+	local keys, touch, title
+	local need = step.goal and step.goal.count or 1
+	if step.tut and step.tut <= 7 then
+		local st = BY_N[step.tut]
+		keys, touch = st.keys, st.touch
+		title = "TRAINING " .. step.tut .. "/7  " .. string.upper(step.title)
+	elseif step.goal.kind == "Kill" then
+		keys, touch = FIGHT_KEYS, FIGHT_TOUCH
+		title = step.tutEnd and ("FINAL TEST  " .. string.upper(step.title)) or ("TEST  " .. string.upper(step.title))
+	elseif step.goal.kind == "Arrive" then
+		local k = bottleKey()
+		keys = { { key = k or "?", label = "Ship in a Bottle (aim at open water)" }, { key = "W A S D", label = "Row / sail" } }
+		touch = { { label = "Tap the bottle on your hotbar, then open water" } }
+		title = "SET SAIL"
+	else
+		want = false
+		card.Visible = false
+		pulseRing.Visible = false
+		return
+	end
+	titleL.Text = title
+	progL.Text = need > 1 and ((q.progress or 0) .. "/" .. need) or ""
+	local list = UI.IsMobile and touch or keys
+	local items = {}
+	for i, e in ipairs(list or {}) do
+		local f, w = addCap(row, e, i)
+		items[i] = { f = f, w = w }
+	end
+	layout(items)
+	want = true
+	local dlg = UI.Root:FindFirstChild("QuestDialog")
+	card.Visible = not (dlg and dlg.Visible)
+	current = { step = step, list = list }
+end
+
+-- the gold ring follows the control it points at (touch screens)
+local function followPulse()
+	if not current or not UI.IsMobile then
+		pulseRing.Visible = false
+		return
+	end
+	local target
+	for _, e in ipairs(current.list or {}) do
+		if e.pulse then
+			target = pulseTarget(e.pulse)
+			if target then
+				break
+			end
+		end
+	end
+	-- AbsolutePosition is in the same (inset-excluded) space for every ScreenGui: place relative to the Root
+	local ok, pos, size = pcall(function()
+		return target.AbsolutePosition - UI.Root.AbsolutePosition, target.AbsoluteSize
+	end)
+	if not (ok and target.Parent and size.X > 0) then
+		pulseRing.Visible = false
+		return
+	end
+	local sc = UI.GetScale() -- the Root's UIScale scales offsets: screen pixels / scale
+	local pad = 8
+	pulseRing.Position = UDim2.fromOffset(pos.X / sc - pad, pos.Y / sc - pad)
+	pulseRing.Size = UDim2.fromOffset(size.X / sc + pad * 2, size.Y / sc + pad * 2)
+	pulseRing.Visible = true
+end
+
+-- ===== reports the server cannot see =====
+local function stepWants(kind)
+	local step = current and current.step
+	return step and step.goal.kind == "Tut" and step.goal.target == kind
+end
+
+local function watchCharacter(char)
+	local hum = char:WaitForChild("Humanoid", 10)
+	if not hum then
+		return
+	end
+	hum.StateChanged:Connect(function(_, new)
+		if new == Enum.HumanoidStateType.Jumping and stepWants("Jump") then
+			task.spawn(Net.Request, "Tut", { kind = "Jump" })
+		end
+	end)
+end
+
+function TH.Start()
+	build()
+	State.Changed:Connect(function(kind)
+		if kind == "quest" or kind == "profile" then
+			render()
+		end
+	end)
+	Hotkeys.Changed.Event:Connect(render)
+	render()
+	if player.Character then
+		task.spawn(watchCharacter, player.Character)
+	end
+	player.CharacterAdded:Connect(watchCharacter)
+	-- climbing: Parkour says "climb" for a moment = one climb
+	local climbFor, reported = 0, false
+	RunService.Heartbeat:Connect(function(dt)
+		local dlg = UI.Root:FindFirstChild("QuestDialog")
+		card.Visible = want and not (dlg and dlg.Visible)
+		followPulse()
+		if not stepWants("Climb") then
+			climbFor, reported = 0, false
+			return
+		end
+		local ok, mode = pcall(function()
+			return require(script.Parent.Parkour).Mode()
+		end)
+		if ok and mode == "climb" then
+			climbFor += dt
+			if climbFor > 0.5 and not reported then
+				reported = true
+				task.spawn(Net.Request, "Tut", { kind = "Climb" })
+			end
+		else
+			climbFor, reported = 0, false
+		end
+	end)
+	-- "skip the training?" (an account that finished it once)
+	Net.OnPush("TutorialOffer", function()
+		UI.Confirm("You finished the training once with another character. Skip it? (The fights and the story stay.)", function()
+			local res = Net.Request("TutorialSkip")
+			if res and res.msg then
+				UI.Toast(res.msg, res.ok and "good" or "error")
+			end
+		end, nil, "SKIP", "TRAIN")
+	end)
+end
+
+TH.Render = render
+return TH

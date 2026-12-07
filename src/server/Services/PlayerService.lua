@@ -389,6 +389,8 @@ local function sync(player)
 		hotbar = p.hotbar, -- 0.1.207 Roblox-style hotbar (Shared/Modules/Hotbar)
 		hotbarHidden = p.hotbarHidden,
 		held = p.held,
+		tools = p.tools, -- C3: the Sea Chart + Ship in a Bottle you were given (Shared/Modules/Hotbar.HasTool)
+		kitPending = p.kitPending, -- C3: the teacher has not handed them over yet
 	}
 	local last = sentJson[player]
 	local now = { ref = p, keys = {}, derived = encode(derived[player]) }

@@ -62,8 +62,15 @@ function O.Apply(d, originId, weaponId)
 		if Quests.Prologue[o.id] then
 			d.quest = type(d.quest) == "table" and d.quest or { step = 1, progress = 0 }
 			if (d.quest.step or 1) == 1 and (d.quest.progress or 0) == 0 then
-				d.quest.pro = { origin = o.id, i = 1 }
+				d.quest.pro = { origin = o.id, i = 1, v = Quests.ProVersion }
 			end
+		end
+		-- C3 (owner 8 Dec): the Sea Chart + Ship in a Bottle come from the teacher later (TutorialService), and no
+		-- death until the training's final test
+		if R and R.TutorialService then
+			R.TutorialService.NewCharacter(d)
+		else
+			d.kitPending, d.tools, d.tut = true, {}, { safe = true }
 		end
 	end
 	-- the starting weapon: the starter knuckles become the chosen weapon (an older slot gets it added + equipped)

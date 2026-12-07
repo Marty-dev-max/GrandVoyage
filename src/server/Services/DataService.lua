@@ -394,6 +394,22 @@ function DataService.AddBoost(userId, kind, seconds)
 		end)
 	end)
 end
+-- C3 (TutorialService): a flag on the account record shared by every slot (acct.flags[key] = value; e.g. tutDone)
+function DataService.MarkAccount(userId, key, value)
+	if useMemory then
+		local b = memBank[userId] or { spins = 0, receipts = {}, slots = {} }
+		memBank[userId] = b
+		b[key] = value
+		return true
+	end
+	return pcall(function()
+		store:UpdateAsync(bankKey(userId), function(old)
+			old = old or { spins = 0, receipts = {} }
+			old[key] = value
+			return old
+		end)
+	end)
+end
 function DataService.DropAccountCache(userId)
 	acctBoosts[userId] = nil
 end

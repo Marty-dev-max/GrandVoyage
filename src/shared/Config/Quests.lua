@@ -20,9 +20,16 @@
 --   Class    pick a class at the Job Master                      [checked from player state]
 --   Talent   own count Talent cards (remake: replaces the Job Master visit) [checked from player state]
 --   Arrive   stand on island `target` (QuestService checks every 2 s)    [checked from player state]
+--   Tut      C3 Tutorial, a move the client reports (target "Jump" | "Climb"; QuestService "Tut" request, checked)
+--   Dash     dash (the Dash request), count
+--   Combo    a 3-hit combo on the training dummy (TutorialService)
+--   Parry    parry a blow (GuardService)
 --
--- at (where the quest marker points): { npc = role } | { spawn = monsterId } | { island = id } | { sea = true }
+-- at (where the quest marker points): { npc = role } | { spawn = monsterId } (island spawns + minis) | { island = id }
+--   | { sea = true } | { prop = "wall" | "dummy" | "sparring" } (C3 training props, TutorialService)
 -- reward: { beli, exp, job, items = { { id, qty } } }
+-- C3 step flags: tut = plan step number (training), tutEnd = no death until this step is done (TutorialService),
+-- kit = completing it hands over the Sea Chart + Ship in a Bottle (new characters start without them, p.kitPending)
 -- speaker: who says the dialog (default: the island's Guide). originDialog[originId]: lines that replace `dialog`
 -- for players of that Origin (Quests.DialogFor).
 local Q = {}
@@ -370,131 +377,184 @@ Q.Main = {
 }
 
 -- R5 (0.1.27): a short prologue on each Origin's home island (World/OriginIslands), played before the Daybreak
--- tutorial: meet your Origin's NPC, clear the island's own troublemakers, report, then make your way to Daybreak.
--- Saved as quest.pro = { origin, i } (OriginService.Apply starts it); the Castaway has none.
-local SAIL_HINT = "Uncork your ship (hotbar 0 = Ship in a Bottle, click the water), then row or sail toward the arrow."
-local SAIL_LINES = { "Daybreak lies west. Call your ship at a dock and follow the arrow." }
+-- tutorial. Saved as quest.pro = { origin, i, v } (OriginService.Apply starts it).
+-- C3 (0.1.219, docs/Plan-OriginCutscenes.md 3.3): it now opens with the Tutorial (Config/Tutorial: 7 training steps
+-- with the Origin's teacher, the island's Kill step = the test, the island mini boss = the final test), then the
+-- teacher hands over the Sea Chart + Ship in a Bottle (`kit`) and you sail to Daybreak. The Castaway trains on
+-- Daybreak with Rowan, then goes on with the main chain (T01 is skipped: you met Rowan already).
+-- pro.v = Q.ProVersion; older saves are moved by step id (QuestService.questOf, Q.ProOld).
+local Tutorial = require(script.Parent.Tutorial)
+local SAIL_HINT = "Pick the Ship in a Bottle on your hotbar (its number key, or tap it), aim at open water, uncork. Then row or sail toward the arrow."
+local function sailLines(teacher)
+	return { teacher .. ": Before you go, take these. A sea chart, and your own little ship, corked in a bottle. Uncork it at the shore.", "Daybreak lies west. Follow the arrow." }
+end
+local LETTER = { Castaway = "C", MarineCadet = "M", BountyHunter = "B", Outlaw = "O", RelicSeeker = "R" }
+Q.TutLetter = LETTER
+
+-- the 7 training steps of one Origin (Config/Tutorial Steps + that teacher's lines)
+local function training(origin)
+	local o = Tutorial.Origins[origin]
+	local lines = Tutorial.Lines[origin]
+	local out = {}
+	for _, st in ipairs(Tutorial.Steps) do
+		local dialog = lines[st.n]
+		if st.n == 2 then -- the greeting is heard when you reach the teacher (step 1 completes -> step 2 speaks)
+			dialog = table.clone(lines[1])
+			for _, l in ipairs(lines[2]) do
+				table.insert(dialog, l)
+			end
+		end
+		table.insert(out, {
+			id = "TU" .. st.n .. LETTER[origin], island = o.island, title = st.title, tut = st.n,
+			dialog = dialog,
+			goal = { kind = st.kind, target = st.kind == "Talk" and "Guide" or st.target, count = st.count },
+			text = st.n == 1 and string.format(st.text, o.teacher) or st.text,
+			hint = st.hint or ("Walk up to " .. o.teacher .. " and press E (tap Talk on phones)."),
+			at = st.prop and { prop = st.prop } or { npc = "Guide" },
+			reward = st.n == 1 and { beli = 100, exp = 20, job = 10 } or { beli = 20, exp = 15, job = 10 },
+		})
+	end
+	return out
+end
+
+-- the final test: the island's mini boss
+local function bossStep(origin, title, dialog, name, hint)
+	local o = Tutorial.Origins[origin]
+	return {
+		id = "TU9" .. LETTER[origin], island = o.island, title = title, tut = 9, tutEnd = true,
+		dialog = dialog,
+		goal = { kind = "Kill", target = o.boss, count = 1 }, text = "Defeat " .. name,
+		hint = hint .. " Its big blows glow first: dash away or parry.",
+		at = { spawn = o.boss }, reward = { beli = 250, exp = 120, job = 80 },
+	}
+end
+
+local function chain(origin, story)
+	local out = training(origin)
+	for _, s in ipairs(story) do
+		table.insert(out, s)
+	end
+	return out
+end
+
 Q.Prologue = {
-	MarineCadet = {
-		{
-			id = "PM1", island = "BastionRock", title = "Last Day at the Academy", speaker = "Marine Registrar",
-			dialog = { "Cadet! Stand up straight. Your papers are signed: as of today you serve the Marines.", "One last duty before your posting: the supply sheds. Instructor Halyard will tell you the rest." },
-			goal = { kind = "Talk", target = "Marine" }, text = "Report to the Marine Registrar",
-			hint = "The Marine Registrar stands in front of the academy. Walk up and press E.",
-			at = { npc = "Marine" }, reward = { beli = 100, exp = 20, job = 10 },
-		},
+	Castaway = training("Castaway"),
+	MarineCadet = chain("MarineCadet", {
 		{
 			id = "PM2", island = "BastionRock", title = "Thieves in the Stores",
-			dialog = { "Instructor Halyard. Gull Thieves keep raiding our supply sheds on the far shore. Shameful, on an academy island.", "Clear them out, cadet. Hold F to block their clubs, then hit back." },
+			dialog = { "Good. Now some real work, cadet. Gull Thieves keep raiding our supply sheds on the far shore. Shameful, on an academy island.", "Clear them out. Block their clubs, parry when they glint, then hit back." },
 			goal = { kind = "Kill", target = "GullThief", count = 5 }, text = "Defeat Gull Thieves",
 			hint = "The supply sheds are past the drill yard. Click to attack, hold F to block.",
 			at = { spawn = "GullThief" }, reward = { beli = 150, exp = 60, job = 40, items = { { "MeatOnBone", 3 } } },
 		},
+		bossStep("MarineCadet", "The Gull Boss", { "Their leader just showed himself: Squall, the Gull Boss, between the raided sheds. He whistles for help, so finish him fast." }, "Squall the Gull Boss",
+			"Squall waits between the raided sheds."),
 		{
-			id = "PM3", island = "BastionRock", title = "Your First Posting",
-			dialog = { "Not bad for a greenhorn. Your posting is Daybreak Island, just west of here. Old Rowan there trains every new sailor in these waters.", "Your dinghy waits at the dock. Off you go, and make the academy proud." },
+			id = "PM3", island = "BastionRock", title = "Your First Posting", kit = true,
+			dialog = { "Squall down! Not bad for a greenhorn. Report to me in front of the academy.", "Your posting is Daybreak Island, just west of here. Old Rowan there trains every new sailor in these waters." },
 			goal = { kind = "Talk", target = "Guide" }, text = "Report to Instructor Halyard",
-			hint = "Instructor Halyard stands beside the Registrar in front of the academy.",
+			hint = "Instructor Halyard stands in front of the academy. He has your sea chart and your ship.",
 			at = { npc = "Guide" }, reward = { beli = 100, exp = 30, job = 20 },
 		},
 		{
 			id = "PM4", island = "BastionRock", title = "Posted to Daybreak",
-			dialog = SAIL_LINES,
+			dialog = sailLines("Instructor Halyard"),
 			goal = { kind = "Arrive", target = "Daybreak" }, text = "Reach Daybreak Island",
 			hint = SAIL_HINT,
 			at = { island = "Daybreak" }, reward = { beli = 200, exp = 50, job = 30, items = { { "TangerineJuice", 3 } } },
 		},
-	},
-	BountyHunter = {
+	}),
+	BountyHunter = chain("BountyHunter", {
 		{
-			id = "PB1", island = "SmugglersHollow", title = "Fresh Paper", speaker = "Bounty Board",
-			dialog = { "WANTED: Ragmaw, Bandit Chief of Daybreak. 200 Doubloons. Last seen on the windmill hill.", "Under it, scrawled in charcoal: 'New in town? Ask Old Gaff on the wharf about small jobs. Small jobs pay rent.'" },
+			id = "PB1", island = "SmugglersHollow", title = "Fresh Paper",
+			dialog = { "Not bad, kid. Now go read the Bounty Board by the wanted wall. That's where every hunter's money starts." },
 			goal = { kind = "Talk", target = "BossBoard" }, text = "Read the Bounty Board",
 			hint = "The Bounty Board stands by the wanted wall. Walk up and press E.",
 			at = { npc = "BossBoard" }, reward = { beli = 100, exp = 20, job = 10 },
 		},
 		{
 			id = "PB2", island = "SmugglersHollow", title = "Rats on the Wharf",
-			dialog = { "Old Gaff. You want work? Dock Rats cut purses all along the wharf and the bar is losing customers.", "Thin them out and I'll pay. Watch their blades: hold F to block." },
+			dialog = { "(The board reads: WANTED, Ragmaw, Bandit Chief of Daybreak. 200 Doubloons. Under it, in charcoal: 'Small jobs pay rent.')", "Here's a small job for you. Dock Rats cut purses all along the wharf. Thin them out and I'll pay." },
 			goal = { kind = "Kill", target = "DockRat", count = 5 }, text = "Defeat Dock Rats",
 			hint = "The Dock Rats loiter at the far end of the wharf town. Click to attack, hold F to block.",
 			at = { spawn = "DockRat" }, reward = { beli = 150, exp = 60, job = 40, items = { { "MeatOnBone", 3 } } },
 		},
+		bossStep("BountyHunter", "King of the Back Wharf", { "The rats have a king: Wharf King Nibbs, at the far end of the back wharf. He charges like a bull. Bring him down and the wharf is quiet." }, "Wharf King Nibbs",
+			"Nibbs holds the far end of the back wharf."),
 		{
-			id = "PB3", island = "SmugglersHollow", title = "Small Jobs Pay Rent",
-			dialog = { "Here's your pay. Now, that Ragmaw poster: you're not ready for him. Not yet.", "Go to Daybreak. Rowan trains every greenhorn in these waters, and Ragmaw's hill is right behind his village." },
+			id = "PB3", island = "SmugglersHollow", title = "Small Jobs Pay Rent", kit = true,
+			dialog = { "Nibbs, down? Ha! Come get your pay.", "And that Ragmaw poster: you're not ready for him. Not yet. Go to Daybreak. Rowan trains every greenhorn in these waters." },
 			goal = { kind = "Talk", target = "Guide" }, text = "Collect your pay from Old Gaff",
-			hint = "Old Gaff waits on the wharf street in front of the cave.",
+			hint = "Old Gaff waits on the wharf street. He has your sea chart and your ship.",
 			at = { npc = "Guide" }, reward = { beli = 100, exp = 30, job = 20 },
 		},
 		{
 			id = "PB4", island = "SmugglersHollow", title = "The Hunt Begins",
-			dialog = SAIL_LINES,
+			dialog = sailLines("Old Gaff"),
 			goal = { kind = "Arrive", target = "Daybreak" }, text = "Reach Daybreak Island",
 			hint = SAIL_HINT,
 			at = { island = "Daybreak" }, reward = { beli = 200, exp = 50, job = 30, items = { { "TangerineJuice", 3 } } },
 		},
-	},
-	Outlaw = {
-		{
-			id = "PO1", island = "ShackleReef", title = "Out of the Hulk",
-			dialog = { "Another one walked out of that wreck? Ha! Name's Rattle Jack. The storm cracked the hulk open, and half the cells with it.", "Sit by the fire. Then we talk about staying free." },
-			goal = { kind = "Talk", target = "Guide" }, text = "Talk to Rattle Jack",
-			hint = "Rattle Jack sits at the escapees' camp by the fire. Walk up and press E.",
-			at = { npc = "Guide" }, reward = { beli = 100, exp = 20, job = 10 },
-		},
+	}),
+	Outlaw = chain("Outlaw", {
 		{
 			id = "PO2", island = "ShackleReef", title = "The Jailers Still Walk",
-			dialog = { "The Hulk Jailers lived through the wreck and they still count heads. They come for us at night.", "Push them back to their hulk. They hit hard: hold F to block, and tap it right before a blow to parry." },
+			dialog = { "Good. The Hulk Jailers lived through the wreck and they still count heads. They come for us at night.", "Push them back to their hulk. Block their blows, parry when they glow." },
 			goal = { kind = "Kill", target = "HulkJailer", count = 5 }, text = "Defeat Hulk Jailers",
 			hint = "The jailers guard the wrecked hulk on the rocky shore. Click to attack, hold F to block.",
 			at = { spawn = "HulkJailer" }, reward = { beli = 150, exp = 60, job = 40, items = { { "MeatOnBone", 3 } } },
 		},
+		bossStep("Outlaw", "The Warden", { "Warden Grimbolt still stands guard in front of the hulk, keys on his belt. He slams the ground: get out of the way." }, "Warden Grimbolt",
+			"Grimbolt stands on the sand in front of the hulk."),
 		{
-			id = "PO3", island = "ShackleReef", title = "A Price on Your Head",
-			dialog = { "You did it. But your face is on a poster now, and the Marines will sail by sooner or later.", "Go to Daybreak. Old Rowan there asks no questions, and he'll make a sailor of you." },
+			id = "PO3", island = "ShackleReef", title = "A Price on Your Head", kit = true,
+			dialog = { "You beat the Warden! Come back to the fire.", "But your face is on a poster now. Go to Daybreak. Old Rowan there asks no questions." },
 			goal = { kind = "Talk", target = "Guide" }, text = "Report to Rattle Jack",
-			hint = "Back to the camp fire.",
+			hint = "Back to the camp fire. Rattle Jack has a sea chart and a ship for you.",
 			at = { npc = "Guide" }, reward = { beli = 100, exp = 30, job = 20 },
 		},
 		{
 			id = "PO4", island = "ShackleReef", title = "Slip Away",
-			dialog = SAIL_LINES,
+			dialog = sailLines("Rattle Jack"),
 			goal = { kind = "Arrive", target = "Daybreak" }, text = "Reach Daybreak Island",
 			hint = SAIL_HINT,
 			at = { island = "Daybreak" }, reward = { beli = 200, exp = 50, job = 30, items = { { "TangerineJuice", 3 } } },
 		},
-	},
-	RelicSeeker = {
-		{
-			id = "PR1", island = "InkwellIsle", title = "Overdue", speaker = "Librarian",
-			dialog = { "The archive was raided. Every book, every rubbing: gone.", "Professor Quill is down by the garden path. He saved one thing: your notebook. Go to him." },
-			goal = { kind = "Talk", target = "Shop" }, text = "Talk to the Librarian",
-			hint = "The Librarian stands inside the library on the hill. Walk into the ring in front of the counter.",
-			at = { npc = "Shop" }, reward = { beli = 100, exp = 20, job = 10 },
-		},
+	}),
+	RelicSeeker = chain("RelicSeeker", {
 		{
 			id = "PR2", island = "InkwellIsle", title = "Stolen Archive",
-			dialog = { "Professor Quill. That was the Navy: no flag, sealed orders from the World Government above them. They want this history gone.", "They are crating the books at their camp below the library hill. Take them back before their ship comes. They fight in drill: hold F to block." },
+			dialog = { "Good. Now listen: that was the Navy. No flag, sealed orders from the World Government above them. They want this history gone.", "They are crating the books at their camp below the library hill. Take them back before their ship comes. They fight in drill: block, and parry when they glow." },
 			goal = { kind = "Kill", target = "NavyRaider", count = 5 }, text = "Defeat Navy Raiders",
 			hint = "Their camp is on the flat ground below the library hill. Click to attack, hold F to block.",
 			at = { spawn = "NavyRaider" }, reward = { beli = 150, exp = 60, job = 40, items = { { "MeatOnBone", 3 } } },
 		},
+		bossStep("RelicSeeker", "The Digger", { "One more: Old Mott the Digger is tearing up the old dig for whatever the Navy missed. He calls his robbers when he's in trouble." }, "Old Mott the Digger",
+			"Old Mott digs in the middle of the dig site."),
 		{
-			id = "PR3", island = "InkwellIsle", title = "Under Daybreak",
-			dialog = { "With your notes and the books back, the old tide-script lines up: the ruins lie under Daybreak.", "Rowan lives there. He knows every cave on that island. Go, and write to me." },
+			id = "PR3", island = "InkwellIsle", title = "Under Daybreak", kit = true,
+			dialog = { "The dig is safe. Bring me what you found.", "With your notes and the books back, the old tide-script lines up: the ruins lie under Daybreak." },
 			goal = { kind = "Talk", target = "Guide" }, text = "Bring the books to Professor Quill",
-			hint = "Professor Quill waits by the path below the library.",
+			hint = "Professor Quill waits by the path below the library. He has a sea chart and a ship for you.",
 			at = { npc = "Guide" }, reward = { beli = 100, exp = 30, job = 20 },
 		},
 		{
 			id = "PR4", island = "InkwellIsle", title = "Follow the Map",
-			dialog = SAIL_LINES,
+			dialog = sailLines("Professor Quill"),
 			goal = { kind = "Arrive", target = "Daybreak" }, text = "Reach Daybreak Island",
 			hint = SAIL_HINT,
 			at = { island = "Daybreak" }, reward = { beli = 200, exp = 50, job = 30, items = { { "TangerineJuice", 3 } } },
 		},
-	},
+	}),
+}
+-- C3: the prologue save version, and the step ids of the chains before it (an old save's pro.i is moved by id; a
+-- step that no longer exists lands on the first story step after the training)
+Q.ProVersion = 2
+Q.ProOld = {
+	MarineCadet = { "PM1", "PM2", "PM3", "PM4" },
+	BountyHunter = { "PB1", "PB2", "PB3", "PB4" },
+	Outlaw = { "PO1", "PO2", "PO3", "PO4" },
+	RelicSeeker = { "PR1", "PR2", "PR3", "PR4" },
 }
 
 Q.TutorialEnd = 13 -- steps 1..13 are the Daybreak tutorial (skippable)

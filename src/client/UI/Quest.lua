@@ -49,6 +49,23 @@ local function targetOf(step)
 				return Vector3.new(isl.x + sp.offset.X, 8, (isl.z or 0) + sp.offset.Y)
 			end
 		end
+		for _, sp in ipairs(isl.minis or {}) do -- C3: the island's mini boss (the Tutorial's final test)
+			if sp.monster == at.spawn then
+				return Vector3.new(isl.x + sp.offset.X, 8, (isl.z or 0) + sp.offset.Y)
+			end
+		end
+	elseif at.prop then
+		-- C3: your own training prop (TutorialService), else the teacher it stands next to
+		local yard = workspace:FindFirstChild("TutorialYards")
+		local mine = yard and yard:FindFirstChild(tostring(player.UserId))
+		for _, holder in ipairs({ mine, workspace:FindFirstChild("Monsters") }) do
+			for _, m in ipairs(holder and holder:GetChildren() or {}) do
+				if m:GetAttribute("TutProp") == at.prop and (m:GetAttribute("TutOf") == nil or m:GetAttribute("TutOf") == player.UserId) then
+					return m:GetPivot().Position
+				end
+			end
+		end
+		return npcPos("Guide", step.island)
 	elseif at.boss then
 		local bi = Islands.ById[at.boss]
 		if bi and bi.boss then

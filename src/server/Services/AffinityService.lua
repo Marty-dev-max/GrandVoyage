@@ -195,7 +195,8 @@ end
 local function nextStep(s)
 	if s.prologue then
 		local chain = Quests.Prologue[s.prologue]
-		return chain and chain[(s.index or 0) + 1]
+		-- C3: the Castaway's training chain ends on Daybreak and the main chain goes on there
+		return chain and chain[(s.index or 0) + 1] or Quests.Main[1]
 	end
 	return Quests.Main[(s.index or 0) + 1]
 end

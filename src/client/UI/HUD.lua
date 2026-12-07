@@ -1125,6 +1125,7 @@ local function buildSkillBar()
 	for i = 1, GameConfig.SkillBarSize do
 		local s = makeSlot(second, Combat.SKILL_KEY_LABELS[i], i)
 		skillSlots[i] = s
+		HUD.skillSlots = skillSlots -- C3 Controllers/TutorialHints pulses the first one on touch screens
 		-- v0.25.50 (owner): on touch, hold the skill button and drag to aim (manual mode), lift to cast
 		local touchAimed = false
 		s.slot.InputBegan:Connect(function(input)
@@ -1328,6 +1329,7 @@ local function buildSkillBar()
 		atk.Parent.AnchorPoint = Vector2.new(1, 1)
 		atk.Parent.Position = UDim2.new(1, -24, 1, -130)
 		attackHolder = atk.Parent
+		HUD.attackBtn = atk -- C3 Controllers/TutorialHints pulses it
 		atk.TextScaled = false
 		atk.TextSize = 46
 	end

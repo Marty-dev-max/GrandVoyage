@@ -3045,7 +3045,7 @@ New version notes go at the END of the remake section.
     over the bench. Seen OK: E prompt, countdown, all 4 kinds pop up / fall, runners slide, streak to x2.0, Navy -40 +
     streak reset, rank screen (SS 2900 NEW BEST), +200 Doubloons +45 Gunner XP paid, runs 1-5 full, run 6 late (x0.2),
     TOP SHOTS board, Again, no console errors. Not looked at closely: the musket pose. Human runs scored ~200-400 (a
-    script bot 2900), so the S / SS thresholds may want tuning after real play.
+    script bot 2900); owner (7 Dec): keep the S / SS thresholds, those runs were not serious.
   * 0.1.182-remake (S7, owner: "make the raiders Navy, into the lore where the world's highest rulers want history
     erased"): Relic Seeker raiders are Navy. Extras robber1-3 -> navy1 (officer, navy Open Jacket) / navy2 / navy3
     (Sailor Stripes), all hat "marine"; shots 4 + 6 use navy_sil (black, marine cap: hatBlocks "marine" now takes

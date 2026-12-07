@@ -3296,3 +3296,5 @@ New version notes go at the END of the remake section.
     still hide it (they disable every ScreenGui); the shipyard builder (UI.Root only) no longer hides toasts.
     (2) the title menu selects the most recently played slot and a wiped profile has no lastPlayed, so PLAY on the
     title went to slot 1 (the owner's main): resetdata now stamps lastPlayed = os.time() on the fresh profile.
+    Both fixes rechecked live in Studio on 0.1.205 (toasts over the title, "SLOT 3 - LV.1 NO ORIGIN YET" selected, PLAY ->
+    Origin pick).

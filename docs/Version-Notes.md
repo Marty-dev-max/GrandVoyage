@@ -3056,4 +3056,6 @@ New version notes go at the END of the remake section.
     Cutscene fix: AlwaysOnTop BillboardGuis in workspace / PlayerGui (the sea event beacon tag "SHIPWRECK SALVAGE",
     WANTED, nameplates) drew over the set in the 0.1.181 Studio replay: off while a cutscene plays (scan at start +
     DescendantAdded, restored by cleanup). Full un-scrubbed replay on 0.1.181: all 8 shots, cuts at 3/7/10/12/17/20/22 s,
-    shot 5 camera rises y 305.6 -> 309.0 over 12.0-13.7 s as keyed, no console errors.
+    shot 5 camera rises y 305.6 -> 309.0 over 12.0-13.7 s as keyed, no console errors. 0.1.182 seen in Studio: Navy
+    raiders read (stripes + white caps, officer coat), cap silhouettes in shot 6, officer line shows, a test
+    always-on-top tag added mid-cutscene stayed hidden and came back after, no errors.

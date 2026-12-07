@@ -582,10 +582,21 @@ local function buildSlots()
 			cam.Parent = c.vp
 			c.vp.CurrentCamera = cam
 			local locked = slotLocked[i] == true
-			c.play.Parent.Visible = not locked
-			c.edit.Parent.Visible = not locked
-			c.unlock.Visible = locked
-			if locked then
+			-- 0.1.240: before MenuSlots answers every card said EMPTY SLOT (and CREATE could open a played slot)
+			local waiting = not slotsLoaded
+			c.play.Parent.Visible = not locked and not waiting
+			c.edit.Parent.Visible = not locked and not waiting
+			c.unlock.Visible = locked and not waiting
+			if waiting then
+				c.info.Text = slotsFailed and "COULD NOT LOAD\nPress PLAY on the title to retry" or "LOADING...\nReading your save"
+				for _, p in ipairs(model:GetDescendants()) do
+					if p:IsA("BasePart") then
+						p.Color = Color3.fromRGB(30, 40, 70)
+					elseif p:IsA("Decal") then
+						p.Transparency = 1
+					end
+				end
+			elseif locked then
 				c.info.Text = "LOCKED SLOT\nUnlock it once for your account"
 				for _, p in ipairs(model:GetDescendants()) do
 					if p:IsA("BasePart") then
@@ -1722,6 +1733,7 @@ function Menu.LoadSlots()
 	slotsFailed = false
 	if Menu.IsOpen and refreshTitle then
 		refreshTitle()
+		refreshSlots()
 	end
 	task.spawn(function()
 		local res
@@ -1738,6 +1750,7 @@ function Menu.LoadSlots()
 			slotsFailed = true
 			if Menu.IsOpen and refreshTitle then
 				refreshTitle()
+				refreshSlots()
 			end
 			UI.Toast((res and res.msg) or "Could not load your characters", "bad")
 			return

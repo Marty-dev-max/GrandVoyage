@@ -3711,3 +3711,8 @@ New version notes go at the END of the remake section.
     bloomed white with several targets: Flash 3.6 -> 2 studs (start transparency 0.35), Star 2.8 -> 1.9, light 2.5 -> 1.4,
     HitFX k = 0.7 + log10(dmg) * 0.22 capped 1.45 (crit x1.3). execute_luau note: client templates can be swapped live in
     ReplicatedStorage.VFXTemplates on the Client datamodel (shared instances), handy for slowed screenshots.
+  * 0.1.241-remake (S2 QA): 0.1.236 checked in Studio on 0.1.239: the title said LOADING YOUR CHARACTERS... through
+    the ~55 s first Play (world rebuild v61 -> v68), then SLOT 1 - LV.70 MARINE CADET. The CHARACTER screen had the
+    same problem (every card EMPTY SLOT + CREATE while loading): Menu refreshSlots now shows LOADING... (or COULD NOT
+    LOAD) on dark cards with PLAY / CREATE hidden until MenuSlots answers; LoadSlots refreshes the cards at start and on
+    failure. Not replayed in Studio.

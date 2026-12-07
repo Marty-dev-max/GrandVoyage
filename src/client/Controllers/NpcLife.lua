@@ -43,6 +43,7 @@ local function build(model)
 			table.insert(st.side, side)
 		end
 	end
+	st.musket = model:GetAttribute("Musket") == true -- 0.1.188: re-read once the server adds the musket blocks
 	return st
 end
 
@@ -94,6 +95,14 @@ local GESTURES = {
 }
 GESTURES.Guide = GESTURES.Lookout
 GESTURES.Marine = GESTURES.Lookout
+-- 0.1.188 (owner): Branch 167's Navy NPCs hold the musket (RangeService.ArmNavy, model attribute Musket) at port arms:
+-- the right forearm (which carries the musket blocks) turned so the gun runs diagonally up across the chest, butt by
+-- the right hip, the left hand on the barrel at chest height. Angles solved offline from this file's arm math; a slow
+-- breath moves both arms together so the hands stay on the gun. Always on (no 7 s cycle, no wave).
+GESTURES.Sentry = function(t)
+	local b = 0.025 * math.sin(t * 1.3)
+	return { [1] = { 0.51 + b, 0.34, 0.95, -1.45 }, [-1] = { 1.6 + b, 0.81, 0.01, 0.52 }, lean = 0.02 }
+end
 NpcLife.Gestures = GESTURES
 
 -- talking: the whole NPC turns toward your character (and back when the talk ends)
@@ -115,7 +124,7 @@ local function step(now, dt)
 		-- 0.1.40 (owner: talkable NPCs vanished): a client that saw the NPC while the server was still placing the
 		-- island (raw spot, before the move + x1.5) kept pulling the blocks back there; re-read the rest layout
 		-- whenever the server moves the root
-		if st and (st.rootPart.CFrame.Position - st.root.Position).Magnitude > 0.05 then
+		if st and ((st.rootPart.CFrame.Position - st.root.Position).Magnitude > 0.05 or st.musket ~= (model:GetAttribute("Musket") == true)) then
 			st = nil
 		end
 		if st == nil and model.Parent and model:IsA("Model") then
@@ -134,8 +143,13 @@ local function step(now, dt)
 			end
 			st.yaw += (goalYaw - st.yaw) * math.min(1, dt * 6)
 			-- U7: the profession gesture fades in and out (7 s on, 3 s off), off while talking
-			local gfn = GESTURES[model:GetAttribute("Role") or ""]
-			local gGoal = gfn and not facing[model] and ((now + st.seed * 3) % 10) < 7 and 1 or 0
+			local sentry = model:GetAttribute("Musket") == true
+			local gfn = sentry and GESTURES.Sentry or GESTURES[model:GetAttribute("Role") or ""]
+			local gGoal = sentry and 1 or (gfn and not facing[model] and ((now + st.seed * 3) % 10) < 7 and 1 or 0)
+			if sentry then
+				st.waveStart = -10 -- the right hand holds the musket: no wave
+				st.nextWave = now + 5
+			end
 			st.gk = (st.gk or 0) + (gGoal - (st.gk or 0)) * math.min(1, dt * 2.5)
 			local gk = st.gk
 			local gest = gfn and gk > 0.01 and gfn(now + st.seed) or nil

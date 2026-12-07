@@ -579,7 +579,44 @@ function RS.Start()
 		if not ok then
 			warn("[RangeService] build", err)
 		end
+		local ok2, err2 = pcall(RS.ArmNavy)
+		if not ok2 then
+			warn("[RangeService] navy muskets", err2)
+		end
 	end)
+end
+
+-- 0.1.188 (owner: "the Navy NPCs at Branch 167 hold the gun like this too"): every NPC on the Branch 167 island gets the
+-- HeldRifle musket. NPCs are anchored VoxelChar blocks with no rig (posed by the client's Controllers/NpcLife), so the
+-- musket blocks are placed at the right hand's REST spot (root + (1.5, -0.26, 0): the root stands 2.6 above the feet)
+-- and NpcLife files them with the right forearm by their rest position; the attribute Musket = true makes NpcLife hold
+-- them at port arms (its Sentry gesture) instead of the role gesture and the wave. Baked NPCs: done at runtime.
+local NPC_HAND = CFrame.new(1.5, -0.26, 0)
+function RS.ArmNavy()
+	local n = 0
+	for _, m in ipairs(CollectionService:GetTagged("NPC")) do
+		local root = m:IsA("Model") and (m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart)
+		if root and m:GetAttribute("Island") == F.Island and not m:GetAttribute("Musket") and m:FindFirstChild("VoxelHead", true) then
+			local hand = root.CFrame * NPC_HAND
+			local gun = Instance.new("Model")
+			gun.Name = "NpcMusket"
+			Accessory.Build("HeldRifle", function()
+				return hand, Vector3.new(1, 0.3, 1)
+			end, function(size, cf, color, material)
+				local p = Instance.new("Part")
+				p.Name = "Musket"
+				p.Size, p.CFrame, p.Color = size, cf, color
+				p.Material = material or Enum.Material.SmoothPlastic
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+				p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+				p.Parent = gun
+			end)
+			gun.Parent = m
+			m:SetAttribute("Musket", true)
+			n += 1
+		end
+	end
+	return n
 end
 
 -- Dev / tests: the current drill's state (nil when none)

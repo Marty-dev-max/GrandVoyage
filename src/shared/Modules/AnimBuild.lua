@@ -47,7 +47,7 @@ function AnimBuild.Build(name, clip, env)
 			p.Weight = 0 -- container only, unless it is animated (below)
 			-- Kimodo mocap clips use "Linear" (dense keys); a key may set its own `ease` (0.1.122: pass keys mid-swing)
 			p.EasingStyle = Enum.PoseEasingStyle[key.ease or clip.ease or "Cubic"]
-			p.EasingDirection = Enum.PoseEasingDirection.InOut
+			p.EasingDirection = Enum.PoseEasingDirection[key.dir or "InOut"] -- 0.1.188: `dir = "Out"` = a snap (recoil)
 			poses[part] = p
 			local parent = parentOf(clip.rig, part)
 			p.Parent = parent and poseFor(parent) or kf

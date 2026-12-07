@@ -1,16 +1,20 @@
--- BounceRocket (client, 0.1.212-remake; reworked 0.1.219, owner: "like the first picture, but holding lets you launch:
--- now it flies and stops at the chosen point, I want it to fly PAST the point, a soaring launch"). With the Fruit slot
--- in your hands (hotbar), hold the left OR right mouse button on a spot (a roof edge, a tree, the ground ahead, up to
--- Fruits.BounceRocket.Range): both rubber arms shoot out and LATCH onto it (Slingshot.ArmsTo, the same arms as
--- Slingshot Launch) and stay there while you hold, the rubber creaking higher as it stretches (WindTime = fully drawn).
--- Let go = the arms yank you at the spot (arms first, Bounce_SlingFly), you pass just over it, the hands let go and
--- you keep SOARING on past it, flat out like a dart (Bounce_RocketFly) with the wind lines streaming, in a long arc
--- (MinOver..MaxOver studs past the spot by the charge, climbing at most SoarUp, Gravity pulls you down), then land
--- with a thud. A quick tap of the left button is still a normal punch; nothing to grab = the click does its usual thing.
+-- BounceRocket (client, 0.1.212-remake; reworked 0.1.219; controls redone 0.1.227, owner: "the rubber arms grab only
+-- while the rubber fruit is in use; right click aims at the spot to grab, left click grabs: let go at once = you land
+-- on the spot you aimed at, hold left = hold on to launch further, a soaring dash").
+-- Only with the Bounce fruit itself in your hands (the hotbar's Fruit slot):
+--   hold RIGHT mouse   = aim: a pink marker (ring on the surface) where the arms would grab, red = nothing in reach
+--   LEFT click (aiming) = both rubber arms shoot out and LATCH onto the marked spot (Slingshot.ArmsTo)
+--     quick tap        = the arms pull you TO the spot and you stop there (a ledge / roof edge: up and onto its top)
+--     held             = the arms stay latched while the rubber creaks tighter (WindTime = fully drawn); let go = you
+--                        are yanked at the spot, the hands let go and you SOAR on past it (MinOver..MaxOver studs by
+--                        the hold, climbing at most SoarUp, then gliding down)
+--   without the right button held, the left click is the usual punch.
+--   keyboard / Shift Lock: the "Sling" hotkey (U) grabs the spot at the screen centre (tap / hold the same way).
+--   touch: the marker sits on the spot at the screen centre; the ROCKET button by the attack button: tap = pull,
+--          hold = soar (HUD).
 -- The server ("BounceRocket" grab / go / cancel in CombatService) checks the fruit in hand, range and cooldown, shows
--- the arms + wind lines to everyone (FX "Sling" + "BounceRocket") and clamps how far / fast the body may travel; this
--- client owns its character's physics and moves itself (like Dash).
--- Slingshot Launch (RMB aim + LMB grab, or U) is untouched while anything else is held.
+-- the arms + wind lines to everyone (FX "Sling" + "BounceRocket") and clamps how far / fast the body may travel
+-- (a pull = no soar margin); this client owns its character's physics and moves itself (like Dash).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -24,11 +28,19 @@ local Audio = require(script.Parent.Audio)
 local Rocket = {}
 local player = Players.LocalPlayer
 local CFG = Fruits.BounceRocket
-local st = { phase = nil, t0 = 0, button = nil, snd = nil, full = false, to = nil, normal = nil, arms = nil }
+local PINK, BAD = Color3.fromRGB(255, 130, 190), Color3.fromRGB(255, 70, 70)
+local st = { phase = nil, t0 = 0, button = nil, input = nil, snd = nil, full = false, to = nil, normal = nil, arms = nil }
 local lastGo = -math.huge
+local aiming = false -- the right mouse button is held with the fruit in hand
+local marker, ring
 
 local function Sling()
 	return require(script.Parent.Slingshot)
+end
+local function toast(msg)
+	pcall(function()
+		require(script.Parent.Parent.UI.UIKit).Toast(msg, "bad")
+	end)
 end
 local function char()
 	return player.Character
@@ -67,6 +79,16 @@ function Rocket.Busy()
 	return st.phase ~= nil
 end
 
+-- the right button is held to aim (the left click then grabs instead of punching)
+function Rocket.Aiming()
+	return aiming and st.phase == nil and Rocket.Ready()
+end
+
+-- touch screens aim at the screen centre all the time while the fruit is in hand
+local function touchAim()
+	return UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+end
+
 function Rocket.Charge()
 	if st.phase ~= "wind" then
 		return 0
@@ -100,19 +122,50 @@ local function cancel(tell)
 		Anim.Stop(h, "Bounce_SlingGrab", 0.12)
 		h.AutoRotate = true
 	end
-	st.phase, st.button, st.to = nil, nil, nil
+	st.phase, st.button, st.input, st.to = nil, nil, nil, nil
 end
 
--- the spot under the pointer (the screen centre with Shift Lock / no mouse): position + surface normal, or nil
+-- the aim marker: a small neon cube on the spot + a ring lying on the surface
+local function makeMarker()
+	if marker then
+		return
+	end
+	local fx = workspace:FindFirstChild("ClientFX") or workspace
+	marker = Instance.new("Part")
+	marker.Name = "RocketAim"
+	marker.Anchored, marker.CanCollide, marker.CanQuery, marker.CanTouch, marker.CastShadow = true, false, false, false, false
+	marker.Material = Enum.Material.Neon
+	marker.Size = Vector3.new(1.1, 1.1, 1.1)
+	marker.Transparency = 0.2
+	marker.Parent = fx
+	ring = Instance.new("Part")
+	ring.Name = "RocketRing"
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Anchored, ring.CanCollide, ring.CanQuery, ring.CanTouch, ring.CastShadow = true, false, false, false, false
+	ring.Material = Enum.Material.Neon
+	ring.Size = Vector3.new(0.12, 4.2, 4.2)
+	ring.Transparency = 0.55
+	ring.Parent = fx
+end
+local function clearMarker()
+	if marker then
+		marker:Destroy()
+		ring:Destroy()
+		marker, ring = nil, nil
+	end
+end
+
+-- the spot under the pointer (the screen centre for a key / touch / Shift Lock): position + surface normal, or nil
+-- plus the point that was looked at (for the red "out of reach" marker)
 local aimParams = RaycastParams.new()
 aimParams.FilterType = Enum.RaycastFilterType.Exclude
-local function aimSpot()
+local function aimSpot(center)
 	local cam, r = workspace.CurrentCamera, root()
 	if not cam or not r then
 		return nil
 	end
 	local loc
-	if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter or not UserInputService.MouseEnabled then
+	if center or UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter or not UserInputService.MouseEnabled then
 		loc = cam.ViewportSize / 2
 	else
 		loc = UserInputService:GetMouseLocation()
@@ -128,21 +181,36 @@ local function aimSpot()
 	aimParams.FilterDescendantsInstances = skip
 	local hit = workspace:Raycast(ray.Origin, ray.Direction * 500, aimParams)
 	if not hit then
-		return nil
+		return nil, nil, ray.Origin + ray.Direction * 60
 	end
 	local d = (hit.Position - r.Position).Magnitude
 	if d > CFG.Range or d < CFG.GrabMin then
-		return nil
+		return nil, hit.Normal, hit.Position
 	end
-	return hit.Position, hit.Normal
+	return hit.Position, hit.Normal, hit.Position
 end
 
--- where the body is aimed for a grab: just off a floor / roof top; for a wall or an eave's underside, just outside
--- and above its top edge (found by probing down from above, a step inside the edge) so the pull clears the edge and
--- the soar carries on over the roof
+local function placeMarker(pos, normal, ok)
+	makeMarker()
+	local pulse = 1 + 0.12 * math.sin(os.clock() * 8)
+	local col = ok and PINK or BAD
+	marker.Color, ring.Color = col, col
+	marker.CFrame = CFrame.new(pos) * CFrame.Angles(os.clock() * 2, os.clock() * 3, 0)
+	marker.Size = Vector3.new(1.1, 1.1, 1.1) * pulse
+	local n = normal or Vector3.yAxis
+	-- a cylinder's axis is its X: point X along the surface normal, so the disc lies on the surface
+	local up = math.abs(n.Y) > 0.9 and Vector3.xAxis or Vector3.yAxis
+	ring.CFrame = CFrame.lookAt(pos + n * 0.08, pos + n * 0.08 + n, up) * CFrame.Angles(0, math.pi / 2, 0)
+	ring.Size = Vector3.new(0.12, 4.2 * pulse, 4.2 * pulse)
+end
+
+-- where the body is aimed: just off a floor / roof top; for a wall or an eave's underside, just outside and above its
+-- top edge (found by probing down from above, a step inside the edge) so the pull clears the edge. Returns that point
+-- and where a pull ENDS: on the top itself, a step past the edge (a floor: the same point)
 local function clearPoint(to, normal, from)
 	if normal.Y > 0.6 then
-		return to + normal * 2 + Vector3.new(0, 3, 0)
+		local p = to + normal * 2 + Vector3.new(0, 3, 0)
+		return p, p
 	end
 	local into = -Vector3.new(normal.X, 0, normal.Z)
 	if into.Magnitude < 0.1 then
@@ -152,29 +220,30 @@ local function clearPoint(to, normal, from)
 	local probe = to + into * 2.5 + Vector3.new(0, 30, 0)
 	local hit = workspace:Raycast(probe, Vector3.new(0, -34, 0), aimParams)
 	if hit and hit.Position.Y >= to.Y - 0.5 then
-		return Vector3.new(to.X, hit.Position.Y, to.Z) - into * 1.5 + Vector3.new(0, 3.5, 0)
+		return Vector3.new(to.X, hit.Position.Y, to.Z) - into * 1.5 + Vector3.new(0, 3.5, 0), hit.Position + Vector3.new(0, 3, 0)
 	end
-	return to + normal * 2 + Vector3.new(0, 3, 0)
+	local p = to + normal * 2 + Vector3.new(0, 3, 0)
+	return p, p
 end
 
--- hold a mouse button: the arms shoot out and latch onto the spot (false = not now / nothing to grab: the click goes
--- on to its usual use)
-function Rocket.Begin(button)
+-- the arms shoot out and latch onto the aimed spot. button: "L" left mouse (aiming with the right), "K" the Sling
+-- hotkey, "T" the touch ROCKET button (input = that touch). Returns true when the press is the rocket's (it never
+-- punches then, even when there is nothing to grab)
+function Rocket.Begin(button, input)
 	if st.phase or not Rocket.Ready() then
 		return false
 	end
 	if os.clock() - lastGo < CFG.Cooldown then
-		return false -- the rubber is still recovering: the click does its usual thing
+		toast("Arms still stretched")
+		return true
 	end
-	local to, normal = aimSpot()
+	local to, normal = aimSpot(button ~= "L")
 	if not to then
-		if button == "R" then
-			require(script.Parent.Parent.UI.UIKit).Toast("Nothing to grab there", "bad")
-		end
-		return false
+		toast("Nothing to grab there")
+		return true
 	end
-	st.phase, st.t0, st.button, st.full, st.to, st.normal = "wind", os.clock(), button, false, to, normal
-	st.aimAt = clearPoint(to, normal, root().Position)
+	st.phase, st.t0, st.button, st.input, st.full, st.to, st.normal = "wind", os.clock(), button, input, false, to, normal
+	st.aimAt, st.onTop = clearPoint(to, normal, root().Position)
 	st.snd = Audio.Play("RubberStretch", { pitch = 0.8 })
 	local c, h, r = char(), hum(), root()
 	st.arms = Sling().ArmsTo(c, to, CFG.HoldMax + 3)
@@ -190,7 +259,7 @@ function Rocket.Begin(button)
 		local res = Net.Request("BounceRocket", { phase = "grab", to = to })
 		if st.phase == "wind" and st.to == to and not (res == true or (type(res) == "table" and res.ok)) then
 			if type(res) == "table" and res.msg then
-				require(script.Parent.Parent.UI.UIKit).Toast(res.msg, "bad")
+				toast(res.msg)
 			end
 			cancel(false)
 		end
@@ -246,27 +315,29 @@ function Rocket.WindLines(c, seconds)
 	end)
 end
 
--- let go: yanked at the spot by the arms, past it, and soaring on
+-- let go: a tap = pulled to the spot and stop there; a hold = yanked at the spot, past it, and soaring on
 local function launch()
 	local h, r, c = hum(), root(), char()
 	if st.phase ~= "wind" or not h or not r or not st.to then
 		cancel(true)
 		return nil
 	end
-	local k = Rocket.Charge()
-	if k * CFG.WindTime < CFG.MinHold then
-		-- a tap, not a wind-up: no launch (a left tap still punches: the caller decides)
-		cancel(true)
-		return false
-	end
+	local held = os.clock() - st.t0
+	local tap = held < CFG.MinHold
+	local k = tap and 0 or Rocket.Charge()
 	stopSound()
 	st.phase = "fly"
 	lastGo = os.clock()
 	local speed = CFG.MinSpeed + (CFG.MaxSpeed - CFG.MinSpeed) * k
-	local over = CFG.MinOver + (CFG.MaxOver - CFG.MinOver) * k
+	local over = tap and 0 or CFG.MinOver + (CFG.MaxOver - CFG.MinOver) * k
 	local start = r.Position
-	-- pass just over the spot, a little off its surface (a roof edge: over the edge, not into the wall: clearPoint)
-	local target = st.aimAt or (st.to + Vector3.new(0, 3, 0))
+	-- the waypoints: over the edge (clearPoint), and for a pull, on to the top past the edge
+	local legs = { st.aimAt or (st.to + Vector3.new(0, 3, 0)) }
+	if tap and st.onTop and (st.onTop - legs[1]).Magnitude > 0.5 then
+		table.insert(legs, st.onTop)
+	end
+	local leg = 1
+	local target = legs[1]
 	local path = target - start
 	local dir = path.Magnitude > 0.5 and path.Unit or r.CFrame.LookVector
 	-- the soar keeps the pull's heading; a pull straight up heads where the camera looks
@@ -277,9 +348,16 @@ local function launch()
 		flat = Vector3.new(lv.X, 0, lv.Z)
 	end
 	flat = flat.Magnitude > 0.01 and flat.Unit or Vector3.new(0, 0, -1)
-	local passT = path.Magnitude / speed
-	local soarT = over / (speed * 0.8)
-	task.spawn(Net.Request, "BounceRocket", { phase = "go", charge = k })
+	local pathLen = path.Magnitude
+	for i = 2, #legs do
+		pathLen += (legs[i] - legs[i - 1]).Magnitude
+	end
+	local passT = pathLen / speed
+	local soarT = tap and 0 or over / (speed * 0.8)
+	-- the server rate-limits requests (0.1 s): a quick tap waits a beat after its "grab" before saying "go"
+	task.delay(math.max(0, 0.12 - held), function()
+		Net.Request("BounceRocket", { phase = "go", charge = k, pull = tap or nil })
+	end)
 	h.AutoRotate = false
 	r.CFrame = CFrame.lookAt(r.Position, r.Position + flat)
 	Anim.Stop(h, "Bounce_SlingGrab", 0.04)
@@ -309,7 +387,8 @@ local function launch()
 	local mode = "pull" -- pull (the arms drag you at the spot) -> soar (past it, hands let go)
 	local passPos, vh, vy
 	local conn
-	local function done(hitWall)
+	-- how: "land" (keeps some momentum), "stop" (a pull that arrived, or a wall: stand / drop right there)
+	local function done(how)
 		conn:Disconnect()
 		lv:Destroy()
 		att:Destroy()
@@ -317,12 +396,12 @@ local function launch()
 		local v = vh and (vh + Vector3.new(0, vy, 0)) or dir * speed
 		if r.Parent then
 			-- keep some momentum: you skid on after the landing instead of stopping dead
-			r.AssemblyLinearVelocity = hitWall and Vector3.new(0, -4, 0) or Vector3.new(v.X, math.min(v.Y, 0), v.Z) * 0.4 + Vector3.new(0, -6, 0)
+			r.AssemblyLinearVelocity = how == "stop" and Vector3.new(0, -4, 0) or Vector3.new(v.X, math.min(v.Y, 0), v.Z) * 0.4 + Vector3.new(0, -6, 0)
 		end
 		Anim.Stop(h, "Bounce_SlingFly", 0.15)
 		Anim.Stop(h, "Bounce_RocketFly", 0.18)
 		h.AutoRotate = true
-		st.phase, st.button, st.to = nil, nil, nil
+		st.phase, st.button, st.input, st.to = nil, nil, nil, nil
 		-- the landing: a thud and a puff of dust where you come down
 		task.delay(0.05, function()
 			local ray = workspace:Raycast(r.Position, Vector3.new(0, -8, 0), wall)
@@ -342,21 +421,36 @@ local function launch()
 		dt = math.max(dt, 1 / 240)
 		local t = os.clock() - t0
 		if not r.Parent or h.Health <= 0 or c:GetAttribute("Downed") or t > passT * 2 + soarT * 2 + 3 then
-			return done(false)
+			return done("land")
 		end
 		local v
 		if mode == "pull" then
-			-- passed the spot (or the pull is taking far too long): the hands let go and you soar on
-			if (r.Position - target):Dot(dir) >= 0 or t > passT * 2 + 0.3 then
-				mode, passPos = "soar", r.Position
-				letGoArms(0.14)
-				Anim.Stop(h, "Bounce_SlingFly", 0.08)
-				Anim.Play(h, "Bounce_RocketFly", { fade = 0.08 })
-				Audio.Play("RocketWhoosh", { volume = 0.5 + 0.3 * k, pitch = 1.15 + 0.15 * k })
-				local hs = (dir * speed * Vector3.new(1, 0, 1)).Magnitude
-				vh = flat * math.max(hs, speed * 0.8)
-				vy = math.clamp(dir.Y * speed, 6, CFG.SoarUp) -- always a little up as you pass: a launch, not a drop
-			else
+			-- passed this waypoint (or the pull is taking far too long): the next one, or the end of the pull
+			while (r.Position - target):Dot(dir) >= 0 or t > passT * 2 + 0.3 do
+				if leg < #legs and t <= passT * 2 + 0.3 then
+					leg += 1
+					target = legs[leg]
+					local d = target - r.Position
+					if d.Magnitude > 0.3 then
+						dir = d.Unit
+					end
+				elseif tap then
+					-- a pull: you arrive and stay there
+					return done("stop")
+				else
+					-- a hold: the hands let go and you soar on
+					mode, passPos = "soar", r.Position
+					letGoArms(0.14)
+					Anim.Stop(h, "Bounce_SlingFly", 0.08)
+					Anim.Play(h, "Bounce_RocketFly", { fade = 0.08 })
+					Audio.Play("RocketWhoosh", { volume = 0.5 + 0.3 * k, pitch = 1.15 + 0.15 * k })
+					local hs = (dir * speed * Vector3.new(1, 0, 1)).Magnitude
+					vh = flat * math.max(hs, speed * 0.8)
+					vy = math.clamp(dir.Y * speed, 6, CFG.SoarUp) -- always a little up as you pass: a launch, not a drop
+					break
+				end
+			end
+			if mode == "pull" then
 				v = dir * speed
 			end
 		end
@@ -371,7 +465,7 @@ local function launch()
 			end
 			-- coming down onto ground: land
 			if vy < 0 and workspace:Raycast(r.Position, Vector3.new(0, -3.4 + vy * dt, 0), wall) then
-				return done(false)
+				return done("land")
 			end
 		end
 		-- a wall / cliff ahead ends the flight there (no tunnelling through scenery); soaring into a slope you can ride
@@ -384,7 +478,7 @@ local function launch()
 				vy = math.clamp(along.Y, 4, CFG.SoarUp)
 				v = vh + Vector3.new(0, vy, 0)
 			else
-				return done(true)
+				return done("stop")
 			end
 		end
 		lv.VectorVelocity = v
@@ -396,7 +490,7 @@ local function launch()
 	return true
 end
 
--- let go of the button that started the wind-up; returns true when it launched (false = it was a tap)
+-- let go of the button that latched the arms
 function Rocket.Release(button)
 	if st.phase ~= "wind" or (button and st.button ~= button) then
 		return nil
@@ -404,17 +498,44 @@ function Rocket.Release(button)
 	return launch()
 end
 
+-- is the button / key / touch that latched the arms still held
+local function stillHeld()
+	if st.button == "L" then
+		return UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
+	elseif st.button == "K" then
+		local key = require(script.Parent.Hotkeys).Key("Sling")
+		return key ~= nil and Enum.KeyCode[key] ~= nil and UserInputService:IsKeyDown(Enum.KeyCode[key])
+	elseif st.button == "T" then
+		local s = st.input and st.input.UserInputState
+		return s ~= nil and s ~= Enum.UserInputState.End and s ~= Enum.UserInputState.Cancel
+	end
+	return false
+end
+
 function Rocket.Start()
 	RunService.RenderStepped:Connect(function()
+		-- the aim marker: while aiming with the right button (or always on touch), on the latched spot while winding
+		local ready = Rocket.Ready()
+		if st.phase == "wind" and st.to then
+			placeMarker(st.to, st.normal, true)
+		elseif st.phase == nil and ready and (aiming or touchAim()) then
+			local to, normal, seen = aimSpot(touchAim())
+			if seen then
+				placeMarker(seen, normal, to ~= nil and os.clock() - lastGo >= CFG.Cooldown)
+			else
+				clearMarker()
+			end
+		else
+			clearMarker()
+		end
 		if st.phase ~= "wind" then
 			return
 		end
-		if not Rocket.Ready() then
+		if not ready then
 			return cancel(true)
 		end
-		-- the key-up can get lost: check the real button state too
-		local b = st.button == "R" and Enum.UserInputType.MouseButton2 or Enum.UserInputType.MouseButton1
-		if not UserInputService:IsMouseButtonPressed(b) then
+		-- the button-up can get lost: check the real button / key / touch state too
+		if not stillHeld() then
 			launch()
 			return
 		end
@@ -441,19 +562,22 @@ function Rocket.Start()
 			end
 		end
 	end)
+	-- right mouse = aim (the left click is picked up by Combat: Rocket.Aiming -> Rocket.Begin("L"))
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed or input.UserInputType ~= Enum.UserInputType.MouseButton2 then
-			return
+		if input.UserInputType == Enum.UserInputType.MouseButton2 and not processed then
+			aiming = true
 		end
-		Rocket.Begin("R")
 	end)
 	UserInputService.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton2 then
-			Rocket.Release("R")
+			aiming = false
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
+			Rocket.Release("L")
 		end
 	end)
 	player.CharacterAdded:Connect(function()
-		st.phase, st.button, st.to, st.arms = nil, nil, nil, nil
+		st.phase, st.button, st.input, st.to, st.arms = nil, nil, nil, nil, nil
+		aiming = false
 		stopSound()
 	end)
 	-- other players' rockets: the wind lines (their body + pose replicate by themselves)

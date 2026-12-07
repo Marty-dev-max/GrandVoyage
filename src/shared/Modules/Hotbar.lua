@@ -7,6 +7,9 @@
 --   "ShipBottle" "SeaChart" "EchoConch"   tools: picking one uses it (uncork the ship, hold the chart up, the conch window)
 -- 0.1.219 (owner): tools are not pinned to 9 / 0 any more: they take the next free slot after what you already carry,
 -- whenever you get them (the Sea Chart + Ship in a Bottle come from the first quest giver on the way to Daybreak).
+-- 0.1.227 (owner): one weapon of each kind on the bar: at most one MELEE and one RANGED weapon
+-- (WeaponInfo.Category); putting another one of a kind in swaps it for the one there, which goes back to the Backpack
+-- (p.hotbarHidden). Fists, the fruit, Toki and the tools are not weapons and are not counted.
 -- Ownership of those two: p.tools (nil = an old save: both owned; a table = only the keys set true, given by quests).
 -- The layout is saved on the profile (p.hotbar = 10 keys, "" = empty; p.hotbarHidden = keys the player dragged out to
 -- the Backpack, so they are not put back by themselves). p.held = the key in hand ("" = empty hands; nil = old save:
@@ -18,6 +21,7 @@ local ItemDB = require(Shared.Modules.ItemDB)
 local Formulas = require(Shared.Modules.Formulas)
 local ClassesCfg = require(Shared.Config.Classes)
 local FruitsCfg = require(Shared.Config.Fruits)
+local WeaponInfo = require(Shared.Modules.WeaponInfo)
 
 local H = {}
 H.Size = 10
@@ -55,6 +59,34 @@ function H.WeaponEntry(p, key)
 		return e, def
 	end
 	return nil
+end
+
+-- 0.1.227: "melee" / "ranged" for a weapon key you have, nil for anything else (Fists, fruit, Toki, tools)
+function H.CatOf(p, key)
+	local _, def = H.WeaponEntry(p, key)
+	return def and WeaponInfo.Category(def) or nil
+end
+
+-- one weapon of each kind: keep the one in slot `keep` (the one just put in), else the first; the others leave the
+-- bar (slot = "") and are returned so the caller can mark them hidden (they go back to the Backpack)
+function H.OneEach(p, slots, keep)
+	local taken, dropped = {}, {}
+	local kc = keep and H.CatOf(p, slots[keep])
+	if kc then
+		taken[kc] = keep
+	end
+	for i = 1, H.Size do
+		local c = slots[i] ~= "" and H.CatOf(p, slots[i])
+		if c and taken[c] ~= i then
+			if taken[c] then
+				table.insert(dropped, slots[i])
+				slots[i] = ""
+			else
+				taken[c] = i
+			end
+		end
+	end
+	return slots, dropped
 end
 
 -- what a key is right now: { kind = "fists" | "weapon" | "fruit" | "toki" | "tool", key, name, icon, def/entry/skill }
@@ -132,10 +164,20 @@ function H.Layout(p)
 			slots[i] = ""
 		end
 	end
+	H.OneEach(p, slots)
 	local hidden = p and type(p.hotbarHidden) == "table" and p.hotbarHidden or {}
 	local function place(key)
 		if not key or used[key] or hidden[key] or not H.Resolve(p, key) then
 			return
+		end
+		-- 0.1.227: a weapon goes in by itself only when no weapon of its kind is on the bar yet
+		local c = H.CatOf(p, key)
+		if c then
+			for i = 1, H.Size do
+				if slots[i] ~= "" and H.CatOf(p, slots[i]) == c then
+					return
+				end
+			end
 		end
 		for i = 1, H.Size do
 			if slots[i] == "" then
@@ -161,19 +203,32 @@ end
 
 -- 0.1.219: the saves of 0.1.207..0.1.218 have the tools parked at the end (filled from slot 0 down): free those
 -- spots once (p.hotbarV 2) so Layout puts them in the next free slots instead
+-- 0.1.227: older saves may carry several weapons of a kind (three swords on 4 5 6): keep the first melee and the first
+-- ranged one, the rest go back to the Backpack (p.hotbarHidden), once (p.hotbarV 3)
 function H.Migrate(p)
-	if not p or (tonumber(p.hotbarV) or 1) >= 2 then
+	if not p or (tonumber(p.hotbarV) or 1) >= 3 then
 		return
 	end
 	if type(p.hotbar) == "table" then
-		for i = H.Size - 2, H.Size do
-			if H.TOOLS[p.hotbar[i]] then
-				p.hotbar[i] = ""
+		if (tonumber(p.hotbarV) or 1) < 2 then
+			for i = H.Size - 2, H.Size do
+				if H.TOOLS[p.hotbar[i]] then
+					p.hotbar[i] = ""
+				end
 			end
 		end
+		local slots = table.clone(p.hotbar)
+		local _, dropped = H.OneEach(p, slots)
+		if #dropped > 0 then
+			p.hotbarHidden = type(p.hotbarHidden) == "table" and p.hotbarHidden or {}
+			for _, k in ipairs(dropped) do
+				p.hotbarHidden[k] = true
+			end
+		end
+		p.hotbar = slots
 		p.hotbar = H.Layout(p)
 	end
-	p.hotbarV = 2
+	p.hotbarV = 3
 end
 
 -- the key in hand: p.held, or for an old save the weapon (else Fists); a held thing you lost = empty hands
@@ -197,7 +252,8 @@ function H.Fights(p)
 	return r ~= nil and r.kind ~= "tool"
 end
 
--- a layout sent by the client: 10 strings, each one you really have (or ""), no repeats
+-- a layout sent by the client: 10 strings, each one you really have (or ""), no repeats, one weapon of each kind
+-- (0.1.227; returns the layout + the weapons it took off)
 function H.Sanitize(p, slots)
 	local out, used = {}, {}
 	for i = 1, H.Size do
@@ -209,7 +265,7 @@ function H.Sanitize(p, slots)
 			out[i] = ""
 		end
 	end
-	return out
+	return H.OneEach(p, out)
 end
 
 return H

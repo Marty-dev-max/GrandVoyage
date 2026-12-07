@@ -36,7 +36,7 @@ local New = UI.New
 local Classes = ClassesCfg.Classes
 
 local bars, money, bounty, pointsBtn, skillSlots, autoBtn, targetFrame, lootFeed, buffRow
-local statusCard, menuFrame, menuScale, attackHolder
+local statusCard, menuFrame, menuScale, attackHolder, rocketHolder
 
 local function glass(parent, size, pos, anchor)
 	local f = New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), Size = size, Position = pos, AnchorPoint = anchor or Vector2.zero, Parent = parent })
@@ -1332,6 +1332,36 @@ local function buildSkillBar()
 		HUD.attackBtn = atk -- C3 Controllers/TutorialHints pulses it
 		atk.TextScaled = false
 		atk.TextSize = 46
+		-- 0.1.227 (owner): the Bounce Rocket on touch. With the Bounce fruit in hand a ROCKET button shows by the attack
+		-- button; the arms grab the spot at the screen centre (the pink marker): tap = pulled there, hold = soar past
+		local Rocket = require(script.Parent.Parent.Controllers.BounceRocket)
+		local rk = UI.Button(UI.Root, "ROCKET", T.Pink, UDim2.fromOffset(84, 84), function() end)
+		rk.TextScaled = false
+		rk.TextSize = 13
+		rk.Parent.AnchorPoint = Vector2.new(1, 1)
+		rk.Parent.Position = UDim2.new(1, -214, 1, -130)
+		rk.Parent.Visible = false
+		rocketHolder = rk.Parent
+		HUD.rocketBtn = rk
+		local rkTouch
+		rk.InputBegan:Connect(function(io)
+			if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then
+				rkTouch = io
+				Rocket.Begin("T", io)
+			end
+		end)
+		UserInputService.InputEnded:Connect(function(io)
+			if rkTouch and io == rkTouch then
+				rkTouch = nil
+				Rocket.Release("T")
+			end
+		end)
+		RunService.Heartbeat:Connect(function()
+			local want = Rocket.Ready()
+			if rocketHolder.Visible ~= want then
+				rocketHolder.Visible = want
+			end
+		end)
 	end
 end
 
@@ -1975,6 +2005,10 @@ function HUD.Layout()
 	-- 0.1.221 Fruit Mastery tube: bottom-right corner; touch screens = left of the attack button
 	if UI.IsMobile and attackHolder then
 		FruitGauge.Place(UDim2.new(1, -(24 + attackHolder.Size.X.Offset + 10), 1, -130), 0.8)
+		if rocketHolder then
+			-- left of the Fruit Mastery tube, level with the attack button's foot
+			rocketHolder.Position = UDim2.new(1, -(24 + attackHolder.Size.X.Offset + 10 + 48 + 10), 1, -130)
+		end
 	else
 		FruitGauge.Place(UDim2.new(1, -16, 1, -18), compact and 0.85 or 1)
 	end

@@ -1269,12 +1269,13 @@ local function setup()
 	-- shows the arms + wind lines to everyone (FX "Sling" + "BounceRocket") and keeps the body inside the flight's
 	-- envelope (distance from the start, height) while it flies: anything past it is pulled back (Fruits.BounceRocket)
 	local rockets = {} -- player -> { to, at, last }
-	local function rocketGuard(player, start, to, k)
+	-- pull (0.1.227: a tap) = pulled to the spot and stopping there: no soar past it, no climb above it
+	local function rocketGuard(player, start, to, k, pull)
 		local cfg = FruitsCfg.BounceRocket
 		local speed = cfg.MinSpeed + (cfg.MaxSpeed - cfg.MinSpeed) * k
-		local over = cfg.MinOver + (cfg.MaxOver - cfg.MinOver) * k
+		local over = pull and 0 or cfg.MinOver + (cfg.MaxOver - cfg.MinOver) * k
 		local reach = ((to - start) * Vector3.new(1, 0, 1)).Magnitude + over + cfg.Slack
-		local top = math.max(to.Y, start.Y) + 5 + cfg.SoarUp * cfg.SoarUp / (2 * cfg.Gravity) + cfg.Slack
+		local top = math.max(to.Y, start.Y) + 5 + (pull and 8 or cfg.SoarUp * cfg.SoarUp / (2 * cfg.Gravity)) + cfg.Slack
 		local fast = speed * 1.6 + 40 -- studs/s between samples (replication arrives in bursts: generous)
 		local window = (to - start).Magnitude / speed + over / (speed * 0.8) + 3.5 -- + the glide down
 		task.spawn(function()
@@ -1347,12 +1348,16 @@ local function setup()
 			local want = tonumber(data.charge) or 0
 			want = want == want and want or 0
 			local k = math.clamp(math.min(want, (now - st.at + 0.15) / cfg.WindTime), 0, 1)
+			local pull = data.pull == true -- 0.1.227: a tap = pulled to the spot, no soar
+			if pull then
+				k = 0
+			end
 			local speed = cfg.MinSpeed + (cfg.MaxSpeed - cfg.MinSpeed) * k
-			local over = cfg.MinOver + (cfg.MaxOver - cfg.MinOver) * k
+			local over = pull and 0 or cfg.MinOver + (cfg.MaxOver - cfg.MinOver) * k
 			local passT = (to - root.Position).Magnitude / speed
 			Net.FX("Sling", { char = player.Character, to = to, phase = "go", t = passT }, root.Position, 350)
 			Net.FX("BounceRocket", { char = player.Character, t = passT + over / (speed * 0.8) }, root.Position, 300)
-			rocketGuard(player, root.Position, to, k)
+			rocketGuard(player, root.Position, to, k, pull)
 			return true
 		end
 		return false
@@ -1370,6 +1375,11 @@ local function setup()
 		end
 		if player:GetAttribute("Fruit") ~= "Bounce" or not player:GetAttribute("FruitSpace") then -- 0.1.221: Space passive at Fruit Mastery 20
 			return false, "Only a rubber body can do that"
+		end
+		-- 0.1.227 (owner): the rubber arms grab only while the Bounce fruit itself is in your hands
+		local sp = R.DataService.Get(player)
+		if data.phase ~= "cancel" and (not sp or Hotbar.Held(sp) ~= "Fruit") then
+			return false, "Hold your fruit to stretch your arms"
 		end
 		if (player:GetAttribute("SeastoneUntil") or 0) > os.clock() then
 			return false, "Seastone! Your fruit powers are sealed"

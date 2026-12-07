@@ -111,6 +111,11 @@ function Backpack.Place(key, i, from)
 			hidden[old] = true -- pushed off the bar by a tile from the bag
 		end
 		hidden[key] = nil
+		-- 0.1.227 (owner): one melee + one ranged weapon on the bar: this one swaps out the one of its kind
+		local _, dropped = Hotbar.OneEach(State.profile, slots, i)
+		for _, k in ipairs(dropped) do
+			hidden[k] = true
+		end
 	end
 	local _ = from
 	save(slots, hidden)
@@ -121,6 +126,16 @@ local function tapTile(key)
 	if table.find(slots, key) then
 		Backpack.Place(key, nil)
 		return
+	end
+	-- 0.1.227: a weapon of a kind already on the bar takes that one's slot (the other goes back to the Backpack)
+	local cat = Hotbar.CatOf(State.profile, key)
+	if cat then
+		for i, k in ipairs(slots) do
+			if k ~= "" and Hotbar.CatOf(State.profile, k) == cat then
+				Backpack.Place(key, i)
+				return
+			end
+		end
 	end
 	local free = table.find(slots, "")
 	if free then

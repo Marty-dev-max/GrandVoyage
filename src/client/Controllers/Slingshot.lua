@@ -53,6 +53,11 @@ local function canUse()
 	if c:GetAttribute("Downed") or h.SeatPart or player:GetAttribute("Vending") then
 		return false
 	end
+	-- 0.1.227 (owner): the rubber arms grab only while the Bounce fruit itself is in your hands, and then the Bounce
+	-- Rocket owns them (RMB aim + LMB tap / hold, the Sling hotkey too): this older Launch no longer runs on its own
+	if require(script.Parent.Combat).Held() ~= "Fruit" or require(script.Parent.BounceRocket).Ready() then
+		return false
+	end
 	local ok, flying = pcall(function()
 		return require(script.Parent.Flight).IsFlying()
 	end)
@@ -333,6 +338,12 @@ function Sling.Start()
 		end
 	end)
 	Hotkeys.On("Sling", function()
+		-- 0.1.227: the key grabs for the Bounce Rocket (screen centre; tap = pull, hold = soar)
+		local Rocket = require(script.Parent.BounceRocket)
+		if Rocket.Ready() then
+			Rocket.Begin("K")
+			return
+		end
 		if phase or not canUse() then
 			return false
 		end
@@ -345,6 +356,7 @@ function Sling.Start()
 		end
 	end)
 	Hotkeys.OnRelease("Sling", function(cancelled)
+		require(script.Parent.BounceRocket).Release("K")
 		if phase == "grab" and viaKey then
 			if cancelled then
 				cancel(true)

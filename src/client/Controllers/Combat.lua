@@ -1724,18 +1724,19 @@ function Combat.Start()
 				State.heldFruit.choose()
 				return
 			end
+			-- 0.1.227 (owner): the Bounce fruit in hand + the right button held (aiming) = the left click grabs with the
+			-- rubber arms (tap = pulled to the spot, hold = soar past it: BounceRocket); otherwise it punches as usual
+			local Rocket = require(script.Parent.BounceRocket)
+			if Rocket.Aiming() then
+				Rocket.Begin("L")
+				return
+			end
 			if not Combat.Fights() then
 				-- 0.1.207: empty hands / a tool in hand: the click is not an attack (the chart, bottle... use it themselves)
 				if Combat.Held() == "" and os.clock() > (State.emptyHint or 0) then
 					State.emptyHint = os.clock() + 6
 					UI.Toast("Your hands are empty: press 1-0 to pick something", "info")
 				end
-				return
-			end
-			-- 0.1.212: the Bounce fruit in hand: holding the button winds up a Bounce Rocket (a quick tap still punches,
-			-- on the release: InputEnded below)
-			local Rocket = require(script.Parent.BounceRocket)
-			if Rocket.Ready() and Rocket.Begin("L") then
 				return
 			end
 			-- 0.1.209: a slingshot in hand: holding the button stretches the band, letting go shoots (SlingCharge)
@@ -1917,11 +1918,7 @@ function Combat.Start()
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			mouseHeld = false
 			require(script.Parent.SlingCharge).Release()
-			-- a tap with the Bounce fruit in hand was not a wind-up: it is the usual click
-			if require(script.Parent.BounceRocket).Release("L") == false and Combat.Fights() then
-				Combat.NotePress()
-				Combat.ClickAt(Vector2.new(input.Position.X, input.Position.Y))
-			end
+			require(script.Parent.BounceRocket).Release("L") -- 0.1.227: tap = pull to the spot, hold = soar
 		end
 	end)
 	RunService.Heartbeat:Connect(function()

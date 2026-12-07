@@ -84,6 +84,15 @@ function W.ShotOf(p)
 	return Projectiles.For(W.TypeOf(p), def and def.name)
 end
 
+-- 0.1.227: a weapon item's category: "ranged" when it fires shots (a slingshot, a gun, the Doctor's powders), else
+-- "melee" (the hotbar holds one of each: Shared/Modules/Hotbar)
+function W.Category(def)
+	if not def then
+		return nil
+	end
+	return Projectiles.Kind(def.weaponType, def.name) and "ranged" or "melee"
+end
+
 -- the range the client walks into (a little inside the server's limit so the hit is never refused)
 function W.ClientRange(p)
 	local shot = W.ShotOf(p)

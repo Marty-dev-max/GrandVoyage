@@ -305,7 +305,8 @@ local function setup()
 		if not p or type(data) ~= "table" then
 			return false
 		end
-		p.hotbar = Hotbar.Sanitize(p, data.slots)
+		local slots, dropped = Hotbar.Sanitize(p, data.slots)
+		p.hotbar = slots
 		local hidden, n = {}, 0
 		if type(data.hidden) == "table" then
 			for k, v in pairs(data.hidden) do
@@ -314,6 +315,9 @@ local function setup()
 					n += 1
 				end
 			end
+		end
+		for _, k in ipairs(dropped) do
+			hidden[k] = true -- 0.1.227: a second weapon of a kind goes back to the Backpack
 		end
 		for _, k in ipairs(p.hotbar) do
 			hidden[k] = nil
@@ -324,7 +328,7 @@ local function setup()
 
 	R.DataService.Loaded:Connect(function(player)
 		local p = profile(player)
-		Hotbar.Migrate(p) -- 0.1.219: tools out of the 9 / 0 spots
+		Hotbar.Migrate(p) -- 0.1.219: tools out of the 9 / 0 spots; 0.1.227: one weapon of each kind
 		if p and type(p.hotbar) ~= "table" then
 			p.hotbar = Hotbar.Layout(p)
 		end

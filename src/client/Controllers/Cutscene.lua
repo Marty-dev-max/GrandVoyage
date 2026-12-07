@@ -48,6 +48,7 @@ local CARD_HOLD = 2.2 -- seconds the title card stays after the last frame
 local GRADE = {
 	night = { -0.05, 0.12, 0.14, Color3.fromRGB(205, 222, 255) },
 	underwater = { -0.1, 0.08, 0.22, Color3.fromRGB(170, 235, 228) },
+	interior = { 0, 0.1, -0.02, Color3.fromRGB(255, 240, 220) }, -- a lamp-lit room at night (shot interior = true): warm, no blue lift
 }
 
 local function hex(s)
@@ -758,7 +759,7 @@ function Build.library_room(folder, o)
 		part(m, CFrame.new(X1 - 0.1, (wy0 + wy1) / 2, z), V3(0.6, wy1 - wy0, 0.3), WOOD, Enum.Material.Wood)
 	end
 	-- outside: the night (a dim glow wall), a door frame
-	local glow = part(m, CFrame.new(X1 + 7, H / 2, -1), V3(0.4, 30, 40), hex(o.night or "34477a"), Enum.Material.Neon)
+	local glow = part(m, CFrame.new(X1 + 7, H / 2, -1), V3(0.4, 30, 40), hex(o.night or "222e52"), Enum.Material.Neon)
 	glow.CastShadow = false
 	local outside = part(m, CFrame.new((LIB.DOOR[1] + LIB.DOOR[2]) / 2, 4, Z0 - 6), V3(16, 16, 0.4), hex("2a3560"), Enum.Material.Neon)
 	outside.CastShadow = false
@@ -799,7 +800,7 @@ function Build.library_room(folder, o)
 	local bulb = part(m, CFrame.new(-3, H - 2.4, 0), V3(0.8, 0.9, 0.8), hex("ffcf6e"), Enum.Material.Neon)
 	bulb.Transparency = 0.15
 	part(m, CFrame.new(-3, H - 1.9, 0), V3(1.1, 0.2, 1.1), hex("2c2a28"), Enum.Material.Metal)
-	New("PointLight", { Color = hex("ffb860"), Range = 28, Brightness = o.dark and 0.35 or 1.3, Shadows = true, Parent = bulb })
+	New("PointLight", { Color = hex("ffb860"), Range = 28, Brightness = o.dark and 0.3 or 0.9, Shadows = true, Parent = bulb })
 	if o.dark then
 		bulb.Color = hex("8a6a40")
 	end
@@ -1029,15 +1030,15 @@ end
 function Build.moon(folder, o)
 	local m = newModel(folder, "CutMoon")
 	local r = o.r or 30
-	local d = part(m, CFrame.Angles(rad(90), 0, 0), V3(r * 2, 0.5, r * 2), hex("fff2d0"), Enum.Material.Neon, Enum.PartType.Cylinder)
+	local d = part(m, CFrame.Angles(rad(90), 0, 0), V3(r * 2, 0.5, r * 2), hex("8c8a7c"), Enum.Material.Neon, Enum.PartType.Cylinder)
 	d.CFrame = CFrame.Angles(0, rad(90), 0) -- the cylinder's axis (X) along z
 	d.Size = V3(0.5, r * 2, r * 2)
 	d.CastShadow = false
-	local halo = part(m, CFrame.Angles(0, rad(90), 0) * CFrame.new(-1, 0, 0), V3(0.3, r * 2.6, r * 2.6), hex("b8c8f0"), Enum.Material.Neon, Enum.PartType.Cylinder)
-	halo.Transparency = 0.75
+	local halo = part(m, CFrame.Angles(0, rad(90), 0) * CFrame.new(-1, 0, 0), V3(0.3, r * 2.6, r * 2.6), hex("3a4868"), Enum.Material.Neon, Enum.PartType.Cylinder)
+	halo.Transparency = 0.85 -- 0.1.174: dim neon (a bright one bloomed over the silhouettes)
 	halo.CastShadow = false
 	for _, c in ipairs({ { -0.3, 0.25, 0.22 }, { 0.25, -0.2, 0.16 }, { 0.1, 0.35, 0.1 } }) do -- craters
-		local cp = part(m, CFrame.new(0, 0, 0), V3(0.2, r * c[3] * 2, r * c[3] * 2), hex("e4d4b0"), Enum.Material.Neon, Enum.PartType.Cylinder)
+		local cp = part(m, CFrame.new(0, 0, 0), V3(0.2, r * c[3] * 2, r * c[3] * 2), hex("817f70"), Enum.Material.Neon, Enum.PartType.Cylinder)
 		cp.CFrame = CFrame.new(c[1] * r, c[2] * r, -0.3) * CFrame.Angles(0, rad(90), 0)
 		cp.CastShadow = false
 	end
@@ -1979,6 +1980,18 @@ local function run(def, ctx, opts)
 			end
 		end
 		local k = (b[1] > a[1]) and ease(math.clamp((f - a[1]) / (b[1] - a[1]), 0, 1)) or 0
+		-- Studio-only camera probe: the local player's "CutsceneCam" attribute = "on|x,y,z|lx,ly,lz|fov[|snap]"
+		-- (on = a prop id or "" for the anchor) replaces this shot's keys while a scrub holds the frame
+		local probe = RunService:IsStudio() and Players.LocalPlayer:GetAttribute("CutsceneCam")
+		if type(probe) == "string" and probe ~= "" then
+			local p = string.split(probe, "|")
+			local function v(str)
+				local n = string.split(str or "", ",")
+				return { tonumber(n[1]) or 0, tonumber(n[2]) or 0, tonumber(n[3]) or 0 }
+			end
+			local key = { f, v(p[2]), v(p[3]), tonumber(p[4]) or 50, on = (p[1] ~= "" and p[1]) or nil, snap = p[5] == "snap" or nil }
+			a, b, k = key, key, 0
+		end
 		-- a camera riding the ship follows it on ones (the ship itself steps on twos)
 		local function resolve(key)
 			local onCF = nil
@@ -2007,6 +2020,9 @@ local function run(def, ctx, opts)
 		else
 			-- run 4: 2.8 only for the storm (rain + dark clouds); a plain night blew out a white hat / hair near the lens
 			fill.Brightness, fill.Color = night and (s.def.fill or (s.def.storm and 2.8 or 1.3)) or 0, hex("a8c4ff")
+			if s.def.interior then -- lamp-lit sets: a faint warm fill only if the shot asks (the blue one washed out white hair)
+				fill.Brightness, fill.Color = s.def.fill or 0, hex("ffd8a8")
+			end
 		end
 		fillPart.CFrame = cf * CFrame.new(0, 1.5, 1)
 		cam.FieldOfView = (a[4] or 50) + ((b[4] or 50) - (a[4] or 50)) * k
@@ -2163,6 +2179,7 @@ local function run(def, ctx, opts)
 		updateActors(sc, fq)
 		updateCamera(sc, f, impact)
 		local grade = sc.def.underwater and GRADE.underwater
+			or (sc.def.interior and GRADE.interior)
 			or (sc.def.clock and (sc.def.clock >= 19 or sc.def.clock < 5) and GRADE.night)
 			or nil
 		cc.Enabled = impact or grade ~= nil

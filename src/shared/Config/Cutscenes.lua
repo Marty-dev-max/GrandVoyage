@@ -628,7 +628,7 @@ CS.List.RelicSeeker = {
 		},
 		{ -- 2: close on the reading table: the hero with a glass over a stone rubbing, then writing the reading down
 			n = 2, from = 72, to = 168, pace = "twos", ones = {}, impact = {},
-			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, fill = 0.35,
+			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, interior = true,
 			props = {
 				room(),
 				{ kind = "books", on = "room" },
@@ -653,7 +653,7 @@ CS.List.RelicSeeker = {
 		},
 		{ -- 3: over Professor Quill's shoulder: he taps one mark, it glows, and the route on the wall chart lights up
 			n = 3, from = 168, to = 240, pace = "twos", ones = {}, impact = {},
-			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, fill = 0.35,
+			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, interior = true,
 			who = "Professor Quill", line = "That mark is a tide, not a word. Read it again.", lineFrom = 178,
 			props = {
 				room(),
@@ -680,7 +680,7 @@ CS.List.RelicSeeker = {
 		},
 		{ -- 4: the window: the candles gutter out, shadows of several men slide across the glass. Not a sound.
 			n = 4, from = 240, to = 288, pace = "twos", ones = {}, impact = {},
-			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, fill = 0.25,
+			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, interior = true,
 			props = {
 				room({ show = { 240, 256 } }),
 				room({ dark = true, show = { 256 } }),
@@ -698,13 +698,13 @@ CS.List.RelicSeeker = {
 				{ id = "sh2", extra = "silhouette", on = "room", at = { 15.2, 0, -3.6 }, yaw = 90, clips = { { 240, "Loco_Idle" } } },
 				{ id = "sh3", extra = "silhouette", on = "room", at = { 15.6, 0, 1.6 }, yaw = 80, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 240, "Loco_Idle" } } },
 			},
-			cam = { { 240, { 3.5, 2.6, -6.5 }, { 11, 5.2, -1.0 }, 42, on = "room" }, { 288, { 4.2, 2.8, -6.0 }, { 11, 5.0, -1.0 }, 40, on = "room" } },
+			cam = { { 240, { 3.5, 2.6, -6.5 }, { 11, 4.4, -1.0 }, 46, on = "room" }, { 288, { 4.2, 2.8, -6.0 }, { 11, 4.3, -1.0 }, 44, on = "room" } }, -- 0.1.174: lower (the candles were cut off)
 			sounds = { { 256, "WindGust", 0.35 } },
 		},
 		{ -- 5: CRASH: Tomb Robbers through the window and the door, shelves swept into sacks; the hero is shoved down,
 			-- Quill stands his ground in front of the table with the hero's notebook clutched to his chest
 			n = 5, from = 288, to = 408, pace = "twos", ones = { { 292, 360 } }, impact = { 296 },
-			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, fill = 0.3,
+			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, interior = true,
 			props = {
 				room(),
 				{ kind = "books", on = "room", show = { 288, 372 } },
@@ -736,7 +736,7 @@ CS.List.RelicSeeker = {
 					path = { { 288, { 4.6, 0, -17 } }, { 306, { 4.6, 0, -15 } }, { 328, { -1.6, 0, 1.6 } }, { 352, { -1.4, 0, 1.2 } }, { 408, { 4.5, 0, -13.5 } } } },
 				{ id = "hero", player = true, on = "room", turn = { { 288, 0 }, { 300, 0 }, { 306, 120 } },
 					clips = { { 288, "Cut_Study" }, { 298, "Cut_Startle" }, { 332, "Cut_Thrown" }, { 346, "Cut_SitFallen" } },
-					path = { { 288, { -3, 0, 2.4 } }, { 298, { -3, 0, 2.4 } }, { 304, { -3, 0, 3.6 } }, { 332, { -3, 0, 3.6 } }, { 344, { -5.4, 0, 5.4 } } } },
+					path = { { 288, { -3, 0, 2.4 } }, { 298, { -3, 0, 2.4 } }, { 304, { -3, 0, 3.6 } }, { 332, { -3, 0, 3.6 } }, { 344, { -7.2, 0, 1.4 } } } }, -- 0.1.174: lands beside the table (was hidden behind it)
 				{ id = "prof", npc = "Professor Quill", on = "room", turn = { { 288, 140 }, { 300, 120 } },
 					clips = { { 288, "Cut_PointDown" }, { 300, "Cut_Shield" } },
 					path = { { 288, { -1.4, 0, -2.3 } }, { 300, { -1.4, 0, -2.3 } }, { 310, { 0.2, 0, -1.6 } } } },
@@ -772,7 +772,7 @@ CS.List.RelicSeeker = {
 		},
 		{ -- 7: the empty reading room: Quill on one knee holds out the only thing left, the hero's notebook
 			n = 7, from = 480, to = 528, pace = "twos", ones = {}, impact = {},
-			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, fill = 0.3,
+			anchor = LIBRARY, anchorY = LIB_Y, clock = 21, interior = true,
 			who = "Professor Quill", line = "They took every book. Not what's in your head. Go get the rest back.", lineFrom = 484,
 			props = {
 				room(),

@@ -2923,3 +2923,8 @@ New version notes go at the END of the remake section.
     market folk; `hatColor`). Hand props take options with actor `holdOpt = { L = {...} }`. Clips (preview, to
     upload): Cut_Row, Cut_Haggle, Cut_Point, Cut_ArmsCrossed, Cut_CountCoins, Cut_Grin (both sat: SIT pose), Cut_Hammer,
     Cut_TakePoster. Old Gaff (the Hollow's guide) is cloned from the map. Not seen in Studio yet.
+  * 0.1.166-remake: Studio run 4 of the intros. Fix: `originFrame` (Config/Cutscenes) multiplies the island centre by
+    GameConfig.WorldScale: Config/Islands scales x / z at load, so the Marine Cadet / Bounty Hunter frames sat at the
+    raw spot (a third of the way back toward Daybreak) and shot 1 of Marine Cadet filmed the sea floor. The yaw is
+    unchanged (same direction). Castaway: shot 6 camera a step back and aimed higher (Rowan's legs filled the frame,
+    a sand bank behind him read as a wall). Seen OK in run 4: PxKeep subtitles, the under-water grade.

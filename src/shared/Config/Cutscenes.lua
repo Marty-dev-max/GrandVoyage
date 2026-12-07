@@ -111,7 +111,8 @@ CS.List.Castaway = {
 					clips = { { 456, "Loco_Walk" }, { 508, "Cut_LeanLook" } },
 					path = { { 456, { 13, 0, 13 } }, { 508, { 5.6, 0, 5.6 } } } },
 			},
-			cam = { { 456, { 1.0, 0.8, 9.0 }, { 5.0, 2.8, 5.0 }, 62, snap = true }, { 576, { 1.4, 0.9, 8.4 }, { 5.0, 3.6, 5.0 }, 58, snap = true } },
+			-- run 4: a step back + aimed higher (Rowan filled the frame, a sand bank behind him read as a wall)
+			cam = { { 456, { -0.5, 0.9, 11.0 }, { 5.0, 4.4, 5.0 }, 62, snap = true }, { 576, { -0.1, 1.0, 10.4 }, { 5.0, 5.2, 5.0 }, 58, snap = true } },
 			sounds = { { 462, "StepSand", 0.7 }, { 474, "StepSand", 0.7 }, { 486, "StepSand", 0.7 }, { 498, "StepSand", 0.7 }, { 508, "StepSand", 0.5 } },
 		},
 		{ -- 7: through the hero's eyes, blurry then sharp: Rowan holds out a hand -> title card
@@ -129,8 +130,11 @@ CS.List.Castaway = {
 -- ===================================================================================================================
 -- C2: the other four Origins. Their home islands face Daybreak (World/WorldBuilder turns each one toward the
 -- world centre), scaled 1.5 like every island: the same frame tools/blender/storyboard.py used for the C0 stills.
+-- x / z are the RAW numbers of Config/Islands: the built island centre is x WorldScale (0.1.166 fix: the C2 frames sat
+-- at the raw spot, a third of the way toward Daybreak, so the shot 1 camera was under the sea)
+local WORLD_SCALE = require(script.Parent.GameConfig).WorldScale or 1
 local function originFrame(x, z)
-	return { x = x, z = z, yaw = math.deg(math.atan2(-x, -z)), scale = 1.5 }
+	return { x = x * WORLD_SCALE, z = z * WORLD_SCALE, yaw = math.deg(math.atan2(-x, -z)), scale = 1.5 }
 end
 
 -- extras = people who are not on the map (Controllers/Cutscene builds them with VoxelChar like World/ModelFactory

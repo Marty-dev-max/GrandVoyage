@@ -1126,6 +1126,35 @@ do
 	end
 	print("  faction shops:", errors == 0)
 end
+-- 0.1.220 Fruits v3 F1: lines, line names in one spot, damage types per skill, Willpower curve
+do
+	local Fr = req(Shared.Config.Fruits)
+	local DT = req(Shared.Config.DamageTypes)
+	for _, f in ipairs(Fr.List) do
+		check(f.type == nil, f.id .. ": use line, not type")
+		check(Fr.Lines[f.line] ~= nil and Fr.LineNames[f.line] ~= nil and f.lineName == Fr.LineNames[f.line], f.id .. " line " .. tostring(f.line))
+		check(not string.find(f.passiveText, "{", 1, true), f.id .. " passiveText has an unfilled {line}")
+		for _, s in ipairs(f.skills) do
+			check(DT.Info[s.dtype] ~= nil, s.id .. " damage type " .. tostring(s.dtype))
+		end
+		local item = ItemDB.Get("Fruit_" .. f.id)
+		check(item ~= nil and string.find(item.desc, f.lineName, 1, true) ~= nil, f.id .. " item card must name its line")
+	end
+	-- the One Piece line words live only in Fruits.LineNames (owner's IP exception pending): nowhere else in Config
+	for _, mod in ipairs(Shared.Config:GetChildren()) do
+		if mod:IsA("ModuleScript") and mod.Name ~= "Fruits" then
+			for _, w in ipairs({ "Paramecia", "Logia", "Zoan" }) do
+				check(not string.find(mod.Source, '"' .. w, 1, true), "Config/" .. mod.Name .. " shows the line word " .. w .. " outside Fruits.LineNames")
+			end
+		end
+	end
+	check(Fr.ById.Split.skills[1].dtype == "Slash" and Fr.ById.Blaze.skills[1].dtype == "Element" and Fr.ById.Bounce.skills[1].dtype == "Blunt", "fruit damage types by line")
+	local W = Fr.Will
+	check(math.abs(Fr.WillDamageCut(80, 40) - 0.24) < 1e-6 and Fr.WillDamageCut(10, 40) == 0 and Fr.WillDamageCut(300, 0) == W.DmgMax, "WillDamageCut")
+	check(Fr.WillControl(100, 30) == 0 and Fr.WillControl(20, 40) == 1 and Fr.WillControl(300, 280) < 1, "WillControl")
+	check(Fr.BodyChance(90, 30) == W.BodyMax and Fr.BodyChance(30, 90) == 0, "BodyChance")
+	print("  fruits v3 F1:", errors == 0)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

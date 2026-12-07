@@ -1377,6 +1377,16 @@ end
 handlers.Miss = function(d)
 	VFX.Number(d.pos, d.text or "MISS", Color3.fromRGB(180, 190, 210))
 end
+-- 0.1.220 Fruits v3: Willpower pushed a fruit power back (RESISTED = less damage / control, UNMOVED = none)
+handlers.WillResist = function(d)
+	if typeof(d.pos) ~= "Vector3" then
+		return
+	end
+	local purple = Color3.fromRGB(190, 120, 255)
+	VFX.Number(d.pos, d.text == "UNMOVED" and "UNMOVED" or "RESISTED", purple, d.text == "UNMOVED")
+	VFX.Ring(d.pos - Vector3.new(0, 1.5, 0), 3.5, purple, 0.35)
+	Audio.Play("ShieldBlock", { pos = d.pos, pitch = 1.6, volume = 0.35 })
+end
 -- remake R1 (Services/GuardService): parry / block / guard break / hard landing. No blood: sparks, blocks, dust.
 handlers.Guard = function(d)
 	local pos = typeof(d.pos) == "Vector3" and d.pos

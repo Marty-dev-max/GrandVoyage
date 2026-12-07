@@ -381,7 +381,9 @@ add("EchoConch", { name = "Echo Conch", kind = "Material", price = 0, stack = tr
 local Fruits = require(script.Parent.Fruits)
 local fruitPrice = { Rare = 50000, Epic = 150000, Legendary = 400000, Mythic = 1000000, Secret = 2500000 }
 for _, f in ipairs(Fruits.List) do
-	add("Fruit_" .. f.id, { name = f.name, desc = f.desc .. " Eat it from your Bag.", kind = "Fruit", fruit = f.id, rarity = f.rarity, price = fruitPrice[f.rarity] or 50000, icon = f.icon })
+	-- 0.1.220: the card names the fruit's line (Fruits.LineNames) and what the line does
+	local line = Fruits.Lines[f.line]
+	add("Fruit_" .. f.id, { name = f.name, desc = f.lineName .. " type: " .. f.desc .. (line and (" " .. f.lineName .. " bodies: " .. line.trait .. "; weakness: " .. line.weakness .. ".") or "") .. " Eat it from your Bag.", line = f.lineName, kind = "Fruit", fruit = f.id, rarity = f.rarity, price = fruitPrice[f.rarity] or 50000, icon = f.icon })
 end
 
 -- ===== Pets: eggs and bait =====

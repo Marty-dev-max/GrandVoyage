@@ -19,10 +19,10 @@ F.StatNames = { "VIT", "END", "WIL", "WPN", "MAR", "FRU" }
 F.StatInfo = {
 	VIT = { name = "Vitality", group = "Core", desc = "Max HP, HP regen, defense" },
 	END = { name = "Endurance", group = "Core", desc = "Stamina for dash, sprint, block, climb; dodge" },
-	WIL = { name = "Willpower", group = "Core", desc = "SP, magic defense, getting up when downed" },
+	WIL = { name = "Willpower", group = "Core", desc = "SP, magic defense, resisting Cursed Fruit powers (less fruit damage and control), getting up when downed" },
 	WPN = { name = "Weaponry", group = "Mastery", desc = "Damage, accuracy and crits with weapons" },
 	MAR = { name = "Martial Arts", group = "Mastery", desc = "Fist and kick damage, attack speed" },
-	FRU = { name = "Fruit Mastery", group = "Mastery", desc = "Cursed Fruit skill power" },
+	FRU = { name = "Fruit Mastery", group = "Mastery", desc = "Cursed Fruit skill power; beats the other side's Willpower" },
 }
 F.MaxStat = SC.MaxStat
 F.MaxTotal = SC.MaxTotal

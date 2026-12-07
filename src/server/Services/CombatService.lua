@@ -275,30 +275,33 @@ local function slowMob(mob, k, secs)
 end
 local channels = {} -- v0.25.79 held barriers: player -> { skill, t0, shape, radius, mult, magic }
 
--- a monster blow that a held barrier stops: the Wall covers its holder's front, the Dome everyone inside it from
+-- a blow (monster, or a player since 0.1.220) that a held barrier stops: the Wall covers its holder's front, the Dome everyone inside it from
 -- monsters outside it
-local function barrierBlocks(mob, victim)
-	if not mob.root then
+local function barrierBlocksFrom(fromPos, victim)
+	if not fromPos then
 		return false
 	end
 	for holder, ch in pairs(channels) do
 		local hr = R.PlayerService.Root(holder)
 		if hr then
 			if ch.shape == "Wall" and holder == victim then
-				local to = (mob.root.Position - hr.Position) * Vector3.new(1, 0, 1)
+				local to = (fromPos - hr.Position) * Vector3.new(1, 0, 1)
 				local look = hr.CFrame.LookVector * Vector3.new(1, 0, 1)
 				if to.Magnitude > 0.1 and look.Magnitude > 0.1 and to.Unit:Dot(look.Unit) > 0.2 then
 					return true, hr.Position + look.Unit * 3
 				end
 			elseif ch.shape == "Dome" then
 				local vr = R.PlayerService.Root(victim)
-				if vr and (vr.Position - hr.Position).Magnitude <= ch.radius and (mob.root.Position - hr.Position).Magnitude > ch.radius - 1 then
+				if vr and (vr.Position - hr.Position).Magnitude <= ch.radius and (fromPos - hr.Position).Magnitude > ch.radius - 1 then
 					return true, vr.Position
 				end
 			end
 		end
 	end
 	return false
+end
+local function barrierBlocks(mob, victim)
+	return barrierBlocksFrom(mob.root and mob.root.Position, victim)
 end
 
 -- true = the blow was absorbed by the victim's fruit body (Logia passes through, rubber bounces bullets back,
@@ -348,6 +351,78 @@ local function fruitBody(mob, player, mult)
 	end
 	return false
 end
+
+-- ===== 0.1.220 Fruits v3 F1 (docs/Plan-Fruits-v3.md): fruit bodies against players + Willpower =====
+local FruitsV3 = require(Shared.Config.Fruits)
+local function inSea(player)
+	local hum = R.PlayerService.Humanoid(player)
+	return hum ~= nil and (hum:GetState() == Enum.HumanoidStateType.Swimming or hum.FloorMaterial == Enum.Material.Water)
+end
+-- Armament Toki (sea 2) and Seastone weapons (F5) hit Element bodies
+local function hitsElementBody(attacker)
+	local p = R.PlayerService.Profile(attacker)
+	if p and type(p.toki) == "table" and p.toki.Armament then
+		return true
+	end
+	return attacker:GetAttribute("SeastoneWeapon") == true
+end
+-- "RESISTED" / "UNMOVED" over a player whose Willpower pushed a fruit power back
+local function willResist(victim, text)
+	local vr = R.PlayerService.Root(victim)
+	if vr then
+		Net.FX("WillResist", { pos = vr.Position + Vector3.new(0, 4, 0), text = text, char = victim.Character }, vr.Position, 200)
+	end
+end
+-- a player's blow on another player: nil = it lands; "block" = a held barrier stopped it; "body" = the victim's fruit
+-- body took it (Element passes through, Body lines shrug off their own blow type); "reflect" = a rubber body sent a
+-- shot back. Chance by FruitsV3.BodyChance (the victim's FRU against the attacker's WIL); Seastone-sealed = nothing.
+local function fruitBodyPvP(attacker, victim, dtype, ad, vd)
+	local aroot, vroot = R.PlayerService.Root(attacker), R.PlayerService.Root(victim)
+	local at = vroot and vroot.Position + Vector3.new(0, 3, 0)
+	local blocked, bat = barrierBlocksFrom(aroot and aroot.Position, victim)
+	if blocked then
+		Net.FX("Miss", { pos = bat + Vector3.new(0, 3, 0), text = "BLOCKED" }, bat, 200)
+		Net.FX("Skill", { skill = "F_BarrierBlock", from = bat, to = aroot.Position }, bat, 200)
+		return "block"
+	end
+	local fruit = victim:GetAttribute("Fruit")
+	local f = fruit and FruitsV3.ById[fruit]
+	if not f or (victim:GetAttribute("SeastoneUntil") or 0) > os.clock() then
+		return nil
+	end
+	local guard
+	if f.line == "Element" then
+		guard = not hitsElementBody(attacker) and not inSea(victim)
+	else
+		local g = FruitsV3.BodyGuard[fruit]
+		guard = g ~= nil and (g[dtype] == true or (dtype == "Blunt" and g.BluntBuff ~= nil and Combat.HasBuff(victim, g.BluntBuff)))
+	end
+	if not guard or math.random() >= FruitsV3.BodyChance(vd.FRU, ad.WIL) then
+		return nil
+	end
+	if at then
+		local text = (fruit == "Blaze" and "FLAME BODY") or (fruit == "Haze" and "SMOKE BODY") or (fruit == "Split" and "SPLIT!")
+			or (fruit == "Bounce" and "BOING!") or (fruit == "Slick" and "SLIPPED OFF") or "MISS"
+		Net.FX("Miss", { pos = at, text = text }, at, 200)
+		if fruit == "Bounce" and dtype == "Pierce" and aroot then
+			Net.FX("Cannonball", { from = at, to = aroot.Position, t = 0.18 }, at, 300)
+			return "reflect"
+		end
+	end
+	return "body"
+end
+-- a fruit's control power (knock / pull / slow) on a player, after the victim's Willpower: 0 = unmoved
+local function fruitControl(attacker, victim)
+	local ad, vd = R.PlayerService.Derived(attacker), R.PlayerService.Derived(victim)
+	local k = FruitsV3.WillControl(vd and vd.WIL, ad and ad.FRU)
+	if k <= 0 then
+		willResist(victim, "UNMOVED")
+	elseif k < 1 - FruitsV3.Will.ShowAt then
+		willResist(victim, "RESISTED")
+	end
+	return k
+end
+Combat.FruitControl = fruitControl
 
 -- opts (U2 MobTactics): breaks = a guard-break blow (GuardService.Check)
 function Combat.MonsterHit(mob, player, mult, opts)
@@ -662,6 +737,10 @@ local function hitTarget(attacker, target, mult, magic, opts)
 		talentAfterHit(attacker, d, mob, dmg, isCrit, opts.element, match)
 		-- knockback on the hits that should feel heavy (combo finisher, Heavy Attack, strong skills; crits a little)
 		local knock = not guarded and (opts.knock or (isCrit and 2.5 or nil))
+		local bossCC = (magic == "fruit" and mob.def.isBoss) and FruitsV3.Will.BossCC or 1 -- 0.1.220: bosses shrug off half
+		if knock and bossCC < 1 then
+			knock *= bossCC
+		end
 		if knock and not mob.dead then
 			local aroot = R.PlayerService.Root(attacker)
 			if aroot then
@@ -680,7 +759,7 @@ local function hitTarget(attacker, target, mult, magic, opts)
 			R.MonsterService.Stun(mob, opts.stun)
 		end
 		if opts.slow and mob.hum and not mob.dead then
-			slowMob(mob, opts.slow, 2) -- frost / dazed: slowed for 2 s
+			slowMob(mob, opts.slow, 2 * bossCC) -- frost / dazed: slowed for 2 s
 		end
 		if opts.splash then
 			-- blast: everyone else nearby takes half (no chain explosions)
@@ -697,6 +776,12 @@ local function hitTarget(attacker, target, mult, magic, opts)
 		end
 		R.FruitService.TrySeastone(attacker, target.player)
 		R.RecruitService.Provoke(target.player, attacker) -- 0.1.72: their sailors fight back
+		-- 0.1.220 Fruits v3 F1: the blow's type, then held barriers / the victim's fruit body
+		local dtype = opts.dtype or (magic == "fruit" and "Element") or DamageTypes.OfWeapon(weaponType(attacker))
+		local body = fruitBodyPvP(attacker, target.player, dtype, d, td)
+		if body == "block" or body == "body" then
+			return
+		end
 		-- PvP damage is reduced by 40% so fights last longer
 		local pdef = opts.ignoreDef and 0 or (spell and td.mdef or td.def)
 		local pk = 1
@@ -711,9 +796,35 @@ local function hitTarget(attacker, target, mult, magic, opts)
 		if (d.execute or 0) > 0 and thum and thum.Health < thum.MaxHealth * 0.2 then
 			pk += d.execute
 		end
+		-- 0.1.220: Willpower cuts fruit skill damage; a Body-line fruit user takes extra Element damage
+		if magic == "fruit" then
+			local cut = FruitsV3.WillDamageCut(td.WIL, d.FRU)
+			if cut > 0 then
+				pk *= 1 - cut
+				if cut >= FruitsV3.Will.ShowAt then
+					willResist(target.player, "RESISTED")
+				end
+			end
+		end
+		do
+			local vf = FruitsV3.ById[target.player:GetAttribute("Fruit") or ""]
+			local weak = vf and FruitsV3.LineWeakness[vf.line]
+			if weak and weak[dtype] then
+				pk *= 1 + weak[dtype]
+			end
+		end
 		local dmg, isCrit = Formulas.Damage(atk, pdef, mult * 0.6 * pk, spell and 0 or crit)
-		-- remake R1: the target's dodge / block / parry (a parry stuns the attacker)
 		local aroot = R.PlayerService.Root(attacker)
+		if body == "reflect" then
+			-- rubber: the shot flies back at the shooter (half of it)
+			task.delay(0.18, function()
+				if alive(attacker) then
+					Combat.DamagePlayer(attacker, math.max(1, math.floor(dmg * 0.5)), { killer = target.player })
+				end
+			end)
+			return
+		end
+		-- remake R1: the target's dodge / block / parry (a parry stuns the attacker)
 		local guarded, gk = R.GuardService.Check(target.player, aroot and aroot.Position, dmg)
 		if gk == "parry" then
 			Net.Push(attacker, "Stun", { seconds = GameConfig.Guard.ParryStunPvP })
@@ -722,6 +833,16 @@ local function hitTarget(attacker, target, mult, magic, opts)
 			return
 		end
 		Combat.DamagePlayer(target.player, guarded, { crit = isCrit, killer = attacker })
+		-- 0.1.220: a fruit skill's shove moves players too, as far as their Willpower lets it
+		if magic == "fruit" and opts.knock and alive(target.player) then
+			local k = fruitControl(attacker, target.player)
+			local vr = R.PlayerService.Root(target.player)
+			local from = opts.knockFrom or (aroot and aroot.Position)
+			if k > 0 and vr and from then
+				local away = (vr.Position - from) * Vector3.new(1, 0, 1)
+				Net.Push(target.player, "Knock", { dir = away.Magnitude > 0.1 and away.Unit or vr.CFrame.LookVector * -1, power = math.clamp(opts.knock * 3, 18, 60) * k })
+			end
+		end
 	end
 end
 
@@ -1779,7 +1900,27 @@ local function setup()
 						if away.Magnitude > 6 then
 							-- dragged to ~4 studs in front of you, at a speed it can actually travel (v0.25.77)
 							local dist = away.Magnitude - 4.5
+							if mob.def.isBoss then
+								dist *= FruitsV3.Will.BossCC -- 0.1.220: bosses come half the way
+							end
 							R.MonsterService.Knockback(mob, mob.root.Position + away.Unit * 5, dist / 0.88, 3, math.clamp(dist / 80, 0.24, 0.45))
+						end
+					end
+				end)
+			elseif skill.pull and target.kind == "player" then
+				-- 0.1.220 Fruits v3: Smoke Grip drags players too, as far as their Willpower lets it
+				local from = root.Position
+				local victim = target.player
+				task.delay(land, function()
+					local vr = R.PlayerService.Root(victim)
+					if not vr or not alive(victim) then
+						return
+					end
+					local toMe = (from - vr.Position) * Vector3.new(1, 0, 1)
+					if toMe.Magnitude > 6 then
+						local k = fruitControl(player, victim)
+						if k > 0 then
+							Net.Push(victim, "Knock", { dir = toMe.Unit, power = math.clamp(toMe.Magnitude * 2.2, 20, 75) * k })
 						end
 					end
 				end)

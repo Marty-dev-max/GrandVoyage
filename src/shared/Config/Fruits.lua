@@ -7,7 +7,7 @@ local F = {}
 
 F.List = {
 	{
-		id = "Bounce", name = "Bounce Bounce no Mi", type = "Paramecia", rarity = "Secret", weight = 2,
+		id = "Bounce", name = "Bounce Bounce no Mi", line = "Body", rarity = "Secret", weight = 2,
 		stats = { "VIT", "MAR" }, -- v0.25.69: main / second stat bonus, grows with Fruit Mastery (F.StatBonus)
 		color = Color3.fromRGB(175, 70, 215), swirl = Color3.fromRGB(255, 120, 190), icon = "🍇", -- v0.25.33: purple, pink inside
 		desc = "Your body turns to rubber: stretch, bounce, and shrug off blunt hits.",
@@ -27,11 +27,11 @@ F.List = {
 		},
 	},
 	{
-		id = "Blaze", name = "Blaze Blaze no Mi", type = "Logia", rarity = "Mythic", weight = 6,
+		id = "Blaze", name = "Blaze Blaze no Mi", line = "Element", rarity = "Mythic", weight = 6,
 		stats = { "FRU", "MAR" }, -- v0.25.69: main / second stat bonus, grows with Fruit Mastery (F.StatBonus)
 		color = Color3.fromRGB(255, 110, 40), swirl = Color3.fromRGB(255, 220, 80), icon = "🔥",
 		desc = "Become fire itself. Attacks often pass right through you.",
-		passive = { flee = 25, atkPct = 0.05 }, passiveText = "Flame Body (Logia): monsters without Toki pass right through you • Blaze Flight: hold Space • +25 FLEE, +5% ATK",
+		passive = { flee = 25, atkPct = 0.05 }, passiveText = "Flame Body ({Element}): monsters without Toki pass right through you • Blaze Flight: hold Space • +25 FLEE, +5% ATK",
 		skills = {
 			{ id = "F_FireFist", name = "Blaze Fist", kind = "Ranged", sp = 14, cd = 4, range = 48, mult = 2.6, charge = true, anim = "Blaze_Fist", chargeAnim = "Blaze_Wind", mastery = 1, fx = "Firebird", desc = "Hold: the arm bursts into flame. Release: a giant fist of fire." },
 			{ id = "F_FlamePillar", name = "Flame Twister", kind = "GroundAoE", sp = 22, cd = 8, range = 45, radius = 14, mult = 0.6, ticks = 5, tickEvery = 0.35, anim = "Blaze_Twister", mastery = 10, fx = "Tornado", desc = "A twister of fire spins up from the ground, burning again and again." },
@@ -41,11 +41,11 @@ F.List = {
 		},
 	},
 	{
-		id = "Haze", name = "Haze Haze no Mi", type = "Logia", rarity = "Legendary", weight = 12,
+		id = "Haze", name = "Haze Haze no Mi", line = "Element", rarity = "Legendary", weight = 12,
 		stats = { "FRU", "END" }, -- v0.25.69: main / second stat bonus, grows with Fruit Mastery (F.StatBonus)
 		color = Color3.fromRGB(200, 205, 215), swirl = Color3.fromRGB(120, 125, 140), icon = "💨",
 		desc = "Become smoke. Choke, blind and slip away.",
-		passive = { flee = 25 }, passiveText = "Smoke Body (Logia): monsters without Toki pass right through you • Smoke Flight: hold Space in the air • +25 FLEE",
+		passive = { flee = 25 }, passiveText = "Smoke Body ({Element}): monsters without Toki pass right through you • Smoke Flight: hold Space in the air • +25 FLEE",
 		skills = {
 			{ id = "F_SmokeFist", name = "Smoke Fist", kind = "Ranged", sp = 12, cd = 4, range = 44, mult = 2.4, charge = true, anim = "Blaze_Fist", chargeAnim = "Blaze_Wind", mastery = 1, fx = "Smoke", desc = "Hold to gather smoke in your fist, release: a heavy fist of smoke." },
 			{ id = "F_SmokeScreen", name = "Smoke Screen", kind = "GroundAoE", sp = 20, cd = 9, range = 40, radius = 16, mult = 1.5, smoke = 6, delay = 0.3, anim = "Blaze_Fist", mastery = 10, fx = "None", desc = "Punch a fist of smoke at the spot you pick: it bursts into a choking cloud: for 6 s monsters inside it miss half their blows." },
@@ -55,7 +55,7 @@ F.List = {
 	},
 	{
 		-- v0.25.65 (owner): renamed; id stays "Ward" (saves)
-		id = "Ward", name = "Shield Shield no Mi", type = "Paramecia", rarity = "Epic", weight = 20,
+		id = "Ward", name = "Shield Shield no Mi", line = "Body", rarity = "Epic", weight = 20,
 		stats = { "VIT", "WIL" }, -- v0.25.69: main / second stat bonus, grows with Fruit Mastery (F.StatBonus)
 		color = Color3.fromRGB(120, 220, 255), swirl = Color3.fromRGB(230, 250, 255), icon = "🛡️",
 		desc = "Create unbreakable barriers to shield your crew.",
@@ -70,20 +70,20 @@ F.List = {
 		},
 	},
 	{
-		id = "Split", name = "Split Split no Mi", type = "Paramecia", rarity = "Epic", weight = 25,
+		id = "Split", name = "Split Split no Mi", line = "Body", rarity = "Epic", weight = 25,
 		stats = { "MAR", "END" }, -- v0.25.69: main / second stat bonus, grows with Fruit Mastery (F.StatBonus)
 		color = Color3.fromRGB(110, 200, 120), swirl = Color3.fromRGB(240, 240, 120), icon = "✂️",
 		desc = "Split your body into pieces. Blades pass between them.",
 		passive = { flee = 12, maxHpPct = 0.05 }, passiveText = "Split Body: blades, claws and axes pass between your pieces • +12 FLEE, +5% Max HP",
 		skills = {
 			{ id = "F_SplitCannon", name = "Rocket Forearm", kind = "Ranged", sp = 10, cd = 3, range = 40, mult = 2.2, travel = 0.25, charge = true, anim = "Bounce_Pistol", chargeAnim = "Bounce_Wind", mastery = 1, fx = "None", desc = "Hold to wind up, release: your forearm flies off and punches across the field." },
-			{ id = "F_ChopRush", name = "Phantom Hand", kind = "Melee", sp = 16, cd = 6, range = 16, mult = 0.75, hits = 4, hitEvery = 0.18, anim = "Haze_Grip", mastery = 10, fx = "None", desc = "Your hand flies off behind you and swoops back to stab, again and again." },
+			{ id = "F_ChopRush", name = "Phantom Hand", kind = "Melee", dtype = "Pierce", sp = 16, cd = 6, range = 16, mult = 0.75, hits = 4, hitEvery = 0.18, anim = "Haze_Grip", mastery = 10, fx = "None", desc = "Your hand flies off behind you and swoops back to stab, again and again." },
 			{ id = "F_SplitRunner", name = "Split Runner", kind = "Dash", sp = 18, cd = 9, range = 26, mult = 1.9, mastery = 25, fx = "None", desc = "Your legs spin off as a wheel and run down everything in the way." },
 			{ id = "F_SplitFestival", name = "Scatter Storm", kind = "AoE", sp = 34, cd = 18, radius = 16, mult = 0.45, ticks = 7, tickEvery = 0.3, mastery = 50, fx = "None", desc = "Every piece of you whirls around in a wild circle, hitting over and over." },
 		},
 	},
 	{
-		id = "Slick", name = "Slick Slick no Mi", type = "Paramecia", rarity = "Rare", weight = 35,
+		id = "Slick", name = "Slick Slick no Mi", line = "Body", rarity = "Rare", weight = 35,
 		stats = { "END", "WIL" }, -- v0.25.69: main / second stat bonus, grows with Fruit Mastery (F.StatBonus)
 		color = Color3.fromRGB(255, 225, 120), swirl = Color3.fromRGB(255, 255, 220), icon = "✨",
 		desc = "Your skin turns slippery: attacks slide right off.",
@@ -115,15 +115,65 @@ function F.StatsFor(fruitId, mastery)
 	return out
 end
 
+-- 0.1.220 Fruits v3 F1 (docs/Plan-Fruits-v3.md): every fruit belongs to a line. Code uses the ids Body / Element /
+-- Beast; the names players see live ONLY here (owner, 8 Dec: "the names from the story"). These three are One Piece
+-- words, waiting on the owner's IP exception: a rename is this one table.
+F.LineNames = { Body = "Paramecia", Element = "Logia", Beast = "Zoan" }
+-- what each line does (shown on the fruit's card), its damage type for the fruit's skills (a skill's own dtype wins)
+F.Lines = {
+	Body = { trait = "the body resists one kind of blow (monsters and players)", weakness = "takes +10% Element damage", dtype = "Blunt" },
+	Element = { trait = "blows pass through the body: always from monsters without Toki, by chance from players", weakness = "Seastone, Toki, and the sea", dtype = "Element" },
+	Beast = { trait = "turns into a beast", weakness = "no weapons in full beast form", dtype = "Blunt" },
+}
+-- per fruit: the damage type of its skills when it differs from the line's (Split cuts)
+F.FruitDtype = { Split = "Slash" }
+-- Body fruits: the player blow types their body shrugs off in PvP (by the Willpower chance below). Bounce: shots
+-- always, blunt only puffed up (Balloon Body); Slick: blunt during Slip Away; the Shield wall blocks from the front.
+F.BodyGuard = {
+	Bounce = { Pierce = true, BluntBuff = "F_BalloonBody" },
+	Split = { Slash = true },
+	Slick = { BluntBuff = "F_SlipAway" },
+}
+F.LineWeakness = { Body = { Element = 0.10 } } -- extra damage a line takes from that type
+
+-- Willpower against fruit powers (owner OK 8 Dec). d = victim's WIL - the fruit user's FRU (TOTAL stats).
+--   damage: fruit skill damage cut by min(DmgMax, d x DmgPer) when d > 0
+--   control (pull / knock / slow / stun / smoke): time and distance x (1 - min(CCMax, d x CCPer)); d >= Immune = none
+--   Element body in PvP: chance a player's blow passes through = clamp((FRU victim - WIL attacker) x BodyPer, 0, BodyMax)
+--     (0 when the attacker has Armament Toki or a Seastone weapon, or the victim stands in the sea)
+--   bosses always shrug off half of a fruit's control (BossCC)
+F.Will = { DmgPer = 0.006, DmgMax = 0.30, CCPer = 0.012, CCMax = 0.60, Immune = 60, BodyPer = 0.008, BodyMax = 0.40, BossCC = 0.5, ShowAt = 0.10 }
+function F.WillDamageCut(wil, fru)
+	local d = (wil or 0) - (fru or 0)
+	return d > 0 and math.min(F.Will.DmgMax, d * F.Will.DmgPer) or 0
+end
+-- 1 = full control, 0 = unmoved
+function F.WillControl(wil, fru)
+	local d = (wil or 0) - (fru or 0)
+	if d >= F.Will.Immune then
+		return 0
+	end
+	return d > 0 and 1 - math.min(F.Will.CCMax, d * F.Will.CCPer) or 1
+end
+function F.BodyChance(victimFru, attackerWil)
+	return math.clamp(((victimFru or 0) - (attackerWil or 0)) * F.Will.BodyPer, 0, F.Will.BodyMax)
+end
+
 F.ById = {}
 for _, f in ipairs(F.List) do
 	F.ById[f.id] = f
+	f.line = f.line or "Body"
+	f.lineName = F.LineNames[f.line] or f.line
+	f.passiveText = f.passiveText:gsub("{(%a+)}", function(k)
+		return F.LineNames[k] or k
+	end)
 	if f.stats then
 		f.passiveText = f.passiveText .. " • +" .. f.stats[1] .. " / +" .. f.stats[2] .. " (grow with Mastery, up to +" .. F.StatBonus.Main .. " / +" .. F.StatBonus.Second .. ")"
 	end
 	for _, s in ipairs(f.skills) do
 		s.fruit = f.id
 		s.class = "Fruit"
+		s.dtype = s.dtype or F.FruitDtype[f.id] or (F.Lines[f.line] and F.Lines[f.line].dtype) or "Element"
 		s.maxLevel = 1
 	end
 end

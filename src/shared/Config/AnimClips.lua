@@ -573,12 +573,53 @@ C.Baton_Strike = { rig = "R15", preview = true, priority = "Action", strike = 0.
 	{ t = 0.42, pose = STAFF },
 } }
 
--- ===== Doctor (MedKit): underhand toss =====
-C.Med_Toss = { rig = "R15", priority = "Action", strike = 0.17, keys = {
-	{ t = 0 },
-	{ t = 0.1, pose = { RightUpperArm = { -45, 0, 12 }, RightLowerArm = { 15, 0, 0 }, UpperTorso = { 6, 18, 0 } } },
-	{ t = 0.17, pose = { RightUpperArm = { 75, 0, 0 }, RightLowerArm = { 20, 0, 0 }, UpperTorso = { -8, -12, 0 } } },
-	{ t = 0.38 },
+-- ===== Doctor (MedKit = Powder Pouch) =====
+-- 0.1.234 anime key poses: an alchemist's guard (pouch raised before the chest, the free hand pinched ready, sly lean,
+-- light fencing legs). Toss = underhand scoop that flings the powder up and out; Fling = side-arm whip across.
+-- The string alternates them; both strike at 0.17 like the old toss (Burst Tonic's flask timing reads it).
+local MED_GUARD = {
+	UpperTorso = { -10, 20, 0 }, Head = { 10, -16, 0 },
+	RightUpperArm = { 40, 0, 30 }, RightLowerArm = { 100, 0, 0 }, RightHand = { 0, 0, 0 },
+	LeftUpperArm = { 50, 0, -44 }, LeftLowerArm = { 80, 0, 0 },
+}
+local MED_LEGS = {
+	LowerTorso = { 0, 20, 0, 0, -0.4, 0 },
+	RightUpperLeg = { 30, 0, 10 }, RightLowerLeg = { -34, 0, 0 },
+	LeftUpperLeg = { -6, 0, -14 }, LeftLowerLeg = { -30, 0, 0 },
+}
+C.Med_Stance = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.5, keys = {
+	{ t = 0, pose = MED_GUARD },
+	{ t = 0.75, pose = with(MED_GUARD, { UpperTorso = { -12, 20, 0 }, RightUpperArm = { 43, 0, 30 }, LeftUpperArm = { 53, 0, -44 } }) },
+	{ t = 1.5, pose = MED_GUARD },
+} }
+C.Med_StanceLegs = { rig = "R15", preview = true, loop = true, priority = "Idle", length = 1.5, keys = {
+	{ t = 0, pose = MED_LEGS },
+	{ t = 0.75, pose = with(MED_LEGS, { LowerTorso = { 0, 20, 0, 0, -0.46, 0 }, RightLowerLeg = { -40, 0, 0 }, LeftLowerLeg = { -36, 0, 0 } }) },
+	{ t = 1.5, pose = MED_LEGS },
+} }
+C.Med_Toss = { rig = "R15", preview = true, priority = "Action", strike = 0.17, keys = {
+	{ t = 0, pose = MED_GUARD },
+	{ t = 0.1, pose = { UpperTorso = { -16, -26, 0 }, Head = { 14, 20, 0 }, RightUpperArm = { -54, 0, 20 }, RightLowerArm = { 20, 0, 0 }, RightHand = { -30, 0, 0 },
+		LeftUpperArm = { 70, 0, -30 }, LeftLowerArm = { 30, 0, 0 } } },
+	{ t = 0.135, pose = { UpperTorso = { -10, 4, 0 }, Head = { 10, 0, 0 }, RightUpperArm = { -10, 0, 16 }, RightLowerArm = { 16, 0, 0 }, RightHand = { -30, 0, 0 },
+		LeftUpperArm = { 50, 0, -40 }, LeftLowerArm = { 40, 0, 0 } } },
+	{ t = 0.17, pose = { UpperTorso = { -14, 26, 0 }, Head = { 10, -20, 0 }, RightUpperArm = { 84, 0, 8 }, RightLowerArm = { 16, 0, 0 }, RightHand = { 30, 0, 0 },
+		LeftUpperArm = { 0, 30, -70 }, LeftLowerArm = { 40, 0, 0 } } },
+	{ t = 0.24, pose = { UpperTorso = { -10, 32, 0 }, Head = { 8, -24, 0 }, RightUpperArm = { 116, 0, 10 }, RightLowerArm = { 20, 0, 0 }, RightHand = { 40, 0, 0 },
+		LeftUpperArm = { 0, 36, -76 }, LeftLowerArm = { 44, 0, 0 } } },
+	{ t = 0.38, pose = MED_GUARD },
+} }
+C.Med_Fling = { rig = "R15", preview = true, priority = "Action", strike = 0.17, keys = {
+	{ t = 0, pose = MED_GUARD },
+	{ t = 0.1, pose = { UpperTorso = { -8, 54, 0 }, Head = { 6, -40, 0 }, RightUpperArm = { 84, 0, -60 }, RightLowerArm = { 90, 0, 0 }, RightHand = { 0, 0, 20 },
+		LeftUpperArm = { 30, 0, -60 }, LeftLowerArm = { 60, 0, 0 } } },
+	{ t = 0.135, pose = { UpperTorso = { -12, 10, 0 }, Head = { 8, -6, 0 }, RightUpperArm = { 88, 0, -10 }, RightLowerArm = { 60, 0, 0 }, RightHand = { 0, 0, 20 },
+		LeftUpperArm = { 40, 0, -50 }, LeftLowerArm = { 50, 0, 0 } } },
+	{ t = 0.17, pose = { UpperTorso = { -16, -44, 0 }, Head = { 10, 32, 0 }, RightUpperArm = { 86, 0, 70 }, RightLowerArm = { 10, 0, 0 }, RightHand = { 0, 0, -20 },
+		LeftUpperArm = { 60, 0, -30 }, LeftLowerArm = { 70, 0, 0 } } },
+	{ t = 0.24, pose = { UpperTorso = { -18, -56, 0 }, Head = { 10, 40, 0 }, RightUpperArm = { 74, 0, 92 }, RightLowerArm = { 14, 0, 0 }, RightHand = { 0, 0, -30 },
+		LeftUpperArm = { 64, 0, -24 }, LeftLowerArm = { 80, 0, 0 } } },
+	{ t = 0.38, pose = MED_GUARD },
 } }
 
 -- ===== skills (shared by every class) =====
@@ -1262,7 +1303,7 @@ C.Weapons = {
 	Hammer = { combo = { "Hammer_Sweep", "Hammer_Backswing", "Hammer_Sweep", "Hammer_Smash" }, stance = "Hammer_Stance", stanceLegs = "Hammer_StanceLegs", Melee = "Hammer_Smash", AoE = "Hammer_Smash", Dash = "Hammer_Sweep", Ranged = "Hammer_Sweep" },
 	Slingshot = { combo = { "Sling_Shoot", "Sling_Shoot", "Sling_Shoot", "Sling_Shoot" }, stance = "Sling_Stance", Ranged = "Sling_Shoot", Melee = "Sling_Shoot" },
 	StormBaton = { combo = { "Baton_Smash1", "Baton_Swing2", "Baton_Rise3", "Baton_Slam4" }, stance = "Baton_Stance", stanceLegs = "Baton_StanceLegs", Ranged = "Baton_Smash1", Melee = "Baton_Smash1", AoE = "Baton_Slam4", Dash = "Baton_Swing2" },
-	MedKit = { combo = { "Med_Toss", "Med_Toss", "Med_Toss", "Med_Toss" }, Ranged = "Med_Toss", Melee = "Med_Toss" },
+	MedKit = { combo = { "Med_Toss", "Med_Fling", "Med_Toss", "Med_Fling" }, stance = "Med_Stance", stanceLegs = "Med_StanceLegs", Ranged = "Med_Toss", Melee = "Med_Toss" },
 }
 -- Heavy Attack (the starter skill): a big kick for kick fighters, a big punch for everyone else
 -- 0.1.122 (owner: the trail sat on the fist while a weapon was held): a weapon user's Heavy Attack is a big swing of

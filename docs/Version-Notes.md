@@ -3621,3 +3621,8 @@ New version notes go at the END of the remake section.
     hand rx -70 = flat. Hammer_Smash is also the club monsters' attack (MonsterLooks attack = "Hammer_Smash"): strike
     0.26 kept. Baton_Strike / Baton_Twirl start and end on STAFF, so they changed too. preview = true on all 13;
     Hammer_Backswing / Hammer_StanceLegs / Baton_StanceLegs have no id yet. Strike times kept, swing_audit clean.
+
+  * 0.1.234-remake (anim lane, anime key poses batch 4: MedKit / Powder Pouch): Med_Stance + Med_StanceLegs (the Doctor had
+    no stance), combo Med_Toss / Med_Fling (new side-arm whip) alternating, both strike 0.17 (VFX Burst Tonic flask
+    timing and the Adrenaline / Burst Tonic / Scalpel skills read Med_Toss). preview = true on Med_Toss; Med_Fling /
+    Med_Stance / Med_StanceLegs have no id yet. Slingshot clips left alone (hotbar lane owns the charge / shot clips).

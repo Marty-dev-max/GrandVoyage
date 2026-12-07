@@ -1421,6 +1421,53 @@ C.Loco_LeanL = { rig = "R15", loop = true, priority = "Movement", length = 1.0, 
 C.Loco_LeanR = { rig = "R15", loop = true, priority = "Movement", length = 1.0, keys = {
 	{ t = 0, pose = { UpperTorso = { -6, 0, -12 }, Head = { 4, 0, 5 } } }, { t = 1.0, pose = { UpperTorso = { -6, 0, -12 }, Head = { 4, 0, 5 } } },
 } }
+-- 0.1.242 (owner: "in Shift Lock face where Shift Lock faces and lean the body toward where you walk"): moving while
+-- the body faces elsewhere (Shift Lock, aiming) used to slide the forward walk sideways. Controllers/Locomotion now
+-- blends these by the move direction in the body's space (Movement priority over Animate's Core walk, phase-locked to
+-- it: same 1.8 s cycle, so the feet stay in step through a diagonal): side-steps right / left, a backpedal, and a small
+-- forward / backward pitch (the side tilt is Loco_LeanL / Loco_LeanR, which also lean into turns). Legs + hips only on
+-- the steps: the weapon stance (Idle) keeps the arms.
+local function sideStep(k)
+	-- k: 0 = wide (right foot out), 1 = left foot pulled in under the body, 2 = feet close, 3 = right foot lifting out
+	local P = {
+		[0] = { RightUpperLeg = { 0, 0, 16 }, RightLowerLeg = { -8, 0, 0 }, LeftUpperLeg = { 0, 0, -9 }, LeftLowerLeg = { -10, 0, 0 },
+			LowerTorso = { 0, 0, -3, 0, -0.12, 0 } },
+		[1] = { RightUpperLeg = { 2, 0, 7 }, RightLowerLeg = { -10, 0, 0 }, LeftUpperLeg = { 16, 0, 6 }, LeftLowerLeg = { -34, 0, 0 },
+			LowerTorso = { 0, 0, -1, 0, 0.04, 0 } },
+		[2] = { RightUpperLeg = { 0, 0, 3 }, RightLowerLeg = { -8, 0, 0 }, LeftUpperLeg = { 0, 0, -2 }, LeftLowerLeg = { -8, 0, 0 },
+			LowerTorso = { 0, 0, 1, 0, -0.08, 0 } },
+		[3] = { RightUpperLeg = { 16, 0, 14 }, RightLowerLeg = { -34, 0, 0 }, LeftUpperLeg = { 2, 0, -4 }, LeftLowerLeg = { -10, 0, 0 },
+			LowerTorso = { 0, 0, -2, 0, 0.04, 0 } },
+	}
+	return P[k]
+end
+local function stepKeys(flip)
+	local f = flip and mirror or function(p)
+		return p
+	end
+	return {
+		{ t = 0, pose = f(sideStep(0)) }, { t = 0.45, pose = f(sideStep(1)) }, { t = 0.9, pose = f(sideStep(2)) },
+		{ t = 1.35, pose = f(sideStep(3)) }, { t = 1.8, pose = f(sideStep(0)) },
+	}
+end
+C.Loco_StrafeR = { rig = "R15", loop = true, priority = "Movement", length = 1.8, preview = true, keys = stepKeys(false) }
+C.Loco_StrafeL = { rig = "R15", loop = true, priority = "Movement", length = 1.8, preview = true, keys = stepKeys(true) }
+-- backpedal: the walk's gait with the legs reaching back instead of forward (legs + hips only, like the steps)
+do
+	local keys = gait(1.8, { leg = -20, back = -10, knee = 30, plant = 4, push = 22, arm = 0, armOut = 0, elbow = 0, elbowSwing = 0, lean = 0, twist = 4, bob = 0.08 })
+	for _, k in ipairs(keys) do
+		for _, part in ipairs({ "RightUpperArm", "LeftUpperArm", "RightLowerArm", "LeftLowerArm", "UpperTorso", "Head" }) do
+			k.pose[part] = nil
+		end
+	end
+	C.Loco_Back = { rig = "R15", loop = true, priority = "Movement", length = 1.8, preview = true, keys = keys }
+end
+C.Loco_LeanF = { rig = "R15", loop = true, priority = "Movement", length = 1.0, preview = true, keys = {
+	{ t = 0, pose = { UpperTorso = { -10, 0, 0 }, Head = { 6, 0, 0 } } }, { t = 1.0, pose = { UpperTorso = { -10, 0, 0 }, Head = { 6, 0, 0 } } },
+} }
+C.Loco_LeanB = { rig = "R15", loop = true, priority = "Movement", length = 1.0, preview = true, keys = {
+	{ t = 0, pose = { UpperTorso = { 9, 0, 0 }, Head = { -5, 0, 0 } } }, { t = 1.0, pose = { UpperTorso = { 9, 0, 0 }, Head = { -5, 0, 0 } } },
+} }
 C.Loco_SprintStart = { rig = "R15", priority = "Action", length = 0.34, keys = {
 	{ t = 0, pose = { LowerTorso = { 0, 0, 0, 0, -0.55, -0.3 }, UpperTorso = { -34, 0, 0 }, Head = { 20, 0, 0 },
 		RightUpperLeg = { 58, 0, 0 }, RightLowerLeg = { -75, 0, 0 }, LeftUpperLeg = { -32, 0, 0 }, LeftLowerLeg = { -45, 0, 0 },

@@ -3716,3 +3716,13 @@ New version notes go at the END of the remake section.
     same problem (every card EMPTY SLOT + CREATE while loading): Menu refreshSlots now shows LOADING... (or COULD NOT
     LOAD) on dark cards with PLAY / CREATE hidden until MenuSlots answers; LoadSlots refreshes the cards at start and on
     failure. Not replayed in Studio.
+
+  * 0.1.242-remake (anim lane, Shift Lock locomotion; owner: face where Shift Lock faces, lean toward the move): ShiftLock
+    already turns the body to the camera (RotationType CameraRelative). New clips (preview = true until uploaded):
+    Loco_StrafeR / Loco_StrafeL (side-steps, legs + hips only, 1.8 s like Loco_Walk), Loco_Back (the walk gait with the
+    legs reaching back), Loco_LeanF / Loco_LeanB (torso pitch). Controllers/Locomotion: only while `decoupled`
+    (RotationType CameraRelative or Humanoid.AutoRotate off; the normal camera is untouched), the move in body space
+    weights StrafeR / StrafeL / Back (Movement priority over Animate's Core walk), each phase-locked to Animate's
+    WalkAnim/RunAnim track (TimePosition resynced past 6% drift, speed = walk speed), and the existing Loco_LeanL / LeanR
+    now also tilt toward a sideways move (on top of the turn lean); LeanF / LeanB pitch forward / back; the sprint lean
+    only follows the forward part of the move.

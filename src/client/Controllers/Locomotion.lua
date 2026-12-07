@@ -5,11 +5,16 @@
 --   * sprinting (Controllers/Sprint) = Loco_Run (leaning, Movement priority) over the walk + Loco_SprintStart burst + dust
 --   * turning while moving = Loco_LeanL / Loco_LeanR, weight by turn rate x speed (smoothed)
 --   * landing = Loco_Land, or Loco_LandHard from a big fall (Parkour plays its own roll)
+--   * 0.1.242 moving while the body faces elsewhere (Shift Lock, aiming): Loco_StrafeR / Loco_StrafeL / Loco_Back by
+--     the move direction in the body's space, phase-locked to Animate's walk (no more sliding the forward walk
+--     sideways), and the body leans toward the move: side tilt (Loco_LeanL / LeanR), forward / back pitch (LeanF / LeanB)
 -- Real Animation assets through the Animator only (never hand-posed joints, CLAUDE.md).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Anim = require(ReplicatedStorage.Shared.Modules.Anim)
+
+local GameSettings = UserSettings():GetService("UserGameSettings")
 
 local Locomotion = {}
 local player = Players.LocalPlayer
@@ -47,7 +52,7 @@ function Locomotion.Start()
 	local VFX = require(script.Parent.VFX)
 	local st
 	local function onChar(char)
-		st = { lean = 0, leanL = 0, leanR = 0, yaw = nil, minVy = 0, running = false, air = false }
+		st = { lean = 0, leanL = 0, leanR = 0, yaw = nil, minVy = 0, running = false, air = false, sR = 0, sL = 0, sB = 0, pF = 0, pB = 0 }
 		task.spawn(apply, char)
 	end
 	if player.Character then
@@ -103,6 +108,14 @@ function Locomotion.Start()
 		end
 		st.yaw = yaw
 
+		-- 0.1.242: the move in the body's own space (x = right, z = back). Facing the way you move (the normal camera)
+		-- gives x = z = 0 here, so only Shift Lock / aiming / walking backwards bring the steps in
+		-- (only while the body is turned by the camera / aim, not by the move: in the normal camera the body lags a
+		-- turn for a moment and that must not flicker the steps)
+		local decoupled = GameSettings.RotationType == Enum.RotationType.CameraRelative or not h.AutoRotate
+		local rel = (decoupled and speed > 0.5) and r.CFrame:VectorToObjectSpace(flat).Unit or Vector3.zero
+		local movingK = (busy or not onGround) and 0 or math.clamp(speed / base, 0, 1.2)
+		local fwd = decoupled and -rel.Z or 1
 		local running = Sprint.IsRunning() and not busy and onGround and speed > base
 		if running and not st.running then
 			-- the first step of a sprint: a low burst + a kick of dust behind the feet
@@ -112,12 +125,47 @@ function Locomotion.Start()
 		end
 		st.running = running
 		local k = 1 - math.exp(-dt * 8)
-		st.lean += ((running and 1 or 0) - st.lean) * k
-		-- lean into turns once moving (left turn = positive yaw rate)
+		-- the sprint's hard forward lean only for the forward part of the move (a sideways sprint in Shift Lock steps)
+		st.lean += ((running and math.clamp(fwd * 1.4, 0, 1) or 0) - st.lean) * k
+		-- lean into turns once moving (left turn = positive yaw rate), and toward a sideways move
 		local moveK = busy and 0 or math.clamp(speed / base, 0, 1.5)
 		local tl = math.clamp(turn / 4, -1, 1) * moveK * 0.9
-		st.leanL += (math.max(0, tl) - st.leanL) * k
-		st.leanR += (math.max(0, -tl) - st.leanR) * k
+		local side = rel.X * math.min(1, movingK) * 0.75 -- + = moving right
+		st.leanL += (math.clamp(math.max(0, tl) + math.max(0, -side), 0, 1) - st.leanL) * k
+		st.leanR += (math.clamp(math.max(0, -tl) + math.max(0, side), 0, 1) - st.leanR) * k
+		-- the steps: side-steps / backpedal take the legs in proportion to how sideways / backwards the move is
+		local ks = 1 - math.exp(-dt * 10)
+		st.sR += (math.max(0, rel.X) * math.min(1, movingK * 1.5) - st.sR) * ks
+		st.sL += (math.max(0, -rel.X) * math.min(1, movingK * 1.5) - st.sL) * ks
+		st.sB += (math.max(0, rel.Z) * math.min(1, movingK * 1.5) - st.sB) * ks
+		st.pF += ((decoupled and math.max(0, fwd) * movingK * 0.6 * (1 - st.lean) or 0) - st.pF) * ks
+		st.pB += (math.max(0, rel.Z) * movingK * 0.7 - st.pB) * ks
+		local walk -- Animate's walk track: the steps follow its phase and tempo
+		for _, tr in ipairs(h:GetPlayingAnimationTracks()) do
+			local a = tr.Animation
+			if a and (a.Name == "WalkAnim" or a.Name == "RunAnim") and (not walk or tr.WeightCurrent > walk.WeightCurrent) then
+				walk = tr
+			end
+		end
+		for name, w in pairs({ Loco_StrafeR = st.sR, Loco_StrafeL = st.sL, Loco_Back = st.sB }) do
+			if w > 0.01 or tracks[name] then
+				weight(h, name, w)
+				local t = tracks[name] and tracks[name].tr
+				if t and t.IsPlaying and walk and walk.Length > 0 and t.Length > 0 then
+					local want = (walk.TimePosition / walk.Length) * t.Length
+					if math.abs(t.TimePosition - want) > t.Length * 0.06 then
+						t.TimePosition = want
+					end
+					t:AdjustSpeed(walk.Speed * t.Length / walk.Length)
+				end
+			end
+		end
+		if st.pF > 0.01 or tracks.Loco_LeanF then
+			weight(h, "Loco_LeanF", st.pF)
+		end
+		if st.pB > 0.01 or tracks.Loco_LeanB then
+			weight(h, "Loco_LeanB", st.pB)
+		end
 		-- the sprint: our run (leaning hard) over the walk, at the tempo Animate gave it before (speed / 16)
 		weight(h, "Loco_Run", st.lean)
 		local run = tracks.Loco_Run

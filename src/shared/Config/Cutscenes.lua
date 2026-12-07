@@ -472,7 +472,8 @@ CS.List.Outlaw = {
 					clips = { { 96, "Loco_Walk" }, { 132, "Cut_Point" } },
 					path = { { 96, { -5.5, 0, -9 } }, { 132, { -0.6, 0, -5.6 } } } },
 			},
-			cam = { { 96, { -3.6, 5.6, -10.5 }, { 0.6, 3.0, 5.0 }, 50, on = "cell" }, { 192, { -3.0, 5.4, -9.6 }, { 0.8, 3.2, 5.0 }, 46, on = "cell" } },
+			-- run 4: from the right (as the storyboard): the jailer on the left third, the hero behind the bars in view
+			cam = { { 96, { 4.6, 5.4, -12.6 }, { 0.2, 3.0, 3.0 }, 50, on = "cell" }, { 192, { 4.0, 5.2, -11.6 }, { 0.4, 3.2, 3.4 }, 47, on = "cell" } },
 			sounds = { { 98, "StepWood", 0.5 }, { 110, "StepWood", 0.5 }, { 122, "StepWood", 0.5 }, { 140, "BlkTalk", 0.35 } },
 		},
 		{ -- 3: the ship hits the reef: the whole set lurches, everything slides, the jailer cracks his head on the bars
@@ -506,19 +507,20 @@ CS.List.Outlaw = {
 			actors = {
 				{ id = "hero", player = true, on = "cell", yaw = 0, hold = { L = "shackle", R = "shackle" },
 					clips = { { 240, "Cut_ReachKeys" }, { 262, "Cut_Unlock" }, { 282, "Loco_Walk" }, { 300, "Cut_Counter" } },
-					path = { { 240, { -0.6, 0, -1.8 } }, { 262, { -0.6, 0, -1.8 } }, { 266, { 0.6, 0, -2.2 } }, { 282, { 0.6, 0, -2.2 } }, { 300, { 0.3, 0, -6.2 } } } },
+					path = { { 240, { -0.6, 0, -1.8 } }, { 262, { -0.6, 0, -1.8 } }, { 266, { 0.6, 0, -2.2 } }, { 282, { 0.6, 0, -2.2 } }, { 300, { 0.3, 0, -5.9 } } } },
 				{ id = "jailer", extra = "jailer", on = "cell", hold = { R = "baton" },
 					clips = { { 240, "Cut_SitFallen" }, { 266, "Cut_GetUp" }, { 296, "Cut_BatonSwing" }, { 318, "Cut_Knocked" } },
 					turn = { { 240, 160 }, { 286, 180 } },
-					path = { { 240, { 1.8, 0, -4.4 } }, { 286, { 1.8, 0, -4.4 } }, { 296, { 0.4, 0, -8.4 } }, { 318, { 0.4, 0, -8.4 } }, { 330, { 0.6, 0, -10.6 } } } },
+					path = { { 240, { 1.8, 0, -4.4 } }, { 286, { 1.8, 0, -4.4 } }, { 296, { 0.4, 0, -8.8 } }, { 318, { 0.4, 0, -8.8 } }, { 330, { 0.6, 0, -11.0 } } } },
 			},
-			cam = { { 240, { 1.8, 1.2, -6.8 }, { -0.4, 0.4, -3.6 }, 50, on = "cell" }, { 262, { 2.6, 3.0, -8.4 }, { 0, 2.4, -3.2 }, 50, on = "cell" },
-				{ 300, { 6.4, 4.6, -12.5 }, { 0.3, 3.0, -7.0 }, 52, on = "cell" }, { 336, { 6.2, 4.4, -12.6 }, { 0.3, 3.0, -7.6 }, 50, on = "cell" } },
+			-- run 4: from the left at floor level (from the right the lens sat inside the fallen jailer)
+			cam = { { 240, { -4.6, 1.2, -6.6 }, { -0.4, 0.6, -3.4 }, 50, on = "cell" }, { 262, { -4.8, 3.2, -8.8 }, { 0.2, 2.4, -3.0 }, 50, on = "cell" },
+				{ 296, { 7.0, 4.0, -7.4 }, { 0.3, 3.0, -7.4 }, 56, on = "cell" }, { 336, { 7.0, 3.8, -8.2 }, { 0.3, 2.6, -8.2 }, 54, on = "cell" } }, -- side profile for the fight
 			sounds = { { 246, "StepWood", 0.4 }, { 258, "StepWood", 0.5 }, { 276, "ChestOpen", 0.6 }, { 304, "Whoosh", 0.8 }, { 318, "PunchHeavy", 1 }, { 326, "HammerThud", 0.7 } },
 		},
 		{ -- 5: up on the tilted deck of the wreck, rain, the torn navy flag; across the reef the lights of Rumhold
 			n = 5, from = 336, to = 456, pace = "twos", ones = {}, impact = {},
-			anchor = { -70, -275 }, sea = true, clock = 23, storm = 1, rain = 700, flashes = { 380, 430 },
+			anchor = { -70, -275 }, sea = true, clock = 23, storm = 1, rain = 700, flashes = { 380, 430 }, fill = 1.0,
 			props = {
 				{ id = "ship", kind = "ship", at = { 0, 1.5, 0 }, abs = true, face = { 24, 138 }, rot = { 6, 0, 13 }, opt = WRECK },
 				{ kind = "town_lights", at = { 24, 0, 138 }, face = { 0, 0 }, opt = { n = 9 } },
@@ -528,8 +530,8 @@ CS.List.Outlaw = {
 					clips = { { 336, "Loco_Walk" }, { 376, "Cut_LookOut" } },
 					path = { { 336, { 3.4, -3.2, 11 } }, { 360, { 3.4, 0.25, 9.5 } }, { 376, { 3.4, 0.25, 8 } } } },
 			},
-			cam = { { 336, { 6.5, 5.5, 17 }, { 3.2, 2.4, 6 }, 48, on = "ship" }, { 376, { 6.5, 7.5, 20 }, { 0.5, 4.5, -24 }, 46, on = "ship" },
-				{ 456, { 7.0, 8.5, 22 }, { 0.5, 5.0, -24 }, 44, on = "ship" } },
+			cam = { { 336, { 7.5, 6.5, 19 }, { 3.2, 2.4, 6 }, 48, on = "ship" }, { 376, { 9.0, 10, 27 }, { 0.5, 4.5, -24 }, 46, on = "ship" }, -- run 4: further back
+				{ 456, { 9.5, 11, 29 }, { 0.5, 5.0, -24 }, 44, on = "ship" } },
 			sounds = { { 336, "WindGust", 0.7 }, { 382, "ThunderCrack", 0.8 }, { 432, "ThunderCrack", 0.6 } },
 		},
 		{ -- 6: low angle: Rattle Jack on a wet rock, lantern up, waving the hero over
@@ -547,7 +549,7 @@ CS.List.Outlaw = {
 		},
 		{ -- 7: a wet WANTED poster (the navy seal, the hero's face, 5,000) slaps onto a post; the hero tears it off
 			n = 7, from = 576, to = 648, pace = "twos", ones = {}, impact = {},
-			anchor = { 40, -110 }, clock = 23, storm = 1, rain = 800,
+			anchor = { 4, -86 }, clock = 23, storm = 1, rain = 800, fill = 1.4, -- run 4: in the camp clearing (40, -110 was against a slope)
 			props = {
 				{ id = "post", kind = "post", at = { 0, 0, 0 }, yaw = 0 },
 				{ kind = "poster", on = "post", at = { 0.1, 3.3, -0.6 }, rot = { 0, 0, -9 }, show = { 576, 616 },
@@ -563,15 +565,15 @@ CS.List.Outlaw = {
 		},
 		{ -- 8: the hero crumples it and hurls it into the sea, the wrecked hulk on the reef behind -> title card
 			n = 8, from = 648, to = 720, pace = "twos", ones = { { 650, 662 } }, impact = {},
-			anchor = { 40, -110 }, clock = 23, storm = 1, rain = 700,
+			anchor = { 10, -128 }, clock = 23, storm = 1, rain = 700, fill = 1.4, -- the camp's south edge, the hulk ahead
 			props = {
 				{ kind = "paper_ball", attach = { { 648, "hero", "RightHand", { 0, -0.5, -0.2 } } }, show = { 648, 662 } },
-				{ kind = "paper_ball", show = { 662 }, path = { { 662, { -4.6, 6.6, -6.8 } }, { 672, { -9, 8.5, -15 } }, { 700, { -20, -2, -32 } } } },
+				{ kind = "paper_ball", show = { 662 }, path = { { 662, { -3.1, 6.6, -7.4 } }, { 672, { -6.6, 8.5, -15.6 } }, { 700, { -14.8, -2, -35 } } } },
 			},
 			actors = {
-				{ id = "hero", player = true, at = { 0, 0, 0 }, face = { -105, -168 }, hold = { L = "shackle" }, clips = { { 648, "Cut_Throw" } } },
+				{ id = "hero", player = true, at = { 0, 0, 0 }, face = { -60, -141 }, hold = { L = "shackle" }, clips = { { 648, "Cut_Throw" } } },
 			},
-			cam = { { 648, { 6.3, 6.2, 4.4 }, { -7.4, 3.6, -11.9 }, 46, snap = true }, { 720, { 6.6, 6.4, 4.9 }, { -7.4, 3.8, -11.9 }, 44, snap = true } },
+			cam = { { 648, { 5.5, 6.2, 5.3 }, { -5.5, 3.6, -12.9 }, 46, snap = true }, { 720, { 5.8, 6.4, 5.8 }, { -5.5, 3.8, -12.9 }, 44, snap = true } },
 			sounds = { { 650, "BlkFlap", 0.5 }, { 662, "Whoosh", 0.7 }, { 672, "RewardLegend", 0.6 }, { 700, "Splash", 0.3 } },
 		},
 	},

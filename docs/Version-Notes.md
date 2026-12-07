@@ -2954,3 +2954,8 @@ New version notes go at the END of the remake section.
     8 crumpled (paper_ball in hand, then a second one on a path) and thrown toward the hulk -> OUTLAW card from 672.
     Clips (preview, to upload): Cut_SitChained, Cut_SitGlare, Cut_FallBack, Cut_SitFallen, Cut_GetUp, Cut_BatonSwing,
     Cut_Counter (strike 18), Cut_Knocked, Cut_ReachKeys, Cut_Unlock, Cut_LookOut, Cut_LanternWave, Cut_Throw.
+  * 0.1.170-remake: Outlaw Studio run 1 fixes: shot 2 camera from the right (the jailer's head hid the cell), shot 4
+    floor camera from the left (it sat inside the fallen jailer) + a side profile for the fight (2.8 studs apart),
+    shot 5 camera further back + fill 1.0, shots 7-8 moved into the flat camp clearing (4, -86) / its south edge
+    (10, -128) facing the hulk (40, -110 was against a slope: the lens was in the ground). Seen OK: ship in the
+    storm with the anchor sails, the hold + Marine Jailer, the crash, the wreck deck with Rumhold's lights, Rattle Jack.

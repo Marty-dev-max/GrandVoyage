@@ -2844,3 +2844,10 @@ New version notes go at the END of the remake section.
    stacks the column right of the vitals on phones too: quest tracker, hunt card, party strip, buff row, boost row
    (PC unchanged). Harness party data has a userId so the strip is rendered. Checked: tests, harness PC + phone,
    selene. NOT checked in Studio.
+  * 0.1.158-remake (S2 bug in the 0.1.147 shops): the Fence window kept its old prices after a standing change until
+    reopened. Panels.FactionShop (Black Market / Navy Commissary) and Panels.Fence now rebuild on
+    `LocalPlayer:GetAttributeChangedSignal("RepTier_<faction>")` (set by RepService.Refresh; helper `onTier`, no
+    polling), show a standing tag at the top ("Pirates: Friendly   prices -7%", Fence "pays 80%") and toast the change;
+    Hated mid-window = "Refused", red buttons. Server FactionBuy / FenceSell call `RepService.Refresh(player, true)`
+    before pricing, so a sale uses the standing NOW (a bounty change only reached RepTier_Marine on the 10 s loop).
+    The Rogue Smith's x1.1 does not depend on standing (nothing to refresh). Not checked in Studio.

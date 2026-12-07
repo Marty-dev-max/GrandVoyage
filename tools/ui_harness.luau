@@ -124,8 +124,17 @@ local player = setmetatable({
 function player:GetAttribute(k)
 	return attrs[k]
 end
+-- 0.1.158: per-attribute change signals (the faction shop windows follow RepTier_<faction> live)
+local attrSigs = {}
 function player:SetAttribute(k, v)
+	local old = attrs[k]
 	attrs[k] = v
+	if old ~= v and attrSigs[k] then
+		-- called directly (no pcall) so a failing listener is a harness error
+		for _, f in attrSigs[k].conns do
+			f()
+		end
+	end
 end
 function player:WaitForChild(n)
 	return n == "PlayerGui" and playerGui or nil
@@ -133,8 +142,9 @@ end
 function player:FindFirstChild(n)
 	return n == "PlayerGui" and playerGui or nil
 end
-function player:GetAttributeChangedSignal()
-	return dummy
+function player:GetAttributeChangedSignal(k)
+	attrSigs[k] = attrSigs[k] or Signal()
+	return attrSigs[k]
 end
 
 -- ===== services =====
@@ -590,6 +600,31 @@ for _, p in panels do
 	end) then
 		snapshot("panel_" .. p[1] .. ((p[2] and p[2].tab) and ("_" .. p[2].tab) or ""))
 	end
+end
+-- 0.1.158 (S2 bug): an open Fence / Black Market / Commissary window follows a standing change live
+for _, sp in { { "Fence", nil, "Pirate" }, { "BlackMarket", { panel = "BlackMarket" }, "Pirate" }, { "Commissary", { panel = "Commissary" }, "Marine" } } do
+	step("CloseAll", UI.CloseAll)
+	table.clear(attrSigs) -- windows closed above never fire Destroying here: drop their listeners
+	player:SetAttribute("RepTier_" .. sp[3], 0)
+	step("Live tier " .. sp[1], function()
+		Panels.Open(sp[1], sp[2])
+		local function tag()
+			for _, d in playerGui:GetDescendants() do
+				if d.Name == "TierTag" and d:IsA("TextLabel") then
+					return d.Text
+				end
+			end
+			return "(no TierTag)"
+		end
+		assert(string.find(tag(), "Neutral", 1, true), "start tag: " .. tag())
+		for _, t in { { 2, "Honored" }, { -1, "Hostile" }, { -2, "Hated" }, { 0, "Neutral" } } do
+			player:SetAttribute("RepTier_" .. sp[3], t[1])
+			assert(string.find(tag(), t[2], 1, true), sp[1] .. " did not follow tier " .. t[1] .. ": " .. tag())
+		end
+		player:SetAttribute("RepTier_" .. sp[3], 1)
+	end)
+	snapshot("panel_" .. sp[1] .. "_live")
+	player:SetAttribute("RepTier_" .. sp[3], nil)
 end
 -- 0.1.68: the M menu wheel (its own ScreenGui; the MenuHub panel above opened it) + the held sea chart
 if not playerGui:FindFirstChild("MenuWheel") then

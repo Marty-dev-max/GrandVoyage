@@ -2485,6 +2485,30 @@ end
 -- O3 (0.1.147-remake): a faction shop (Config/FactionShops): Rumhold's Black Market, Bastion Rock's Navy Commissary.
 -- Same cards as the General Store; the price follows your standing with the shop's faction (server FactionBuy).
 local TIER_NAMES = { [2] = "Honored", [1] = "Friendly", [0] = "Neutral", [-1] = "Hostile", [-2] = "Hated" }
+-- 0.1.158 (S2 bug): the panel follows RepTier_<faction> live (attribute set by RepService.Refresh), no polling
+local function onTier(win, faction, fn)
+	local lp = game:GetService("Players").LocalPlayer
+	local conn = lp:GetAttributeChangedSignal("RepTier_" .. faction):Connect(fn)
+	win.frame.Destroying:Connect(function()
+		conn:Disconnect()
+	end)
+end
+-- the standing tag at the top of a faction window: "Pirates: Friendly  -7%"
+local function tierTag(parent, faction, tier, note)
+	local good = tier > 0
+	local color = tier == 0 and T.TextBody or (good and T.Positive or T.Red)
+	return UI.Label(parent, faction .. "s: " .. (TIER_NAMES[tier] or "?") .. (note and ("   " .. note) or ""), "Label", { Name = "TierTag", Size = UDim2.new(1, 0, 0, 26), TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Left })
+end
+local function tierNote(k)
+	if not k then
+		return "refused"
+	end
+	if k == 1 then
+		return "normal prices"
+	end
+	return k < 1 and ("prices -" .. math.floor((1 - k) * 100 + 0.5) .. "%") or ("prices +" .. math.floor((k - 1) * 100 + 0.5) .. "%")
+end
+
 function Panels.FactionShop(args)
 	local shopId = type(args) == "table" and args.panel
 	local shop = FactionShops.Shops[shopId or ""]
@@ -2492,9 +2516,7 @@ function Panels.FactionShop(args)
 		return
 	end
 	local lp = game:GetService("Players").LocalPlayer
-	local tier = lp:GetAttribute("RepTier_" .. shop.faction) or 0
 	local win = UI.Window("Shop", shop.name, UDim2.fromOffset(820, 600), shop.color, shop.icon)
-	local grid = shopGrid(win.body)
 	local items = {}
 	for i, id in ipairs(FactionShops.Stock(shopId, ItemDB.Shop)) do
 		local def = ItemDB.Get(id)
@@ -2505,41 +2527,60 @@ function Panels.FactionShop(args)
 	byRarity(items, function(x)
 		return x.def
 	end)
-	local k = FactionShops.TierMult[tier]
-	if k and k ~= 1 then
-		UI.Toast(shop.faction .. "s: " .. TIER_NAMES[tier] .. (k < 1 and (" -" .. math.floor((1 - k) * 100 + 0.5) .. "%") or (" prices +" .. math.floor((k - 1) * 100 + 0.5) .. "%")), k < 1 and "good" or "bad")
-	end
 	local buys = {}
-	for order, it in ipairs(items) do
-		local def, id = it.def, it.def.id
-		local unit = FactionShops.Unit(shopId, def, tier) or 0
-		local q1, q2 = 1, 10
-		if def.kind == "Ammo" then
-			q1, q2 = 20, 99
-		end
-		local buttons = { { "BUY", T.Green, function()
-			req("FactionBuy", { shop = shopId, id = id, qty = q1 }, "Purchase")
-		end } }
-		if def.stack then
-			table.insert(buttons, { "x" .. q2, T.Green, function()
-				req("FactionBuy", { shop = shopId, id = id, qty = q2 }, "Purchase")
-			end })
-		end
-		local deal = (shop.mult[id] or 1) < 1 and " ★" or ""
-		local _, _, btns = shopCard(grid, { def = def, order = order, qty = q1 > 1 and q1 or nil, price = COIN .. " " .. UI.Format(unit * q1) .. deal, buttons = buttons })
-		table.insert(buys, { btns[1], unit * q1 })
-		if btns[2] then
-			table.insert(buys, { btns[2], unit * q2 })
-		end
-	end
 	local function recolor()
 		local have = State.profile and State.profile.beli or 0
 		for _, b in ipairs(buys) do
 			UI.SetButtonColor(b[1], have >= b[2] and T.Green or T.Red)
 		end
 	end
-	recolor()
+	local shown
+	local function fill()
+		local tier = lp:GetAttribute("RepTier_" .. shop.faction) or 0
+		if tier == shown then
+			return
+		end
+		local k = FactionShops.TierMult[tier]
+		if shown ~= nil or (k and k ~= 1) then
+			UI.Toast(shop.faction .. "s: " .. (TIER_NAMES[tier] or "?") .. " - " .. tierNote(k), (k and k < 1) and "good" or (k == 1 and "info" or "bad"))
+		end
+		shown = tier
+		for _, c in ipairs(win.body:GetChildren()) do
+			c:Destroy()
+		end
+		buys = {}
+		tierTag(win.body, shop.faction, tier, tierNote(k))
+		local grid = shopGrid(win.body, UDim2.new(1, 0, 1, -30))
+		grid.Position = UDim2.fromOffset(0, 30)
+		for order, it in ipairs(items) do
+			local def, id = it.def, it.def.id
+			local unit = FactionShops.Unit(shopId, def, tier)
+			local q1, q2 = 1, 10
+			if def.kind == "Ammo" then
+				q1, q2 = 20, 99
+			end
+			local buttons = { { "BUY", T.Green, function()
+				req("FactionBuy", { shop = shopId, id = id, qty = q1 }, "Purchase")
+			end } }
+			if def.stack then
+				table.insert(buttons, { "x" .. q2, T.Green, function()
+					req("FactionBuy", { shop = shopId, id = id, qty = q2 }, "Purchase")
+				end })
+			end
+			local deal = (shop.mult[id] or 1) < 1 and " ★" or ""
+			local price = unit and (COIN .. " " .. UI.Format(unit * q1) .. deal) or "Refused"
+			local _, _, btns = shopCard(grid, { def = def, order = order, qty = q1 > 1 and q1 or nil, price = price, buttons = buttons })
+			local big = math.huge -- refused (Hated): every button stays red
+			table.insert(buys, { btns[1], unit and unit * q1 or big })
+			if btns[2] then
+				table.insert(buys, { btns[2], unit and unit * q2 or big })
+			end
+		end
+		recolor()
+	end
+	fill()
 	onProfile(win, recolor)
+	onTier(win, shop.faction, fill)
 end
 Panels.BlackMarket = Panels.FactionShop
 Panels.Commissary = Panels.FactionShop
@@ -2547,37 +2588,48 @@ Panels.Commissary = Panels.FactionShop
 -- O3: the Fence (Rumhold) buys plunder from your bag (FactionShops.Fence.goods) above the town rate
 function Panels.Fence()
 	local lp = game:GetService("Players").LocalPlayer
-	local tier = lp:GetAttribute("RepTier_" .. FactionShops.Fence.faction) or 0
+	local faction = FactionShops.Fence.faction
 	local win = UI.Window("Fence", "The Fence", UDim2.fromOffset(820, 600), T.Gold, "💰")
+	local shown
 	local function fill()
+		local tier = lp:GetAttribute("RepTier_" .. faction) or 0
+		local rate = FactionShops.Fence.rate[tier]
+		if shown ~= nil and tier ~= shown then
+			UI.Toast(faction .. "s: " .. (TIER_NAMES[tier] or "?") .. " - the Fence " .. (rate and ("pays " .. math.floor(rate * 100 + 0.5) .. "%") or "refuses you"), (rate and tier > shown) and "good" or "bad")
+		end
+		shown = tier
 		for _, c in ipairs(win.body:GetChildren()) do
 			c:Destroy()
 		end
-		local grid = shopGrid(win.body)
+		tierTag(win.body, faction, tier, rate and ("pays " .. math.floor(rate * 100 + 0.5) .. "% (a town shop pays 50%)") or "refused")
+		local grid = shopGrid(win.body, UDim2.new(1, 0, 1, -30))
+		grid.Position = UDim2.fromOffset(0, 30)
 		local n = 0
 		for _, e in ipairs(State.profile and State.profile.inventory or {}) do
 			local def = ItemDB.Get(e.id)
-			local unit = def and FactionShops.FenceUnit(def, tier)
-			if unit then
+			local plunder = def and table.find(FactionShops.Fence.goods, def.id)
+			if plunder then
+				local unit = FactionShops.FenceUnit(def, tier)
 				n += 1
 				local qty = e.qty or 1
-				local buttons = { { "SELL 1", T.Gold, function()
+				local buttons = { { "SELL 1", unit and T.Gold or T.Red, function()
 					req("FenceSell", { uid = e.uid, qty = 1 }, "Coin")
 				end } }
 				if qty > 1 then
-					table.insert(buttons, { "ALL", T.Gold, function()
+					table.insert(buttons, { "ALL", unit and T.Gold or T.Red, function()
 						req("FenceSell", { uid = e.uid, qty = qty }, "Coin")
 					end })
 				end
-				shopCard(grid, { def = def, order = n, qty = qty > 1 and qty or nil, price = COIN .. " " .. UI.Format(unit) .. " each", buttons = buttons })
+				shopCard(grid, { def = def, order = n, qty = qty > 1 and qty or nil, price = unit and (COIN .. " " .. UI.Format(unit) .. " each") or "Refused", buttons = buttons })
 			end
 		end
 		if n == 0 then
-			UI.Text(win.body, "\"Nothing I want. Bring me plunder: purses, posters, badges, maps, ingots, tidecore...\"", 18, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 60), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = true })
+			UI.Text(win.body, "\"Nothing I want. Bring me plunder: purses, posters, badges, maps, ingots, tidecore...\"", 18, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 60), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = true, Position = UDim2.fromOffset(0, 40) })
 		end
 	end
 	fill()
 	onProfile(win, fill)
+	onTier(win, faction, fill)
 end
 
 -- ===================== TAVERN =====================

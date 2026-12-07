@@ -628,6 +628,7 @@ local function setup()
 		if not near or npc.island ~= shop.island then
 			return false, "Stand near the " .. shop.name
 		end
+		R.RepService.Refresh(player, true) -- 0.1.158: price by the standing NOW (a bounty change lags up to 10 s otherwise)
 		local unit = FactionShops.Unit(data.shop, def, player:GetAttribute("RepTier_" .. shop.faction) or 0)
 		if not unit then
 			return false, "\"Not to you. Get off my island.\" (" .. shop.faction .. "s: Hated)"
@@ -655,6 +656,7 @@ local function setup()
 		if not near or npc.island ~= FactionShops.Fence.island then
 			return false, "Stand near the Fence"
 		end
+		R.RepService.Refresh(player, true) -- 0.1.158: rate by the standing NOW
 		local unit = FactionShops.FenceUnit(def, player:GetAttribute("RepTier_" .. FactionShops.Fence.faction) or 0)
 		if not unit then
 			return false, "\"I don't deal with your kind.\" (Pirates: Hated)"

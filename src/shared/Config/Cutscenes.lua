@@ -588,7 +588,7 @@ local INKWELL = originFrame(850, 1150)
 local LIBRARY = { 0, -44 }
 local LIB_FRONT = { 0, -26 } -- the hill top in front of the library door
 local LIB_Y = 300 -- the reading-room set's floor (world y)
--- 0.1.182 (owner): the raiders are Navy, sent on orders from the very top to take every record of the old history
+-- 0.1.182 (owner): the raiders are Navy, sent by the World Government (0.1.186, owner: the power above the Navy) to take every record of the old history
 CS.Extras.navy1 = { -- officer in the navy coat
 	shirt = "Open Jacket", pants = "Long Pants", shoes = "Boots", hat = "marine", hair = "Short", eyes = "Sharp", mouth = "Scowl",
 	shirt1 = "2C3E78", shirt2 = "E8E8E0", pants1 = "1C1A22", pants2 = "1C1A22", shoes1 = "1C1A22", shoes2 = "1C1A22", hair1 = "2A2018", skin = "C89470",
@@ -763,7 +763,7 @@ CS.List.RelicSeeker = {
 		{ -- 6: low angle, the full moon: the Navy raiders in black silhouette (caps), sacks on their shoulders, file over the hill
 			n = 6, from = 408, to = 480, pace = "twos", ones = {}, impact = {},
 			anchor = LIB_FRONT, clock = 22.5,
-			who = "Navy Officer", line = "Orders from the very top: every page, every rubbing. This history never happened.", lineFrom = 414,
+			who = "Navy Officer", line = "Orders from the World Government: every page, every rubbing. This history never happened.", lineFrom = 414,
 			props = {
 				{ kind = "moon", at = { -4, 30, 170 }, abs = true, yaw = 0, opt = { r = 26 } },
 			},

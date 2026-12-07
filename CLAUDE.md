@@ -323,7 +323,9 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
   a separate ledger DataStore for every Pearl change, auto-freeze on abnormal earn rates, idempotent `ProcessReceipt`.
   Real Game Passes are Robux-only; offer "Pearl versions" of the same perks instead.
 - Owner exception (4 Dec 2026): the Bounce fruit's forms may be named **Gear 2 / Gear 3 / Gear 4** (owner: other games
-  use it). Everything else stays under the IP rule. Skill Tree: 4-6 nodes per skill in sea 1, more nodes in seas 2-3.
+  use it). Owner exception (7 Dec 2026, 0.1.186): the world's ruling power is the **World Government**, the authority
+  above the Navy / Marines (it ordered the Inkwell archive raid to erase the old history, Relic Seeker); the owner chose
+  it after being warned it is a One Piece name. Everything else stays under the IP rule. Skill Tree: 4-6 nodes per skill in sea 1, more nodes in seas 2-3.
 - Monetization: both cosmetics and convenience. Friend playtest target: by the end of November 2026.
 
 ## Status

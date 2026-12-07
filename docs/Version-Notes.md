@@ -3084,3 +3084,9 @@ New version notes go at the END of the remake section.
       it sits on key X in the BASIC set and casts (SP 267 -> 249, cd 10). No console errors.
     - Pitfall: AffinityService.Tier is -1 on every island while Town standing is Hostile (the owner's Lv70 test save
       had Town -89), so no Guide teaches a finisher there. Expected by the rules; set Town:0 (Dev Standing) to test.
+  * 0.1.186-remake (S7, owner: "ฝ่ายผู้สูงสุดก็คือ World Government ซึ่งอยู่เหนือคุม Marine อีกที"): the power that
+    ordered the Inkwell archive raid is named: the **World Government**, above the Navy / Marines. Owner chose the name
+    after being warned it is a One Piece name: recorded as an IP exception in CLAUDE.md (like Gear 2/3/4); everything
+    else stays original. "the very top" -> "the World Government" in Cutscenes RelicSeeker shot 6 (Navy Officer line),
+    Quests PR2 dialog ("...sealed orders from the World Government above them..."), Origins RelicSeeker story and comments.
+    Text only, not replayed in Studio.

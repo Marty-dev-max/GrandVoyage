@@ -56,7 +56,7 @@ mob("HulkJailer", { name = "Hulk Jailer", level = 3, hp = 120, atk = 14, def = 4
 mob("TombRobber", { name = "Tomb Robber", level = 3, hp = 120, atk = 14, def = 4, exp = 25, jobExp = 17, beli = { 10, 20 },
 	style = { shape = "humanoid", color = Color3.fromRGB(150, 130, 100), scale = 1 }, -- digs in the Inkwell ruins
 	drops = { { "RelicShard", 0.45, 1, 2 }, { "CompassCharm", 0.01, 1, 1 }, { "Bandana", 0.03, 1, 1 }, { "Tangerine", 0.15, 1, 1 } } })
--- 0.1.183 (owner): the squad that raided the Inkwell archive (Relic Seeker intro) on sealed orders "from the very top",
+-- 0.1.183 (owner): the squad that raided the Inkwell archive (Relic Seeker intro) on sealed orders from the World Government (0.1.186),
 -- camped below the library hill crating the books (quest PR2). Same strength as the Tomb Robbers (Lv 1-5 island).
 mob("NavyRaider", { name = "Navy Raider", level = 3, hp = 120, atk = 14, def = 4, exp = 25, jobExp = 17, beli = { 10, 20 },
 	style = { shape = "humanoid", color = Color3.fromRGB(60, 90, 170), scale = 1 },

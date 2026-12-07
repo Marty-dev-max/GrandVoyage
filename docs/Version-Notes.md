@@ -3283,3 +3283,16 @@ New version notes go at the END of the remake section.
       0.012) + NPC hair vs hat bottoms. SAME-LOOK (31k) is skipped on purpose as before (same material + colour).
     - Runtime pieces checked by reading: Greenery / DressWorld place meshes (no flat coplanar faces), Ocean shore foam
       rings are transparent decals (sorted, no depth fight), avatars / NPC clothing go through Shared/Modules/Coplanar.
+
+  * 0.1.205-remake (Reset Data checked in Studio on 0.1.204, Dev-tab lane, queue item 18): Studio here writes to the
+    REAL DataStore (API access on; GV_Player_r1, slot keys p_<uid>_s<n>, slot 1 = old key), so the test used slot 3
+    (it had no Origin) and never slots 1 / 2. Seen: empty box = self, "treezaa" (partial, lowercase) = self, UI.Confirm
+    names the target, Cancel changes nothing, Yes -> title menu; store after: baseLevel 1, beli 1000, no origin, lock
+    released; slot card "LV.1 NO ORIGIN YET"; PLAY -> Origin pick -> weapon -> intro (IntroOrigin set, HOLD SPACE TO
+    SKIP); Output `[Admin] RESET DATA by Treezaa2 (1527424396) -> Treezaa2 (1527424396) slot 3`. Race kept (Cinderwing).
+    Fixed: (1) toasts lived in GrandVoyageUI, which Menu.hideOtherGuis disables, so "Your data was reset" (and every
+    UI.Toast while the title menu is up: Slot unlocked!, Could not start...) was never visible. UIKit now puts the toast
+    holder in its own ScreenGui "Toasts" (MenuKeep, DisplayOrder 70, UIScale mirrored from rootScale); cutscenes
+    still hide it (they disable every ScreenGui); the shipyard builder (UI.Root only) no longer hides toasts.
+    (2) the title menu selects the most recently played slot and a wiped profile has no lastPlayed, so PLAY on the
+    title went to slot 1 (the owner's main): resetdata now stamps lastPlayed = os.time() on the fresh profile.

@@ -2225,7 +2225,15 @@ RunService.RenderStepped:Connect(function()
 end)
 
 -- ===== Toasts (slide in from the right) =====
-local toastHolder = New("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -96, 0, 120), Size = UDim2.fromOffset(420, 400), BackgroundTransparency = 1, Parent = gui })
+-- 0.1.205: toasts have their own ScreenGui, kept over the title menu (Menu hides every ScreenGui without MenuKeep:
+-- "Your data was reset", "Slot unlocked!" and menu errors were never seen). Same UI scale as the main gui.
+local toastGui = New("ScreenGui", { Name = "Toasts", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 70, Parent = gui.Parent })
+toastGui:SetAttribute("MenuKeep", true)
+local toastScale = New("UIScale", { Scale = rootScale.Scale, Parent = toastGui })
+rootScale:GetPropertyChangedSignal("Scale"):Connect(function()
+	toastScale.Scale = rootScale.Scale
+end)
+local toastHolder = New("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -96, 0, 120), Size = UDim2.fromOffset(420, 400), BackgroundTransparency = 1, Parent = toastGui })
 local tl = UI.List(toastHolder, nil, 6, Enum.HorizontalAlignment.Right)
 UI.ToastHolder = toastHolder
 tl.VerticalAlignment = Enum.VerticalAlignment.Top

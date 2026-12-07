@@ -184,7 +184,10 @@ function GW.Start()
 			pcall(R.FruitService.RemoveFruit, player)
 			pcall(R.CombatService.ClearBuffs, player)
 			R.PearlService.DevReset(player)
-			R.DataService.ResetProfile(player)
+			local fresh = R.DataService.ResetProfile(player)
+			if fresh then
+				fresh.lastPlayed = os.time() -- the title menu selects the last played slot: PLAY = this one (Origin pick)
+			end
 			R.PlayerService.ReturnToMenu(player)
 			Net.Push(player, "ForceMenu", { reason = "reset", by = caller ~= player and caller.DisplayName or nil })
 			return true, "Data reset: back to character creation"

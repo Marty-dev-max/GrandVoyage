@@ -420,8 +420,165 @@ CS.List.BountyHunter = {
 	},
 }
 
--- C2 still to build: Outlaw, Relic Seeker. Their Origins keep p.seenIntro = false until then, so a
--- new character sees theirs the first time it exists.
+-- C2 Outlaw (Plan-OriginCutscenes 2.4, owner 7 Dec): the Navy prison ship wrecks on Shackle Reef at Rumhold's far tip;
+-- the hero breaks out on their own, Rattle Jack waves them in. Rumhold since O2 0.1.129: x 1180, radius 260, the town
+-- bay in front (+Z), the Marine hulk on the reef at the tip (-Z, local -30, -222), Rattle Jack's camp at (16, -102).
+-- Shots 2-4 are a closed hold set built high above the open sea (anchorY), so nothing of the map shows in there.
+local RUMHOLD = originFrame(1180, 420)
+local OFF_TIP = { -40, -330 } -- open sea past the reef
+CS.Extras.jailer = {
+	shirt = "Open Jacket", pants = "Long Pants", shoes = "Boots", hat = "marine", hair = "Short", eyes = "Sharp", mouth = "Smirk",
+	shirt1 = "2C3E78", shirt2 = "E8E8E0", pants1 = "1C1A22", pants2 = "1C1A22", shoes1 = "1C1A22", shoes2 = "1C1A22",
+	hair1 = "2A2018", hair2 = "2A2018", skin = "C89470",
+}
+local MARINE_SHIP = { hull = "E8E8E4", band = "2850B4", sail = "F4F2EA", emblem = "MarineFlag", flag = "MarineFlag" }
+local WRECK = { hull = "D8D8D2", band = "2850B4", sail = "E0DDD2", emblem = "MarineFlag", flag = "MarineFlag", flagTorn = true, broken = true, torn = true }
+local CELL = { id = "cell", kind = "cell", at = { 0, 0, 0 }, abs = true, yaw = 0 }
+local HOLD_Y = 260 -- the hold set's floor (world y)
+
+CS.List.Outlaw = {
+	origin = "Outlaw",
+	title = "OUTLAW",
+	line = "The law threw away the key. You found it.",
+	frames = 720,
+	frame = RUMHOLD,
+	island = "ShackleReef",
+	card = { from = 672 },
+	whoColor = { ["Marine Jailer"] = Color3.fromRGB(130, 170, 255), ["Rattle Jack"] = Color3.fromRGB(255, 170, 80) },
+	shots = {
+		{ -- 1: wide, a night storm: the Navy prison ship (anchor + star sails, the navy flag) ploughs through the waves
+			n = 1, from = 0, to = 96, pace = "twos", ones = {}, impact = {},
+			anchor = OFF_TIP, sea = true, clock = 23, storm = 1, rain = 700, flashes = { 30, 74 },
+			props = {
+				{ id = "ship", kind = "ship", at = { 0, 3, 0 }, abs = true, face = { 40, 160 }, rot = { 7, 0, -15 }, rock = { 4, 7, 60 }, opt = MARINE_SHIP },
+				{ kind = "wave", at = { -6, -1, 30 }, abs = true, face = { 40, 160 }, opt = { length = 60 } },
+			},
+			cam = { { 0, { -56, 13, -44 }, { 0, 8, 0 }, 42 }, { 96, { -49, 11.5, -38 }, { 0, 8, 0 }, 40 } },
+			sounds = { { 0, "WindGust", 0.8 }, { 2, "ShipCreak", 0.6 }, { 32, "ThunderCrack", 1 }, { 76, "ThunderCrack", 0.7 } },
+		},
+		{ -- 2: in the hold, over the jailer's shoulder: the hero chained in the cell, the jailer points his baton
+			n = 2, from = 96, to = 192, pace = "twos", ones = {}, impact = {},
+			anchor = OFF_TIP, anchorY = HOLD_Y, clock = 23, fill = 0.7,
+			who = "Marine Jailer", line = "Enjoy the ride. Next stop's the gallows.", lineFrom = 140,
+			props = {
+				CELL,
+				{ kind = "cell_door", on = "cell", at = { -1.6, 0, -3 }, yaw = 0 },
+				{ kind = "lantern", on = "cell", at = { 3, 6.6, -6 } },
+			},
+			actors = {
+				{ id = "hero", player = true, on = "cell", at = { 0.9, 0, 6.4 }, yaw = 0, hold = { L = "shackle", R = "shackle" },
+					clips = { { 96, "Cut_SitChained" }, { 150, "Cut_SitGlare" } } },
+				{ id = "jailer", extra = "jailer", on = "cell", face = { 0.9, 6.4 }, hold = { R = "baton" },
+					clips = { { 96, "Loco_Walk" }, { 132, "Cut_Point" } },
+					path = { { 96, { -5.5, 0, -9 } }, { 132, { -0.6, 0, -5.6 } } } },
+			},
+			cam = { { 96, { -3.6, 5.6, -10.5 }, { 0.6, 3.0, 5.0 }, 50, on = "cell" }, { 192, { -3.0, 5.4, -9.6 }, { 0.8, 3.2, 5.0 }, 46, on = "cell" } },
+			sounds = { { 98, "StepWood", 0.5 }, { 110, "StepWood", 0.5 }, { 122, "StepWood", 0.5 }, { 140, "BlkTalk", 0.35 } },
+		},
+		{ -- 3: the ship hits the reef: the whole set lurches, everything slides, the jailer cracks his head on the bars
+			n = 3, from = 192, to = 240, pace = "twos", ones = {}, impact = { 196 },
+			anchor = OFF_TIP, anchorY = HOLD_Y, clock = 23, fill = 0.7,
+			props = {
+				CELL,
+				{ kind = "cell_door", on = "cell", at = { -1.6, 0, -3 }, yaw = 0 },
+				{ kind = "keyring", on = "cell", at = { -0.4, 0.06, -4.2 }, yaw = 30, show = { 206 } },
+				{ kind = "lantern", on = "cell", at = { 2.6, 1.6, -7.4 } },
+			},
+			actors = {
+				{ id = "hero", player = true, on = "cell", yaw = 0, hold = { L = "shackle", R = "shackle" }, clips = { { 192, "Cut_Thrown" } },
+					path = { { 192, { 0.9, 0, 6.4 } }, { 206, { -1.2, 0, -1.4 } } } },
+				{ id = "jailer", extra = "jailer", on = "cell", yaw = 160, hold = { R = "baton" }, clips = { { 192, "Cut_FallBack" } },
+					path = { { 192, { -0.6, 0, -5.6 } }, { 204, { 1.8, 0, -4.4 } } } },
+			},
+			cam = { { 192, { 4.6, 4.2, 1.5 }, { -0.8, 3.0, -4 }, 54, on = "cell", roll = 17 }, { 240, { 4.4, 4.0, 1.2 }, { -0.8, 2.6, -4 }, 56, on = "cell", roll = 12 } },
+			sounds = { { 194, "ShipHit", 1 }, { 196, "ThunderCrack", 0.6 }, { 204, "HammerThud", 0.8 }, { 208, "StepWood", 0.5 } },
+		},
+		{ -- 4: the keys slid close: the hero hooks them, unlocks the cell; the jailer gets up and swings -> duck + uppercut
+			n = 4, from = 240, to = 336, pace = "twos", ones = { { 300, 330 } }, impact = { 318 },
+			anchor = OFF_TIP, anchorY = HOLD_Y, clock = 23, fill = 0.7,
+			props = {
+				CELL,
+				{ kind = "cell_door", on = "cell", at = { -1.6, 0, -3 }, yaw = 0, show = { 240, 280 } },
+				{ kind = "cell_door", on = "cell", at = { -1.6, 0, -3 }, yaw = -100, show = { 280 } },
+				{ kind = "keyring", attach = { { 256, "hero", "RightHand", { 0, -0.5, -0.2 } } }, at = { -0.4, 0.06, -4.2 }, on = "cell", yaw = 30 },
+				{ kind = "lantern", on = "cell", at = { 2.6, 1.6, -7.4 } },
+			},
+			actors = {
+				{ id = "hero", player = true, on = "cell", yaw = 0, hold = { L = "shackle", R = "shackle" },
+					clips = { { 240, "Cut_ReachKeys" }, { 262, "Cut_Unlock" }, { 282, "Loco_Walk" }, { 300, "Cut_Counter" } },
+					path = { { 240, { -0.6, 0, -1.8 } }, { 262, { -0.6, 0, -1.8 } }, { 266, { 0.6, 0, -2.2 } }, { 282, { 0.6, 0, -2.2 } }, { 300, { 0.3, 0, -6.2 } } } },
+				{ id = "jailer", extra = "jailer", on = "cell", hold = { R = "baton" },
+					clips = { { 240, "Cut_SitFallen" }, { 266, "Cut_GetUp" }, { 296, "Cut_BatonSwing" }, { 318, "Cut_Knocked" } },
+					turn = { { 240, 160 }, { 286, 180 } },
+					path = { { 240, { 1.8, 0, -4.4 } }, { 286, { 1.8, 0, -4.4 } }, { 296, { 0.4, 0, -8.4 } }, { 318, { 0.4, 0, -8.4 } }, { 330, { 0.6, 0, -10.6 } } } },
+			},
+			cam = { { 240, { 1.8, 1.2, -6.8 }, { -0.4, 0.4, -3.6 }, 50, on = "cell" }, { 262, { 2.6, 3.0, -8.4 }, { 0, 2.4, -3.2 }, 50, on = "cell" },
+				{ 300, { 6.4, 4.6, -12.5 }, { 0.3, 3.0, -7.0 }, 52, on = "cell" }, { 336, { 6.2, 4.4, -12.6 }, { 0.3, 3.0, -7.6 }, 50, on = "cell" } },
+			sounds = { { 246, "StepWood", 0.4 }, { 258, "StepWood", 0.5 }, { 276, "ChestOpen", 0.6 }, { 304, "Whoosh", 0.8 }, { 318, "PunchHeavy", 1 }, { 326, "HammerThud", 0.7 } },
+		},
+		{ -- 5: up on the tilted deck of the wreck, rain, the torn navy flag; across the reef the lights of Rumhold
+			n = 5, from = 336, to = 456, pace = "twos", ones = {}, impact = {},
+			anchor = { -70, -275 }, sea = true, clock = 23, storm = 1, rain = 700, flashes = { 380, 430 },
+			props = {
+				{ id = "ship", kind = "ship", at = { 0, 1.5, 0 }, abs = true, face = { 24, 138 }, rot = { 6, 0, 13 }, opt = WRECK },
+				{ kind = "town_lights", at = { 24, 0, 138 }, face = { 0, 0 }, opt = { n = 9 } },
+			},
+			actors = {
+				{ id = "hero", player = true, on = "ship", yaw = 0, hold = { L = "shackle", R = "shackle" },
+					clips = { { 336, "Loco_Walk" }, { 376, "Cut_LookOut" } },
+					path = { { 336, { 3.4, -3.2, 11 } }, { 360, { 3.4, 0.25, 9.5 } }, { 376, { 3.4, 0.25, 8 } } } },
+			},
+			cam = { { 336, { 6.5, 5.5, 17 }, { 3.2, 2.4, 6 }, 48, on = "ship" }, { 376, { 6.5, 7.5, 20 }, { 0.5, 4.5, -24 }, 46, on = "ship" },
+				{ 456, { 7.0, 8.5, 22 }, { 0.5, 5.0, -24 }, 44, on = "ship" } },
+			sounds = { { 336, "WindGust", 0.7 }, { 382, "ThunderCrack", 0.8 }, { 432, "ThunderCrack", 0.6 } },
+		},
+		{ -- 6: low angle: Rattle Jack on a wet rock, lantern up, waving the hero over
+			n = 6, from = 456, to = 576, pace = "twos", ones = {}, impact = {},
+			anchor = { 16, -102 }, clock = 23, storm = 1, rain = 600,
+			who = "Rattle Jack", line = "Lookin' for a way out? Rumhold takes anyone the law won't.", lineFrom = 480,
+			props = {
+				{ kind = "rock", at = { 0, 2.6, 0 }, yaw = 0, opt = { size = 6, seed = 11 } },
+			},
+			actors = {
+				{ id = "jack", npc = "Rattle Jack", at = { 0, 2.6, 0 }, face = { -3.6, 9.5 }, hold = { R = "lantern" }, clips = { { 456, "Cut_LanternWave" } } },
+			},
+			cam = { { 456, { -3.6, 1.6, 9.5 }, { 0, 7.8, 0 }, 50, snap = true }, { 576, { -3.2, 1.8, 8.6 }, { 0, 8.0, 0 }, 47, snap = true } },
+			sounds = { { 458, "WindGust", 0.5 }, { 482, "BlkTalk", 0.35 } },
+		},
+		{ -- 7: a wet WANTED poster (the navy seal, the hero's face, 5,000) slaps onto a post; the hero tears it off
+			n = 7, from = 576, to = 648, pace = "twos", ones = {}, impact = {},
+			anchor = { 40, -110 }, clock = 23, storm = 1, rain = 800,
+			props = {
+				{ id = "post", kind = "post", at = { 0, 0, 0 }, yaw = 0 },
+				{ kind = "poster", on = "post", at = { 0.1, 3.3, -0.6 }, rot = { 0, 0, -9 }, show = { 576, 616 },
+					opt = { seal = true, amount = "5,000", text = "ESCAPED CONVICT", paper = "D8C8A0" } },
+				{ kind = "poster_item", attach = { { 616, "hero", "LeftHand", { 0, -0.4, -0.2 } } }, show = { 616 }, opt = { seal = true, amount = "5,000", tilt = 6 } },
+				{ kind = "lantern", on = "post", at = { -0.9, 6.4, -0.6 } },
+			},
+			actors = {
+				{ id = "hero", player = true, on = "post", at = { 2.3, 0, -1.9 }, face = { 0.1, -0.6 }, hold = { R = "shackle" }, clips = { { 576, "Loco_Idle" }, { 604, "Cut_TakePoster" } } },
+			},
+			cam = { { 576, { -3.4, 5.0, -10.8 }, { 0.9, 3.8, -0.6 }, 44, on = "post" }, { 648, { -3.0, 5.0, -9.8 }, { 1.2, 3.8, -0.6 }, 42, on = "post" } },
+			sounds = { { 580, "BlkFlap", 0.6 }, { 616, "BlkFlap", 0.5 } },
+		},
+		{ -- 8: the hero crumples it and hurls it into the sea, the wrecked hulk on the reef behind -> title card
+			n = 8, from = 648, to = 720, pace = "twos", ones = { { 650, 662 } }, impact = {},
+			anchor = { 40, -110 }, clock = 23, storm = 1, rain = 700,
+			props = {
+				{ kind = "paper_ball", attach = { { 648, "hero", "RightHand", { 0, -0.5, -0.2 } } }, show = { 648, 662 } },
+				{ kind = "paper_ball", show = { 662 }, path = { { 662, { -4.6, 6.6, -6.8 } }, { 672, { -9, 8.5, -15 } }, { 700, { -20, -2, -32 } } } },
+			},
+			actors = {
+				{ id = "hero", player = true, at = { 0, 0, 0 }, face = { -105, -168 }, hold = { L = "shackle" }, clips = { { 648, "Cut_Throw" } } },
+			},
+			cam = { { 648, { 6.3, 6.2, 4.4 }, { -7.4, 3.6, -11.9 }, 46, snap = true }, { 720, { 6.6, 6.4, 4.9 }, { -7.4, 3.8, -11.9 }, 44, snap = true } },
+			sounds = { { 650, "BlkFlap", 0.5 }, { 662, "Whoosh", 0.7 }, { 672, "RewardLegend", 0.6 }, { 700, "Splash", 0.3 } },
+		},
+	},
+}
+
+-- C2 still to build: Relic Seeker. Its Origin keeps p.seenIntro = false until then, so a new character sees it the
+-- first time it exists.
 
 function CS.Get(origin)
 	return CS.List[origin or ""]

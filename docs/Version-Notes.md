@@ -2940,3 +2940,17 @@ New version notes go at the END of the remake section.
     Bounty Hunter shot 1 `fill = 0.9` and the rowboat lantern moved to the bow (at the stern it lit the rower's face
     from 2 studs). Board pan camera a little higher. Seen OK: Marine Cadet shots 1-2 (flag at dawn in front of the
     Cadet Academy, cadet extras with batons + Halyard), Bounty Hunter market, wanted board (16 posters), Gaff's table.
+  * 0.1.169-remake: C2 Outlaw intro (Plan-OriginCutscenes 2.4, 720 frames, 8 shots) on the O2 Rumhold layout
+    (frame originFrame(1180, 420)): 1 the Navy prison ship in a night storm off the reef (Build.ship opts: sail colour,
+    `emblem` = SailCloth emblem on the lower sails, `flag` / `flagTorn` on the fore mast; `broken` = the main mast
+    already snapped, the old updateProps path); 2-4 a closed hold set (Build.cell: timber room, bars at z -3, bench,
+    wall chains, porthole, warm lamp; floats at anchorY 260 over the sea so no sky leaks in) + cell_door (closed, then a
+    second copy swung -100 from frame 280), keyring (slides out in the crash, hooked into the hero's hand), iron cuffs
+    on both wrists (hold = shackle); the Marine Jailer is an extra (`jailer`, navy coat + marine cap) - sits chained,
+    the crash throws everyone, the hero hooks the keys, unlocks, ducks the baton and lands an uppercut (impact 318);
+    5 up on the tilted wreck deck (torn flag, broken mast) looking at the lights of the haven (Build.town_lights:
+    shacks with lit windows + a skull flag); 6 Rattle Jack copied from the map at his camp spot (16, -102) on a wet rock
+    (Build.rock), lantern up; 7 a wet WANTED poster with the navy seal (posterGui `seal`) on a post, torn off;
+    8 crumpled (paper_ball in hand, then a second one on a path) and thrown toward the hulk -> OUTLAW card from 672.
+    Clips (preview, to upload): Cut_SitChained, Cut_SitGlare, Cut_FallBack, Cut_SitFallen, Cut_GetUp, Cut_BatonSwing,
+    Cut_Counter (strike 18), Cut_Knocked, Cut_ReachKeys, Cut_Unlock, Cut_LookOut, Cut_LanternWave, Cut_Throw.

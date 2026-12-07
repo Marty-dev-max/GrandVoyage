@@ -1241,6 +1241,106 @@ C.Cut_TakePoster = { rig = "R15", priority = "Action", preview = true, length = 
 	{ t = 24 * F, pose = { UpperTorso = { 2, -5, 0 }, Head = { -10, 0, 0 }, LeftUpperArm = { 55, 0, -10 }, LeftLowerArm = { 70, 0, 0 } } },
 } }
 
+-- ===== C2 Outlaw (Plan-OriginCutscenes 2.4) =====
+local CHAINED = with(SIT, { UpperTorso = { -16, 0, 0 }, Head = { -16, 0, 0 }, RightUpperArm = { 38, 0, -14 }, RightLowerArm = { 45, 0, 0 },
+	LeftUpperArm = { 38, 0, 14 }, LeftLowerArm = { 45, 0, 0 } })
+C.Cut_SitChained = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- slumped on the bench, cuffed hands between the knees
+	{ t = 0, pose = CHAINED },
+	{ t = 24 * F, pose = with(CHAINED, { UpperTorso = { -14, 0, 0 }, Head = { -13, 4, 0 } }) },
+	{ t = 48 * F, pose = CHAINED },
+} }
+C.Cut_SitGlare = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- head up: a hard look at the jailer
+	{ t = 0, pose = with(CHAINED, { UpperTorso = { -10, 0, 0 }, Head = { 8, 0, 0 } }) },
+	{ t = 24 * F, pose = with(CHAINED, { UpperTorso = { -10, 0, 0 }, Head = { 9, -3, 0 } }) },
+} }
+local FALLEN = { LowerTorso = { 18, 0, 0, 0, -2.0, 0.5 }, UpperTorso = { 14, 0, -8 }, Head = { -10, 15, 0 }, RightUpperArm = { -20, 0, 30 },
+	LeftUpperArm = { -15, 0, -35 }, RightUpperLeg = { 75, 0, 8 }, LeftUpperLeg = { 60, 0, -10 }, RightLowerLeg = { -25, 0, 0 }, LeftLowerLeg = { -40, 0, 0 } }
+C.Cut_FallBack = { rig = "R15", priority = "Action", preview = true, length = 16 * F, keys = { -- thrown back by the crash, down against the bars
+	{ t = 0, pose = { UpperTorso = { 4, 0, 0 } } },
+	{ t = 5 * F, pose = { LowerTorso = { 10, 0, -10, 0, -0.4, 0.3 }, UpperTorso = { 22, 0, -14 }, Head = { 20, 0, 0 }, RightUpperArm = { 130, 0, 50 },
+		LeftUpperArm = { 110, 0, -45 }, RightUpperLeg = { 30, 0, 0 }, LeftUpperLeg = { -10, 0, 0 } } },
+	{ t = 16 * F, pose = FALLEN },
+} }
+C.Cut_SitFallen = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- out cold for a moment
+	{ t = 0, pose = FALLEN },
+	{ t = 24 * F, pose = with(FALLEN, { Head = { -14, 12, 0 } }) },
+} }
+C.Cut_GetUp = { rig = "R15", priority = "Action", preview = true, length = 20 * F, keys = { -- back on his feet, shaking it off
+	{ t = 0, pose = FALLEN },
+	{ t = 10 * F, pose = { LowerTorso = { 0, 0, 0, 0, -1.2, 0 }, UpperTorso = { -30, 0, 0 }, Head = { 10, 0, 0 }, RightUpperLeg = { 80, 0, 0 },
+		RightLowerLeg = { -90, 0, 0 }, LeftUpperLeg = { 20, 0, 0 }, LeftLowerLeg = { -60, 0, 0 }, RightUpperArm = { 30, 0, 10 }, LeftUpperArm = { 20, 0, -20 } } },
+	{ t = 20 * F, pose = { UpperTorso = { -6, 0, 0 }, Head = { 4, 10, 0 }, RightUpperArm = { 30, 0, 10 }, RightLowerArm = { 30, 0, 0 } } },
+} }
+C.Cut_BatonSwing = { rig = "R15", priority = "Action", preview = true, length = 20 * F, strike = 8 * F, keys = { -- overhead swing, misses on 8
+	{ t = 0, pose = { UpperTorso = { 6, 14, 0 }, Head = { 4, 0, 0 }, RightUpperArm = { 170, 0, 25 }, RightLowerArm = { 40, 0, 0 }, LeftUpperArm = { 30, 0, -20 } } },
+	{ t = 8 * F, pose = { UpperTorso = { -28, -8, 0 }, Head = { -10, 0, 0 }, RightUpperArm = { 45, 0, 8 }, RightLowerArm = { 5, 0, 0 },
+		LeftUpperArm = { -20, 0, -20 }, RightUpperLeg = { 30, 0, 0 }, RightLowerLeg = { -30, 0, 0 } } },
+	{ t = 20 * F, pose = { UpperTorso = { -24, -10, 0 }, Head = { -6, 0, 0 }, RightUpperArm = { 35, 0, 8 }, RightLowerArm = { 10, 0, 0 },
+		LeftUpperArm = { -20, 0, -20 }, RightUpperLeg = { 30, 0, 0 }, RightLowerLeg = { -30, 0, 0 } } },
+} }
+C.Cut_Counter = { rig = "R15", priority = "Action", preview = true, length = 30 * F, strike = 18 * F, keys = { -- duck under the swing, rising uppercut on 18
+	{ t = 0, pose = { UpperTorso = { -6, 0, 0 }, RightUpperArm = { 40, 0, 10 }, RightLowerArm = { 90, 0, 0 }, LeftUpperArm = { 50, 0, -10 }, LeftLowerArm = { 100, 0, 0 } } },
+	{ t = 8 * F, pose = { LowerTorso = { 0, 0, 0, -0.6, -1.0, 0 }, UpperTorso = { -30, 0, 22 }, Head = { 0, 0, -10 }, RightUpperArm = { 30, 0, 20 },
+		RightLowerArm = { 110, 0, 0 }, LeftUpperArm = { 60, 0, -10 }, LeftLowerArm = { 110, 0, 0 }, RightUpperLeg = { 50, 0, 0 }, RightLowerLeg = { -60, 0, 0 },
+		LeftUpperLeg = { 30, 0, 0 }, LeftLowerLeg = { -50, 0, 0 } } },
+	{ t = 14 * F, pose = { LowerTorso = { 0, 0, 0, -0.3, -0.7, 0 }, UpperTorso = { -20, 20, 10 }, RightUpperArm = { 20, 0, 15 }, RightLowerArm = { 120, 0, 0 },
+		LeftUpperArm = { 60, 0, -10 }, LeftLowerArm = { 110, 0, 0 }, RightUpperLeg = { 40, 0, 0 }, RightLowerLeg = { -50, 0, 0 } } },
+	{ t = 18 * F, pose = { LowerTorso = { 0, 0, 0, 0, 0.2, 0 }, UpperTorso = { 12, -25, 0 }, Head = { 10, 0, 0 }, RightUpperArm = { 165, 0, 5 },
+		RightLowerArm = { 25, 0, 0 }, LeftUpperArm = { 20, 0, -25 }, LeftLowerArm = { 90, 0, 0 }, LeftUpperLeg = { -15, 0, 0 } } },
+	{ t = 30 * F, pose = { UpperTorso = { 6, -18, 0 }, Head = { 4, 0, 0 }, RightUpperArm = { 140, 0, 8 }, RightLowerArm = { 35, 0, 0 },
+		LeftUpperArm = { 20, 0, -25 }, LeftLowerArm = { 90, 0, 0 } } },
+} }
+C.Cut_Knocked = { rig = "R15", priority = "Action", preview = true, length = 16 * F, keys = { -- chin up, flat on his back
+	{ t = 0, pose = { UpperTorso = { -24, -10, 0 }, RightUpperArm = { 35, 0, 8 } } },
+	{ t = 4 * F, pose = { LowerTorso = { 20, 0, 0, 0, 0.1, 0.4 }, UpperTorso = { 25, 0, 0 }, Head = { 40, 0, 0 }, RightUpperArm = { 120, 0, 60 },
+		LeftUpperArm = { 100, 0, -60 }, RightUpperLeg = { 25, 0, 0 } } },
+	{ t = 16 * F, pose = { LowerTorso = { 80, 0, 0, 0, -2.3, 1.4 }, UpperTorso = { 6, 0, 0 }, Head = { 10, 15, 0 }, RightUpperArm = { 160, 0, 40 },
+		LeftUpperArm = { 150, 0, -40 }, RightUpperLeg = { 20, 0, 6 }, LeftUpperLeg = { 30, 0, -6 }, LeftLowerLeg = { -30, 0, 0 } } },
+} }
+C.Cut_ReachKeys = { rig = "R15", priority = "Action", preview = true, length = 18 * F, keys = { -- down on one knee, an arm through the bars
+	{ t = 0, pose = { UpperTorso = { -10, 0, 0 } } },
+	{ t = 10 * F, pose = { LowerTorso = { 0, 0, 0, 0, -1.6, 0 }, UpperTorso = { -45, 0, 0 }, Head = { 20, 0, 0 }, RightUpperArm = { 70, 0, 5 },
+		RightLowerArm = { 10, 0, 0 }, LeftUpperArm = { 20, 0, -15 }, RightUpperLeg = { 85, 0, 0 }, RightLowerLeg = { -95, 0, 0 },
+		LeftUpperLeg = { -10, 0, 0 }, LeftLowerLeg = { -95, 0, 0 } } },
+	{ t = 18 * F, pose = { LowerTorso = { 0, 0, 0, 0, -1.6, 0 }, UpperTorso = { -40, 0, 0 }, Head = { 18, 0, 0 }, RightUpperArm = { 40, 0, 5 },
+		RightLowerArm = { 60, 0, 0 }, LeftUpperArm = { 20, 0, -15 }, RightUpperLeg = { 85, 0, 0 }, RightLowerLeg = { -95, 0, 0 },
+		LeftUpperLeg = { -10, 0, 0 }, LeftLowerLeg = { -95, 0, 0 } } },
+} }
+C.Cut_Unlock = { rig = "R15", loop = true, priority = "Action", preview = true, length = 12 * F, keys = { -- the key in the lock, a twist
+	{ t = 0, pose = { UpperTorso = { -12, 0, 0 }, Head = { -14, 0, 0 }, RightUpperArm = { 70, 0, 12 }, RightLowerArm = { 55, 0, 0 },
+		LeftUpperArm = { 60, 0, -16 }, LeftLowerArm = { 65, 0, 0 } } },
+	{ t = 6 * F, pose = { UpperTorso = { -12, 0, 0 }, Head = { -14, 0, 0 }, RightUpperArm = { 70, 20, 12 }, RightLowerArm = { 55, 0, 0 },
+		LeftUpperArm = { 60, 0, -16 }, LeftLowerArm = { 65, 0, 0 } } },
+	{ t = 12 * F, pose = { UpperTorso = { -12, 0, 0 }, Head = { -14, 0, 0 }, RightUpperArm = { 70, 0, 12 }, RightLowerArm = { 55, 0, 0 },
+		LeftUpperArm = { 60, 0, -16 }, LeftLowerArm = { 65, 0, 0 } } },
+} }
+C.Cut_LookOut = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- a hand over the eyes against the rain
+	{ t = 0, pose = { UpperTorso = { -4, 0, 0 }, Head = { 4, 0, 0 }, RightUpperArm = { 125, 0, -30 }, RightLowerArm = { 95, 0, 0 },
+		LeftUpperArm = { 10, 0, -10 }, LeftLowerArm = { 20, 0, 0 }, RightUpperLeg = { 20, 0, 0 }, LeftUpperLeg = { -10, 0, 0 } } },
+	{ t = 24 * F, pose = { UpperTorso = { -6, 6, 0 }, Head = { 6, 8, 0 }, RightUpperArm = { 128, 0, -30 }, RightLowerArm = { 95, 0, 0 },
+		LeftUpperArm = { 10, 0, -10 }, LeftLowerArm = { 20, 0, 0 }, RightUpperLeg = { 20, 0, 0 }, LeftUpperLeg = { -10, 0, 0 } } },
+	{ t = 48 * F, pose = { UpperTorso = { -4, 0, 0 }, Head = { 4, 0, 0 }, RightUpperArm = { 125, 0, -30 }, RightLowerArm = { 95, 0, 0 },
+		LeftUpperArm = { 10, 0, -10 }, LeftLowerArm = { 20, 0, 0 }, RightUpperLeg = { 20, 0, 0 }, LeftUpperLeg = { -10, 0, 0 } } },
+} }
+C.Cut_LanternWave = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- lantern up high, "this way"
+	{ t = 0, pose = { UpperTorso = { 4, 10, 0 }, Head = { 6, 10, 0 }, RightUpperArm = { 150, 0, 15 }, RightLowerArm = { 15, 0, 0 },
+		LeftUpperArm = { 90, 0, -60 }, LeftLowerArm = { 60, 0, 0 } } },
+	{ t = 12 * F, pose = { UpperTorso = { 4, 14, 0 }, Head = { 6, 12, 0 }, RightUpperArm = { 155, 0, 12 }, RightLowerArm = { 12, 0, 0 },
+		LeftUpperArm = { 95, 0, -30 }, LeftLowerArm = { 100, 0, 0 } } },
+	{ t = 24 * F, pose = { UpperTorso = { 4, 10, 0 }, Head = { 6, 10, 0 }, RightUpperArm = { 150, 0, 15 }, RightLowerArm = { 15, 0, 0 },
+		LeftUpperArm = { 90, 0, -60 }, LeftLowerArm = { 60, 0, 0 } } },
+} }
+C.Cut_Throw = { rig = "R15", priority = "Action", preview = true, length = 24 * F, strike = 14 * F, keys = { -- crumple it, then over the shoulder into the sea (release on 14)
+	{ t = 0, pose = { UpperTorso = { -10, 0, 0 }, Head = { -18, 0, 0 }, RightUpperArm = { 55, 0, 15 }, RightLowerArm = { 80, 0, 0 },
+		LeftUpperArm = { 55, 0, -15 }, LeftLowerArm = { 80, 0, 0 } } },
+	{ t = 8 * F, pose = { UpperTorso = { 14, 25, 0 }, Head = { 6, -10, 0 }, RightUpperArm = { 160, 0, 30 }, RightLowerArm = { 70, 0, 0 },
+		LeftUpperArm = { 70, 0, -20 }, LeftLowerArm = { 20, 0, 0 }, LeftUpperLeg = { 25, 0, 0 }, RightUpperLeg = { -20, 0, 0 } } },
+	{ t = 14 * F, pose = { UpperTorso = { -20, -25, 0 }, Head = { 8, 10, 0 }, RightUpperArm = { 80, 0, 5 }, RightLowerArm = { 5, 0, 0 },
+		LeftUpperArm = { 10, 0, -30 }, LeftLowerArm = { 30, 0, 0 }, LeftUpperLeg = { 30, 0, 0 }, LeftLowerLeg = { -20, 0, 0 }, RightUpperLeg = { -25, 0, 0 } } },
+	{ t = 24 * F, pose = { UpperTorso = { -10, -15, 0 }, Head = { 10, 6, 0 }, RightUpperArm = { 30, 0, 10 }, RightLowerArm = { 20, 0, 0 },
+		LeftUpperArm = { 5, 0, -15 }, LeftLowerArm = { 30, 0, 0 } } },
+} }
+
 -- 0.1.45: clips kimodo-gen.bat converted on the owner's PC live in AnimClipsLocal.lua (gitignored). In Studio only
 -- they replace the clips of the same name as a preview (`preview` = built at runtime, never the uploaded id);
 -- a published place ignores them (KeyframeSequenceProvider ids do not play live).

@@ -142,10 +142,15 @@ function Build.ship(folder, o)
 		end
 	end
 	local function sails(into, mz, mh)
-		for _, row in ipairs({ { mh * 0.45, 15, 8 }, { mh * 0.75, 12, 6 } }) do
-			local yy, w_, h_ = row[1], row[2], row[3]
+		for ri, r_ in ipairs({ { mh * 0.45, 15, 8 }, { mh * 0.75, 12, 6 } }) do
+			local row = ri
+			local yy, w_, h_ = r_[1], r_[2], r_[3]
 			part(into, CFrame.new(0, yy + 0.8, mz), V3(w_ + 1, 0.4, 0.4), DARKWOOD, W)
-			part(into, CFrame.new(0, yy - h_ / 2 + 0.8, mz - 0.6) * CFrame.Angles(rad(-8), 0, 0), V3(w_, h_, 0.15), o.torn and hex("d6ccb0") or SAIL, Enum.Material.Fabric)
+			local sp = part(into, CFrame.new(0, yy - h_ / 2 + 0.8, mz - 0.6) * CFrame.Angles(rad(-8), 0, 0), V3(w_, h_, 0.15), o.sail and hex(o.sail) or (o.torn and hex("d6ccb0") or SAIL), Enum.Material.Fabric)
+			if o.emblem and row == 1 then -- Controllers/SailCloth paints it (e.g. MarineFlag = anchor + star)
+				sp:SetAttribute("Emblem", o.emblem)
+				CollectionService:AddTag(sp, "IslandFlag")
+			end
 			if o.torn then
 				part(into, CFrame.new(3, yy - h_ / 2 + 0.2, mz - 0.75) * CFrame.Angles(0, 0, rad(35)), V3(3.5, 3.5, 0.2), hex("2a2a2a"), Enum.Material.Fabric)
 			end
@@ -167,6 +172,14 @@ function Build.ship(folder, o)
 	local rnd = Random.new(7)
 	for _ = 1, 5 do
 		part(splinters, CFrame.new(rnd:NextNumber(-0.4, 0.4), BREAK + rnd:NextNumber(0, 1.2), 5 + rnd:NextNumber(-0.4, 0.4)) * CFrame.Angles(rad(rnd:NextNumber(-25, 25)), 0, rad(rnd:NextNumber(-25, 25))), V3(0.25, 1.6, 0.25), hex("c0a070"), W)
+	end
+	if o.flag then -- the navy flag on the fore mast top
+		local fl = part(m, CFrame.new(2.8, 28.5, -9), V3(5, 3.2, 0.12), hex(o.flagColor or "2c468c"), Enum.Material.Fabric)
+		fl:SetAttribute("Emblem", o.flag)
+		CollectionService:AddTag(fl, "IslandFlag")
+		if o.flagTorn then
+			part(m, CFrame.new(4.6, 27.6, -9) * CFrame.Angles(0, 0, rad(30)), V3(2, 2, 0.16), hex("1a1e28"), Enum.Material.Fabric)
+		end
 	end
 	pivotAt(m, CFrame.new())
 	return m, top, splinters
@@ -435,6 +448,13 @@ local function posterGui(p, o)
 		t(o.text, 0.67, 0.08)
 	end
 	t(o.amount or "???", 0.76, 0.16, hex("7a1e14"))
+	if o.seal then -- the Navy's anchor seal, bottom right
+		local sl = New("Frame", { BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.84, 0.88),
+			Size = UDim2.fromScale(0.22, 0.165), BackgroundColor3 = hex("2c468c"), Parent = gui })
+		New("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = sl })
+		New("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "M", FontFace = FRED, TextScaled = true,
+			TextColor3 = hex("e8e0c0"), Parent = sl })
+	end
 	return gui
 end
 
@@ -521,6 +541,154 @@ function Build.debris(folder, o)
 	end
 	cyl(m, CFrame.new(3, 0.9, -3) * CFrame.Angles(rad(90), rad(30), 0), 2.0, 1.8, hex("7a5638"), Enum.Material.Wood)
 	part(m, CFrame.new(-4, 0.8, 3) * CFrame.Angles(rad(10), rad(30), rad(5)), V3(1.6, 1.6, 1.6), hex("9a7a52"), Enum.Material.WoodPlanks)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- ===== C2 Outlaw props (Plan-OriginCutscenes 2.4) =====
+-- the prison hold of the Marine ship: a closed timber room (the set floats high above the sea, so no sky leaks in),
+-- a barred cell across it at z -3 (the cell = +z side), straw, a bench, ribs. Pivot on the floor in the middle.
+-- o.door = false leaves the door gap open (the door is its own prop: cell_door)
+function Build.cell(folder)
+	local m = newModel(folder, "CutCell")
+	local PL, DARK, RIB = Enum.Material.WoodPlanks, hex("2e2218"), hex("4a3624")
+	local X0, X1, Z0, Z1, H = -8, 8, -16, 8, 9
+	part(m, CFrame.new(0, -0.25, (Z0 + Z1) / 2), V3(X1 - X0, 0.5, Z1 - Z0), hex("5a4430"), PL)
+	part(m, CFrame.new(0, H + 0.25, (Z0 + Z1) / 2), V3(X1 - X0, 0.5, Z1 - Z0), DARK, PL)
+	for _, sx in ipairs({ -1, 1 }) do -- the hull sides lean in a little
+		part(m, CFrame.new(sx * (X1 + 0.25), H / 2, (Z0 + Z1) / 2) * CFrame.Angles(0, 0, rad(sx * 4)), V3(0.5, H + 1, Z1 - Z0), hex("3e2e20"), PL)
+	end
+	part(m, CFrame.new(0, H / 2, Z1 + 0.25), V3(X1 - X0, H, 0.5), hex("3a2a1c"), PL)
+	part(m, CFrame.new(0, H / 2, Z0 - 0.25), V3(X1 - X0, H, 0.5), hex("3a2a1c"), PL)
+	for z = Z0 + 2, Z1 - 1, 4 do -- ribs + ceiling beams
+		for _, sx in ipairs({ -1, 1 }) do
+			part(m, CFrame.new(sx * (X1 - 0.3), H / 2, z), V3(0.6, H, 0.7), RIB, Enum.Material.Wood)
+		end
+		part(m, CFrame.new(0, H - 0.3, z), V3(X1 - X0, 0.6, 0.7), RIB, Enum.Material.Wood)
+	end
+	-- the bars: posts along z = -3, a door gap x -1.6..1.6
+	local IRON = hex("3a3a40")
+	for x = X0 + 0.8, X1 - 0.8, 0.9 do
+		if math.abs(x) > 1.7 then
+			part(m, CFrame.new(x, H / 2, -3), V3(0.22, H, 0.22), IRON, Enum.Material.Metal)
+		end
+	end
+	for _, y in ipairs({ 0.4, 4.2, H - 0.6 }) do
+		part(m, CFrame.new(-4.85, y, -3), V3(6.3, 0.3, 0.3), IRON, Enum.Material.Metal)
+		part(m, CFrame.new(4.85, y, -3), V3(6.3, 0.3, 0.3), IRON, Enum.Material.Metal)
+	end
+	part(m, CFrame.new(0, H - 0.6, -3), V3(3.4, 0.3, 0.3), IRON, Enum.Material.Metal)
+	-- inside the cell: straw, a bench, chains on the back wall
+	local rnd = Random.new(4)
+	for _ = 1, 14 do
+		part(m, CFrame.new(rnd:NextNumber(-6, 6), 0.06, rnd:NextNumber(-1.5, 6.5)) * CFrame.Angles(0, rad(rnd:NextNumber(0, 180)), 0), V3(rnd:NextNumber(1, 2.4), 0.1, 0.12), hex("c8a860"), Enum.Material.Grass)
+	end
+	part(m, CFrame.new(0, 1.0, 6.6), V3(9, 0.3, 1.6), hex("5a4430"), PL)
+	for _, x in ipairs({ -0.6, 2.4 }) do -- a chain hanging from a ring above where the hero sits
+		part(m, CFrame.new(x, 4.6, 7.7), V3(0.5, 0.5, 0.2), IRON, Enum.Material.Metal)
+		for k = 0, 8 do
+			part(m, CFrame.new(x, 4.3 - k * 0.32, 7.6) * CFrame.Angles(0, rad((k % 2) * 90), 0), V3(0.24, 0.34, 0.08), IRON, Enum.Material.Metal)
+		end
+	end
+	-- a porthole in the hull side: storm-blue glow
+	local ph = part(m, CFrame.new(X1 - 0.05, 5.4, -9) * CFrame.Angles(0, 0, rad(90)), V3(0.2, 1.4, 1.4), hex("4a6a9a"), Enum.Material.Neon, Enum.PartType.Cylinder)
+	ph.Transparency = 0.3
+	-- warm lamp light in front of the cell (the lantern prop hangs there)
+	local lamp = part(m, CFrame.new(3, 6.2, -6), V3(0.2, 0.2, 0.2), hex("ffffff"))
+	lamp.Transparency = 1
+	New("PointLight", { Color = hex("ffb060"), Range = 20, Brightness = 1.6, Parent = lamp })
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- the cell door (bars on a frame): pivot = its hinge foot at x -1.6; o.open swings it out 100 degrees
+function Build.cell_door(folder)
+	local m = newModel(folder, "CutCellDoor")
+	local IRON = hex("3a3a40")
+	for x = 0.4, 2.9, 0.83 do
+		part(m, CFrame.new(x, 4.2, 0), V3(0.22, 7.8, 0.22), IRON, Enum.Material.Metal)
+	end
+	for _, y in ipairs({ 0.5, 4.2, 7.9 }) do
+		part(m, CFrame.new(1.6, y, 0), V3(3.2, 0.3, 0.3), IRON, Enum.Material.Metal)
+	end
+	part(m, CFrame.new(2.9, 4.4, -0.25), V3(0.4, 0.7, 0.3), hex("5a5048"), Enum.Material.Metal) -- the lock
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- iron cuffs on both wrists, worn by the hero as hand props (one per hand)
+function Build.shackle(folder)
+	local m = newModel(folder, "CutShackle")
+	cyl(m, CFrame.new(0, 0.55, 0), 0.4, 0.75, hex("4a4a50"), Enum.Material.Metal)
+	for k = 1, 3 do
+		part(m, CFrame.new(0.2 * k, 0.55 - k * 0.18, 0) * CFrame.Angles(0, 0, rad(30 + k * 20)), V3(0.12, 0.3, 0.1), hex("4a4a50"), Enum.Material.Metal)
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+function Build.keyring(folder)
+	local m = newModel(folder, "CutKeyring")
+	local BRASS = hex("c8a040")
+	cyl(m, CFrame.new(0, 0.03, 0), 0.06, 0.6, BRASS, Enum.Material.Metal)
+	for k = 0, 2 do
+		local a = rad(-30 + k * 35)
+		part(m, CFrame.new(math.cos(a) * 0.6, 0.04, math.sin(a) * 0.6) * CFrame.Angles(0, -a, 0), V3(0.7, 0.06, 0.12), BRASS, Enum.Material.Metal)
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- a weathered post (pivot at its foot)
+function Build.post(folder)
+	local m = newModel(folder, "CutPost")
+	part(m, CFrame.new(0, 3.5, 0), V3(1.1, 7, 1.1), hex("5a4430"), Enum.Material.Wood)
+	part(m, CFrame.new(0, 6.0, -0.4), V3(2.4, 0.4, 0.4), hex("4a3624"), Enum.Material.Wood)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+function Build.paper_ball(folder)
+	local m = newModel(folder, "CutPaperBall")
+	part(m, CFrame.new(), V3(0.55, 0.5, 0.5), hex("d8c8a0"), Enum.Material.Fabric, Enum.PartType.Ball)
+	part(m, CFrame.new(0.12, 0.1, 0.1) * CFrame.Angles(rad(30), rad(20), 0), V3(0.3, 0.3, 0.06), hex("c8b890"), Enum.Material.Fabric)
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- a wet rock to stand on (pivot = its top)
+function Build.rock(folder, o)
+	local m = newModel(folder, "CutRock")
+	local s = o.size or 6
+	local rnd = Random.new(o.seed or 11)
+	for i = 1, 5 do
+		local w = s * rnd:NextNumber(0.5, 0.9)
+		part(m, CFrame.new(rnd:NextNumber(-s, s) * 0.25, -s * 0.35 - i * 0.2, rnd:NextNumber(-s, s) * 0.25) * CFrame.Angles(rad(rnd:NextNumber(-12, 12)), rad(rnd:NextNumber(0, 90)), rad(rnd:NextNumber(-12, 12))),
+			V3(w, s * 0.75, w * 0.9), hex("4a4a4e"):Lerp(hex("2e3a3a"), rnd:NextNumber()), Enum.Material.Slate)
+	end
+	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- the haven across the reef at night: shacks with lit windows + the skull flag (pivot on the ground in the middle)
+function Build.town_lights(folder, o)
+	local m = newModel(folder, "CutTownLights")
+	local rnd = Random.new(o.seed or 8)
+	for i = 1, o.n or 9 do
+		local x, z = (i - 5) * 7 + rnd:NextNumber(-2, 2), rnd:NextNumber(-6, 6)
+		local w, h = rnd:NextNumber(5, 8), rnd:NextNumber(5, 9)
+		part(m, CFrame.new(x, h / 2 + rnd:NextNumber(0, 3), z), V3(w, h, w * 0.8), hex("2a2420"), Enum.Material.WoodPlanks)
+		for k = 1, rnd:NextInteger(1, 3) do
+			local win = part(m, CFrame.new(x + rnd:NextNumber(-w / 3, w / 3), rnd:NextNumber(2, h - 1), z - w * 0.4 - 0.05), V3(0.9, 1.1, 0.1), hex("ffb050"), Enum.Material.Neon)
+			if k == 1 and i % 3 == 0 then
+				New("PointLight", { Color = hex("ff9a50"), Range = 18, Brightness = 1.5, Parent = win })
+			end
+		end
+	end
+	cyl(m, CFrame.new(4, 9, 2), 18, 0.5, hex("2a2018"), Enum.Material.Wood)
+	local flag = part(m, CFrame.new(6.8, 16.2, 2), V3(5, 3.2, 0.15), hex("1a1a1e"), Enum.Material.Fabric)
+	flag:SetAttribute("Emblem", "Pirate")
+	CollectionService:AddTag(flag, "IslandFlag")
 	pivotAt(m, CFrame.new())
 	return m
 end

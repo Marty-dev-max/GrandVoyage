@@ -3985,3 +3985,29 @@ New version notes go at the END of the remake section.
     the plate takes the same SizeOffset; crew / tavern recruits (RecruitService, stud-sized plates) through the new
     `ModelFactory.PlateOver(bb, model, gap)`. AlwaysOnTop unchanged. Monster plates untouched (not in the report).
     Version 0.1.266 (0.1.264 / 0.1.265 reserved by the Ships v3 and Toki sessions).
+
+
+  * 0.1.267-remake (Ships v3 N2, docs/Plan-Ships-v3.md sec 1; took 0.1.267, the 0.1.264 reservation is released so
+    the in-game number keeps rising): part damage. Data + formulas in `Shared/Modules/ShipDamage`; ship.hp / maxHp
+    stay the HULL (0 = sinks, as before), parts are a layer on top. Sections: Rig = every Sail-category part except
+    oar benches (masts, sails), Helm = Helm + rudder, Gun = each non-special cannon (harpoon / firepot are not hit).
+    Part HP = part hp x size scale x HpK (Rig 3, Helm 3, Gun 2). ShipService.buildShip tags the child models
+    `Sec` (breakRandomParts skips them), keeps `ship.sec = { Rig = {hp,max,models}, Helm = {...} }` and c.max / c.hp
+    per cannon. `Ship.PartHit(ship, pos, dmg, kind, player)` (called from impact after the hull share): parts within
+    NearDist 9 flat studs of the hit (Bomb x2) take dmg x Shots[kind][section]; Chain / Slash are `high` = always
+    find the rig. Shots: Round {Hull 1, Rig .5, Helm .5, Gun .5}, Chain {Hull .3, Rig 3, Helm .3, Gun .2}, Bomb
+    {Hull 1, Rig .3, Helm 1, Gun 1.5}, Slash {Hull .5, Rig 2} (CombatService ship branch: element slash / dtype
+    Slash), Melee {Hull 1}. Effects: sail drive x SailK = 0.3 + 0.7 x Rig% (player ships through ShipStats.Speed,
+    NPC maxSpeed too), turn x 0.35 at Helm 0 (smoke on the helm), hull < 50% = speed x 0.8 (replaces the old timed
+    chainUntil slow), a gun at 0 = attribute Broken + smoke + "GUN DOWN!", volley skips it. Rig 0 = rigDown: each
+    mast model gets attribute `Down`, its parts hide (old Transparency / CanCollide kept in GVTr / GVCc), a loose
+    clone topples into the sea (Debris 7 s), "MAST DOWN!" + ShipDebris FX; burning ships lose FireRigPerSec 2% rig a
+    second. Repairs: RepairNearby / Patch also call healParts (same share of each part's max; rigUp + smoke off when a
+    part comes back above 0). N3 brings the real repair points. Gunner XP (Config/Mastery Gain): RigHitK 1.5 x
+    CannonPerDmg on rig damage, GunKnock 40, HelmKnock 60, MusketHit 1.5 per Musket hit on a monster
+    (hopts.musket). Model attributes (setAttrs): Rig / Helm (0..1, -1 = none), Guns, GunsDown. Client: SailCloth
+    tears holes (cell `tear` from a Random seeded by the part Index + width, up to 60% of the cells at Rig 0, never
+    the emblem) and hides the cloth of a `Down` mast (the falling clone keeps the ShipSail tag, so its cloth falls
+    with it); ShipBars adds SAILS % / MAST DOWN, HELM % / HELM OUT, GUNS n/m pills for damaged parts (your own bar
+    shows on a part hit too); the Sailing ship card has a SAILS / HELM / GUNS chip row. test.luau: ShipDamage
+    formulas, Chain Shot in Mastery, every preset has rig + helm HP and guns.

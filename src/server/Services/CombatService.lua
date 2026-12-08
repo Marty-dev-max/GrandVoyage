@@ -797,7 +797,13 @@ local function hitTarget(attacker, target, mult, magic, opts)
 	if target.kind == "ship" then
 		-- hulls shrug off most of a blow (they have ship HP); crits still count
 		local dmg = atk * mult * SHIP_HIT * (math.random() * 100 < crit and 1.5 or 1) * (1 + (d.shipHitMult or 0)) -- R3 Hull Breaker
-		R.ShipService.DamageShip(target.ship, math.max(1, math.floor(dmg)), nil, attacker)
+		-- Ships v3 N2: slashes (Split fruit, Slash skills) cut the rigging x2 and the hull only x0.5
+		local slash = opts.element == "slash" or opts.dtype == "Slash"
+		local SD = require(Shared.Modules.ShipDamage)
+		R.ShipService.DamageShip(target.ship, math.max(1, math.floor(dmg * (slash and SD.Mult("Slash", "Hull") or 1))), nil, attacker)
+		if slash then
+			R.ShipService.PartHit(target.ship, target.pos or target.ship.root.Position, dmg, "Slash", attacker)
+		end
 		return
 	end
 	if target.kind == "mob" then
@@ -849,6 +855,9 @@ local function hitTarget(attacker, target, mult, magic, opts)
 		if opts.shot then
 			-- 0.1.246 (owner): the shooter's hit marker, sent only to them and only once the server says the shot landed
 			Net.Push(attacker, "HitMarker", { crit = isCrit or nil, kill = (mob.dead or mob.hp <= 0) or nil, blocked = guarded and true or nil, pos = mob.root.Position })
+			if opts.musket then
+				R.MasteryService.Add(attacker, "Gunner", MasteryCfg.Gain.MusketHit or 0)
+			end
 		end
 		if magic == "fruit" then
 			-- 0.1.221 Fruits v3 F2: Mastery EXP from hits that land (bosses x2, much weaker monsters x1/4)
@@ -1296,6 +1305,7 @@ local function setup()
 		end
 		if shotCfg then
 			hopts.shot = true -- a ranged shot (WeaponInfo.ShotOf): hitTarget confirms the hit to the shooter (HitMarker)
+			hopts.musket = shotKind == "Musket" or nil -- Ships v3 N2 (owner): musket hits train Gunner Mastery
 		end
 		-- the last hit of the combo shoves the monster back (v0.24.12, owner)
 		local comboLen = #((AnimClips.Weapons[wType] or AnimClips.Weapons.Fists).combo)

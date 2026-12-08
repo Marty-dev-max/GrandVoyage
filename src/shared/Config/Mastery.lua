@@ -95,8 +95,10 @@ M.Gunner = {
 	ShotOrder = { "Round", "Chain", "Bomb" },
 	Shots = {
 		Round = { name = "Round Shot", lv = 1, dmg = 1 },
-		Chain = { name = "Chain Shot", fx = "chain", lv = 30, dmg = 0.6, slow = 0.65, seconds = 8, powder = 1,
-			text = "Tears sails: the ship hit sails at 65% speed for 8 s (half damage)" },
+		-- Ships v3 N2 (0.1.264): flies high and shreds the rigging (Rig x3, hull x0.3: Shared/Modules/ShipDamage); the
+		-- sails stay torn until repaired (no more timed slow)
+		Chain = { name = "Chain Shot", fx = "chain", lv = 30, dmg = 1, powder = 1,
+			text = "Shreds the rigging: sails x3 damage (the ship slows down to 30% until repaired), hull x0.3" },
 		Bomb = { name = "Bomb Shot", fx = "bomb", lv = 30, dmg = 1, splash = 2.2, crew = 1.6, powder = 1,
 			text = "Bursts wide: hits a bigger area and deck crew take +60%" },
 	},
@@ -120,6 +122,10 @@ M.Gain = {
 	Revive = 40, -- Doctor: a revive
 	CannonHit = 3, -- Gunner: per ball that hits a hostile ship
 	CannonPerDmg = 0.04,
+	RigHitK = 1.5, -- Ships v3 N2: rigging damage gives x1.5 the XP of the same hull damage
+	GunKnock = 40, -- ... knocking out an enemy gun
+	HelmKnock = 60, -- ... shooting an enemy helm away
+	MusketHit = 1.5, -- ... a musket shot that lands on an island (owner, 8 Dec: muskets train Gunner too)
 	ReloadPerfect = 5, -- Gunner: active reload in the green
 	ReloadGood = 2, -- ... in the yellow
 }

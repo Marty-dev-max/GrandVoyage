@@ -123,7 +123,17 @@ local function buildHud()
 	local name = UI.Text(f, "Ship", 18, T.Gold, "Display", { Size = UDim2.new(1, 0, 0, 22), TextWrapped = false, LayoutOrder = 1 })
 	local hp = UI.Bar(f, T.Green, UDim2.new(1, 0, 0, 22), "HP")
 	hp.back.LayoutOrder = 2
-	local zone = New("Frame", { Size = UDim2.new(1, 0, 0, 24), BackgroundColor3 = T.Ocean, LayoutOrder = 3, Parent = f })
+	-- Ships v3 N2 (0.1.264): part health chips SAILS / HELM / GUNS (model attributes Rig / Helm / Guns / GunsDown)
+	local partRow = New("Frame", { Name = "Parts", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = 3, Parent = f })
+	UI.List(partRow, Enum.FillDirection.Horizontal, 6)
+	local partChips = {}
+	for i, key in ipairs({ "Rig", "Helm", "Guns" }) do
+		local c = New("Frame", { Name = key, Size = UDim2.new(1 / 3, -4, 1, 0), BackgroundColor3 = T.PanelDeep, LayoutOrder = i, Parent = partRow })
+		UI.Corner(c, 6)
+		UI.Stroke(c, T.Edge, 2)
+		partChips[key] = UI.Text(c, "", 11, T.Text, "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+	end
+	local zone = New("Frame", { Size = UDim2.new(1, 0, 0, 24), BackgroundColor3 = T.Ocean, LayoutOrder = 4, Parent = f })
 	UI.Corner(zone, 6)
 	UI.Stroke(zone, T.Edge, 2)
 	local zoneText = UI.Text(zone, "", 13, T.Text, "Bold", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center })
@@ -244,7 +254,7 @@ local function buildHud()
 	local turnB, turnH = btnIn(row4, "HARD TURN", T.Purple, AW, AH, 2, function()
 		castFromCard(HARDTURN)
 	end)
-	hud = { frame = f, helm = helm, acts = acts, windArrow = windArrow, row4 = row4, repairB = repairB, repairH = repairH, turnB = turnB, turnH = turnH, name = name, hp = hp, zone = zone, zoneText = zoneText, speedT = speedT, windT = windT, sailT = sailT, sailLabel = sailLabel, gunT = gunT, reload = reload,
+	hud = { frame = f, partRow = partRow, partChips = partChips, helm = helm, acts = acts, windArrow = windArrow, row4 = row4, repairB = repairB, repairH = repairH, turnB = turnB, turnH = turnH, name = name, hp = hp, zone = zone, zoneText = zoneText, speedT = speedT, windT = windT, sailT = sailT, sailLabel = sailLabel, gunT = gunT, reload = reload,
 		specialB = specialB, specialH = specialH, kegB = kegB, kegH = kegH, lightB = lightB, zones = zones,
 		row3 = row3, shotB = shotB, shotH = shotH, broadB = broadB, broadH = broadH,
 		sailDownB = sailDownB, sailDownH = sailDownH, sailUpB = sailUpB, sailUpH = sailUpH, fireB = fireB, fireH = fireH }
@@ -408,6 +418,19 @@ local function updateHud(ship)
 	end
 	hud.lightB.Text = "LAMPS " .. string.upper(ship:GetAttribute("Lights") or "auto")
 	hud.hp:SetColor(hp / max < 0.3 and T.Red or T.Green)
+	-- Ships v3 N2: SAILS / HELM / GUNS chips (a part this ship lacks reads "-")
+	local function partColor(r)
+		return r >= 0.999 and T.Green or (r > 0.5 and T.Text or (r > 0 and T.Gold or T.Red))
+	end
+	local rig, helmK = ship:GetAttribute("Rig") or -1, ship:GetAttribute("Helm") or -1
+	local guns, gunsDown = ship:GetAttribute("Guns") or 0, ship:GetAttribute("GunsDown") or 0
+	local ch = hud.partChips
+	ch.Rig.Text = rig < 0 and "SAILS -" or (rig <= 0 and "MAST DOWN" or string.format("SAILS %d%%", math.floor(rig * 100 + 0.5)))
+	ch.Rig.TextColor3 = rig < 0 and T.TextSoft or partColor(rig)
+	ch.Helm.Text = helmK < 0 and "HELM -" or (helmK <= 0 and "HELM OUT" or string.format("HELM %d%%", math.floor(helmK * 100 + 0.5)))
+	ch.Helm.TextColor3 = helmK < 0 and T.TextSoft or partColor(helmK)
+	ch.Guns.Text = guns <= 0 and "GUNS -" or string.format("GUNS %d/%d", guns - gunsDown, guns)
+	ch.Guns.TextColor3 = guns <= 0 and T.TextSoft or partColor((guns - gunsDown) / guns)
 	local z = zoneInfo[ship:GetAttribute("Zone") or "Lane"] or zoneInfo.Lane
 	hud.zoneText.Text = z.text
 	hud.zone.BackgroundColor3 = z.color

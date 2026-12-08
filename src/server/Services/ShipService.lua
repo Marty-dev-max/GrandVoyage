@@ -22,6 +22,7 @@ local Recruits = require(Shared.Config.Recruits)
 local MasteryCfg = require(Shared.Config.Mastery)
 local Reach = require(Shared.Modules.Reach)
 local SailArt = require(Shared.Config.SailArt) -- 0.1.132: NPC pirate gangs
+local ShipDamage = require(Shared.Modules.ShipDamage) -- Ships v3 N2: Rig / Helm / gun HP
 local CollectionService = game:GetService("CollectionService")
 
 local Ship = {}
@@ -233,6 +234,37 @@ local function buildShip(design, cf, opts)
 		lostParts = 0,
 	}
 	ships[ship.id] = ship
+	-- Ships v3 N2 (0.1.264): part HP (Shared/Modules/ShipDamage). Rig = sails + masts, Helm = helm + rudder, each
+	-- cannon its own; the part models carry attribute "Sec" (random breaks leave them alone)
+	local secModels, list = { Rig = {}, Helm = {} }, {}
+	for _, child in ipairs(model:GetChildren()) do
+		local idx = child:IsA("Model") and child:GetAttribute("Index")
+		local it = idx and partList[idx]
+		local pdef = it and ShipParts[it.id]
+		local sec = ShipDamage.SectionOf(pdef)
+		if sec then
+			child:SetAttribute("Sec", sec)
+			local k = design.v == 2 and ShipHull.WeightScale(it) or 1
+			if sec == "Gun" then
+				for _, c in ipairs(cannonParts) do
+					if c.model == child then
+						c.max = ShipDamage.GunMax(pdef, k)
+						c.hp = c.max
+					end
+				end
+			else
+				table.insert(secModels[sec], child)
+				table.insert(list, { def = pdef, k = k })
+			end
+		end
+	end
+	local mx = ShipDamage.Maxima(list)
+	ship.sec = {}
+	for _, name in ipairs({ "Rig", "Helm" }) do
+		if mx[name] > 0 then
+			ship.sec[name] = { hp = mx[name], max = mx[name], models = secModels[name] }
+		end
+	end
 	return ship
 end
 
@@ -252,6 +284,17 @@ local function setAttrs(ship)
 	m:SetAttribute("HasSails", (ship.stats and ship.stats.thrust or 0) > 0)
 	-- v0.25.155 (Plan-Ships-v2 phase 3): water in the hull, gun-port lids, kegs, the special weapons' reload
 	m:SetAttribute("Flood", math.floor(ship.flood or 0))
+	-- Ships v3 N2: part health for the ship card + overhead bars (0..1, -1 = this ship has none)
+	local sec = ship.sec or {}
+	m:SetAttribute("Rig", sec.Rig and math.floor(sec.Rig.hp / sec.Rig.max * 100 + 0.5) / 100 or -1)
+	m:SetAttribute("Helm", sec.Helm and math.floor(sec.Helm.hp / sec.Helm.max * 100 + 0.5) / 100 or -1)
+	local down, guns = 0, 0
+	for _, c in ipairs(ship.cannons or {}) do
+		down += (c.hp and c.hp <= 0) and 1 or 0
+		guns += c.max and 1 or 0
+	end
+	m:SetAttribute("GunsDown", down)
+	m:SetAttribute("Guns", guns)
 	m:SetAttribute("PortsOpen", os.clock() < (ship.portsUntil or 0))
 	m:SetAttribute("PortShut", ship.portShut or 0)
 	if ship.kegMax then
@@ -371,7 +414,7 @@ end
 local function breakRandomParts(ship, count)
 	local candidates = {}
 	for _, child in ipairs(ship.model:GetChildren()) do
-		if child:IsA("Model") and child.Name ~= "Helm" and child.Name ~= "Crew" then
+		if child:IsA("Model") and child.Name ~= "Helm" and child.Name ~= "Crew" and not child:GetAttribute("Sec") then
 			table.insert(candidates, child)
 		end
 	end
@@ -518,6 +561,181 @@ function Ship.Smash(ship, pos, count)
 	Net.FX("ShipDebris", { pos = pos }, pos, 500)
 end
 
+-- ===== Ships v3 N2 (0.1.264): part damage (Shared/Modules/ShipDamage) =====
+local function partsOf(models)
+	local out = {}
+	for _, m in ipairs(models) do
+		for _, p in ipairs(m:GetDescendants()) do
+			if p:IsA("BasePart") then
+				table.insert(out, p)
+			end
+		end
+	end
+	return out
+end
+local function smokeOn(model, on)
+	local main = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+	if not main then
+		return
+	end
+	local sm = main:FindFirstChild("GVPartSmoke")
+	if on and not sm then
+		sm = Instance.new("Smoke")
+		sm.Name = "GVPartSmoke"
+		sm.Color = Color3.fromRGB(60, 55, 50)
+		sm.Opacity = 0.35
+		sm.RiseVelocity = 4
+		sm.Size = 2
+		sm.Parent = main
+	elseif not on and sm then
+		sm:Destroy()
+	end
+end
+-- the rig is shot away: each mast topples into the sea (a loose copy) and the real one hides until it is fixed
+local function rigDown(ship)
+	local sec = ship.sec.Rig
+	for _, m in ipairs(sec.models) do
+		if m.Parent and not m:GetAttribute("Down") then
+			local fall = m:Clone()
+			for _, d in ipairs(fall:GetDescendants()) do
+				if d:IsA("WeldConstraint") or d:IsA("Weld") then
+					d:Destroy()
+				end
+			end
+			m:SetAttribute("Down", true)
+			for _, p in ipairs(partsOf({ m })) do
+				p:SetAttribute("GVTr", p.Transparency)
+				p:SetAttribute("GVCc", p.CanCollide)
+				p.Transparency = 1
+				p.CanCollide = false
+			end
+			fall:SetAttribute("Sec", nil)
+			fall.Parent = workspace
+			local side = Vector3.new(math.random() - 0.5, 0, math.random() - 0.5)
+			side = side.Magnitude > 0.01 and side.Unit or Vector3.xAxis
+			for _, p in ipairs(fall:GetDescendants()) do
+				if p:IsA("BasePart") then
+					p.Anchored = false
+					p.Massless = false
+					p.CanCollide = false
+					p.AssemblyLinearVelocity = side * 10 + Vector3.new(0, 6, 0)
+					p.AssemblyAngularVelocity = Vector3.new(side.Z, 0, -side.X) * 1.6
+				end
+			end
+			game:GetService("Debris"):AddItem(fall, 7)
+		end
+	end
+	Net.FX("Miss", { pos = ship.root.Position + Vector3.new(0, 14, 0), text = "MAST DOWN!" }, ship.root.Position, 600)
+	Net.FX("ShipDebris", { pos = ship.root.Position + Vector3.new(0, 8, 0) }, ship.root.Position, 500)
+end
+local function rigUp(ship)
+	for _, m in ipairs(ship.sec.Rig.models) do
+		if m:GetAttribute("Down") then
+			m:SetAttribute("Down", nil)
+			for _, p in ipairs(partsOf({ m })) do
+				p.Transparency = p:GetAttribute("GVTr") or 0
+				p.CanCollide = p:GetAttribute("GVCc") == true
+				p:SetAttribute("GVTr", nil)
+				p:SetAttribute("GVCc", nil)
+			end
+		end
+	end
+end
+local function nearAny(models, pos, dist)
+	for _, m in ipairs(models) do
+		if m.Parent then
+			local pv = m:GetPivot().Position
+			if Vector3.new(pv.X - pos.X, 0, pv.Z - pos.Z).Magnitude <= dist then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- a hit at `pos` worth `damage` (before the hull share): the parts near it take their share by `kind`
+-- (ShipDamage.Shots). Gunner XP for torn rigging, a gun knocked out, a helm shot away.
+function Ship.PartHit(ship, pos, damage, kind, player)
+	if not ship.sec or ship.sinking or ship.test or damage <= 0 then
+		return
+	end
+	local near = ShipDamage.NearDist * (kind == "Bomb" and ShipDamage.BombNear or 1)
+	local high = (ShipDamage.Shots[kind] or {}).high
+	local G2 = MasteryCfg.Gain
+	local xp = 0
+	for _, name in ipairs({ "Rig", "Helm" }) do
+		local s = ship.sec[name]
+		local k = ShipDamage.Mult(kind, name)
+		if s and s.hp > 0 and k > 0 and ((name == "Rig" and high) or nearAny(s.models, pos, near)) then
+			local before = s.hp
+			s.hp = math.max(0, s.hp - damage * k)
+			if name == "Rig" then
+				xp += (before - s.hp) * G2.CannonPerDmg * (G2.RigHitK or 1)
+				if s.hp <= 0 then
+					rigDown(ship)
+				end
+			elseif s.hp <= 0 then
+				xp += G2.HelmKnock or 0
+				for _, m in ipairs(s.models) do
+					smokeOn(m, true)
+				end
+				Net.FX("Miss", { pos = ship.root.Position + Vector3.new(0, 10, 0), text = "HELM SHOT AWAY!" }, ship.root.Position, 600)
+			end
+		end
+	end
+	local gk = ShipDamage.Mult(kind, "Gun")
+	if gk > 0 then
+		for _, c in ipairs(ship.cannons) do
+			if c.hp and c.hp > 0 and c.model.Parent and nearAny({ c.model }, pos, near) then
+				c.hp = math.max(0, c.hp - damage * gk)
+				if c.hp <= 0 then
+					xp += G2.GunKnock or 0
+					c.model:SetAttribute("Broken", true)
+					smokeOn(c.model, true)
+					local at = c.model:GetPivot().Position
+					Net.FX("Miss", { pos = at + Vector3.new(0, 4, 0), text = "GUN DOWN!" }, at, 500)
+				end
+			end
+		end
+	end
+	if player and xp > 0 then
+		R.MasteryService.Add(player, "Gunner", xp)
+	end
+	setAttrs(ship)
+end
+
+-- repairs mend the parts too (by the same share of their max); a part back above 0 works (and shows) again.
+-- N3 brings the real repair points (Plank + hammer at each part).
+local function healParts(ship, pct)
+	if not ship.sec or pct <= 0 then
+		return
+	end
+	for name, s in pairs(ship.sec) do
+		local was = s.hp
+		s.hp = math.min(s.max, s.hp + s.max * pct)
+		if was <= 0 and s.hp > 0 then
+			if name == "Rig" then
+				rigUp(ship)
+			else
+				for _, m in ipairs(s.models) do
+					smokeOn(m, false)
+				end
+			end
+		end
+	end
+	for _, c in ipairs(ship.cannons) do
+		if c.max then
+			local was = c.hp
+			c.hp = math.min(c.max, c.hp + c.max * pct)
+			if was <= 0 and c.hp > 0 then
+				c.model:SetAttribute("Broken", nil)
+				smokeOn(c.model, false)
+			end
+		end
+	end
+end
+Ship.HealParts = healParts
+
 -- noFlood = this damage is the water / fire already in the hull (it adds no more water)
 function Ship.DamageShip(ship, dmg, srcShip, player, noFlood)
 	if ship.sinking or ship.test then
@@ -646,16 +864,14 @@ local function impact(pos, damage, srcShip, player, lock, gun, shot)
 			-- shot was aimed at counts a wider margin (it was moving while the ball flew)
 			local extra = cfg.SplashRadius * splashK * (s == lock and 0.9 or 0.5)
 			if overShip(s, pos, extra) then
-				Ship.DamageShip(s, damage, srcShip, player)
+				local kind = ShipDamage.ShotKind(shot) -- Ships v3 N2: the hull takes its share, the parts near the hit theirs
+				Ship.DamageShip(s, damage * ShipDamage.Mult(kind, "Hull"), srcShip, player)
+				Ship.PartHit(s, pos, damage, kind, player)
 				if player and not s.test and not (srcShip and srcShip.test) then
 					R.MasteryService.Add(player, "Gunner", MasteryCfg.Gain.CannonHit + damage * MasteryCfg.Gain.CannonPerDmg) -- remake R3
 				end
 				if gun and gun.special and not s.sinking then
 					specialHit(gun, s, damage, srcShip, player)
-				end
-				if shot and shot.slow and not s.sinking then
-					s.chainUntil = os.clock() + shot.seconds -- torn sails (Chain Shot)
-					s.chainSlow = shot.slow
 				end
 				hitSomething = true
 			end
@@ -768,7 +984,7 @@ local function volley(ship, target, count, damageMult, player, spread, fixedDama
 	local shutSide = player and portShutSide(ship) or 0
 	for _, c in ipairs(guns or ship.cannons) do
 		local main = c.model.PrimaryPart
-		if main and main.Parent then
+		if main and main.Parent and not (c.hp and c.hp <= 0) then -- Ships v3 N2: a gun knocked out stays silent
 			local pos = c.muzzle and c.muzzle.WorldPosition or main.Position
 			local to = Vector3.new(target.X - pos.X, 0, target.Z - pos.Z)
 			if to.Magnitude > 1 then
@@ -1033,6 +1249,7 @@ function Ship.RepairNearby(player, pct, plug)
 	local before = s.hp
 	local d = R.PlayerService.Derived(player)
 	s.hp = math.min(s.maxHp, s.hp + s.maxHp * pct * (1 + (d and d.repairMult or 0))) -- remake R3: Shipwright perks
+	healParts(s, pct * (1 + (d and d.repairMult or 0))) -- Ships v3 N2: the rig, helm and guns mend too
 	local cut = plug == true and 1 or math.clamp(tonumber(plug) or 0, 0, 1)
 	if cut > 0 and (s.flood or 0) > 0 then
 		s.flood = cut >= 1 and 0 or s.flood * (1 - cut)
@@ -1052,6 +1269,7 @@ end
 function Ship.Patch(s, amount)
 	if s and not s.sinking and s.hp then
 		s.hp = math.min(s.maxHp, s.hp + amount)
+		healParts(s, amount / math.max(1, s.maxHp or 1)) -- Ships v3 N2: the Carpenter mends the parts too
 		setAttrs(s)
 	end
 end
@@ -1555,6 +1773,14 @@ local function slowTick(ship, now)
 	if b then
 		if now < b.untilT and not ship.sinking then
 			Ship.DamageShip(ship, math.floor(b.dps), b.src, b.player, true)
+			-- Ships v3 N2: the sails catch fire too
+			local rig = ship.sec and ship.sec.Rig
+			if rig and rig.hp > 0 then
+				rig.hp = math.max(0, rig.hp - rig.max * ShipDamage.FireRigPerSec)
+				if rig.hp <= 0 then
+					rigDown(ship)
+				end
+			end
 			-- N1 (0.1.263): the flames reach the deck: everyone aboard may catch fire (the sea puts it out)
 			for _, pl in ipairs(aboardList(ship)) do
 				if math.random() < 0.35 then
@@ -2265,7 +2491,7 @@ local function stepShip(ship, dt, now)
 	local maxSpeed
 	local bow = Vector3.new(-math.sin(ship.yaw), 0, -math.cos(ship.yaw))
 	if ship.npc then
-		maxSpeed = ship.npc.speed * math.max(wind, 0.2)
+		maxSpeed = ship.npc.speed * math.max(wind, 0.2) * ShipDamage.SailK(ship.sec and ship.sec.Rig and ship.sec.Rig.hp / ship.sec.Rig.max)
 	else
 		-- Mastery v2 M5: the sails draw by the angle to the wind (Shared/Modules/Wind); Wind Reader (Navigator Lv 10)
 		-- adds more when running with it. The helmsman's perk counts (the owner steers).
@@ -2282,7 +2508,9 @@ local function stepShip(ship, dt, now)
 		end
 		ship.windCos = cos
 		ship.sailK = Wind.SailK(cos, d and d.windReader or 0)
-		maxSpeed = ShipStats.Speed(ship.stats, wind * ship.sailK, buff)
+		-- Ships v3 N2: torn rigging cuts the sails' drive (never the oars)
+		local rigK = ShipDamage.SailK(ship.sec and ship.sec.Rig and ship.sec.Rig.hp / ship.sec.Rig.max)
+		maxSpeed = ShipStats.Speed(ship.stats, wind * ship.sailK * rigK, buff)
 		-- sea currents (Shared/Modules/Currents): faster down a lane, slower against it
 		local cdir, ck = Currents.At(pos.X, pos.Z)
 		ship.curDir, ship.curK = cdir, ck
@@ -2301,9 +2529,7 @@ local function stepShip(ship, dt, now)
 	if (ship.slowUntil or 0) > now then
 		maxSpeed *= HARPOON_SLOW -- v0.25.155 (#29): a harpoon line drags on the hull
 	end
-	if (ship.chainUntil or 0) > now then
-		maxSpeed *= ship.chainSlow or 1 -- Mastery v2 M3: Chain Shot tore the sails
-	end
+	maxSpeed *= ShipDamage.HullK(ship.hp / math.max(1, ship.maxHp or 1)) -- Ships v3 N2: a battered hull drags
 	maxSpeed *= SCALE -- R5: the ship and the sea are x WorldScale, so it covers them as fast as before
 	ship.maxSpeed = maxSpeed
 	local targetSpeed = ship.throttle >= 0 and ship.throttle * maxSpeed or ship.throttle * math.min(maxSpeed, 10 * SCALE)
@@ -2313,7 +2539,7 @@ local function stepShip(ship, dt, now)
 	else
 		ship.speed = math.max(targetSpeed, ship.speed - accel * dt)
 	end
-	local turnRate = ship.npc and 0.45 or ship.stats.turnRate
+	local turnRate = (ship.npc and 0.45 or ship.stats.turnRate) * ShipDamage.TurnK(ship.sec and ship.sec.Helm and ship.sec.Helm.hp / ship.sec.Helm.max)
 	local ht = ship.hardTurn
 	if ht and now < ht.untilT then
 		-- Mastery v2 M6 Hard Turn (Navigator Lv 50): swing to the new heading fast, whatever the rudder says

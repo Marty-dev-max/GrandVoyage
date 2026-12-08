@@ -7,6 +7,9 @@
 --  * emblem = Config/SailArt (ship attribute "SailArt" when set, else Pirate skull / Marine mark by faction or by a
 --    faction mast), 32 x 32 since 0.1.120, drawn with merged-rectangle Frames on a SurfaceGui panel in front of the
 --    plateau (and one behind it); redrawn when the ship's SailArt changes (crew flags).
+--  * 0.1.264 (Ships v3 N2): the ship attribute "Rig" (0..1, ShipService part damage) tears holes in the cloth (fixed
+--    per cell, the emblem stays), a mast model with attribute "Down" (shot away, its copy fell into the sea) hides its
+--    cloth until it is repaired.
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +23,7 @@ local EM0, EM1 = 2, 5 -- emblem cells (cols and rows, inclusive)
 local DEPTH = 0.3
 local STEP = 0.3 -- bulge steps (blocky curve)
 local SPEED = 6 -- rows per second while furling / unfurling
+local TEAR = 0.6 -- share of the cloth cells that are holes at Rig 0%
 local MARINE_CLOTH = Color3.fromRGB(246, 247, 252)
 local MARINE_BAND = Color3.fromRGB(44, 74, 150)
 
@@ -38,6 +42,21 @@ local function targetRows(st)
 		return ROWS -- builder preview / anything without a sail level: full sail
 	end
 	return LEVEL_ROWS[math.clamp(math.floor(lvl), 0, 3)] or ROWS
+end
+
+-- 0..1 sail condition (1 = whole; ships without the attribute are whole), snapped to 5% steps
+local function rigOf(st)
+	local ship = shipOf(st.sail)
+	local v = ship and ship:GetAttribute("Rig")
+	if type(v) ~= "number" or v < 0 then
+		return 1
+	end
+	return math.floor(math.clamp(v, 0, 1) * 20 + 0.5) / 20
+end
+
+local function isDown(st)
+	local mast = st.sail.Parent
+	return mast ~= nil and mast:GetAttribute("Down") == true
 end
 
 local function emblemOf(st)
@@ -132,8 +151,10 @@ local function layout(st)
 	local rows = math.floor(st.rows + 0.5)
 	local W, H = st.sail.Size.X, st.sail.Size.Y
 	local cw, ch = W / COLS, H / ROWS
+	st.rig, st.down = rigOf(st), isDown(st)
+	local holes = (1 - st.rig) * TEAR
 	for _, cell in ipairs(st.cells) do
-		local shown = cell.r < rows
+		local shown = cell.r < rows and not st.down and not (cell.tear < holes)
 		cell.part.Transparency = shown and 0 or 1
 		if shown then
 			local z = bulge(st, cell.c, cell.r, rows)
@@ -143,9 +164,9 @@ local function layout(st)
 	-- the furled roll under the yard: thick when furled, a thin hem when the sail is out
 	local k = 1 - rows / ROWS
 	st.roll.Size = Vector3.new(W + 0.2, 0.35 + 0.75 * k, 0.4 + 0.6 * k)
-	st.roll.Transparency = 0
+	st.roll.Transparency = st.down and 1 or 0
 	if st.panels then
-		local show = rows >= EM1 + 1
+		local show = rows >= EM1 + 1 and not st.down
 		local zE = bulge(st, EM0, EM0, rows)
 		local pw = (EM1 - EM0 + 1) * cw
 		local ph = (EM1 - EM0 + 1) * ch
@@ -172,6 +193,8 @@ local function build(sail)
 	local ship = shipOf(sail)
 	local marine = (sail:GetAttribute("Kind") or "") == "" and ship and ship:GetAttribute("Faction") == "Marine" and not (ship:GetAttribute("SailColor"))
 	local cw, ch = W / COLS, H / ROWS
+	-- holes are fixed per cell (same sail = same tears on every client); never in the emblem
+	local rng = Random.new(((sail.Parent and sail.Parent:GetAttribute("Index")) or 1) * 7919 + math.floor(W * 10))
 	for r = 0, ROWS - 1 do
 		for c = 0, COLS - 1 do
 			-- slight shade toward the edges (deeper in the middle), a navy band along the foot for the Marines
@@ -182,7 +205,8 @@ local function build(sail)
 			end
 			local part = newPart(Vector3.new(cw + 0.02, ch + 0.02, DEPTH), col, "Cloth")
 			local w = weldTo(sail, part, CFrame.new(-W / 2 + (c + 0.5) * cw, H / 2 - (r + 0.5) * ch, 0))
-			table.insert(st.cells, { part = part, weld = w, c = c, r = r })
+			local inEmblem = st.art and c >= EM0 and c <= EM1 and r >= EM0 and r <= EM1
+			table.insert(st.cells, { part = part, weld = w, c = c, r = r, tear = inEmblem and 2 or rng:NextNumber() })
 		end
 	end
 	st.roll = newPart(Vector3.new(W + 0.2, 1, 1), cloth:Lerp(Color3.new(0, 0, 0), 0.12), "SailRoll")
@@ -328,6 +352,9 @@ function SailCloth.Start()
 				drop(sail)
 			else
 				local want = targetRows(st)
+				if rigOf(st) ~= st.rig or isDown(st) ~= st.down then
+					layout(st) -- torn / mended / mast shot away or put back
+				end
 				if math.abs(st.rows - want) > 0.01 then
 					local before = math.floor(st.rows + 0.5)
 					st.rows = st.rows < want and math.min(want, st.rows + SPEED * step) or math.max(want, st.rows - SPEED * step)

@@ -1528,6 +1528,49 @@ do
 	check(sold, "Antidote is not sold at the General Store")
 	print("  status effects + antidote:", errors == before)
 end
+-- Ships v3 N2 (0.1.264): part damage (Shared/Modules/ShipDamage) + the Chain Shot
+do
+	local D = req(Shared.Modules.ShipDamage)
+	local Parts = req(Shared.Config.ShipParts).Parts
+	local Presets = req(Shared.Config.ShipPresets)
+	local Hull = req(Shared.Modules.ShipHull)
+	local Mast = req(Shared.Config.Mastery)
+	local before = errors
+	check(D.SailK(nil) == 1 and D.SailK(1) == 1 and math.abs(D.SailK(0) - D.SailMin) < 1e-6, "ShipDamage.SailK ends")
+	check(D.SailK(0.5) > D.SailK(0.2), "ShipDamage.SailK grows with the rig")
+	check(D.TurnK(0) == D.HelmBroken and D.TurnK(0.01) == 1 and D.TurnK(nil) == 1, "ShipDamage.TurnK")
+	check(D.HullK(0.4) == D.HullSlow and D.HullK(0.6) == 1, "ShipDamage.HullK")
+	check(D.Mult("Chain", "Rig") > D.Mult("Round", "Rig") and D.Mult("Chain", "Hull") < 1, "Chain Shot should favour the rig")
+	check(D.ShotKind({ fx = "chain" }) == "Chain" and D.ShotKind({ fx = "bomb" }) == "Bomb" and D.ShotKind(nil) == "Round", "ShipDamage.ShotKind")
+	local chain
+	for _, sh in pairs(Mast.Gunner.Shots or {}) do
+		if sh.fx == "chain" then
+			chain = sh
+		end
+	end
+	check(chain ~= nil and chain.dmg == 1, "Mastery Gunner: Chain Shot (fx chain, dmg 1) missing")
+	for _, key in ipairs({ "RigHitK", "GunKnock", "HelmKnock", "MusketHit" }) do
+		check(type(Mast.Gain[key]) == "number", "Mastery.Gain." .. key .. " missing")
+	end
+	for _, e in ipairs(Presets.List) do
+		local list, guns = {}, 0
+		for _, it in ipairs(e.design.items) do
+			local def = Parts[it.id]
+			if def then
+				table.insert(list, { def = def, k = Hull.WeightScale(it) })
+				if D.SectionOf(def) == "Gun" then
+					guns += 1
+					check(D.GunMax(def, Hull.WeightScale(it)) > 0, "ShipDamage: gun with no HP on preset " .. e.id)
+				end
+			end
+		end
+		local mx = D.Maxima(list)
+		check(mx.Rig > 0, "ShipDamage: preset " .. e.id .. " has no rig HP")
+		check(mx.Helm > 0, "ShipDamage: preset " .. e.id .. " has no helm HP")
+		check(guns > 0, "ShipDamage: preset " .. e.id .. " has no guns")
+	end
+	print("  ship part damage + chain shot:", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

@@ -90,13 +90,14 @@ end
 -- could always claim green); keep Lag wide so players with high ping are not judged late.
 local timings = {} -- [player] = { token, t0, green = {a, b}, yellow = {a, b}, field, data }
 
-function MS.TimingStart(player, field, data)
+-- greenMult (optional): a wider green zone (0.1.287 N5: the Ship's Cook at the galley stove)
+function MS.TimingStart(player, field, data, greenMult)
 	local p = R.PlayerService.Profile(player)
 	if not p then
 		return nil
 	end
 	local T = MasteryCfg.Timing
-	local gw = MasteryCfg.GreenWidth(MasteryCfg.Level(p, field))
+	local gw = math.min(0.6, MasteryCfg.GreenWidth(MasteryCfg.Level(p, field)) * (tonumber(greenMult) or 1))
 	local center = 0.2 + math.random() * 0.6
 	local g = { math.max(0, center - gw / 2), math.min(1, center + gw / 2) }
 	local y = { math.max(0, g[1] - T.Yellow), math.min(1, g[2] + T.Yellow) }

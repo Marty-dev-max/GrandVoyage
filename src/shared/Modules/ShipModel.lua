@@ -497,6 +497,63 @@ function SM.BuildPart(p, cf, colorOverride)
 		for _, x in ipairs({ -0.27, 0.27 }) do
 			deco(mk(model, "Part", Vector3.new(0.22, sz.Y * 0.84, sz.Z * 0.9), Color3.fromRGB(92, 62, 40), cf * CFrame.new(x * sz.X, floorY + sz.Y * 0.41, 0), Enum.Material.Leather))
 		end
+	elseif def.stove then
+		-- 0.1.287 (Ships v3 N5): an iron galley stove on a brick hearth: glowing firebox door at the front (-Z), a real Fire
+		-- behind it (part "GalleyFire" carries the Cook prompt, ShipService), a stew pot on top, a smoking chimney astern
+		local floorY = -sz.Y / 2
+		local iron = color
+		local hearth = 0.35
+		deco(mk(model, "Part", Vector3.new(sz.X + 0.5, hearth, sz.Z + 0.5), Color3.fromRGB(150, 70, 52), cf * CFrame.new(0, floorY + hearth / 2, 0), Enum.Material.Brick))
+		local bodyH = sz.Y * 0.52
+		local bodyY = floorY + hearth + 0.3 + bodyH / 2
+		main = mk(model, "Part", Vector3.new(sz.X, bodyH, sz.Z), iron, cf * CFrame.new(0, bodyY, 0), Enum.Material.Metal)
+		for _, a in ipairs({ -1, 1 }) do
+			for _, b in ipairs({ -1, 1 }) do
+				deco(mk(model, "Part", Vector3.new(0.3, 0.32, 0.3), dark(iron, 0.3), cf * CFrame.new(a * (sz.X / 2 - 0.2), floorY + hearth + 0.15, b * (sz.Z / 2 - 0.2)), Enum.Material.Metal))
+			end
+		end
+		local topY = bodyY + bodyH / 2
+		deco(mk(model, "Part", Vector3.new(sz.X + 0.2, 0.18, sz.Z + 0.2), dark(iron, 0.35), cf * CFrame.new(0, topY + 0.09, 0), Enum.Material.Metal))
+		deco(mk(model, "Part", Vector3.new(sz.X + 0.06, 0.16, sz.Z + 0.06), Color3.fromRGB(160, 120, 60), cf * CFrame.new(0, bodyY - bodyH * 0.3, 0), Enum.Material.Metal)) -- brass band
+		-- the firebox door: a glowing grate with dark bars
+		local doorZ = -sz.Z / 2 - 0.04
+		local glow = deco(mk(model, "Part", Vector3.new(sz.X * 0.55, bodyH * 0.42, 0.1), Color3.fromRGB(255, 130, 40), cf * CFrame.new(0, bodyY - bodyH * 0.08, doorZ), Enum.Material.Neon))
+		for i = -1, 1 do
+			deco(mk(model, "Part", Vector3.new(0.1, bodyH * 0.46, 0.14), dark(iron, 0.4), cf * CFrame.new(i * sz.X * 0.14, bodyY - bodyH * 0.08, doorZ - 0.03), Enum.Material.Metal))
+		end
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 150, 70)
+		light.Range = 12
+		light.Brightness = 1.2
+		light.Shadows = false
+		light.Parent = glow
+		local fireAt = mk(model, "Part", Vector3.new(0.6, 0.4, 0.6), iron, cf * CFrame.new(0, bodyY - bodyH * 0.2, -sz.Z / 2 - 0.35), Enum.Material.Metal)
+		fireAt.Name = "GalleyFire"
+		fireAt.Transparency = 1
+		fireAt.CanCollide = false
+		fireAt.CanQuery = false
+		local fire = Instance.new("Fire")
+		fire.Size = 1.6
+		fire.Heat = 3
+		fire.Color = Color3.fromRGB(255, 140, 50)
+		fire.SecondaryColor = Color3.fromRGB(255, 220, 120)
+		fire.Parent = fireAt
+		-- the stew pot (with a lid and a ladle) on the hot plate
+		local potY = topY + 0.18 + 0.42
+		deco(mk(model, "Part", Vector3.new(1.2, 0.84, 1.2), Color3.fromRGB(42, 42, 46), cf * CFrame.new(-sz.X * 0.12, potY, -sz.Z * 0.08), Enum.Material.Metal))
+		deco(mk(model, "Part", Vector3.new(1.0, 0.1, 1.0), Color3.fromRGB(150, 98, 50), cf * CFrame.new(-sz.X * 0.12, potY + 0.47, -sz.Z * 0.08), Enum.Material.Wood)) -- stew
+		deco(mk(model, "Part", Vector3.new(0.12, 0.9, 0.12), Color3.fromRGB(130, 90, 55), cf * CFrame.new(-sz.X * 0.12 + 0.3, potY + 0.7, -sz.Z * 0.08) * CFrame.Angles(0, 0, -0.35), Enum.Material.Wood)) -- ladle
+		-- the chimney pipe at the back corner, a cap and a thin smoke
+		local pipeH = sz.Y * 0.95
+		local pipeX, pipeZ = sz.X / 2 - 0.4, sz.Z / 2 - 0.4
+		deco(mk(model, "Part", Vector3.new(0.5, pipeH, 0.5), dark(iron, 0.15), cf * CFrame.new(pipeX, topY + pipeH / 2, pipeZ), Enum.Material.Metal))
+		local cap = deco(mk(model, "Part", Vector3.new(0.8, 0.2, 0.8), dark(iron, 0.4), cf * CFrame.new(pipeX, topY + pipeH + 0.1, pipeZ), Enum.Material.Metal))
+		local smoke = Instance.new("Smoke")
+		smoke.Color = Color3.fromRGB(200, 200, 205)
+		smoke.Opacity = 0.12
+		smoke.RiseVelocity = 3
+		smoke.Size = 1.2
+		smoke.Parent = cap
 	elseif p.id == "Crate" then
 		main = mk(model, "Part", sz, color, cf, Enum.Material.WoodPlanks)
 		local fr = 0.22

@@ -4302,3 +4302,22 @@ New version notes go at the END of the remake section.
     had heads toward the doors / the aisle: captain's bunk r 0 -> 180, Sloop quarters 180 -> 0, Galleon quarters
     90 -> 270 (mirrored copies follow). Test tip: Atmos rewrites Lighting every 0.1 s and execute_luau resets the camera:
     BindToRenderStep(Last + 10) that sets ClockTime 13 + the Scriptable camera every frame for ~12 s gives daylight shots.
+  * 0.1.287-remake (Ships v3 N5, docs/Plan-Ships-v3.md sec 5): Galley Stove + Larder. Part GalleyStove (Utility,
+    weight 25, max 1, stove = true; ShipModel: iron body on a brick hearth, glowing firebox door at local -Z with a
+    PointLight, a hidden part "GalleyFire" carrying a Fire, stew pot + ladle on top, chimney with Smoke at local +Z).
+    ShipHull.Compute: a stove on a hull shorter than H.StoveMinLen 20 sets holdWhy ("needs a Sloop or bigger").
+    ShipService bedPrompts -> CookService.DressStove: "Cook" prompt (ObjectText Galley Stove), tag CookFire, attr
+    ShipOwner; CS.NearFire now returns the fire part and skips ship stoves of other crews (captain + party only);
+    on that ship's stove the player holding the R3 "Cook" station gets MasteryService.TimingStart(..., greenMult =
+    GameConfig.Galley.CookGreen 1.5, capped 0.6). The Larder = the Cargo Hold's Provisions shelf (p.shipHolds[slot],
+    food stacks GameConfig.ShipHome.Hold.food 10) on EVERY ship: "OpenLarder" (LARDER button right of the MORALE bar,
+    captain only) opens Panels.ShipHold with args.larder (Provisions tab only, title Larder); HoldStore / HoldTake with
+    larder = true use atBox "larder" (own ship under your feet, no room needed, food only). ShipHomeService.MealTick
+    from slowTick: with recruits aboard (ship.crewN > 0) the crew eats the best cooked dish (Recipes id / _2 / _3 =
+    1-3 stars; raw ingredients are not eaten) every Galley.MealEvery 1440 s (one in-game day): morale + MealMorale
+    {5, 10, 15}[stars], none = -Hungry 5, a toast to everyone aboard; ship attrs Larder (dishes) + MealAt (server time)
+    -> SeaMorale shows "LARDER: n DISHES • CREW MEAL IN m:ss" under the bar. Presets: Sloop quarters bunks now r 270
+    at x 3.5 z 30 (side walls, like the Galleon) and the stove at the bow end (0, 33.9, r 180, door to the aisle);
+    Galleon stove on the main deck at z 34 before the hold hatch. Builder suggests GalleyStove midships. test.luau
+    "galley stove + larder (N5)": part + config, a Dinghy can't take one, one stove per preset clear of every deck item
+    and of its room's walls, the built stove has GalleyFire + Fire + light + smoke. Not checked in Studio yet.

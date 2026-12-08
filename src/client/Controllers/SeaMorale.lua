@@ -4,6 +4,8 @@
 --   * below ShakenAt: the colours drain and the sea plays tricks: phantom ships at the edge of sight, whispers,
 --     will-o'-wisp lights over the water (local only: nobody else sees your phantoms)
 --   * push "Panic" (below BrokenAt): the view shakes while the wheel spins out of the captain's hands
+--   * 0.1.287 (Ships v3 N5): under the bar, how many cooked dishes the Larder holds (ship attr Larder) and when the crew
+--     eats next (attr MealAt, server time); the captain gets a LARDER button that opens it ("OpenLarder")
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
@@ -19,7 +21,8 @@ local player = Players.LocalPlayer
 local CFG = GameConfig.SeaMorale
 local WHISPERS = { "...turn back...", "Did you hear that?", "Something is under the hull.", "Land! ...no. Nothing.", "Who's at the wheel?", "They're following us.", "The water is singing." }
 
-local gui, bar, label
+local gui, bar, label, info, larderBtn
+local T = UI.Theme
 local cc
 local nextTrick = 0
 
@@ -81,6 +84,19 @@ local function build()
 	bar.Size = UDim2.fromScale(1, 1)
 	bar.BorderSizePixel = 0
 	bar.Parent = back
+	info = UI.Text(f, "", 10, Color3.fromRGB(255, 226, 170), "Display", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 32), Size = UDim2.new(2, 0, 0, 12), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.3 })
+	local _, holder = UI.Button(f, "LARDER", T.Gold, UDim2.fromOffset(92, 28), function()
+		task.spawn(function()
+			local ok, res = pcall(Net.Request, "OpenLarder")
+			local msg = ok and type(res) == "table" and res.msg
+			if msg and ok and res.ok == false then
+				UI.Toast(msg, "bad")
+			end
+		end)
+	end)
+	holder.AnchorPoint = Vector2.new(0, 0.5)
+	holder.Position = UDim2.new(1, 10, 0, 23)
+	larderBtn = holder
 	cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "GVMorale"
 	cc.Enabled = false
@@ -221,6 +237,16 @@ local function tick()
 		local st = MasteryCfg.Stations[post]
 		label.Text ..= "  •  POST: " .. string.upper(st and st.name or post)
 	end
+	-- N5: the larder and the next crew meal
+	local n = ship:GetAttribute("Larder")
+	local mealAt = ship:GetAttribute("MealAt")
+	local txt = n and ("LARDER: " .. n .. (n == 1 and " DISH" or " DISHES")) or ""
+	if mealAt then
+		local left = math.max(0, math.floor(mealAt - workspace:GetServerTimeNow()))
+		txt ..= string.format("  •  CREW MEAL IN %d:%02d", left // 60, left % 60)
+	end
+	info.Text = txt
+	larderBtn.Visible = ship:GetAttribute("OwnerId") == player.UserId and not ship:GetAttribute("Test")
 	local shaken = m < CFG.ShakenAt
 	cc.Enabled = shaken
 	if shaken then

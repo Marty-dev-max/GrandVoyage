@@ -7,6 +7,11 @@
 -- Never spills. Chain / Bomb Shot take their Gunpowder from here first (ShipService fireMain: HoldCount / HoldTake).
 -- Who is below deck: the character attribute InHold (set here; Swim / Underwater skip the sea while it is on).
 -- Whole bag entries move (refine, cards, ascend steps, crew contracts kept). Only the captain, aboard their own ship.
+-- 0.1.287 (Ships v3 N5) the Larder = the hold's Provisions shelf, on EVERY ship (no Cargo Hold needed): the captain
+-- opens it anywhere aboard (LARDER button by the morale bar -> "OpenLarder"; HoldStore / HoldTake with larder = true
+-- move food only). SH.MealTick (ShipService slowTick): the crew (recruits aboard) eats the best cooked dish from it
+-- every GameConfig.Galley.MealEvery s: morale + MealMorale[stars]; a bare larder = -Hungry. Ship attrs Larder (dishes
+-- aboard) and MealAt (workspace:GetServerTimeNow() of the next meal; nil without crew) feed Controllers/SeaMorale.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +19,7 @@ local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Modules.Net)
 local ItemDB = require(Shared.Modules.ItemDB)
 local GameConfig = require(Shared.Config.GameConfig)
+local Recipes = require(Shared.Config.Recipes)
 
 local SH = {}
 local R
@@ -71,7 +77,12 @@ local function atBox(player, which)
 	if not root or not p then
 		return nil, nil, "Still loading"
 	end
-	if which == "hold" then
+	if which == "larder" then
+		if R.ShipService.Under(player) ~= ship then
+			return nil, nil, "Board your own ship first"
+		end
+		return ship, chestOf(p, ship.slot, true, "hold")
+	elseif which == "hold" then
 		local box = holdBox(ship)
 		if not box then
 			return nil, nil, "This ship has no Cargo Hold"
@@ -145,9 +156,11 @@ local function store(player, data, which)
 	if not def then
 		return false, "Unknown item"
 	end
-	local cat = which == "hold" and ItemDB.HoldCategory(e.id)
+	local cat = which ~= "chest" and ItemDB.HoldCategory(e.id)
 	if which == "hold" and not cat then
 		return false, "That isn't ship's stores: keep it in the Treasure Chest"
+	elseif which == "larder" and cat ~= "food" then
+		return false, "Only food goes in the larder"
 	end
 	local have = e.qty or 1
 	local qty = math.clamp(math.floor(tonumber(data.qty) or have), 1, have)
@@ -230,8 +243,8 @@ local function take(player, data, which)
 			break
 		end
 	end
-	if not e then
-		return false, which == "hold" and "Not in the hold" or "Not in the chest"
+	if not e or (which == "larder" and ItemDB.HoldCategory(e.id) ~= "food") then
+		return false, which == "chest" and "Not in the chest" or "Not in the hold"
 	end
 	local def = ItemDB.Get(e.id)
 	local have = e.qty or 1
@@ -319,6 +332,100 @@ function SH.HoldTake(player, ship, id, want)
 		R.PlayerService.MarkDirty(player)
 	end
 	return got
+end
+
+-- ===== 0.1.287 N5: the Larder =====
+local GC = GameConfig.Galley
+
+-- 1-3 for a cooked dish (Config/Recipes: <id> / <id>_2 / <id>_3), nil for anything else (raw food is for the stove)
+local function dishStars(id)
+	local base, st = string.match(id, "^(.-)_(%d)$")
+	if base and Recipes.ById[base] then
+		return math.clamp(tonumber(st) or 1, 1, 3)
+	end
+	return Recipes.ById[id] and 1 or nil
+end
+SH.DishStars = dishStars
+
+-- dishes in the larder, and the best one (most stars)
+local function larderDishes(hold)
+	local n, best, bestStars = 0, nil, 0
+	for _, e in ipairs(hold and hold.items or {}) do
+		local st = dishStars(e.id)
+		if st then
+			n += e.qty or 1
+			if st > bestStars then
+				best, bestStars = e, st
+			end
+		end
+	end
+	return n, best, bestStars
+end
+
+function SH.OpenLarder(player)
+	local ship = R.ShipService.GetShipOf(player)
+	if not ship or not ship.slot or ship.sinking then
+		return false, "Launch your ship first"
+	end
+	local _, chest, why = atBox(player, "larder")
+	if not chest then
+		return false, why
+	end
+	R.PlayerService.MarkDirty(player)
+	Net.Push(player, "OpenPanel", { name = "ShipHold", args = { slot = ship.slot, name = ship.model:GetAttribute("ShipName"), larder = true } })
+	return true
+end
+
+local function tellAboard(ship, text, kind)
+	for _, pl in ipairs(Players:GetPlayers()) do
+		if R.ShipService.Under(pl) == ship then
+			R.PlayerService.Notify(pl, text, kind)
+		end
+	end
+end
+
+-- once a second per launched ship (ShipService slowTick)
+function SH.MealTick(ship, now)
+	if ship.npc or ship.test or ship.sinking or not ship.morale or not ship.slot or not ship.owner then
+		return
+	end
+	local hold = holdOf(ship.owner, ship)
+	local n, best, stars = larderDishes(hold)
+	if (ship.crewN or 0) <= 0 then
+		ship.mealAt = nil
+	else
+		if not ship.mealAt then
+			ship.mealAt = now + GC.MealEvery
+			ship.model:SetAttribute("MealAt", workspace:GetServerTimeNow() + GC.MealEvery)
+		end
+		if now >= ship.mealAt then
+			ship.mealAt = now + GC.MealEvery
+			ship.model:SetAttribute("MealAt", workspace:GetServerTimeNow() + GC.MealEvery)
+			if best then
+				best.qty = (best.qty or 1) - 1
+				if best.qty <= 0 then
+					table.remove(hold.items, table.find(hold.items, best))
+				end
+				n -= 1
+				R.PlayerService.MarkDirty(ship.owner)
+				local gain = GC.MealMorale[stars] or GC.MealMorale[1]
+				ship.morale = math.min(100, ship.morale + gain)
+				ship.model:SetAttribute("Morale", math.floor(ship.morale))
+				local def = ItemDB.Get(best.id)
+				tellAboard(ship, "The crew sits down to " .. (def and def.name or "a meal") .. " from the larder (+" .. gain .. " morale)", "good")
+			else
+				ship.morale = math.max(0, ship.morale - GC.Hungry)
+				ship.model:SetAttribute("Morale", math.floor(ship.morale))
+				tellAboard(ship, "The larder is bare: the crew goes hungry (-" .. GC.Hungry .. " morale). Stock it with cooked food.", "bad")
+			end
+		end
+	end
+	if ship.model:GetAttribute("Larder") ~= n then
+		ship.model:SetAttribute("Larder", n)
+	end
+	if not ship.mealAt and ship.model:GetAttribute("MealAt") then
+		ship.model:SetAttribute("MealAt", nil)
+	end
 end
 
 -- ===== below deck =====
@@ -419,11 +526,14 @@ function SH.Start()
 	end, 0.15)
 	Net.Handle("ChestCoins", coins, 0.3)
 	Net.Handle("HoldStore", function(pl, d)
-		return store(pl, d, "hold")
+		return store(pl, d, type(d) == "table" and d.larder == true and "larder" or "hold")
 	end, 0.15)
 	Net.Handle("HoldTake", function(pl, d)
-		return take(pl, d, "hold")
+		return take(pl, d, type(d) == "table" and d.larder == true and "larder" or "hold")
 	end, 0.15)
+	Net.Handle("OpenLarder", function(pl)
+		return SH.OpenLarder(pl)
+	end, 0.5)
 	-- who is below deck (InHold): Swim / Underwater leave them dry even though the room sits under the waterline
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)

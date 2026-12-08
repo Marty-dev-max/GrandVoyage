@@ -101,7 +101,10 @@ local function sloop()
 	d.add("RopeCoil", 2.6, 0, 20.4, 0, { m = true })
 	d.add("OarBench", 0, 0, 26)
 	d.add("Quarters", 0, 0, 32) -- z 28..36, the door toward the mainmast
-	d.add("Bunk", 3, 0, 31.2, 0, { m = true }) -- heads against the bow wall
+	-- 0.1.287 N5: bunks along the side walls (heads against the hull, like the Galleon's) so the galley stove fits at
+	-- the bow end of the quarters, its firebox door facing the aisle
+	d.add("Bunk", 3.5, 0, 30, 270, { m = true })
+	d.add("GalleyStove", 0, 0, 33.9, 180)
 	d.add("SmallMast", 0, 0, 38)
 	d.add("RamHead", 0, -2.5, 47)
 	d.add("Jib", 0, 0, 42) -- v0.25.153: power part on the bow
@@ -124,6 +127,7 @@ local function galleon()
 	d.add("LargeMast", 0, 0, 46, 0, { sy = 1.1 })
 	d.add("CrewCabin", 6, 0, 40, 0, { m = true })
 	d.add("CargoHold", 0, 0, 40)
+	d.add("GalleyStove", 0, 0, 34) -- 0.1.287 N5: on the main deck between the mainmast and the hatch
 	d.add("HeavyCannon", 9.5, 0, 25, 270, { m = true })
 	d.add("HeavyCannon", 9.5, 0, 34, 270, { m = true })
 	d.add("LightCannon", 8.5, 0, 49, 270, { m = true })
@@ -142,8 +146,8 @@ end
 
 P.List = {
 	{ id = "Dinghy", name = "Dinghy", desc = "A nimble little boat for one or two sailors.", design = dinghy() },
-	{ id = "Sloop", name = "Sloop", desc = "A decked sloop: captain's cabin under the helm, cargo hold, crew quarters, four guns, two masts.", design = sloop() },
-	{ id = "Galleon", name = "Galleon", desc = "A war galleon: captain's cabin, crew quarters with four bunks, cargo hold, eight guns, three masts.", design = galleon() },
+	{ id = "Sloop", name = "Sloop", desc = "A decked sloop: captain's cabin under the helm, cargo hold, crew quarters with a galley stove, four guns, two masts.", design = sloop() },
+	{ id = "Galleon", name = "Galleon", desc = "A war galleon: captain's cabin, crew quarters with four bunks, galley stove, cargo hold, eight guns, three masts.", design = galleon() },
 }
 P.ById = {}
 for _, e in ipairs(P.List) do

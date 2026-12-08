@@ -194,6 +194,11 @@ local function bedPrompts(ship)
 			R.ShipHomeService.OpenHold(pl, ship)
 		end)
 	end
+	-- 0.1.287 Ships v3 N5: the Galley Stove cooks like a campfire (CookService: the captain and their party)
+	local stove = ship.model:FindFirstChild("GalleyFire", true)
+	if stove and stove:IsA("BasePart") then
+		pcall(R.CookService.DressStove, stove, ship)
+	end
 	for _, child in ipairs(ship.model:GetChildren()) do
 		local def = child:IsA("Model") and ShipParts[child.Name]
 		if def and def.bed and child.PrimaryPart then
@@ -2440,6 +2445,7 @@ end
 local function slowTick(ship, now)
 	weatherShip(ship)
 	moraleTick(ship, now)
+	R.ShipHomeService.MealTick(ship, now) -- 0.1.287 N5: the crew eats from the larder
 	stationTick(ship)
 	-- Ships v3 N3: water pours in through the open leaks; NPC crews plug one now and then; the ship lists that way
 	local nLeaks = ship.leaks and #ship.leaks or 0

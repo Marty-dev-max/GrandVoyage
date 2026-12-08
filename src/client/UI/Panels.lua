@@ -2768,7 +2768,7 @@ end
 -- 0.1.281 Ship Home H3 Treasure Chest / 0.1.283 H4 Cargo Hold: bag on the left, the ship's store on the right.
 -- The hold has three shelves (ItemDB.HoldCategory, GameConfig.ShipHome.Hold stacks each) picked with tabs.
 local HOLD_TABS = {
-	{ "food", "🍖", "Provisions", "Food and cooking ingredients. Your crew will eat from here (the ship's larder)." },
+	{ "food", "🍖", "Provisions", "Food and cooking ingredients: the ship's larder. Your crew eats one cooked dish a day from here (more stars = more morale); raw food waits for the Galley Stove." },
 	{ "powder", "🛢️", "Powder & Shot", "Gunpowder, ammo and bombs. Chain / Bomb Shot take Gunpowder from here before your bag." },
 	{ "arms", "⚔️", "Arms", "Spare weapons, kept below deck." },
 }
@@ -2776,10 +2776,18 @@ local holdTab = "food"
 local function shipStore(args, hold)
 	args = type(args) == "table" and args or {}
 	local key = tostring(args.slot or 1)
-	local win = hold and UI.Window("ShipHold", "Cargo Hold", UDim2.fromOffset(1000, 640), T.Gold, "📦")
+	-- 0.1.287 N5: the Larder (args.larder) = the Provisions shelf alone, opened anywhere aboard from the morale bar
+	local larder = hold and args.larder == true
+	local win = hold and UI.Window("ShipHold", larder and "Larder" or "Cargo Hold", UDim2.fromOffset(1000, 640), T.Gold, larder and "🍖" or "📦")
 		or UI.Window("ShipChest", "Treasure Chest", UDim2.fromOffset(1000, 640), T.Gold, "💰")
 	local HC = GameConfig.ShipHome
 	local store, take = hold and "HoldStore" or "ChestStore", hold and "HoldTake" or "ChestTake"
+	if larder then
+		holdTab = "food"
+	end
+	local function move(action, uid, qty)
+		req(action, { uid = uid, qty = qty, larder = larder or nil })
+	end
 	local function fill()
 		clear(win.body)
 		local p = State.profile or {}
@@ -2800,7 +2808,9 @@ local function shipStore(args, hold)
 			end
 			local tabs = {}
 			for _, t in ipairs(HOLD_TABS) do
-				table.insert(tabs, { t[1], t[2], t[3] .. " " .. (used[t[1]] or 0) .. "/" .. (HC.Hold[t[1]] or 0) })
+				if not larder or t[1] == "food" then
+					table.insert(tabs, { t[1], t[2], t[3] .. " " .. (used[t[1]] or 0) .. "/" .. (HC.Hold[t[1]] or 0) })
+				end
 				if t[1] == holdTab then
 					tabInfo = t
 				end
@@ -2852,11 +2862,11 @@ local function shipStore(args, hold)
 				n += 1
 				local qty = e.qty or 1
 				local buttons = { { qty > 1 and "STORE 1" or "STORE", T.Gold, function()
-					req(store, { uid = e.uid, qty = 1 })
+					move(store, e.uid, 1)
 				end } }
 				if qty > 1 then
 					table.insert(buttons, { "ALL", T.Gold, function()
-						req(store, { uid = e.uid, qty = qty })
+						move(store, e.uid, qty)
 					end })
 				end
 				shopCard(bagGrid, { def = def, entry = e, order = n, qty = qty > 1 and qty or nil, buttons = buttons })
@@ -2873,11 +2883,11 @@ local function shipStore(args, hold)
 				shown += 1
 				local qty = e.qty or 1
 				local buttons = { { qty > 1 and "TAKE 1" or "TAKE", T.Green, function()
-					req(take, { uid = e.uid, qty = 1 })
+					move(take, e.uid, 1)
 				end } }
 				if qty > 1 then
 					table.insert(buttons, { "ALL", T.Green, function()
-						req(take, { uid = e.uid, qty = qty })
+						move(take, e.uid, qty)
 					end })
 				end
 				shopCard(chestGrid, { def = def, entry = e, order = i, qty = qty > 1 and qty or nil, buttons = buttons })

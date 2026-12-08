@@ -3,6 +3,9 @@
 -- CookFire); E -> push OpenPanel Cook -> client UI/Cook.lua. "CookStart" { recipe } checks the fire, the Cook
 -- level and the ingredients and starts a Timing Bar (MasteryService.TimingStart); "CookFinish" { token, t } takes
 -- the ingredients and gives the dish with 1-3 stars (Config/Recipes ItemId) + Cook Mastery XP.
+-- 0.1.287 (Ships v3 N5): a ship's Galley Stove (part GalleyFire, CS.DressStove from ShipService) is a cooking fire
+-- too, for the captain and their party only (attribute ShipOwner); the Ship's Cook on post aboard (R3 station "Cook")
+-- gets GameConfig.Galley.CookGreen x the green zone there.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
@@ -10,6 +13,7 @@ local Recipes = require(Shared.Config.Recipes)
 local MasteryCfg = require(Shared.Config.Mastery)
 local ItemDB = require(Shared.Modules.ItemDB)
 local Net = require(Shared.Modules.Net)
+local GameConfig = require(Shared.Config.GameConfig)
 
 local CS = {}
 local R
@@ -56,17 +60,67 @@ local function dress(fire)
 	end)
 end
 
+-- a ship's stove: only the captain and their party cook on it
+local function mayUse(player, part)
+	local owner = part:GetAttribute("ShipOwner")
+	if not owner then
+		return true
+	end
+	if owner == player.UserId then
+		return true
+	end
+	local cap = game:GetService("Players"):GetPlayerByUserId(owner)
+	return cap ~= nil and R.PartyService.Same(cap, player)
+end
+
+-- 0.1.287 N5: the Galley Stove of a launched ship (ShipService bedPrompts): a "Cook" prompt like a campfire's
+function CS.DressStove(part, ship)
+	if part:FindFirstChild("CookPrompt") then
+		return
+	end
+	part:SetAttribute("ShipOwner", ship.owner and ship.owner.UserId or nil)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "CookPrompt"
+	prompt.ActionText = "Cook"
+	prompt.ObjectText = "Galley Stove"
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = part
+	CollectionService:AddTag(part, TAG)
+	prompt.Triggered:Connect(function(player)
+		if not mayUse(player, part) then
+			R.PlayerService.Notify(player, "Only the captain's crew cooks in this galley", "bad")
+			return
+		end
+		Net.Push(player, "OpenPanel", { name = "Cook" })
+	end)
+end
+
+-- the cooking fire within reach (nil if none); a ship's stove counts for its captain and their party
 function CS.NearFire(player)
 	local root = R.PlayerService.Root(player)
 	if not root then
-		return false
+		return nil
 	end
 	for _, part in ipairs(CollectionService:GetTagged(TAG)) do
-		if part.Parent and (part.Position - root.Position).Magnitude <= REACH then
-			return true
+		if part.Parent and (part.Position - root.Position).Magnitude <= REACH and mayUse(player, part) then
+			return part
 		end
 	end
-	return false
+	return nil
+end
+
+-- the Ship's Cook on post on the ship whose stove this is: a wider green zone
+local function galleyBonus(player, fire)
+	if not fire:GetAttribute("ShipOwner") then
+		return nil
+	end
+	local ship = R.ShipService.Under(player)
+	if ship and ship.stations and ship.stations[player.UserId] == "Cook" and fire:IsDescendantOf(ship.model) then
+		return GameConfig.Galley.CookGreen
+	end
+	return nil
 end
 
 local function hasAll(player, recipe)
@@ -102,7 +156,8 @@ function CS.Start()
 		if not p or not recipe then
 			return false, "Unknown recipe"
 		end
-		if not CS.NearFire(player) then
+		local fire = CS.NearFire(player)
+		if not fire then
 			return false, "Stand by a campfire"
 		end
 		if MasteryCfg.Level(p, "Cook") < recipe.lv then
@@ -112,7 +167,7 @@ function CS.Start()
 		if not ok then
 			return false, "Not enough " .. missing
 		end
-		local run = R.MasteryService.TimingStart(player, "Cook", recipe.id)
+		local run = R.MasteryService.TimingStart(player, "Cook", recipe.id, galleyBonus(player, fire))
 		if not run then
 			return false
 		end

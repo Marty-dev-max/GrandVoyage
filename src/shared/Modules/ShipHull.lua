@@ -53,6 +53,7 @@ H.SailFalloff = 0.85
 H.OarFalloff = 0.9
 -- cannons: the bore (sx) and barrel (sz) scale range 0.7..1.6
 H.CannonScale = { min = 0.7, max = 1.6 }
+H.StoveMinLen = 20 -- 0.1.287 N5: a Galley Stove needs a hull this long (Dinghy 13.5, Sloop 44)
 -- R5 (owner: masts looked narrow, they tuned their own to x1.25): a new mast (Builder) and the preset masts start at
 -- this width scale so the sail reads a bit wider than the hull. Saved ships keep whatever sx they have.
 H.SailWidth = 1.25
@@ -891,6 +892,12 @@ function H.Compute(design)
 		r.speedBonus += def.speedBonus or 0
 		if it.id == "Helm" then
 			r.helm += 1
+		end
+		if def.stove and not r.holdWhy then -- 0.1.287 Ships v3 N5: no cooking fire in a rowing boat
+			local nodes = design.hull.nodes
+			if (nodes[#nodes] and nodes[#nodes].z or 0) < H.StoveMinLen then
+				r.holdWhy = "Galley Stove: needs a Sloop or bigger (a hull " .. H.StoveMinLen .. "+ long)"
+			end
 		end
 		if def.hold and not r.holdWhy then
 			local okRoom, why = H.HoldRoom(design, it)

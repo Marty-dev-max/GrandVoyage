@@ -125,6 +125,11 @@ part("Bunk", { name = "Bunk", category = "Utility", weight = 10, hp = 30, size =
 -- from here first) / Arms
 part("CargoHold", { name = "Cargo Hold", category = "Hull", weight = 30, hp = 160, size = Vector3.new(0.75, 0.125, 0.75), hold = true, max = 1,
 	color = Color3.fromRGB(96, 66, 42), material = "WoodPlanks", cost = { beli = 1800, Wood = 10, IronIngot = 1 } })
+-- 0.1.287 (Ships v3 N5, docs/Plan-Ships-v3.md sec 5): an iron galley stove with a real fire = cook any recipe at sea
+-- (CookService takes the ship's "Cook" prompt like a campfire; the captain and their party). One per ship, Sloop or
+-- bigger (hull StoveMinLen+ long). The Ship's Cook on post here gets a wider green zone on the Timing Bar
+part("GalleyStove", { name = "Galley Stove", category = "Utility", weight = 25, hp = 80, size = Vector3.new(0.75, 0.75, 0.6), stove = true, max = 1,
+	color = Color3.fromRGB(58, 56, 60), material = "Metal", cost = { beli = 2500, IronIngot = 4, Wood = 2 } })
 part("Bedroll", { name = "Bedroll", category = "Utility", weight = 1, hp = 10, size = Vector3.new(0.5, 0.25, 0.3), bed = true,
 	color = Color3.fromRGB(178, 74, 58), cost = { beli = 80, SailCloth = 1 } })
 part("RamHead", { name = "Ram Figurehead", category = "Utility", weight = 15, hp = 60, max = 1, figurehead = true,

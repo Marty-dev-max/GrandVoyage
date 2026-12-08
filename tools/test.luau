@@ -1882,6 +1882,81 @@ do
 	end
 	print("  ship homes (H5):", errors == before)
 end
+-- 0.1.287 Ships v3 N5: Galley Stove (cook at sea) + Larder (crew meals)
+do
+	local before = errors
+	local P = req(Shared.Config.ShipPresets)
+	local Hull = req(Shared.Modules.ShipHull)
+	local Parts = req(Shared.Config.ShipParts).Parts
+	local G = GameConfig.Ship.GridSize
+	local GC = GameConfig.Galley
+	local S = Parts.GalleyStove
+	check(S and S.stove and S.max == 1 and S.category == "Utility", "N5: GalleyStove part (stove, one per ship)")
+	check(GC and GC.CookGreen > 1 and GC.MealEvery > 0 and GC.Hungry >= 0
+		and GC.MealMorale[1] > 0 and GC.MealMorale[1] < GC.MealMorale[2] and GC.MealMorale[2] < GC.MealMorale[3], "N5: GameConfig.Galley numbers")
+	-- a Dinghy is too small for a stove
+	local dd = Hull.Clone(P.ById.Dinghy.design)
+	table.insert(dd.items, { id = "GalleyStove", x = 0, y = 0, z = 4, r = 0 })
+	local dst = ShipStats.Compute(dd, 0)
+	local why = Hull.Compute(dd).holdWhy
+	check(not dst.valid and tostring(why):find("Galley Stove") ~= nil, "N5: a Dinghy with a Galley Stove is not valid: " .. tostring(why))
+	local function rect(it)
+		local def = Parts[it.id]
+		local sx, sz = def.size.X * G * (it.sx or 1), def.size.Z * G * (it.sz or 1)
+		if (it.r or 0) % 180 == 90 then
+			sx, sz = sz, sx
+		end
+		return it.x - sx / 2, it.x + sx / 2, it.z - sz / 2, it.z + sz / 2
+	end
+	for _, id in ipairs({ "Sloop", "Galleon" }) do
+		local d = P.ById[id].design
+		local stoves, stove = 0, nil
+		for _, it in ipairs(Hull.Expand(d)) do
+			if it.id == "GalleyStove" then
+				stoves += 1
+				stove = it
+			end
+		end
+		check(stoves == 1, "N5: " .. id .. " has one Galley Stove: " .. stoves)
+		check(ShipStats.Compute(d, 0).valid, "N5: " .. id .. " still valid with its stove")
+		if stove then
+			-- the hearth (0.25 past the body) clears every other deck item that is not a room
+			local x0, x1, z0, z1 = rect(stove)
+			x0, x1, z0, z1 = x0 - 0.25, x1 + 0.25, z0 - 0.25, z1 + 0.25
+			for _, it in ipairs(Hull.Expand(d)) do
+				local def = Parts[it.id]
+				if not (it.id == stove.id and it.x == stove.x and it.z == stove.z) and def and not def.conform and math.abs((it.y or 0) - stove.y) < 2 and def.size then
+					local a0, a1, b0, b1 = rect(it)
+					check(not (a1 > x0 and a0 < x1 and b1 > z0 and b0 < z1), "N5: " .. id .. " stove overlaps " .. it.id .. " at x " .. it.x .. " z " .. it.z)
+				end
+			end
+			-- inside a room: clear of its walls
+			for _, room in ipairs(Hull.Expand(d)) do
+				if Parts[room.id].conform == "cabin" then
+					local rows = Hull.ConformRows(d, room)
+					local r0, r1 = rows[1].z0, rows[#rows].z1
+					if stove.z > r0 and stove.z < r1 then
+						check(z0 >= r0 + 0.39 and z1 <= r1 - 0.39, "N5: " .. id .. " stove pokes through the " .. room.id .. " end walls")
+						for _, r in ipairs(rows) do
+							if r.z1 > z0 and r.z0 < z1 then
+								check(math.max(math.abs(x0), math.abs(x1)) <= r.hw - 0.39, "N5: " .. id .. " stove pokes through the " .. room.id .. " side wall")
+							end
+						end
+					end
+				end
+			end
+		end
+		local okB, model = pcall(Hull.Build, d, roblox.CFrame.new(), nil, req(Shared.Modules.ShipModel).BuildPart)
+		check(okB, "N5: building the " .. id .. " failed: " .. tostring(model))
+		if okB then
+			local fire = model:FindFirstChild("GalleyFire", true)
+			check(fire ~= nil and fire:FindFirstChildWhichIsA("Fire") ~= nil, "N5: " .. id .. " stove has a GalleyFire part with a Fire")
+			local sm = model:FindFirstChild("GalleyStove")
+			check(sm and sm:FindFirstChildWhichIsA("PointLight", true) ~= nil and sm:FindFirstChildWhichIsA("Smoke", true) ~= nil, "N5: " .. id .. " stove glows and smokes")
+		end
+	end
+	print("  galley stove + larder (N5):", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

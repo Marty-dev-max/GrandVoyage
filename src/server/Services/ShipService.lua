@@ -839,19 +839,42 @@ local function deckTop(ship)
 	return ship.root.Position.Y + ship.root.Size.Y / 2
 end
 
--- your own ship's fixed repair points: Hull (mid deck), Mast (at the first mast), Helm (by the wheel), each gun
+-- the walkable deck under a spot: a ray down onto the ship's solid parts (sails, rigging and see-through bits are
+-- skipped); deckTop is the fallback. Studio 0.1.276: on a Dinghy (no "Helm" model) deckTop gave the keel plank, 5
+-- studs under the deck, so the points sat inside the hull
+local function deckAt(ship, pos)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { ship.model }
+	local from = Vector3.new(pos.X, ship.root.Position.Y + 40, pos.Z)
+	for _ = 1, 8 do
+		local hit = workspace:Raycast(from, Vector3.new(0, -60, 0), params)
+		if not hit then
+			break
+		end
+		local p = hit.Instance
+		if p.CanCollide and p.Transparency < 1 and not p:IsA("Seat") and not p:IsA("VehicleSeat") and hit.Normal.Y > 0.6 then
+			return hit.Position.Y
+		end
+		from = hit.Position - Vector3.new(0, 0.05, 0)
+	end
+	return deckTop(ship)
+end
+
+-- your own ship's fixed repair points: Hull (mid deck), Mast (at the first mast), Helm (beside the helm seat, where the
+-- steerer stands; Studio 0.1.276: the Dinghy's helm part is its Rudder, which hangs off the stern over the water),
+-- each gun
 local function makeRepairPoints(ship)
 	if not ship.owner or ship.test then
 		return
 	end
 	local root = ship.root
-	local y = deckTop(ship) + 2.5
 	ship.points = {}
 	local function at(kind, pos)
 		local a = Instance.new("Attachment")
 		a.Name = "GVRepair" .. kind
 		a.Parent = root
-		a.WorldPosition = Vector3.new(pos.X, y, pos.Z)
+		a.WorldPosition = Vector3.new(pos.X, deckAt(ship, pos) + 2.5, pos.Z)
 		ship.points[kind] = repairPrompt(a, kind, kind)
 	end
 	at("Hull", root.Position + root.CFrame.LookVector * 2)
@@ -860,13 +883,19 @@ local function makeRepairPoints(ship)
 		at("Mast", rig.models[1]:GetPivot().Position + root.CFrame.RightVector * 2)
 	end
 	if helm and helm.models[1] then
-		local wheel = helm.models[1]
-		for _, m in ipairs(helm.models) do
-			if m.Name == "Helm" then
-				wheel = m
+		if ship.seat then
+			at("Helm", ship.seat.Position + root.CFrame.RightVector * 3)
+		else
+			local wheel = helm.models[1]
+			for _, m in ipairs(helm.models) do
+				if m.Name == "Helm" then
+					wheel = m
+				end
 			end
+			-- pulled toward the middle of the ship so it stays over the deck
+			local p = wheel:GetPivot().Position
+			at("Helm", p + (root.Position - p) * Vector3.new(1, 0, 1) * 0.25)
 		end
-		at("Helm", wheel:GetPivot().Position - root.CFrame.LookVector * 2.5)
 	end
 	for i, c in ipairs(ship.cannons) do
 		local main = c.max and (c.model.PrimaryPart or c.model:FindFirstChildWhichIsA("BasePart", true))

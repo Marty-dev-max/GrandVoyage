@@ -28,11 +28,13 @@ end
 local function headTop(char, head)
 	local top = head.Position.Y + head.Size.Y / 2
 	for _, p in ipairs(char:GetDescendants()) do
-		if p:IsA("BasePart") and p ~= head and p.Name ~= "HumanoidRootPart" and p.Transparency < 1 then
+		-- arms / hands (a raised fist or the long voxel hand) would make the plate bob: only the head and what sits on it
+		if p:IsA("BasePart") and p ~= head and p.Name ~= "HumanoidRootPart" and p.Transparency < 1 and not p.Name:find("Arm") and not p.Name:find("Hand") and not p:FindFirstAncestorOfClass("Tool") then
 			local d = p.Position - head.Position
 			if math.abs(d.X) < 2.2 and math.abs(d.Z) < 2.2 and d.Y > -1 and d.Y < 4 then
-				local s = p.Size
-				top = math.max(top, p.Position.Y + math.max(s.X, s.Y, s.Z) * 0.5) -- any rotation: half the longest side
+				local c, s = p.CFrame, p.Size -- the box's real half-height in world Y, whatever its rotation
+				local half = (math.abs(c.RightVector.Y) * s.X + math.abs(c.UpVector.Y) * s.Y + math.abs(c.LookVector.Y) * s.Z) * 0.5
+				top = math.max(top, p.Position.Y + half)
 			end
 		end
 	end

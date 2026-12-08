@@ -1145,6 +1145,7 @@ end
 local LOY = Recruits.Loyalty
 local deedAt = setmetatable({}, weak) -- player -> { [deed] = os.clock() }
 local timers = setmetatable({}, weak) -- player -> { sea = s aboard, idle = s ashore, grumble = os.clock() }
+local deserted = setmetatable({}, weak) -- player -> records that jumped ship this session (Admin "loyalty rehire" undoes a test)
 
 local function modelOf(player, seed)
 	local f = followers[player] and followers[player][seed]
@@ -1169,8 +1170,9 @@ local function sayOver(model, text, color)
 	bb.Name = "CrewSay"
 	bb.Adornee = part
 	bb.Size = UDim2.fromOffset(220, 34)
-	bb.StudsOffsetWorldSpace = Vector3.new(0, 5.2, 0)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, 8, 0) -- 0.1.290 (Studio check): above their nameplate, not on it
 	bb.MaxDistance = 90
+	bb.AlwaysOnTop = true -- the captain usually stands between the camera and a follower
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.fromScale(1, 1)
 	lbl.BackgroundColor3 = Color3.fromRGB(16, 24, 44)
@@ -1291,6 +1293,8 @@ function RS.PortCall(player)
 				sayOver(m, "I'm done with this ship. Farewell!", Color3.fromRGB(255, 150, 130))
 			end
 			table.insert(gone, r.name)
+			deserted[player] = deserted[player] or {}
+			table.insert(deserted[player], r)
 		end
 	end
 	if #gone > 0 then
@@ -1343,6 +1347,40 @@ local function loyaltyClock(player, p, ship)
 	end
 end
 RS.LoyaltyClock = loyaltyClock
+
+-- dev only (Admin "loyalty" rehire / json:): put a sailor record back in the crew (loyalty reset to Start)
+function RS.Rehire(player, rec)
+	local p = R.DataService.Get(player)
+	if not (p and Recruits.ValidRecord(rec)) then
+		return false, "bad record"
+	end
+	p.recruits = p.recruits or {}
+	for _, o in ipairs(p.recruits) do
+		if o.seed == rec.seed then
+			return false, rec.name .. " already sails with you"
+		end
+	end
+	local r = Recruits.Record(rec)
+	r.loyalty = math.max(Recruits.Loyalty.Start, tonumber(rec.loyalty) or 0)
+	r.order, r.stance = rec.order, rec.stance
+	table.insert(p.recruits, r)
+	normalize(p)
+	p.crew = (p.crew or 0) + 1
+	player:SetAttribute("Crew", p.crew)
+	R.PlayerService.MarkDirty(player)
+	return true, r.name .. " is back"
+end
+function RS.RehireDeserted(player)
+	local list = deserted[player] or {}
+	deserted[player] = nil
+	local names = {}
+	for _, r in ipairs(list) do
+		if RS.Rehire(player, r) then
+			table.insert(names, r.name)
+		end
+	end
+	return #names > 0 and (table.concat(names, ", ") .. " came back") or "nobody to bring back"
+end
 
 -- a Hold Here spot: the picked point if it is close to the captain and on the ground, else in front of them
 local function holdSpot(player, pos)

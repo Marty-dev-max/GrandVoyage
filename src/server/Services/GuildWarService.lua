@@ -531,7 +531,18 @@ function GW.Start()
 			ship.mealAt = 0
 			return true
 		elseif data.cmd == "loyalty" then -- 0.1.289 Ships v3 N6: "+20" / "-20" every sailor, "port" = a port call, "deed:<Deed>"
+			-- 0.1.290: "rehire" = this session's deserters come back; "json:{record}" = put a saved sailor record back
 			local p = R.DataService.Get(player)
+			local v0 = tostring(data.value)
+			if v0 == "rehire" then
+				return true, R.RecruitService.RehireDeserted(player)
+			elseif string.sub(v0, 1, 5) == "json:" then
+				local ok, rec = pcall(game:GetService("HttpService").JSONDecode, game:GetService("HttpService"), string.sub(v0, 6))
+				if not ok then
+					return false, "bad json"
+				end
+				return R.RecruitService.Rehire(player, rec)
+			end
 			if not (p and p.recruits and #p.recruits > 0) then
 				return false, "no sailors"
 			end

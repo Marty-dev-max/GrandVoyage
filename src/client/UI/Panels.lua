@@ -5000,7 +5000,7 @@ function Panels.Settings(args)
 				{ "Deed: Boss (Glory)", "loyalty", "deed:Boss" }, { "Deed: Rob ship (Gold)", "loyalty", "deed:RobShip" },
 				{ "Deed: New island (Horizon)", "loyalty", "deed:Discover" }, { "Deed: Release (Order)", "loyalty", "deed:Release" },
 				{ "Deed: Sink Marine (Freedom)", "loyalty", "deed:SinkMarine" }, { "Deed: Revive (Kin)", "loyalty", "deed:Revive" },
-				{ "Port call (Disloyal leave)", "loyalty", "port" }, { "+2 Grilled Fish", "give", "GrilledFish:2" } })
+				{ "Port call (Disloyal leave)", "loyalty", "port" }, { "Bring deserters back", "loyalty", "rehire" }, { "+2 Grilled Fish", "give", "GrilledFish:2" } })
 			devGrid("NPC Ships + White Flag (N4)", "⚐", T.Red, { { "Spawn Pirate Dinghy ahead", "shippart", "spawn:Pirate1" },
 				{ "Spawn Marine Sloop ahead", "shippart", "spawn:Marine1" }, { "Strike its colours", "shippart", "yield" }, { "Storm on it", "shippart", "storm" },
 				{ "Storm sinks it (wreck)", "shippart", "stormsink" }, { "NPC ship info", "shippart", "info" }, { "Chain Shot it", "shippart", "chain" } })

@@ -60,6 +60,7 @@ local SMALL_HULL = { { 0, 2.1, 2.8, "F" }, { 3.5, 2.7, 3, "U" }, { 7, 2.6, 3, "U
 local DINGHY_HULL = { { 0, 3.2, 3.2, "F" }, { 4, 4, 3.4, "U" }, { 8.5, 3.8, 3.4, "U" }, { 11.5, 2.8, 3.2, "U" }, { 13.5, 1, 2.8, "V" } }
 local function dinghy(name)
 	local d = new(name or "Dinghy", DINGHY_HULL, { bow = 0, stern = 1, wall = 1.5, material = "Pine" })
+	d.add("Bedroll", 0, 0, 0.7) -- 0.1.280 H2: sleep aboard (spawn point), against the transom under the stern seat
 	d.add("SeatBench", 0, 0, 2.2)
 	d.add("Swivel", 0, 1.5, 12.4) -- a bow chaser on the stem
 	d.add("OarBench", 0, 0, 6)
@@ -145,6 +146,7 @@ local function oldRowboat(name)
 end
 local function rowboat(name)
 	local d = new(name or "Little Dinghy", SMALL_HULL, { bow = 0, stern = 1, wall = 1.5, material = "Pine" })
+	d.add("Bedroll", 0, 0, 0.7) -- 0.1.280 H2: sleep aboard (spawn point)
 	d.add("SeatBench", 0, 0, 2.3)
 	d.add("OarBench", 0, 0, 5.9)
 	d.add("SeatBench", 0, 0, 8.8)
@@ -215,6 +217,37 @@ function P.Shrink(d)
 	nd.gift = table.clone(d.gift or cost)
 	nd.paid = table.clone(d.paid or cost)
 	return nd
+end
+
+-- 0.1.280 (Ship Home H2): a small rowboat / Dinghy saved on 0.1.279 (no bed yet) gets its Bedroll, as a gift
+function P.AddBed(d)
+	if type(d) ~= "table" or d.v ~= 2 or type(d.hull) ~= "table" or type(d.hull.nodes) ~= "table" or type(d.items) ~= "table" then
+		return false
+	end
+	for _, hull in ipairs({ SMALL_HULL, DINGHY_HULL }) do
+		local same = #d.hull.nodes == #hull
+		for i, nd in ipairs(hull) do
+			local o = d.hull.nodes[i]
+			same = same and type(o) == "table" and o.z == nd[1] and o.w == nd[2] and o.d == nd[3]
+		end
+		if same then
+			local Parts = require(Shared.Config.ShipParts).Parts
+			for _, it in ipairs(d.items) do
+				if type(it) == "table" and Parts[it.id] and Parts[it.id].bed then
+					return false
+				end
+			end
+			table.insert(d.items, 1, { id = "Bedroll", x = 0, y = 0, z = 0.7, r = 0, sx = 1, sy = 1, sz = 1 })
+			for k, v in pairs(Parts.Bedroll.cost) do
+				d.gift = d.gift or {}
+				d.paid = d.paid or {}
+				d.gift[k] = (d.gift[k] or 0) + v
+				d.paid[k] = (d.paid[k] or 0) + v
+			end
+			return true
+		end
+	end
+	return false
 end
 
 -- v0.25.154 (owner: "rebuild the ships we have"): old grid ships (v1) and the lumpy hulls fitted from them

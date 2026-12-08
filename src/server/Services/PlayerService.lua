@@ -659,6 +659,14 @@ local function onCharacter(player, char)
 		-- 0.1.61 (owner): the first spawn of a session puts you back where you logged out (p.lastPos), if that
 		-- spot is still solid dry ground; else, remake R2: on its home island at its Origin's spot (Config/Origins)
 		local cf = not rejoined[player] and not p.originSpawn and PS.LastPosCFrame(p, char) or nil
+		-- 0.1.280 Ship Home H2: after a knock-out, a bed aboard a ship that still floats out at sea comes first
+		if rejoined[player] and p.shipBed and not p.originSpawn then
+			local ok, bedCf = pcall(R.ShipService.BedSpawn, player, p)
+			if ok and bedCf then
+				PS.TeleportTo(player, bedCf) -- not `far`: an anchored root on a moving deck gets left behind
+				return
+			end
+		end
 		-- U4 Island Affinity: after a knock-out you wake up at your home port (a Trusted island you picked)
 		local home = rejoined[player] and R.AffinityService and R.AffinityService.HomeIsland(p) or nil
 		rejoined[player] = true

@@ -71,7 +71,7 @@ part("OarBench", { name = "Oar Bench", category = "Sail", weight = 15, hp = 50, 
 	oar = 7, color = Color3.fromRGB(170, 120, 75), cost = { beli = 300, Wood = 3 } })
 -- 0.1.279 (owner): passenger seats in the hull. One seat per ~3.4 studs of bench (a Dinghy bench seats one: 3 aboard
 -- with the rower is tight); "Sit" prompt, ShipService.benchSeats
-part("SeatBench", { name = "Bench Seat", category = "Utility", weight = 4, hp = 30, size = Vector3.new(1, 1, 0.5), conform = "thwart", seats = true,
+part("SeatBench", { name = "Bench Seat", category = "Utility", weight = 3, hp = 30, size = Vector3.new(1, 1, 0.5), conform = "thwart", seats = true,
 	color = Color3.fromRGB(176, 128, 82), cost = { beli = 120, Wood = 2 } })
 -- Weapons
 -- v0.25.153 (Plan-Ships-v2 #24 #25): cannon = { damage, range, trav = half traverse arc (deg), reload x, speed x (shot),
@@ -104,6 +104,12 @@ part("KegRack", { name = "Powder Keg Rack", category = "Weapon", weight = 30, hp
 -- Cabins / decoration
 part("CrewCabin", { name = "Crew Cabin", category = "Utility", weight = 45, hp = 160, size = Vector3.new(2, 2, 2),
 	crew = 4, color = Color3.fromRGB(180, 120, 80), cost = { beli = 2000, Wood = 10 } })
+-- 0.1.280 (owner, Ship Home H2: "a bed to set spawn, the Dinghy can sleep aboard too"): "Sleep" on a bed = you wake up
+-- on this ship after a knock-out while she floats out at sea (stowed / sunk = ashore). ShipService bedPrompts / BedSpawn
+part("Bunk", { name = "Bunk", category = "Utility", weight = 10, hp = 30, size = Vector3.new(0.75, 0.5, 1.25), bed = true,
+	color = Color3.fromRGB(150, 100, 62), cost = { beli = 400, Wood = 4, SailCloth = 1 } })
+part("Bedroll", { name = "Bedroll", category = "Utility", weight = 1, hp = 10, size = Vector3.new(0.5, 0.25, 0.3), bed = true,
+	color = Color3.fromRGB(178, 74, 58), cost = { beli = 80, SailCloth = 1 } })
 part("RamHead", { name = "Ram Figurehead", category = "Utility", weight = 15, hp = 60, max = 1, figurehead = true,
 	speedBonus = 0.05, color = Color3.fromRGB(255, 255, 240), cost = { beli = 3000, Wood = 5 } })
 part("LionHead", { name = "Lion Figurehead", category = "Utility", weight = 25, hp = 120, max = 1, figurehead = true,

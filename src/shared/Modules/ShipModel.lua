@@ -471,6 +471,32 @@ function SM.BuildPart(p, cf, colorOverride)
 				deco(mk(model, "Part", Vector3.new(0.3, sz.Y / layers, w), k % 2 == 0 and color or dark(color, 0.12), cf * CFrame.new(s * (w / 2 - 0.15), y, 0), Enum.Material.Fabric))
 			end
 		end
+	elseif p.id == "Bunk" then
+		-- 0.1.280 (Ship Home H2, owner ref: deck plan with twin bunks): a plank frame on four posts, mattress, pillow at
+		-- the head (-Z), a teal blanket over the foot
+		local floorY = -sz.Y / 2
+		main = mk(model, "Part", Vector3.new(sz.X, 0.3, sz.Z), color, cf * CFrame.new(0, floorY + sz.Y * 0.42, 0), Enum.Material.WoodPlanks)
+		for _, a in ipairs({ -1, 1 }) do
+			for _, b in ipairs({ -1, 1 }) do
+				local hy = b < 0 and sz.Y * 0.95 or sz.Y * 0.6 -- a taller head board
+				deco(mk(model, "Part", Vector3.new(0.3, hy, 0.3), dark(color, 0.25), cf * CFrame.new(a * (sz.X / 2 - 0.15), floorY + hy / 2, b * (sz.Z / 2 - 0.15)), Enum.Material.Wood))
+			end
+			deco(mk(model, "Part", Vector3.new(0.18, 0.35, sz.Z - 0.3), dark(color, 0.12), cf * CFrame.new(a * (sz.X / 2 - 0.1), floorY + sz.Y * 0.55, 0), Enum.Material.Wood))
+		end
+		deco(mk(model, "Part", Vector3.new(sz.X - 0.3, 0.6, 0.18), dark(color, 0.12), cf * CFrame.new(0, floorY + sz.Y * 0.75, -(sz.Z / 2 - 0.1)), Enum.Material.Wood))
+		local top = floorY + sz.Y * 0.42 + 0.15
+		deco(mk(model, "Part", Vector3.new(sz.X - 0.45, 0.4, sz.Z - 0.4), Color3.fromRGB(236, 228, 208), cf * CFrame.new(0, top + 0.2, 0), Enum.Material.Fabric))
+		deco(mk(model, "Part", Vector3.new(sz.X * 0.62, 0.3, 0.8), Color3.fromRGB(250, 246, 236), cf * CFrame.new(0, top + 0.55, -(sz.Z / 2 - 0.75)), Enum.Material.Fabric))
+		deco(mk(model, "Part", Vector3.new(sz.X - 0.35, 0.16, sz.Z * 0.62), Color3.fromRGB(62, 132, 140), cf * CFrame.new(0, top + 0.47, sz.Z * 0.17), Enum.Material.Fabric))
+		deco(mk(model, "Part", Vector3.new(sz.X - 0.33, 0.17, 0.25), Color3.fromRGB(232, 196, 92), cf * CFrame.new(0, top + 0.48, sz.Z * 0.17 - sz.Z * 0.31 + 0.12), Enum.Material.Fabric))
+	elseif p.id == "Bedroll" then
+		-- 0.1.280: a rolled blanket strapped twice (fits under the Dinghy's stern seat)
+		local floorY = -sz.Y / 2
+		main = mk(model, "Part", Vector3.new(sz.X * 0.92, sz.Y * 0.8, sz.Z * 0.85), color, cf * CFrame.new(0, floorY + sz.Y * 0.4, 0), Enum.Material.Fabric)
+		deco(mk(model, "Part", Vector3.new(sz.X * 0.96, sz.Y * 0.5, sz.Z * 0.5), color:Lerp(Color3.new(1, 1, 1), 0.25), cf * CFrame.new(0, floorY + sz.Y * 0.42, 0), Enum.Material.Fabric))
+		for _, x in ipairs({ -0.27, 0.27 }) do
+			deco(mk(model, "Part", Vector3.new(0.22, sz.Y * 0.84, sz.Z * 0.9), Color3.fromRGB(92, 62, 40), cf * CFrame.new(x * sz.X, floorY + sz.Y * 0.41, 0), Enum.Material.Leather))
+		end
 	elseif p.id == "Crate" then
 		main = mk(model, "Part", sz, color, cf, Enum.Material.WoodPlanks)
 		local fr = 0.22

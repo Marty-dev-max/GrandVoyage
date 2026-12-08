@@ -271,6 +271,8 @@ function DataService.Load(player, slot)
 			local ok, small = pcall(Presets.Shrink, sh)
 			if ok and small then
 				data.ships[i] = small
+			else
+				pcall(Presets.AddBed, sh) -- 0.1.280: the small boats saved on 0.1.279 get their Bedroll
 			end
 		end
 	end

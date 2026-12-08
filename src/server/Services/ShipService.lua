@@ -148,6 +148,27 @@ local function benchSeats(model)
 	end
 end
 
+-- 0.1.280 (owner, Ship Home H2): a bed aboard (Bunk / Bedroll) has a "Sleep" prompt = your spawn point on this ship
+-- (p.shipBed = owner + slot + item). Only the captain and their party. Ship.BedSpawn finds it after a knock-out
+local function bedPrompts(ship)
+	for _, child in ipairs(ship.model:GetChildren()) do
+		local def = child:IsA("Model") and ShipParts[child.Name]
+		if def and def.bed and child.PrimaryPart then
+			local pp = Instance.new("ProximityPrompt")
+			pp.Name = "GVSleep"
+			pp.ActionText = "Sleep"
+			pp.ObjectText = "Wake up here (spawn point)"
+			pp.HoldDuration = 0.8
+			pp.MaxActivationDistance = 9
+			pp.RequiresLineOfSight = false
+			pp.Parent = child.PrimaryPart
+			pp.Triggered:Connect(function(pl)
+				Ship.SleepAboard(pl, ship, child)
+			end)
+		end
+	end
+end
+
 local function buildShip(design, cf, opts)
 	nextId += 1
 	local minV, maxV = ShipModel.Bounds(design)
@@ -396,6 +417,55 @@ local function portShutSide(ship)
 	end
 	local roll = ship.rollNow or 0
 	return roll < -PORT_HEEL and 1 or (roll > PORT_HEEL and -1 or 0)
+end
+
+-- 0.1.280 Ship Home H2: sleep aboard = spawn point here (the captain + their party)
+function Ship.SleepAboard(pl, ship, bed)
+	if not (ship.model and ship.model.Parent) or ship.sinking or not ship.slot or not ship.owner then
+		return
+	end
+	local owner = ship.owner
+	if pl ~= owner and not (R.PartyService.Same and R.PartyService.Same(pl, owner)) then
+		R.PlayerService.Notify(pl, "Only the captain and their crew can sleep aboard", "bad")
+		return
+	end
+	local p = R.DataService.Get(pl)
+	if not p then
+		return
+	end
+	p.shipBed = { owner = owner.UserId, slot = ship.slot, item = bed:GetAttribute("Index") }
+	local name = ship.model:GetAttribute("ShipName") or "ship"
+	R.PlayerService.Notify(pl, "💤 Spawn point set: you wake up aboard the " .. name .. " while she floats", "good")
+	Net.FX("Miss", { pos = bed:GetPivot().Position + Vector3.new(0, 4, 0), text = "Zzz", color = Color3.fromRGB(190, 220, 255) }, bed:GetPivot().Position, 120)
+end
+
+-- the bed to wake up on after a knock-out: the ship (owner + slot) must be out at sea and afloat; nil = ashore
+function Ship.BedSpawn(player, p)
+	local b = p and p.shipBed
+	if type(b) ~= "table" then
+		return nil
+	end
+	for _, s in pairs(ships) do
+		if s.owner and s.owner.UserId == b.owner and s.slot == b.slot and not s.sinking and s.model and s.model.Parent then
+			local pick
+			for _, child in ipairs(s.model:GetChildren()) do
+				local def = child:IsA("Model") and ShipParts[child.Name]
+				if def and def.bed and child.PrimaryPart then
+					if child:GetAttribute("Index") == b.item or not pick then
+						pick = child -- the bed you slept in, else any bed of that ship (the design changed)
+					end
+				end
+			end
+			if pick then
+				local at = pick.PrimaryPart.Position + Vector3.new(0, 1.5, 0)
+				local look = s.root.CFrame.LookVector * Vector3.new(1, 0, 1)
+				look = look.Magnitude > 0.01 and look.Unit or Vector3.zAxis
+				R.PlayerService.Notify(player, "You wake up aboard the " .. (s.model:GetAttribute("ShipName") or "ship"), "info")
+				return CFrame.lookAt(at, at + look)
+			end
+		end
+	end
+	return nil
 end
 
 function Ship.GetShipOf(player)
@@ -1278,6 +1348,17 @@ sink = function(ship)
 		end
 	end
 	Net.FX("ShipSink", { pos = ship.root.Position, radius = ship.radius }, ship.root.Position, 800)
+	if ship.owner and ship.slot then
+		-- 0.1.280 Ship Home H2: every bed aboard goes down with her (spawn points back ashore)
+		for _, pl in ipairs(Players:GetPlayers()) do
+			local pp = R.DataService.Get(pl)
+			local b = pp and pp.shipBed
+			if type(b) == "table" and b.owner == ship.owner.UserId and b.slot == ship.slot then
+				pp.shipBed = nil
+				R.PlayerService.Notify(pl, "Your bed went down with the " .. (ship.model:GetAttribute("ShipName") or "ship") .. ": you wake up ashore again", "bad")
+			end
+		end
+	end
 	if ship.npc then
 		local def = ship.npc
 		if ship.consortOf and ship.consortOf.Parent then
@@ -1579,6 +1660,8 @@ function Ship.Launch(player, slot, at, testDesign)
 	local ship = buildShip(design, at or dock.launchCf, { name = "Ship_" .. player.UserId, dress = false, colorFn = ShipModel.FactionColorFn(p and p.faction) })
 	ship.owner = player
 	ship.stats = stats
+	ship.slot = not testDesign and slot or nil -- 0.1.280: beds aboard remember which ship they are on
+	bedPrompts(ship)
 	ship.reloadMult = math.max(0.4, 1 - rb.reload - (derived.reloadCut or 0)) -- remake R3: Gunner perks / talents
 	ship.easy = type(p.settings) == "table" and type(p.settings.client) == "table" and p.settings.client.shipEasy == true -- #23
 	ship.pumps = stats.pumps or 0

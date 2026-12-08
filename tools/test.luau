@@ -1704,6 +1704,28 @@ do
 	check(P.Shrink(old) == nil, "H1: a customised boat is not shrunk")
 	print("  small dinghy (H1):", errors == before)
 end
+-- 0.1.280 ship home H2: beds (spawn point aboard)
+do
+	local before = errors
+	local P = req(Shared.Config.ShipPresets)
+	local Parts = req(Shared.Config.ShipParts).Parts
+	check(Parts.Bunk and Parts.Bunk.bed and Parts.Bedroll and Parts.Bedroll.bed, "H2: Bunk + Bedroll parts with bed = true")
+	local function beds(d)
+		local n = 0
+		for _, it in ipairs(d.items) do
+			n += (Parts[it.id] and Parts[it.id].bed) and 1 or 0
+		end
+		return n
+	end
+	check(beds(P.Starter()) == 1 and beds(P.ById.Dinghy.design) == 1, "H2: the rowboat and the Dinghy sleep one aboard (Bedroll)")
+	-- a 0.1.279 small rowboat (no bed) gets one, once
+	local d = P.Starter()
+	table.remove(d.items, 1)
+	check(beds(d) == 0, "H2: test setup")
+	check(P.AddBed(d) == true and beds(d) == 1 and P.AddBed(d) == false, "H2: AddBed adds one Bedroll once")
+	check(ShipStats.Compute(d, 0).valid, "H2: the rowboat still floats with its Bedroll")
+	print("  ship beds (H2):", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

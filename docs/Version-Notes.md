@@ -4197,3 +4197,13 @@ New version notes go at the END of the remake section.
     old 26-stud hull with exactly the old rowboat's / old Dinghy preset's parts becomes the small one (name, paint, paid,
     gift kept); customised boats are left alone. The physics is tight: the rowboat floats with freeboard 0.68 and GM 0.42
     (players do not weigh anything); test.luau "small dinghy (H1)".
+  * 0.1.280-remake (owner, Ship Home H2: "a bed to set spawn, the Dinghy can sleep aboard too"): new parts Bunk (plank
+    frame, mattress, pillow at -Z, teal blanket; 3 x 2 x 5) and Bedroll (rolled blanket, 2 x 1 x 1.2, weight 1), both
+    `bed = true`. ShipService bedPrompts (player ships, after Launch sets owner + `ship.slot`): "Sleep" (hold 0.8) ->
+    Ship.SleepAboard: the captain or a party member (PartyService.Same) gets p.shipBed = { owner UserId, slot, item
+    Index }. PlayerService onCharacter: on a respawn (rejoined) Ship.BedSpawn finds the owner's ship with that slot, out
+    and not sinking, the same bed (or any bed of it), and teleports there WITHOUT `far` (an anchored root on a moving
+    deck is left behind). Stowed ship = ashore as before (the bed still counts when that ship is launched again); sink()
+    clears every p.shipBed on that ship + notifies. Rowboat + Dinghy presets carry a Bedroll at z 0.7 under the stern
+    seat; ShipPresets.AddBed gives the 0.1.279 small hulls (no bed) one as a gift on load. Weights trimmed so the
+    rowboat keeps freeboard > 0.6 (SeatBench 4 -> 3, Bedroll 1): W 60, freeboard 0.665, GM 0.49.

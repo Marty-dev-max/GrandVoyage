@@ -323,8 +323,10 @@ function GW.Start()
 				rival:PivotTo(CFrame.lookAt(at, Vector3.new(root.Position.X, at.Y, root.Position.Z)))
 				rival.Parent = workspace
 				game:GetService("Debris"):AddItem(rival, 9)
-				local mine = p.toki.Conqueror and p.toki.Conqueror.color or ""
-				local color = string.upper(mine) == "#3D5BFF" and "#FF2E2E" or "#3D5BFF"
+				-- a rival color that reads against yours: red against blues / cyans / purples, else blue
+				local ok, mine = pcall(Color3.fromHex, p.toki.Conqueror and p.toki.Conqueror.color or "")
+				local h = ok and select(1, mine:ToHSV()) or 0
+				local color = (h > 0.4 and h < 0.8) and "#FF2E2E" or "#3D5BFF"
 				R.TokiService.RivalRoar(rival, at, R.TokiService.Range(player, "Conqueror", skill.radius), color)
 				task.delay(0.6, function()
 					if player.Parent then

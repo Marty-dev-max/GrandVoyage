@@ -85,9 +85,11 @@ local function reroll(bo)
 end
 local function addBolt(a, b, edge, life, opts)
 	opts = opts or {}
-	local bo = { a = a, b = b, edge = edge, n = opts.n or 6, w = opts.w or 0.34, glowW = opts.glowW or 2.7, jag = opts.jag or 0.2,
+	-- the black core is drawn 1.35x thicker than `w` and the edge more see-through (Studio: bloom washed a thin core out)
+	local core = opts.core or BLACK
+	local bo = { a = a, b = b, edge = edge, n = opts.n or 6, w = (opts.w or 0.34) * (core == BLACK and 1.35 or 1), glowW = opts.glowW or 2.1, jag = opts.jag or 0.2,
 		t0 = os.clock(), life = life, every = opts.every or 0.06, nextRe = 0, segs = {}, edge2 = opts.edge2, sideVec = opts.sideVec,
-		grow = opts.grow, up = opts.up, core = opts.core or BLACK, glowT = opts.glowT or 0.45 }
+		grow = opts.grow, up = opts.up, core = core, glowT = opts.glowT or 0.6 }
 	for i = 1, bo.n do
 		local s = { core = take(Vector3.one, bo.core, FAR, 0), glow = take(Vector3.one, edge, FAR, bo.glowT) }
 		if bo.edge2 then
@@ -407,14 +409,18 @@ local function newDome(color)
 		p.Parent = folder
 		table.insert(parts, { p = p, m = m, base = transp, sign = inward and -1 or 1 })
 	end
-	sphere(BLACK, Enum.Material.SmoothPlastic, 0.4, false)
-	sphere(BLACK, Enum.Material.SmoothPlastic, 0.55, true)
+	-- (Studio 0.1.268: a black SmoothPlastic sphere at 0.4 read like 0.75 and the ForceField rim alone hardly
+	-- showed: darker shells + a thin Neon film of the color on top, the ForceField kept for its shimmer)
+	sphere(BLACK, Enum.Material.SmoothPlastic, 0.12, false)
+	sphere(BLACK, Enum.Material.SmoothPlastic, 0.3, true)
+	sphere(color, Enum.Material.Neon, 0.82, false)
+	sphere(color, Enum.Material.Neon, 0.86, true)
 	sphere(color, Enum.Material.ForceField, 0, false)
 	sphere(color, Enum.Material.ForceField, 0.2, true)
 	local dome = {}
 	function dome.set(center, r, fade)
 		for i, s in ipairs(parts) do
-			local d = r * 2 * (i > 2 and 1.02 or 1)
+			local d = r * 2 * (i > 4 and 1.03 or i > 2 and 1.015 or 1)
 			s.m.Scale = Vector3.new(d, d, d) * s.sign
 			s.p.CFrame = CFrame.new(center)
 			s.p.Transparency = s.base + (1 - s.base) * fade
@@ -577,7 +583,7 @@ local function roar(d)
 		if near then
 			local up = math.min(1, t / 0.25)
 			local out = math.clamp((wind + AURA - t) / 0.6, 0, 1)
-			setDread(key, up * out * (isMe and 0.9 or 0.8), color)
+			setDread(key, up * out * (isMe and 0.78 or 0.68), color) -- (Studio: 0.9 was near-night)
 		end
 		if t < wind then
 			light.Brightness = t / wind * 3

@@ -4123,3 +4123,12 @@ New version notes go at the END of the remake section.
     n" after the HP, ShipBars LEAKS pill. Dev tab "Leaks + Repair Points (N3)" (Admin shippart mine:leak | mine:hurt
     | mine:info, give planks / hammer / sail cloth). Not done: the Carpenter walking to the leak (they plug from their
     post), Wood -> Plank at the shipyard, Sail Cloth drops from merchant ships.
+  * 0.1.273-remake (Studio check of 0.1.268, slot 1 Lv 70, Conqueror #2FD6FF Lv 25: glare / dome / black lightning /
+    KO bolts / clash all seen, no errors; docs/screenshots/conqueror_1_glare, _2_dome, _3_black_lightning, _5_clash):
+    a black SmoothPlastic SpecialMesh sphere at Transparency 0.4 reads like ~0.75 in game and a ForceField rim alone
+    barely shows, so the dome shells are 0.12 (outside) / 0.3 (inside-out) plus a Neon film of the color at 0.82 /
+    0.86 (1.015x), ForceField kept for shimmer (1.03x). Bolts: a black core is drawn 1.35x `w`, default glowW 2.1 and
+    glowT 0.6 (bloom washed the thin core out). Single-Roar dread 0.9 / 0.8 -> 0.78 / 0.68 (0.9 was near-night; the
+    clash keeps 1.0). Clash Test rival color by hue: red against hue 0.4-0.8 (cyan / blue / purple), else blue.
+    MCP note: screen_capture with camera_position works in Play for wide shots; after a Stop, start_stop_play may
+    answer "Start play hasn't finished yet" to start and stop alike while Studio sits in Edit.

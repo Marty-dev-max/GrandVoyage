@@ -77,7 +77,9 @@ end
 local CABIN_TOP = 4.85 -- the cabin roof (1.125 x 4 high + its 0.35 deck)
 local function sternCabin(d, bunkX, len, stairX, frontRail, railX)
 	d.add("CaptainCabin", 0, 0, len / 2, 0, { sz = len / 8 })
-	d.add("Bunk", bunkX, 0, len / 2 - 1, 0) -- the captain's bed beside the chest (the desk stands on the other side)
+	-- the captain's bed beside the chest (the desk stands on the other side); a Bunk's pillow is at its -Z, which faces the
+	-- bow at r 0, so r 180 = head against the stern wall (0.1.286, seen in Studio)
+	d.add("Bunk", bunkX, 0, len / 2 - 1, 180)
 	d.add("Helm", 0, CABIN_TOP, len / 2 - 1.5)
 	d.add("Lantern", railX - 0.6, CABIN_TOP, 1, 0, { m = true })
 	d.add("Railing", railX, CABIN_TOP, len / 2, 90, { sx = len / 4, m = true })
@@ -99,7 +101,7 @@ local function sloop()
 	d.add("RopeCoil", 2.6, 0, 20.4, 0, { m = true })
 	d.add("OarBench", 0, 0, 26)
 	d.add("Quarters", 0, 0, 32) -- z 28..36, the door toward the mainmast
-	d.add("Bunk", 3, 0, 31.2, 180, { m = true })
+	d.add("Bunk", 3, 0, 31.2, 0, { m = true }) -- heads against the bow wall
 	d.add("SmallMast", 0, 0, 38)
 	d.add("RamHead", 0, -2.5, 47)
 	d.add("Jib", 0, 0, 42) -- v0.25.153: power part on the bow
@@ -128,8 +130,8 @@ local function galleon()
 	d.add("LightCannon", 7.5, 0, 53.5, 270, { m = true })
 	d.add("OarBench", 0, 0, 51)
 	d.add("Quarters", 0, 0, 60, 0, { sz = 1.25 }) -- z 55..65
-	d.add("Bunk", 4, 0, 57, 90, { m = true })
-	d.add("Bunk", 4, 0, 60.7, 90, { m = true })
+	d.add("Bunk", 4, 0, 57, 270, { m = true }) -- heads against the side walls, feet to the rug
+	d.add("Bunk", 4, 0, 60.7, 270, { m = true })
 	d.add("SmallMast", 0, CABIN_TOP, 61)
 	d.add("LionHead", 0, 0, 79)
 	d.add("Jib", 0, 0, 70, 0, { sy = 1.2 })

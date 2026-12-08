@@ -4295,3 +4295,10 @@ New version notes go at the END of the remake section.
     (it was never run by the tests, only warned at server start), beds 3 / 5, cabin + hold + quarters, hold room fits,
     helm and top stair at the roof height, every Bunk inside a room clear of its walls, one TreasureChest per ship,
     quarters lit. Not checked in Studio yet.
+  * 0.1.286-remake (Studio check of H5, 0.1.285): bought the Sloop, then the Galleon, into the empty slot 3 (the
+    Sloop refunded by the swap): every part built, cabin (chest, desk, bunk), Quarters (rug, lantern, 2 / 4 bunks), helm on
+    the roof, a character walked up both stair flights onto the roof (deck Y 8.3 -> 14.6), prompts Sleep 5 / Go Below /
+    Climb Up / Open 2 on the Galleon. Fix: the Bunk's pillow sits at its local -Z = toward the bow at r 0, so the presets
+    had heads toward the doors / the aisle: captain's bunk r 0 -> 180, Sloop quarters 180 -> 0, Galleon quarters
+    90 -> 270 (mirrored copies follow). Test tip: Atmos rewrites Lighting every 0.1 s and execute_luau resets the camera:
+    BindToRenderStep(Last + 10) that sets ClockTime 13 + the Scriptable camera every frame for ~12 s gives daylight shots.

@@ -516,6 +516,20 @@ function GW.Start()
 			end
 			local dmg = math.clamp(math.floor(tonumber(data.value) or 300), 1, math.max(1, math.floor(ship.hp) - 1))
 			R.ShipService.DamageShip(ship, dmg)
+		elseif data.cmd == "meal" then -- 0.1.288 Ships v3 N5: the crew eats from the larder now (morale shown 25 first so the gain shows)
+			local ship = R.ShipService.GetShipOf(player)
+			if not ship or not ship.morale then
+				return false, "no ship out"
+			end
+			if (ship.crewN or 0) <= 0 then
+				return false, "no sailors aboard: nobody eats"
+			end
+			if tostring(data.value) == "low" then
+				ship.morale = 25
+				ship.model:SetAttribute("Morale", 25)
+			end
+			ship.mealAt = 0
+			return true
 		elseif data.cmd == "hitbox" then -- 0.1.96 Combat: strike checks drawn (HitboxDebug): body boxes, reach balls, mob strike zones
 			require(script.Parent.HitboxDebug).Set(tostring(data.value) == "on")
 			return true

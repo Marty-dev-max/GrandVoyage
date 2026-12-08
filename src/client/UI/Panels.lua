@@ -4993,6 +4993,9 @@ function Panels.Settings(args)
 				{ "My ship: info", "shippart", "mine:info" }, { "+5 Patch Planks", "give", "PatchPlanks:5" }, { "+Hammer", "give", "CarpenterHammer:1" }, { "+2 Sail Cloth", "give", "SailCloth:2" } })
 			-- Ships v3 N4 on the NEAREST NPC ship: strike its colours (white flag -> ROB / RELEASE / RECRUIT at its helm),
 			-- a test storm on it, a storm that sinks it (floating wreck), info (wind / tacking / state)
+			-- Ships v3 N5: serve the crew's meal from the larder now (24 min apart in play); "low" drops morale to 25 first
+			devGrid("Galley + Larder (N5)", "🍖", T.Gold, { { "Crew meal now", "meal", "" }, { "Morale 25 + meal", "meal", "low" },
+				{ "+6 Raw Meat", "give", "RawMeat:6" }, { "+3 Fresh Fish", "give", "FreshFish:3" } })
 			devGrid("NPC Ships + White Flag (N4)", "⚐", T.Red, { { "Spawn Pirate Dinghy ahead", "shippart", "spawn:Pirate1" },
 				{ "Spawn Marine Sloop ahead", "shippart", "spawn:Marine1" }, { "Strike its colours", "shippart", "yield" }, { "Storm on it", "shippart", "storm" },
 				{ "Storm sinks it (wreck)", "shippart", "stormsink" }, { "NPC ship info", "shippart", "info" }, { "Chain Shot it", "shippart", "chain" } })

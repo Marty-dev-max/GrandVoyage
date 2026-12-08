@@ -4321,3 +4321,14 @@ New version notes go at the END of the remake section.
     Galleon stove on the main deck at z 34 before the hold hatch. Builder suggests GalleyStove midships. test.luau
     "galley stove + larder (N5)": part + config, a Dinghy can't take one, one stove per preset clear of every deck item
     and of its room's walls, the built stove has GalleyFire + Fire + light + smoke. Not checked in Studio yet.
+  * 0.1.288-remake (Studio check of N5, 0.1.287): bought a Sloop into slot 3 (the H5 test Galleon refunded), summoned
+    it: stove at the bow end of the quarters (sideways bunks, pillows at the walls), "Cook · Galley Stove" prompt,
+    CookStart / CookFinish at the stove gave 3 and 2 star dishes, the R3 Cook post made the green 0.08 -> 0.12 (x1.5).
+    LARDER button (real click) opened the Larder window (Provisions tab only, 0/10), STORE moved both dishes in, and
+    they were still there after a Stop / Play. New Admin "meal" (GuildWarService; value "low" sets morale 25 first) +
+    Dev tab row "Galley + Larder (N5)" (Crew meal now / Morale 25 + meal / +6 Raw Meat / +3 Fresh Fish): meals ate the
+    3 star dish first (+15), then the 2 star (+10), then a bare larder (-5 + toast); readings were +8 higher from the
+    +4/s by-land recovery. The bar read "LARDER: 0 DISHES • CREW MEAL IN 23:52". Test tips: summoning sits you in the
+    HelmSeat (unseat before walking); the title PLAY button takes clicks through user_mouse_input at its
+    AbsolutePosition once the server logged "world built" (computer-use clicks did nothing this time). The Galleon's
+    deck stove was not looked at in Studio (offline test only).

@@ -4132,3 +4132,7 @@ New version notes go at the END of the remake section.
     clash keeps 1.0). Clash Test rival color by hue: red against hue 0.4-0.8 (cyan / blue / purple), else blue.
     MCP note: screen_capture with camera_position works in Play for wide shots; after a Stop, start_stop_play may
     answer "Start play hasn't finished yet" to start and stop alike while Studio sits in Edit.
+  * 0.1.274-remake (Studio check of 0.1.271): the Armament coat was invisible on voxel avatars - VoxelAvatar hides
+    the R15 limbs (Transparency 1) and draws welded blocks over them (VoxelBody RightHand / RightLowerArm / Thumb,
+    TallBoot, outfit pieces), so the shells sat inside the blocks. TokiCoat.targets now coats every visible block
+    WELDED to the chosen limbs (weldTarget), falling back to the limbs themselves on a plain R15 avatar.

@@ -65,6 +65,19 @@ local function shellOf(src)
 	return s
 end
 
+-- the part a block is welded to (WeldConstraint / Weld / Motor6D inside it)
+local function weldTarget(p)
+	for _, w in ipairs(p:GetChildren()) do
+		if w:IsA("WeldConstraint") or w:IsA("JointInstance") then
+			local o = (w.Part0 == p) and w.Part1 or w.Part0
+			if o then
+				return o
+			end
+		end
+	end
+	return nil
+end
+
 -- what to coat on this character for its weapon type
 local function targets(char)
 	local list = {}
@@ -95,10 +108,34 @@ local function targets(char)
 	end
 	-- bare hands / Fist Style coat the forearms, Leg Style the shins (also a gunner's fists when nothing is drawn)
 	local limbs = (wType == "Shoes") and LEGS or ((wType == nil or wType == "Fists" or wType == "Knuckles" or not drawn) and ARMS or nil)
-	for _, n in ipairs(limbs or {}) do
-		local p = char:FindFirstChild(n)
-		if p and p:IsA("BasePart") then
-			table.insert(list, p)
+	if not limbs then
+		return list
+	end
+	-- 0.1.274 (Studio check): voxel avatars hide the R15 limbs (Transparency 1) and draw welded blocks over them
+	-- (VoxelBody arms / thumbs / boots, outfit pieces): coat whatever visible block is welded to those limbs
+	local set = {}
+	for _, n in ipairs(limbs) do
+		set[n] = true
+	end
+	local found = false
+	for _, p in ipairs(char:GetDescendants()) do
+		if p:IsA("BasePart") and p.Parent ~= char and p.Transparency < 0.9 then
+			local m = p:FindFirstAncestorWhichIsA("Model")
+			if not (m and string.sub(m.Name, 1, 9) == "GVWeapon_") then
+				local t = weldTarget(p)
+				if t and t.Parent == char and set[t.Name] then
+					table.insert(list, p)
+					found = true
+				end
+			end
+		end
+	end
+	if not found then
+		for _, n in ipairs(limbs) do
+			local p = char:FindFirstChild(n)
+			if p and p:IsA("BasePart") then
+				table.insert(list, p)
+			end
 		end
 	end
 	return list

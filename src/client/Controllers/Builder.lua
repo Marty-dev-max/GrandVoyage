@@ -123,7 +123,7 @@ local function decorate(p, kind, right, up, look)
 		double(look)
 	elseif kind == "su" then
 		for _, d in ipairs({ right + up, right - up, -right + up, -right - up }) do
-			symArrow(p, c + d.Unit * half, d.Unit, 0.25 * s, col, s * 0.85)
+			symArrow(p, c + d.Unit * half, d.Unit, 0.5 * s, col, s) -- 0.1.261: longer (too small in Studio)
 		end
 	elseif kind == "add" then
 		for _, a in ipairs({ right, up, look }) do
@@ -131,19 +131,19 @@ local function decorate(p, kind, right, up, look)
 		end
 	elseif kind == "turn" then
 		-- a ring of blocks round the vertical, 3/4 of the way, the head at its end pointing along the turn
-		local r = 1.35 * s
+		local r = 2.1 * s -- 0.1.261: wider + chunkier (the 1.35 ring hid behind the cube)
 		local f = (math.abs(look.Y) < 0.9 and look or right) - up * (look:Dot(up))
 		f = f.Magnitude > 0.01 and f.Unit or right
 		local sd = up:Cross(f).Unit
 		local last, lastT
-		for a = 0, 250, 25 do
+		for a = 0, 260, 20 do
 			local t = math.rad(a)
 			local pos = c + (f * math.cos(t) + sd * math.sin(t)) * r
-			symPiece(p, Vector3.new(0.3, 0.3, 0.3) * s, CFrame.new(pos), col)
+			symPiece(p, Vector3.new(0.42, 0.42, 0.42) * s, CFrame.new(pos), col)
 			last, lastT = pos, t
 		end
 		local tangent = (-f * math.sin(lastT) + sd * math.cos(lastT)).Unit
-		symArrow(p, last + tangent * 0.15 * s, tangent, 0, col, s)
+		symArrow(p, last + tangent * 0.2 * s, tangent, 0, col, s * 1.4)
 	end
 end
 

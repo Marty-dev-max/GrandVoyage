@@ -3936,3 +3936,7 @@ New version notes go at the END of the remake section.
     symbols are slate (70, 90, 130) (white on white vanished); the tip lives in its own unscaled ScreenGui GVHandleTip
     (IgnoreGuiInset, at the raw GetMouseLocation + 18 / 14) because the GVShipyard UIScale pulled it away from the
     pointer; it is destroyed with the shipyard gui.
+  * 0.1.261-remake: Studio check of 0.1.260: slate arrows on white handles read; the tip sits right by the pointer
+    ("SLIDE POINT ..."). Part handles (Oar Bench selected): cyan SIZE diagonals were too small and the purple TURN ring
+    (r 1.35) hid behind its cube from a low camera: diagonals now shaft 0.5 at full scale, the ring r 2.1 with 0.42
+    blocks every 20 deg (0..260) and a x1.4 head.

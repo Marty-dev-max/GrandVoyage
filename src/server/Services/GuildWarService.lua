@@ -273,6 +273,57 @@ function GW.Start()
 				return false, "No Toki to train (give one first)"
 			end
 			return true, "Toki Mastery: " .. v
+		elseif data.cmd == "tokiroar" then
+			-- 0.1.265 Conqueror detail (Dev tab): "" = your Roar now (no SP / cooldown); "clash" = a still copy of you
+			-- 30 studs ahead roars in a rival color, then you roar 0.6 s later: the domes meet and the sky splits
+			local TokiCfg = require(Shared.Config.Toki)
+			local skill = TokiCfg.Skills[1]
+			local p = R.PlayerService.Profile(player)
+			local root = R.PlayerService.Root(player)
+			if not (p and root and R.TokiService.Has(p, "Conqueror")) then
+				return false, "Give yourself the Conqueror Toki first"
+			end
+			if data.value == "clash" then
+				local char = player.Character
+				local was = char.Archivable
+				char.Archivable = true
+				local ok, rival = pcall(function()
+					return char:Clone()
+				end)
+				char.Archivable = was
+				if not ok or not rival then
+					return false, "Could not copy your character"
+				end
+				for _, dsc in ipairs(rival:GetDescendants()) do
+					if dsc:IsA("BaseScript") or dsc:IsA("ProximityPrompt") then
+						dsc:Destroy()
+					elseif dsc:IsA("BasePart") then
+						dsc.Anchored = true
+						dsc.CanCollide = false
+					end
+				end
+				local hum = rival:FindFirstChildOfClass("Humanoid")
+				if hum then
+					hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+				end
+				rival.Name = "ConquerorRival"
+				local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
+				local at = root.Position + look * 30
+				rival:PivotTo(CFrame.lookAt(at, Vector3.new(root.Position.X, at.Y, root.Position.Z)))
+				rival.Parent = workspace
+				game:GetService("Debris"):AddItem(rival, 9)
+				local mine = p.toki.Conqueror and p.toki.Conqueror.color or ""
+				local color = string.upper(mine) == "#3D5BFF" and "#FF2E2E" or "#3D5BFF"
+				R.TokiService.RivalRoar(rival, at, R.TokiService.Range(player, "Conqueror", skill.radius), color)
+				task.delay(0.6, function()
+					if player.Parent then
+						R.TokiService.Roar(player, skill)
+					end
+				end)
+				return true, "Rival Conqueror roars: roar back!"
+			end
+			R.TokiService.Roar(player, skill)
+			return true, "Conqueror's Roar"
 		elseif data.cmd == "cuffme" then
 			-- F5b dev check: cuff yourself (a free pair, you as the Marine), wait out the timer -> nearest jail;
 			-- value "free" = serve the rest of your sentence now (released into the corridor on the next tick)

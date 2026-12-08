@@ -4011,3 +4011,26 @@ New version notes go at the END of the remake section.
     with it); ShipBars adds SAILS % / MAST DOWN, HELM % / HELM OUT, GUNS n/m pills for damaged parts (your own bar
     shows on a part hit too); the Sailing ship card has a SAILS / HELM / GUNS chip row. test.luau: ShipDamage
     formulas, Chain Shot in Mastery, every preset has rig + helm HP and guns.
+  * 0.1.268-remake (owner 8 Dec, task 3 "Conqueror detail"; everything in the roarer's own Toki color): Config/Toki
+    `Conqueror.Wave` (Wind 0.35 s glare, Speed 55 studs/s dome front, MobKnock 11 / ResistKnock 5, PlayerKnock 70) and
+    `Conqueror.Clash` (Window 3 s, Slack 12, Knock 90, SeeRadius 700). TokiService.Roar: every monster in the radius is
+    shoved (MS.Knockback power 2: bosses / big ones do not budge) and the weak are cowed AT the front's arrival
+    (task.delay Wind + flat distance / Speed: closest drop first); PvP rivals get a "Knock" push + the old Stun at their
+    front time. `recent` Roars -> clashCheck: two Roars by different characters within Window whose domes touch
+    (dist <= r1 + r2 + Slack) fire `TokiClash` { a, b, ca, cb, pa, pb } once and push both apart. TS.RivalRoar = dev
+    stand-in. TokiRoar + TokiClash are now Net.ReliableFX. Atmos `SetDread(k, color)`: dims + tints Lighting, the
+    Atmosphere and the Stylize grade toward the color, applied every frame while up, and decays by itself within ~0.5 s
+    when nobody refreshes it (no Lighting change can linger if the FX dies). TokiFX rewritten: part pool (take/give,
+    BulkMoveTo, one Heartbeat for all bolts + fading blocks); black lightning = black core in a translucent edge of the
+    color (dark colors get a lighter edge), kinks re-randomized every ~0.06 s, endpoints may be functions (ride a body
+    or the growing dome), `grow` shoots it out, `edge2` + sideVec = a second color on the other side (clash pillar);
+    glare = 2 eye blocks + halo + a glint streak on the VoxelHead front (-Z face) + PointLight, focus lines
+    (Tex.focuslines) + camera push for clients within radius + 60; dome = SpecialMesh spheres (dark SmoothPlastic +
+    ForceField rim), each also inside-out (negative Scale) so it is seen from inside, linear radius on the server clock;
+    camera = BindToRenderStep after Camera: additive FOV (-14 on the glare, +12 with the wave, back to 0) + a push
+    along the look (never past the focus) + shake, nothing applied while CameraType is not Custom. Clash: bolts from
+    both chests to the middle, then a 260-stud white pillar with ca / cb edges, a sky crack along the rivals' line at
+    ground + 130 (420 studs each way, branches), crackling wall of both colors, voxel ring, white screen flash, strong
+    camera kick, dread in the mixed color. Dev tab "Conqueror Roar": Roar Now (Admin tokiroar, no SP / cooldown),
+    Clash Test (tokiroar clash: an anchored copy of you 30 studs ahead roars in #3D5BFF (or #FF2E2E), you roar 0.6 s
+    later). test.luau block "conqueror detail".

@@ -40,6 +40,23 @@ T.Conqueror = {
 	Cow = 0.6,
 	MonsterStun = 3.0,
 	PlayerStun = 1.2,
+	-- 0.1.265 (owner 8 Dec 2026, Conqueror detail): the Roar is a GLARE (eyes light up, the world dims) for Wind
+	-- seconds, then a black dome blasts out at Speed studs/s. Whatever the front reaches is shoved back and the weak
+	-- drop right then: the closest first (TokiService.Roar stagger = Wind + distance / Speed; TokiFX draws the same)
+	Wave = {
+		Wind = 0.35, -- the glare before the blast
+		Speed = 55, -- dome front, studs per second (Lv 25 radius 62 = 1.1 s)
+		MobKnock = 11, -- studs a cowed monster is thrown back
+		ResistKnock = 5, -- ... one too strong to cow still gives ground
+		PlayerKnock = 70, -- Combat "Knock" push power on a rival player in PvP
+	},
+	-- two Conqueror Roars whose domes touch within Window seconds = a CLASH: the sky splits (TokiClash, reliable FX)
+	Clash = {
+		Window = 3.0,
+		Slack = 12, -- studs added to the sum of both radii
+		Knock = 90, -- both rivals are thrown apart
+		SeeRadius = 700, -- who sees the sky split
+	},
 }
 T.Skills = {
 	{ id = "T_ConquerorRoar", name = "Conqueror's Roar", toki = "Conqueror", kind = "Roar", sp = 30, cd = 40, radius = 36, icon = "👑", fx = "Burst",

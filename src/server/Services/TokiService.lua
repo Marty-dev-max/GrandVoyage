@@ -162,7 +162,49 @@ function TS.SetLevel(player, kind, lv)
 	return true
 end
 
--- Conqueror's Roar: everything much weaker than you (by Power) is cowed; its radius grows with Conqueror Mastery
+-- 0.1.265 (owner): recent Roars, for the clash: { who = player (nil for the dev test rival), char, pos, radius, color, t }
+local recent = {}
+
+-- two Conqueror Roars whose domes touch within Clash.Window seconds: the sky splits (TokiClash FX) and both rivals are
+-- thrown apart when the domes meet
+local function clashCheck(entry)
+	local cfg = TokiCfg.Conqueror.Clash
+	local now = os.clock()
+	for i = #recent, 1, -1 do
+		local o = recent[i]
+		if now - o.t > cfg.Window or not (o.char and o.char.Parent) then
+			table.remove(recent, i)
+		elseif o ~= entry and not o.used and o.char ~= entry.char and (o.pos - entry.pos).Magnitude <= o.radius + entry.radius + cfg.Slack then
+			o.used, entry.used = true, true
+			local mid = (o.pos + entry.pos) / 2
+			Net.FX("TokiClash", { a = o.char, b = entry.char, ca = o.color, cb = entry.color, pa = o.pos, pb = entry.pos }, mid, cfg.SeeRadius)
+			task.delay(TokiCfg.Conqueror.Wave.Wind + 0.2, function()
+				for _, pair in ipairs({ { entry, o }, { o, entry } }) do
+					local me, other = pair[1], pair[2]
+					if me.who and me.who.Parent then
+						local away = Vector3.new(me.pos.X - other.pos.X, 0, me.pos.Z - other.pos.Z)
+						Net.Push(me.who, "Knock", { dir = away.Magnitude > 0.1 and away.Unit or Vector3.xAxis, power = cfg.Knock })
+					end
+				end
+			end)
+			return true
+		end
+	end
+	return false
+end
+
+local function remember(who, char, pos, radius, color)
+	local entry = { who = who, char = char, pos = pos, radius = radius, color = color, t = os.clock() }
+	table.insert(recent, entry)
+	if #recent > 32 then
+		table.remove(recent, 1)
+	end
+	return clashCheck(entry)
+end
+
+-- Conqueror's Roar: everything much weaker than you (by Power) is cowed; its radius grows with Conqueror Mastery.
+-- 0.1.265 (owner): a glare first (Wave.Wind s), then a dome blasts out at Wave.Speed: every monster and PvP rival it
+-- reaches is shoved back and the weak drop right then, so the closest go down first and the rest ride the wave
 function TS.Roar(player, skill)
 	local p = R.DataService.Get(player)
 	local root = R.PlayerService.Root(player)
@@ -171,35 +213,69 @@ function TS.Roar(player, skill)
 		return false, "You do not have the Conqueror Toki"
 	end
 	local cfg = TokiCfg.Conqueror
+	local W = cfg.Wave
 	local mine = Formulas.Power(d, p.baseLevel)
 	local radius = TS.Range(player, "Conqueror", skill.radius or 36)
+	local origin = root.Position
+	local function front(pos)
+		return W.Wind + Vector3.new(pos.X - origin.X, 0, pos.Z - origin.Z).Magnitude / W.Speed
+	end
 	local cowed, resisted = {}, {}
 	local stunned = 0
-	for _, mob in ipairs(R.MonsterService.InRadius(root.Position, radius)) do
-		if not mob.dead and not mob.def.isBoss and not mob.def.isLeviathan and Formulas.MonsterPower(mob.def) < mine * cfg.Cow then
-			R.MonsterService.Cow(mob, cfg.MonsterStun)
-			table.insert(cowed, mob.model)
-		elseif mob.model then
-			table.insert(resisted, mob.model)
+	for _, mob in ipairs(R.MonsterService.InRadius(origin, radius)) do
+		if not mob.dead and mob.root then
+			local weak = not mob.def.isBoss and not mob.def.isLeviathan and Formulas.MonsterPower(mob.def) < mine * cfg.Cow
+			task.delay(front(mob.root.Position), function()
+				if mob.dead or not mob.root then
+					return
+				end
+				R.MonsterService.Knockback(mob, origin, weak and W.MobKnock or W.ResistKnock, 2)
+				if weak then
+					R.MonsterService.Cow(mob, cfg.MonsterStun)
+				end
+			end)
+			if mob.model then
+				table.insert(weak and cowed or resisted, mob.model)
+			end
 		end
 	end
 	for _, pl in ipairs(Players:GetPlayers()) do
 		local r = pl ~= player and R.PlayerService.Root(pl)
-		if r and (r.Position - root.Position).Magnitude <= radius and R.PvPService.CanFight(player, pl) then
+		if r and (r.Position - origin).Magnitude <= radius and R.PvPService.CanFight(player, pl) then
 			local pp = R.DataService.Get(pl)
 			local pd = R.PlayerService.Derived(pl)
-			if pp and pd and Formulas.Power(pd, pp.baseLevel) < mine * cfg.Cow then
-				Net.Push(pl, "Stun", { seconds = cfg.PlayerStun })
+			local weak = pp ~= nil and pd ~= nil and Formulas.Power(pd, pp.baseLevel) < mine * cfg.Cow
+			if weak then
 				stunned += 1
-				Net.FX("Miss", { pos = r.Position + Vector3.new(0, 3, 0), text = "COWED!" }, r.Position, 200)
 			end
+			task.delay(front(r.Position), function()
+				local r2 = R.PlayerService.Root(pl)
+				if not r2 then
+					return
+				end
+				local away = Vector3.new(r2.Position.X - origin.X, 0, r2.Position.Z - origin.Z)
+				Net.Push(pl, "Knock", { dir = away.Magnitude > 0.1 and away.Unit or Vector3.xAxis, power = W.PlayerKnock })
+				if weak then
+					Net.Push(pl, "Stun", { seconds = cfg.PlayerStun })
+					Net.FX("Miss", { pos = r2.Position + Vector3.new(0, 3, 0), text = "COWED!" }, r2.Position, 200)
+				end
+			end)
 		end
 	end
 	local e = p.toki.Conqueror
-	Net.FX("TokiRoar", { char = player.Character, color = e and e.color, radius = radius, cowed = cowed, resisted = resisted }, root.Position, 450 + radius)
+	Net.FX("TokiRoar", { char = player.Character, color = e and e.color, radius = radius, cowed = cowed, resisted = resisted, wind = W.Wind, speed = W.Speed }, origin, 450 + radius)
+	remember(player, player.Character, origin, radius, e and e.color)
 	local g = TokiCfg.Mastery.Gain
 	TS.Gain(player, "Conqueror", g.RoarBase + g.RoarCowed * #cowed + g.RoarResisted * #resisted + g.RoarPlayer * stunned)
 	return true
+end
+
+-- dev (Admin tokiroar "clash"): a stand-in rival (`model`, a still copy of you) roars at `pos` in `color`; roar
+-- yourself within Clash.Window s and the domes clash. FX + the clash check only: it touches nobody.
+function TS.RivalRoar(model, pos, radius, color)
+	local W = TokiCfg.Conqueror.Wave
+	Net.FX("TokiRoar", { char = model, color = color, radius = radius, cowed = {}, resisted = {}, wind = W.Wind, speed = W.Speed }, pos, 450 + radius)
+	remember(nil, model, pos, radius, color)
 end
 
 function TS.Start()

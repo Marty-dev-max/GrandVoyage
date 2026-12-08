@@ -4806,6 +4806,8 @@ function Panels.Settings(args)
 			devGrid("Role", "🏴", T.Red, { { "Four Tempests", "role", "FourTempests" }, { "Seven Privateers", "role", "SevenPrivateers" }, { "Remove Role", "role", "none" } })
 			devGrid("Toki", "👑", T.Gold, { { "Conqueror Toki", "toki", "Conqueror" }, { "Armament Toki", "toki", "Armament" }, { "Observation Toki", "toki", "Observation" }, { "Remove Toki", "toki", "none" },
 				{ "Toki +5 Lv", "tokilv", "+5" }, { "Toki Lv 25", "tokilv", "25" }, { "Toki Lv 1", "tokilv", "1" }, { "+200 Toki EXP", "tokilv", "exp" } }) -- F9 Toki Mastery
+			-- 0.1.265 Conqueror detail: the Roar without SP / cooldown, and a clash with a stand-in rival (sky split)
+			devGrid("Conqueror Roar", "👑", T.Gold, { { "Roar Now", "tokiroar" }, { "Clash Test", "tokiroar", "clash" } })
 			-- F5b (0.1.255): cuff yourself -> 20 s -> the nearest Navy jail; Free Me = sentence served now
 			devGrid("Handcuffs", "⛓️", T.Blue or T.Accent, { { "Cuff Me", "cuffme" }, { "Free Me", "cuffme", "free" } })
 			-- remake M6 tests: weather spawns where the server sees your ship (or you); Navigator levels change the save

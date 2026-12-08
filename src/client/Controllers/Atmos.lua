@@ -87,6 +87,21 @@ function Atmos.SetEclipse(k)
 	eclipseK = math.clamp(k or 0, 0, 1)
 end
 
+-- 0.1.265 Conqueror's Roar (Controllers/TokiFX): 0..1 = the world goes dark and takes the roarer's color while their
+-- will presses down. The caller refreshes it every frame; when the calls stop (FX interrupted, character gone) it
+-- fades by itself within half a second, so no Lighting change can linger. Applied every frame while it is up.
+local dreadK, dreadAt, dreadColor = 0, 0, Color3.new(1, 0, 0)
+function Atmos.SetDread(k, color)
+	dreadK = math.clamp(k or 0, 0, 1)
+	dreadAt = os.clock()
+	if typeof(color) == "Color3" then
+		dreadColor = color
+	end
+end
+function Atmos.Dread()
+	return dreadK
+end
+
 local function lerp(a, b, k)
 	if typeof(a) == "Color3" then
 		return a:Lerp(b, k)
@@ -281,7 +296,10 @@ function Atmos.Start()
 	RunService.RenderStepped:Connect(function(dt)
 		updateWisps(dt)
 		acc += dt
-		if acc < 0.1 then
+		if dreadK > 0 and os.clock() - dreadAt > 0.25 then
+			dreadK = dreadK < 0.01 and 0 or dreadK * math.exp(-dt * 8) -- nobody is refreshing it: let go
+		end
+		if acc < 0.1 and dreadK <= 0 then
 			return
 		end
 		acc = 0
@@ -334,6 +352,20 @@ function Atmos.Start()
 				atm.Glare = lerp(atm.Glare, 0, eclipseK)
 			end
 		end
+		if dreadK > 0.001 then
+			local k = dreadK
+			local dark = dreadColor:Lerp(Color3.new(0, 0, 0), 0.72)
+			Lighting.Brightness = lerp(Lighting.Brightness, 0.35, k)
+			Lighting.Ambient = Lighting.Ambient:Lerp(dark, k)
+			Lighting.OutdoorAmbient = Lighting.OutdoorAmbient:Lerp(dark, k)
+			if atm then
+				atm.Color = atm.Color:Lerp(dark, k)
+				atm.Decay = atm.Decay:Lerp(dark, k)
+				atm.Density = lerp(atm.Density, 0.42, k)
+				atm.Haze = lerp(atm.Haze, 1.8, k)
+				atm.Glare = lerp(atm.Glare, 0, k)
+			end
+		end
 		if atm and uwK > 0.01 then
 			atm.Color = atm.Color:Lerp(UW.atm, uwK)
 			atm.Decay = atm.Decay:Lerp(UW.decay, uwK)
@@ -360,6 +392,13 @@ function Atmos.Start()
 			cc.Saturation = lerp(cc.Saturation, ECLIPSE.sat, eclipseK)
 			cc.Contrast = lerp(cc.Contrast, ECLIPSE.con, eclipseK)
 			cc.Brightness = lerp(cc.Brightness, ECLIPSE.cb, eclipseK)
+		end
+		if cc and dreadK > 0.001 then
+			local k = dreadK
+			cc.TintColor = cc.TintColor:Lerp(Color3.new(1, 1, 1):Lerp(dreadColor, 0.4), k)
+			cc.Saturation = lerp(cc.Saturation, -0.3, k)
+			cc.Contrast = lerp(cc.Contrast, 0.32, k)
+			cc.Brightness = lerp(cc.Brightness, -0.1, k)
 		end
 		if bloom and bloom.Enabled then
 			bloom.Intensity = L.bloom

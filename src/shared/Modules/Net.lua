@@ -124,6 +124,7 @@ Net.ReliableFX = {
 	FruitEat = true, -- 0.1.248 F7: the fruit-eating scene (Controllers/FruitEat)
 	Cuffed = true, CuffsBreak = true, JailDoor = true, -- F5b: Marine handcuffs + jail (Controllers/Cuffs)
 	BeastFX = true, -- Sea Beasts v2: body moves (coil, lure, gulp, wave, enrage) drawn by Controllers/BeastBody
+	TokiRoar = true, TokiClash = true, -- 0.1.265: Conqueror's Roar (dims the world, shoves, knocks out) + two Roars clash
 }
 
 function Net.FX(kind, data, nearPos, radius)

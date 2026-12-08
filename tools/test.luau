@@ -1404,6 +1404,23 @@ do
 	check(gauge ~= nil, "F9: UI/TokiGauge module")
 	print("  fruits v3 F9 Toki Mastery:", errors == 0)
 end
+-- 0.1.268-remake: Conqueror detail (glare, dome wave + staggered knockout, black lightning, clash, camera)
+do
+	local before = errors
+	local Toki = req(Shared.Config.Toki)
+	local W, C = Toki.Conqueror.Wave, Toki.Conqueror.Clash
+	check(W and W.Wind > 0 and W.Wind < 1 and W.Speed >= 20 and W.MobKnock > W.ResistKnock and W.PlayerKnock > 0, "Conqueror: Wave numbers")
+	check(C and C.Window > 0 and C.Window <= 5 and C.Slack >= 0 and C.Knock > 0 and C.SeeRadius >= 200, "Conqueror: Clash numbers")
+	local netSrc = Shared.Modules.Net.Source
+	check(string.find(netSrc, "TokiRoar = true, TokiClash = true", 1, true) ~= nil, "Conqueror: TokiRoar / TokiClash are reliable FX")
+	local SSS = place:GetService("ServerScriptService")
+	local ts = SSS:FindFirstChild("TokiService", true).Source
+	check(string.find(ts, "function TS.RivalRoar", 1, true) ~= nil and string.find(ts, "\"TokiClash\"", 1, true) ~= nil, "Conqueror: clash check + dev rival")
+	local fx = place:GetService("StarterPlayer").StarterPlayerScripts.Client.Controllers.TokiFX.Source
+	check(string.find(fx, "Atmos.SetDread", 1, true) ~= nil and string.find(fx, "UnbindFromRenderStep(\"GVTokiCam\")", 1, true) ~= nil, "Conqueror: TokiFX dims through Atmos and lets the camera go")
+	check(string.find(SSS:FindFirstChild("GuildWarService", true).Source, "\"tokiroar\"", 1, true) ~= nil, "Conqueror: Admin tokiroar")
+	print("  conqueror detail:", errors == before)
+end
 -- C3 (0.1.223-remake): the Tutorial on the Origin islands (Config/Tutorial + the prologue chains in Config/Quests)
 do
 	local Q = req(Shared.Config.Quests)

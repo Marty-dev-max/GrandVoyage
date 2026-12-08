@@ -736,7 +736,8 @@ local function healParts(ship, pct)
 end
 Ship.HealParts = healParts
 
--- Dev tab "Ship Parts (N2)" (Admin `shippart`): the nearest NPC ship within 700 studs, else your own ship.
+-- Dev tab "Ship Parts (N2)" (Admin `shippart`): the nearest NPC ship (any distance: it is a test tool), else your
+-- own ship.
 -- "chain" = a Chain Shot worth a third of the rig, "helm" = the helm shot away, "gun" = a Bomb on the first working
 -- gun, "fix" = every part mended, "info" = the parts' HP
 function Ship.AdminParts(player, what)
@@ -744,7 +745,7 @@ function Ship.AdminParts(player, what)
 	if not root then
 		return false, "no character"
 	end
-	local ship, best = nil, 700
+	local ship, best = nil, math.huge
 	for _, s in pairs(ships) do
 		if s.npc and not s.sinking and s.root and s.sec then
 			local d = (s.root.Position - root.Position).Magnitude

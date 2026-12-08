@@ -4040,3 +4040,7 @@ New version notes go at the END of the remake section.
     info -> `ShipService.AdminParts(player, what)` on the nearest NPC ship within 700 studs, else your own ship
     (chain = a Chain Shot worth 1/3 of the rig through Ship.PartHit, helm = the helm shot away, gun = a Bomb on the
     first working gun, fix = healParts 100%); returns the parts' HP line.
+
+
+  * 0.1.270-remake: `shippart` takes the nearest NPC ship at ANY distance (was 700 studs; Studio convoys spawn
+    1500+ studs out and the server undoes client teleports).

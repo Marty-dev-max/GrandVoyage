@@ -402,8 +402,9 @@ local function updateHud(ship)
 	-- S2 QA: a sinking ship's HP attribute goes below 0 (flood ticks after the last shell): never show "-38 / 1,550"
 	local hp, max = math.max(0, ship:GetAttribute("HP") or 0), ship:GetAttribute("MaxHP") or 1
 	hud.name.Text = (ship:GetAttribute("Test") and "TEST: " or "") .. (ship:GetAttribute("ShipName") or "Ship")
-	local flood = ship:GetAttribute("Flood") or 0
-	hud.hp:Set(hp / max, UI.Format(hp) .. " / " .. UI.Format(max) .. (flood >= 1 and "  LEAKING" or ""))
+	-- Ships v3 N3: open leaks (repair points on the hull side) next to the HP
+	local leaks = ship:GetAttribute("Leaks") or 0
+	hud.hp:Set(hp / max, UI.Format(hp) .. " / " .. UI.Format(max) .. (leaks > 0 and ("  LEAKS " .. leaks) or ""))
 	-- v0.25.155: special weapons / kegs / lamps
 	local specials = ship:GetAttribute("Specials") or 0
 	hud.specialH.Visible = specials > 0

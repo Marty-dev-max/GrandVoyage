@@ -674,7 +674,7 @@ function GW.Start()
 				return true, "+3 Antidote"
 			end
 			return R.StatusService.Apply(player, v, {}), v
-		elseif data.cmd == "shippart" then -- Ships v3 N2 (0.1.267): "chain" | "helm" | "gun" | "fix" | "info" on the nearest NPC ship at any distance (else yours)
+		elseif data.cmd == "shippart" then -- Ships v3 N2 (0.1.267): "chain" | "helm" | "gun" | "fix" | "info" on the nearest NPC ship at any distance (else yours); "mine:leak" | "mine:hurt" | "mine:info" on your own (N3)
 			return R.ShipService.AdminParts(player, tostring(data.value or "info"))
 		elseif data.cmd == "navdebug" then -- remake: MobNav paths drawn as neon dots (blue walk, orange jump) + model attr Nav
 			local Nav = require(script.Parent.MobNav)

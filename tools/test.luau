@@ -1627,6 +1627,31 @@ do
 	check(string.find(Shared.Modules.Net.Source, "TokiSwitch = true", 1, true) ~= nil, "Toki switch: TokiSwitch is a reliable FX")
 	print("  toki switches + evasive:", errors == before)
 end
+-- Ships v3 N3 (0.1.272): leaks + repair points
+do
+	local D = req(Shared.Modules.ShipDamage)
+	local before = errors
+	check(D.OpensLeak(0.9, 100, 1000, 0) == true, "N3: a hit worth 10% of the hull always opens a leak")
+	check(D.OpensLeak(0.9, 10, 1000, 0) == false, "N3: a small hit on a sound hull opens none")
+	check(D.OpensLeak(0.4, 10, 1000, 0.1) == true and D.OpensLeak(0.4, 10, 1000, 0.9) == false, "N3: hull under half = Chance per hit")
+	check(D.LeakMax("Dinghy") == 2 and D.LeakMax("Sloop") == 4 and D.LeakMax("Galleon") == 6 and D.LeakMax(nil) == D.Leak.MaxDefault, "N3: LeakMax by size")
+	check(D.RepairCost("Gun", "LongGun").IronIngot == 1 and D.RepairCost("Gun", "LightCannon").IronIngot == nil, "N3: heavy guns need an Iron Ingot")
+	for _, kind in ipairs(D.RepairOrder) do
+		local r = D.Repair[kind]
+		check(r ~= nil and type(r.label) == "string" and r.secs > 0 and r.xp > 0, "N3: repair point " .. kind .. " incomplete")
+		for id in pairs(D.RepairCost(kind, "LongGun")) do
+			check(ItemDB.Get(id) ~= nil, "N3: repair cost item missing: " .. id)
+		end
+	end
+	check(ItemDB.Get(D.Hammer) ~= nil and ItemDB.Get(D.Plank) ~= nil, "N3: hammer / plank items missing")
+	check(ItemDB.Get(D.Plank).kind == "Material", "N3: Patch Planks should be a material now")
+	local shop = {}
+	for _, id in ipairs(req(Shared.Config.Items).Shop) do
+		shop[id] = true
+	end
+	check(shop[D.Hammer] and shop[D.Plank] and shop.SailCloth, "N3: General Store must sell the hammer, planks and sail cloth")
+	print("  leaks + repair points:", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

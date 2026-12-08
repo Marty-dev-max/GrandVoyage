@@ -150,7 +150,9 @@ local function crewTick()
 			local ship = R.ShipService.GetShipOf(player)
 			local b = Recruits.Bonus(ship and ship.recruitsAboard or {}) -- CR1: Guard Ship + followers who boarded
 			if ship and not ship.sinking and ship.root then
-				if b.repair > 0 and ship.hp and ship.maxHp and ship.hp < ship.maxHp then
+				-- Ships v3 N3: a Carpenter works the leaks first (one every ShipDamage.Leak.CarpenterEvery s), then the hull
+				local busy = b.repair > 0 and R.ShipService.CarpenterTick(ship)
+				if b.repair > 0 and not busy and ship.hp and ship.maxHp and ship.hp < ship.maxHp then
 					R.ShipService.Patch(ship, ship.maxHp * b.repair)
 				end
 				if b.heal > 0 then

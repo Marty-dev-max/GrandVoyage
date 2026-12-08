@@ -397,7 +397,7 @@ local function setup()
 		if not ship or not R.ShipService.IsAboard(player, ship) then
 			return false, "You must be aboard your own ship"
 		end
-		if ship.hp and ship.maxHp and ship.hp >= ship.maxHp and (ship.flood or 0) < 0.5 then
+		if ship.hp and ship.maxHp and ship.hp >= ship.maxHp and (ship.flood or 0) < 0.5 and not (ship.leaks and #ship.leaks > 0) then
 			return false, "Your ship is not damaged"
 		end
 		return true

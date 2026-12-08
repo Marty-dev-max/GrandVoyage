@@ -85,7 +85,7 @@ local function build(ship)
 	local partsRow = new("Frame", { Name = "Parts", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Parent = bb })
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = partsRow })
 	local pills = {}
-	for i, key in ipairs({ "Rig", "Helm", "Guns" }) do
+	for i, key in ipairs({ "Rig", "Helm", "Guns", "Leaks" }) do
 		local pill = new("TextLabel", {
 			Name = key, LayoutOrder = i, Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, Visible = false,
 			BackgroundColor3 = Color3.fromRGB(30, 26, 44), BackgroundTransparency = 0.15, BorderSizePixel = 0, Text = "",
@@ -135,6 +135,8 @@ local function update(ship)
 	pill("Rig", rig >= 0 and rig < 1, rig <= 0 and "MAST DOWN" or string.format("SAILS %d%%", math.floor(rig * 100 + 0.5)), rig)
 	pill("Helm", helm >= 0 and helm < 1, helm <= 0 and "HELM OUT" or string.format("HELM %d%%", math.floor(helm * 100 + 0.5)), helm)
 	pill("Guns", guns > 0 and down > 0, string.format("GUNS %d/%d", guns - down, guns), guns > 0 and (guns - down) / guns or 1)
+	local leaks = ship:GetAttribute("Leaks") or 0
+	pill("Leaks", leaks > 0, "LEAKS " .. leaks, 0) -- Ships v3 N3
 	if partHit and st.parts == false then
 		st.hitAt = os.clock() -- a part was hit with no hull loss (chain shot): show your own bar too
 	end
@@ -175,7 +177,7 @@ local function watch(ship)
 	ship:GetAttributeChangedSignal("CrewName"):Connect(function()
 		update(ship)
 	end)
-	for _, a in ipairs({ "Rig", "Helm", "GunsDown" }) do
+	for _, a in ipairs({ "Rig", "Helm", "GunsDown", "Leaks" }) do
 		ship:GetAttributeChangedSignal(a):Connect(function()
 			update(ship)
 		end)

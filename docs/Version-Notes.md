@@ -4093,3 +4093,33 @@ New version notes go at the END of the remake section.
     a rendered one; eye / fist reuse toki_obs / toki_arm). Dev tab Toki: "Evasive (Ctrl)", "Arm + Obs + Evasive"
     (Admin toki Evasive / Three; "none" also removes Evasive). test.luau "toki switches + evasive"; ui_harness
     snapshot hud_toki.
+
+
+  * 0.1.272-remake (Ships v3 N3, docs/Plan-Ships-v3.md sec 2; owner answers: real Plank + hammer, the hammer sold at
+    the General Store, no Easy mode, the pieces that fly off must be repairable): leaks + repair points. Numbers in
+    `Shared/Modules/ShipDamage` D.Leak / D.Repair. LEAKS: DamageShip no longer adds water per hit; a hit opens a leak
+    when it is worth >= 8% of the hull, or 35% of hits while the hull is under half (OpensLeak), up to LeakMax by the
+    model's SizeClass (Dinghy 2 / Sloop 4 / Galleon 6). ShipService openLeak: ray from outside the hull side at
+    SeaLevel + 1.3 toward the keel line (Include = the ship model) -> part "GVLeak" (welded to the root, unanchored,
+    massless) with a ParticleEmitter spray out of its Front face, a looped WaterGush sound, a "LEAK" billboard and (own
+    ships) a repair prompt. slowTick: flood += leaks x maxHp x FlowPct (0.4%/s each; the old FLOOD_LEAK / pumps turn
+    it into hull damage), NPC crews plug one every 20 s, `ship.leakList` (each leak -side x 0.012 rad, cap 0.08) adds
+    to the roll. Model attribute `Leaks`. LOST PIECES: breakRandomParts hides the real piece (attr Lost, GVTr / GVCc)
+    in `ship.lost` and throws a clone; restorePieces(n) puts them back (Hull point 2, full HP all) and resets
+    lostParts to the HP steps. REPAIR POINTS (own ships, not tests; makeRepairPoints at Launch): ProximityPrompts
+    tagged "GVRepair" (attrs RepairKind / RepairPoint, HoldDuration 0, ObjectText = the cost): Hull (attachment mid
+    deck), Mast (by the first mast), Helm (behind the wheel), each gun (its main part), each leak; setAttrs turns them
+    on only when that part needs it. Client `Controllers/ShipRepair` (PromptTriggered) -> `RepairPointStart` (aboard,
+    owner or party, within RepairReach 14, items; MasteryService.TimingStart "Shipwright") -> TimingBar ->
+    `RepairPointFinish` (TimingFinish q: 3 = apply now, else after secs from Start, Shipwright Lv 10 x0.7, notified).
+    Costs: Leak 1 Plank + hammer 2.5 s (plug + hull 3%), Hull 1 Plank + hammer 3 s (5% + 2 pieces), Mast 1 Sail Cloth
+    3 s (rig +35%, rigUp), Helm 2 Planks + hammer 4 s (100%), Gun hammer (+ Iron Ingot for LongGun / Carronade /
+    HeavyCannon / Mortar) 3 s; amounts x Repair.Mult[q]; Sturdy Patch plankSave per plank; Shipwright XP = point xp
+    (x1.5 green) + hull HP x RepairPerHp. ITEMS: PatchPlanks = Material now (60, "Patch Planks"), new
+    `CarpenterHammer` (Material, tool, 600, General Store). KITS: RepairNearby mends the hull only (no healParts);
+    Repair Kit plugs 1 leak (2 on green) + flood x (1 - FloodCut); Emergency Repair (plug = true) plugs all + rig
+    +EmergencyRig 30%. Ship.Patch (Carpenter / Shipwright station / NPC talk) = hull only; RecruitService: a Carpenter
+    aboard works the leaks first (Ship.CarpenterTick, one every 8 s, no planks), then the hull. HUD: ship card "LEAKS
+    n" after the HP, ShipBars LEAKS pill. Dev tab "Leaks + Repair Points (N3)" (Admin shippart mine:leak | mine:hurt
+    | mine:info, give planks / hammer / sail cloth). Not done: the Carpenter walking to the leak (they plug from their
+    post), Wood -> Plank at the shipyard, Sail Cloth drops from merchant ships.

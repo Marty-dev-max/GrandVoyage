@@ -97,4 +97,67 @@ function D.GunMax(def, k)
 	return math.floor(def.hp * math.max(1, k or 1) * D.HpK.Gun)
 end
 
+-- ===== Ships v3 N3 (docs/Plan-Ships-v3.md sec 2): leaks + repair points =====
+-- A leak is a hole on the hull side just above the waterline (water spray, "LEAK" tag). It opens on a hit while the
+-- hull is under ChanceBelow (Chance per hit) or on any hit worth HeavyHit of the hull, up to Max[size class]. Each
+-- open leak lets in FlowPct of the hull a second as water (the water turns into hull damage as before, bilge pumps
+-- help) and lists the ship toward its side. Plug it at the hole (repair point "Leak"), with a Repair Kit (1 leak),
+-- Emergency Repair (all), a Carpenter aboard (one every CarpenterEvery s), NPC crews (one every NpcPlugEvery s).
+D.Leak = {
+	Max = { Dinghy = 2, Sloop = 4, Galleon = 6 },
+	MaxDefault = 4,
+	ChanceBelow = 0.5,
+	Chance = 0.35,
+	HeavyHit = 0.08,
+	FlowPct = 0.004,
+	ListPer = 0.012, -- radians of list per open leak on that side (capped at ListMax)
+	ListMax = 0.08,
+	CarpenterEvery = 8,
+	NpcPlugEvery = 20,
+	AboveWater = 1.3, -- studs over the sea where the hole sits
+}
+
+-- Repair points (ProximityPrompt -> Shipwright Timing Bar: green = done at once x1.5, yellow x1.2 after `secs`, no
+-- press x1 after `secs`; Shipwright Lv 10 Sturdy Patch = secs x SturdyK). `needs` = items used up (Patch Planks keep
+-- a plankSave chance), `hammer` = needs a Carpenter's Hammer in the bag (never used up). Ingot = guns of HeavyGuns.
+D.Hammer = "CarpenterHammer"
+D.Plank = "PatchPlanks"
+D.SturdyK = 0.7
+D.HeavyGuns = { LongGun = true, Carronade = true, HeavyCannon = true, Mortar = true }
+D.Repair = {
+	Leak = { label = "Patch Leak", needs = { PatchPlanks = 1 }, hammer = true, secs = 2.5, hull = 0.03, xp = 12 },
+	Hull = { label = "Repair Hull", needs = { PatchPlanks = 1 }, hammer = true, secs = 3, hull = 0.05, pieces = 2, xp = 10 },
+	Mast = { label = "Rig New Sails", needs = { SailCloth = 1 }, secs = 3, rig = 0.35, xp = 15 },
+	Helm = { label = "Fix the Helm", needs = { PatchPlanks = 2 }, hammer = true, secs = 4, helm = 1, xp = 20 },
+	Gun = { label = "Fix the Gun", needs = {}, hammer = true, secs = 3, gun = 1, xp = 15 },
+}
+D.RepairOrder = { "Leak", "Hull", "Mast", "Helm", "Gun" }
+D.RepairReach = 14 -- studs from the point
+D.EmergencyRig = 0.3 -- Emergency Repair (Shipwright Lv 30) also mends this share of the rig
+
+function D.LeakMax(sizeClass)
+	return D.Leak.Max[sizeClass or ""] or D.Leak.MaxDefault
+end
+
+-- does a hit of `dmg` on a ship at hull fraction `frac` (after the hit) open a leak? (r = a 0..1 roll)
+function D.OpensLeak(frac, dmg, maxHp, r)
+	if maxHp > 0 and dmg >= maxHp * D.Leak.HeavyHit then
+		return true
+	end
+	return frac < D.Leak.ChanceBelow and r < D.Leak.Chance
+end
+
+-- what a repair point costs: { [itemId] = qty } (+ the hammer, + an Iron Ingot for a heavy gun)
+function D.RepairCost(kind, gunId)
+	local R = D.Repair[kind]
+	local out = {}
+	for id, n in pairs(R and R.needs or {}) do
+		out[id] = n
+	end
+	if kind == "Gun" and gunId and D.HeavyGuns[gunId] then
+		out.IronIngot = 1
+	end
+	return out
+end
+
 return D

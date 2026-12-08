@@ -275,7 +275,10 @@ add("SeaGrog", { name = "Sea Grog", desc = "Restores 45% SP.", kind = "Consumabl
 add("CaptainsKeg", { name = "Captain's Keg", desc = "Restores 70% SP.", kind = "Consumable", healSp = 0.7, price = 1100, stack = true, cd = 3, rarity = "Uncommon" })
 add("RepairKit", { name = "Ship Repair Kit", desc = "Repairs 20% of your ship's HP.", kind = "Consumable", shipRepair = 0.2, price = 1200, stack = true, cd = 8, rarity = "Uncommon" })
 -- remake 0.1.11 (owner): Doctor / Shipwright Mastery for everyone, whatever weapon you hold (the arts only make it faster)
-add("PatchPlanks", { name = "Patch Planks", desc = "Anyone can nail them on: repairs 6% of your ship's HP. Trains Shipwright Mastery.", kind = "Consumable", shipRepair = 0.06, price = 150, stack = true, cd = 3, rarity = "Common" })
+-- Ships v3 N3 (0.1.272, owner: repairs need a real plank + hammer): a material used at the ship's repair points
+-- (leaks, hull, helm) with a Carpenter's Hammer; no longer a one-click consumable
+add("PatchPlanks", { name = "Patch Planks", desc = "Nail them on at a leak, the hull or the helm (needs a Carpenter's Hammer). Trains Shipwright Mastery.", kind = "Material", price = 60, stack = true, rarity = "Common", icon = "🪵" })
+add("CarpenterHammer", { name = "Carpenter's Hammer", desc = "A ship carpenter's tool: needed to patch leaks, the hull, the helm and broken guns at their repair points. Never used up.", kind = "Material", price = 600, rarity = "Uncommon", icon = "🔨", tool = true })
 -- Ships v3 N1 (0.1.263): cures Burn / Poison / Bleed / Blind (InventoryService def.cure, Services/StatusService)
 add("Antidote", { name = "Antidote", desc = "Cures Burn, Poison, Bleed and Blind on you (or the nearest party member who has one) and keeps them off for 5 s. Trains Doctor Mastery on others.",
 	kind = "Consumable", cure = true, price = 120, stack = true, cd = 6, rarity = "Common" })
@@ -421,7 +424,7 @@ end
 
 -- General store stock
 local Shop = {
-	"MeatOnBone", "RoastShank", "BigFeast", "TangerineJuice", "SeaGrog", "CaptainsKeg", "Bandage", "Antidote", "PatchPlanks", "RepairKit", "RawMeat", "FreshFish", "Tangerine", "Spice", "Gunpowder", "SeaBait", "TideRune", "SteelOre", "Wood", "SailCloth",
+	"MeatOnBone", "RoastShank", "BigFeast", "TangerineJuice", "SeaGrog", "CaptainsKeg", "Bandage", "Antidote", "PatchPlanks", "CarpenterHammer", "RepairKit", "RawMeat", "FreshFish", "Tangerine", "Spice", "Gunpowder", "SeaBait", "TideRune", "SteelOre", "Wood", "SailCloth",
 	"SeastoneBracer", -- 0.1.81 (owner): other gear is farmed from bosses and minibosses, not sold
 	"Ammo_Musket",
 	"Knuckles_Plain", "Sword_Plain", "Slingshot_Plain", "Shoes_Plain", "StormBaton_Plain", "MedKit_Plain", "Hammer_Plain",

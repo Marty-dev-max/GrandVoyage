@@ -24,6 +24,8 @@ local Reach = require(Shared.Modules.Reach)
 local SailArt = require(Shared.Config.SailArt) -- 0.1.132: NPC pirate gangs
 local ShipDamage = require(Shared.Modules.ShipDamage) -- Ships v3 N2: Rig / Helm / gun HP
 local CollectionService = game:GetService("CollectionService")
+local ItemDB = require(Shared.Modules.ItemDB) -- Ships v3 N3: item names on the repair prompts
+local SoundsCfg = require(Shared.Config.Sounds)
 
 local Ship = {}
 local R
@@ -295,6 +297,25 @@ local function setAttrs(ship)
 	end
 	m:SetAttribute("GunsDown", down)
 	m:SetAttribute("Guns", guns)
+	-- Ships v3 N3: open leaks + which repair points are needed (prompts shown only then)
+	m:SetAttribute("Leaks", ship.leaks and #ship.leaks or 0)
+	local pts = ship.points
+	if pts then
+		if pts.Hull then
+			pts.Hull.Enabled = ship.hp < ship.maxHp - 0.5 or #(ship.lost or {}) > 0
+		end
+		if pts.Mast then
+			pts.Mast.Enabled = sec.Rig ~= nil and sec.Rig.hp < sec.Rig.max
+		end
+		if pts.Helm then
+			pts.Helm.Enabled = sec.Helm ~= nil and sec.Helm.hp < sec.Helm.max
+		end
+		for _, c in ipairs(ship.cannons or {}) do
+			if c.prompt then
+				c.prompt.Enabled = (c.hp or 1) <= 0
+			end
+		end
+	end
 	m:SetAttribute("PortsOpen", os.clock() < (ship.portsUntil or 0))
 	m:SetAttribute("PortShut", ship.portShut or 0)
 	if ship.kegMax then
@@ -322,9 +343,10 @@ end
 
 -- v0.25.155 (#34): which side's gun ports are shut because that side dips toward the water (1 starboard, -1 port)
 local PORT_HEEL = 0.15
--- v0.25.155 (#32): every hit lets in water worth FLOOD_PER_DMG of its damage; each second FLOOD_LEAK of that water
--- turns into hull damage, each bilge pump cuts that damage (PUMP_CUT each, at most PUMP_MIN left) and drains faster
-local FLOOD_PER_DMG, FLOOD_LEAK, PUMP_CUT, PUMP_MIN = 0.25, 0.12, 0.6, 0.2
+-- v0.25.155 (#32): water in the hull: each second FLOOD_LEAK of it turns into hull damage, each bilge pump cuts that
+-- damage (PUMP_CUT each, at most PUMP_MIN left) and drains faster. Ships v3 N3 (0.1.272): the water comes in through
+-- the open leaks (ShipDamage.Leak.FlowPct of the hull a second each), no longer with every hit
+local FLOOD_LEAK, PUMP_CUT, PUMP_MIN = 0.12, 0.6, 0.2
 local function portShutSide(ship)
 	if ship.easy then
 		return 0
@@ -411,15 +433,30 @@ local function hostile(a, b)
 	return false
 end
 
+-- Ships v3 N3 (owner: the pieces that fly off must come back with repairs): the real piece hides in the ship
+-- (attribute "Lost", its Transparency / CanCollide kept in GVTr / GVCc) and a loose copy flies off; hull repairs
+-- (repair point "Hull", full HP) put them back
 local function breakRandomParts(ship, count)
 	local candidates = {}
 	for _, child in ipairs(ship.model:GetChildren()) do
-		if child:IsA("Model") and child.Name ~= "Helm" and child.Name ~= "Crew" and not child:GetAttribute("Sec") then
+		if child:IsA("Model") and child.Name ~= "Helm" and child.Name ~= "Crew" and child.Name ~= "Recruits" and not child:GetAttribute("Sec") and not child:GetAttribute("Lost") then
 			table.insert(candidates, child)
 		end
 	end
+	ship.lost = ship.lost or {}
 	for _ = 1, math.min(count, #candidates - 6) do
-		local m = table.remove(candidates, math.random(1, #candidates))
+		local real = table.remove(candidates, math.random(1, #candidates))
+		local m = real:Clone()
+		real:SetAttribute("Lost", true)
+		for _, p in ipairs(real:GetDescendants()) do
+			if p:IsA("BasePart") then
+				p:SetAttribute("GVTr", p.Transparency)
+				p:SetAttribute("GVCc", p.CanCollide)
+				p.Transparency = 1
+				p.CanCollide = false
+			end
+		end
+		table.insert(ship.lost, real)
 		for _, p in ipairs(m:GetDescendants()) do
 			if p:IsA("BasePart") then
 				for _, w in ipairs(p:GetChildren()) do
@@ -736,6 +773,248 @@ local function healParts(ship, pct)
 end
 Ship.HealParts = healParts
 
+-- ===== Ships v3 N3 (0.1.272): leaks + repair points (Shared/Modules/ShipDamage D.Leak / D.Repair) =====
+local leakSeq = 0
+local function itemName(id)
+	local def = ItemDB.Get(id)
+	return def and def.name or id
+end
+
+-- lost hull pieces back in place (n of them); the break steps follow the hull HP again
+local function restorePieces(ship, n)
+	local k = 0
+	while k < n and ship.lost and #ship.lost > 0 do
+		local m = table.remove(ship.lost)
+		if m.Parent then
+			m:SetAttribute("Lost", nil)
+			for _, p in ipairs(m:GetDescendants()) do
+				if p:IsA("BasePart") then
+					p.Transparency = p:GetAttribute("GVTr") or 0
+					p.CanCollide = p:GetAttribute("GVCc") == true
+					p:SetAttribute("GVTr", nil)
+					p:SetAttribute("GVCc", nil)
+				end
+			end
+			k += 1
+		end
+	end
+	if ship.maxHp and ship.maxHp > 0 then
+		ship.lostParts = math.min(ship.lostParts or 0, math.max(0, math.floor((1 - ship.hp / ship.maxHp) * 4)))
+	end
+	return k
+end
+
+-- a repair prompt (client Controllers/ShipRepair runs the Timing Bar and asks RepairPointStart / Finish)
+local function repairPrompt(parent, kind, point, gunId)
+	local pp = Instance.new("ProximityPrompt")
+	pp.Name = "GVRepair"
+	pp.ActionText = ShipDamage.Repair[kind].label
+	local cost, bits = ShipDamage.RepairCost(kind, gunId), {}
+	for _, id in ipairs({ "PatchPlanks", "SailCloth", "IronIngot" }) do
+		if cost[id] then
+			table.insert(bits, cost[id] .. " " .. itemName(id))
+		end
+	end
+	if ShipDamage.Repair[kind].hammer then
+		table.insert(bits, "Hammer")
+	end
+	pp.ObjectText = table.concat(bits, " + ")
+	pp.HoldDuration = 0
+	pp.MaxActivationDistance = 12
+	pp.RequiresLineOfSight = false
+	pp:SetAttribute("RepairKind", kind)
+	pp:SetAttribute("RepairPoint", point)
+	pp.Enabled = false
+	CollectionService:AddTag(pp, "GVRepair")
+	pp.Parent = parent
+	return pp
+end
+
+local function deckTop(ship)
+	local helm = ship.model:FindFirstChild("Helm")
+	local main = helm and helm:IsA("Model") and helm.PrimaryPart
+	if main then
+		return main.Position.Y - G * SCALE / 2
+	end
+	return ship.root.Position.Y + ship.root.Size.Y / 2
+end
+
+-- your own ship's fixed repair points: Hull (mid deck), Mast (at the first mast), Helm (by the wheel), each gun
+local function makeRepairPoints(ship)
+	if not ship.owner or ship.test then
+		return
+	end
+	local root = ship.root
+	local y = deckTop(ship) + 2.5
+	ship.points = {}
+	local function at(kind, pos)
+		local a = Instance.new("Attachment")
+		a.Name = "GVRepair" .. kind
+		a.Parent = root
+		a.WorldPosition = Vector3.new(pos.X, y, pos.Z)
+		ship.points[kind] = repairPrompt(a, kind, kind)
+	end
+	at("Hull", root.Position + root.CFrame.LookVector * 2)
+	local rig, helm = ship.sec and ship.sec.Rig, ship.sec and ship.sec.Helm
+	if rig and rig.models[1] then
+		at("Mast", rig.models[1]:GetPivot().Position + root.CFrame.RightVector * 2)
+	end
+	if helm and helm.models[1] then
+		local wheel = helm.models[1]
+		for _, m in ipairs(helm.models) do
+			if m.Name == "Helm" then
+				wheel = m
+			end
+		end
+		at("Helm", wheel:GetPivot().Position - root.CFrame.LookVector * 2.5)
+	end
+	for i, c in ipairs(ship.cannons) do
+		local main = c.max and (c.model.PrimaryPart or c.model:FindFirstChildWhichIsA("BasePart", true))
+		if main then
+			c.prompt = repairPrompt(main, "Gun", tostring(i), c.model.Name)
+		end
+	end
+end
+
+-- a spot on the hull side just over the waterline (ray from outside toward the keel line)
+local function leakSpot(ship)
+	local root = ship.root
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { ship.model }
+	local y = GameConfig.SeaLevel + ShipDamage.Leak.AboveWater
+	local w, l = ship.width or 10, ship.length or 20
+	for _ = 1, 10 do
+		local side = math.random() < 0.5 and -1 or 1
+		local out = (root.CFrame * CFrame.new(side * (w / 2 + 8), 0, (math.random() - 0.5) * l * 0.6)).Position
+		local inward = -root.CFrame.RightVector * side
+		inward = Vector3.new(inward.X, 0, inward.Z)
+		if inward.Magnitude > 0.01 then
+			local hit = workspace:Raycast(Vector3.new(out.X, y, out.Z), inward.Unit * (w / 2 + 8), params)
+			if hit and hit.Instance.Name ~= "GVLeak" and hit.Instance.Transparency < 1 then
+				return hit.Position, hit.Normal, side
+			end
+		end
+	end
+	return nil
+end
+
+local function openLeak(ship)
+	ship.leaks = ship.leaks or {}
+	if ship.test or ship.sinking or #ship.leaks >= ShipDamage.LeakMax(ship.model:GetAttribute("SizeClass")) then
+		return false
+	end
+	local pos, normal, side = leakSpot(ship)
+	if not pos then
+		return false
+	end
+	leakSeq += 1
+	local p = Instance.new("Part")
+	p.Name = "GVLeak"
+	p.Size = Vector3.new(2.4, 1.8, 0.35)
+	p.Color = Color3.fromRGB(38, 26, 18)
+	p.Material = Enum.Material.Wood
+	p.CanCollide, p.CanTouch, p.Massless, p.Anchored = false, false, true, false
+	p.CFrame = CFrame.lookAt(pos + normal * 0.12, pos + normal * 3)
+	local w = Instance.new("WeldConstraint")
+	w.Part0, w.Part1 = ship.root, p
+	w.Parent = p
+	-- water spurting out of the hole (the hull is full of it), a gurgle, a LEAK tag
+	local att = Instance.new("Attachment")
+	att.Position = Vector3.new(0, -0.3, -0.25)
+	att.Parent = p
+	local spray = Instance.new("ParticleEmitter")
+	spray.Name = "LeakSpray"
+	spray.Color = ColorSequence.new(Color3.fromRGB(200, 235, 255), Color3.fromRGB(120, 190, 240))
+	spray.EmissionDirection = Enum.NormalId.Front
+	spray.Speed = NumberRange.new(7, 12)
+	spray.SpreadAngle = Vector2.new(14, 10)
+	spray.Acceleration = Vector3.new(0, -35, 0)
+	spray.Lifetime = NumberRange.new(0.5, 0.8)
+	spray.Rate = 45
+	spray.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0.7) })
+	spray.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
+	spray.LightEmission = 0.25
+	spray.Parent = att
+	local snd = Instance.new("Sound")
+	snd.SoundId = (SoundsCfg.WaterGush and SoundsCfg.WaterGush.id) or ""
+	snd.Looped = true
+	snd.Volume = 0.25
+	snd.PlaybackSpeed = 0.7
+	snd.RollOffMaxDistance = 120
+	snd.Parent = p
+	snd:Play()
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "LeakTag"
+	tag.Size = UDim2.fromOffset(70, 22)
+	tag.StudsOffsetWorldSpace = Vector3.new(0, 3.2, 0)
+	tag.MaxDistance = 350
+	tag.LightInfluence = 0
+	tag.Parent = p
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundColor3 = Color3.fromRGB(30, 26, 44)
+	t.BackgroundTransparency = 0.2
+	t.Text = "LEAK"
+	t.TextColor3 = Color3.fromRGB(120, 200, 255)
+	t.FontFace = Font.fromEnum(Enum.Font.Arcade)
+	t.TextSize = 14
+	t.Parent = tag
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 5)
+	corner.Parent = t
+	local id = tostring(leakSeq)
+	if ship.owner and not ship.test then
+		repairPrompt(p, "Leak", id).Enabled = true
+	end
+	p.Parent = ship.model
+	table.insert(ship.leaks, { id = id, part = p, side = side })
+	Net.FX("Miss", { pos = pos + Vector3.new(0, 4, 0), text = "LEAK!", color = Color3.fromRGB(120, 200, 255) }, pos, 400)
+	return true
+end
+
+local function plugLeak(ship, leak, text)
+	for i, l in ipairs(ship.leaks or {}) do
+		if l == leak then
+			table.remove(ship.leaks, i)
+			local pos = l.part.Position
+			l.part:Destroy()
+			Net.FX("Miss", { pos = pos + Vector3.new(0, 4, 0), text = text or "PLUGGED!", color = Color3.fromRGB(140, 230, 255) }, pos, 300)
+			return true
+		end
+	end
+	return false
+end
+
+local function plugLeaks(ship, n, text)
+	local k = 0
+	while k < n and ship.leaks and #ship.leaks > 0 do
+		plugLeak(ship, ship.leaks[1], text)
+		k += 1
+	end
+	return k
+end
+Ship.OpenLeak = openLeak
+
+-- RecruitService: a Carpenter aboard plugs a leak every Leak.CarpenterEvery s (without your planks). Returns true
+-- while there are leaks to work on (the Carpenter does not patch the hull meanwhile)
+function Ship.CarpenterTick(ship)
+	if not ship or not ship.leaks or #ship.leaks == 0 then
+		if ship then
+			ship.carpAt = nil
+		end
+		return false
+	end
+	local now = os.clock()
+	ship.carpAt = ship.carpAt or now
+	if now - ship.carpAt >= ShipDamage.Leak.CarpenterEvery then
+		ship.carpAt = now
+		plugLeak(ship, ship.leaks[1], "CARPENTER PATCHED IT")
+		setAttrs(ship)
+	end
+	return true
+end
+
 -- Dev tab "Ship Parts (N2)" (Admin `shippart`): the nearest NPC ship (any distance: it is a test tool), else your
 -- own ship.
 -- "chain" = a Chain Shot worth a third of the rig, "helm" = the helm shot away, "gun" = a Bomb on the first working
@@ -754,9 +1033,39 @@ function Ship.AdminParts(player, what)
 			end
 		end
 	end
+	-- "mine:<what>" = your own ship (N3 repair tests): mine:leak opens a leak, mine:hurt = hull -35% (pieces fly off)
+	-- + a Chain Shot's worth on the rig + the helm and one gun shot away
+	local mine = string.sub(what, 1, 5) == "mine:"
+	if mine then
+		what = string.sub(what, 6)
+		ship = Ship.GetShipOf(player)
+	end
 	ship = ship or Ship.GetShipOf(player)
 	if not ship or not ship.sec then
 		return false, "no ship near"
+	end
+	if what == "leak" then
+		local ok = openLeak(ship)
+		setAttrs(ship)
+		return ok, ok and ("leaks: " .. #ship.leaks) or "no room for a leak"
+	elseif what == "hurt" then
+		Ship.DamageShip(ship, math.min(ship.hp - 1, ship.maxHp * 0.35), nil, nil, true)
+		local rig0, helm0 = ship.sec.Rig, ship.sec.Helm
+		if rig0 then
+			Ship.PartHit(ship, ship.root.Position, rig0.max * 0.5 / ShipDamage.Mult("Chain", "Rig"), "Chain", nil)
+		end
+		if helm0 then
+			Ship.PartHit(ship, helm0.models[1]:GetPivot().Position, helm0.max / ShipDamage.Mult("Round", "Helm") + 1, "Round", nil)
+		end
+		for _, c in ipairs(ship.cannons) do
+			if c.max and c.hp > 0 then
+				c.hp = 0
+				c.model:SetAttribute("Broken", true)
+				smokeOn(c.model, true)
+				break
+			end
+		end
+		setAttrs(ship)
 	end
 	local none = { hp = 0, max = 0, models = {} }
 	local rig, helm = ship.sec.Rig or none, ship.sec.Helm or none
@@ -809,8 +1118,9 @@ function Ship.DamageShip(ship, dmg, srcShip, player, noFlood)
 	if ship.owner then
 		pcall(R.RecruitService.ShipHit, ship, dmg) -- CR1 (owner: parked ships can sink): alert the captain who is away
 	end
-	if not noFlood then
-		ship.flood = (ship.flood or 0) + dmg * FLOOD_PER_DMG -- v0.25.155 (#32): holed planks let water in
+	-- Ships v3 N3: a hard hit (or any hit on a hull under half) may hole the side: the water comes in there
+	if not noFlood and ship.maxHp and ShipDamage.OpensLeak(ship.hp / ship.maxHp, dmg, ship.maxHp, math.random()) then
+		openLeak(ship)
 	end
 	local key = player or (srcShip and srcShip.owner)
 	if key then
@@ -1164,6 +1474,7 @@ function Ship.Launch(player, slot, at, testDesign)
 	ship.stations = {} -- R3 Station Assignment: userId -> field (stationTick)
 	ship.maxHp = stats.hp
 	ship.hp = stats.hp
+	pcall(makeRepairPoints, ship) -- Ships v3 N3
 	ship.model:SetAttribute("OwnerId", player.UserId)
 	ship.model:SetAttribute("ShipName", design.name)
 	ship.model:SetAttribute("Faction", p.faction)
@@ -1309,13 +1620,31 @@ function Ship.RepairNearby(player, pct, plug)
 	local before = s.hp
 	local d = R.PlayerService.Derived(player)
 	s.hp = math.min(s.maxHp, s.hp + s.maxHp * pct * (1 + (d and d.repairMult or 0))) -- remake R3: Shipwright perks
-	healParts(s, pct * (1 + (d and d.repairMult or 0))) -- Ships v3 N2: the rig, helm and guns mend too
+	-- Ships v3 N3: kits / skills mend the hull; the rig, helm and guns are fixed at their repair points. A Repair Kit
+	-- plugs 1 leak (2 on a green stop), Emergency Repair (plug = true) every leak + the rig ShipDamage.EmergencyRig
 	local cut = plug == true and 1 or math.clamp(tonumber(plug) or 0, 0, 1)
-	if cut > 0 and (s.flood or 0) > 0 then
-		s.flood = cut >= 1 and 0 or s.flood * (1 - cut)
-		if cut >= 1 then
+	if plug == true then
+		local n = plugLeaks(s, math.huge, "PLUGGED!")
+		s.flood = 0
+		local rig = s.sec and s.sec.Rig
+		if rig and rig.hp < rig.max then
+			local was = rig.hp
+			rig.hp = math.min(rig.max, rig.hp + rig.max * ShipDamage.EmergencyRig)
+			if was <= 0 and rig.hp > 0 then
+				rigUp(s)
+			end
+		end
+		if n > 0 then
 			Net.FX("Miss", { pos = s.root.Position + Vector3.new(0, 6, 0), text = "LEAKS PLUGGED!" }, s.root.Position, 300)
 		end
+	elseif cut > 0 then
+		plugLeaks(s, cut >= 1 and 2 or 1, "PLUGGED!")
+		s.flood = (s.flood or 0) * (1 - cut)
+	end
+	if s.hp >= s.maxHp then
+		restorePieces(s, math.huge)
+	else
+		restorePieces(s, 0)
 	end
 	setAttrs(s)
 	if not s.test and s.hp > before then
@@ -1329,7 +1658,7 @@ end
 function Ship.Patch(s, amount)
 	if s and not s.sinking and s.hp then
 		s.hp = math.min(s.maxHp, s.hp + amount)
-		healParts(s, amount / math.max(1, s.maxHp or 1)) -- Ships v3 N2: the Carpenter mends the parts too
+		restorePieces(s, s.hp >= s.maxHp and math.huge or 0) -- Ships v3 N3: hull only (parts: repair points)
 		setAttrs(s)
 	end
 end
@@ -1817,6 +2146,25 @@ local function slowTick(ship, now)
 	weatherShip(ship)
 	moraleTick(ship, now)
 	stationTick(ship)
+	-- Ships v3 N3: water pours in through the open leaks; NPC crews plug one now and then; the ship lists that way
+	local nLeaks = ship.leaks and #ship.leaks or 0
+	if nLeaks > 0 and ship.maxHp and not ship.sinking then
+		ship.flood = (ship.flood or 0) + nLeaks * ship.maxHp * ShipDamage.Leak.FlowPct
+		if ship.npc then
+			ship.npcPlugAt = ship.npcPlugAt or now
+			if now - ship.npcPlugAt >= ShipDamage.Leak.NpcPlugEvery then
+				ship.npcPlugAt = now
+				plugLeak(ship, ship.leaks[1], "PLUGGED")
+			end
+		end
+	else
+		ship.npcPlugAt = nil
+	end
+	local leakLean = 0
+	for _, l in ipairs(ship.leaks or {}) do
+		leakLean -= l.side * ShipDamage.Leak.ListPer -- starboard (+1) side down = negative roll (as ShipHull list)
+	end
+	ship.leakList = math.clamp(leakLean, -ShipDamage.Leak.ListMax, ShipDamage.Leak.ListMax)
 	local f = ship.flood or 0
 	if f < 0.5 then
 		ship.flood = 0
@@ -2818,7 +3166,7 @@ local function stepShip(ship, dt, now)
 	local heel = ship.easy and 0 or (ship.heel or 0)
 	local windHeel = -heel * ((ship.sailLevel or 0) / 3) * math.clamp(wind, 0, 1.5)
 	ship.heelNow = windHeel
-	local lean = ship.steer * -(0.05 + heel * 0.5) * math.clamp(ship.speed / 40, 0, 1) + (ship.easy and 0 or (ship.list or 0)) + windHeel
+	local lean = ship.steer * -(0.05 + heel * 0.5) * math.clamp(ship.speed / 40, 0, 1) + (ship.easy and 0 or (ship.list or 0)) + (ship.leakList or 0) + windHeel
 	ship.rollNow = lean -- the steady lean (no wave rocking): gun ports shut on its low side (#34)
 	local extra = inFunnel and 0.2 or 0 -- (funnel walls lean the hull further than waves do)
 	local roll = math.clamp(math.atan2(hR - hL, 8) * 0.7, -0.12 - extra, 0.12 + extra) + lean
@@ -2826,7 +3174,182 @@ local function stepShip(ship, dt, now)
 	ship.ao.CFrame = CFrame.Angles(0, ship.yaw, 0) * CFrame.Angles(pitch, 0, roll)
 end
 
+-- Ships v3 N3: repair points. Start = checks (on the ship, your crew's, near the point, items) + the Shipwright
+-- Timing Bar; Finish = green: done at once, else after the point's secs (Sturdy Patch x SturdyK) counted from Start.
+local repairRuns = {} -- [player] = { t0, secs }
+local function repairShipOf(player)
+	local s = shipUnder(player)
+	if not s or s.sinking or s.test or not s.owner then
+		return nil, "Stand on the ship to repair it"
+	end
+	if s.owner ~= player and not R.PartyService.Same(s.owner, player) then
+		return nil, "Only its crew can repair this ship"
+	end
+	return s
+end
+local function repairPoint(ship, kind, point)
+	if kind == "Leak" then
+		for _, l in ipairs(ship.leaks or {}) do
+			if l.id == point and l.part.Parent then
+				return l.part.Position, l
+			end
+		end
+		return nil
+	elseif kind == "Gun" then
+		local c = ship.cannons[tonumber(point) or 0]
+		if c and c.max and (c.hp or 1) <= 0 and c.model.Parent then
+			return c.model:GetPivot().Position, c
+		end
+		return nil
+	end
+	local pp = ship.points and ship.points[kind]
+	if pp and pp.Enabled and pp.Parent and pp.Parent:IsA("Attachment") then
+		return pp.Parent.WorldPosition, pp
+	end
+	return nil
+end
+local function repairMissing(player, kind, gunId)
+	if ShipDamage.Repair[kind].hammer and R.InventoryService.Count(player, ShipDamage.Hammer) < 1 then
+		return "You need a Carpenter's Hammer (General Store)"
+	end
+	for id, n in pairs(ShipDamage.RepairCost(kind, gunId)) do
+		if R.InventoryService.Count(player, id) < n then
+			return "You need " .. n .. " " .. itemName(id)
+		end
+	end
+	return nil
+end
+local function repairApply(player, run, q)
+	local s = ships[run.ship]
+	if not s or s.sinking then
+		return false, "The ship is gone"
+	end
+	if shipUnder(player) ~= s then
+		return false, "Repair stopped: you left the ship"
+	end
+	local pos, obj = repairPoint(s, run.kind, run.point)
+	local root = R.PlayerService.Root(player)
+	if not pos or not root or (root.Position - pos).Magnitude > ShipDamage.RepairReach + 4 then
+		return false, "Repair stopped"
+	end
+	local gunId = run.kind == "Gun" and obj.model.Name or nil
+	local need = repairMissing(player, run.kind, gunId)
+	if need then
+		return false, need
+	end
+	local d = R.PlayerService.Derived(player)
+	for id, n in pairs(ShipDamage.RepairCost(run.kind, gunId)) do
+		local take = n
+		if id == ShipDamage.Plank then
+			for _ = 1, n do
+				if math.random() < (d and d.plankSave or 0) then
+					take -= 1 -- Sturdy Patch kept a plank
+				end
+			end
+		end
+		if take > 0 then
+			R.InventoryService.RemoveItem(player, id, take)
+		end
+	end
+	local cfg = ShipDamage.Repair[run.kind]
+	local mult = MasteryCfg.Repair.Mult[q] or 1
+	local before = s.hp
+	if run.kind == "Leak" then
+		plugLeak(s, obj, "PLUGGED!")
+	end
+	if cfg.hull then
+		s.hp = math.min(s.maxHp, s.hp + s.maxHp * cfg.hull * mult * (1 + (d and d.repairMult or 0)))
+	end
+	restorePieces(s, (cfg.pieces or 0) + (s.hp >= s.maxHp and math.huge or 0))
+	local rig, helm = s.sec and s.sec.Rig, s.sec and s.sec.Helm
+	if cfg.rig and rig then
+		local was = rig.hp
+		rig.hp = math.min(rig.max, rig.hp + rig.max * cfg.rig * mult)
+		if was <= 0 and rig.hp > 0 then
+			rigUp(s)
+		end
+	end
+	if cfg.helm and helm then
+		helm.hp = helm.max
+		for _, m in ipairs(helm.models) do
+			smokeOn(m, false)
+		end
+	end
+	if cfg.gun and obj.max then
+		obj.hp = obj.max
+		obj.model:SetAttribute("Broken", nil)
+		smokeOn(obj.model, false)
+	end
+	setAttrs(s)
+	R.MasteryService.Add(player, "Shipwright", cfg.xp * (q >= 3 and 1.5 or 1) + math.max(0, s.hp - before) * MasteryCfg.Gain.RepairPerHp)
+	Net.FX("Repair", { pos = pos - Vector3.new(0, 12, 0), radius = 4, amount = math.floor(s.hp - before) }, pos, 300)
+	return true, q >= 3 and "Perfect repair!" or (q == 2 and "Good repair!" or "Repaired")
+end
+
 function Ship.Start()
+	Net.Handle("RepairPointStart", function(player, data)
+		if type(data) ~= "table" then
+			return false
+		end
+		local kind, point = tostring(data.kind or ""), tostring(data.point or "")
+		if not ShipDamage.Repair[kind] then
+			return false
+		end
+		local s, why = repairShipOf(player)
+		if not s then
+			return false, why
+		end
+		local pos, obj = repairPoint(s, kind, point)
+		local root = R.PlayerService.Root(player)
+		if not pos or not root then
+			return false, "Nothing to repair there"
+		end
+		if (root.Position - pos).Magnitude > ShipDamage.RepairReach then
+			return false, "Get closer"
+		end
+		local need = repairMissing(player, kind, kind == "Gun" and obj.model.Name or nil)
+		if need then
+			return false, need
+		end
+		local run = R.MasteryService.TimingStart(player, "Shipwright", { kind = kind, point = point, ship = s.id })
+		if not run then
+			return false
+		end
+		local lv = R.MasteryService.Level(R.PlayerService.Profile(player), "Shipwright")
+		local secs = ShipDamage.Repair[kind].secs * (lv >= 10 and ShipDamage.SturdyK or 1)
+		repairRuns[player] = { t0 = os.clock(), secs = secs }
+		run.secs = secs
+		run.title = ShipDamage.Repair[kind].label .. "..."
+		return { ok = true, data = run }
+	end, 0.4)
+
+	Net.Handle("RepairPointFinish", function(player, data)
+		if type(data) ~= "table" then
+			return false
+		end
+		local q, run = R.MasteryService.TimingFinish(player, data.token, data.t)
+		local timer = repairRuns[player]
+		repairRuns[player] = nil
+		if not q or type(run) ~= "table" or not run.kind or not timer then
+			return false, "Repair stopped"
+		end
+		local wait = q >= 3 and 0 or math.max(0, timer.secs - (os.clock() - timer.t0))
+		if wait > 0.05 then
+			task.delay(wait, function()
+				local ok, msg = repairApply(player, run, q)
+				if player.Parent then
+					R.PlayerService.Notify(player, msg, ok and "good" or "bad")
+				end
+			end)
+			return { ok = true, data = { wait = wait, q = q } }
+		end
+		local ok, msg = repairApply(player, run, q)
+		return { ok = ok, msg = msg, data = { q = q } }
+	end, 0.3)
+	Players.PlayerRemoving:Connect(function(player)
+		repairRuns[player] = nil
+	end)
+
 	Net.Handle("LaunchShip", function(player, data)
 		if Ship.GetShipOf(player) then
 			return false, "You already have a ship at sea"

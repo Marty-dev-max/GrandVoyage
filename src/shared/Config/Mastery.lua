@@ -15,7 +15,7 @@ M.Order = { "Shipwright", "Navigator", "Cook", "Doctor", "Gunner" }
 M.Fields = {
 	Shipwright = {
 		name = "Shipwright", icon = "hammer", color = Color3.fromRGB(196, 120, 70),
-		how = "Repair ships with Patch Planks / Repair Kits (stop the bar in the green: x1.5 and no more leaks)",
+		how = "Repair ships at their repair points (leaks, hull, mast, helm, guns: Patch Planks / Sail Cloth + a Carpenter's Hammer) or with Repair Kits (stop the bar in the green: done at once, x1.5)",
 		perks = {
 			{ lv = 10, name = "Sturdy Patch", text = "Repairs +30%, 25% chance to keep the planks", bonus = { repairMult = 0.3, plankSave = 0.25 } },
 			{ lv = 30, name = "Emergency Repair", text = "Skill (Basic set / ship card): patch 45% of the hull and plug every leak at once" },

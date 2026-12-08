@@ -22,13 +22,39 @@ function Titles.Look(tier)
 	return r.color, (r.rank or 1) >= 5, tier == "Secret"
 end
 
+-- 0.1.266 (owner: "the name sits in the middle of the body, the body hides it"): how far above the Head part the
+-- character's real top is (the voxel head cube, hair / hat blocks: VoxelAvatar), so the plate floats over it.
+-- Only parts close to the head count (wings, a hammer on the back or a held weapon do not lift the plate).
+local function headTop(char, head)
+	local top = head.Position.Y + head.Size.Y / 2
+	for _, p in ipairs(char:GetDescendants()) do
+		if p:IsA("BasePart") and p ~= head and p.Name ~= "HumanoidRootPart" and p.Transparency < 1 then
+			local d = p.Position - head.Position
+			if math.abs(d.X) < 2.2 and math.abs(d.Z) < 2.2 and d.Y > -1 and d.Y < 4 then
+				local s = p.Size
+				top = math.max(top, p.Position.Y + math.max(s.X, s.Y, s.Z) * 0.5) -- any rotation: half the longest side
+			end
+		end
+	end
+	return top - head.Position.Y
+end
+
+-- where a player's plate sits (studs above the Head part)
+local function plateOffset(pl, head)
+	local char = pl.Character
+	local crowned = char ~= nil and char:FindFirstChild("CouncilCrown") ~= nil -- 0.1.129: the ruler's floating crown sits above the head
+	return Vector3.new(0, math.clamp(char and headTop(char, head) or 1.5, 0.6, 4.5) + (crowned and 1.4 or 0.35), 0)
+end
+
 local function make(pl, head)
 	local title, tier = pl:GetAttribute("Title"), pl:GetAttribute("TitleRarity")
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "GV_Nameplate"
 	bb.Size = UDim2.fromOffset(260, title and 64 or 36)
-	local crowned = pl.Character ~= nil and pl.Character:FindFirstChild("CouncilCrown") ~= nil -- 0.1.129: the ruler's floating crown sits above the head
-	bb.StudsOffsetWorldSpace = Vector3.new(0, crowned and 3.7 or 2.4, 0)
+	-- 0.1.266: SizeOffset 0.5 = the plate's BOTTOM edge sits at the offset point (it was centred there, so half of it
+	-- hung down over the face and, from afar where 32 px cover more studs, the chest), just over the head / hat top
+	bb.SizeOffset = Vector2.new(0, 0.5)
+	bb.StudsOffsetWorldSpace = plateOffset(pl, head)
 	bb.MaxDistance = 110
 	bb.LightInfluence = 0
 	bb.AlwaysOnTop = false
@@ -178,6 +204,8 @@ function Titles.Start()
 			end
 			if head and not cur then
 				shown[pl] = { gui = make(pl, head), key = key, head = head }
+			elseif cur then
+				cur.gui.StudsOffsetWorldSpace = plateOffset(pl, head) -- 0.1.266: the voxel head / hat blocks arrive after spawn
 			end
 		end
 		for pl, cur in pairs(shown) do

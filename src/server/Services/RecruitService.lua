@@ -91,6 +91,7 @@ local function buildModel(t, slot, c)
 	-- sized in studs (shrinks with distance) and only near: fixed-pixel tags piled on top of each other
 	bb.Size = UDim2.new(6, 0, 1.6, 0)
 	bb.MaxDistance = 45
+	ModelFactory.PlateOver(bb, m, 0.4) -- 0.1.266: over the head, not across it
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Talk"
 	prompt.ObjectText = c.name
@@ -304,6 +305,7 @@ local function spawnFollower(player, r, pos)
 	local bb = ModelFactory.Billboard(m.PrimaryPart, r.name, prof.icon .. " " .. prof.name, Recruits.Tier(r).color, 5.2)
 	bb.Size = UDim2.new(6, 0, 1.6, 0)
 	bb.MaxDistance = 45
+	ModelFactory.PlateOver(bb, m, 0.6) -- 0.1.266: over the head, not across it
 	-- HP bar under the name tag (0.1.49)
 	local back = Instance.new("Frame")
 	back.Name = "CrewHp"

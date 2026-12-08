@@ -80,7 +80,7 @@ local function buildPrompt(prompt, inputType)
 	-- while the card shows); BIG scales the card
 	local plate = prompt.Parent:FindFirstChild("Nameplate")
 	plate = plate and plate:IsA("BillboardGui") and plate or nil
-	local bb = New("BillboardGui", { Name = "GVPrompt", AlwaysOnTop = true, Active = true, LightInfluence = 0, Size = UDim2.fromOffset(280 * BIG + 10, 64 * BIG + 10), StudsOffsetWorldSpace = plate and plate.StudsOffsetWorldSpace or Vector3.new(0, 3, 0), ResetOnSpawn = false, Adornee = prompt.Parent, Parent = gui })
+	local bb = New("BillboardGui", { Name = "GVPrompt", AlwaysOnTop = true, Active = true, LightInfluence = 0, Size = UDim2.fromOffset(280 * BIG + 10, 64 * BIG + 10), StudsOffsetWorldSpace = plate and plate.StudsOffsetWorldSpace or Vector3.new(0, 3, 0), SizeOffset = plate and plate.SizeOffset or Vector2.zero, ResetOnSpawn = false, Adornee = prompt.Parent, Parent = gui })
 	if plate then
 		plate.Enabled = false
 	end
@@ -205,6 +205,21 @@ local function styleNameplate(model)
 	end
 	bb.Size = UDim2.fromOffset(320, 92)
 	bb.LightInfluence = 0
+	-- 0.1.266 (owner: "the name sits in the middle of the body, the body hides it", NPCs too): the plate's bottom edge
+	-- (SizeOffset 0.5; it was centred, so 46 px hung down over the face / hat and, from afar, the chest) sits just over
+	-- the top of the NPC's own model (voxel head + hat), measured here instead of the server's fixed height
+	local a = bb.Adornee or bb.Parent
+	if a and a:IsA("BasePart") then
+		local ok, cf, size = pcall(function()
+			local c, s = model:GetBoundingBox()
+			return c, s
+		end)
+		local top = ok and (cf.Position.Y + size.Y / 2 - a.Position.Y) or nil
+		bb.SizeOffset = Vector2.new(0, 0.5)
+		if top and top > 0.5 and top < 14 then
+			bb.StudsOffsetWorldSpace = Vector3.new(0, top + 0.4, 0)
+		end
+	end
 	-- v0.25.27 (owner: the icon drifted off the head): anchored bottom-center, so the distance UIScale shrinks the plate
 	-- toward the NPC's head instead of toward the billboard's top-left corner
 	local holder = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(1, 1), Parent = bb })

@@ -3972,3 +3972,16 @@ New version notes go at the END of the remake section.
     (pt_flame / skull / pt_drop / pt_cloud), seconds left, pulsing edge, tooltip. VFX: every player's Status drives
     handlers.Burning on their body (now one effect per body AND kind; new "blind" = dark haze at the head).
     Dev tab "Status Effects (N1)" (Admin `status` Burn|Poison|Bleed|Blind|cure|antidote).
+
+  * 0.1.266-remake (S2 QA lane; owner 8 Dec via S4: "ชื่อมันอยู่กลางตัวทำให้มันลอยอยู่บนหัว ตอนนี้ชื่อมันโดนตัวบังอยู่ ทั้งผู้เล่นแล้วก็ NPC
+    เลย"): nameplates sat ACROSS the head / chest and the voxel body hid them. Cause: every plate was a fixed-pixel
+    BillboardGui CENTRED on its offset point (players 2.4 over the tiny hidden Head part, NPCs 5.5 over the root), so
+    the lower half hung down over the voxel head cube + hat, and from afar (where those pixels cover more studs) over
+    the chest; AlwaysOnTop = false then let the body cover it. Fix: `SizeOffset = (0, 0.5)` puts the plate's BOTTOM
+    edge on the point, and the point is measured from the real top: Titles `headTop` (parts within 2.2 studs of the
+    Head, up to 4 above: VoxelHead + hair / hat blocks; wings, a back weapon or a held weapon do not count; clamped
+    0.6..4.5, +0.35, +1.4 with the council crown), refreshed every 0.5 s with the plate (the voxel head is built after
+    spawn); Interact.styleNameplate (NPC-tagged) = model bounding-box top + 0.4, and the Talk prompt card that replaces
+    the plate takes the same SizeOffset; crew / tavern recruits (RecruitService, stud-sized plates) through the new
+    `ModelFactory.PlateOver(bb, model, gap)`. AlwaysOnTop unchanged. Monster plates untouched (not in the report).
+    Version 0.1.266 (0.1.264 / 0.1.265 reserved by the Ships v3 and Toki sessions).

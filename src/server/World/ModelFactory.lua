@@ -569,6 +569,21 @@ function MF.NPC(name, color, hatKind)
 	return m
 end
 
+-- 0.1.266 (owner: "the name sits in the middle of the body, the body hides it"): lift a nameplate so its BOTTOM edge
+-- sits `gap` studs over the top of `model` (voxel head + hat), measured from the model instead of a fixed height
+function MF.PlateOver(bb, model, gap)
+	local a = bb.Adornee or bb.Parent
+	if not (a and a:IsA("BasePart") and model) then
+		return
+	end
+	local cf, size = model:GetBoundingBox()
+	local top = cf.Position.Y + size.Y / 2 - a.Position.Y
+	if top > 0.5 and top < 14 then
+		bb.SizeOffset = Vector2.new(0, 0.5)
+		bb.StudsOffsetWorldSpace = Vector3.new(0, top + (gap or 0.4), 0)
+	end
+end
+
 function MF.Billboard(adornee, title, subtitle, color, height)
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Nameplate"

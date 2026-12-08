@@ -913,7 +913,7 @@ end
 
 -- icon name for an item definition (Config/Items)
 local ITEM_ICON = {
-	MeatOnBone = "meat_s", RoastShank = "meat_m", BigFeast = "meat_l", TangerineJuice = "grog_s", SeaGrog = "grog_m", CaptainsKeg = "grog_l", RepairKit = "repairkit", PatchPlanks = "wood", Bandage = "medkit", RefineGuard = "charm",
+	MeatOnBone = "meat_s", RoastShank = "meat_m", BigFeast = "meat_l", TangerineJuice = "grog_s", SeaGrog = "grog_m", CaptainsKeg = "grog_l", RepairKit = "repairkit", PatchPlanks = "wood", Bandage = "medkit", Antidote = "potion", RefineGuard = "charm",
 	RawMeat = "meat", FreshFish = "fish", Tangerine = "juice", Spice = "flame", GrilledFish = "meat_s", FishStew = "potion", PepperSkewer = "meat_m", LeviathanFeast = "meat_l",
 	CaptainsLog = "book", SeaEgg = "egg", GoldenEgg = "golden_egg", SeaBait = "bait", Wood = "wood", TreasureWood = "wood_gold",
 	SailCloth = "cloth", SteelOre = "ore", TidecoreShard = "shard", PureTidecore = "shard_pure",

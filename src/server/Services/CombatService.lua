@@ -149,6 +149,7 @@ end
 -- remake M4: wash off the bad effects (any buff with a negative stat). Players have no poison / fire / bleed yet:
 -- those come with R5 and should hook in here (Miracle Mist, the later Antidote).
 function Combat.Cleanse(player)
+	R.StatusService.Cure(player) -- N1 (0.1.263): Burn / Poison / Bleed / Blind go too
 	local list = buffs[player]
 	if not list then
 		return
@@ -197,6 +198,7 @@ local function hurtFX(player, root, amount, info)
 		by = (info and info.by) or (killer and killer.Character) or nil,
 		cut = info and info.cut or nil, -- a bladed monster (cutlass, claws, axe, trident): the victim gets the slash line
 		src = killer and killer ~= player and killer.UserId or nil,
+		kind = info and info.kind or nil, -- N1 (0.1.263): a status tick (burn / poison / bleed) colors the number
 	}
 end
 function Combat.DamagePlayer(player, amount, info)
@@ -628,6 +630,7 @@ function Combat.MonsterHit(mob, player, mult, opts)
 		end
 		return -- a blocked blow never stuns or shoves
 	end
+	R.StatusService.FromMonster(mob, player) -- N1 (0.1.263): claws bleed, rot poisons, fire burns, ink blinds
 	-- INT monsters can stun (the client freezes movement for a moment)
 	if mob.def.stunChance and math.random() < mob.def.stunChance and not R.KnockdownService.IsDowned(player) then
 		local root = R.PlayerService.Root(player)
@@ -780,6 +783,14 @@ local function hitTarget(attacker, target, mult, magic, opts)
 		return
 	end
 	opts = opts or {}
+	-- N1 (0.1.263): Blind (Haze smoke, ink, mist) = 30% of your blows miss
+	if target.kind ~= "ship" and R.StatusService.Misses(attacker) then
+		local tp = target.pos or (target.mob and target.mob.root and target.mob.root.Position)
+		if tp then
+			Net.FX("Miss", { pos = tp + Vector3.new(0, 3, 0), text = "MISS" }, tp, 200)
+		end
+		return
+	end
 	local crit = (d.crit or 0) + (opts.critBonus or 0)
 	local atk = (magic == "fruit" and d.fruitAtk) or (magic and d.matk) or d.atk
 	local spell = magic == true -- magic weapons: never miss, half DEF, no crits (fruit hits play like blows)
@@ -954,6 +965,19 @@ local function hitTarget(attacker, target, mult, magic, opts)
 		if magic == "fruit" then
 			R.FruitService.OnHit(attacker, "player") -- 0.1.221: Mastery EXP from landed hits
 		end
+		-- N1 (0.1.263): a burning / poisoned / bleeding blow, a talent bleed, Haze smoke = statuses in PvP too
+		if alive(target.player) then
+			local SC = require(Shared.Modules.Status)
+			local sk = opts.dot and SC.FromDot[opts.dot[1] or ""]
+			if sk then
+				R.StatusService.Apply(target.player, sk, { src = attacker })
+			elseif (d.bleedOnHit or 0) > 0 and math.random() < d.bleedOnHit then
+				R.StatusService.Apply(target.player, "Bleed", { src = attacker, secs = 3 })
+			end
+			if opts.element == "smoke" and math.random() < SC.SmokeBlind then
+				R.StatusService.Apply(target.player, "Blind", { src = attacker })
+			end
+		end
 		-- 0.1.220: a fruit skill's shove moves players too, as far as their Willpower lets it
 		if magic == "fruit" and opts.knock and alive(target.player) then
 			local k = fruitControl(attacker, target.player)
@@ -1080,7 +1104,7 @@ function Combat.HealPlayer(player, amount, healer)
 	local root = R.PlayerService.Root(player)
 	if hum and hum.Health > 0 then
 		local hd = healer and R.PlayerService.Derived(healer)
-		amount *= 1 + (hd and hd.healMult or 0)
+		amount *= (1 + (hd and hd.healMult or 0)) * R.StatusService.HealMult(player) -- N1: Poison halves it
 		local before = hum.Health
 		hum.Health = math.min(hum.MaxHealth, hum.Health + amount)
 		if healer and hum.Health > before then
@@ -2275,6 +2299,7 @@ local function setup()
 				Combat.HealPlayer(m, mh and mh.MaxHealth * skill.pct or amount, player)
 				if skill.cleanse then
 					Combat.Cleanse(m)
+					R.StatusService.Immune(m, skill.statusImmune or 0) -- N1: Miracle Mist wards off new statuses
 				end
 			end
 			local myRoot = R.PlayerService.Root(player)
@@ -2434,7 +2459,7 @@ function Combat.Start()
 					local bf = Combat.GetBuffs(pl)
 					local sp = pl:GetAttribute("SP") or 0
 					pl:SetAttribute("SP", math.min(d.maxSp, sp + (1 + d.maxSp * 0.015 + d.WIL * 0.1) * (1 + (bf.spRegen or 0))))
-					local hpTick = hum.MaxHealth * 0.015 + d.VIT * 0.3
+					local hpTick = (hum.MaxHealth * 0.015 + d.VIT * 0.3) * R.StatusService.HealMult(pl) -- N1: Poison halves it
 					if now - (lastHurt[pl] or 0) > 6 then
 						hum.Health = math.min(hum.MaxHealth, hum.Health + hpTick * (1 + (bf.hpRegen or 0)))
 					elseif (bf.hpRegen or 0) > 0 then

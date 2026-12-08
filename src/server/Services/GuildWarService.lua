@@ -603,6 +603,15 @@ function GW.Start()
 			return true, #list == 0 and "No flag reports" or table.concat(list, "\n")
 		elseif data.cmd == "coastbattery" then -- O8: "Friendly|Neutral|Unfriendly|Hostile" test standing, "real", "rebuild", "status", "sail:<IslandId>"
 			return R.CoastBatteryService.Admin(player, data.value)
+		elseif data.cmd == "status" then -- Ships v3 N1 (0.1.263): "Burn" | "Poison" | "Bleed" | "Blind" on yourself, "cure", "antidote" (+3)
+			local v = tostring(data.value or "")
+			if v == "cure" then
+				return true, "Cured " .. R.StatusService.Cure(player) .. " status(es)"
+			elseif v == "antidote" then
+				R.InventoryService.AddItem(player, "Antidote", 3)
+				return true, "+3 Antidote"
+			end
+			return R.StatusService.Apply(player, v, {}), v
 		elseif data.cmd == "navdebug" then -- remake: MobNav paths drawn as neon dots (blue walk, orange jump) + model attr Nav
 			local Nav = require(script.Parent.MobNav)
 			Nav.SetDebug(tostring(data.value) == "on")

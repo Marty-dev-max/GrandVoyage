@@ -115,6 +115,7 @@ M.Gain = {
 	FoodUse = 2, -- Cook: eating one food / drink item (Mastery v2: cooking is the main way)
 	Feast = 14, -- Cook: a party food buff (Hearty Meal)
 	HealPerHp = 0.1, -- Doctor: per HP healed on others
+	Cure = 6, -- Doctor (N1 0.1.263): per status cured on someone else with an Antidote
 	SelfHealK = 0.25, -- healing yourself counts a quarter
 	Revive = 40, -- Doctor: a revive
 	CannonHit = 3, -- Gunner: per ball that hits a hostile ship
@@ -165,7 +166,7 @@ M.Skills = {
 	{ id = "EmergencyRepair", name = "Emergency Repair", mastery = "Shipwright", lv = 30, kind = "ShipRepair", sp = 25,
 		cd = 150, power = 0.45, plug = true, maxLevel = 1, fx = "Repair", desc = "Patch 45% of the ship you stand on and plug every leak." },
 	{ id = "MiracleMist", name = "Miracle Mist", mastery = "Doctor", lv = 50, kind = "PartyHeal", sp = 30, cd = 90,
-		radius = 35, pct = 0.4, cleanse = true, maxLevel = 1, fx = "Heal", desc = "A healing mist: your party within 35 studs gets 40% of their HP back." },
+		radius = 35, pct = 0.4, cleanse = true, statusImmune = 10, maxLevel = 1, fx = "Heal", desc = "A healing mist: your party within 35 studs gets 40% of their HP back, loses every Burn / Poison / Bleed / Blind and is immune to them for 10 s." },
 	-- M6: cast at the helm (ship card button, or the Basic set off the helm keys); ShipService.HardTurn
 	{ id = "HardTurn", name = "Hard Turn", mastery = "Navigator", lv = 50, kind = "ShipTurn", sp = 10, cd = 25,
 		maxLevel = 1, fx = "None", desc = "At the helm: swing the ship 90 degrees toward the side you steer (A / D). With no rudder inside a storm or whirlpool it turns you away from the middle, and breaks free of whirlpool pull for 4 s." },

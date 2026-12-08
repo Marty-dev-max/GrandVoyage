@@ -28,6 +28,8 @@ local Audio = require(script.Parent.Parent.Controllers.Audio)
 local Readability = require(script.Parent.Parent.Controllers.Readability)
 local SkillSets = require(Shared.Modules.SkillSets)
 local Hotbar = require(Shared.Modules.Hotbar) -- 0.1.207 Roblox-style hotbar (keys 1-0)
+local StatusFx = require(Shared.Modules.Status) -- Ships v3 N1 (0.1.263): Burn / Poison / Bleed / Blind chips
+local IconIds = require(Shared.Config.Icons)
 local Backpack = require(script.Parent.Backpack)
 
 local HUD = {}
@@ -622,6 +624,60 @@ local function buildStatus()
 		end
 	end)
 	UI.List(buffRow, Enum.FillDirection.Horizontal, 6)
+	-- Ships v3 N1 (0.1.263): status chips (Burn / Poison / Bleed / Blind) lead the buff row: tinted icon, seconds
+	-- left, a pulsing edge in the status color; tooltip says what it does and how to get rid of it
+	local statusHolder = New("Frame", { Name = "Statuses", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 30), LayoutOrder = -100, Parent = buffRow })
+	UI.List(statusHolder, Enum.FillDirection.Horizontal, 6)
+	local statusChips = {}
+	HUD.StatusChips = statusChips
+	local function renderStatus()
+		local map = StatusFx.Decode(player:GetAttribute("Status"))
+		local now = workspace:GetServerTimeNow()
+		for i, kind in ipairs(StatusFx.Order) do
+			local K = StatusFx.Kinds[kind]
+			local left = map[kind] and map[kind] - now
+			local chip = statusChips[kind]
+			if left and left > 0 then
+				if not chip then
+					local f = glass(statusHolder, UDim2.fromOffset(30, 30), UDim2.new())
+					f.Name = kind
+					f.LayoutOrder = i
+					local stroke = f:FindFirstChildOfClass("UIStroke")
+					if stroke then
+						stroke.Color, stroke.Thickness, stroke.Transparency = K.color, 2, 0
+					end
+					New("ImageLabel", { BackgroundTransparency = 1, Image = IconIds[K.icon] or "", ImageColor3 = K.color, AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(20, 20), ZIndex = 2, Parent = f })
+					local t = UI.Text(f, "", 10, Color3.new(1, 1, 1), "Number", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 2, 1, 3),
+						Size = UDim2.fromOffset(18, 12), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, ZIndex = 3 })
+					New("UIStroke", { Color = T.Edge, Thickness = 1.5, Parent = t })
+					UI.Tooltip(f, function()
+						return "<b>" .. K.name .. "</b>\n" .. K.text .. "\nAn Antidote cures it.", K.color
+					end)
+					UI.Pop(f)
+					chip = { frame = f, time = t, stroke = stroke }
+					statusChips[kind] = chip
+				end
+				chip.time.Text = tostring(math.ceil(left))
+				if chip.stroke then
+					chip.stroke.Transparency = 0.5 - 0.5 * math.cos(os.clock() * 6)
+				end
+			elseif chip then
+				chip.frame:Destroy()
+				statusChips[kind] = nil
+			end
+		end
+	end
+	task.spawn(function()
+		while statusHolder.Parent do
+			local ok, err = pcall(renderStatus)
+			if not ok then
+				warn("[HUD status]", err)
+				task.wait(2)
+			end
+			task.wait(0.1)
+		end
+	end)
 
 	-- one compact row of currencies (was three tall pills)
 	-- v0.25.29 (owner reference): top-right = separate framed pills (coins, bounty, gems), easy to read at a glance
@@ -1667,7 +1723,7 @@ local function refresh()
 	if buffs ~= lastBuffs then
 		lastBuffs = buffs
 		for _, c in ipairs(buffRow:GetChildren()) do
-			if c:IsA("GuiObject") then
+			if c:IsA("GuiObject") and c.Name ~= "Statuses" then
 				c:Destroy()
 			end
 		end

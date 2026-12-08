@@ -41,6 +41,7 @@ local order = {
 	"ChestService",
 	"FruitService",
 	"TokiService",
+	"StatusService", -- Ships v3 N1 (0.1.263): Burn / Poison / Bleed / Blind on players (Shared/Modules/Status)
 	"PearlService",
 	"StoreService",
 	"PetService",

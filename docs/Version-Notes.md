@@ -3953,3 +3953,22 @@ New version notes go at the END of the remake section.
     node. (6) Window stack: win.seq by open order; top window ZIndex 20 above `StackVeil` (19, black 0.45), older
     ones 16..18 under it; a click on the veil over an older window raises it (`UI.RaiseWindow`), Esc = `UI.CloseTop`
     (was CloseAll). No UIScale for depth: the open animation already owns the frame's UIScale.
+  * 0.1.263-remake (Ships v3 N1, docs/Plan-Ships-v3.md sec 8): status effects on PLAYERS + the Antidote. Data in
+    `Shared/Modules/Status` (Burn 4 s 2%/s maxHP, the sea puts it out; Poison 8 s 1.2%/s + heals x0.5; Bleed 5 s
+    1.5%/s, x2 while the root moves > 19 studs/s; Blind 5 s, 30% of your blows miss; VIT: secs x (1 - min(0.5,
+    VIT x 0.005)); `Status.Monsters` = which monster blows inflict what + chance, a def.status wins; test.luau checks
+    the ids). `Services/StatusService` (registered after TokiService): Apply / FromMonster / Cure / Clear / Immune /
+    HealMult / Misses; 1 s tick through CombatService.DamagePlayer with info.kind (colored tick number, no Hurt
+    flinch in CharAnim) and killer = the source player only while PvPService.CanFight still holds. Replicated as the
+    PLAYER attribute `Status` = "Burn:<server time it ends>,..." (Status.Encode/Decode). Hooks: MonsterHit rolls
+    after an unblocked blow; hitTarget: a blinded attacker misses ("MISS"), PvP opts.dot burn/poison -> Burn/Poison,
+    talent bleedOnHit -> Bleed 3 s, Haze smoke (element "smoke") 35% -> Blind; HealPlayer / regen / potion heal x
+    HealMult; Combat.Cleanse cures; Miracle Mist (skill.statusImmune 10) and the Leviathan Feast buff (stat
+    statusImmune) give immunity; a burning ship (ShipService slow tick) sets 35%/s Burn on everyone aboard.
+    Antidote (Config/Items, General Store 120, cd 6, item def.cure): yourself if you carry a status, else the
+    nearest party member within 20 studs who does; cure + immunity Status.Antidote.immune (5 s) x (1 + healMult:
+    Steady Hands = 6 s); Doctor XP `Mastery.Gain.Cure` (6) per status cured on someone else; cd cut by itemCdCut.
+    Client: HUD status chips lead the buff row (child frame "Statuses" kept when buffs redraw): tinted icon
+    (pt_flame / skull / pt_drop / pt_cloud), seconds left, pulsing edge, tooltip. VFX: every player's Status drives
+    handlers.Burning on their body (now one effect per body AND kind; new "blind" = dark haze at the head).
+    Dev tab "Status Effects (N1)" (Admin `status` Burn|Poison|Bleed|Blind|cure|antidote).

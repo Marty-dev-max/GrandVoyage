@@ -1555,6 +1555,12 @@ local function slowTick(ship, now)
 	if b then
 		if now < b.untilT and not ship.sinking then
 			Ship.DamageShip(ship, math.floor(b.dps), b.src, b.player, true)
+			-- N1 (0.1.263): the flames reach the deck: everyone aboard may catch fire (the sea puts it out)
+			for _, pl in ipairs(aboardList(ship)) do
+				if math.random() < 0.35 then
+					R.StatusService.Apply(pl, "Burn")
+				end
+			end
 		else
 			ship.burn = nil
 		end

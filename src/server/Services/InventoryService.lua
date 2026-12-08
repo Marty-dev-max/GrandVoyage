@@ -470,6 +470,32 @@ local function setup()
 				R.PlayerService.Notify(player, q == 3 and "Perfect repair! x" .. RC.Mult[3] .. ", no more leaks" or "Good repair! x" .. RC.Mult[2], "good")
 			end
 		end
+		-- Ships v3 N1 (0.1.263) Antidote: yourself if you carry a status, else the nearest party member within 20 studs
+		-- who does. Clears every status + immunity (Status.Antidote.immune, longer with Doctor healMult: Steady Hands).
+		if def.cure then
+			local Status = require(ReplicatedStorage.Shared.Modules.Status)
+			local myRoot = R.PlayerService.Root(player)
+			local target = R.StatusService.Any(player) and player or nil
+			if not target and myRoot then
+				local bestD = 20
+				for _, m in ipairs(R.PartyService.Members(player)) do
+					local mr = R.PlayerService.Root(m)
+					local mh = R.PlayerService.Humanoid(m)
+					if m ~= player and mr and mh and mh.Health > 0 and R.StatusService.Any(m) and (mr.Position - myRoot.Position).Magnitude <= bestD then
+						target, bestD = m, (mr.Position - myRoot.Position).Magnitude
+					end
+				end
+			end
+			if not target then
+				return false, "Nobody near you is burning, poisoned, bleeding or blinded"
+			end
+			local cd0 = R.PlayerService.Derived(player)
+			local n = R.StatusService.Cure(target, Status.Antidote.immune * (1 + (cd0 and cd0.healMult or 0)))
+			if target ~= player then
+				R.MasteryService.Add(player, "Doctor", n * (MasteryCfg.Gain.Cure or 0))
+				R.PlayerService.Notify(target, player.DisplayName .. " cured you!", "good")
+			end
+		end
 		-- remake 0.1.11 Bandage: the most hurt party member within reach (never a downed one: that is a revive), else
 		-- yourself. Goes through CombatService.HealPlayer with you as the healer = healMult + Doctor Mastery XP.
 		if def.allyHeal then
@@ -544,7 +570,7 @@ local function setup()
 			R.ShipService.Cheer(player, (def.buff or def.healSp) and SM.Feast or SM.Food)
 		end
 		if def.heal then
-			hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * def.heal * foodK)
+			hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * def.heal * foodK * R.StatusService.HealMult(player)) -- N1: Poison halves it
 		end
 		if def.expBoost then
 			p.expBoostUntil = math.max(os.time(), p.expBoostUntil or 0) + def.expBoost
@@ -574,7 +600,7 @@ local function setup()
 			end
 		end
 		-- Mastery v2: Doctor Steady Hands = healing items ready sooner
-		local cdK = (def.heal or def.healSp or def.allyHeal) and (1 - (dd and dd.itemCdCut or 0)) or 1
+		local cdK = (def.heal or def.healSp or def.allyHeal or def.cure) and (1 - (dd and dd.itemCdCut or 0)) or 1
 		itemCooldowns[key] = os.clock() + (def.cd or 1) * cdK
 		-- Mastery v2: Shipwright Sturdy Patch = a chance to keep the planks / kit
 		if not (def.shipRepair and math.random() < (dd and dd.plankSave or 0)) then

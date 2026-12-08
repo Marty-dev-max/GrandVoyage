@@ -1320,9 +1320,10 @@ local KIND_COLOR = {
 }
 VFX.KindColor = KIND_COLOR
 local function damageFX(d)
-	local color = d.toPlayer and Color3.fromRGB(255, 90, 90) or KIND_COLOR[d.kind or ""] or Color3.new(1, 1, 1)
 	-- damage over time ticks (burn / poison) are small and do not bounce the combo flash
 	local tick = d.kind == "burn" or d.kind == "poison" or d.kind == "bleed"
+	-- N1 (0.1.263): a status tick on a player keeps its status color (orange / green / red), other hits on players are red
+	local color = (d.toPlayer and not tick) and Color3.fromRGB(255, 90, 90) or KIND_COLOR[d.kind or ""] or Color3.new(1, 1, 1)
 	VFX.Number(d.pos + (tick and Vector3.new(math.random(-2, 2), -1, 0) or Vector3.zero), (tick and "" or "") .. tostring(d.amount), color, d.crit and not tick, d.crit and Color3.fromRGB(235, 40, 60) or nil, tick and 0.7 or nil)
 	if tick then
 		VFX.Sparks(d.pos - Vector3.new(0, 1, 0), color, 3, 3)
@@ -1476,9 +1477,11 @@ handlers.Burning = function(d)
 	if typeof(m) ~= "Instance" or not m.Parent then
 		return
 	end
-	local key = m
+	-- N1 (0.1.263): one effect per (body, kind): a player can burn AND bleed at once
+	local kindKey = tostring(d.kind or "fire")
+	burning[m] = burning[m] or {}
 	local untilT = os.clock() + math.clamp(tonumber(d.seconds) or 2, 0.5, 8)
-	local e = burning[key]
+	local e = burning[m][kindKey]
 	if e then
 		e.untilT = math.max(e.untilT, untilT)
 		return
@@ -1487,7 +1490,8 @@ handlers.Burning = function(d)
 	if not body then
 		return
 	end
-	local fire = d.kind ~= "poison" and d.kind ~= "bleed"
+	local blind = d.kind == "blind" -- N1 (0.1.263): Blind = a dark haze around the head
+	local fire = d.kind ~= "poison" and d.kind ~= "bleed" and not blind
 	local bleed = d.kind == "bleed" -- 0.1.83 talent bleeds: red drops falling off the body
 	local ext = m:GetExtentsSize()
 	local host = Instance.new("Part")
@@ -1497,9 +1501,10 @@ handlers.Burning = function(d)
 	host.Size = Vector3.new(math.max(1, ext.X * 0.7), math.max(1, ext.Y * 0.6), math.max(1, ext.Z * 0.7))
 	host.Parent = workspace
 	local pe = Instance.new("ParticleEmitter")
-	pe.Texture = Tex.flame or Tex.glow
+	pe.Texture = blind and (Tex.smoke or Tex.glow) or Tex.flame or Tex.glow
 	pe.Color = fire and ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 245, 180)), ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 140, 40)), ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 40, 20)) })
 		or bleed and ColorSequence.new(Color3.fromRGB(240, 50, 60), Color3.fromRGB(120, 10, 20))
+		or blind and ColorSequence.new(Color3.fromRGB(70, 70, 85), Color3.fromRGB(30, 30, 40))
 		or ColorSequence.new(Color3.fromRGB(150, 255, 110), Color3.fromRGB(70, 160, 60))
 	pe.LightEmission = fire and 1 or 0.4
 	local s = math.clamp(ext.X * 0.35, 1, 4)
@@ -1507,7 +1512,13 @@ handlers.Burning = function(d)
 	pe.Transparency = NumberSequence.new(0.1, 1)
 	pe.Lifetime = NumberRange.new(0.35, 0.7)
 	pe.Speed = NumberRange.new(2, 5)
-	pe.Acceleration = Vector3.new(0, fire and 12 or bleed and -30 or 5, 0)
+	pe.Acceleration = Vector3.new(0, fire and 12 or bleed and -30 or blind and 1 or 5, 0)
+	if blind then
+		pe.LightEmission = 0
+		pe.Rate = 10
+		pe.Size = NumberSequence.new(1.2, 2)
+		pe.Transparency = NumberSequence.new(0.35, 1)
+	end
 	pe.SpreadAngle = Vector2.new(15, 15)
 	pe.Rate = fire and 28 or 16
 	pe.Shape = Enum.ParticleEmitterShape.Box
@@ -1520,18 +1531,24 @@ handlers.Burning = function(d)
 		light.Parent = host
 	end
 	e = { untilT = untilT }
-	burning[key] = e
+	burning[m][kindKey] = e
+	local lift = blind and math.max(1, ext.Y * 0.35) or 0
 	local conn
 	conn = game:GetService("RunService").Heartbeat:Connect(function()
 		local b = m.Parent and (m.PrimaryPart or m:FindFirstChild("HumanoidRootPart"))
 		if not b or os.clock() > e.untilT then
 			conn:Disconnect()
-			burning[key] = nil
+			if burning[m] then
+				burning[m][kindKey] = nil
+				if next(burning[m]) == nil then
+					burning[m] = nil
+				end
+			end
 			pe.Enabled = false
 			Debris:AddItem(host, 0.8)
 			return
 		end
-		host.CFrame = CFrame.new(b.Position)
+		host.CFrame = CFrame.new(b.Position + Vector3.new(0, lift, 0))
 		if light then
 			light.Brightness = 1.6 + math.random() * 1.4
 		end
@@ -2771,6 +2788,27 @@ local fxSounds = {
 }
 
 function VFX.Start()
+	-- Ships v3 N1 (0.1.263): every player's statuses (attribute "Status", Shared/Modules/Status) show on their body:
+	-- flames (Burn), green fumes (Poison), red drops (Bleed), a dark haze (Blind)
+	task.spawn(function()
+		local Players = game:GetService("Players")
+		local Status = require(ReplicatedStorage.Shared.Modules.Status)
+		while true do
+			task.wait(0.4)
+			local now = workspace:GetServerTimeNow()
+			for _, pl in ipairs(Players:GetPlayers()) do
+				local str = pl:GetAttribute("Status")
+				local char = pl.Character
+				if type(str) == "string" and str ~= "" and char then
+					for kind, t in pairs(Status.Decode(str)) do
+						if t - now > 0.05 then
+							pcall(handlers.Burning, { model = char, kind = Status.Kinds[kind].fx, seconds = math.min(t - now, 0.7) })
+						end
+					end
+				end
+			end
+		end
+	end)
 	Net.OnFX(function(kind, data)
 		local h = handlers[kind]
 		local snd = fxSounds[kind]

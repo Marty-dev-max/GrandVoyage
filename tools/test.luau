@@ -1499,6 +1499,35 @@ do
 	end
 	print("  cutscene clips + faces:", errors == 0)
 end
+-- Ships v3 N1 (0.1.263): status effects (Shared/Modules/Status) + the Antidote
+do
+	local St = req(Shared.Modules.Status)
+	local before = errors
+	check(math.abs(St.Duration("Burn", 0) - 4) < 1e-6, "Status: Burn at VIT 0 should last 4 s")
+	check(math.abs(St.Duration("Poison", 50) - 8 * 0.75) < 1e-6, "Status: Poison at VIT 50 should last 6 s (-25%)")
+	check(math.abs(St.Duration("Bleed", 100) - 2.5) < 1e-6, "Status: Bleed at VIT 100 should last 2.5 s (cap -50%)")
+	check(math.abs(St.Duration("Bleed", 300) - 2.5) < 1e-6, "Status: VIT 300 still capped at -50%")
+	check(St.TickDamage("Bleed", 1000, true) == 2 * St.TickDamage("Bleed", 1000, false), "Status: Bleed doubles while moving fast")
+	check(St.TickDamage("Burn", 10, false) >= St.MinTick, "Status: a tick is at least MinTick")
+	check(St.TickDamage("Blind", 1000, false) == 0, "Status: Blind deals no damage")
+	for _, kind in ipairs(St.Order) do
+		check(St.Kinds[kind] ~= nil, "Status: Order has unknown kind " .. kind)
+	end
+	for id, s in pairs(St.Monsters) do
+		check(Monsters[id] ~= nil, "Status.Monsters: no monster " .. id)
+		check(St.Kinds[s[1]] ~= nil and s[2] > 0 and s[2] <= 1, "Status.Monsters: bad entry for " .. id)
+	end
+	local map = St.Decode(St.Encode({ Burn = 12.5, Blind = 99 }))
+	check(map.Burn == 12.5 and map.Blind == 99 and map.Poison == nil, "Status: Encode / Decode round trip")
+	local anti = ItemDB.Get("Antidote")
+	check(anti ~= nil and anti.kind == "Consumable" and anti.cure == true, "Antidote item missing or not a cure")
+	local sold = false
+	for _, id in ipairs(req(Shared.Config.Items).Shop) do
+		sold = sold or id == "Antidote"
+	end
+	check(sold, "Antidote is not sold at the General Store")
+	print("  status effects + antidote:", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

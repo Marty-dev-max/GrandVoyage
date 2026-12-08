@@ -276,6 +276,9 @@ add("CaptainsKeg", { name = "Captain's Keg", desc = "Restores 70% SP.", kind = "
 add("RepairKit", { name = "Ship Repair Kit", desc = "Repairs 20% of your ship's HP.", kind = "Consumable", shipRepair = 0.2, price = 1200, stack = true, cd = 8, rarity = "Uncommon" })
 -- remake 0.1.11 (owner): Doctor / Shipwright Mastery for everyone, whatever weapon you hold (the arts only make it faster)
 add("PatchPlanks", { name = "Patch Planks", desc = "Anyone can nail them on: repairs 6% of your ship's HP. Trains Shipwright Mastery.", kind = "Consumable", shipRepair = 0.06, price = 150, stack = true, cd = 3, rarity = "Common" })
+-- Ships v3 N1 (0.1.263): cures Burn / Poison / Bleed / Blind (InventoryService def.cure, Services/StatusService)
+add("Antidote", { name = "Antidote", desc = "Cures Burn, Poison, Bleed and Blind on you (or the nearest party member who has one) and keeps them off for 5 s. Trains Doctor Mastery on others.",
+	kind = "Consumable", cure = true, price = 120, stack = true, cd = 6, rarity = "Common" })
 add("Bandage", { name = "Bandage", desc = "Heals the most hurt party member near you (or yourself) by 25% HP. Trains Doctor Mastery.", kind = "Consumable", allyHeal = 0.25, price = 60, stack = true, cd = 3, rarity = "Common" })
 add("CaptainsLog", { name = "Captain's Log", desc = "+50% EXP for 30 minutes.", kind = "Consumable", expBoost = 1800, price = 2000, stack = true, cd = 1, rarity = "Rare" })
 -- O3 (0.1.147-remake): Black Market bombs (Config/FactionShops). Use = lob it at the closest monster within
@@ -334,8 +337,8 @@ add("GrilledFish", { name = "Grilled Fish", desc = "Restores 20% HP.", kind = "C
 add("FishStew", { name = "Fish Stew", desc = "Restores 35% HP.", kind = "Consumable", heal = 0.35, price = 280, stack = true, cd = 2, rarity = "Common" })
 add("PepperSkewer", { name = "Pepper Skewer", desc = "Restores 20% HP. +8% damage for 5 minutes.", kind = "Consumable", heal = 0.2, price = 400, stack = true, cd = 2, rarity = "Uncommon",
 	buff = { id = "Cuisine", stats = { atk = 0.08 }, dur = 300 } })
-add("LeviathanFeast", { name = "Leviathan Feast", desc = "Restores 50% HP. Your whole party nearby: faster HP and SP regen, +10% defense for 15 minutes.", kind = "Consumable", heal = 0.5, price = 1500, stack = true, cd = 5, rarity = "Epic",
-	buff = { id = "Feast", stats = { hpRegen = 0.5, spRegen = 0.5, def = 0.1 }, dur = 900, party = true } })
+add("LeviathanFeast", { name = "Leviathan Feast", desc = "Restores 50% HP. Your whole party nearby: faster HP and SP regen, +10% defense and immune to Burn / Poison / Bleed / Blind for 15 minutes.", kind = "Consumable", heal = 0.5, price = 1500, stack = true, cd = 5, rarity = "Epic",
+	buff = { id = "Feast", stats = { hpRegen = 0.5, spRegen = 0.5, def = 0.1, statusImmune = 1 }, dur = 900, party = true } })
 for _, r in ipairs(Recipes.List) do
 	local base = Items[r.id]
 	assert(base, "Recipes: no item " .. r.id)
@@ -418,7 +421,7 @@ end
 
 -- General store stock
 local Shop = {
-	"MeatOnBone", "RoastShank", "BigFeast", "TangerineJuice", "SeaGrog", "CaptainsKeg", "Bandage", "PatchPlanks", "RepairKit", "RawMeat", "FreshFish", "Tangerine", "Spice", "Gunpowder", "SeaBait", "TideRune", "SteelOre", "Wood", "SailCloth",
+	"MeatOnBone", "RoastShank", "BigFeast", "TangerineJuice", "SeaGrog", "CaptainsKeg", "Bandage", "Antidote", "PatchPlanks", "RepairKit", "RawMeat", "FreshFish", "Tangerine", "Spice", "Gunpowder", "SeaBait", "TideRune", "SteelOre", "Wood", "SailCloth",
 	"SeastoneBracer", -- 0.1.81 (owner): other gear is farmed from bosses and minibosses, not sold
 	"Ammo_Musket",
 	"Knuckles_Plain", "Sword_Plain", "Slingshot_Plain", "Shoes_Plain", "StormBaton_Plain", "MedKit_Plain", "Hammer_Plain",

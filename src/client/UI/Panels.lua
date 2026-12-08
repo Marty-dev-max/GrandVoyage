@@ -4831,6 +4831,9 @@ function Panels.Settings(args)
 				{ "Move: Gulp", "seabeast", "move:Gulp" }, { "Move: Wave", "seabeast", "move:Wave" }, { "Move: Barrage", "seabeast", "move:Barrage" },
 				{ "Remove Beasts", "seabeast", "clear" } })
 			devGrid("Monster Paths", "🧭", T.Green, { { "Show Paths", "navdebug", "on" }, { "Hide Paths", "navdebug", "off" } })
+			-- Ships v3 N1 (0.1.263): statuses on yourself (Services/StatusService)
+			devGrid("Status Effects (N1)", "☠", T.Red, { { "Burn", "status", "Burn" }, { "Poison", "status", "Poison" }, { "Bleed", "status", "Bleed" },
+				{ "Blind", "status", "Blind" }, { "Cure all", "status", "cure" }, { "+3 Antidote", "status", "antidote" } })
 			-- O8: how the fort guns treat YOU (every fort, overrides your real standing until "Real standing"); "Sail to" launches
 			-- your ship out at sea in front of that island, bow pointing in
 			devGrid("Coast Batteries: test (O8)", "💣", T.Red, { { "Hostile", "coastbattery", "Hostile" }, { "Unfriendly", "coastbattery", "Unfriendly" },

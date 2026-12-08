@@ -181,7 +181,9 @@ function CharAnim.Start()
 			action, actionAt = play((form and form.anim) or (sk and sk.anim) or heavy or w[k] or Clips.SkillKinds[k] or "Skill_Cast", { speed = spd }), os.clock()
 		elseif kind == "Damage" then
 			local tick = d.kind == "burn" or d.kind == "poison" or d.kind == "bleed"
-			if d.toPlayer and mine then
+			if d.toPlayer and mine and tick then
+				addShake(0.08) -- N1 (0.1.263): a status tick (burn / poison / bleed): a twitch, no flinch
+			elseif d.toPlayer and mine then
 				play("Hurt", { fade = 0.03 })
 				-- 0.1.237: a slight shake, more for a big bite out of your HP and for a crit
 				local hum = humanoid()

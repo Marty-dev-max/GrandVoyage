@@ -151,6 +151,21 @@ end
 -- 0.1.280 (owner, Ship Home H2): a bed aboard (Bunk / Bedroll) has a "Sleep" prompt = your spawn point on this ship
 -- (p.shipBed = owner + slot + item). Only the captain and their party. Ship.BedSpawn finds it after a knock-out
 local function bedPrompts(ship)
+	-- 0.1.281 Ship Home H3: the Treasure Chest in a Captain's Cabin (ShipHomeService; the captain only)
+	local chest = ship.model:FindFirstChild("TreasureChest", true)
+	if chest and chest:IsA("BasePart") then
+		local cp = Instance.new("ProximityPrompt")
+		cp.Name = "GVChest"
+		cp.ActionText = "Open"
+		cp.ObjectText = "Treasure Chest"
+		cp.HoldDuration = 0
+		cp.MaxActivationDistance = 9
+		cp.RequiresLineOfSight = false
+		cp.Parent = chest
+		cp.Triggered:Connect(function(pl)
+			R.ShipHomeService.Open(pl, ship)
+		end)
+	end
 	for _, child in ipairs(ship.model:GetChildren()) do
 		local def = child:IsA("Model") and ShipParts[child.Name]
 		if def and def.bed and child.PrimaryPart then
@@ -1349,6 +1364,7 @@ sink = function(ship)
 	end
 	Net.FX("ShipSink", { pos = ship.root.Position, radius = ship.radius }, ship.root.Position, 800)
 	if ship.owner and ship.slot then
+		pcall(R.ShipHomeService.Spill, ship) -- 0.1.281 Ship Home H3: part of the Treasure Chest floats free
 		-- 0.1.280 Ship Home H2: every bed aboard goes down with her (spawn points back ashore)
 		for _, pl in ipairs(Players:GetPlayers()) do
 			local pp = R.DataService.Get(pl)

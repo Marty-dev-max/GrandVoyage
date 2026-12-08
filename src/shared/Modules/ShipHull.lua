@@ -277,7 +277,7 @@ end
 
 -- conform superstructures: how far in from the hull edge they stand (a castle on a castle steps in more)
 local function conformInset(def, it)
-	if def.conform == "house" then
+	if def.conform == "house" or def.conform == "cabin" then
 		return (it.y or 0) > 0.5 and 1.5 or 1
 	elseif def.conform == "rail" then
 		return (it.y or 0) > 0.5 and 1.4 or 0.6
@@ -1200,6 +1200,82 @@ local function buildConform(it, originCf, colorFn, design)
 			local d = part(Vector3.new(1.6, dh, 0.14), Color3.fromRGB(90, 55, 30), CFrame.new(0, y0 + dh / 2, -(endZ + (toBow and 0.06 or -0.06))), Enum.Material.Wood, false)
 			d.CanQuery = false
 		end
+	elseif def.conform == "cabin" then
+		-- 0.1.281 (owner, Ship Home H3): the captain's cabin. Walls 0.4 thick along the hull rows, a roof you can stand
+		-- on, lit windows, a solid back wall, the front wall (toward midships) with a door gap, a lantern and the
+		-- Treasure Chest (part "TreasureChest": ShipService gives it the prompt) against the back wall
+		local L = H.Slices(design.hull).L
+		local T = 0.4
+		local wood = color
+		for i, r in ipairs(rows) do
+			local len, zc = r.z1 - r.z0, (r.z0 + r.z1) / 2
+			for _, side in ipairs({ -1, 1 }) do
+				part(Vector3.new(T, Hh, len + 0.02), i % 2 == 0 and shade(wood, -0.05) or wood, CFrame.new(side * (r.hw - T / 2), y0 + Hh / 2, -zc), Enum.Material.WoodPlanks)
+			end
+			part(Vector3.new(2 * r.hw + 0.12, 0.35, len + 0.02), shade(wood, -0.1), CFrame.new(0, y0 + Hh + 0.175, -zc), Enum.Material.WoodPlanks)
+			part(Vector3.new(2 * r.hw + 0.24, 0.25, len + 0.04), paint.rail, CFrame.new(0, y0 + Hh + 0.47, -zc), Enum.Material.Wood, false).CanQuery = false
+			local z = math.ceil((r.z0 + 1) / 3) * 3
+			while z <= r.z1 - 1 do
+				for _, side in ipairs({ -1, 1 }) do
+					local wdw = part(Vector3.new(0.12, 1.1, 1.3), Color3.fromRGB(255, 224, 150), CFrame.new(side * (r.hw + 0.04), y0 + Hh * 0.6, -z), Enum.Material.Neon, false)
+					wdw.CanQuery = false
+					local fr = part(Vector3.new(0.16, 1.4, 1.6), shade(wood, -0.3), CFrame.new(side * (r.hw + 0.02), y0 + Hh * 0.6, -z), Enum.Material.Wood, false)
+					fr.CanQuery = false
+				end
+				z += 3
+			end
+		end
+		local a, b = rows[1], rows[#rows]
+		local toBow = it.z < L / 2 -- a stern cabin opens toward the bow
+		local front, back = toBow and b or a, toBow and a or b
+		local fz = toBow and front.z1 or front.z0
+		local bz = toBow and back.z0 or back.z1
+		local inward = toBow and 1 or -1 -- from the back wall toward the door
+		-- back wall: solid
+		part(Vector3.new(2 * back.hw, Hh, T), wood, CFrame.new(0, y0 + Hh / 2, -(bz + inward * T / 2)), Enum.Material.WoodPlanks)
+		-- front wall: a door 2.2 wide x up to 3.6 high in the middle (a character is 5 studs in game = 3.4 design)
+		local door, dh = 2.2, math.min(Hh - 0.5, 3.6)
+		local side = (2 * front.hw - door) / 2
+		if side > 0.2 then
+			for _, s in ipairs({ -1, 1 }) do
+				part(Vector3.new(side, Hh, T), wood, CFrame.new(s * (door / 2 + side / 2), y0 + Hh / 2, -(fz - inward * T / 2)), Enum.Material.WoodPlanks)
+			end
+		end
+		part(Vector3.new(door + 0.02, Hh - dh, T), wood, CFrame.new(0, y0 + dh + (Hh - dh) / 2, -(fz - inward * T / 2)), Enum.Material.WoodPlanks)
+		for _, s in ipairs({ -1, 1 }) do
+			part(Vector3.new(0.25, dh, T + 0.12), shade(wood, -0.3), CFrame.new(s * (door / 2 + 0.12), y0 + dh / 2, -(fz - inward * T / 2)), Enum.Material.Wood, false)
+		end
+		part(Vector3.new(door + 0.5, 0.3, T + 0.12), shade(wood, -0.3), CFrame.new(0, y0 + dh + 0.15, -(fz - inward * T / 2)), Enum.Material.Wood, false)
+		-- the Treasure Chest against the back wall: dark box, rounded-ish lid, gold bands + lock
+		local cz = bz + inward * (T + 0.9)
+		local gold = Color3.fromRGB(232, 186, 70)
+		local chest = part(Vector3.new(2.6, 1.3, 1.5), Color3.fromRGB(96, 58, 34), CFrame.new(0, y0 + 0.65, -cz), Enum.Material.WoodPlanks)
+		chest.Name = "TreasureChest"
+		part(Vector3.new(2.7, 0.45, 1.6), Color3.fromRGB(110, 66, 38), CFrame.new(0, y0 + 1.5, -cz), Enum.Material.WoodPlanks, false)
+		part(Vector3.new(2.5, 0.25, 1.4), Color3.fromRGB(110, 66, 38), CFrame.new(0, y0 + 1.82, -cz), Enum.Material.WoodPlanks, false)
+		for _, x in ipairs({ -0.85, 0.85 }) do
+			part(Vector3.new(0.22, 1.95, 1.66), gold, CFrame.new(x, y0 + 0.98, -cz), Enum.Material.Metal, false).CanQuery = false
+		end
+		part(Vector3.new(0.45, 0.5, 0.1), gold, CFrame.new(0, y0 + 1.2, -(cz + inward * 0.8)), Enum.Material.Metal, false).CanQuery = false
+		-- coins spilling over the rim
+		for k = -2, 2 do
+			part(Vector3.new(0.4, 0.12, 0.4), gold, CFrame.new(k * 0.4, y0 + 1.36 + (k % 2) * 0.05, -(cz + inward * 0.55)) * CFrame.Angles(0, k, 0.2 * k), Enum.Material.Metal, false).CanQuery = false
+		end
+		-- a desk by one wall + a hanging lantern
+		local dhw = math.min(front.hw, back.hw) - T
+		if dhw > 2.2 then
+			local mid = (bz + fz) / 2
+			part(Vector3.new(1.4, 0.2, 2.2), shade(wood, 0.08), CFrame.new(dhw - 0.8, y0 + 1.6, -mid), Enum.Material.Wood, true)
+			for _, dz in ipairs({ -0.9, 0.9 }) do
+				part(Vector3.new(0.2, 1.5, 0.2), shade(wood, -0.25), CFrame.new(dhw - 0.8, y0 + 0.75, -(mid + dz)), Enum.Material.Wood, false)
+			end
+			part(Vector3.new(0.9, 0.06, 1.2), Color3.fromRGB(238, 226, 196), CFrame.new(dhw - 0.8, y0 + 1.73, -mid) * CFrame.Angles(0, 0.2, 0), Enum.Material.Fabric, false).CanQuery = false
+		end
+		local lamp = part(Vector3.new(0.5, 0.6, 0.5), Color3.fromRGB(255, 214, 120), CFrame.new(0, y0 + Hh - 0.9, -((bz + fz) / 2)), Enum.Material.Neon, false)
+		lamp.CanQuery = false
+		local light = Instance.new("PointLight")
+		light.Range, light.Brightness, light.Color, light.Shadows = 14, 1.2, Color3.fromRGB(255, 200, 120), true
+		light.Parent = lamp
 	elseif def.conform == "thwart" then
 		-- 0.1.279 (owner: "seats fixed to the boat", ref: a rowboat's thwarts): a plank from wall to wall at sitting
 		-- height on a knee at each end and a post in the middle; SeatBench carries Seats (ShipService.benchSeats)
@@ -1341,8 +1417,8 @@ function H.RowStation(design, originCf, model)
 	for _, m in ipairs(model:GetChildren()) do
 		local main = m:IsA("Model") and m.Name == "OarBench" and m.PrimaryPart
 		if main then
-			local z = originCf:PointToObjectSpace(main.Position).Z
-			local benchTop = originCf:PointToObjectSpace(main.Position).Y + main.Size.Y / 2
+			local z = originCf:PointToObjectSpace(main.CFrame.Position).Z
+			local benchTop = originCf:PointToObjectSpace(main.CFrame.Position).Y + main.Size.Y / 2
 			-- the oarlocks sit a little toward the bow from the bench: the rower faces the bow and pushes the handles
 			local lockZ = z - 1.6
 			local half = math.max(1.5, hw(-lockZ) - 0.3)

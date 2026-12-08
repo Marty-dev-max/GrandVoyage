@@ -1726,6 +1726,31 @@ do
 	check(ShipStats.Compute(d, 0).valid, "H2: the rowboat still floats with its Bedroll")
 	print("  ship beds (H2):", errors == before)
 end
+-- 0.1.281 ship home H3: Captain's Cabin + Treasure Chest
+do
+	local before = errors
+	local P = req(Shared.Config.ShipPresets)
+	local Hull = req(Shared.Modules.ShipHull)
+	local Parts = req(Shared.Config.ShipParts).Parts
+	local HC = GameConfig.ShipHome
+	check(Parts.CaptainCabin and Parts.CaptainCabin.conform == "cabin" and Parts.CaptainCabin.max == 1, "H3: CaptainCabin part (conform cabin, one per ship)")
+	check(HC and HC.ChestStacks > 0 and HC.SpillPct > 0 and HC.SpillPct < 1 and HC.SpillCrates[1] <= HC.SpillCrates[2], "H3: GameConfig.ShipHome numbers")
+	-- a Sloop with a cabin on its stern deck still sails, and the built cabin has the chest + a door gap
+	local d = Hull.Clone(P.ById.Sloop.design)
+	table.insert(d.items, { id = "CaptainCabin", x = 0, y = 0, z = 9, r = 0, sx = 1, sy = 1, sz = 1 })
+	local st = ShipStats.Compute(d, 0)
+	check(st.valid, "H3: a Sloop with a Captain's Cabin must stay valid: " .. tostring(st.problem))
+	local okB, model = pcall(Hull.Build, d, roblox.CFrame.new(), nil, req(Shared.Modules.ShipModel).BuildPart)
+	check(okB, "H3: building a ship with a cabin failed: " .. tostring(model))
+	if okB then
+		local cabin = model:FindFirstChild("CaptainCabin")
+		local chest = cabin and cabin:FindFirstChild("TreasureChest")
+		check(chest ~= nil, "H3: the cabin carries a TreasureChest part")
+		local light = cabin and cabin:FindFirstChildWhichIsA("PointLight", true)
+		check(light ~= nil, "H3: the cabin has its lantern")
+	end
+	print("  captain's cabin (H3):", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

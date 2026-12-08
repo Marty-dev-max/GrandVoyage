@@ -2762,6 +2762,91 @@ function Panels.Fence()
 	onTier(win, faction, fill)
 end
 
+-- ===================== TREASURE CHEST (0.1.281, Ship Home H3) =====================
+-- the Treasure Chest in your ship's Captain's Cabin (ShipHomeService): your bag on the left, the chest on the right,
+-- coins on top. Opened by the server from the chest prompt (OpenPanel ShipChest { slot, name })
+function Panels.ShipChest(args)
+	args = type(args) == "table" and args or {}
+	local key = tostring(args.slot or 1)
+	local win = UI.Window("ShipChest", "Treasure Chest", UDim2.fromOffset(1000, 640), T.Gold, "💰")
+	local HC = GameConfig.ShipHome
+	local function fill()
+		clear(win.body)
+		local p = State.profile or {}
+		local chest = (type(p.shipChests) == "table" and p.shipChests[key]) or { beli = 0, items = {} }
+		local items = type(chest.items) == "table" and chest.items or {}
+		-- coins row
+		local top = New("Frame", { BackgroundColor3 = T.PanelDeep, Size = UDim2.new(1, 0, 0, 52), Parent = win.body })
+		UI.Corner(top, 10)
+		UI.Text(top, COIN .. " Chest " .. UI.Format(chest.beli or 0) .. "    •    Bag " .. UI.Format(p.beli or 0), 18, T.Gold, "Number",
+			{ Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -420, 1, 0), TextXAlignment = Enum.TextXAlignment.Left })
+		local btns = {
+			{ "STORE 1K", T.Gold, function()
+				req("ChestCoins", { amount = math.min(1000, p.beli or 0) }, "Coin")
+			end },
+			{ "STORE ALL", T.Gold, function()
+				req("ChestCoins", { amount = p.beli or 0 }, "Coin")
+			end },
+			{ "TAKE ALL", T.Green, function()
+				req("ChestCoins", { amount = -(chest.beli or 0) }, "Coin")
+			end },
+		}
+		for i, b in ipairs(btns) do
+			local _, h = UI.Button(top, b[1], b[2], UDim2.fromOffset(126, 38), b[3])
+			h.AnchorPoint = Vector2.new(1, 0.5)
+			h.Position = UDim2.new(1, -8 - (#btns - i) * 132, 0.5, 0)
+		end
+		-- two halves: bag | chest
+		local function half(x, title)
+			local col = New("Frame", { BackgroundTransparency = 1, Position = UDim2.new(x, x > 0 and 6 or 0, 0, 60), Size = UDim2.new(0.5, -6, 1, -60), Parent = win.body })
+			UI.Text(col, title, 17, T.Text, "Display", { Size = UDim2.new(1, 0, 0, 26), TextXAlignment = Enum.TextXAlignment.Center })
+			local grid = shopGrid(col, UDim2.new(1, 0, 1, -30))
+			grid.Position = UDim2.fromOffset(0, 30)
+			return grid
+		end
+		local bagGrid = half(0, "Your Bag")
+		local chestGrid = half(0.5, (args.name and (args.name .. ": ") or "") .. "Chest " .. #items .. " / " .. HC.ChestStacks)
+		local n = 0
+		for _, e in ipairs(p.inventory or {}) do
+			local def = ItemDB.ForEntry(e)
+			if def and not equippedUid(e.uid) then
+				n += 1
+				local qty = e.qty or 1
+				local buttons = { { qty > 1 and "STORE 1" or "STORE", T.Gold, function()
+					req("ChestStore", { uid = e.uid, qty = 1 })
+				end } }
+				if qty > 1 then
+					table.insert(buttons, { "ALL", T.Gold, function()
+						req("ChestStore", { uid = e.uid, qty = qty })
+					end })
+				end
+				shopCard(bagGrid, { def = def, entry = e, order = n, qty = qty > 1 and qty or nil, buttons = buttons })
+			end
+		end
+		for i, e in ipairs(items) do
+			local def = ItemDB.ForEntry(e)
+			if def then
+				local qty = e.qty or 1
+				local buttons = { { qty > 1 and "TAKE 1" or "TAKE", T.Green, function()
+					req("ChestTake", { uid = e.uid, qty = 1 })
+				end } }
+				if qty > 1 then
+					table.insert(buttons, { "ALL", T.Green, function()
+						req("ChestTake", { uid = e.uid, qty = qty })
+					end })
+				end
+				shopCard(chestGrid, { def = def, entry = e, order = i, qty = qty > 1 and qty or nil, buttons = buttons })
+			end
+		end
+		if #items == 0 then
+			UI.Text(chestGrid, "Empty. Treasure kept here stays with this ship; if she sinks, about a third of it floats away in crates.", 15, T.TextSoft, "Semi",
+				{ Size = UDim2.new(1, -20, 0, 80), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = true })
+		end
+	end
+	fill()
+	onProfile(win, fill)
+end
+
 -- ===================== TAVERN =====================
 -- v0.25.142 (owner): crew are recruited, not bought. The Tavern Keeper shows your crew; sailors walking around the
 -- tavern are talked to one by one (Panels.Recruit, opened by the server when you press E on one).

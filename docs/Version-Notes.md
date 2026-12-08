@@ -4207,3 +4207,20 @@ New version notes go at the END of the remake section.
     clears every p.shipBed on that ship + notifies. Rowboat + Dinghy presets carry a Bedroll at z 0.7 under the stern
     seat; ShipPresets.AddBed gives the 0.1.279 small hulls (no bed) one as a gift on load. Weights trimmed so the
     rowboat keeps freeboard > 0.6 (SeatBench 4 -> 3, Bedroll 1): W 60, freeboard 0.665, GM 0.49.
+  * 0.1.281-remake (owner, Ship Home H3: "a captain's cabin to keep treasure"; answer: ~30% spills as floating crates
+    when the ship sinks): new part CaptainCabin (Hull, conform = "cabin", max 1, 8 x 4.5 x 8; inset like "house").
+    ShipHull buildConform "cabin": side walls 0.4 along the hull rows, roof slab you can stand on + rail trim, lit
+    windows every 3 studs, a solid back wall, the front wall (toward midships: a stern cabin opens to the bow) with a
+    2.2 x 3.6 door + frame, desk, hanging lantern (PointLight) and the chest = BasePart "TreasureChest" against the
+    back wall (dark box, lid, gold bands, lock, coins). ShipService bedPrompts also adds prompt GVChest "Open" ->
+    ShipHomeService.Open (captain only, beside it, ChestReach 14) -> OpenPanel "ShipChest" { slot, name }. NEW
+    Services/ShipHomeService: p.shipChests["<slot>"] = { beli, items = bag entries } (whole entries move: refine,
+    cards, asc, contracts kept; stackables merge), handlers ChestStore / ChestTake { uid, qty } and ChestCoins
+    { amount (+ store / - take) }, ChestStacks 24; GiveEntry gives a fresh uid to non-stackables. sink() -> SH.Spill:
+    each stack loses floor(qty x SpillPct + rand), each single item goes with SpillPct chance, SpillPct of the coins,
+    into 2-6 crates (SeaEventService.Spill: "TreasureCrate" box crates within SpillRadius, SpillLife 300 s, the crate
+    load goes to whoever sails / swims through it via the N4 wreck loop; what does not fit the bag stays in the crate).
+    PlayerService sends shipChests to the client; Panels.ShipChest (bag | chest grids with shopCard, coin row on top;
+    init.client OpenPanel whitelist). Lune: ShipHull.RowStation reads main.CFrame.Position (Lune has no Part.Position,
+    the oar bench warned in tests). Config GameConfig.ShipHome. test.luau "captain's cabin (H3)" builds a Sloop + cabin;
+    ui_harness snapshots panel_ShipChest. Presets do not carry a cabin yet (H5).

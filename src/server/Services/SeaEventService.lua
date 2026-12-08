@@ -292,6 +292,52 @@ function SE.Wreck(pos, def)
 	return wr
 end
 
+-- 0.1.281 (Ship Home H3): a sunk player ship's Treasure Chest spills into crates; each crate carries its own load
+-- { beli, items = { bag entries } } (ShipHomeService.Spill). Anyone can take them, the captain included
+function SE.Spill(pos, loads, shipName)
+	local HC = GameConfig.ShipHome
+	local folder = Instance.new("Folder")
+	folder.Name = "TreasureSpill"
+	local wr = { crates = {}, untilT = os.clock() + HC.SpillLife, folder = folder, spill = true }
+	for i, load in ipairs(loads) do
+		local a = math.random() * math.pi * 2
+		local r = (0.3 + 0.7 * math.sqrt(math.random())) * HC.SpillRadius
+		local at = Vector3.new(pos.X + math.cos(a) * r, GameConfig.SeaLevel, pos.Z + math.sin(a) * r)
+		local p = crate(at, i * 3 + 1) -- a box crate, never a barrel
+		p.Name = "TreasureCrate"
+		p.Color = Color3.fromRGB(150, 96, 52)
+		p.Parent = folder
+		table.insert(wr.crates, { part = p, x = at.X, z = at.Z, spin = math.random() * 6, load = load })
+	end
+	folder.Parent = workspace
+	table.insert(wrecks, wr)
+	for _, pl in ipairs(Players:GetPlayers()) do
+		local root = R.PlayerService.Root(pl)
+		if root and (root.Position - pos).Magnitude <= NPCShipsCfg.Wreck.Notify then
+			R.PlayerService.Notify(pl, "💰 The " .. shipName .. " went down: treasure floats free nearby!", "good")
+		end
+	end
+	return wr
+end
+
+-- a treasure crate: its coins + items into the taker's bag; what does not fit stays in the crate (false)
+local function takeLoad(pl, cr)
+	local load = cr.load
+	if load.beli and load.beli > 0 then
+		R.PlayerService.AddBeli(pl, load.beli)
+		R.PlayerService.Notify(pl, "💰 +" .. load.beli .. " Doubloons from the treasure", "good")
+		load.beli = 0
+	end
+	for i = #load.items, 1, -1 do
+		if R.ShipHomeService.GiveEntry(pl, load.items[i]) then
+			table.remove(load.items, i)
+		else
+			return false
+		end
+	end
+	return true
+end
+
 local function wreckStep(t)
 	local W = NPCShipsCfg.Wreck
 	if #wrecks == 0 then
@@ -305,7 +351,14 @@ local function wreckStep(t)
 		for i = #wr.crates, 1, -1 do
 			local cr = wr.crates[i]
 			local got = crateTaker(takers, cr)
-			if got then
+			if got and cr.load then
+				if takeLoad(got, cr) then
+					table.remove(wr.crates, i)
+					cr.part:Destroy()
+				else
+					bob(cr, t)
+				end
+			elseif got then
 				table.remove(wr.crates, i)
 				local at = cr.part.Position
 				cr.part:Destroy()

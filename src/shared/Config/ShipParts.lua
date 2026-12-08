@@ -45,6 +45,11 @@ part("TreasureBlock", { name = "Treasure Wood Block", category = "Hull", weight 
 -- hull (ShipHull.Expand). Stack a shorter castle on a castle for tiers, add a Balcony to its stern.
 part("Deckhouse", { name = "Castle Deck", category = "Hull", weight = 30, hp = 160, size = Vector3.new(2, 0.75, 2), conform = "house",
 	color = Color3.fromRGB(176, 128, 84), material = "WoodPlanks", cost = { beli = 300, Wood = 6 } })
+-- 0.1.281 (owner, Ship Home H3: "a captain's cabin to keep treasure"): a walk-in room that follows the hull (walls, a door
+-- toward midships, a roof you can stand on, lit windows, a lantern) with the Treasure Chest inside (ShipService chest
+-- prompt -> ShipHomeService). One per ship
+part("CaptainCabin", { name = "Captain's Cabin", category = "Hull", weight = 40, hp = 200, size = Vector3.new(2, 1.125, 2), conform = "cabin", max = 1,
+	color = Color3.fromRGB(150, 100, 62), material = "WoodPlanks", cost = { beli = 2500, Wood = 12, IronIngot = 1 } })
 part("EdgeRail", { name = "Edge Rail", category = "Hull", weight = 6, hp = 30, size = Vector3.new(2, 0.375, 2), conform = "rail",
 	color = Color3.fromRGB(150, 100, 62), material = "Wood", cost = { beli = 60, Wood = 2 } })
 part("Balcony", { name = "Balcony", category = "Hull", weight = 14, hp = 60, size = Vector3.new(1.5, 1, 1), balcony = true,

@@ -56,7 +56,8 @@ local function build()
 	gui = Instance.new("ScreenGui")
 	gui.Name = "GVMorale"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 4
+	-- 0.1.284: under GrandVoyageUI (DisplayOrder 0): at 4 the bar sat over every open window (Ship's Stores tabs, Treasure Chest STORE 1K)
+	gui.DisplayOrder = -1
 	gui.Enabled = false
 	gui.Parent = player:WaitForChild("PlayerGui")
 	local f = Instance.new("Frame")

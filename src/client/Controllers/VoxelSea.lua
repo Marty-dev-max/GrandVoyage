@@ -85,6 +85,48 @@ local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Include
 local folder
 
+-- 0.1.284 (Ship Home H4 Studio check): the wave columns rise through a ship's hull, so down in a Cargo Hold
+-- (character attribute InHold) they stood inside the room as a blue floor. While the local character is below deck
+-- the cells under that ship's HoldRoom box (+ a margin) are hidden like land; the hull hides the sea outside anyway.
+local dryRoom -- the HoldRoom part we are in, or nil
+local dry -- { cf, hx, hz } this frame, or nil
+local function findRoom(pos)
+	local ships = workspace:FindFirstChild("Ships")
+	local best, bestD = nil, 40
+	for _, ship in ipairs(ships and ships:GetChildren() or {}) do
+		local hold = ship:FindFirstChild("CargoHold")
+		local room = hold and hold:FindFirstChild("HoldRoom")
+		if room and room:IsA("BasePart") then
+			local d = (room.Position - pos).Magnitude
+			if d < bestD then
+				best, bestD = room, d
+			end
+		end
+	end
+	return best
+end
+local function updateDry()
+	local char = game:GetService("Players").LocalPlayer.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not (root and char:GetAttribute("InHold") == true) then
+		dryRoom, dry = nil, nil
+		return
+	end
+	if not (dryRoom and dryRoom.Parent) then
+		dryRoom = findRoom(root.Position)
+	end
+	if dryRoom then
+		local s = dryRoom.Size
+		dry = { cf = dryRoom.CFrame, hx = s.X / 2, hz = s.Z / 2 }
+	else
+		dry = nil
+	end
+end
+local function underRoom(x, z, pad)
+	local lp = dry.cf:PointToObjectSpace(Vector3.new(x, dry.cf.Position.Y, z))
+	return math.abs(lp.X) < dry.hx + pad and math.abs(lp.Z) < dry.hz + pad
+end
+
 -- 0.1.64 (owner: the sea flickered in blotches): with streaming, sea tiles that arrive after the start were never
 -- lowered, so the block waves poked through them as the crests rose and fell. Every tile is lowered once
 -- (attribute VoxDrop), now and whenever one streams in (Start hooks DescendantAdded).
@@ -169,7 +211,8 @@ local function stepTier(t, fx, fz, now, hole)
 				retarget(t, c, i, j)
 			end
 			local x, z = c.x, c.z
-			if c.land or (hole and math.abs(x - hole.x) < hole.r and math.abs(z - hole.z) < hole.r) then
+			if c.land or (hole and math.abs(x - hole.x) < hole.r and math.abs(z - hole.z) < hole.r)
+				or (dry and underRoom(x, z, cell)) then
 				cfs[k] = CFrame.new(x, -200, z)
 			else
 				-- whirlpool funnel under this cell?
@@ -386,6 +429,7 @@ function VoxelSea.Start()
 				return
 			end
 			frame += 1
+			updateDry()
 			local now = Waves.Now()
 			local pos = cam.CFrame.Position
 			local look = cam.CFrame.LookVector

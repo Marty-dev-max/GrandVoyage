@@ -4266,3 +4266,15 @@ New version notes go at the END of the remake section.
     test.luau "cargo hold (H4)": Sloop + hold valid, Dinghy refused, built hold has its named parts + lantern, no
     colliding hull block inside the room or over the hatch. Not checked in Studio (no Blender / python on this PC for a
     render either). The Sloop / Galleon presets get the hold in H5.
+  * 0.1.284-remake (Studio check of Ship Home H1-H4, 0.1.283): all pass - Dinghy 3 seats (HelmSeat on the OarBench +
+    2 BenchSeats), MaxSpeed 32, crew sit; Bunk Sleep sets the spawn and a death respawns beside the bunk; Treasure Chest
+    coins / store / take; sinking spilled 2 TreasureCrates with 30% of the coins (swim-over pickup); Cargo Hold Go Below /
+    Climb Up / Stores (food + Gunpowder shelves), two Chain Shot volleys took 2 Gunpowder from the hold, none from the
+    bag. Fixes: (1) the blue "sea" seen inside the hold was Controllers/VoxelSea's wave columns rising through the hull
+    (NOT World.Ocean: hiding those did nothing); VoxelSea.updateDry finds the HoldRoom of the nearest ship while the
+    local character has InHold and stepTier hides the cells under that room (+1 cell) like land. Underwater.hideSea
+    (LocalTransparencyModifier on World.Ocean) stays for the lowered flat sea. (2) Controllers/SeaMorale's ScreenGui had
+    DisplayOrder 4, above GrandVoyageUI (0), so the MORALE bar sat over open windows (Stores tabs, chest STORE 1K):
+    now -1. Test notes: Interact-styled prompts can be fired from client execute_luau with InputHoldBegin/End when
+    the player stands within MaxActivationDistance; Admin "field" Gunner:30 unlocks Chain Shot; Admin "shiphurt"
+    999999 sank the Sloop at once.

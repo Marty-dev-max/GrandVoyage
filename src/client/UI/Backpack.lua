@@ -13,6 +13,7 @@ local Hotbar = require(Shared.Modules.Hotbar)
 local Net = require(Shared.Modules.Net)
 local UI = require(script.Parent.UIKit)
 local SkillLook = require(script.Parent.SkillLook)
+local ItemDB = require(Shared.Modules.ItemDB)
 local State = require(script.Parent.Parent.State)
 
 local Backpack = {}
@@ -220,6 +221,48 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 end)
 
+-- 0.1.262 (owner): the Backpack is split into sections (Hotbar.SECTIONS: Weapons / Martial Arts / Fruit / Toki /
+-- Tools), each a header + its own grid; inside a section what you hold / have on the bar comes first, then by rarity
+local function tileFor(parent, r, n, slots)
+	local at = table.find(slots, r.key)
+	local sec = Hotbar.Section(r)
+	local tile = New("TextButton", { Name = r.key, Text = "", AutoButtonColor = false, BackgroundColor3 = T.PanelTop:Lerp(sec and sec.color or T.Ocean, 0.12), LayoutOrder = n, Parent = parent })
+	UI.Corner(tile, 10)
+	UI.Stroke(tile, at and T.Gold or T.Edge, at and 2.5 or 2)
+	local img = Backpack.IconOf(r)
+	New("ImageLabel", { BackgroundTransparency = 1, Image = img or "", ScaleType = Enum.ScaleType.Fit, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(46, 46), Parent = tile })
+	UI.Text(tile, r.name, 11, T.Text, "Bold", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, -6, 0, 26), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Bottom })
+	if r.def then
+		-- rarity: a thin bar along the bottom edge in the rarity color
+		local ok, rar = pcall(ItemDB.Rarity, r.def)
+		if ok and rar and rar.color then
+			local bar = New("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -1), Size = UDim2.new(1, -14, 0, 3), BackgroundColor3 = rar.color, BorderSizePixel = 0, ZIndex = 3, Parent = tile })
+			UI.Corner(bar, 2)
+		end
+	end
+	if at then
+		local cap = New("Frame", { BackgroundColor3 = T.PanelDeep, Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(18, 17), ZIndex = 3, Parent = tile })
+		UI.Corner(cap, 5)
+		UI.Text(cap, at == 10 and "0" or tostring(at), 12, T.Gold, "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 })
+	end
+	tile.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			startDrag(r.key, nil, input)
+		end
+	end)
+	UI.Tooltip(tile, function()
+		return "<b>" .. r.name .. "</b>  (" .. (sec and sec.name or "") .. ")\n" .. (at and ("On the hotbar (" .. (at == 10 and "0" or at) .. "). Drag it off or tap to take it off.") or "Drag onto a hotbar slot (or tap: first empty slot)."), T.Gold
+	end)
+end
+
+local function rank(r)
+	if not r.def then
+		return 0
+	end
+	local ok, rar = pcall(ItemDB.Rarity, r.def)
+	return ok and rar and rar.rank or 0
+end
+
 local function render()
 	if not grid then
 		return
@@ -234,38 +277,57 @@ local function render()
 		return
 	end
 	local slots = Hotbar.Layout(p)
+	local held = Hotbar.Held(p)
+	local bySec = {}
 	for n, r in ipairs(Hotbar.Entries(p)) do
-		local at = table.find(slots, r.key)
-		local tile = New("TextButton", { Name = r.key, Text = "", AutoButtonColor = false, BackgroundColor3 = r.kind == "tool" and T.PanelTop:Lerp(T.Ocean, 0.35) or T.PanelTop, LayoutOrder = n, Parent = grid })
-		UI.Corner(tile, 10)
-		UI.Stroke(tile, at and T.Gold or T.Edge, at and 2.5 or 2)
-		local img = Backpack.IconOf(r)
-		New("ImageLabel", { BackgroundTransparency = 1, Image = img or "", ScaleType = Enum.ScaleType.Fit, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(46, 46), Parent = tile })
-		UI.Text(tile, r.name, 11, T.Text, "Bold", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, -6, 0, 26), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Bottom })
-		if at then
-			local cap = New("Frame", { BackgroundColor3 = T.PanelDeep, Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(18, 17), ZIndex = 3, Parent = tile })
-			UI.Corner(cap, 5)
-			UI.Text(cap, at == 10 and "0" or tostring(at), 12, T.Gold, "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 })
-		end
-		tile.InputBegan:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				startDrag(r.key, nil, input)
+		local sec = Hotbar.Section(r) or Hotbar.SECTION_BY_ID.tools
+		bySec[sec.id] = bySec[sec.id] or {}
+		r.n = n
+		table.insert(bySec[sec.id], r)
+	end
+	local order = 0
+	for _, sec in ipairs(Hotbar.SECTIONS) do
+		local list = bySec[sec.id]
+		if list and #list > 0 then
+			table.sort(list, function(a, b)
+				local ha, hb = a.key == held, b.key == held
+				if ha ~= hb then
+					return ha
+				end
+				local ba, bb = table.find(slots, a.key) ~= nil, table.find(slots, b.key) ~= nil
+				if ba ~= bb then
+					return ba
+				end
+				local ra, rb = rank(a), rank(b)
+				if ra ~= rb then
+					return ra > rb
+				end
+				return a.n < b.n
+			end)
+			order += 1
+			local head = New("Frame", { Name = "Head_" .. sec.id, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 26), LayoutOrder = order, Parent = grid })
+			New("Frame", { BackgroundColor3 = sec.color, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 4), Size = UDim2.fromOffset(4, 18), Parent = head })
+			UI.Icon(head, sec.icon, 20, { Position = UDim2.fromOffset(10, 3) })
+			UI.Text(head, string.upper(sec.name) .. "  (" .. #list .. ")", 13, sec.color, "Display", { Position = UDim2.fromOffset(36, 3), Size = UDim2.new(1, -40, 0, 20), TextWrapped = false })
+			New("Frame", { AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = sec.color, BackgroundTransparency = 0.7, BorderSizePixel = 0, Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1), Parent = head })
+			order += 1
+			local box = New("Frame", { Name = "Grid_" .. sec.id, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, Parent = grid })
+			New("UIGridLayout", { CellSize = UDim2.fromOffset(84, 92), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = box })
+			for k, r in ipairs(list) do
+				tileFor(box, r, k, slots)
 			end
-		end)
-		UI.Tooltip(tile, function()
-			return "<b>" .. r.name .. "</b>\n" .. (at and ("On the hotbar (" .. (at == 10 and "0" or at) .. "). Drag it off or tap to take it off.") or "Drag onto a hotbar slot (or tap: first empty slot)."), T.Gold
-		end)
+		end
 	end
 end
 
 local function build()
-	panel = New("Frame", { Name = "Backpack", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -170), Size = UDim2.fromOffset(640, 260), BackgroundColor3 = T.PanelDeep, BackgroundTransparency = 0.08, Visible = false, ZIndex = 1, Parent = UI.Root })
+	panel = New("Frame", { Name = "Backpack", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -170), Size = UDim2.fromOffset(720, 380), BackgroundColor3 = T.PanelDeep, BackgroundTransparency = 0.08, Visible = false, ZIndex = 1, Parent = UI.Root })
 	UI.Corner(panel, 14)
 	UI.Stroke(panel, T.Gold, 2.5)
 	UI.Text(panel, "BACKPACK", 16, T.Gold, "Display", { Position = UDim2.fromOffset(14, 8), Size = UDim2.new(0.5, 0, 0, 22) })
 	UI.Text(panel, "Drag onto the hotbar  •  drag a slot off to remove  •  [`] close", 10, T.TextSoft, "Display", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 12), Size = UDim2.new(0.62, 0, 0, 18), TextXAlignment = Enum.TextXAlignment.Right })
 	local scroll = New("ScrollingFrame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 38), Size = UDim2.new(1, -20, 1, -46), ScrollBarThickness = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = panel })
-	New("UIGridLayout", { CellSize = UDim2.fromOffset(84, 92), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
+	New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6), Parent = scroll })
 	grid = scroll
 	State.Changed:Connect(function(kind)
 		if kind == "profile" and Backpack.IsOpen() then
@@ -277,6 +339,16 @@ local function build()
 			render()
 		end
 	end)
+	-- fit small screens: never taller / wider than the space above the hotbar
+	local function fit()
+		local vs = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+		local k = UI.GetScale()
+		panel.Size = UDim2.fromOffset(math.min(720, vs.X / k - 40), math.clamp(vs.Y / k - 240, 200, 380))
+	end
+	fit()
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	end
 end
 
 function Backpack.Open()

@@ -144,6 +144,39 @@ function H.Entries(p)
 	return out
 end
 
+-- 0.1.262 (owner): the Backpack and the hotbar group things as Weapons / Martial Arts / Fruit (+ Toki, Tools).
+-- Martial Arts = bare hands and the Fist Style / Leg Style lines (weaponType Knuckles / Shoes).
+H.SECTIONS = {
+	{ id = "weapons", name = "Weapons", icon = "sword", color = Color3.fromRGB(235, 190, 80) },
+	{ id = "martial", name = "Martial Arts", icon = "knuckles", color = Color3.fromRGB(240, 120, 90) },
+	{ id = "fruit", name = "Fruit", icon = "fruit_unknown", color = Color3.fromRGB(190, 110, 235) },
+	{ id = "toki", name = "Toki", icon = "toki_conq", color = Color3.fromRGB(110, 200, 240) },
+	{ id = "tools", name = "Tools", icon = "map", color = Color3.fromRGB(150, 200, 120) },
+}
+H.SECTION_BY_ID = {}
+for i, s in ipairs(H.SECTIONS) do
+	s.order = i
+	H.SECTION_BY_ID[s.id] = s
+end
+local MARTIAL = { Knuckles = true, Shoes = true, Fists = true }
+
+-- the section of a resolved entry (H.Resolve)
+function H.Section(r)
+	if not r then
+		return nil
+	end
+	if r.kind == "fists" then
+		return H.SECTION_BY_ID.martial
+	elseif r.kind == "weapon" then
+		return H.SECTION_BY_ID[r.def and MARTIAL[r.def.weaponType] and "martial" or "weapons"]
+	elseif r.kind == "fruit" then
+		return H.SECTION_BY_ID.fruit
+	elseif r.kind == "toki" then
+		return H.SECTION_BY_ID.toki
+	end
+	return H.SECTION_BY_ID.tools
+end
+
 local function equippedKey(p)
 	local uid = p and p.equipment and p.equipment.weapon
 	return uid and ("w:" .. uid) or nil

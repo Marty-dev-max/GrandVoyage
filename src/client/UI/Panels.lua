@@ -855,8 +855,18 @@ function Panels.Inventory(args)
 				table.insert(list, { e = e, def = def, i = i })
 			end
 		end
-		-- highest rarity first, like a gacha inventory
+		-- 0.1.262 (owner): what you wear / hold comes first, then highest rarity first, like a gacha inventory
+		local worn = {}
+		for _, uid in pairs(type(p.equipment) == "table" and p.equipment or {}) do
+			if type(uid) == "string" then
+				worn[uid] = true
+			end
+		end
 		table.sort(list, function(a, b)
+			local wa, wb = worn[a.e.uid] == true, worn[b.e.uid] == true
+			if wa ~= wb then
+				return wa
+			end
 			local ra, rb = ItemDB.Rarity(a.def).rank, ItemDB.Rarity(b.def).rank
 			if ra ~= rb then
 				return ra > rb
@@ -1236,6 +1246,64 @@ local function skillTreeCanvas(left, p, list, core, onPick)
 			skillsView.scroll = sc.CanvasPosition
 		end)
 	end)
+	-- 0.1.262 (owner): click-drag anywhere on the tree pans it (a ScrollingFrame only drags by touch). A press that
+	-- moves more than 6 px is a pan, so the node under the pointer is not picked when you let go.
+	do
+		local UIS = game:GetService("UserInputService")
+		local pan -- { start = Vector2, from = Vector2, moved = bool }
+		local lastPan = 0
+		local function inHolder(pt)
+			local a, s = holder.AbsolutePosition, holder.AbsoluteSize
+			return pt.X >= a.X and pt.X <= a.X + s.X and pt.Y >= a.Y and pt.Y <= a.Y + s.Y
+		end
+		local function mouseGui()
+			return UIS:GetMouseLocation() -- the root ScreenGui ignores the inset: same space as AbsolutePosition
+		end
+		local c1 = UIS.InputBegan:Connect(function(io)
+			if io.UserInputType == Enum.UserInputType.MouseButton1 and holder.Parent and holder.Visible then
+				local pt = mouseGui()
+				if inHolder(pt) then
+					pan = { start = pt, from = sc.CanvasPosition, moved = false }
+				end
+			end
+		end)
+		local c2 = UIS.InputChanged:Connect(function(io)
+			if pan and io.UserInputType == Enum.UserInputType.MouseMovement then
+				local d = mouseGui() - pan.start
+				if not pan.moved and d.Magnitude > 6 then
+					pan.moved = true
+				end
+				if pan.moved then
+					-- screen pixels -> canvas pixels (the window / screen UIScales magnify the canvas)
+					local k = sc.CanvasSize.X.Offset > 0 and sc.AbsoluteCanvasSize.X / sc.CanvasSize.X.Offset or 1
+					local maxX = math.max(0, sc.CanvasSize.X.Offset - sc.AbsoluteWindowSize.X / math.max(k, 0.01))
+					local maxY = math.max(0, sc.CanvasSize.Y.Offset - sc.AbsoluteWindowSize.Y / math.max(k, 0.01))
+					local want = pan.from - d / math.max(k, 0.01)
+					sc.CanvasPosition = Vector2.new(math.clamp(want.X, 0, maxX), math.clamp(want.Y, 0, maxY))
+				end
+			end
+		end)
+		local c3 = UIS.InputEnded:Connect(function(io)
+			if pan and io.UserInputType == Enum.UserInputType.MouseButton1 then
+				if pan.moved then
+					lastPan = os.clock()
+				end
+				pan = nil
+			end
+		end)
+		holder.Destroying:Connect(function()
+			c1:Disconnect()
+			c2:Disconnect()
+			c3:Disconnect()
+		end)
+		local pick = onPick
+		onPick = function(...)
+			if os.clock() - lastPan < 0.25 or (pan and pan.moved) then
+				return -- that release ended a pan
+			end
+			return pick(...)
+		end
+	end
 	local zooms = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(100, 44), ZIndex = 20, Parent = holder })
 	UI.List(zooms, Enum.FillDirection.Horizontal, 8)
 	for i, z in ipairs({ { "-", -0.15 }, { "+", 0.15 } }) do

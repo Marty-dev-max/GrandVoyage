@@ -3940,3 +3940,16 @@ New version notes go at the END of the remake section.
     ("SLIDE POINT ..."). Part handles (Oar Bench selected): cyan SIZE diagonals were too small and the purple TURN ring
     (r 1.35) hid behind its cube from a low camera: diagonals now shaft 0.5 at full scale, the ring r 2.1 with 0.42
     blocks every 20 deg (0..260) and a x1.4 head.
+  * 0.1.262-remake (owner, 6 UI asks): (1) lists no longer jump to the top after a click: `UI.Scroll(parent, size,
+    key)` hands a destroyed scroll's CanvasPosition to the new one made at the same spot (parent path + size + key)
+    within 1.5 s (re-renders), set again when AutomaticCanvasSize grows; the player's own wheel/touch stops it. Builder
+    tabs pass "hull" / "paint" / "parts:<category>". (2) `Hotbar.SECTIONS` / `Hotbar.Section(r)`: Weapons / Martial
+    Arts (Fists + weaponType Knuckles / Shoes) / Fruit / Toki / Tools. The Backpack (720x380, fits the screen) draws a
+    header + grid per section; inside one: held first, then on the bar, then by rarity (thin rarity bar on weapon
+    tiles). Hotbar slots get a strip in the section color. "Fruit", never "Devil Fruit" (One Piece term). (3)
+    Inventory + Skills open full screen (`FULL_FIRST` in UIKit, the shrink button still works per session). (4) Bag
+    grid: equipped uids first, then rarity. (5) Skill tree: mouse click-drag pans (UserInputService, screen px /
+    (AbsoluteCanvasSize / CanvasSize) = canvas px, clamped); a release that ended a pan (> 6 px) does not pick a
+    node. (6) Window stack: win.seq by open order; top window ZIndex 20 above `StackVeil` (19, black 0.45), older
+    ones 16..18 under it; a click on the veil over an older window raises it (`UI.RaiseWindow`), Esc = `UI.CloseTop`
+    (was CloseAll). No UIScale for depth: the open animation already owns the frame's UIScale.

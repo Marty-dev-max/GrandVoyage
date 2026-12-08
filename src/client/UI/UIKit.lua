@@ -1817,8 +1817,15 @@ function UI.TabBar(parent, tabs, current, onPick, height)
 	return bar
 end
 
-function UI.Scroll(parent, size)
-	return New("ScrollingFrame", {
+-- 0.1.262 (owner: "pressing a button in a window jumps the list back to the top"): most panels clear and
+-- rebuild their content after a click, which made a NEW ScrollingFrame at the top. A scroll destroyed less than
+-- KEEP_FOR s ago at the same spot (parent path + size + optional key) hands its position to the new one, so a
+-- re-render keeps your place; closing and reopening a window later still starts at the top.
+local scrollMem = {} -- key -> { pos = Vector2, t = os.clock() }
+local KEEP_FOR = 1.5
+
+function UI.Scroll(parent, size, key)
+	local sf = New("ScrollingFrame", {
 		BackgroundTransparency = 1,
 		Size = size or UDim2.new(1, 0, 1, 0),
 		CanvasSize = UDim2.new(0, 0, 0, 0),
@@ -1828,6 +1835,44 @@ function UI.Scroll(parent, size)
 		BorderSizePixel = 0,
 		Parent = parent,
 	})
+	if not parent then
+		return sf
+	end
+	local id = parent:GetFullName() .. "|" .. tostring(size or "full") .. "|" .. tostring(key or "")
+	sf.Destroying:Connect(function()
+		if sf.CanvasPosition.Magnitude > 0.5 then
+			scrollMem[id] = { pos = sf.CanvasPosition, t = os.clock() }
+		else
+			scrollMem[id] = nil
+		end
+	end)
+	local mem = scrollMem[id]
+	if mem and os.clock() - mem.t < KEEP_FOR then
+		scrollMem[id] = nil
+		-- the canvas grows when the layout runs (AutomaticCanvasSize): set it now and again once it has grown
+		local want = mem.pos
+		local moved = false
+		local function put()
+			if not moved and sf.Parent then
+				sf.CanvasPosition = want
+			end
+		end
+		put()
+		local c = sf:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(put)
+		local u
+		u = UserInputService.InputChanged:Connect(function(io)
+			if io.UserInputType == Enum.UserInputType.MouseWheel or io.UserInputType == Enum.UserInputType.Touch then
+				moved = true -- the player scrolls themself: stop putting it back
+			end
+		end)
+		task.defer(put)
+		task.delay(0.6, function()
+			put()
+			c:Disconnect()
+			u:Disconnect()
+		end)
+	end
+	return sf
 end
 
 -- v0.25.29 (owner): menu tiles (HUD column + MENU window) wear their entry's own colors and particle theme:
@@ -1857,11 +1902,55 @@ local blur = Lighting:FindFirstChild("UIBlur") or New("BlurEffect", { Name = "UI
 local dim = New("TextButton", { Name = "Dim", Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 15, Parent = gui })
 local openWindows = {}
 local openCount = 0
+-- 0.1.262 (owner: "with several windows open the newest one stands out, the ones behind look blurred"): windows
+-- stack by the order they opened (win.seq). The top one sits at ZIndex 20 above a dark veil (19); older ones sit
+-- under the veil (16..18), darkened. Clicking an older window brings it to the front again.
+-- Esc closes only the top window (UI.CloseTop).
+local stackSeq = 0
+local veil = New("TextButton", { Name = "StackVeil", Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.fromRGB(6, 8, 16), BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 19, Parent = gui })
+local function stackOrder()
+	local list = {}
+	for _, w in pairs(openWindows) do
+		table.insert(list, w)
+	end
+	table.sort(list, function(a, b)
+		return (a.seq or 0) < (b.seq or 0)
+	end)
+	return list
+end
+local function restack()
+	local list = stackOrder()
+	local n = #list
+	for i, w in ipairs(list) do
+		local top = i == n
+		if w.frame and w.frame.Parent then
+			w.frame.ZIndex = top and 20 or math.clamp(18 - (n - 1 - i), 16, 18)
+		end
+	end
+	veil.Visible = n >= 2
+	Tween(veil, 0.2, { BackgroundTransparency = n >= 2 and 0.45 or 1 })
+end
+veil.Activated:Connect(function()
+	-- a click on a window behind the veil brings it to the front (the newest one under the pointer)
+	local pt = UserInputService:GetMouseLocation()
+	local list = stackOrder()
+	for i = #list - 1, 1, -1 do
+		local f = list[i].frame
+		local a, s = f.AbsolutePosition, f.AbsoluteSize
+		if pt.X >= a.X and pt.X <= a.X + s.X and pt.Y >= a.Y and pt.Y <= a.Y + s.Y then
+			stackSeq += 1
+			list[i].seq = stackSeq
+			restack()
+			return
+		end
+	end
+end)
 local function refreshDim()
 	openCount = 0
 	for _ in pairs(openWindows) do
 		openCount += 1
 	end
+	restack()
 	dim.Visible = openCount > 0
 	-- v0.25.2 (owner, phone): Roblox's jump button / thumbstick drew on top of open windows; windows are modal, so
 	-- the touch controls hide while one is open
@@ -1883,6 +1972,7 @@ end
 -- windows that can fill the screen (opts.fullscreen): they open full screen and a button next to the X shrinks them
 -- back to a normal window (and back); the choice is remembered per window for this session
 UI.FullPref = {}
+local FULL_FIRST = { PearlShop = true, Inventory = true, Skills = true }
 -- a window never sticks out of the screen: offsets are capped to the visible canvas (small screens / Studio panes)
 function UI.FitSize(size)
 	local okSize, vp = pcall(function()
@@ -2017,12 +2107,15 @@ function UI.Window(id, title, size, color, icon, opts)
 	-- v0.25.36 (owner: full screen looked tiny): in full screen the body keeps the framed window's layout and is
 	-- scaled up to fill the screen (fonts, tiles, buttons grow together)
 	local bodyScale = New("UIScale", { Scale = 1, Parent = body })
-	local win = { frame = frame, body = body, id = id, header = header, resized = Instance.new("BindableEvent") }
+	stackSeq += 1
+	local win = { frame = frame, body = body, id = id, header = header, resized = Instance.new("BindableEvent"), seq = stackSeq }
+
 	local windowSize = size or UDim2.fromOffset(560, 520)
 	local restPos = UDim2.fromScale(0.5, 0.53)
 	if opts.fullscreen then
 		if UI.FullPref[id] == nil then
-			UI.FullPref[id] = id == "PearlShop" -- v0.25.126 (owner): other big windows open framed
+			-- v0.25.126 (owner): other big windows open framed; 0.1.262 (owner): the Bag and Skills open full screen too
+			UI.FullPref[id] = FULL_FIRST[id] == true
 		end
 		local maxBtn = New("TextButton", {
 			AnchorPoint = Vector2.new(0, 0),
@@ -2158,6 +2251,25 @@ end
 function UI.CloseWindow(id)
 	if openWindows[id] then
 		openWindows[id]:Destroy()
+	end
+end
+
+-- 0.1.262: Esc closes the window on top only (the one that opened last / was brought forward)
+function UI.CloseTop()
+	local list = stackOrder()
+	local top = list[#list]
+	if top then
+		top:Destroy()
+	end
+end
+
+-- 0.1.262: bring an open window to the front of the stack
+function UI.RaiseWindow(id)
+	local w = openWindows[id]
+	if w then
+		stackSeq += 1
+		w.seq = stackSeq
+		restack()
 	end
 end
 

@@ -786,7 +786,7 @@ local function buildMenu()
 	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.Escape then
-			UI.CloseAll()
+			UI.CloseTop() -- 0.1.262: one layer at a time (the newest window first)
 		end
 	end)
 end
@@ -1083,6 +1083,9 @@ local function buildSkillBar()
 		s.sp.Position = UDim2.new(0.5, 0, 1, -2)
 		s.sp.TextSize = 10
 		s.icon.Position = UDim2.fromScale(0.5, 0.42)
+		-- 0.1.262 (owner): a strip in the section's color (Weapons / Martial Arts / Fruit / Toki / Tools, Hotbar.SECTIONS)
+		s.secBar = New("Frame", { Name = "Section", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.new(1, -10, 0, 3), BorderSizePixel = 0, Visible = false, ZIndex = 5, Parent = s.slot })
+		UI.Corner(s.secBar, 2)
 		if n == 8 then
 			-- a small gap: tools live at the right end (8 9 0), fighting things from 1
 			New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(4, 4), LayoutOrder = n, Name = "ToolGap", Parent = main })
@@ -1692,7 +1695,12 @@ local function refresh()
 		end
 		local on = r ~= nil and key == held
 		s.sp.Text = r and (r.kind == "weapon" and "" or string.upper(r.kind == "fists" and "FISTS" or r.kind == "fruit" and "FRUIT" or r.kind == "toki" and string.sub(r.toki, 1, 4) or "")) or ""
-		s.sp.TextColor3 = on and T.Gold or T.TextSoft
+		local sec = Hotbar.Section(r)
+		s.sp.TextColor3 = on and T.Gold or (sec and sec.color:Lerp(T.TextSoft, 0.35) or T.TextSoft)
+		if s.secBar then
+			s.secBar.Visible = sec ~= nil
+			s.secBar.BackgroundColor3 = sec and sec.color or T.Edge
+		end
 		local tool = r and r.kind == "tool"
 		local top = tool and T.PanelTop:Lerp(T.Ocean, 0.4) or T.PanelTop
 		s.grad.Color = on and ColorSequence.new(T.PanelTop:Lerp(T.Gold, 0.35), T.PanelDeep:Lerp(T.Gold, 0.12)) or ColorSequence.new(r and top or T.PanelDeep, T.PanelDeep)

@@ -891,7 +891,7 @@ end
 
 local function hullTab(outer)
 	-- scrolls: the hull controls are taller than the panel on small screens
-	local body = UI.Scroll(outer)
+	local body = UI.Scroll(outer, nil, "hull")
 	UI.List(body, nil, 5)
 	New("UIPadding", { PaddingRight = UDim.new(0, 10), Parent = body })
 	local n = nodes()
@@ -1072,7 +1072,7 @@ local function partsTab(body)
 			renderTab()
 		end)
 	end
-	local list = UI.Scroll(body, UDim2.new(1, 0, 1, -84))
+	local list = UI.Scroll(body, UDim2.new(1, 0, 1, -84), "parts:" .. tostring(category))
 	list.LayoutOrder = 3
 	New("UIGridLayout", { CellSize = UDim2.new(0.5, -6, 0, 120), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 	New("UIPadding", { PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 2), Parent = list })
@@ -1115,7 +1115,7 @@ local function partsTab(body)
 end
 
 local function paintTab(outer)
-	local body = UI.Scroll(outer)
+	local body = UI.Scroll(outer, nil, "paint")
 	UI.List(body, nil, 5)
 	New("UIPadding", { PaddingRight = UDim.new(0, 10), Parent = body })
 	local faction = State.profile and State.profile.faction

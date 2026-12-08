@@ -121,7 +121,8 @@ T.Toggle = {
 		-- resistances stay even against Armament (owner: a slash still does not cut the Split fruit)
 		KeepResist = { Split = { Slash = true } },
 		-- the coat (Controllers/TokiCoat): glossy black with a white shine, no colored edge yet (owner: "Armament Toki v2")
-		Coat = { Color = Color3.fromRGB(14, 14, 20), Reflectance = 0.5, Grow = 1.07 },
+		-- 0.1.275 (Studio check): Reflectance 0.5 mirrored the sky (the arms looked light blue); 0.08 stays black with a sheen
+		Coat = { Color = Color3.fromRGB(10, 10, 14), Reflectance = 0.08, Grow = 1.07 },
 	},
 	Observation = {
 		-- the bar = dodges: Dodges at Mastery 1, + DodgesPer each level (Lv 25 = 10). Every blow it reads costs 1

@@ -4136,3 +4136,9 @@ New version notes go at the END of the remake section.
     the R15 limbs (Transparency 1) and draws welded blocks over them (VoxelBody RightHand / RightLowerArm / Thumb,
     TallBoot, outfit pieces), so the shells sat inside the blocks. TokiCoat.targets now coats every visible block
     WELDED to the chosen limbs (weldTarget), falling back to the limbs themselves on a plain R15 avatar.
+  * 0.1.275-remake (Studio check of 0.1.271 / 0.1.274, PASS): J / G switch both on (server attrs TokiOn_*), the
+    Armament bar drains 1/56 per s at Lv 25 and refills off; Ctrl = Evasive (EvasiveReadyAt + 6 s, CTL tile counts
+    down, afterimage); Observation read a Gull Thief blow (SENSED) and monsters glow red through a wall; the bottom-
+    right tiles show G / J ON. Fix: Coat Reflectance 0.5 -> 0.08 (it mirrored the sky: the coated arms looked light
+    blue), Color 10,10,14. The owner was playing in the same Play session (keys W A S D E G from the window), which
+    is what switched Armament off twice mid-test - not a bug. Screenshots docs/screenshots/toki_*.jpg.

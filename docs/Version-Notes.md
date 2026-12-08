@@ -4361,3 +4361,18 @@ New version notes go at the END of the remake section.
     860x660. Admin "loyalty" ("+20" / "-20" / "port" / "deed:<Deed>") + Dev tab row "Crew Loyalty (N6)". test.luau
     (Random shim like bake.luau) "crew loyalty (N6)": numbers, tiers, Effects x mult, Record, deeds name real Ideals,
     IdealOf stable, FavDish cookable, every Ideal shows up. Not checked in Studio yet.
+  * 0.1.290-remake (Studio check of N6, 0.1.289): Sailors window shows the sailor's face (VoxelChar portrait), LOYALTY
+    bar + tier, Ideal (Gold), "Loves Sea Grog", mood; deeds through Admin "loyalty deed:<Deed>" moved loyalty by the
+    table (Chest +3, RobShip +5, Release -4, Sell +2, SinkMerchant +3, RobMerchant +5) with "Crew: n liked it" toasts
+    and a tier toast ("is now Devoted (works x1.2)"); a meal with the favourite in the larder: 82 -> 91 (+1 star +8
+    favourite), larder 3 -> 2 (one sailor = one dish); loyalty 11 + port call = the sailor left for good (crew 0).
+    MakeContract -> "Crew Contracts in your bag" card with face + "Your own contract: loyalty 85 (Devoted)", SIGN
+    (real click) put them back at 85. FIX: the CrewSay line sat on the sailor's nameplate and behind the captain:
+    now StudsOffsetWorldSpace y 8 + AlwaysOnTop (so MCP screen_capture will not draw it; check with a computer-use
+    screenshot). The port-call test deleted the owner's only sailor from the save (it is permanent by design), so
+    0.1.290 adds RS.Rehire / RS.RehireDeserted (this session's deserters are kept in a weak table) + Admin "loyalty"
+    "rehire" and "json:{record}" + Dev button "Bring deserters back"; Osk Dunmore was put back from the last autosave
+    (DataStore read from the Play server: Edit-mode DataStore writes are refused) and saved. Test tips: Request
+    RemoteFunction can be invoked from a Client execute_luau (InvokeServer(action, payload) returns {ok, msg, data});
+    MCP user_mouse_input / keyboard stopped reaching the game mid-test (the window would not close), computer-use
+    clicks on the Studio viewport worked.

@@ -3921,3 +3921,13 @@ New version notes go at the END of the remake section.
     "Conqueror Toki Mastery Lv 7! Range x1.18" (+51 EXP: 4 cowed); Observation rose from Gull Thief swings that missed;
     Armament +2 from landed punches (throttle). docs/screenshots/f9_toki_roar_gauges.jpg. MCP clicks did not attack
     or press PLAY this time: computer-use clicks on the Studio window did.
+  * 0.1.259-remake (owner 8 Dec: "every handle needs a symbol: seeing it you know what it does", not only cyan /
+    purple / yellow but red, white and green too): Controllers/Builder `decorate(p, kind, right, up, look)` hangs a
+    voxel symbol off every handle cube (Parts named "Sym", children of the cube, handle color lerped 20% to white,
+    scaled with the cube): double arrow (shaft + 3 shrinking plates) along the drag axis for w (yellow, side),
+    d (blue, up/down), z (white, keel), rake (red, keel), i_sx / i_sz (orange), i_sy (cyan); 4 diagonal arrows in the
+    right/up plane for i_su (cyan SIZE); a 3D plus (3 bars) for add (green); a 3/4 ring of blocks round the vertical
+    with an arrow head for i_turn (purple). handleUnder maps a hit on a "Sym" piece to its cube (bigger target).
+    HANDLE_TIP text per kind: shown beside the pointer while hovering (ui.tip TextLabel in the GVShipyard gui), and in
+    the status line on touch presses. Plan-Ships-v3 sec 10: owner confirmed the Musket on islands gives Gunner XP.
+    Also carries WIP F8a Awakening config (`Fruits.Awaken`, `Fruits.CanAwaken`): data only, nothing reads it yet.

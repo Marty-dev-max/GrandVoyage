@@ -63,6 +63,87 @@ local HANDLE = { w = Color3.fromRGB(255, 214, 60), d = Color3.fromRGB(70, 160, 2
 	add = Color3.fromRGB(80, 230, 110), sx = Color3.fromRGB(255, 150, 50), sy = Color3.fromRGB(70, 220, 230), sz = Color3.fromRGB(255, 150, 50), turn = Color3.fromRGB(190, 110, 255) }
 local HOLD_DELETE = 0.7 -- hold a white point handle this long without moving it = remove that point (#2)
 
+-- 0.1.259 (owner 8 Dec: "every handle color needs a symbol: seeing it, you know what it does"): each handle cube carries
+-- a voxel symbol in its own color: a double arrow along the axis it drags (yellow width out / in, blue depth, white slide
+-- a point, red bow / stern rake, orange stretch, cyan height), 4 diagonal arrows for cyan SIZE, a curved arrow for purple
+-- TURN, a 3D plus for green ADD. The pieces are children of the cube (handleUnder maps a hit on them to the cube); the
+-- pointer over a handle shows HANDLE_TIP next to it, a touch on one shows it in the status line.
+local HANDLE_TIP = {
+	w = "WIDTH  •  drag out / in to widen or narrow the hull here",
+	d = "DEPTH  •  drag down / up to deepen or raise the keel here",
+	z = "SLIDE POINT  •  drag along the keel  •  hold still to remove the point",
+	add = "ADD POINT  •  click to add a hull point here",
+	rake = "BOW / STERN  •  drag out / in to rake the bow or stern",
+	i_sx = "STRETCH  •  drag to make the part wider / narrower",
+	i_sz = "STRETCH  •  drag to make the part longer / shorter",
+	i_sy = "HEIGHT  •  drag up / down to make the part taller / shorter",
+	i_su = "SIZE  •  drag to make the whole part bigger / smaller",
+	i_turn = "TURN  •  drag around to rotate the part (R turns it too)",
+}
+local function symPiece(parent, size, cf, color)
+	local p = Instance.new("Part")
+	p.Name = "Sym"
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = Enum.Material.SmoothPlastic
+	p.Anchored, p.CanCollide, p.CanTouch, p.CastShadow = true, false, false, false
+	p.Parent = parent
+end
+local function lookAlong(from, dir)
+	return CFrame.lookAt(from, from + dir, math.abs(dir.Unit.Y) > 0.9 and Vector3.xAxis or Vector3.yAxis)
+end
+-- a pixel arrow: a shaft `len` long from `from` along `dir`, then a head of 3 plates shrinking toward the tip
+local function symArrow(parent, from, dir, len, color, s)
+	local cf = lookAlong(from, dir)
+	if len > 0 then
+		symPiece(parent, Vector3.new(0.2 * s, 0.2 * s, len), cf * CFrame.new(0, 0, -len / 2), color)
+	end
+	for i, w in ipairs({ 0.8, 0.54, 0.28 }) do
+		symPiece(parent, Vector3.new(w * s, w * s, 0.2 * s), cf * CFrame.new(0, 0, -len - (i - 0.5) * 0.2 * s), color)
+	end
+end
+local function decorate(p, kind, right, up, look)
+	local s = p.Size.X / 1.1
+	local c = p.Position
+	local half = p.Size.X / 2
+	local col = p.Color:Lerp(Color3.new(1, 1, 1), 0.2)
+	local function double(axis)
+		symArrow(p, c + axis * half, axis, 0.45 * s, col, s)
+		symArrow(p, c - axis * half, -axis, 0.45 * s, col, s)
+	end
+	if kind == "w" or kind == "sx" then
+		double(right)
+	elseif kind == "d" or kind == "sy" then
+		double(up)
+	elseif kind == "z" or kind == "sz" or kind == "rake" then
+		double(look)
+	elseif kind == "su" then
+		for _, d in ipairs({ right + up, right - up, -right + up, -right - up }) do
+			symArrow(p, c + d.Unit * half, d.Unit, 0.25 * s, col, s * 0.85)
+		end
+	elseif kind == "add" then
+		for _, a in ipairs({ right, up, look }) do
+			symPiece(p, Vector3.new(0.34 * s, 0.34 * s, 2.3 * s), lookAlong(c, a), col)
+		end
+	elseif kind == "turn" then
+		-- a ring of blocks round the vertical, 3/4 of the way, the head at its end pointing along the turn
+		local r = 1.35 * s
+		local f = (math.abs(look.Y) < 0.9 and look or right) - up * (look:Dot(up))
+		f = f.Magnitude > 0.01 and f.Unit or right
+		local sd = up:Cross(f).Unit
+		local last, lastT
+		for a = 0, 250, 25 do
+			local t = math.rad(a)
+			local pos = c + (f * math.cos(t) + sd * math.sin(t)) * r
+			symPiece(p, Vector3.new(0.3, 0.3, 0.3) * s, CFrame.new(pos), col)
+			last, lastT = pos, t
+		end
+		local tangent = (-f * math.sin(lastT) + sd * math.cos(lastT)).Unit
+		symArrow(p, last + tangent * 0.15 * s, tangent, 0, col, s)
+	end
+end
+
 local renderTab, refreshStats, rebuildAll, cycleStyle
 
 -- ===== helpers =====
@@ -208,6 +289,7 @@ local function rebuildHull()
 		box.Color3 = Color3.new(0, 0, 0)
 		box.LineThickness = 0.06
 		box.Parent = p
+		decorate(p, kind, cf.RightVector, cf.UpVector, cf.LookVector) -- 0.1.259: the symbol of what it does
 		p.Parent = f
 	end
 	if tab == "hull" then
@@ -309,6 +391,7 @@ local function paintSelection()
 				p:SetAttribute("Axis", axis)
 				p:SetAttribute("Center", wcf.Position)
 				New("SelectionBox", { Adornee = p, Color3 = Color3.new(0, 0, 0), LineThickness = 0.06, Parent = p })
+				decorate(p, kind, wcf.RightVector, wcf.UpVector, wcf.LookVector) -- 0.1.259
 			end
 			if axes == "u" then
 				h("su", wcf.Position + wcf.UpVector * (size.Y / 2 + 0.9), wcf.UpVector, size.Y)
@@ -1420,7 +1503,33 @@ local function handleUnder(screenPos)
 		return nil
 	end
 	local hit = cast(screenPos, inc)
-	return hit and hit.Instance:GetAttribute("Kind") and hit.Instance
+	local inst = hit and hit.Instance
+	if inst and not inst:GetAttribute("Kind") and inst.Name == "Sym" and inst.Parent and inst.Parent:IsA("BasePart") then
+		inst = inst.Parent -- 0.1.259: a piece of a handle's symbol = that handle
+	end
+	return inst and inst:GetAttribute("Kind") and inst
+end
+
+-- 0.1.259: the pointer over a handle shows what it does (HANDLE_TIP) beside the pointer
+local function showTip(text, screenPos)
+	if not gui then
+		return
+	end
+	if not (ui.tip and ui.tip.Parent) then
+		if not text then
+			return
+		end
+		ui.tip = New("TextLabel", { Name = "HandleTip", AutomaticSize = Enum.AutomaticSize.XY, BackgroundColor3 = T.PanelDeep, BackgroundTransparency = 0.1,
+			TextColor3 = Color3.new(1, 1, 1), FontFace = UI.Fonts.Semi, TextSize = 15, ZIndex = 50, Parent = gui })
+		UI.Corner(ui.tip)
+		New("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5), Parent = ui.tip })
+	end
+	ui.tip.Visible = text ~= nil
+	if text then
+		local inset = game:GetService("GuiService"):GetGuiInset()
+		ui.tip.Text = text
+		ui.tip.Position = UDim2.fromOffset(screenPos.X + 18, screenPos.Y - inset.Y + 14)
+	end
 end
 
 -- the pointer on the horizontal plane through `center` -> yaw (degrees, ship space, same sense as item.r)
@@ -1490,6 +1599,9 @@ end
 
 local function startHandleDrag(h, screenPos)
 	local kind, ni, side = h:GetAttribute("Kind"), h:GetAttribute("Node"), h:GetAttribute("Side")
+	if UI.IsMobile and HANDLE_TIP[kind] and kind ~= "add" then
+		status(HANDLE_TIP[kind], T.TextSoft) -- 0.1.259: no hover on touch: the press says what it does
+	end
 	if kind == "add" then
 		addNode(ni)
 		return
@@ -1791,6 +1903,8 @@ local function pointerUp()
 end
 
 local function hover(screenPos)
+	local th = not drag and handleUnder(screenPos)
+	showTip(th and HANDLE_TIP[th:GetAttribute("Kind")] or nil, screenPos)
 	if drag then
 		if drag.kind == "handle" then
 			updateHandleDrag(screenPos)

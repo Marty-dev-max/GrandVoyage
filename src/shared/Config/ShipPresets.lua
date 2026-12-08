@@ -70,21 +70,37 @@ local function dinghy(name)
 end
 
 -- Sloop: raised stern deck (helm) up a stair, main + fore mast, four guns, a ram at the waterline
+-- 0.1.285 (owner, Ship Home H5: "the ship is a home": the deck plans with sleeping rooms + a captain's room): the stern
+-- deck is now the roof of the Captain's Cabin (Treasure Chest, desk, the captain's bunk) with the helm on top, reached by
+-- a stair up each side (two flights: one step = 0.8, under the 2.3 a character steps up); a Cargo Hold hatch midships,
+-- Crew Quarters forward with a bunk each side; rope coils by the mainmast
+local CABIN_TOP = 4.85 -- the cabin roof (1.125 x 4 high + its 0.35 deck)
+local function sternCabin(d, bunkX, len, stairX, frontRail, railX)
+	d.add("CaptainCabin", 0, 0, len / 2, 0, { sz = len / 8 })
+	d.add("Bunk", bunkX, 0, len / 2 - 1, 0) -- the captain's bed beside the chest (the desk stands on the other side)
+	d.add("Helm", 0, CABIN_TOP, len / 2 - 1.5)
+	d.add("Lantern", railX - 0.6, CABIN_TOP, 1, 0, { m = true })
+	d.add("Railing", railX, CABIN_TOP, len / 2, 90, { sx = len / 4, m = true })
+	d.add("Railing", 0, CABIN_TOP, len - 0.2, 0, { sx = frontRail })
+	-- the stair: a lower flight onto a step block, an upper flight onto the roof (both climb toward the stern)
+	d.add("PlankBlock", stairX, 0, len + 2, 0, { sx = 0.75, sy = 0.6, sz = 1, m = true })
+	d.add("Stairs", stairX, 2.4, len + 2, 0, { sx = 0.75, sy = 0.6125, m = true })
+	d.add("Stairs", stairX, 0, len + 6, 0, { sx = 0.75, sy = 0.6, m = true })
+end
+
 local function sloop()
 	local d = new("Sloop", { { 0, 6.5, 5, "F" }, { 14, 8, 6, "U" }, { 30, 7.5, 5.5, "U" }, { 44, 1.5, 4, "V" } }, { bow = 5, stern = 1, wall = 2 },
 		{ stripe = "#B83A32" })
-	d.add("PlankBlock", 0, 0, 5, 0, { sx = 3, sy = 0.5, sz = 2.5 }) -- stern deck 12 x 2 x 10
-	d.add("Helm", 0, 2, 3)
-	d.add("Stairs", 0, 0, 12, 0, { sy = 0.5 }) -- climbs toward the stern
-	d.add("Lantern", 5, 2, 1, 0, { m = true })
-	d.add("Railing", 5.75, 2, 5, 90, { sx = 2.5, m = true })
-	d.add("Railing", 4, 2, 9.75, 0, { sx = 0.9, m = true })
+	sternCabin(d, -3.5, 8, 4, 0.6, 5.4) -- cabin z 0..8, stairs z 8..16
+	d.add("CargoHold", 0, 0, 17)
 	d.add("LargeMast", 0, 0, 22)
-	d.add("SmallMast", 0, 0, 34)
-	d.add("LightCannon", 5, 0, 17, 270, { m = true })
-	d.add("LightCannon", 5, 0, 28, 270, { m = true })
-	d.add("OarBench", 0, 0, 27)
-	d.add("Barrel", 3, 0, 39, 0, { m = true })
+	d.add("LightCannon", 5, 0, 18.5, 270, { m = true })
+	d.add("LightCannon", 5, 0, 22.5, 270, { m = true })
+	d.add("RopeCoil", 2.6, 0, 20.4, 0, { m = true })
+	d.add("OarBench", 0, 0, 26)
+	d.add("Quarters", 0, 0, 32) -- z 28..36, the door toward the mainmast
+	d.add("Bunk", 3, 0, 31.2, 180, { m = true })
+	d.add("SmallMast", 0, 0, 38)
 	d.add("RamHead", 0, -2.5, 47)
 	d.add("Jib", 0, 0, 42) -- v0.25.153: power part on the bow
 	return finish(d)
@@ -92,31 +108,29 @@ end
 
 -- Galleon: stern castle + forecastle with stairs and rails, two big masts and a fore mast, 8 guns, crew cabins,
 -- a lion figurehead (ref: big three-mast voxel ship)
+-- 0.1.285 (H5): the stern castle is the Captain's Cabin (12 long) under the quarterdeck + helm, a stair each side; the
+-- Cargo Hold hatch sits between the two crew cabins; the forecastle is Crew Quarters (4 bunks, rug, lantern) with the
+-- fore mast on its roof
 local function galleon()
 	local d = new("Galleon", { { 0, 9, 6, "F" }, { 16, 12, 7.5, "U" }, { 44, 12, 7.5, "U" }, { 62, 8, 6, "U" }, { 72, 2, 4.5, "V" } }, { bow = 8, stern = 2, wall = 2.5 },
 		{ hull = "#5C3C26", stripe = "#E8C050", rail = "#3A2A20" })
-	-- stern castle 20 wide, 3 up, 16 long + helm, lanterns, rails (open at the stair)
-	d.add("PlankBlock", 0, 0, 8, 0, { sx = 5, sy = 0.75, sz = 4 })
-	d.add("Helm", 0, 3, 5)
-	d.add("Stairs", 0, 0, 18, 0, { sy = 0.75 })
-	d.add("Lantern", 9, 3, 1, 0, { m = true })
-	d.add("Railing", 9.75, 3, 8, 90, { sx = 4, m = true })
-	d.add("Railing", 6, 3, 15.75, 0, { sx = 1.5, m = true })
-	-- forecastle 16 wide, 3 up, 10 long + stair (climbs toward the bow) + rails
-	d.add("PlankBlock", 0, 0, 66, 0, { sx = 4, sy = 0.75, sz = 2.5 })
-	d.add("Stairs", 0, 0, 59, 180, { sy = 0.75 })
-	d.add("Railing", 7.75, 3, 66, 90, { sx = 2.5, m = true })
+	sternCabin(d, -6.5, 12, 6, 1, 8) -- cabin z 0..12, stairs z 12..20
+	d.add("Crate", 2.6, 0, 21.2, 0, { m = true })
+	d.add("OarBench", 0, 0, 23.5)
 	d.add("LargeMast", 0, 0, 30, 0, { sy = 1.2 })
+	d.add("RopeCoil", 3, 0, 27, 0, { m = true })
 	d.add("LargeMast", 0, 0, 46, 0, { sy = 1.1 })
-	d.add("SmallMast", 0, 3, 67)
 	d.add("CrewCabin", 6, 0, 40, 0, { m = true })
+	d.add("CargoHold", 0, 0, 40)
 	d.add("HeavyCannon", 9.5, 0, 25, 270, { m = true })
 	d.add("HeavyCannon", 9.5, 0, 34, 270, { m = true })
-	d.add("LightCannon", 8.5, 0, 51, 270, { m = true })
-	d.add("LightCannon", 7.5, 0, 56, 270, { m = true })
-	d.add("OarBench", 0, 0, 24)
-	d.add("OarBench", 0, 0, 54)
-	d.add("Barrel", 3, 0, 52, 0, { m = true })
+	d.add("LightCannon", 8.5, 0, 49, 270, { m = true })
+	d.add("LightCannon", 7.5, 0, 53.5, 270, { m = true })
+	d.add("OarBench", 0, 0, 51)
+	d.add("Quarters", 0, 0, 60, 0, { sz = 1.25 }) -- z 55..65
+	d.add("Bunk", 4, 0, 57, 90, { m = true })
+	d.add("Bunk", 4, 0, 60.7, 90, { m = true })
+	d.add("SmallMast", 0, CABIN_TOP, 61)
 	d.add("LionHead", 0, 0, 79)
 	d.add("Jib", 0, 0, 70, 0, { sy = 1.2 })
 	d.add("Keel", 0, -9.5, 22, 0, { sz = 1.6 }) -- ballast keel under the midships (v0.25.153)
@@ -126,8 +140,8 @@ end
 
 P.List = {
 	{ id = "Dinghy", name = "Dinghy", desc = "A nimble little boat for one or two sailors.", design = dinghy() },
-	{ id = "Sloop", name = "Sloop", desc = "A decked sloop: raised helm, four guns, two masts.", design = sloop() },
-	{ id = "Galleon", name = "Galleon", desc = "A war galleon: eight guns, two castles, three masts.", design = galleon() },
+	{ id = "Sloop", name = "Sloop", desc = "A decked sloop: captain's cabin under the helm, cargo hold, crew quarters, four guns, two masts.", design = sloop() },
+	{ id = "Galleon", name = "Galleon", desc = "A war galleon: captain's cabin, crew quarters with four bunks, cargo hold, eight guns, three masts.", design = galleon() },
 }
 P.ById = {}
 for _, e in ipairs(P.List) do

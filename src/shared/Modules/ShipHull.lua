@@ -1342,6 +1342,24 @@ local function buildConform(it, originCf, colorFn, design)
 			part(Vector3.new(0.25, dh, T + 0.12), shade(wood, -0.3), CFrame.new(s * (door / 2 + 0.12), y0 + dh / 2, -(fz - inward * T / 2)), Enum.Material.Wood, false)
 		end
 		part(Vector3.new(door + 0.5, 0.3, T + 0.12), shade(wood, -0.3), CFrame.new(0, y0 + dh + 0.15, -(fz - inward * T / 2)), Enum.Material.Wood, false)
+		-- 0.1.285 H5: Crew Quarters = the same room with a rug down the middle and a lantern, no chest or desk
+		if def.quarters then
+			local len = math.abs(fz - bz) - 2 * T - 0.4
+			local rhw = math.min(front.hw, back.hw) - T
+			if len > 1 and rhw > 1.6 then
+				local rug = part(Vector3.new(math.min(2.4, rhw), 0.06, len), Color3.fromRGB(150, 52, 44), CFrame.new(0, y0 + 0.03, -((bz + fz) / 2)), Enum.Material.Fabric, false)
+				rug.CanQuery = false
+				part(Vector3.new(math.min(2.4, rhw) - 0.5, 0.07, len - 0.5), Color3.fromRGB(212, 168, 78), CFrame.new(0, y0 + 0.035, -((bz + fz) / 2)), Enum.Material.Fabric, false).CanQuery = false
+			end
+			local qlamp = part(Vector3.new(0.5, 0.6, 0.5), Color3.fromRGB(255, 214, 120), CFrame.new(0, y0 + Hh - 0.9, -((bz + fz) / 2)), Enum.Material.Neon, false)
+			qlamp.CanQuery = false
+			local ql = Instance.new("PointLight")
+			ql.Range, ql.Brightness, ql.Color, ql.Shadows = 14, 1.1, Color3.fromRGB(255, 200, 120), true
+			ql.Parent = qlamp
+			main.Name = "Main"
+			model.PrimaryPart = main
+			return model
+		end
 		-- the Treasure Chest against the back wall: dark box, rounded-ish lid, gold bands + lock
 		local cz = bz + inward * (T + 0.9)
 		local gold = Color3.fromRGB(232, 186, 70)

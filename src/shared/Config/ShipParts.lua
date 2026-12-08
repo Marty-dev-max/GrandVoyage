@@ -50,6 +50,11 @@ part("Deckhouse", { name = "Castle Deck", category = "Hull", weight = 30, hp = 1
 -- prompt -> ShipHomeService). One per ship
 part("CaptainCabin", { name = "Captain's Cabin", category = "Hull", weight = 40, hp = 200, size = Vector3.new(2, 1.125, 2), conform = "cabin", max = 1,
 	color = Color3.fromRGB(150, 100, 62), material = "WoodPlanks", cost = { beli = 2500, Wood = 12, IronIngot = 1 } })
+-- 0.1.285 (owner, Ship Home H5: "sleeping rooms fore and aft, twin bunks, walls, lanterns"): the same walk-in room as the
+-- cabin (walls along the hull, a door toward midships, a roof you can stand on, lit windows, a lantern) with a rug and
+-- no chest; put Bunks inside (the Sloop / Galleon presets do). crew 2 (scaled by the room size: +3 on the Sloop, +5 on the Galleon)
+part("Quarters", { name = "Crew Quarters", category = "Hull", weight = 35, hp = 170, size = Vector3.new(2, 1.125, 2), conform = "cabin", quarters = true,
+	crew = 2, color = Color3.fromRGB(160, 110, 70), material = "WoodPlanks", cost = { beli = 2000, Wood = 12, SailCloth = 2 } })
 part("EdgeRail", { name = "Edge Rail", category = "Hull", weight = 6, hp = 30, size = Vector3.new(2, 0.375, 2), conform = "rail",
 	color = Color3.fromRGB(150, 100, 62), material = "Wood", cost = { beli = 60, Wood = 2 } })
 part("Balcony", { name = "Balcony", category = "Hull", weight = 14, hp = 60, size = Vector3.new(1.5, 1, 1), balcony = true,

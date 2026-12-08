@@ -4278,3 +4278,20 @@ New version notes go at the END of the remake section.
     now -1. Test notes: Interact-styled prompts can be fired from client execute_luau with InputHoldBegin/End when
     the player stands within MaxActivationDistance; Admin "field" Gunner:30 unlocks Chain Shot; Admin "shiphurt"
     999999 sank the Sloop at once.
+  * 0.1.285-remake (owner, Ship Home H5: the Sloop / Galleon presets as homes, from the deck-plan refs): new part
+    Quarters ("Crew Quarters", conform "cabin" + quarters = true: the cabin's walls / door toward midships / standable
+    roof / lit windows, then ShipHull returns early with a red-and-gold rug and a lantern instead of the TreasureChest
+    and desk; crew 2, scaled by the room footprint like every crew part: +3 on the Sloop, +5 on the Galleon; 4 crew
+    made it +6 / +10). ShipPresets.sternCabin(d, bunkX, len, stairX, frontRail, railX): CaptainCabin z 0..len with the
+    captain's Bunk beside the chest, Helm on the roof at CABIN_TOP 4.85 (1.125 x 4 + 0.35), roof railings + lanterns,
+    and a stair each side in two flights (PlankBlock sy 0.6 step block + Stairs sy 0.6125 on it, Stairs sy 0.6 below:
+    0.8 per step = 1.2 in game, under the 2.3 a character steps; one 4.85 flight would be 1.6 per step). Sloop: cabin
+    z 0..8, stairs 8..16, CargoHold z17, guns 18.5 / 22.5, OarBench 26, Quarters z 28..36 with a Bunk each side (r 180),
+    fore mast moved 34 -> 38, barrels dropped (a 4-stud Barrel did not fit anywhere clear). Galleon: cabin z 0..12,
+    stairs 12..20, crates, rope coils, CargoHold z40 between the two CrewCabins, Quarters z 55..65 (sz 1.25) with 4 Bunks
+    (r 90, mirrored), SmallMast on its roof, forecastle block + stair removed, light guns 49 / 53.5, OarBench 51. Weight
+    Sloop 834 -> 963, Galleon 3116 -> 3166 (speed ~-3% / -0.6% at WeightDrag 0.04). Builder suggests Quarters (bow,
+    midships) and Bunk (midships). Bought ships keep their saved designs. test.luau "ship homes (H5)": P.Check() clean
+    (it was never run by the tests, only warned at server start), beds 3 / 5, cabin + hold + quarters, hold room fits,
+    helm and top stair at the roof height, every Bunk inside a room clear of its walls, one TreasureChest per ship,
+    quarters lit. Not checked in Studio yet.

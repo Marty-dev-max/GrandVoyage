@@ -1810,6 +1810,78 @@ do
 	end
 	print("  cargo hold (H4):", errors == before)
 end
+-- 0.1.285 ship home H5: the Sloop / Galleon presets are homes (cabin + quarters with bunks + cargo hold)
+do
+	local before = errors
+	local P = req(Shared.Config.ShipPresets)
+	local Hull = req(Shared.Modules.ShipHull)
+	local Parts = req(Shared.Config.ShipParts).Parts
+	local G = GameConfig.Ship.GridSize
+	check(Parts.Quarters and Parts.Quarters.conform == "cabin" and Parts.Quarters.quarters and (Parts.Quarters.crew or 0) > 0, "H5: Quarters part (cabin room, crew)")
+	local probs = P.Check()
+	check(#probs == 0, "H5: presets: " .. table.concat(probs, "; "))
+	for id, want in pairs({ Sloop = 3, Galleon = 5 }) do
+		local d = P.ById[id].design
+		local n, cabin, hold, quarters, helm = 0, nil, nil, {}, nil
+		for _, it in ipairs(Hull.Expand(d)) do
+			local def = Parts[it.id]
+			n += (def and def.bed) and 1 or 0
+			if it.id == "CaptainCabin" then cabin = it end
+			if it.id == "CargoHold" then hold = it end
+			if it.id == "Quarters" then table.insert(quarters, it) end
+			if it.id == "Helm" then helm = it end
+		end
+		check(n == want, "H5: " .. id .. " sleeps " .. want .. ", got " .. n)
+		check(cabin and hold and #quarters > 0, "H5: " .. id .. " has a cabin, a hold and quarters")
+		check(hold and Hull.HoldRoom(d, hold) ~= nil, "H5: " .. id .. " hold room fits")
+		-- the helm stands on the cabin roof, the upper stair flight ends at the roof
+		local roof = cabin and cabin.y + Parts.CaptainCabin.size.Y * G * (cabin.sy or 1) + 0.35
+		check(helm and roof and math.abs(helm.y - roof) < 0.05, "H5: " .. id .. " helm on the cabin roof")
+		local topStair = 0
+		for _, it in ipairs(Hull.Expand(d)) do
+			if it.id == "Stairs" then
+				topStair = math.max(topStair, it.y + G * (it.sy or 1))
+			end
+		end
+		check(roof and math.abs(topStair - roof) < 0.05, "H5: " .. id .. " stairs reach the roof: " .. topStair .. " vs " .. tostring(roof))
+		-- every bunk inside a room stays clear of its side walls (0.4) and inside its length
+		for _, it in ipairs(Hull.Expand(d)) do
+			if it.id == "Bunk" then
+				local sx, sz = Parts.Bunk.size.X * G, Parts.Bunk.size.Z * G
+				if (it.r or 0) % 180 == 90 then sx, sz = sz, sx end
+				local inRoom = false
+				for _, room in ipairs({ cabin, table.unpack(quarters) }) do
+					local rows = Hull.ConformRows(d, room)
+					local z0, z1 = rows[1].z0, rows[#rows].z1
+					if it.z > z0 and it.z < z1 then
+						inRoom = true
+						check(it.z - sz / 2 >= z0 + 0.39 and it.z + sz / 2 <= z1 - 0.39, "H5: " .. id .. " bunk z " .. it.z .. " pokes through the end walls")
+						for _, r in ipairs(rows) do
+							if r.z1 > it.z - sz / 2 and r.z0 < it.z + sz / 2 then
+								check(math.abs(it.x) + sx / 2 <= r.hw - 0.39, "H5: " .. id .. " bunk at x " .. it.x .. " z " .. it.z .. " pokes through the side wall (hw " .. r.hw .. ")")
+							end
+						end
+					end
+				end
+				check(inRoom, "H5: " .. id .. " bunk at z " .. it.z .. " is in a room")
+			end
+		end
+		local okB, model = pcall(Hull.Build, d, roblox.CFrame.new(), nil, req(Shared.Modules.ShipModel).BuildPart)
+		check(okB, "H5: building the " .. id .. " failed: " .. tostring(model))
+		if okB then
+			local chests = 0
+			for _, x in ipairs(model:GetDescendants()) do
+				if x.Name == "TreasureChest" then chests += 1 end
+			end
+			check(chests == 1, "H5: " .. id .. " has exactly one Treasure Chest (quarters carry none): " .. chests)
+			local q = model:FindFirstChild("Quarters")
+			check(q and q:FindFirstChildWhichIsA("PointLight", true) ~= nil and q.PrimaryPart ~= nil, "H5: " .. id .. " quarters lit")
+		end
+		local st = ShipStats.Compute(d, 0)
+		print(string.format("    %s: weight %d thrust %d hp %d crew cap %d beds %d", id, st.weight or -1, st.thrust or -1, st.hp or -1, st.crewCap or -1, n))
+	end
+	print("  ship homes (H5):", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

@@ -108,6 +108,9 @@ local function decorate(p, kind, right, up, look)
 	local c = p.Position
 	local half = p.Size.X / 2
 	local col = p.Color:Lerp(Color3.new(1, 1, 1), 0.2)
+	if math.min(p.Color.R, p.Color.G, p.Color.B) > 0.85 then
+		col = Color3.fromRGB(70, 90, 130) -- white handles: a slate symbol (white on white vanished, Studio check)
+	end
 	local function double(axis)
 		symArrow(p, c + axis * half, axis, 0.45 * s, col, s)
 		symArrow(p, c - axis * half, -axis, 0.45 * s, col, s)
@@ -1372,6 +1375,9 @@ local function buildPanel()
 	if gui then
 		gui:Destroy()
 	end
+	if ui.tipGui then
+		ui.tipGui:Destroy() -- 0.1.259 handle tip
+	end
 	ui = {}
 	gui = New("ScreenGui", { Name = "GVShipyard", ResetOnSpawn = false, DisplayOrder = 25, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui") })
 	local vs = workspace.CurrentCamera.ViewportSize
@@ -1512,23 +1518,22 @@ end
 
 -- 0.1.259: the pointer over a handle shows what it does (HANDLE_TIP) beside the pointer
 local function showTip(text, screenPos)
-	if not gui then
-		return
-	end
+	-- its own unscaled ScreenGui (the shipyard gui has a UIScale, which pulled the tip away from the pointer)
 	if not (ui.tip and ui.tip.Parent) then
-		if not text then
+		if not text or not gui then
 			return
 		end
+		local tg = New("ScreenGui", { Name = "GVHandleTip", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 40, Parent = gui.Parent })
+		ui.tipGui = tg
 		ui.tip = New("TextLabel", { Name = "HandleTip", AutomaticSize = Enum.AutomaticSize.XY, BackgroundColor3 = T.PanelDeep, BackgroundTransparency = 0.1,
-			TextColor3 = Color3.new(1, 1, 1), FontFace = UI.Fonts.Semi, TextSize = 15, ZIndex = 50, Parent = gui })
+			TextColor3 = Color3.new(1, 1, 1), FontFace = UI.Fonts.Semi, TextSize = 15, Parent = tg })
 		UI.Corner(ui.tip)
 		New("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5), Parent = ui.tip })
 	end
-	ui.tip.Visible = text ~= nil
+	ui.tip.Visible = text ~= nil and gui ~= nil
 	if text then
-		local inset = game:GetService("GuiService"):GetGuiInset()
 		ui.tip.Text = text
-		ui.tip.Position = UDim2.fromOffset(screenPos.X + 18, screenPos.Y - inset.Y + 14)
+		ui.tip.Position = UDim2.fromOffset(screenPos.X + 18, screenPos.Y + 14) -- GetMouseLocation = viewport (inset ignored)
 	end
 end
 
@@ -2041,6 +2046,9 @@ local function teardown()
 	if gui then
 		gui:Destroy()
 		gui = nil
+		if ui.tipGui then
+			ui.tipGui:Destroy() -- 0.1.259 handle tip
+		end
 		ui = {}
 	end
 end

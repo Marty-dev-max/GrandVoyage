@@ -3931,3 +3931,8 @@ New version notes go at the END of the remake section.
     HANDLE_TIP text per kind: shown beside the pointer while hovering (ui.tip TextLabel in the GVShipyard gui), and in
     the status line on touch presses. Plan-Ships-v3 sec 10: owner confirmed the Musket on islands gives Gunner XP.
     Also carries WIP F8a Awakening config (`Fruits.Awaken`, `Fruits.CanAwaken`): data only, nothing reads it yet.
+  * 0.1.260-remake: Studio check of 0.1.259 (slot 1 Little Dinghy, HULL tab): 35 handles / 270 symbol pieces; yellow
+    out/in arrows, green plus and red rake arrows read well, hover tips WIDTH / ADD POINT show. Fixes: white handles'
+    symbols are slate (70, 90, 130) (white on white vanished); the tip lives in its own unscaled ScreenGui GVHandleTip
+    (IgnoreGuiInset, at the raw GetMouseLocation + 18 / 14) because the GVShipyard UIScale pulled it away from the
+    pointer; it is destroyed with the shipyard gui.

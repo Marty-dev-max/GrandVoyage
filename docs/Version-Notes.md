@@ -4237,3 +4237,32 @@ New version notes go at the END of the remake section.
     (2) consorts: the rig is mended at Yield.RecruitRig (0.025 of max per s) while she follows (at RigBack 0.3 she
     crawled at ~5 studs/s and fell 500 studs behind), and consortCheck looks for foes within 360 of the CAPTAIN's ship
     (was: of the consort, so a straggler never joined the fight).
+  * 0.1.283-remake (owner, Ship Home H4: "a room under the deck to keep food, weapons and cannon shot"; answers: Round
+    Shot stays free, Chain / Bomb take Gunpowder from the hold first, food in it = the N5 Larder, Sloop and bigger):
+    ShipParts `CargoHold` (Hull, max 1, hold = true, footprint 3 x 0.5 x 3 = the hatch). ShipHull.HoldRoom(design, it)
+    = the room under it in design studs: H.Hold.Len 10 long centred on the item, from Floor -5 to Ceil -1 (the top
+    layer's underside), half width = the narrowest hull layer it crosses minus Wall 0.5 (cap MaxHw 5, MinHw 2.5); every
+    room layer and the layer under the floor must cover the whole length, else nil + why (Compute -> problem, so a
+    Dinghy can't take one). BuildHull cuts the room out of those layers and the hatch opening (Hatch 1.5 half size,
+    hx clamped inside the room) out of the deck with minusRect (up to 4 boxes per run; seams / iron bands skipped on
+    cut runs). Physics is unchanged (it reads the design, not the parts). buildHold (H.BuildItem branch): coaming +
+    see-through grating over an invisible collidable plate `HoldHatch`, floor planks, wall lining + ribs, ceiling
+    beams, `HoldLadder` (non-colliding rails + rungs at the hatch's bow edge), provision shelves `HoldStores` (sacks,
+    crates, jars, a ham) on the port wall, an arms rack (sabres, muskets) on the starboard wall, powder kegs + a
+    round-shot pyramid at the bow end, a hanging lantern (PointLight 20), and `HoldRoom` = invisible box over the room.
+    Names avoid the existing decor parts "Hatch" / "Ladder". ShipService bedPrompts: hold prompts GVHold "Go Below"
+    (hatch), "Climb Up" (ladder), "Open" Ship's Stores (shelves) + ship.holdBox. ShipHomeService (now chest + hold):
+    GoBelow teleports to the ladder foot (anyone aboard; pressed from inside = GoUp), GoUp = on deck just astern of the
+    hatch; a 0.25 s loop sets the character attribute InHold (inside HoldRoom, ship not sinking). Swim's inWater and
+    Underwater's "camera under the surface" skip InHold, and Underwater hides World.Ocean's parts locally
+    (LocalTransparencyModifier) while in the hold: the room sits under the waterline and the water planes cut through
+    it. Stores: p.shipHolds["<slot>"].items, captain only, standing in the room; ItemDB.HoldCategory(id) = food
+    (ingredients, healing consumables) / powder (Gunpowder, Ammo, bombs) / arms (weapons), nil = refused ("keep it in
+    the Treasure Chest"); GameConfig.ShipHome.Hold = stacks per shelf (10 / 6 / 10). HoldStore / HoldTake requests.
+    The hold never spills when the ship sinks (only the chest does). fireMain / shotFor: Gunpowder in the hold counts
+    with the bag; HoldTake takes it from the hold first, the rest from the bag. Client Panels.ShipHold (shared
+    shipStore with ShipChest: shelf tabs with fill counts, bag filtered to that shelf, a hint per empty shelf);
+    PlayerService sends shipHolds; OpenPanel whitelist. Builder suggestions: CargoHold midships, CaptainCabin astern.
+    test.luau "cargo hold (H4)": Sloop + hold valid, Dinghy refused, built hold has its named parts + lantern, no
+    colliding hull block inside the room or over the hatch. Not checked in Studio (no Blender / python on this PC for a
+    render either). The Sloop / Galleon presets get the hold in H5.

@@ -2765,38 +2765,76 @@ end
 -- ===================== TREASURE CHEST (0.1.281, Ship Home H3) =====================
 -- the Treasure Chest in your ship's Captain's Cabin (ShipHomeService): your bag on the left, the chest on the right,
 -- coins on top. Opened by the server from the chest prompt (OpenPanel ShipChest { slot, name })
-function Panels.ShipChest(args)
+-- 0.1.281 Ship Home H3 Treasure Chest / 0.1.283 H4 Cargo Hold: bag on the left, the ship's store on the right.
+-- The hold has three shelves (ItemDB.HoldCategory, GameConfig.ShipHome.Hold stacks each) picked with tabs.
+local HOLD_TABS = {
+	{ "food", "🍖", "Provisions", "Food and cooking ingredients. Your crew will eat from here (the ship's larder)." },
+	{ "powder", "🛢️", "Powder & Shot", "Gunpowder, ammo and bombs. Chain / Bomb Shot take Gunpowder from here before your bag." },
+	{ "arms", "⚔️", "Arms", "Spare weapons, kept below deck." },
+}
+local holdTab = "food"
+local function shipStore(args, hold)
 	args = type(args) == "table" and args or {}
 	local key = tostring(args.slot or 1)
-	local win = UI.Window("ShipChest", "Treasure Chest", UDim2.fromOffset(1000, 640), T.Gold, "💰")
+	local win = hold and UI.Window("ShipHold", "Cargo Hold", UDim2.fromOffset(1000, 640), T.Gold, "📦")
+		or UI.Window("ShipChest", "Treasure Chest", UDim2.fromOffset(1000, 640), T.Gold, "💰")
 	local HC = GameConfig.ShipHome
+	local store, take = hold and "HoldStore" or "ChestStore", hold and "HoldTake" or "ChestTake"
 	local function fill()
 		clear(win.body)
 		local p = State.profile or {}
-		local chest = (type(p.shipChests) == "table" and p.shipChests[key]) or { beli = 0, items = {} }
+		local all = hold and p.shipHolds or p.shipChests
+		local chest = (type(all) == "table" and all[key]) or { beli = 0, items = {} }
 		local items = type(chest.items) == "table" and chest.items or {}
-		-- coins row
 		local top = New("Frame", { BackgroundColor3 = T.PanelDeep, Size = UDim2.new(1, 0, 0, 52), Parent = win.body })
 		UI.Corner(top, 10)
-		UI.Text(top, COIN .. " Chest " .. UI.Format(chest.beli or 0) .. "    •    Bag " .. UI.Format(p.beli or 0), 18, T.Gold, "Number",
-			{ Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -420, 1, 0), TextXAlignment = Enum.TextXAlignment.Left })
-		local btns = {
-			{ "STORE 1K", T.Gold, function()
-				req("ChestCoins", { amount = math.min(1000, p.beli or 0) }, "Coin")
-			end },
-			{ "STORE ALL", T.Gold, function()
-				req("ChestCoins", { amount = p.beli or 0 }, "Coin")
-			end },
-			{ "TAKE ALL", T.Green, function()
-				req("ChestCoins", { amount = -(chest.beli or 0) }, "Coin")
-			end },
-		}
-		for i, b in ipairs(btns) do
-			local _, h = UI.Button(top, b[1], b[2], UDim2.fromOffset(126, 38), b[3])
-			h.AnchorPoint = Vector2.new(1, 0.5)
-			h.Position = UDim2.new(1, -8 - (#btns - i) * 132, 0.5, 0)
+		local tabInfo
+		if hold then
+			-- shelf tabs with their fill
+			local used = {}
+			for _, e in ipairs(items) do
+				local c = ItemDB.HoldCategory(e.id)
+				if c then
+					used[c] = (used[c] or 0) + 1
+				end
+			end
+			local tabs = {}
+			for _, t in ipairs(HOLD_TABS) do
+				table.insert(tabs, { t[1], t[2], t[3] .. " " .. (used[t[1]] or 0) .. "/" .. (HC.Hold[t[1]] or 0) })
+				if t[1] == holdTab then
+					tabInfo = t
+				end
+			end
+			local bar = UI.TabBar(top, tabs, holdTab, function(id)
+				holdTab = id
+				fill()
+			end, 38)
+			bar.Position = UDim2.fromOffset(8, 4)
+		else
+			-- coins row
+			UI.Text(top, COIN .. " Chest " .. UI.Format(chest.beli or 0) .. "    •    Bag " .. UI.Format(p.beli or 0), 18, T.Gold, "Number",
+				{ Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -420, 1, 0), TextXAlignment = Enum.TextXAlignment.Left })
+			local btns = {
+				{ "STORE 1K", T.Gold, function()
+					req("ChestCoins", { amount = math.min(1000, p.beli or 0) }, "Coin")
+				end },
+				{ "STORE ALL", T.Gold, function()
+					req("ChestCoins", { amount = p.beli or 0 }, "Coin")
+				end },
+				{ "TAKE ALL", T.Green, function()
+					req("ChestCoins", { amount = -(chest.beli or 0) }, "Coin")
+				end },
+			}
+			for i, b in ipairs(btns) do
+				local _, h = UI.Button(top, b[1], b[2], UDim2.fromOffset(126, 38), b[3])
+				h.AnchorPoint = Vector2.new(1, 0.5)
+				h.Position = UDim2.new(1, -8 - (#btns - i) * 132, 0.5, 0)
+			end
 		end
-		-- two halves: bag | chest
+		local function fits(e)
+			return not hold or ItemDB.HoldCategory(e.id) == holdTab
+		end
+		-- two halves: bag | store
 		local function half(x, title)
 			local col = New("Frame", { BackgroundTransparency = 1, Position = UDim2.new(x, x > 0 and 6 or 0, 0, 60), Size = UDim2.new(0.5, -6, 1, -60), Parent = win.body })
 			UI.Text(col, title, 17, T.Text, "Display", { Size = UDim2.new(1, 0, 0, 26), TextXAlignment = Enum.TextXAlignment.Center })
@@ -2805,46 +2843,61 @@ function Panels.ShipChest(args)
 			return grid
 		end
 		local bagGrid = half(0, "Your Bag")
-		local chestGrid = half(0.5, (args.name and (args.name .. ": ") or "") .. "Chest " .. #items .. " / " .. HC.ChestStacks)
+		local storeTitle = hold and (tabInfo and tabInfo[3] or "Hold") or ("Chest " .. #items .. " / " .. HC.ChestStacks)
+		local chestGrid = half(0.5, (args.name and (args.name .. ": ") or "") .. storeTitle)
 		local n = 0
 		for _, e in ipairs(p.inventory or {}) do
 			local def = ItemDB.ForEntry(e)
-			if def and not equippedUid(e.uid) then
+			if def and not equippedUid(e.uid) and fits(e) then
 				n += 1
 				local qty = e.qty or 1
 				local buttons = { { qty > 1 and "STORE 1" or "STORE", T.Gold, function()
-					req("ChestStore", { uid = e.uid, qty = 1 })
+					req(store, { uid = e.uid, qty = 1 })
 				end } }
 				if qty > 1 then
 					table.insert(buttons, { "ALL", T.Gold, function()
-						req("ChestStore", { uid = e.uid, qty = qty })
+						req(store, { uid = e.uid, qty = qty })
 					end })
 				end
 				shopCard(bagGrid, { def = def, entry = e, order = n, qty = qty > 1 and qty or nil, buttons = buttons })
 			end
 		end
+		if n == 0 and hold then
+			UI.Text(bagGrid, "Nothing for this shelf in your bag.", 15, T.TextSoft, "Semi",
+				{ Size = UDim2.new(1, -20, 0, 60), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = true })
+		end
+		local shown = 0
 		for i, e in ipairs(items) do
 			local def = ItemDB.ForEntry(e)
-			if def then
+			if def and fits(e) then
+				shown += 1
 				local qty = e.qty or 1
 				local buttons = { { qty > 1 and "TAKE 1" or "TAKE", T.Green, function()
-					req("ChestTake", { uid = e.uid, qty = 1 })
+					req(take, { uid = e.uid, qty = 1 })
 				end } }
 				if qty > 1 then
 					table.insert(buttons, { "ALL", T.Green, function()
-						req("ChestTake", { uid = e.uid, qty = qty })
+						req(take, { uid = e.uid, qty = qty })
 					end })
 				end
 				shopCard(chestGrid, { def = def, entry = e, order = i, qty = qty > 1 and qty or nil, buttons = buttons })
 			end
 		end
-		if #items == 0 then
-			UI.Text(chestGrid, "Empty. Treasure kept here stays with this ship; if she sinks, about a third of it floats away in crates.", 15, T.TextSoft, "Semi",
-				{ Size = UDim2.new(1, -20, 0, 80), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = true })
+		if shown == 0 then
+			local hint = hold and (tabInfo and tabInfo[4] or "") or "Empty. Treasure kept here stays with this ship; if she sinks, about a third of it floats away in crates."
+			UI.Text(chestGrid, hint, 15, T.TextSoft, "Semi", { Size = UDim2.new(1, -20, 0, 80), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = true })
 		end
 	end
 	fill()
 	onProfile(win, fill)
+end
+
+function Panels.ShipChest(args)
+	shipStore(args, false)
+end
+
+function Panels.ShipHold(args)
+	shipStore(args, true)
 end
 
 -- ===================== TAVERN =====================

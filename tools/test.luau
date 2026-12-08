@@ -1751,6 +1751,65 @@ do
 	end
 	print("  captain's cabin (H3):", errors == before)
 end
+-- 0.1.283 ship home H4: Cargo Hold (room cut into the hull, stores shelves)
+do
+	local before = errors
+	local P = req(Shared.Config.ShipPresets)
+	local Hull = req(Shared.Modules.ShipHull)
+	local Parts = req(Shared.Config.ShipParts).Parts
+	local ItemDB = req(Shared.Modules.ItemDB)
+	local HC = GameConfig.ShipHome
+	check(Parts.CargoHold and Parts.CargoHold.hold and Parts.CargoHold.max == 1, "H4: CargoHold part (one per ship)")
+	check(HC.Hold and HC.Hold.food > 0 and HC.Hold.powder > 0 and HC.Hold.arms > 0, "H4: GameConfig.ShipHome.Hold shelves")
+	check(ItemDB.HoldCategory("Gunpowder") == "powder" and ItemDB.HoldCategory("MeatOnBone") == "food" and ItemDB.HoldCategory("RawMeat") == "food"
+		and ItemDB.HoldCategory("PowderKeg") == "powder" and ItemDB.HoldCategory("Wood") == nil, "H4: ItemDB.HoldCategory shelves")
+	local weapon
+	for id, def in pairs(req(Shared.Config.Items).Items) do
+		if def.kind == "Weapon" then
+			weapon = id
+			break
+		end
+	end
+	check(weapon == nil or ItemDB.HoldCategory(weapon) == "arms", "H4: weapons go on the Arms shelf")
+	-- a Sloop takes one midships, a Dinghy can't (too shallow)
+	local d = Hull.Clone(P.ById.Sloop.design)
+	local hold = { id = "CargoHold", x = 0, y = 0, z = 17, r = 0, sx = 1, sy = 1, sz = 1 }
+	table.insert(d.items, hold)
+	local st = ShipStats.Compute(d, 0)
+	check(st.valid, "H4: a Sloop with a Cargo Hold must stay valid: " .. tostring(st.problem))
+	local room = Hull.HoldRoom(d, hold)
+	check(room ~= nil and room.hw >= Hull.Hold.MinHw, "H4: the Sloop's hold room fits: " .. tostring(room and room.hw))
+	local dd = Hull.Clone(P.ById.Dinghy.design)
+	local dh = { id = "CargoHold", x = 0, y = 0, z = 6, r = 0, sx = 1, sy = 1, sz = 1 }
+	local noRoom, why = Hull.HoldRoom(dd, dh)
+	check(noRoom == nil and tostring(why):find("Cargo Hold") ~= nil, "H4: a Dinghy is too shallow for a Cargo Hold")
+	table.insert(dd.items, dh)
+	check(not ShipStats.Compute(dd, 0).valid, "H4: a Dinghy with a Cargo Hold is not valid")
+	local okB, model = pcall(Hull.Build, d, roblox.CFrame.new(), nil, req(Shared.Modules.ShipModel).BuildPart)
+	check(okB, "H4: building a ship with a hold failed: " .. tostring(model))
+	if okB and room then
+		local m = model:FindFirstChild("CargoHold")
+		for _, name in ipairs({ "HoldHatch", "HoldLadder", "HoldStores", "HoldRoom" }) do
+			check(m and m:FindFirstChild(name) ~= nil, "H4: the hold has its " .. name)
+		end
+		check(m and m:FindFirstChildWhichIsA("PointLight", true) ~= nil, "H4: the hold has its lantern")
+		-- no hull block left inside the room, and none over the hatch opening
+		local blocked = 0
+		for _, p in ipairs(model:FindFirstChild("Shell"):GetChildren()) do
+			if p:IsA("BasePart") and p.CanCollide then
+				local c, s = p.CFrame.Position, p.Size / 2
+				local x0, x1, y0, y1, z0, z1 = c.X - s.X, c.X + s.X, c.Y - s.Y, c.Y + s.Y, -c.Z - s.Z, -c.Z + s.Z
+				local inRoom = x1 > -room.hw + 0.01 and x0 < room.hw - 0.01 and y1 > room.yF + 0.01 and y0 < room.yC - 0.01 and z1 > room.z0 + 0.01 and z0 < room.z1 - 0.01
+				local inHatch = x1 > room.hx - room.hh + 0.01 and x0 < room.hx + room.hh - 0.01 and y1 > room.yC + 0.01 and z1 > room.zc - room.hh + 0.01 and z0 < room.zc + room.hh - 0.01
+				if inRoom or inHatch then
+					blocked += 1
+				end
+			end
+		end
+		check(blocked == 0, "H4: hull blocks left inside the room / hatch: " .. blocked)
+	end
+	print("  cargo hold (H4):", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

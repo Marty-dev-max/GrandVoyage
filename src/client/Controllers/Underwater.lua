@@ -10,9 +10,32 @@ local Tex = require(ReplicatedStorage.Shared.Config.Textures)
 local Audio = require(script.Parent.Audio)
 local Atmos = require(script.Parent.Atmos)
 
+local Players = game:GetService("Players")
+
 local Underwater = {}
 local k = 0 -- 0 dry .. 1 submerged (eased)
 local under = false
+
+-- 0.1.283 (Ship Home H4): down in a Cargo Hold (character attribute InHold) the camera sits under the waterline
+-- inside a dry room: no underwater look, and the sea's water planes (they cut through the room) are hidden locally
+local holdHidden = false
+local function inHold()
+	local char = Players.LocalPlayer.Character
+	return char ~= nil and char:GetAttribute("InHold") == true
+end
+local function hideSea(on)
+	if on == holdHidden then
+		return
+	end
+	holdHidden = on
+	local world = workspace:FindFirstChild("World")
+	local ocean = world and world:FindFirstChild("Ocean")
+	for _, d in ipairs(ocean and ocean:GetDescendants() or {}) do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = on and 1 or 0
+		end
+	end
+end
 
 local function emitter(parent, props)
 	local e = Instance.new("ParticleEmitter")
@@ -71,7 +94,9 @@ function Underwater.Start()
 		end
 		local pos = cam.CFrame.Position
 		-- below the surface (and not up in a sky dungeon / below the world)
-		local now = pos.Y < GameConfig.SeaLevel - 0.25 and pos.Y > -300
+		local dry = inHold()
+		hideSea(dry)
+		local now = pos.Y < GameConfig.SeaLevel - 0.25 and pos.Y > -300 and not dry
 		if now ~= under then
 			under = now
 			if now then

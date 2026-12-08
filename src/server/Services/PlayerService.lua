@@ -399,6 +399,7 @@ local function sync(player)
 		hotbarHidden = p.hotbarHidden,
 		held = p.held,
 		shipChests = p.shipChests, -- 0.1.281 Ship Home H3: Treasure Chest per ship slot (ShipHomeService)
+		shipHolds = p.shipHolds, -- 0.1.283 Ship Home H4: Cargo Hold stores per ship slot
 		tools = p.tools, -- C3: the Sea Chart + Ship in a Bottle you were given (Shared/Modules/Hotbar.HasTool)
 		kitPending = p.kitPending, -- C3: the teacher has not handed them over yet
 	}

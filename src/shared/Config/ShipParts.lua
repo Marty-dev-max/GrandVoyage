@@ -113,6 +113,13 @@ part("CrewCabin", { name = "Crew Cabin", category = "Utility", weight = 45, hp =
 -- on this ship after a knock-out while she floats out at sea (stowed / sunk = ashore). ShipService bedPrompts / BedSpawn
 part("Bunk", { name = "Bunk", category = "Utility", weight = 10, hp = 30, size = Vector3.new(0.75, 0.5, 1.25), bed = true,
 	color = Color3.fromRGB(150, 100, 62), cost = { beli = 400, Wood = 4, SailCloth = 1 } })
+-- 0.1.283 (owner, Ship Home H4: "a room under the deck for food, weapons and cannon shot"): a hatch with a grating
+-- on deck; under it a walk-in room cut into the hull (ShipHull.HoldRoom: 10 long, 4 high, as wide as the hull lets it)
+-- with provision shelves, an arms rack, powder kegs, a ladder and a lantern. Needs a hull 5.5+ deep there (Sloop and
+-- bigger). Its stores (ShipHomeService): Provisions (= the N5 Larder) / Powder & Shot (Chain / Bomb take Gunpowder
+-- from here first) / Arms
+part("CargoHold", { name = "Cargo Hold", category = "Hull", weight = 30, hp = 160, size = Vector3.new(0.75, 0.125, 0.75), hold = true, max = 1,
+	color = Color3.fromRGB(96, 66, 42), material = "WoodPlanks", cost = { beli = 1800, Wood = 10, IronIngot = 1 } })
 part("Bedroll", { name = "Bedroll", category = "Utility", weight = 1, hp = 10, size = Vector3.new(0.5, 0.25, 0.3), bed = true,
 	color = Color3.fromRGB(178, 74, 58), cost = { beli = 80, SailCloth = 1 } })
 part("RamHead", { name = "Ram Figurehead", category = "Utility", weight = 15, hp = 60, max = 1, figurehead = true,

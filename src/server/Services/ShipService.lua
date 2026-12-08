@@ -166,6 +166,34 @@ local function bedPrompts(ship)
 			R.ShipHomeService.Open(pl, ship)
 		end)
 	end
+	-- 0.1.283 Ship Home H4: the Cargo Hold (hatch: Go Below, ladder: Climb Up, shelves: the ship's stores)
+	local box = ship.model:FindFirstChild("HoldRoom", true)
+	if box and box:IsA("BasePart") then
+		ship.holdBox = box
+		local function holdPrompt(partName, action, object, fn)
+			local at = ship.model:FindFirstChild(partName, true)
+			if at and at:IsA("BasePart") then
+				local hp = Instance.new("ProximityPrompt")
+				hp.Name = "GVHold"
+				hp.ActionText = action
+				hp.ObjectText = object
+				hp.HoldDuration = 0
+				hp.MaxActivationDistance = 8
+				hp.RequiresLineOfSight = false
+				hp.Parent = at
+				hp.Triggered:Connect(fn)
+			end
+		end
+		holdPrompt("HoldHatch", "Go Below", "Cargo Hold", function(pl)
+			R.ShipHomeService.GoBelow(pl, ship)
+		end)
+		holdPrompt("HoldLadder", "Climb Up", "Deck", function(pl)
+			R.ShipHomeService.GoUp(pl, ship)
+		end)
+		holdPrompt("HoldStores", "Open", "Ship's Stores", function(pl)
+			R.ShipHomeService.OpenHold(pl, ship)
+		end)
+	end
 	for _, child in ipairs(ship.model:GetChildren()) do
 		local def = child:IsA("Model") and ShipParts[child.Name]
 		if def and def.bed and child.PrimaryPart then
@@ -4188,7 +4216,8 @@ function Ship.Start()
 		if MasteryCfg.Level(p, "Gunner") < def.lv then
 			return nil, "Round Shot loaded (Chain / Bomb need Gunner Mastery Lv." .. def.lv .. ")", true
 		end
-		if R.InventoryService.Count(player, "Gunpowder") < (def.powder or 0) then
+		-- 0.1.283 (H4): the Cargo Hold's Gunpowder counts first, then the bag
+		if R.InventoryService.Count(player, "Gunpowder") + R.ShipHomeService.HoldCount(player, ship, "Gunpowder") < (def.powder or 0) then
 			return nil, "Out of Gunpowder: Round Shot loaded", true
 		end
 		return def
@@ -4238,7 +4267,10 @@ function Ship.Start()
 			return false, bearing > 0 and "Reloading" or "Target is outside your firing arcs (turn broadside)"
 		end
 		if shot and shot.powder then
-			R.InventoryService.RemoveItem(player, "Gunpowder", shot.powder)
+			local fromHold = R.ShipHomeService.HoldTake(player, ship, "Gunpowder", shot.powder)
+			if fromHold < shot.powder then
+				R.InventoryService.RemoveItem(player, "Gunpowder", shot.powder - fromHold)
+			end
 		end
 		if fallback then
 			ship.shot = "Round" -- back to round shot until Z picks the special one again

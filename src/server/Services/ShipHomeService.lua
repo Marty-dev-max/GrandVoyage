@@ -1,8 +1,14 @@
--- ShipHomeService (0.1.281, owner: Ship Home H3, docs/Plan-Ships-v3.md sec 11): the Treasure Chest in a Captain's
--- Cabin. One chest per ship slot: p.shipChests["<slot>"] = { beli = n, items = { bag entries } }. Whole bag entries
--- move (refine, cards, ascend steps, crew contracts kept). Only the captain, aboard their own ship, beside the chest.
--- A sunk ship spills SpillPct of it into floating crates anyone can sail or swim through (SeaEventService.Spill); the
--- rest stays in the chest.
+-- ShipHomeService (0.1.281, owner: Ship Home H3 + H4, docs/Plan-Ships-v3.md sec 11): the ship's own stores.
+-- H3 Treasure Chest (Captain's Cabin): p.shipChests["<slot>"] = { beli = n, items = { bag entries } }, ChestStacks
+-- stacks of anything. A sunk ship spills SpillPct of it into floating crates anyone can sail or swim through
+-- (SeaEventService.Spill); the rest stays in the chest.
+-- H4 Cargo Hold (0.1.283): p.shipHolds["<slot>"] = { items = { bag entries } }, three shelves by ItemDB.HoldCategory
+-- (food = the N5 Larder, powder = Gunpowder / ammo / bombs, arms = weapons), GameConfig.ShipHome.Hold stacks each.
+-- Never spills. Chain / Bomb Shot take their Gunpowder from here first (ShipService fireMain: HoldCount / HoldTake).
+-- Who is below deck: the character attribute InHold (set here; Swim / Underwater skip the sea while it is on).
+-- Whole bag entries move (refine, cards, ascend steps, crew contracts kept). Only the captain, aboard their own ship.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Modules.Net)
@@ -13,22 +19,26 @@ local SH = {}
 local R
 local cfg = GameConfig.ShipHome
 
+local SHELF_NAME = { food = "Provisions", powder = "Powder & Shot", arms = "Arms" }
+
 function SH.Init(registry)
 	R = registry
 end
 
-local function chestOf(p, slot, make)
-	if type(p.shipChests) ~= "table" then
+-- which = "chest" (default) or "hold"
+local function chestOf(p, slot, make, which)
+	local key = which == "hold" and "shipHolds" or "shipChests"
+	if type(p[key]) ~= "table" then
 		if not make then
 			return nil
 		end
-		p.shipChests = {}
+		p[key] = {}
 	end
-	local key = tostring(slot)
-	local c = p.shipChests[key]
+	local k = tostring(slot)
+	local c = p[key][k]
 	if type(c) ~= "table" and make then
 		c = { beli = 0, items = {} }
-		p.shipChests[key] = c
+		p[key][k] = c
 	end
 	if type(c) == "table" then
 		c.beli = math.max(0, math.floor(tonumber(c.beli) or 0))
@@ -38,51 +48,82 @@ local function chestOf(p, slot, make)
 end
 SH.ChestOf = chestOf
 
--- the captain beside the chest of the ship they sail: returns the ship and its chest, or nil + why
-local function atChest(player)
+local function holdBox(ship)
+	local box = ship and ship.holdBox
+	return box and box.Parent and box or nil
+end
+
+-- inside the room box (a little slack at the walls; up to the ceiling, not the deck above it)
+local function insideBox(box, pos, pad)
+	local rel = box.CFrame:PointToObjectSpace(pos)
+	local s = box.Size / 2
+	return math.abs(rel.X) <= s.X + pad and math.abs(rel.Z) <= s.Z + pad and rel.Y >= -s.Y - 3 and rel.Y <= s.Y + 0.5
+end
+
+-- the captain beside the chest / down in the hold of the ship they sail: returns the ship and its store, or nil + why
+local function atBox(player, which)
 	local ship = R.ShipService.GetShipOf(player)
 	if not ship or not ship.slot or ship.sinking or not (ship.model and ship.model.Parent) then
 		return nil, nil, "Board your own ship first"
 	end
-	local part = ship.model:FindFirstChild("TreasureChest", true)
 	local root = R.PlayerService.Root(player)
-	if not part or not root then
-		return nil, nil, "This ship has no Captain's Cabin"
-	end
-	if (root.Position - part.Position).Magnitude > cfg.ChestReach then
-		return nil, nil, "Walk to the Treasure Chest"
-	end
 	local p = R.DataService.Get(player)
-	if not p then
+	if not root or not p then
 		return nil, nil, "Still loading"
 	end
-	return ship, chestOf(p, ship.slot, true)
+	if which == "hold" then
+		local box = holdBox(ship)
+		if not box then
+			return nil, nil, "This ship has no Cargo Hold"
+		end
+		if not insideBox(box, root.Position, 1) then
+			return nil, nil, "Go below deck to the stores"
+		end
+	else
+		local part = ship.model:FindFirstChild("TreasureChest", true)
+		if not part then
+			return nil, nil, "This ship has no Captain's Cabin"
+		end
+		if (root.Position - part.Position).Magnitude > cfg.ChestReach then
+			return nil, nil, "Walk to the Treasure Chest"
+		end
+	end
+	return ship, chestOf(p, ship.slot, true, which)
 end
 
--- the chest prompt (ShipService): the captain opens it
-function SH.Open(player, ship)
+local function openBox(player, ship, which)
 	if ship.owner ~= player then
-		R.PlayerService.Notify(player, "Only the captain opens the Treasure Chest", "bad")
+		R.PlayerService.Notify(player, which == "hold" and "Only the captain opens the ship's stores" or "Only the captain opens the Treasure Chest", "bad")
 		return
 	end
-	local _, chest, why = atChest(player)
+	local _, chest, why = atBox(player, which)
 	if not chest then
 		R.PlayerService.Notify(player, why, "bad")
 		return
 	end
 	R.PlayerService.MarkDirty(player)
-	Net.Push(player, "OpenPanel", { name = "ShipChest", args = { slot = ship.slot, name = ship.model:GetAttribute("ShipName") } })
+	Net.Push(player, "OpenPanel", { name = which == "hold" and "ShipHold" or "ShipChest", args = { slot = ship.slot, name = ship.model:GetAttribute("ShipName") } })
+end
+
+-- the chest prompt (ShipService): the captain opens it
+function SH.Open(player, ship)
+	openBox(player, ship, "chest")
+end
+
+-- the stores prompt down in the Cargo Hold
+function SH.OpenHold(player, ship)
+	openBox(player, ship, "hold")
 end
 
 local function stacks(def)
 	return ItemDB.IsStackable(def)
 end
 
-local function store(player, data)
+local function store(player, data, which)
 	if type(data) ~= "table" or type(data.uid) ~= "string" then
 		return false, "bad request"
 	end
-	local _, chest, why = atChest(player)
+	local _, chest, why = atBox(player, which)
 	if not chest then
 		return false, why
 	end
@@ -104,6 +145,10 @@ local function store(player, data)
 	if not def then
 		return false, "Unknown item"
 	end
+	local cat = which == "hold" and ItemDB.HoldCategory(e.id)
+	if which == "hold" and not cat then
+		return false, "That isn't ship's stores: keep it in the Treasure Chest"
+	end
 	local have = e.qty or 1
 	local qty = math.clamp(math.floor(tonumber(data.qty) or have), 1, have)
 	local into
@@ -115,8 +160,20 @@ local function store(player, data)
 			end
 		end
 	end
-	if not into and #chest.items >= cfg.ChestStacks then
-		return false, "The chest is full (" .. cfg.ChestStacks .. " stacks)"
+	if not into then
+		if cat then
+			local used = 0
+			for _, c in ipairs(chest.items) do
+				if ItemDB.HoldCategory(c.id) == cat then
+					used += 1
+				end
+			end
+			if used >= (cfg.Hold[cat] or 0) then
+				return false, "The " .. SHELF_NAME[cat] .. " shelf is full (" .. cfg.Hold[cat] .. " stacks)"
+			end
+		elseif #chest.items >= cfg.ChestStacks then
+			return false, "The chest is full (" .. cfg.ChestStacks .. " stacks)"
+		end
 	end
 	if qty >= have then
 		table.remove(p.inventory, idx)
@@ -158,11 +215,11 @@ function SH.GiveEntry(player, e)
 	return true
 end
 
-local function take(player, data)
+local function take(player, data, which)
 	if type(data) ~= "table" or type(data.uid) ~= "string" then
 		return false, "bad request"
 	end
-	local _, chest, why = atChest(player)
+	local _, chest, why = atBox(player, which)
 	if not chest then
 		return false, why
 	end
@@ -174,7 +231,7 @@ local function take(player, data)
 		end
 	end
 	if not e then
-		return false, "Not in the chest"
+		return false, which == "hold" and "Not in the hold" or "Not in the chest"
 	end
 	local def = ItemDB.Get(e.id)
 	local have = e.qty or 1
@@ -197,7 +254,7 @@ local function coins(player, data)
 	if amount == 0 or amount ~= amount or math.abs(amount) > 1e12 then
 		return false, "bad amount"
 	end
-	local _, chest, why = atChest(player)
+	local _, chest, why = atBox(player, "chest")
 	if not chest then
 		return false, why
 	end
@@ -217,8 +274,95 @@ local function coins(player, data)
 	return true
 end
 
+-- ===== the Cargo Hold's powder (ShipService fireMain) =====
+local function holdOf(player, ship)
+	if not (ship and ship.owner == player and ship.slot) then
+		return nil
+	end
+	local p = R.DataService.Get(player)
+	return p and chestOf(p, ship.slot, false, "hold")
+end
+
+function SH.HoldCount(player, ship, id)
+	local hold = holdOf(player, ship)
+	local n = 0
+	for _, e in ipairs(hold and hold.items or {}) do
+		if e.id == id then
+			n += e.qty or 1
+		end
+	end
+	return n
+end
+
+-- takes up to `want` of id out of the hold; returns how many it took
+function SH.HoldTake(player, ship, id, want)
+	local hold = holdOf(player, ship)
+	local got = 0
+	if not hold then
+		return 0
+	end
+	for i = #hold.items, 1, -1 do
+		local e = hold.items[i]
+		if got >= want then
+			break
+		end
+		if e.id == id then
+			local n = math.min(e.qty or 1, want - got)
+			got += n
+			e.qty = (e.qty or 1) - n
+			if e.qty <= 0 then
+				table.remove(hold.items, i)
+			end
+		end
+	end
+	if got > 0 then
+		R.PlayerService.MarkDirty(player)
+	end
+	return got
+end
+
+-- ===== below deck =====
+local function setInHold(char, on)
+	if char and (char:GetAttribute("InHold") == true) ~= on then
+		char:SetAttribute("InHold", on or nil)
+	end
+end
+
+-- the hatch prompt: down the ladder (anyone aboard; only the captain opens the stores)
+function SH.GoBelow(player, ship)
+	local box = holdBox(ship)
+	local root = R.PlayerService.Root(player)
+	if not box or ship.sinking or not root or R.ShipService.Under(player) ~= ship then
+		return
+	end
+	if insideBox(box, root.Position, 1) then
+		return SH.GoUp(player, ship)
+	end
+	local ladder = ship.model:FindFirstChild("HoldLadder", true)
+	local cf = box.CFrame -- ship-aligned: local -Z = toward the bow
+	local rel = ladder and cf:PointToObjectSpace(ladder.Position) or Vector3.zero
+	local y = -box.Size.Y / 2 + 3
+	local pos = cf:PointToWorldSpace(Vector3.new(rel.X, y, rel.Z + 2.2))
+	R.PlayerService.TeleportTo(player, CFrame.lookAt(pos, cf:PointToWorldSpace(Vector3.new(rel.X, y, rel.Z + 8))))
+	setInHold(player.Character, true)
+end
+
+-- the ladder prompt: back up through the hatch, on deck just astern of it
+function SH.GoUp(player, ship)
+	local box = holdBox(ship)
+	local hatch = ship.model and ship.model:FindFirstChild("HoldHatch", true)
+	if not box or not hatch then
+		return
+	end
+	local cf = box.CFrame
+	local h = cf:PointToObjectSpace(hatch.Position)
+	local pos = cf:PointToWorldSpace(Vector3.new(h.X, h.Y + 3.2, h.Z + hatch.Size.Z / 2 + 2.2))
+	R.PlayerService.TeleportTo(player, CFrame.lookAt(pos, pos + cf:VectorToWorldSpace(Vector3.new(0, 0, 1))))
+	setInHold(player.Character, false)
+end
+
 -- the ship sank: SpillPct of the chest floats free in crates around the wreck (each stack loses about that share,
--- each single item goes with that chance); the rest stays in the chest for the next launch
+-- each single item goes with that chance); the rest stays in the chest for the next launch. The hold never spills.
 function SH.Spill(ship)
 	local owner = ship.owner
 	if not (owner and owner.Parent and ship.slot) then
@@ -267,9 +411,37 @@ function SH.Spill(ship)
 end
 
 function SH.Start()
-	Net.Handle("ChestStore", store, 0.15)
-	Net.Handle("ChestTake", take, 0.15)
+	Net.Handle("ChestStore", function(pl, d)
+		return store(pl, d, "chest")
+	end, 0.15)
+	Net.Handle("ChestTake", function(pl, d)
+		return take(pl, d, "chest")
+	end, 0.15)
 	Net.Handle("ChestCoins", coins, 0.3)
+	Net.Handle("HoldStore", function(pl, d)
+		return store(pl, d, "hold")
+	end, 0.15)
+	Net.Handle("HoldTake", function(pl, d)
+		return take(pl, d, "hold")
+	end, 0.15)
+	-- who is below deck (InHold): Swim / Underwater leave them dry even though the room sits under the waterline
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 0.25 then
+			return
+		end
+		acc = 0
+		for _, pl in ipairs(Players:GetPlayers()) do
+			local char = pl.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			if root then
+				local ship = R.ShipService.Under(pl)
+				local box = holdBox(ship)
+				setInHold(char, box ~= nil and not ship.sinking and insideBox(box, root.Position, 0.5))
+			end
+		end
+	end)
 end
 
 return SH

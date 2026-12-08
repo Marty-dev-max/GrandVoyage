@@ -151,7 +151,8 @@ function Swim.Start()
 		end
 		local surface = GameConfig.SeaLevel
 		-- deep enough counts as water even right above a reef or an island slope
-		local inWater = root.Position.Y < surface + 0.5 and not hum.Sit and (not groundBelow(root, hum) or root.Position.Y < surface - 3)
+		-- (0.1.283: below deck in a Cargo Hold the floor is under the waterline, but you are dry: InHold, ShipHomeService)
+		local inWater = root.Position.Y < surface + 0.5 and not hum.Sit and not char:GetAttribute("InHold") and (not groundBelow(root, hum) or root.Position.Y < surface - 3)
 		if inWater and player:GetAttribute("Fruit") then
 			-- Cursed Fruit users sink like a stone and drown (the server drains their HP)
 			if not sinkWarned then

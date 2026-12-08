@@ -892,6 +892,11 @@ function H.Compute(design)
 		if it.id == "Helm" then
 			r.helm += 1
 		end
+		if def.hold and not r.holdWhy then
+			local okRoom, why = H.HoldRoom(design, it)
+			r.hold = okRoom ~= nil or nil
+			r.holdWhy = not okRoom and why or nil
+		end
 		if def.rudder then
 			r.rudder += 1
 			rudderK = clamp(0.55 + 0.45 * (it.sy or 1) * (it.sz or 1), 0.6, 1.5)
@@ -930,6 +935,8 @@ function H.Compute(design)
 		r.problem = "Too heavy: water floods the deck. Deepen or widen the hull"
 	elseif ph.capsizes then
 		r.problem = "Unstable: it would capsize. Widen the hull or lower heavy parts"
+	elseif r.holdWhy then
+		r.problem = r.holdWhy
 	end
 	return r
 end
@@ -950,6 +957,72 @@ function H.Bounds(design)
 		maxV = maxV:Max(Vector3.new(it.x + e, it.y + size.Y, it.z + e))
 	end
 	return minV, maxV
+end
+
+-- ===== Cargo Hold (0.1.283 Ship Home H4) =====
+-- The room a Cargo Hold opens below deck, in design studs: Len long (centred on the hatch), from Floor up to the
+-- deck's underside (Ceil = the top layer's bottom), as wide as every hull layer it passes allows minus a Wall each
+-- side (capped MaxHw). The layer under the floor must run its whole length too. nil + why when the hull can't.
+H.Hold = { Len = 10, Floor = -5, Ceil = -1, Wall = 0.5, MaxHw = 5, MinHw = 2.5, Hatch = 1.5 }
+function H.HoldRoom(design, it)
+	local C = H.Hold
+	local sl = H.Slices(design.hull)
+	local z0, z1 = it.z - C.Len / 2, it.z + C.Len / 2
+	local hw = C.MaxHw
+	local roomLayers, floor = 0, false
+	for _, layer in ipairs(sl.layers) do
+		local inRoom = layer.y0 >= C.Floor - 1e-6 and layer.y1 <= C.Ceil + 1e-6
+		local under = math.abs(layer.y1 - C.Floor) < 1e-6
+		if inRoom or under then
+			local covered = 0
+			for _, r in ipairs(layer.runs) do
+				local a, b = math.max(r.z0, z0), math.min(r.z1, z1)
+				if b > a then
+					covered += b - a
+					if inRoom then
+						hw = math.min(hw, r.hw - C.Wall)
+					end
+				end
+			end
+			if covered < C.Len - 0.01 then
+				return nil, "Cargo Hold: the hull is too shallow or short here (needs 5.5 deep: Sloop or bigger)"
+			end
+			roomLayers += inRoom and 1 or 0
+			floor = floor or under
+		end
+	end
+	if not floor or roomLayers < math.floor(C.Ceil - C.Floor + 0.5) then
+		return nil, "Cargo Hold: the hull is too shallow here (needs 5.5 deep: Sloop or bigger)"
+	end
+	hw = math.floor(hw * 2) / 2
+	if hw < C.MinHw then
+		return nil, "Cargo Hold: the hull is too narrow here"
+	end
+	local lim = math.max(0, hw - C.Hatch - 0.25)
+	return { z0 = z0, z1 = z1, zc = it.z, hw = hw, yF = C.Floor, yC = C.Ceil, hx = clamp(it.x or 0, -lim, lim), hh = C.Hatch }
+end
+
+-- a box [x0, x1] x [z0, z1] minus a hole: up to 4 boxes { x0, x1, z0, z1 }
+local function minusRect(x0, x1, z0, z1, h)
+	if not h or h.z1 <= z0 or h.z0 >= z1 or h.x1 <= x0 or h.x0 >= x1 then
+		return { { x0, x1, z0, z1 } }, false
+	end
+	local out = {}
+	local hz0, hz1 = math.max(z0, h.z0), math.min(z1, h.z1)
+	local hx0, hx1 = math.max(x0, h.x0), math.min(x1, h.x1)
+	if hz0 > z0 + 1e-6 then
+		table.insert(out, { x0, x1, z0, hz0 })
+	end
+	if hz1 < z1 - 1e-6 then
+		table.insert(out, { x0, x1, hz1, z1 })
+	end
+	if hx0 > x0 + 1e-6 then
+		table.insert(out, { x0, hx0, hz0, hz1 })
+	end
+	if hx1 < x1 - 1e-6 then
+		table.insert(out, { hx1, x1, hz0, hz1 })
+	end
+	return out, true
 end
 
 -- ===== building =====
@@ -999,23 +1072,46 @@ function H.BuildHull(design, originCf, colorFn, parent)
 		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
 		return p
 	end
+	-- 0.1.283 (H4): a Cargo Hold cuts its room out of the hull layers and its hatch out of the deck
+	local room
+	for _, it in ipairs(design.items or {}) do
+		local d = ShipParts[it.id]
+		if d and d.hold then
+			room = H.HoldRoom(design, it)
+			if room then
+				break
+			end
+		end
+	end
 	for j, layer in ipairs(sl.layers) do
 		local top = j == nL
 		local h = layer.y1 - layer.y0
+		local hole
+		if room and top then
+			hole = { x0 = room.hx - room.hh, x1 = room.hx + room.hh, z0 = room.zc - room.hh, z1 = room.zc + room.hh }
+		elseif room and layer.y0 >= room.yF - 1e-6 and layer.y1 <= room.yC + 1e-6 then
+			hole = { x0 = -room.hw, x1 = room.hw, z0 = room.z0, z1 = room.z1 }
+		end
 		local base = top and paint.stripe or (layer.y1 <= bottomTop + 0.01 and paint.bottom or paint.hull)
 		base = shade(base, ((j % 2 == 0) and -0.07 or 0) + (top and 0 or mat.shade))
 		for _, r in ipairs(layer.runs) do
 			local len = r.z1 - r.z0
 			local zc = (r.z0 + r.z1) / 2
+			local pieces, cut = minusRect(-r.hw, r.hw, r.z0, r.z1, hole)
+			local function slab(sy, yc, color, material, name)
+				for _, b in ipairs(pieces) do
+					mk(shell, Vector3.new(b[2] - b[1], sy, b[4] - b[3]), color, originCf * CFrame.new((b[1] + b[2]) / 2, yc, -(b[3] + b[4]) / 2), material, name)
+				end
+			end
 			if top then
 				-- top layer = stripe band + the deck on it (WoodPlanks shows boards through MaterialService)
 				local bh = math.max(h - 0.3, 0.2)
-				mk(shell, Vector3.new(2 * r.hw, bh, len), base, originCf * CFrame.new(0, layer.y0 + bh / 2, -zc), hullMat)
-				mk(shell, Vector3.new(2 * r.hw, h - bh, len), paint.deck, originCf * CFrame.new(0, layer.y1 - (h - bh) / 2, -zc), Enum.Material.WoodPlanks, "Deck")
+				slab(bh, layer.y0 + bh / 2, base, hullMat)
+				slab(h - bh, layer.y1 - (h - bh) / 2, paint.deck, Enum.Material.WoodPlanks, "Deck")
 			else
-				mk(shell, Vector3.new(2 * r.hw, h, len), base, originCf * CFrame.new(0, (layer.y0 + layer.y1) / 2, -zc), hullMat)
+				slab(h, (layer.y0 + layer.y1) / 2, base, hullMat)
 				-- #15 plank seams: a dark line where two strakes meet
-				if hull.seams then
+				if hull.seams and not cut then
 					detail(Vector3.new(2 * r.hw + 0.06, 0.12, len + 0.02), shade(base, -0.4), originCf * CFrame.new(0, layer.y1 - 0.06, -zc), hullMat)
 				end
 			end
@@ -1032,7 +1128,7 @@ function H.BuildHull(design, originCf, colorFn, parent)
 				detail(Vector3.new(2 * r.hw + 0.14, 0.22, len + 0.02), GOLD, originCf * CFrame.new(0, layer.y0 + 0.11, -zc), Enum.Material.SmoothPlastic)
 			end
 			-- iron-banded hulls (#16): dark iron straps every 4 studs, a hair proud of the planks
-			if mat.bands and not top then
+			if mat.bands and not top and not cut then
 				local z = math.ceil(r.z0 / 4) * 4
 				while z <= r.z1 - 0.5 do
 					local band = mk(shell, Vector3.new(2 * r.hw + 0.12, h + 0.02, 0.5), iron, originCf * CFrame.new(0, (layer.y0 + layer.y1) / 2, -z), Enum.Material.Metal, "Band")
@@ -1343,8 +1439,157 @@ local function buildConform(it, originCf, colorFn, design)
 	return model
 end
 
+-- 0.1.283 (owner, Ship Home H4): the Cargo Hold. On deck a coaming + see-through grating ("HoldHatch": Go Below); below
+-- it the room ShipHull.BuildHull cut (H.HoldRoom), lined with planks: a floor, ceiling beams, a ladder up to the hatch
+-- ("HoldLadder": Climb Up), provision shelves with sacks and crates ("HoldStores": Open), an arms rack, powder kegs and a
+-- shot pyramid, a hanging lantern. "HoldRoom" = an invisible box over the room (ShipHomeService: who is below deck).
+local function buildHold(it, originCf, colorFn, design)
+	local def = ShipParts[it.id]
+	local model = Instance.new("Model")
+	model.Name = it.id
+	local room = H.HoldRoom(design, it)
+	local wood = (colorFn and colorFn({ id = it.id })) or def.color
+	local dark, light = shade(wood, -0.3), shade(wood, 0.25)
+	local iron = Color3.fromRGB(58, 60, 66)
+	local function part(name, size, c, x, y, z, material, collide, rot)
+		local p = mk(model, size, c, originCf * CFrame.new(x, y, -z) * (rot or CFrame.identity), material or Enum.Material.Wood, name)
+		p.CanCollide = collide == true
+		if not collide then
+			p.CanTouch = false
+		end
+		return p
+	end
+	local hx, zc = room and room.hx or it.x, it.z
+	local hh = room and room.hh or H.Hold.Hatch
+	-- coaming + grating on deck (the grating plate is what you stand on: see-through slats over an invisible plate)
+	local hatch = part("HoldHatch", Vector3.new(2 * hh, 0.15, 2 * hh), dark, hx, 0.375, zc, Enum.Material.Wood, true)
+	hatch.Transparency = room and 1 or 0
+	for _, s in ipairs({ -1, 1 }) do
+		part("Coaming", Vector3.new(2 * hh + 0.6, 0.45, 0.3), wood, hx, 0.225, zc + s * (hh + 0.15), Enum.Material.WoodPlanks, true)
+		part("Coaming", Vector3.new(0.3, 0.45, 2 * hh), wood, hx + s * (hh + 0.15), 0.225, zc, Enum.Material.WoodPlanks, true)
+	end
+	for k = -2, 2 do
+		local o = k * hh / 2.5
+		part("Grate", Vector3.new(0.16, 0.12, 2 * hh), dark, hx + o, 0.39, zc)
+		part("Grate", Vector3.new(2 * hh, 0.1, 0.16), dark, hx, 0.4, zc + o)
+	end
+	model.PrimaryPart = hatch
+	if not room then
+		return model -- (the builder shows why: ShipHull.Compute problem)
+	end
+	local yF, yC, hw = room.yF, room.yC, room.hw
+	local Hh, len = yC - yF, room.z1 - room.z0
+	local box = part("HoldRoom", Vector3.new(2 * hw, Hh, len), wood, 0, (yF + yC) / 2, zc)
+	box.Transparency, box.CanQuery, box.CastShadow = 1, false, false
+	-- floor, lining, beams
+	part("HoldFloor", Vector3.new(2 * hw, 0.1, len), light, 0, yF + 0.05, zc, Enum.Material.WoodPlanks, true)
+	for _, s in ipairs({ -1, 1 }) do
+		part("Lining", Vector3.new(0.1, Hh, len), wood, s * (hw - 0.05), (yF + yC) / 2, zc, Enum.Material.WoodPlanks)
+		part("Lining", Vector3.new(2 * hw, Hh, 0.1), wood, 0, (yF + yC) / 2, zc + s * (len / 2 - 0.05), Enum.Material.WoodPlanks)
+		for z = room.z0 + 1, room.z1 - 0.9, 3 do
+			part("Rib", Vector3.new(0.25, Hh, 0.35), dark, s * (hw - 0.2), (yF + yC) / 2, z)
+		end
+	end
+	for z = room.z0 + 1, room.z1 - 0.9, 2 do
+		if math.abs(z - zc) > hh + 0.1 then
+			part("Beam", Vector3.new(2 * hw, 0.3, 0.3), dark, 0, yC - 0.15, z)
+		end
+	end
+	-- ladder from the floor up to the hatch (bow side of the opening)
+	local lz = zc + hh - 0.35
+	local ladder = part("HoldLadder", Vector3.new(0.2, Hh + 0.4, 0.2), dark, hx - 0.7, yF + (Hh + 0.4) / 2, lz)
+	part("LadderRail", Vector3.new(0.2, Hh + 0.4, 0.2), dark, hx + 0.7, yF + (Hh + 0.4) / 2, lz)
+	for y = yF + 0.6, yC, 0.7 do
+		part("Rung", Vector3.new(1.4, 0.15, 0.15), wood, hx, y, lz)
+	end
+	ladder.CanQuery = true
+	-- provisions: three shelves along the port wall, aft half (sacks, crates, a ham)
+	local sx = -(hw - 0.55)
+	local s0, s1 = room.z0 + 0.6, math.min(room.z0 + 5, zc - 0.3)
+	local sl, scz = s1 - s0, (s0 + s1) / 2
+	local stores = part("HoldStores", Vector3.new(0.9, 0.12, sl), wood, sx, yF + 0.9, scz, Enum.Material.WoodPlanks, true)
+	stores.CanQuery = true
+	part("Shelf", Vector3.new(0.9, 0.12, sl), wood, sx, yF + 1.9, scz, Enum.Material.WoodPlanks, true)
+	part("Shelf", Vector3.new(0.9, 0.12, sl), wood, sx, yF + 2.9, scz, Enum.Material.WoodPlanks, true)
+	for _, z in ipairs({ s0 + 0.05, s1 - 0.05 }) do
+		part("ShelfPost", Vector3.new(0.9, 3.2, 0.12), dark, sx, yF + 1.6, z)
+	end
+	local sack, crate, fruit = Color3.fromRGB(196, 168, 120), Color3.fromRGB(150, 104, 60), Color3.fromRGB(240, 150, 40)
+	local n = 0
+	for _, y in ipairs({ yF + 0.96, yF + 1.96, yF + 2.96 }) do
+		local z = s0 + 0.5
+		while z < s1 - 0.5 do
+			n += 1
+			if n % 3 == 1 then
+				part("Sack", Vector3.new(0.7, 0.65, 0.7), sack, sx, y + 0.33, z, Enum.Material.Fabric)
+			elseif n % 3 == 2 then
+				part("Crate", Vector3.new(0.7, 0.55, 0.75), crate, sx, y + 0.28, z, Enum.Material.WoodPlanks)
+				part("Fruit", Vector3.new(0.55, 0.14, 0.6), fruit, sx, y + 0.6, z)
+			else
+				part("Jar", Vector3.new(0.45, 0.6, 0.45), Color3.fromRGB(170, 96, 64), sx, y + 0.3, z, Enum.Material.Slate)
+			end
+			z += 0.95
+		end
+	end
+	part("Ham", Vector3.new(0.35, 0.8, 0.35), Color3.fromRGB(176, 84, 60), sx + 0.1, yC - 0.7, scz)
+	-- arms rack on the starboard wall, aft half: a board with sabres and muskets
+	local ax = hw - 0.15
+	part("ArmsRack", Vector3.new(0.12, 2.4, sl), dark, ax, yF + 2, scz, Enum.Material.WoodPlanks)
+	local k = 0
+	for z = s0 + 0.6, s1 - 0.4, 0.8 do
+		k += 1
+		if k % 2 == 1 then
+			part("Sabre", Vector3.new(0.08, 1.9, 0.16), Color3.fromRGB(205, 210, 218), ax - 0.15, yF + 2, z, Enum.Material.Metal)
+			part("Hilt", Vector3.new(0.16, 0.22, 0.4), Color3.fromRGB(214, 170, 60), ax - 0.15, yF + 1.05, z, Enum.Material.Metal)
+		else
+			part("Musket", Vector3.new(0.12, 2.2, 0.18), Color3.fromRGB(120, 72, 40), ax - 0.15, yF + 2, z)
+			part("Barrel", Vector3.new(0.1, 1.3, 0.1), iron, ax - 0.2, yF + 2.6, z, Enum.Material.Metal)
+		end
+	end
+	-- powder corner at the bow end: kegs + a pyramid of round shot
+	local pz = room.z1 - 1
+	for i, x in ipairs({ -hw + 0.8, -hw + 1.8 }) do
+		local keg = part("Keg", Vector3.new(1.1, 0.9, 0.9), Color3.fromRGB(110, 70, 40), x, yF + 0.45, pz, Enum.Material.Wood, true, CFrame.Angles(0, 0, math.rad(90)))
+		keg.Shape = Enum.PartType.Cylinder
+		for _, o in ipairs({ -0.3, 0.3 }) do
+			local band = part("KegBand", Vector3.new(0.1, 0.95, 0.95), iron, x, yF + 0.45 + o, pz, Enum.Material.Metal, false, CFrame.Angles(0, 0, math.rad(90)))
+			band.Shape = Enum.PartType.Cylinder
+		end
+		if i == 1 then
+			local top = part("Keg", Vector3.new(1.1, 0.9, 0.9), Color3.fromRGB(96, 60, 34), x + 0.5, yF + 1.45, pz, Enum.Material.Wood, false, CFrame.Angles(0, 0, math.rad(90)))
+			top.Shape = Enum.PartType.Cylinder
+		end
+	end
+	local bx = hw - 1.4
+	for layer = 0, 2 do
+		local m = 3 - layer
+		for a = 0, m - 1 do
+			for b = 0, m - 1 do
+				local ball = part("Shot", Vector3.new(0.5, 0.5, 0.5), Color3.fromRGB(46, 46, 50), bx + (a - (m - 1) / 2) * 0.5, yF + 0.25 + layer * 0.42, pz + (b - (m - 1) / 2) * 0.5, Enum.Material.Metal)
+				ball.Shape = Enum.PartType.Ball
+			end
+		end
+	end
+	-- a lantern hanging from the middle beam
+	local lamp = part("HoldLamp", Vector3.new(0.4, 0.5, 0.4), Color3.fromRGB(255, 196, 110), 0, yC - 0.55, zc - hh - 1.2, Enum.Material.Neon)
+	part("LampChain", Vector3.new(0.06, 0.3, 0.06), iron, 0, yC - 0.15, zc - hh - 1.2, Enum.Material.Metal)
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 200, 130)
+	light.Range = 20
+	light.Brightness = 1.6
+	light.Shadows = false
+	light.Parent = lamp
+	return model
+end
+
 -- one item (or its mirror copy) as a part model at its spot; `design` lets conform superstructures follow the hull
 function H.BuildItem(it, originCf, colorFn, buildPart, design)
+	if ShipParts[it.id].hold and design then
+		local m = buildHold(it, originCf, colorFn, design)
+		m:SetAttribute("Item", it.src)
+		m:SetAttribute("Mirror", false)
+		return m, itemSize(it)
+	end
 	if ShipParts[it.id].conform and design then
 		local m = buildConform(it, originCf, colorFn, design)
 		m:SetAttribute("Item", it.src)

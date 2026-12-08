@@ -52,6 +52,22 @@ local function contractDef(def, r)
 	return c
 end
 
+-- 0.1.283 Ship Home H4: the Cargo Hold shelf an item goes on: "food" (provisions = the N5 Larder), "powder"
+-- (Gunpowder, ammo, bombs), "arms" (weapons); nil = not ship's stores (keep it in the Treasure Chest)
+function ItemDB.HoldCategory(id)
+	local def = ItemDB.Get(id)
+	if not def then
+		return nil
+	elseif def.kind == "Weapon" then
+		return "arms"
+	elseif id == "Gunpowder" or def.kind == "Ammo" or def.bomb then
+		return "powder"
+	elseif def.ingredient or (def.kind == "Consumable" and (def.heal or def.healSp)) then
+		return "food"
+	end
+	return nil
+end
+
 function ItemDB.ForEntry(entry)
 	if entry and entry.id == "CrewContract" and type(entry.recruit) == "table" and Recruits.ValidRecord(entry.recruit) then
 		return contractDef(ItemDB.Get(entry.id), entry.recruit)

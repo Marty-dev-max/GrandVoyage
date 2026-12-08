@@ -1065,6 +1065,19 @@ function Ship.AdminParts(player, what)
 	if not root then
 		return false, "no character"
 	end
+	-- N4 tests: "spawn:<NPCShips id>" puts one 220 studs off your bow (or in front of you), not tied to a segment
+	if string.sub(what, 1, 6) == "spawn:" then
+		local id = string.sub(what, 7)
+		if not NPCShips.Ships[id] then
+			return false, "no NPC ship " .. id
+		end
+		local mine = Ship.GetShipOf(player)
+		local from = mine and mine.root or root
+		local fwd = mine and Vector3.new(-math.sin(mine.yaw), 0, -math.cos(mine.yaw)) or Vector3.new(from.CFrame.LookVector.X, 0, from.CFrame.LookVector.Z).Unit
+		local at = from.Position + fwd * 220
+		local s = Ship.SpawnNpcAt(id, Vector3.new(at.X, GameConfig.SeaLevel, at.Z))
+		return s ~= nil, s and ("spawned " .. NPCShips.Ships[id].name) or "spawn failed"
+	end
 	local ship, best = nil, math.huge
 	for _, s in pairs(ships) do
 		if s.npc and not s.sinking and s.root and s.sec then
@@ -2679,6 +2692,11 @@ local function spawnNPC(defId, pos, segment)
 	t.Parent = bb
 	setAttrs(ship)
 	return ship
+end
+
+-- N4 tests (AdminParts spawn:<id>): an NPC ship at pos, no segment (the spawner neither counts nor replaces it)
+function Ship.SpawnNpcAt(defId, pos)
+	return spawnNPC(defId, pos, nil)
 end
 
 local function pickTier(weights)

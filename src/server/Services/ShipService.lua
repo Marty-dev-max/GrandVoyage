@@ -736,6 +736,65 @@ local function healParts(ship, pct)
 end
 Ship.HealParts = healParts
 
+-- Dev tab "Ship Parts (N2)" (Admin `shippart`): the nearest NPC ship within 700 studs, else your own ship.
+-- "chain" = a Chain Shot worth a third of the rig, "helm" = the helm shot away, "gun" = a Bomb on the first working
+-- gun, "fix" = every part mended, "info" = the parts' HP
+function Ship.AdminParts(player, what)
+	local root = R.PlayerService.Root(player)
+	if not root then
+		return false, "no character"
+	end
+	local ship, best = nil, 700
+	for _, s in pairs(ships) do
+		if s.npc and not s.sinking and s.root and s.sec then
+			local d = (s.root.Position - root.Position).Magnitude
+			if d < best then
+				ship, best = s, d
+			end
+		end
+	end
+	ship = ship or Ship.GetShipOf(player)
+	if not ship or not ship.sec then
+		return false, "no ship near"
+	end
+	local none = { hp = 0, max = 0, models = {} }
+	local rig, helm = ship.sec.Rig or none, ship.sec.Helm or none
+	local function pivotOf(models)
+		for _, m in ipairs(models) do
+			if m.Parent then
+				return m:GetPivot().Position
+			end
+		end
+		return ship.root.Position
+	end
+	if (what == "chain" and rig.max <= 0) or (what == "helm" and helm.max <= 0) then
+		return false, "this ship has no " .. (what == "chain" and "rig" or "helm")
+	elseif what == "chain" then
+		Ship.PartHit(ship, ship.root.Position, rig.max / 3 / ShipDamage.Mult("Chain", "Rig") + 1, "Chain", player)
+	elseif what == "helm" then
+		Ship.PartHit(ship, pivotOf(helm.models), helm.max / ShipDamage.Mult("Round", "Helm") + 1, "Round", player)
+	elseif what == "gun" then
+		for _, c in ipairs(ship.cannons) do
+			if c.hp and c.hp > 0 and c.model.Parent then
+				Ship.PartHit(ship, c.model:GetPivot().Position, c.max / ShipDamage.Mult("Bomb", "Gun") + 1, "Bomb", player)
+				break
+			end
+		end
+	elseif what == "fix" then
+		healParts(ship, 1)
+		setAttrs(ship)
+	end
+	local up, all = 0, 0
+	for _, c in ipairs(ship.cannons) do
+		if c.max then
+			all += 1
+			up += c.hp > 0 and 1 or 0
+		end
+	end
+	return true, string.format("%s: rig %d/%d  helm %d/%d  guns %d/%d", ship.npc and "NPC ship" or "your ship",
+		math.floor(rig.hp), rig.max, math.floor(helm.hp), helm.max, up, all)
+end
+
 -- noFlood = this damage is the water / fire already in the hull (it adds no more water)
 function Ship.DamageShip(ship, dmg, srcShip, player, noFlood)
 	if ship.sinking or ship.test then

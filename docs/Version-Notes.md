@@ -4034,3 +4034,9 @@ New version notes go at the END of the remake section.
     camera kick, dread in the mixed color. Dev tab "Conqueror Roar": Roar Now (Admin tokiroar, no SP / cooldown),
     Clash Test (tokiroar clash: an anchored copy of you 30 studs ahead roars in #3D5BFF (or #FF2E2E), you roar 0.6 s
     later). test.luau block "conqueror detail".
+
+
+  * 0.1.269-remake (Ships v3 N2 test tool): Dev tab "Ship Parts (N2)" = Admin `shippart` chain | helm | gun | fix |
+    info -> `ShipService.AdminParts(player, what)` on the nearest NPC ship within 700 studs, else your own ship
+    (chain = a Chain Shot worth 1/3 of the rig through Ship.PartHit, helm = the helm shot away, gun = a Bomb on the
+    first working gun, fix = healParts 100%); returns the parts' HP line.

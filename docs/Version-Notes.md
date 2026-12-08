@@ -4142,3 +4142,14 @@ New version notes go at the END of the remake section.
     right tiles show G / J ON. Fix: Coat Reflectance 0.5 -> 0.08 (it mirrored the sky: the coated arms looked light
     blue), Color 10,10,14. The owner was playing in the same Play session (keys W A S D E G from the window), which
     is what switched Armament off twice mid-test - not a bug. Screenshots docs/screenshots/toki_*.jpg.
+
+
+  * 0.1.276-remake (N3 Studio check on slot 1, "Little Dinghy" design = SizeClass Sloop by its 40-stud length, so 4
+    leaks max): leaks, LEAKS card + pill, Carpenter plug every 8 s, E on a point -> Timing Bar -> repair (yellow = Good
+    repair x1.2, no press = lands after the point's secs), missing planks message, Repair Kit plugs 1 leak, all seen
+    working. Fixed: `deckAt(ship, pos)` = ray down onto the solid deck (skips non-collide / see-through / seats /
+    steep hits; deckTop is only the fallback): on ships without a "Helm" model deckTop returned the keel plank, 5
+    studs under the deck. Helm point now sits beside `ship.seat` (HelmSeat, RightVector x3); the Dinghy's helm part is
+    its Rudder hanging off the stern, so the old point was over the water. Not seen yet (that ship has no sails / guns
+    and too few child models for breakRandomParts, which keeps 6): the Mast and Gun points and the lost pieces coming
+    back. Note: a hotbar skill bound to E (skill row E/R/V/Z/X/C) fires together with any ProximityPrompt's E.

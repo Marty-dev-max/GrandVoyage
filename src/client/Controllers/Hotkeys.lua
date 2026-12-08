@@ -12,7 +12,9 @@ local Hotkeys = {}
 Hotkeys.Actions = {
 	-- remake R1 (owner): F = Block / Parry, so skill 3 moved to V and Race mode to 7
 	{ "Block", "Block / Parry", "F" },
-	{ "Slide", "Climb (facing a wall) / Slide (running)", "LeftControl" },
+	-- 0.1.271 (owner): Ctrl = Evasive in a fight (learned); out of a fight it still climbs (facing a wall) / slides (running)
+	{ "Slide", "Evasive (in a fight) / Climb (wall) / Slide (running)", "LeftControl" },
+	{ "Armament", "Armament Toki on / off", "J" }, { "Observation", "Observation Toki on / off", "G" }, -- 0.1.271 (owner)
 	{ "Skill1", "Skill 1", "E" }, { "Skill2", "Skill 2", "R" }, { "Skill3", "Skill 3", "V" },
 	{ "Skill4", "Skill 4", "Z" }, { "Skill5", "Skill 5", "X" }, { "Skill6", "Skill 6", "C" },
 	-- 0.1.207 (owner): a normal Roblox hotbar: 1-0 pick what is in your hands (Shared/Modules/Hotbar), the same key
@@ -22,8 +24,8 @@ Hotkeys.Actions = {
 	{ "Slot7", "Hotbar 7", "Seven" }, { "Slot8", "Hotbar 8", "Eight" }, { "Slot9", "Hotbar 9", "Nine" },
 	{ "Slot10", "Hotbar 0", "Zero" }, { "Backpack", "Backpack (hotbar items)", "Backquote" },
 	{ "Dash", "Dash", "Q" }, { "Auto", "Auto / Manual", "F10" }, { "Target", "Nearest target", "Tab" }, { "Race", "Race mode", "Minus" }, { "Sling", "Bounce Rocket grab (Bounce fruit)", "U" },
-	{ "Inventory", "Bag", "I" }, { "Skills", "Skills", "K" }, { "Quests", "Quests", "J" },
-	{ "Pets", "Pets", "N" }, { "PearlShop", "Store", "H" }, { "Stats", "Stats", "Y" }, { "Guild", "Crew", "G" },
+	{ "Inventory", "Bag", "I" }, { "Skills", "Skills", "K" }, { "Quests", "Quests", "LeftBracket" }, -- 0.1.271: J went to Armament
+	{ "Pets", "Pets", "N" }, { "PearlShop", "Store", "H" }, { "Stats", "Stats", "Y" }, { "Guild", "Crew", "RightBracket" }, -- 0.1.271: G went to Observation
 	{ "Party", "Party", "P" }, { "BossBoard", "Bosses", "B" }, { "Settings", "Settings", "O" }, { "MenuHub", "Menu wheel", "M" }, -- 0.1.68: M = the menu wheel; the map is the Sea Chart in the Basic set
 	{ "SwordStyle", "Next sword style", "Equals" }, -- 0.1.207: was 8 (hotbar now). 0.1.57: cycles the learned sword styles (Config/SwordStyles)
 	{ "Talents", "Talents", "T" }, -- remake R3 (T was Auto Battle, which is off in the remake)

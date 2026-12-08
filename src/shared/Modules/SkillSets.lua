@@ -21,8 +21,9 @@ S.Sets = {
 	{ id = "Class", name = "Arts" }, -- remake R3: Weapon Arts (the skills of the weapon in hand)
 	{ id = "Fruit", name = "Cursed Fruit" },
 	{ id = "Basic", name = "Basic" },
-	{ id = "Armament", name = "Armament Toki", toki = "Armament" },
-	{ id = "Observation", name = "Observation Toki", toki = "Observation" },
+	-- 0.1.271: Armament / Observation are switches (J / G), not sets: kept here (empty, closed) so set 6 stays Conqueror
+	{ id = "Armament", name = "Armament Toki", toki = "Armament", switch = true },
+	{ id = "Observation", name = "Observation Toki", toki = "Observation", switch = true },
 	{ id = "Conqueror", name = "Conqueror Toki", toki = "Conqueror" },
 }
 
@@ -120,6 +121,8 @@ function S.Open(p, n)
 	end
 	if set.id == "Fruit" then
 		return p.fruit ~= nil
+	elseif set.switch then
+		return false
 	elseif set.toki then
 		return hasToki(p, set.toki)
 	end

@@ -125,6 +125,7 @@ Net.ReliableFX = {
 	Cuffed = true, CuffsBreak = true, JailDoor = true, -- F5b: Marine handcuffs + jail (Controllers/Cuffs)
 	BeastFX = true, -- Sea Beasts v2: body moves (coil, lure, gulp, wave, enrage) drawn by Controllers/BeastBody
 	TokiRoar = true, TokiClash = true, -- 0.1.265: Conqueror's Roar (dims the world, shoves, knocks out) + two Roars clash
+	TokiSwitch = true, -- 0.1.271: Armament / Observation switched on or off (sound + flash; the coat itself follows char attrs)
 }
 
 function Net.FX(kind, data, nearPos, radius)

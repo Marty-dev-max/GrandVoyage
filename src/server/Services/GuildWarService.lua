@@ -245,7 +245,18 @@ function GW.Start()
 				for _, k in ipairs({ "Conqueror", "Armament", "Observation" }) do
 					R.TokiService.Remove(player, k)
 				end
-				return true, "Toki removed"
+				R.TokiService.GrantEvasive(player, false) -- 0.1.271
+				return true, "Toki + Evasive removed"
+			elseif kind == "Evasive" then
+				-- 0.1.271 (owner 8 Dec): Evasive (Ctrl) is unlocked here until the sea-2 teacher exists
+				R.TokiService.GrantEvasive(player, true)
+				return true, "Evasive learned (Ctrl)"
+			elseif kind == "Three" then
+				-- 0.1.271: Armament (J) + Observation (G) + Evasive (Ctrl) in one press
+				R.TokiService.Grant(player, "Armament", "dev")
+				R.TokiService.Grant(player, "Observation", "dev")
+				R.TokiService.GrantEvasive(player, true)
+				return true, "Armament (J) + Observation (G) + Evasive (Ctrl)"
 			end
 			if not R.TokiService.Grant(player, kind, "dev") then
 				return false, "Unknown Toki or already has it"

@@ -543,14 +543,20 @@ function Parkour.Start()
 				return true
 			end
 		end
+		-- 0.1.271 (owner): Ctrl = Evasive (Controllers/TokiControls, once learned) in a fight; out of a fight it still
+		-- slides while running, and a standing / walking Ctrl is the Evasive too
+		local TC = require(script.Parent.TokiControls)
+		if not mode and TC.InFight() and TC.Evasive() then
+			return true
+		end
 		if mode or not grounded(h) then
-			return false
+			return mode == nil and TC.Evasive()
 		end
 		local running = require(script.Parent.Sprint).IsRunning()
 		local speed = Vector3.new(r.AssemblyLinearVelocity.X, 0, r.AssemblyLinearVelocity.Z).Magnitude
 		local base = player:GetAttribute("BaseSpeed") or 16
 		if not running and speed < base * 1.25 then
-			return false
+			return TC.Evasive()
 		end
 		if not Stamina.Use(P.SlideCost) then
 			return true

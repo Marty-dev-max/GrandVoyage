@@ -554,6 +554,20 @@ step("CardReveal", function()
 	trackWaits = false
 end)
 snapshot("hud")
+-- 0.1.271: the Toki switch tiles (Observation G / Armament J / Evasive Ctrl) with their bars, bottom-right
+step("TokiBars", function()
+	for k, v in { Toki = "Conqueror,Armament,Observation", TokiLv_Armament = 7, TokiLv_Observation = 3, TokiLv_Conqueror = 2, TokiExp_Armament = 40,
+		TokiColor_Armament = "#7A3CFF", TokiColor_Observation = "#2FD6FF", TokiColor_Conqueror = "#B0122B",
+		TokiBar_Armament = 0.62, TokiMax_Armament = 29, TokiOn_Armament = true, TokiBar_Observation = 0.5, TokiMax_Observation = 4,
+		Evasive = true, EvasiveReadyAt = os.clock() + 3.5 } do -- (the mock GetServerTimeNow = os.clock)
+		player:SetAttribute(k, v)
+	end
+	pump(0.5)
+end)
+snapshot("hud_toki")
+for _, k in { "Toki", "TokiOn_Armament", "Evasive", "TokiBar_Armament", "TokiBar_Observation", "EvasiveReadyAt" } do
+	player:SetAttribute(k, nil)
+end
 -- the style meter climbs to S rank (fire) without errors
 step("UI.ComboHit", function()
 	for i = 1, 26 do

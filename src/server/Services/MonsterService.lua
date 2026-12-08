@@ -1900,7 +1900,9 @@ local function step(mob, now)
 						R.CombatService.MonsterHit(mob, target, sw and sw.mult or 1, sw and sw.hit)
 					elseif tr then
 						Net.FX("Miss", { pos = tr.Position + Vector3.new(0, 3, 0) }, tr.Position, 150)
-						R.TokiService.Gain(target, "Observation", TokiGain.ObservationDodge) -- F9: read the blow
+						if R.TokiService.IsOn(target, "Observation") then
+							R.TokiService.Gain(target, "Observation", TokiGain.ObservationDodge) -- F9: read the blow (0.1.271: switched on)
+						end
 					end
 				end, sw and sw.delay, target and target.Character)
 				if sw and sw.delay then

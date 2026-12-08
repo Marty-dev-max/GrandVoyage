@@ -1588,6 +1588,45 @@ do
 	end
 	print("  ship part damage + chain shot:", errors == before)
 end
+-- 0.1.271-remake: Armament (J) / Observation (G) switches with server bars, Evasive (Ctrl), coat, Observation aura
+do
+	local before = errors
+	local Toki = req(Shared.Config.Toki)
+	local A, O, E = Toki.Toggle.Armament, Toki.Toggle.Observation, Toki.Evasive
+	check(A.Seconds > 0 and A.SecondsPer >= 0 and A.Refill > 0 and A.MinOn > 0 and A.MinOn < 1, "Toki switch: Armament numbers")
+	check(Toki.ArmamentSeconds(Toki.Mastery.Max) > Toki.ArmamentSeconds(1), "Toki switch: Armament lasts longer with Mastery")
+	check(Toki.ObservationDodges(Toki.Mastery.Max) > Toki.ObservationDodges(1) and Toki.ObservationDodges(1) >= 1, "Toki switch: Observation dodges more with Mastery")
+	check(O.RefillPer > 0 and O.ArmamentCost >= 1 and O.Range > 0 and O.MaxTargets <= 31, "Toki switch: Observation numbers (<= 31 Highlights)")
+	for _, k in ipairs({ "Ally", "Hostile", "Boss", "Neutral" }) do
+		check(typeof(O.Colors[k]) == "Color3", "Toki switch: Observation color " .. k)
+	end
+	check(A.KeepResist.Split and A.KeepResist.Split.Slash == true, "Toki switch: a slash still does not cut the Split fruit")
+	check(E.Cooldown > 0 and E.IFrames > 0 and E.Speed > 0 and E.Duration > 0, "Toki switch: Evasive numbers")
+	-- the hotbar keeps only Conqueror; Armament / Observation saves drop off
+	local Hotbar = req(Shared.Modules.Hotbar)
+	local p = { toki = { Armament = { color = "#FFFFFF" }, Observation = { color = "#FFFFFF" }, Conqueror = { color = "#FFFFFF" } }, inventory = {}, equipment = {}, hotbar = { "Toki:Armament", "Toki:Observation" } }
+	check(Hotbar.Resolve(p, "Toki:Armament") == nil and Hotbar.Resolve(p, "Toki:Observation") == nil and Hotbar.Resolve(p, "Toki:Conqueror") ~= nil, "Toki switch: hotbar holds only Conqueror")
+	-- keys: J / G are the switches and no other action keeps them
+	local hk = place:GetService("StarterPlayer").StarterPlayerScripts.Client.Controllers.Hotkeys.Source
+	local seen, dup = {}, nil
+	for key in string.gmatch(hk, "{ \"%w+\", \"[^\"]*\", \"(%w+)\" }") do
+		if seen[key] then
+			dup = key
+		end
+		seen[key] = true
+	end
+	check(dup == nil, "Toki switch: two actions share the key " .. tostring(dup))
+	check(string.find(hk, "{ \"Armament\", \"Armament Toki on / off\", \"J\" }", 1, true) ~= nil and string.find(hk, "{ \"Observation\", \"Observation Toki on / off\", \"G\" }", 1, true) ~= nil, "Toki switch: J / G keys")
+	local SSS = place:GetService("ServerScriptService")
+	local ts = SSS:FindFirstChild("TokiService", true).Source
+	check(string.find(ts, "Net.Handle(\"TokiSwitch\"", 1, true) ~= nil and string.find(ts, "Net.Handle(\"Evasive\"", 1, true) ~= nil, "Toki switch: server handlers")
+	check(string.find(SSS:FindFirstChild("GuardService", true).Source, "R.TokiService.Sense(", 1, true) ~= nil, "Toki switch: GuardService asks Observation")
+	local ctl = place:GetService("StarterPlayer").StarterPlayerScripts.Client.Controllers
+	check(ctl:FindFirstChild("TokiControls") and ctl:FindFirstChild("TokiCoat") and ctl:FindFirstChild("TokiSense"), "Toki switch: client controllers")
+	check(place:GetService("StarterPlayer").StarterPlayerScripts.Client.UI:FindFirstChild("TokiBars") ~= nil, "Toki switch: UI/TokiBars")
+	check(string.find(Shared.Modules.Net.Source, "TokiSwitch = true", 1, true) ~= nil, "Toki switch: TokiSwitch is a reliable FX")
+	print("  toki switches + evasive:", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

@@ -282,4 +282,12 @@ S.Whoosh.id = "rbxassetid://132119965446011"
 S.WindGust.id = "rbxassetid://72703815837799"
 S.ZapHit.id = "rbxassetid://73320420962425"
 
+-- 0.1.271 Toki switches + Evasive (owner 8 Dec): real ProSoundEffects recordings from the Creator Store (licensed for
+-- every Roblox game), found with apis.roblox.com/toolbox-service/v1/marketplace/3 + /v1/items/details
+add("TokiArmament", "SFX", 0.75, "", { id = "rbxassetid://9117886786", pitch = 0.85 }) -- Power Up Sweeteners 17
+add("TokiArmamentOff", "SFX", 0.4, "", { id = "rbxassetid://9125404594", pitch = 1.1 }) -- Boom Pass By Subtle Low End
+add("TokiObservation", "SFX", 0.65, "", { id = "rbxassetid://9116418035" }) -- Magic Tone Falling Shimmer Flanged 3
+add("TokiSense", "SFX", 0.6, "", { id = "rbxassetid://9125646918", pitch = 1.15 }) -- Magic Whooshes Pass Bys Metallic Shimmering
+add("Evasive", "SFX", 0.7, "", { id = "rbxassetid://9126229255" }) -- Whoosh By Fast Airy Swooshing Whipping Thuds
+
 return S

@@ -73,6 +73,17 @@ function GS.OnDash(player)
 	end
 end
 
+-- 0.1.271 Evasive (Ctrl, TokiService): a longer i-frame window than the Dash; its blows say "EVADED"
+function GS.OnEvasive(player, secs)
+	local s = S(player)
+	s.dodgeUntil = math.max(s.dodgeUntil, os.clock() + secs)
+	s.evadeUntil = s.dodgeUntil
+	if s.on then
+		s.on = false
+		publish(player, s)
+	end
+end
+
 local function breakGuard(player, s, now)
 	s.posture = 0
 	s.on = false
@@ -99,18 +110,23 @@ end
 -- returns (damage to deal or nil, kind) with kind "dodge" | "parry" | "block" | "break" | nil (nothing guarded)
 -- opts: boss (fills posture faster), breaks (red: a block from the front breaks at once, a parry still wins),
 -- unparryable (purple: AoE / charge / grab: neither parry nor block helps, only a dodge or being out of it)
+-- 0.1.271: opts.attacker = the player throwing it (PvP); Observation Toki (switched on, not blocking) reads the blow
+-- and steps out of it ("sense", TokiService.Sense pays from its bar)
 function GS.Check(player, fromPos, dmg, opts)
 	local s = st[player]
-	if not s then
-		return dmg
-	end
 	local now = os.clock()
 	local root = R.PlayerService.Root(player)
-	if now < s.dodgeUntil then
+	if s and now < s.dodgeUntil then
 		if root then
-			Net.FX("Miss", { pos = root.Position + Vector3.new(0, 3, 0), text = "DODGE" }, root.Position, 150)
+			Net.FX("Miss", { pos = root.Position + Vector3.new(0, 3, 0), text = now < (s.evadeUntil or 0) and "EVADED" or "DODGE" }, root.Position, 150)
 		end
 		return nil, "dodge"
+	end
+	if not (s and s.on) and R.TokiService.Sense(player, opts and opts.attacker) then
+		return nil, "sense"
+	end
+	if not s then
+		return dmg
 	end
 	if not s.on or now < s.brokenUntil or not root or not fromPos or (opts and opts.unparryable) then
 		return dmg

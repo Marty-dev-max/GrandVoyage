@@ -20,6 +20,7 @@ local CardReveal = require(script.Parent.CardReveal)
 local ItemReveal = require(script.Parent.ItemReveal)
 local FruitGauge = require(script.Parent.FruitGauge) -- 0.1.221 Fruits v3: Mastery tube bottom-right
 local TokiGauge = require(script.Parent.TokiGauge) -- 0.1.257 F9: one Toki Mastery tube per kind, left of it
+local TokiBars = require(script.Parent.TokiBars) -- 0.1.271: Observation (G) / Armament (J) / Evasive (Ctrl) tiles + bars
 local Panels = require(script.Parent.Panels)
 local State = require(script.Parent.Parent.State)
 local Combat = require(script.Parent.Parent.Controllers.Combat)
@@ -2071,6 +2072,7 @@ function HUD.Layout()
 	if UI.IsMobile and attackHolder then
 		FruitGauge.Place(UDim2.new(1, -(24 + attackHolder.Size.X.Offset + 10), 1, -130), 0.8)
 		TokiGauge.Place(UDim2.new(1, -(24 + attackHolder.Size.X.Offset + 10), 1, -130), 0.8, true)
+		TokiBars.Place(UDim2.new(1, -24, 1, -(130 + attackHolder.Size.Y.Offset + 12)), 0.95) -- 0.1.271: touch buttons above the attack button
 		if rocketHolder then
 			-- left of the Fruit Mastery tube, level with the attack button's foot
 			rocketHolder.Position = UDim2.new(1, -(24 + attackHolder.Size.X.Offset + 10 + 48 + 10), 1, -130)
@@ -2078,6 +2080,7 @@ function HUD.Layout()
 	else
 		FruitGauge.Place(UDim2.new(1, -16, 1, -18), compact and 0.85 or 1)
 		TokiGauge.Place(UDim2.new(1, -16, 1, -18), compact and 0.85 or 1)
+		TokiBars.Place(UDim2.new(1, -16, 1, -(18 + 110 * (compact and 0.85 or 1))), compact and 0.85 or 1) -- 0.1.271: above the Mastery tubes
 	end
 end
 
@@ -2089,6 +2092,7 @@ function HUD.Start()
 	buildLoot()
 	pcall(FruitGauge.Build) -- 0.1.221: never blocks the HUD
 	pcall(TokiGauge.Build)
+	pcall(TokiBars.Build) -- 0.1.271
 	HUD.Layout()
 	-- remake HUD (owner): the hotbar fades away after HotbarFade.Calm quiet seconds and comes back on a fight
 	-- (State.lastCombat), a click, any non-movement key, the pointer near the bottom, blocking or low HP.

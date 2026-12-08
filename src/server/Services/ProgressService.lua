@@ -158,7 +158,7 @@ function PG.Event(player, kind, target, amount)
 		if e.kind == kind and (e.target == nil or e.target == target) and e.progress < e.count then
 			e.progress = math.min(e.count, e.progress + amount)
 			if e.progress >= e.count then
-				Net.Push(player, "Notice", { text = "DAILY COMPLETE  •  claim it in Quests (J)", color = "Green" })
+				Net.Push(player, "Notice", { text = "DAILY COMPLETE  •  claim it in Quests ([)", color = "Green" })
 			end
 			R.PlayerService.MarkDirty(player)
 		end

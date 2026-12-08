@@ -106,6 +106,70 @@ function T.RangeMult(lv)
 	return 1 + T.Mastery.RangePer * (math.clamp(lv or 1, 1, T.Mastery.Max) - 1)
 end
 
+-- 0.1.271 (owner 8 Dec 2026, tasks 2 + 4): Armament and Observation are SWITCHES, not hotbar sets any more.
+-- J = Armament on / off, G = Observation on / off (Quests moved to [ and Crew to ], both were J / G), Ctrl = Evasive.
+-- Phones get three small round buttons (UI/TokiBars). The server owns both bars (TokiService) and every dodge.
+T.Toggle = {
+	Armament = {
+		-- the bar = seconds it can stay on: Seconds at Mastery 1, + SecondsPer each level (Lv 25 = 56 s)
+		Seconds = 20,
+		SecondsPer = 1.5,
+		Refill = 30, -- an empty bar fills again in this many seconds while it is OFF (no refill while on)
+		MinOn = 0.15, -- you need this much of the bar to switch it on (no flicking it on at 1%)
+		DamageBonus = 0.10, -- +10% on every blow while coated (monsters and players)
+		-- a coated blow goes through fruit bodies that shrug blows off (Logia pass-through, Bounce rubber); these
+		-- resistances stay even against Armament (owner: a slash still does not cut the Split fruit)
+		KeepResist = { Split = { Slash = true } },
+		-- the coat (Controllers/TokiCoat): glossy black with a white shine, no colored edge yet (owner: "Armament Toki v2")
+		Coat = { Color = Color3.fromRGB(14, 14, 20), Reflectance = 0.5, Grow = 1.07 },
+	},
+	Observation = {
+		-- the bar = dodges: Dodges at Mastery 1, + DodgesPer each level (Lv 25 = 10). Every blow it reads costs 1
+		-- (2 against a player coated in Armament), the bar refills RefillPer seconds per dodge while it is OFF
+		Dodges = 4,
+		DodgesPer = 0.25,
+		RefillPer = 2.5,
+		ArmamentCost = 2,
+		-- seeing: everyone within Range (x Mastery range, Lv 25 = 103 studs) glows through walls, with a velocity line
+		-- and a short trail of where they were. Max Highlights at once (Roblox draws at most 31)
+		Range = 60,
+		MaxTargets = 24,
+		Lead = 0.6, -- the velocity line shows where they will be this many seconds from now
+		TrailDots = 5,
+		TrailEvery = 0.09,
+		-- who is good and who is bad (Controllers/TokiSense):
+		--   Ally    = same party, same crew (GuildId) or a Roblox friend
+		--   Hostile = monsters; players who can fight you right now (both PvP ON) or WANTED (bounty >= PvPOpen.ForceBounty)
+		--   Neutral = everyone else
+		Colors = {
+			Ally = Color3.fromRGB(70, 235, 200),
+			Hostile = Color3.fromRGB(255, 60, 60),
+			Boss = Color3.fromRGB(200, 40, 255),
+			Neutral = Color3.fromRGB(235, 235, 245),
+		},
+	},
+	SwitchCooldown = 0.5, -- seconds between two presses of the same switch
+}
+-- Evasive (Ctrl, owner 8 Dec): a quick lean-away step with a longer i-frame window than the Dash, on its own cooldown.
+-- Ctrl still climbs when you face a wall and slides while running OUT of a fight; under water it still dives.
+-- Unlocked from the Dev tab for now (p.evasive; an NPC teacher comes in sea 2).
+T.Evasive = {
+	Cooldown = 6,
+	IFrames = 0.45, -- blows that land in this window (+ Grace for ping) miss ("EVADED")
+	Grace = 0.1,
+	Speed = 62, -- studs / s of the step
+	Duration = 0.2,
+	FightWindow = 6, -- Ctrl = Evasive (not a slide) within this many seconds of a fight, or while a weapon is drawn
+}
+function T.ArmamentSeconds(lv)
+	local A = T.Toggle.Armament
+	return A.Seconds + A.SecondsPer * (math.clamp(lv or 1, 1, T.Mastery.Max) - 1)
+end
+function T.ObservationDodges(lv)
+	local O = T.Toggle.Observation
+	return math.floor(O.Dodges + O.DodgesPer * (math.clamp(lv or 1, 1, T.Mastery.Max) - 1))
+end
+
 -- top-of-server titles for the beta (granted by hand): The Four Crowns (4 pirates) / Seven Sea Lords (7) / Admirals
 T.TopTitles = { Crowns = "The Four Crowns", SeaLords = "Seven Sea Lords" }
 

@@ -4804,7 +4804,8 @@ function Panels.Settings(args)
 			table.insert(fruitButtons, { "Next Fruit Spot", "spawnfruit", "next" }) -- 0.1.228: each hidden spot in turn, you land beside it
 			devGrid("Cursed Fruits", "🍎", T.Pink, fruitButtons)
 			devGrid("Role", "🏴", T.Red, { { "Four Tempests", "role", "FourTempests" }, { "Seven Privateers", "role", "SevenPrivateers" }, { "Remove Role", "role", "none" } })
-			devGrid("Toki", "👑", T.Gold, { { "Conqueror Toki", "toki", "Conqueror" }, { "Armament Toki", "toki", "Armament" }, { "Observation Toki", "toki", "Observation" }, { "Remove Toki", "toki", "none" },
+			devGrid("Toki", "👑", T.Gold, { { "Conqueror Toki", "toki", "Conqueror" }, { "Armament Toki", "toki", "Armament" }, { "Observation Toki", "toki", "Observation" },
+				{ "Evasive (Ctrl)", "toki", "Evasive" }, { "Arm + Obs + Evasive", "toki", "Three" }, { "Remove Toki", "toki", "none" }, -- 0.1.271 (J / G / Ctrl)
 				{ "Toki +5 Lv", "tokilv", "+5" }, { "Toki Lv 25", "tokilv", "25" }, { "Toki Lv 1", "tokilv", "1" }, { "+200 Toki EXP", "tokilv", "exp" } }) -- F9 Toki Mastery
 			-- 0.1.265 Conqueror detail: the Roar without SP / cooldown, and a clash with a stand-in rival (sky split)
 			devGrid("Conqueror Roar", "👑", T.Gold, { { "Roar Now", "tokiroar" }, { "Clash Test", "tokiroar", "clash" } })

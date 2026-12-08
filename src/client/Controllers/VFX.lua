@@ -56,6 +56,10 @@ local function part(size, color, cf, shape, material, transparency)
 		-- rings / discs / pillars become flat square slabs (cylinder axis X -> slab is thin along X)
 		p.Size = Vector3.new(size.X, size.Y * 0.88, size.Z * 0.88)
 	end
+	-- 0.1.271: a shot fired by a player coated in Armament Toki is glossy black (Controllers/TokiCoat)
+	if VFX.coatShots and (shape == Enum.PartType.Ball or (material and material ~= Enum.Material.Neon)) and size.Magnitude < 4 then
+		require(script.Parent.TokiCoat).Shot(p)
+	end
 	p.Parent = fxFolder
 	return p
 end
@@ -1453,8 +1457,15 @@ handlers.BasicAttack = function(d)
 			task.delay(strike, weaponFX[weapon], d, n)
 		end
 	else
-		-- shots leave on the release frame of the draw / throw
-		task.delay(math.max(0, strike - 0.02), weaponFX[weapon], d, n)
+		-- shots leave on the release frame of the draw / throw (0.1.271: black-coated while Armament Toki is on)
+		task.delay(math.max(0, strike - 0.02), function()
+			VFX.coatShots = typeof(d.char) == "Instance" and d.char:GetAttribute("TokiArmament") == true
+			local ok, err = pcall(weaponFX[weapon], d, n)
+			VFX.coatShots = false
+			if not ok then
+				warn("[VFX] shot", err)
+			end
+		end)
 	end
 	-- v0.25.75 rhythm: a PERFECT hit flashes gold on the target, a FLAWLESS finisher bursts pink-gold (everyone sees it)
 	if d.perfect and typeof(d.to) == "Vector3" then

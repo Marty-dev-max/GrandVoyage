@@ -26,8 +26,10 @@ local WeaponInfo = require(Shared.Modules.WeaponInfo)
 local H = {}
 H.Size = 10
 H.TOOLS = { ShipBottle = ClassesCfg.ShipBottle, SeaChart = ClassesCfg.HeldMap, EchoConch = ClassesCfg.EchoConch }
-H.TOKI = { "Armament", "Observation", "Conqueror" }
-H.TOKI_SET = { Armament = 4, Observation = 5, Conqueror = 6 } -- Shared/Modules/SkillSets index
+-- 0.1.271 (owner): only Conqueror stays a hotbar slot; Armament (J) and Observation (G) are switches now (TokiService)
+-- and an old save's "Toki:Armament" / "Toki:Observation" slot resolves to nothing, so it drops off the bar by itself
+H.TOKI = { "Conqueror" }
+H.TOKI_SET = { Conqueror = 6 } -- Shared/Modules/SkillSets index
 H.TOKI_ICON = { Armament = "toki_arm", Observation = "toki_obs", Conqueror = "toki_conq" }
 
 -- do you have this tool? The conch is a bag item; the chart and the bottle are given (p.tools, see the top)

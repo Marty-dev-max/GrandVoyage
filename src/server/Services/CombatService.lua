@@ -390,11 +390,13 @@ local function inSea(player)
 	local hum = R.PlayerService.Humanoid(player)
 	return hum ~= nil and (hum:GetState() == Enum.HumanoidStateType.Swimming or hum.FloorMaterial == Enum.Material.Water)
 end
--- Armament Toki (sea 2) hits Element bodies. Seastone weapons (0.1.238 F5a-2, FruitService.SeastoneOf) are checked
+-- Armament Toki hits Element bodies. Seastone weapons (0.1.238 F5a-2, FruitService.SeastoneOf) are checked
 -- in fruitBodyPvP, after the body roll, so the victim sees "SEASTONE!" exactly when it mattered.
+-- 0.1.271 (owner): only while it is switched ON (J), and it also goes through the Body lines' guards (Bounce rubber
+-- shrugging blunt blows / reflecting shots), except Config/Toki Toggle.Armament.KeepResist (Split still takes no slash)
+local TokiToggle = require(Shared.Config.Toki).Toggle
 local function tokiArmament(attacker)
-	local p = R.PlayerService.Profile(attacker)
-	return p ~= nil and type(p.toki) == "table" and p.toki.Armament ~= nil
+	return R.TokiService.IsOn(attacker, "Armament")
 end
 -- "RESISTED" / "UNMOVED" over a player whose Willpower pushed a fruit power back
 local function willResist(victim, text)
@@ -421,15 +423,23 @@ local function fruitBodyPvP(attacker, victim, dtype, ad, vd)
 		return nil
 	end
 	local guard
+	local armPierce = false -- 0.1.271: the body would have taken it, but the blow is coated in Armament
 	if f.line == "Element" then
-		guard = not tokiArmament(attacker) and not inSea(victim)
+		guard = not inSea(victim)
+		armPierce = guard and tokiArmament(attacker)
 	else
 		local g = FruitsV3.BodyGuard[fruit]
 		guard = g ~= nil and (g[dtype] == true or (dtype == "Blunt" and g.BluntBuff ~= nil and Combat.HasBuff(victim, g.BluntBuff)))
+		local keep = TokiToggle.Armament.KeepResist[fruit]
+		armPierce = guard and tokiArmament(attacker) and not (keep and keep[dtype])
 	end
 	-- 0.1.223 cards Second Skin / Formless; 0.1.234 Fruit Breaker (Sea's Favor) halves it, Clear Mind lifts the WIL
 	local bodyChance = (FruitsV3.BodyChance(vd.FRU, (ad.WIL or 0) * (1 + (ad.clearMind or 0))) + (vd.fruitBody or 0)) * (1 - (ad.fruitBreaker or 0))
 	if not guard or math.random() >= bodyChance then
+		return nil
+	end
+	if armPierce then
+		willResist(victim, "ARMAMENT!")
 		return nil
 	end
 	-- 0.1.238 F5a-2: the Seastone Jitte passes every fruit body, a Seastone Edge the Logia ones
@@ -783,6 +793,9 @@ local function hitTarget(attacker, target, mult, magic, opts)
 		return
 	end
 	opts = opts or {}
+	if R.TokiService.IsOn(attacker, "Armament") then
+		mult *= 1 + TokiToggle.Armament.DamageBonus -- 0.1.271: a coated blow hits harder
+	end
 	-- N1 (0.1.263): Blind (Haze smoke, ink, mist) = 30% of your blows miss
 	if target.kind ~= "ship" and R.StatusService.Misses(attacker) then
 		local tp = target.pos or (target.mob and target.mob.root and target.mob.root.Position)
@@ -960,7 +973,7 @@ local function hitTarget(attacker, target, mult, magic, opts)
 			return
 		end
 		-- remake R1: the target's dodge / block / parry (a parry stuns the attacker)
-		local guarded, gk = R.GuardService.Check(target.player, aroot and aroot.Position, dmg)
+		local guarded, gk = R.GuardService.Check(target.player, aroot and aroot.Position, dmg, { attacker = attacker })
 		if gk == "parry" then
 			Net.Push(attacker, "Stun", { seconds = GameConfig.Guard.ParryStunPvP })
 			return

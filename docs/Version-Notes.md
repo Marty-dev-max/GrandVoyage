@@ -4044,3 +4044,52 @@ New version notes go at the END of the remake section.
 
   * 0.1.270-remake: `shippart` takes the nearest NPC ship at ANY distance (was 700 studs; Studio convoys spawn
     1500+ studs out and the server undoes client teleports).
+  * 0.1.271-remake (owner 8 Dec, Toki tasks 2 + 4): **Armament / Observation are switches, Evasive is a dodge.**
+    Config/Toki `T.Toggle` (Armament Seconds 20 + 1.5 / Mastery Lv, Refill 30 s, MinOn 0.15, DamageBonus 0.10,
+    KeepResist { Split = { Slash } }, Coat look; Observation Dodges 4 + 0.25 / Lv, RefillPer 2.5 s, ArmamentCost 2,
+    Range 60 x RangeMult, MaxTargets 24, Lead / TrailDots, Colors) + `T.Evasive` (Cooldown 6, IFrames 0.45 + Grace
+    0.1, Speed 62, Duration 0.2, FightWindow 6), `T.ArmamentSeconds(lv)` / `T.ObservationDodges(lv)`.
+    Keys: J = Armament, G = Observation (Hotkeys actions "Armament" / "Observation"); they clashed with Quests (J) and
+    Crew (G): **Quests -> [ (LeftBracket), Crew -> ] (RightBracket)** (the toasts say "Quests ([)"). Ctrl stays the
+    "Slide" action: Parkour asks `TokiControls.Evasive()` first while `TC.InFight()` (WeaponOut, a target, or
+    State.lastCombat within FightWindow), then climbs (facing a wall) / slides (running) as before; a standing or
+    walking Ctrl with nothing else to do is the Evasive too; swimming = the Slide handler passes and Swim dives.
+    Hotbar: `H.TOKI = { "Conqueror" }`, `H.TOKI_SET = { Conqueror = 6 }` (old "Toki:Armament" / "Toki:Observation"
+    slots resolve to nil and drop off); SkillSets keeps sets 4 / 5 with `switch = true` (Open = false) so set 6 stays
+    Conqueror for saved autoSets.
+    Server `TokiService`: per-player switch state (`state`, `publish`): player attrs TokiBar_<Kind> (0..1, 0.01 steps),
+    TokiMax_<Kind> (seconds / dodges), TokiOn_<Kind>; char attrs TokiArmament / TokiObservation (every client draws
+    the coat). `TS.Switch(player, kind, want)` (Net "TokiSwitch" { kind, on? }, SwitchCooldown 0.5; needs the Toki,
+    alive, not downed / cuffed, enough bar), a 10 Hz loop drains Armament while on / refills while off (empty = off
+    + notice), refills Observation while off, switches off on death and on respawn. `TS.IsOn`, `TS.Sense(victim,
+    attacker)` (GuardService.Check: after the dash / Evasive i-frames, skipped while blocking, before block / parry;
+    costs 1 dodge, 2 from a coated player; "SENSED" + FX TokiSense; Observation Mastery EXP ObservationDodge),
+    `TS.HasEvasive` / `TS.GrantEvasive` (p.evasive, player attr Evasive), Net "Evasive" { dir } (cooldown x0.9 slack,
+    `GuardService.OnEvasive(player, IFrames + Grace)` -> "EVADED", player attr EvasiveReadyAt = server time, FX
+    Evasive). Armament Mastery EXP (OnHit) only while switched on; Observation's out-of-reach EXP only while on.
+    GuardService.Check takes opts.attacker (CombatService PvP hitTarget passes it) and now runs the Observation check
+    for players that never blocked / dashed (no `st` entry yet).
+    CombatService: `tokiArmament(attacker)` = switched ON (was: owns it); `fruitBodyPvP` -> `armPierce`: an Element
+    body (not in the sea) or a Body-line guard (Bounce blunt / pierce reflect, Slick blunt buff) that would have taken
+    the blow lets it land with "ARMAMENT!" (WillResist FX), except KeepResist (Split vs Slash); hitTarget x1.10 while on.
+    Net.ReliableFX TokiSwitch. Sounds (ProSoundEffects, Creator Store): TokiArmament 9117886786 (Power Up Sweeteners
+    17, pitch 0.85), TokiArmamentOff 9125404594, TokiObservation 9116418035 (Magic Tone Falling Shimmer), TokiSense
+    9125646918, Evasive 9126229255.
+    Client: `Controllers/TokiControls` (J / G -> TokiSwitch, Evasive step = LinearVelocity like the Dash, back-step
+    when standing, wall stop, afterimages in your Observation color, FOV breath; plays TokiSwitch / TokiSense /
+    Evasive FX for others), `Controllers/TokiCoat` (anchored local shells, Grow 1.07, SmoothPlastic black,
+    Reflectance 0.5, white sparkle glints, white -> black harden tween; swords = BladeModel Blade / Edge parts, other
+    melee = the whole GVWeapon_ model in hand, Fists / Knuckles / ranged with nothing drawn = forearms + hands, Shoes
+    = shins + feet; BulkMoveTo each frame, hidden with LocalTransparencyModifier; ranged shots: VFX.coatShots during
+    the ranged weaponFX call -> `part()` coats small Ball / non-Neon parts via TokiCoat.Shot), `Controllers/TokiSense`
+    (your Observation ON: Highlight AlwaysOnTop on the nearest 24 players / monsters / ship crew in range, colors
+    Ally = same PartyId / GuildId / Roblox friend, Hostile = monsters + players with both PvPOk or Bounty >=
+    PvPOpen.ForceBounty, Boss = violet, Neutral = white; LineHandleAdornment + ConeHandleAdornment velocity line
+    (Lead 0.6 s) and 5 SphereHandleAdornment trail dots, all AlwaysOnTop on Terrain), `UI/TokiBars` (three square
+    tiles Observation / Armament / Evasive bottom-right above the Mastery tubes, on touch screens above the attack
+    button = the touch buttons; key caps from Hotkeys, bars in TokiColor_<Kind> (very dark picks lifted), ON tag,
+    Armament ON = glossy black tile with a white rim (no colored edge), spent shade, Evasive cooldown shade +
+    seconds, tooltips; the Evasive icon is a 10x10 pixel figure built from Frames: no ROBLOX_API_KEY here to upload
+    a rendered one; eye / fist reuse toki_obs / toki_arm). Dev tab Toki: "Evasive (Ctrl)", "Arm + Obs + Evasive"
+    (Admin toki Evasive / Three; "none" also removes Evasive). test.luau "toki switches + evasive"; ui_harness
+    snapshot hud_toki.

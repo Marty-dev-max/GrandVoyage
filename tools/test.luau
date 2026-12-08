@@ -1673,6 +1673,37 @@ do
 	end
 	print("  npc ships + white flag:", errors == before)
 end
+-- 0.1.279 ship home H1: the small Dinghy (3 seats in the hull, rows at 30-35 on the ship card)
+do
+	local before = errors
+	local P = req(Shared.Config.ShipPresets)
+	local Hull = req(Shared.Modules.ShipHull)
+	local cfgS = GameConfig.Ship
+	for _, e in ipairs({ { "Little Dinghy", P.Starter() }, { "Dinghy", P.ById.Dinghy.design } }) do
+		local st = ShipStats.Compute(e[2], 0)
+		check(st.valid, "H1: " .. e[1] .. " must float and sail: " .. tostring(st.problem))
+		check(st.phys.length <= cfgS.SmallRowLength, "H1: " .. e[1] .. " is longer than SmallRowLength")
+		local seats = 0
+		for _, it in ipairs(Hull.Expand(e[2])) do
+			seats += (it.id == "SeatBench" or it.id == "OarBench") and 1 or 0
+		end
+		check(seats == 3, "H1: " .. e[1] .. " seats 3 (stern seat, oar bench, bow seat), got " .. seats)
+	end
+	local row = ShipStats.Speed(ShipStats.Compute(P.Starter(), 0), 1) * GameConfig.WorldScale
+	check(row >= 30 and row <= 35, "H1: the rowboat rows at 30-35 on the ship card, got " .. row)
+	-- an untouched rowboat on the old 26-stud hull becomes the small one (name, paint kept); a customised one stays
+	local old = { v = 2, name = "My Boat", hull = { nodes = {}, bow = 0, stern = 1, wall = 1.5, material = "Pine" }, paint = { hull = "#112233" },
+		items = { { id = "OarBench", x = 0, y = 0, z = 6 }, { id = "Barrel", x = -2, y = 0, z = 19 }, { id = "Rudder", x = 0, y = -3, z = 0 } }, paid = { beli = 5 } }
+	for _, nd in ipairs({ { 0, 4.5, 4 }, { 11, 5.5, 4.5 }, { 15, 5.5, 4.5 }, { 17, 4.5, 4.5 }, { 20, 4, 4.5 }, { 22, 3, 4 }, { 24, 2.5, 3.5 }, { 26, 1.5, 3 } }) do
+		table.insert(old.hull.nodes, { z = nd[1], w = nd[2], d = nd[3], s = "U" })
+	end
+	local small = P.Shrink(old)
+	check(small and small.name == "My Boat" and small.paint.hull == "#112233" and small.paid.beli == 5, "H1: Shrink keeps name / paint / paid")
+	check(small and ShipStats.Compute(small, 0).phys.length <= cfgS.SmallRowLength, "H1: Shrink gives the small hull")
+	table.insert(old.items, { id = "Lantern", x = 0, y = 0, z = 10 })
+	check(P.Shrink(old) == nil, "H1: a customised boat is not shrunk")
+	print("  small dinghy (H1):", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

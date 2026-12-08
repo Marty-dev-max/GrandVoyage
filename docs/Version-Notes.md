@@ -4185,3 +4185,15 @@ New version notes go at the END of the remake section.
     `shippart` yield / storm / stormsink (Ship.TestStorm) / info (hull %, wind x, state) on the nearest NPC ship
     (Dev "NPC Ships + White Flag (N4)"). Not yet: consorts across saves, upkeep, loyalty, the instigator's betrayal
     with his sail look (N6, owner); CLAIM / cargo barrels / hiding in a barrel (later in R8).
+  * 0.1.279-remake (owner, Ship Home H1, docs/Plan-Ships-v3.md sec 11: "make the Dinghy smaller, faster ~30-35, seats fixed
+    to the boat, more seats, ~3 aboard looks packed"): the rowboat starter is now an 11.5-stud hull (17 x 8 in game, was
+    39 x 16.5) and the bought Dinghy 13.5 (short mast sy 0.8 + one Swivel on the stem; a tall rig capsized it, two swivels
+    flooded it). OarBench + new SeatBench are conform = "thwart" (ShipHull buildConform): a plank from wall to wall at
+    sitting height (Hh * 0.28, under a 1.5 gunwale) on knees + a middle post; weightScale counts only sy x sz for thwarts
+    (a wide bench is not heavier); OarBench size Z 1 -> 0.5. SeatBench = one Seat per ~3.4 studs of bench (Seat named
+    BenchSeat, Disabled so walking never sits you; ShipService benchSeats adds a "Sit" prompt, enables the seat for the
+    Sit call, disables it again when the occupant leaves). Rowing cap: hulls <= Ship.SmallRowLength (16) row at
+    SmallRowMaxSpeed 21.5 (x WorldScale = 32 on the ship card). ShipPresets.Shrink (DataService on load): a save on the
+    old 26-stud hull with exactly the old rowboat's / old Dinghy preset's parts becomes the small one (name, paint, paid,
+    gift kept); customised boats are left alone. The physics is tight: the rowboat floats with freeboard 0.68 and GM 0.42
+    (players do not weigh anything); test.luau "small dinghy (H1)".

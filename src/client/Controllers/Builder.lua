@@ -1738,7 +1738,7 @@ local SUGGEST = {
 	bow = { "Bowsprit", "Jib", "RamHead", "LionHead", "Swivel", "Flag", "Lantern" },
 	stern = { "Deckhouse", "Balcony", "Lantern", "Flag", "Swivel", "Hatch" },
 	side = { "LightCannon", "HeavyCannon", "Carronade", "Railing", "Lantern", "Barrel" },
-	middle = { "SmallMast", "LargeMast", "Deckhouse", "CrewCabin", "OarBench", "Mortar", "Hatch", "Awning", "Crate" },
+	middle = { "SmallMast", "LargeMast", "Deckhouse", "CrewCabin", "OarBench", "SeatBench", "Mortar", "Hatch", "Awning", "Crate" },
 	roof = { "EdgeRail", "Swivel", "Lantern", "Balcony", "Flag", "Deckhouse", "FlagLine" },
 	wall = { "Window", "EntryPort", "Ladder" },
 }

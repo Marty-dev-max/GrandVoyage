@@ -65,8 +65,14 @@ part("Jib", { name = "Jib Sail", category = "Sail", weight = 12, hp = 50, size =
 -- v0.25.154 (#12): bowsprit = a spar out over the bow (a little extra speed: the jib sets further out)
 part("Bowsprit", { name = "Bowsprit", category = "Sail", weight = 10, hp = 40, size = Vector3.new(0.25, 0.25, 2), spar = true, speedBonus = 0.02, max = 1,
 	color = Color3.fromRGB(130, 85, 50), material = "Wood", cost = { beli = 400, Wood = 3 } })
-part("OarBench", { name = "Oar Bench", category = "Sail", weight = 15, hp = 50, size = Vector3.new(1, 1, 1),
+-- 0.1.279 (owner: "seats fixed to the boat"): conform = "thwart" = a plank across the hull from wall to wall (ShipHull
+-- buildConform), its width follows the hull, not the stats (weightScale counts only sy x sz)
+part("OarBench", { name = "Oar Bench", category = "Sail", weight = 15, hp = 50, size = Vector3.new(1, 1, 0.5), conform = "thwart",
 	oar = 7, color = Color3.fromRGB(170, 120, 75), cost = { beli = 300, Wood = 3 } })
+-- 0.1.279 (owner): passenger seats in the hull. One seat per ~3.4 studs of bench (a Dinghy bench seats one: 3 aboard
+-- with the rower is tight); "Sit" prompt, ShipService.benchSeats
+part("SeatBench", { name = "Bench Seat", category = "Utility", weight = 4, hp = 30, size = Vector3.new(1, 1, 0.5), conform = "thwart", seats = true,
+	color = Color3.fromRGB(176, 128, 82), cost = { beli = 120, Wood = 2 } })
 -- Weapons
 -- v0.25.153 (Plan-Ships-v2 #24 #25): cannon = { damage, range, trav = half traverse arc (deg), reload x, speed x (shot),
 -- bore / len = barrel look, lob = fires over its own ship (mortar) }. Builder scales bore (sx) and barrel length (sz):

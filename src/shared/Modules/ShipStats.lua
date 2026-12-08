@@ -132,7 +132,8 @@ function S.Speed(stats, windFactor, extraBonus)
 	local v = cfg.MaxSpeed * t / (t + stats.weight * cfg.WeightDrag)
 	if row >= sail then
 		-- 0.1.100 (owner: the rowboat was far too fast for the strokes): oars alone top out at a rowing pace
-		v = math.min(v, cfg.RowMaxSpeed * (1 + 0.15 * math.max(0, S.Rowers(stats) - 1)))
+		local small = stats.phys and stats.phys.length and stats.phys.length <= (cfg.SmallRowLength or 0)
+		v = math.min(v, (small and cfg.SmallRowMaxSpeed or cfg.RowMaxSpeed) * (1 + 0.15 * math.max(0, S.Rowers(stats) - 1)))
 	end
 	return v
 end

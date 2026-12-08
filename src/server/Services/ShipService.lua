@@ -108,6 +108,46 @@ local function scaleShipModel(model, pivot, S)
 	end
 end
 
+-- 0.1.279 (owner: seats fixed to the boat, more seats): every Bench Seat (ShipHull thwart) gets a "Sit" prompt. The
+-- Seat stays Disabled (walking over it never sits you down) except while someone is sitting on it
+local function benchSeats(model)
+	for _, s in ipairs(model:GetDescendants()) do
+		if s:IsA("Seat") and s.Name == "BenchSeat" then
+			local pp = Instance.new("ProximityPrompt")
+			pp.Name = "GVSit"
+			pp.ActionText = "Sit"
+			pp.ObjectText = "Bench seat"
+			pp.HoldDuration = 0
+			pp.MaxActivationDistance = 9
+			pp.RequiresLineOfSight = false
+			pp.Parent = s
+			pp.Triggered:Connect(function(pl)
+				local hum = R.PlayerService.Humanoid(pl)
+				if not hum or hum.Health <= 0 or s.Occupant or not s.Parent then
+					return
+				end
+				if hum.SeatPart then
+					hum.Sit = false -- from one seat to the next
+					task.wait(0.1)
+				end
+				s.Disabled = false
+				s:Sit(hum)
+				task.delay(0.6, function()
+					if not s.Occupant then
+						s.Disabled = true
+					end
+				end)
+			end)
+			s:GetPropertyChangedSignal("Occupant"):Connect(function()
+				pp.Enabled = s.Occupant == nil
+				if not s.Occupant then
+					s.Disabled = true
+				end
+			end)
+		end
+	end
+end
+
 local function buildShip(design, cf, opts)
 	nextId += 1
 	local minV, maxV = ShipModel.Bounds(design)
@@ -238,6 +278,7 @@ local function buildShip(design, cf, opts)
 		lostParts = 0,
 	}
 	ships[ship.id] = ship
+	benchSeats(model)
 	-- Ships v3 N2 (0.1.264): part HP (Shared/Modules/ShipDamage). Rig = sails + masts, Helm = helm + rudder, each
 	-- cannon its own; the part models carry attribute "Sec" (random breaks leave them alone)
 	local secModels, list = { Rig = {}, Helm = {} }, {}

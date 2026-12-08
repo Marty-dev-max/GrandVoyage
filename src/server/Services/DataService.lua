@@ -266,6 +266,12 @@ function DataService.Load(player, slot)
 		elseif Presets.IsOldStarter(sh) then
 			local nd = Presets.Starter(sh.name)
 			data.ships[i] = nd
+		else
+			-- 0.1.279 (owner): the untouched rowboat / Dinghy on the old 26-stud hull becomes the new small one
+			local ok, small = pcall(Presets.Shrink, sh)
+			if ok and small then
+				data.ships[i] = small
+			end
 		end
 	end
 	if not loadedOk then

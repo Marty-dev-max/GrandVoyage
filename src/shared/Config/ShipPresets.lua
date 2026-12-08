@@ -35,7 +35,12 @@ end
 -- Dinghy: one mast, an oar bench, two light guns (port + starboard), low rails (ref: small open rowboat)
 -- R5 (owner, 28 Nov): the hull is the one the owner shaped on their own Little Dinghy (8 points, pine, plain bow), and
 -- there is NO wheel: the captain sits on the oar bench and rows (ShipHull.RowStation seats them there)
-local function dinghy(name)
+-- 0.1.279: this 26-stud hull (39 in game) is the OLD one, kept only to recognise saves built from it (P.Shrink)
+local OLD_HULL = {
+	{ 0, 4.5, 4, "F" }, { 11, 5.5, 4.5, "U" }, { 15, 5.5, 4.5, "U" }, { 17, 4.5, 4.5, "U" },
+	{ 20, 4, 4.5, "U" }, { 22, 3, 4, "U" }, { 24, 2.5, 3.5, "U" }, { 26, 1.5, 3, "V" },
+}
+local function oldDinghy(name)
 	local d = new(name or "Dinghy", {
 		{ 0, 4.5, 4, "F" }, { 11, 5.5, 4.5, "U" }, { 15, 5.5, 4.5, "U" }, { 17, 4.5, 4.5, "U" },
 		{ 20, 4, 4.5, "U" }, { 22, 3, 4, "U" }, { 24, 2.5, 3.5, "U" }, { 26, 1.5, 3, "V" },
@@ -44,6 +49,22 @@ local function dinghy(name)
 	d.add("OarBench", 0, 0, 17)
 	d.add("LightCannon", 2.5, 0, 8, 270, { m = true })
 	d.add("Barrel", -2.5, 0, 20)
+	return finish(d)
+end
+
+-- 0.1.279 (owner: "make the Dinghy smaller", "3 people sitting looks packed", "seats fixed to the boat"): a real
+-- rowboat size, 11.5 studs (17 in game) and 4.8 across: a bench seat at the stern, the oar bench (captain rows) in the
+-- middle, a bench seat at the bow = 3 aboard, knees touching. Benches span the hull (conform "thwart")
+local SMALL_HULL = { { 0, 2.1, 2.8, "F" }, { 3.5, 2.7, 3, "U" }, { 7, 2.6, 3, "U" }, { 9.5, 1.9, 2.8, "U" }, { 11.5, 0.8, 2.4, "V" } }
+-- the bought Dinghy: a little longer and beamier for its mast and a swivel gun on the bow, same three seats
+local DINGHY_HULL = { { 0, 3.2, 3.2, "F" }, { 4, 4, 3.4, "U" }, { 8.5, 3.8, 3.4, "U" }, { 11.5, 2.8, 3.2, "U" }, { 13.5, 1, 2.8, "V" } }
+local function dinghy(name)
+	local d = new(name or "Dinghy", DINGHY_HULL, { bow = 0, stern = 1, wall = 1.5, material = "Pine" })
+	d.add("SeatBench", 0, 0, 2.2)
+	d.add("Swivel", 0, 1.5, 12.4) -- a bow chaser on the stem
+	d.add("OarBench", 0, 0, 6)
+	d.add("SmallMast", 0, 0, 8.6, 0, { sx = 1, sy = 0.8 }) -- a short rig: a tall one tips a boat this small
+	d.add("SeatBench", 0, 0, 10.6)
 	return finish(d)
 end
 
@@ -116,13 +137,17 @@ end
 -- the first SAVE after adding one part); taking it apart still refunds nothing (ShipHull.Delta)
 -- 0.1.100 (owner): the first boat is a plain rowboat: no sail, no guns, the oar bench at the stern (you add a mast and
 -- guns at the Shipwright later). The bought Dinghy preset keeps them.
-local function rowboat(name)
-	local d = new(name or "Little Dinghy", {
-		{ 0, 4.5, 4, "F" }, { 11, 5.5, 4.5, "U" }, { 15, 5.5, 4.5, "U" }, { 17, 4.5, 4.5, "U" },
-		{ 20, 4, 4.5, "U" }, { 22, 3, 4, "U" }, { 24, 2.5, 3.5, "U" }, { 26, 1.5, 3, "V" },
-	}, { bow = 0, stern = 1, wall = 1.5, material = "Pine" })
+local function oldRowboat(name)
+	local d = new(name or "Little Dinghy", OLD_HULL, { bow = 0, stern = 1, wall = 1.5, material = "Pine" })
 	d.add("OarBench", 0, 0, 6)
 	d.add("Barrel", -2, 0, 19)
+	return finish(d)
+end
+local function rowboat(name)
+	local d = new(name or "Little Dinghy", SMALL_HULL, { bow = 0, stern = 1, wall = 1.5, material = "Pine" })
+	d.add("SeatBench", 0, 0, 2.3)
+	d.add("OarBench", 0, 0, 5.9)
+	d.add("SeatBench", 0, 0, 8.8)
 	return finish(d)
 end
 
@@ -134,7 +159,7 @@ function P.Starter(name)
 end
 
 -- a starter saved before 0.1.100, never changed by its owner (exactly the old dinghy's items): DataService swaps it
-local OLD_STARTER = dinghy()
+local OLD_STARTER = oldDinghy()
 function P.IsOldStarter(d)
 	if type(d) ~= "table" or d.v ~= 2 or type(d.items) ~= "table" or #d.items ~= #OLD_STARTER.items then
 		return false
@@ -146,6 +171,50 @@ function P.IsOldStarter(d)
 		end
 	end
 	return true
+end
+
+-- 0.1.279 (owner: smaller Dinghy): a save still on the old 26-stud hull with exactly the old rowboat's or the old Dinghy
+-- preset's parts (never customised) becomes the new small one: same name, paint and what was paid. Customised boats
+-- are left alone (their parts would not fit the smaller hull); returns nil when it does not apply
+local function idsOf(d)
+	local t = {}
+	for _, it in ipairs(d.items or {}) do
+		if type(it) == "table" and it.id ~= "Rudder" then
+			table.insert(t, tostring(it.id))
+		end
+	end
+	table.sort(t)
+	return table.concat(t, ",")
+end
+local OLD_ROW_IDS, OLD_DINGHY_IDS = idsOf(oldRowboat()), idsOf(oldDinghy())
+function P.Shrink(d)
+	if type(d) ~= "table" or d.v ~= 2 or type(d.hull) ~= "table" or type(d.hull.nodes) ~= "table" or #d.hull.nodes ~= #OLD_HULL then
+		return nil
+	end
+	for i, nd in ipairs(OLD_HULL) do
+		local o = d.hull.nodes[i]
+		if type(o) ~= "table" or o.z ~= nd[1] or o.w ~= nd[2] or o.d ~= nd[3] then
+			return nil
+		end
+	end
+	local ids = idsOf(d)
+	local nd
+	if ids == OLD_ROW_IDS then
+		nd = rowboat(d.name)
+	elseif ids == OLD_DINGHY_IDS then
+		nd = dinghy(d.name)
+	else
+		return nil
+	end
+	nd.name = type(d.name) == "string" and d.name or nd.name
+	nd.hull.material = d.hull.material or nd.hull.material
+	if type(d.paint) == "table" then
+		nd.paint = table.clone(d.paint)
+	end
+	local cost = ShipHull.Cost(nd)
+	nd.gift = table.clone(d.gift or cost)
+	nd.paid = table.clone(d.paid or cost)
+	return nd
 end
 
 -- v0.25.154 (owner: "rebuild the ships we have"): old grid ships (v1) and the lumpy hulls fitted from them

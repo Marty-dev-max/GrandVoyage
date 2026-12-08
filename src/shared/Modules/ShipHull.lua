@@ -281,6 +281,8 @@ local function conformInset(def, it)
 		return (it.y or 0) > 0.5 and 1.5 or 1
 	elseif def.conform == "rail" then
 		return (it.y or 0) > 0.5 and 1.4 or 0.6
+	elseif def.conform == "thwart" then
+		return 0.5 -- 0.1.279: to the inner face of the 0.5 wall
 	end
 	return 0.6
 end
@@ -352,6 +354,10 @@ end
 
 local function weightScale(it)
 	local rule = H.ScaleRule(it.id)
+	local def = ShipParts[it.id]
+	if def and def.conform == "thwart" then
+		return (it.sy or 1) * (it.sz or 1) -- 0.1.279: a bench across a wide hull is no heavier than across a narrow one
+	end
 	if rule and rule.axes == "u" then
 		return it.sx or 1
 	elseif rule and rule.axes == "xz" then
@@ -1193,6 +1199,40 @@ local function buildConform(it, originCf, colorFn, design)
 		if dh > 1.5 then
 			local d = part(Vector3.new(1.6, dh, 0.14), Color3.fromRGB(90, 55, 30), CFrame.new(0, y0 + dh / 2, -(endZ + (toBow and 0.06 or -0.06))), Enum.Material.Wood, false)
 			d.CanQuery = false
+		end
+	elseif def.conform == "thwart" then
+		-- 0.1.279 (owner: "seats fixed to the boat", ref: a rowboat's thwarts): a plank from wall to wall at sitting
+		-- height on a knee at each end and a post in the middle; SeatBench carries Seats (ShipService.benchSeats)
+		local hw = math.huge
+		for _, r in ipairs(rows) do
+			hw = math.min(hw, r.hw)
+		end
+		local len = def.size.Z * G * (it.sz or 1)
+		local top = y0 + Hh * 0.28 -- sitting height (1.1 = 1.7 studs in game), under a 1.5 gunwale
+		local plank = part(Vector3.new(2 * hw, 0.35, len), color, CFrame.new(0, top - 0.175, -it.z), Enum.Material.WoodPlanks)
+		plank.Name = "Plank"
+		for _, side in ipairs({ -1, 1 }) do
+			part(Vector3.new(0.45, top - 0.35 - y0, math.min(len, 1)), shade(color, -0.2), CFrame.new(side * (hw - 0.22), y0 + (top - 0.35 - y0) / 2, -it.z), Enum.Material.Wood, false)
+		end
+		if hw > 1.6 then
+			part(Vector3.new(0.4, top - 0.35 - y0, 0.4), shade(color, -0.2), CFrame.new(0, y0 + (top - 0.35 - y0) / 2, -it.z), Enum.Material.Wood, false)
+		end
+		part(Vector3.new(2 * hw, 0.12, 0.2), shade(color, -0.25), CFrame.new(0, top + 0.02, -(it.z - len / 2 + 0.12)), Enum.Material.Wood, false).CanQuery = false
+		if def.seats then
+			local n = math.max(1, math.floor(2 * hw / 3.4))
+			for k = 1, n do
+				local x = -hw + (2 * hw) * (k - 0.5) / n
+				local s = Instance.new("Seat")
+				s.Name = "BenchSeat"
+				s.Size = Vector3.new(math.min(1.8, 2 * hw / n), 0.2, math.min(1.8, len))
+				s.Transparency = 1
+				s.CanCollide = false
+				s.CanTouch = true
+				s.Anchored = true
+				s.Disabled = true -- walking over it never sits you down: the "Sit" prompt does
+				s.CFrame = originCf * CFrame.new(x, top + 0.1, -it.z)
+				s.Parent = model
+			end
 		end
 	elseif def.conform == "rail" then
 		for _, r in ipairs(rows) do

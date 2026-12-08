@@ -4843,6 +4843,10 @@ function Panels.Settings(args)
 			-- Ships v3 N3: your own ship (sail it out first): open a leak / break the hull, rig, helm and a gun, then repair
 			devGrid("Leaks + Repair Points (N3)", "🔨", T.Red, { { "My ship: open a leak", "shippart", "mine:leak" }, { "My ship: break parts", "shippart", "mine:hurt" },
 				{ "My ship: info", "shippart", "mine:info" }, { "+5 Patch Planks", "give", "PatchPlanks:5" }, { "+Hammer", "give", "CarpenterHammer:1" }, { "+2 Sail Cloth", "give", "SailCloth:2" } })
+			-- Ships v3 N4 on the NEAREST NPC ship: strike its colours (white flag -> ROB / RELEASE / RECRUIT at its helm),
+			-- a test storm on it, a storm that sinks it (floating wreck), info (wind / tacking / state)
+			devGrid("NPC Ships + White Flag (N4)", "⚐", T.Red, { { "Strike its colours", "shippart", "yield" }, { "Storm on it", "shippart", "storm" },
+				{ "Storm sinks it (wreck)", "shippart", "stormsink" }, { "NPC ship info", "shippart", "info" }, { "Chain Shot it", "shippart", "chain" } })
 			-- O8: how the fort guns treat YOU (every fort, overrides your real standing until "Real standing"); "Sail to" launches
 			-- your ship out at sea in front of that island, bow pointing in
 			devGrid("Coast Batteries: test (O8)", "💣", T.Red, { { "Hostile", "coastbattery", "Hostile" }, { "Unfriendly", "coastbattery", "Unfriendly" },

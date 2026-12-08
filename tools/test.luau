@@ -1652,6 +1652,27 @@ do
 	check(shop[D.Hammer] and shop[D.Plank] and shop.SailCloth, "N3: General Store must sell the hammer, planks and sail cloth")
 	print("  leaks + repair points:", errors == before)
 end
+-- Ships v3 N4: NPC wind / tacking, white flag, consorts, storm wrecks
+do
+	local before = errors
+	local N = req(Shared.Config.NPCShips)
+	local Wind = req(Shared.Modules.Wind)
+	local S, Y, W = N.Sail, N.Yield, N.Wreck
+	check(S and Y and W, "N4: NPCShips.Sail / Yield / Wreck missing")
+	local tackCos = -math.cos(S.TackOff) -- bow vs wind on a tack
+	check(tackCos > S.NoGo, "N4: the tack heading must be outside the no-go zone")
+	local straight = Wind.SailK(-1, 0) * S.NoGoK
+	check(Wind.SailK(tackCos, 0) * math.cos(S.TackOff) > straight, "N4: tacking must beat sailing straight into the wind")
+	check(S.IntoWind > S.NoGo and S.IntoWind < 0, "N4: IntoWind sits between the no-go zone and a beam reach")
+	check(Y.HullBelow > 0 and Y.HullBelow < 0.5 and Y.RobMult >= 1 and Y.ReleaseExp > 0 and Y.MaxConsorts >= 1, "N4: Yield numbers")
+	check(type(Y.RecruitRep) == "table", "N4: Yield.RecruitRep")
+	local F = req(Shared.Config.Factions)
+	check(F.Gain.Rob and F.Gain.Spare, "N4: Factions.Gain.Rob / Spare (ship ROB / RELEASE standing)")
+	for _, tier in ipairs({ 1, 2, 3 }) do
+		check((W.Crates[tier] or 0) > 0, "N4: Wreck.Crates tier " .. tier)
+	end
+	print("  npc ships + white flag:", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

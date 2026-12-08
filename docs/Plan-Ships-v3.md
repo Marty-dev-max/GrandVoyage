@@ -89,6 +89,12 @@
 - ผู้เล่นขึ้นเรือเขาแล้วเลือกที่พวงมาลัยเขา: **ROB** = ได้ของในท้องเรือ (ตาราง drop ของเรือนั้น x1.5 + Doubloons) เรือลอยต่อ,
   ชื่อเสียง Townsfolk/Marines ลด (ตามเรือ) / **RELEASE** = ชื่อเสียง +, ได้ EXP ครึ่งเดียว (แบบ SPARE บนบก `Plan-LivingWorld` L2)
 - จมเรือหมดสภาพยังทำได้ (ได้ของตามปกติ)
+- **RECRUIT** (เจ้าของ 8 ธ.ค. ตอนทำ N4: "นอกจาก rob/release เพิ่ม recruit ด้วย แล้วเอาเรือนั้นเปลี่ยนเป็นธงเรา ที่เหลือจะอยู่ที่การ
+  กระทำเราที่ N6 เพราะเราก็ต้องเลี้ยงดูให้ได้ ถ้าโดนทรยศก็จะมี NPC ตัวแรกที่ยุยงแล้วทั้งกองเรืออาจหันมาทรยศเรา แล้วจะเปลี่ยน
+  ใบเรือเป็นลักษณะ NPC ตัวนั้น"): ทำแล้วใน N4 (0.1.277) = เรือเข้ากองเรือเราเที่ยวนี้ (consort) ใต้ธงเรา แล่นตาม ช่วยรบ
+  สูงสุด 2 ลำ หายไปเมื่อเราขึ้นฝั่ง. **N6 ต้องต่อ**: กองเรือต้องเลี้ยงดู (อาหาร / Ideal เหมือนลูกเรือ) เก็บข้ามเซฟ, Loyalty
+  ของกองเรือ; ถ้าต่ำ = **NPC ผู้ยุยงคนแรก** (กัปตันเรือลำหนึ่ง) ปลุกปั่น → ทั้งกองเรืออาจ **หันมาทรยศ** โจมตีเรา และ
+  **ใบเรือของกองที่ทรยศเปลี่ยนเป็นลายของ NPC ผู้ยุยงคนนั้น**
 - **ยังไม่ทำใน R8** (ถามข้อ 6): CLAIM (ยึดเรือเป็นของเรา), ถังสินค้ามีช่องของ, ถังลอยจากซากเก็บด้วยฉมวก, แอบในถัง
 
 ## 5. Galley Stove + เสบียงเรือ (ของค้าง Mastery M2)
@@ -181,7 +187,7 @@ MobBrain ยอมแพ้ ROB / SPARE) → `RecruitService.Ideal(player, event
 | **N1 สถานะ + Antidote** (✅ 0.1.263) | ข้อ 8 ทั้งหมด | `Shared/Modules/Status` (ใหม่), `Services/StatusService` (ใหม่), `MonsterService` (มอนติดสถานะ), `CombatService` (ล้างสถานะ + PvP), `ShipService` (ไฟบนดาดฟ้า), `Config/Items` (Antidote), `Config/Monsters` (มอนไหนติดอะไร), `UI/HUD` (ไอคอน), `Controllers/VFX` | test.luau (สูตร VIT), ui_harness (ไอคอน), Studio (โดนมอนพิษ, กิน Antidote) |
 | **N2 ความเสียหายแยกส่วน** (✅ 0.1.267) | ข้อ 1: Hull / Rig / Helm / ปืน, ตารางกระสุน, Chain Shot ใหม่, ใบขาด + เสาล้ม, ปืนพัง, XP Gunner ใหม่, HUD + ShipBars, ใช้กับเรือ NPC | `ShipService` (DamageShip รับจุดตก, impact, volley ข้ามปืนพัง, stepShip ความเร็ว / เลี้ยว), `Shared/Modules/ShipStats` (HP ต่อส่วน), `Shared/Modules/ShipModel` (ชิ้นส่วนที่ล้ม / ขาด), `Controllers/SailCloth`, `Controllers/ShipBars`, `Controllers/Sailing` (การ์ดเรือ), `Config/Mastery` (Gain ใหม่) | test.luau (HP ต่อส่วนของ preset ทุกลำรวม = HP เดิม), Studio (ยิง Chain ใส่เรือ NPC จนหยุด) |
 | **N3 รูรั่ว + จุดซ่อม** (✅ 0.1.272) | ข้อ 2: รูรั่วสุ่ม, prompt ซ่อม 5 จุด + Timing Bar, Plank / Sailcloth / Carpenter's Hammer, Carpenter เดินไปอุด, Repair Kit / Emergency Repair ใหม่, Easy mode | `ShipService` (leaks, repair handlers), `MasteryService` (Timing ที่จุดซ่อม), `Config/Items`, `Config/Recruits` + `RecruitService` (Carpenter), `Config/Mastery` (EmergencyRepair), `Controllers/Sailing`, `Controllers/Interact` | Studio (ยิงตัวเองจนรั่ว ซ่อมครบทุกจุด) |
-| **N4 เรือ NPC + หมดสภาพ** | ข้อ 3 + ข้อ 4: ลมมีทิศ, AI ส่ายทวนลม, พายุ / น้ำวนโดน NPC, ซากจากพายุ, Dead in the Water + ROB / RELEASE | `ShipService` (stepShip npc, npcThink, weatherShip), `SeaEventService` (ซาก), `RepService` (ชื่อเสียง), `Config/NPCShips` | Studio (Dev Weather พายุใส่เรือ NPC, ยิงใบจนหยุด แล้ว ROB) |
+| **N4 เรือ NPC + หมดสภาพ** (✅ 0.1.277, + RECRUIT) | ข้อ 3 + ข้อ 4: ลมมีทิศ, AI ส่ายทวนลม, พายุ / น้ำวนโดน NPC, ซากจากพายุ, Dead in the Water + ROB / RELEASE | `ShipService` (stepShip npc, npcThink, weatherShip), `SeaEventService` (ซาก), `RepService` (ชื่อเสียง), `Config/NPCShips` | Studio (Dev Weather พายุใส่เรือ NPC, ยิงใบจนหยุด แล้ว ROB) |
 | **N5 Galley Stove + Larder** | ข้อ 5 | `Config/ShipParts` (GalleyStove), `ShipService` (tag CookFire บนเรือ, Larder), `CookService` (ยอมรับไฟบนเรือ), `ShipyardService`, `Controllers/Sailing` (ช่องเสบียง), `UI/Cook` | ui_harness, Studio (ทำอาหารกลางทะเล) |
 | **N6 ความภักดี** | ข้อ 6: Loyalty, Ship Purse + ค่าจ้าง, อาหารจาก Larder, Ideal 6 แบบ + ฮุก event, ผลตามระดับ, หนีที่ท่าเรือ, หน้าต่าง Crew | `RecruitService`, `Config/Recruits` (Ideal, ค่าจ้าง, จานโปรด), `ShipService` (Purse, งาน x Loyalty), `QuestService` / `RepService` / `PvPService` (ส่ง event), `UI/Panels` (Crew) | test.luau (seed → Ideal เหมือนกันทั้ง server / client), Studio |
 | **N7 ท่าประสาน + กบฏ** | ข้อ 7: 4 ท่าบนเรือ + Cover Me บนบก, อีเวนต์กบฏ + Quell | `ShipService`, `RecruitService`, `Controllers/Sailing`, `Config/AnimClips` (ท่าลูกเรือ), `Controllers/VFX` | Studio (บังคับ Loyalty ต่ำด้วย Dev เพื่อดูกบฏ) |

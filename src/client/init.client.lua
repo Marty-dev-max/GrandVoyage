@@ -454,6 +454,18 @@ local handlers = {
 			end, d.marine and "ARREST" or "ROB", "SPARE")
 			return
 		end
+		if d.kind == "ShipYield" then -- Ships v3 N4: an NPC ship struck its colours (ShipService.strikeColours)
+			local function answer(choice)
+				return function()
+					local res = Net.Request("ShipYieldChoice", { id = d.id, choice = choice })
+					if res and not res.ok and res.msg then
+						UI.Toast(res.msg, "bad")
+					end
+				end
+			end
+			UI.Choose(d.text, { { "ROB", "danger", answer("rob") }, { "RELEASE", "secondary", answer("release") }, { "RECRUIT", "primary", answer("recruit") } })
+			return
+		end
 		local answer = d.kind == "Duel" and "DuelRespond" or (d.kind == "CrewInvite" and "CrewRespond" or "PartyRespond")
 		UI.Confirm(d.text, function()
 			Net.Request(answer, { accept = true })

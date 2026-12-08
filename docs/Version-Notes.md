@@ -4153,3 +4153,35 @@ New version notes go at the END of the remake section.
     its Rudder hanging off the stern, so the old point was over the water. Not seen yet (that ship has no sails / guns
     and too few child models for breakRandomParts, which keeps 6): the Mast and Gun points and the lost pieces coming
     back. Note: a hotbar skill bound to E (skill row E/R/V/Z/X/C) fires together with any ProximityPrompt's E.
+
+
+  * 0.1.277-remake (Ships v3 N4, docs/Plan-Ships-v3.md sec 3 + 4; owner added RECRUIT mid-phase): numbers in
+    `Config/NPCShips` Sail / Yield / Wreck. WIND: stepShip computes Weather.At for every ship (NPCs get the storm gusts
+    too); NPC maxSpeed = speed x wind x Wind.SailK(cos) (x NoGoK 0.4 when cos < NoGo -0.75, the sails luff) x rig.
+    npcThink: goal further than TackFrom 150 and within IntoWind (cos > -0.6 upwind) = `tack`: close-hauled TackOff 50
+    deg off the wind's eye, side flips every TackEvery 14 s (model attr "Tacking" = side); test.luau checks the tack
+    beats straight upwind. No target = `stormAway` (StormClear 120 off every storm's edge). STORMS: the storm shove /
+    whirlpool pull block in stepShip runs for NPCs too (not the bow-steer or sling); weatherShip damages NPC ships
+    (storm per sec, lightning + Smash, whirlpool core) with `ship.weatherBlow` set -> sink() calls
+    `SeaEventService.Wreck(pos, def)` (Wreck.Crates[tier] crates, Life 180, picked like Salvage crates via the shared
+    crateTakers / crateTaker / bob helpers; each rolls def.drops x CrateDrop 0.5 + beli / n) and gives no loot to the
+    top damager. DEAD IN THE WATER: rig 0 (with a rig) or hull < Yield.HullBelow 15%, not an event ship, not a consort,
+    not yieldDone -> `strikeColours`: white flag (pole + cloth welded to the root at the first standing mast's head,
+    else deck + 12), crew Mob_Yield (crewStep returns while yielded), model attr "Yield", prompt "GVYield" on the
+    attachment "GVYieldPoint" by the helm -> Push Prompt kind "ShipYield" -> client UI.Choose (new 3-button UIKit
+    helper) -> `ShipYieldChoice` {id, choice} (within Yield.Reach 30 of the point): rob = RollDrops x RobMult 1.5 (beli
+    too) + full EXP + Factions.Gain.Rob (Own = its faction), `ship.robbed` (a later sink gives no drops / fruit);
+    release = EXP x 0.5 + Gain.Spare; both -> sailOff(LeaveAfter 15): flag down, rig back to RigBack 30%, `ship.leaving`
+    = LeaveFor 45 s of leaveThink (away from the nearest player ship, off islands / storms) then despawn. No answer in
+    Time 120 s = sailOff. RECRUIT = `makeConsort`: ship.consortOf = player (attr ConsortOf), slot +-1, segment nil (the
+    spawner stops counting it), hull >= RecruitHull 50%, rig >= 30%, leaks plugged, attrs Faction = the player's,
+    Emblem nil, SailColor = the player's ship's (else F2EEE2), GuildService.ShipFlag (crew flag + CrewName, else
+    "<name>'s fleet"), name plate green "⚓ <name>'s <ship>"; EXP x 0.5 + RecruitRep {Own = -3}; max MaxConsorts 2.
+    hostile(): a consort maps to its captain (never vs the captain's side; vs players as PvPService.ShipsHostile; vs NPC
+    ships by the captain's RepTier). consortCheck each think: captain's ship gone / docked / sunk -> consortLeave
+    (notify, leaving); target = a hostile ship within 360 that targets the captain / a consort or that the captain hit;
+    no target = consortFollow (70 astern, 55 abeam, matches speed). DamageShip: a consort's shots credit its captain
+    (damageBy), NpcVsNpc 0.2 skipped when a consort is involved; sinking your own consort gives nothing. Admin
+    `shippart` yield / storm / stormsink (Ship.TestStorm) / info (hull %, wind x, state) on the nearest NPC ship
+    (Dev "NPC Ships + White Flag (N4)"). Not yet: consorts across saves, upkeep, loyalty, the instigator's betrayal
+    with his sail look (N6, owner); CLAIM / cargo barrels / hiding in a barrel (later in R8).

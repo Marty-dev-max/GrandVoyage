@@ -200,17 +200,16 @@ local function startSalvage(pos, seg, tier)
 	return ev
 end
 
-local function salvageStep(ev, t)
-	local c = Cfg.Salvage
-	local rw = c.crate[ev.tier] or c.crate[1]
+-- who can scoop a floating crate now: sailors (from their hull, radius + pickShip) and swimmers (pickSwim)
+local function crateTakers(pickSwim, pickShip)
 	local takers = {}
 	for _, pl in ipairs(Players:GetPlayers()) do
 		local root = R.PlayerService.Root(pl)
 		if root then
 			local ship = R.ShipService.GetShipOf(pl)
-			local reach, from = c.pickSwim, root.Position
+			local reach, from = pickSwim, root.Position
 			if ship and ship.root and R.ShipService.IsAboard(pl, ship) then
-				reach, from = (ship.radius or 10) + c.pickShip, ship.root.Position
+				reach, from = (ship.radius or 10) + pickShip, ship.root.Position
 			elseif root.Position.Y > GameConfig.SeaLevel + 6 then
 				from = nil -- on land / flying: no scooping
 			end
@@ -219,16 +218,31 @@ local function salvageStep(ev, t)
 			end
 		end
 	end
+	return takers
+end
+
+local function crateTaker(takers, cr)
+	for _, tk in ipairs(takers) do
+		local dx, dz = tk.from.X - cr.x, tk.from.Z - cr.z
+		if dx * dx + dz * dz <= tk.reach * tk.reach then
+			return tk.pl
+		end
+	end
+	return nil
+end
+
+local function bob(cr, t)
+	local h = Waves.Height(cr.x, cr.z, t)
+	cr.part.CFrame = CFrame.new(cr.x, GameConfig.SeaLevel + h + 1, cr.z) * CFrame.Angles(math.sin(t + cr.spin) * 0.15, cr.spin + t * 0.1, math.cos(t * 0.8 + cr.spin) * 0.15)
+end
+
+local function salvageStep(ev, t)
+	local c = Cfg.Salvage
+	local rw = c.crate[ev.tier] or c.crate[1]
+	local takers = crateTakers(c.pickSwim, c.pickShip)
 	for i = #ev.crates, 1, -1 do
 		local cr = ev.crates[i]
-		local got
-		for _, tk in ipairs(takers) do
-			local dx, dz = tk.from.X - cr.x, tk.from.Z - cr.z
-			if dx * dx + dz * dz <= tk.reach * tk.reach then
-				got = tk.pl
-				break
-			end
-		end
+		local got = crateTaker(takers, cr)
 		if got then
 			table.remove(ev.crates, i)
 			local at = cr.part.Position
@@ -238,12 +252,73 @@ local function salvageStep(ev, t)
 			ev.note = ev.left .. " crates"
 			publish()
 		else
-			local h = Waves.Height(cr.x, cr.z, t)
-			cr.part.CFrame = CFrame.new(cr.x, GameConfig.SeaLevel + h + 1, cr.z) * CFrame.Angles(math.sin(t + cr.spin) * 0.15, cr.spin + t * 0.1, math.cos(t * 0.8 + cr.spin) * 0.15)
+			bob(cr, t)
 		end
 	end
 	if ev.left <= 0 then
 		finish("📦 Every crate of the wreck has been hauled in.")
+	end
+end
+
+-- ===== Ships v3 N4: storm wrecks =====
+-- An NPC ship a storm / whirlpool sank (ShipService.sink) spills Wreck.Crates[tier] crates of its own cargo; each one
+-- rolls that ship's drop table at Wreck.CrateDrop and a share of its beli. Apart from the one-at-a-time Sea Event.
+local NPCShipsCfg = require(Shared.Config.NPCShips)
+local wrecks = {}
+
+function SE.Wreck(pos, def)
+	local W = NPCShipsCfg.Wreck
+	local n = W.Crates[def.tier] or W.Crates[1]
+	local folder = Instance.new("Folder")
+	folder.Name = "StormWreck"
+	local wr = { crates = {}, untilT = os.clock() + W.Life, def = def, n = n, folder = folder }
+	for i = 1, n do
+		local a = math.random() * math.pi * 2
+		local r = (0.3 + 0.7 * math.sqrt(math.random())) * W.Radius
+		local at = Vector3.new(pos.X + math.cos(a) * r, GameConfig.SeaLevel, pos.Z + math.sin(a) * r)
+		local p = crate(at, i)
+		p.Name = "WreckCrate"
+		p.Parent = folder
+		table.insert(wr.crates, { part = p, x = at.X, z = at.Z, spin = math.random() * 6 })
+	end
+	folder.Parent = workspace
+	table.insert(wrecks, wr)
+	for _, pl in ipairs(Players:GetPlayers()) do
+		local root = R.PlayerService.Root(pl)
+		if root and (root.Position - pos).Magnitude <= W.Notify then
+			R.PlayerService.Notify(pl, "⛈ The storm sank a " .. def.name .. "! Its cargo is floating free: sail through the crates", "good")
+		end
+	end
+	return wr
+end
+
+local function wreckStep(t)
+	local W = NPCShipsCfg.Wreck
+	if #wrecks == 0 then
+		return
+	end
+	local takers = crateTakers(W.PickSwim, W.Pick)
+	local now = os.clock()
+	for wi = #wrecks, 1, -1 do
+		local wr = wrecks[wi]
+		local def = wr.def
+		for i = #wr.crates, 1, -1 do
+			local cr = wr.crates[i]
+			local got = crateTaker(takers, cr)
+			if got then
+				table.remove(wr.crates, i)
+				local at = cr.part.Position
+				cr.part:Destroy()
+				local b = def.beli or { 0, 0 }
+				R.MonsterService.RollDrops(got, { drops = def.drops, beli = { math.floor(b[1] / wr.n), math.floor(b[2] / wr.n) } }, W.CrateDrop, at)
+			else
+				bob(cr, t)
+			end
+		end
+		if #wr.crates == 0 or now >= wr.untilT then
+			wr.folder:Destroy()
+			table.remove(wrecks, wi)
+		end
 	end
 end
 
@@ -480,6 +555,10 @@ function SE.Start()
 		restUntil = os.clock() + Cfg.FirstAfter
 		while true do
 			task.wait(0.2)
+			local okW, errW = pcall(wreckStep, workspace:GetServerTimeNow())
+			if not okW then
+				warn("[SeaEventService] wreck:", errW)
+			end
 			local ok, err = pcall(function()
 				local ev = current
 				if ev then

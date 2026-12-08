@@ -2514,6 +2514,25 @@ function UI.Confirm(text, onYes, onNo, yesLabel, noLabel)
 	end)
 end
 
+-- Ships v3 N4: a question with several answers. buttons = { { label, variant, fn }, ... } (variant as UI.Button:
+-- "primary" / "secondary" / "danger" / "gold"); any button closes the window, then runs its fn
+function UI.Choose(text, buttons)
+	local n = #buttons
+	local w = math.max(470, n * 176 + 40)
+	local win = UI.Window("Confirm", "Confirm", UDim2.fromOffset(w, 270), T.Orange, "❓")
+	UI.Text(win.body, text, 20, T.Text, "Semi", { Size = UDim2.new(1, 0, 1, -70), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center })
+	local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 54), Position = UDim2.new(0, 0, 1, -58), Parent = win.body })
+	UI.List(row, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center)
+	for _, b in ipairs(buttons) do
+		UI.Button(row, b[1], b[2] or "secondary", UDim2.fromOffset(160, 50), function()
+			win:Destroy()
+			if b[3] then
+				b[3]()
+			end
+		end)
+	end
+end
+
 -- 0.1.199-remake (owner): "Buy missing materials" at the Shipwright. `q` = the server's quote
 -- (InventoryService.OrderQuote: lines { id, name, qty, unit, total }, order, beli, total, have, markup, blocked).
 -- Lists the missing items, the build's own Doubloons and the one total; onYes(q) is called on BUY & BUILD.

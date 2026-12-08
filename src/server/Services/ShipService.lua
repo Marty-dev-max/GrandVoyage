@@ -26,6 +26,8 @@ local ShipDamage = require(Shared.Modules.ShipDamage) -- Ships v3 N2: Rig / Helm
 local CollectionService = game:GetService("CollectionService")
 local ItemDB = require(Shared.Modules.ItemDB) -- Ships v3 N3: item names on the repair prompts
 local SoundsCfg = require(Shared.Config.Sounds)
+local Factions = require(Shared.Config.Factions) -- Ships v3 N4: standing for ROB / RELEASE / RECRUIT
+local Anim = require(Shared.Modules.Anim) -- Ships v3 N4: an NPC crew's hands go up (Mob_Yield)
 
 local Ship = {}
 local R
@@ -412,6 +414,16 @@ end
 local function hostile(a, b)
 	if a == b or a.test or b.test then
 		return false -- v0.25.155 (#21): a test sail fights nobody and nobody fights it
+	end
+	-- Ships v3 N4: a recruited NPC ship (consort) is on its captain's side: never against the captain or the
+	-- captain's other ships; against players as its captain is; against NPC ships as its captain's standing says
+	if a.consortOf or b.consortOf then
+		local ao, bo = a.owner or a.consortOf, b.owner or b.consortOf
+		if ao and bo then
+			return ao ~= bo and R.PvPService.ShipsHostile(ao, bo)
+		end
+		local pl, other = ao or bo, ao and b or a
+		return other.npc ~= nil and (pl:GetAttribute("RepTier_" .. other.npc.faction) or 0) < 1
 	end
 	if a.owner and b.owner then
 		return R.PvPService.ShipsHostile(a.owner, b.owner)
@@ -1122,6 +1134,25 @@ function Ship.AdminParts(player, what)
 	elseif what == "fix" then
 		healParts(ship, 1)
 		setAttrs(ship)
+	elseif what == "yield" and ship.npc then
+		-- N4: strike its colours now (rig shot away / hull under Yield.HullBelow)
+		if rig.max > 0 then
+			rig.hp = 0
+			rigDown(ship)
+		else
+			ship.hp = math.min(ship.hp, ship.maxHp * NPCShips.Yield.HullBelow * 0.9)
+		end
+		ship.event = nil
+		setAttrs(ship)
+	elseif (what == "storm" or what == "stormsink") and ship.npc then
+		-- N4: a full-strength test storm right over it; stormsink also leaves it at 3% so the storm finishes it (wreck)
+		Ship.TestStorm(ship.root.Position, 160, 180)
+		if what == "stormsink" then
+			ship.hp = math.min(ship.hp, ship.maxHp * 0.03)
+			ship.yieldDone = true -- no white flag: let the sea have it
+			ship.damageBy = {}
+		end
+		setAttrs(ship)
 	end
 	local up, all = 0, 0
 	for _, c in ipairs(ship.cannons) do
@@ -1130,8 +1161,12 @@ function Ship.AdminParts(player, what)
 			up += c.hp > 0 and 1 or 0
 		end
 	end
-	return true, string.format("%s: rig %d/%d  helm %d/%d  guns %d/%d", ship.npc and "NPC ship" or "your ship",
-		math.floor(rig.hp), rig.max, math.floor(helm.hp), helm.max, up, all)
+	local state = ship.yielded and "  WHITE FLAG" or ship.leaving and "  sailing off" or ship.consortOf and ("  consort of " .. ship.consortOf.Name) or ""
+	if ship.tackSide then
+		state ..= "  tacking"
+	end
+	return true, string.format("%s: rig %d/%d  helm %d/%d  guns %d/%d  hull %d%%  wind x%.2f%s", ship.npc and "NPC ship" or "your ship",
+		math.floor(rig.hp), rig.max, math.floor(helm.hp), helm.max, up, all, math.floor(ship.hp / math.max(1, ship.maxHp) * 100), ship.sailK or 1, state)
 end
 
 -- noFlood = this damage is the water / fire already in the hull (it adds no more water)
@@ -1139,7 +1174,7 @@ function Ship.DamageShip(ship, dmg, srcShip, player, noFlood)
 	if ship.sinking or ship.test then
 		return
 	end
-	if ship.npc and srcShip and srcShip.npc and not player then
+	if ship.npc and srcShip and srcShip.npc and not player and not ship.consortOf and not srcShip.consortOf then
 		-- 0.1.192 (owner): NPC Marines sank the gang ships in 1-2 min; NPC-on-NPC fights now drag on (both stay in sight)
 		dmg *= NPCShips.NpcVsNpc or 1
 	end
@@ -1151,14 +1186,14 @@ function Ship.DamageShip(ship, dmg, srcShip, player, noFlood)
 	if not noFlood and ship.maxHp and ShipDamage.OpensLeak(ship.hp / ship.maxHp, dmg, ship.maxHp, math.random()) then
 		openLeak(ship)
 	end
-	local key = player or (srcShip and srcShip.owner)
+	local key = player or (srcShip and (srcShip.owner or srcShip.consortOf)) -- N4: a consort's shots count for its captain
 	if key then
 		ship.damageBy[key] = (ship.damageBy[key] or 0) + dmg
 		if ship.owner and key ~= ship.owner then
 			R.PvPService.NoteDamage(key, ship.owner) -- 0.1.136: player ship hit by a player = PvP combat for both captains
 		end
 	end
-	if srcShip and ship.npc and srcShip.owner and not ship.target then
+	if srcShip and ship.npc and (srcShip.owner or srcShip.consortOf) and not ship.target and not ship.yielded then
 		ship.target = srcShip
 	end
 	local proot = player and ship.crew and R.PlayerService.Root(player)
@@ -1191,13 +1226,28 @@ sink = function(ship)
 	Net.FX("ShipSink", { pos = ship.root.Position, radius = ship.radius }, ship.root.Position, 800)
 	if ship.npc then
 		local def = ship.npc
+		if ship.consortOf and ship.consortOf.Parent then
+			R.PlayerService.Notify(ship.consortOf, "Your consort " .. (ship.model:GetAttribute("ShipName") or def.name) .. " went down!", "bad")
+		end
+		if ship.weatherBlow and not ship.consortOf then
+			-- Ships v3 N4: the storm / whirlpool sank it: its cargo floats free for anyone (SeaEventService.Wreck)
+			pcall(R.SeaEventService.Wreck, ship.root.Position, def)
+			top = nil
+		end
+		if top and ship.consortOf == top then
+			top = nil -- your own consort: nothing to loot
+		end
 		if top then
 			R.PartyService.ShareExp(top, def.exp, def.exp * 0.6, ship.root.Position)
-			R.MonsterService.RollDrops(top, { drops = def.drops, beli = def.beli }, 1)
+			if not ship.robbed then -- N4: a ship you already robbed has nothing left in the hold
+				R.MonsterService.RollDrops(top, { drops = def.drops, beli = def.beli }, 1)
+			end
 			R.PvPService.OnShipSunk(top, def)
 			R.QuestService.Event(top, "Sink", nil)
 			local FruitsCfg = require(Shared.Config.Fruits)
-			R.FruitService.RollDrop(top, FruitsCfg.Drops.Ship[def.tier] or 0, def.name)
+			if not ship.robbed then
+				R.FruitService.RollDrop(top, FruitsCfg.Drops.Ship[def.tier] or 0, def.name)
+			end
 			if def.tier >= 3 then
 				Net.PushAll("Announce", { text = "💥 " .. top.DisplayName .. " sank a " .. def.name .. "!", kind = "ship" })
 			end
@@ -1943,6 +1993,13 @@ function Ship.AdminWeather(player, what)
 	return true
 end
 
+-- Ships v3 N4 tests (AdminParts storm / stormsink): a full-strength storm of radius r over pos for life seconds
+function Ship.TestStorm(pos, r, life)
+	local now = os.clock()
+	weatherId += 1
+	table.insert(extra, { kind = "S", id = weatherId, x = pos.X, z = pos.Z, r = r, vx = 1, vz = 0.5, born = now - Weather.Storm.Fade, life = life + Weather.Storm.Fade, untilT = now + life })
+end
+
 -- the helmsman (the owner at the helm), for weather XP
 local function helmsman(ship)
 	local hum = ship.owner and R.PlayerService.Humanoid(ship.owner)
@@ -1951,7 +2008,35 @@ end
 
 -- damage / XP once a second (slowTick); the forces are in stepShip
 local function weatherShip(ship)
-	if ship.npc or ship.test or ship.sinking or not ship.owner then
+	if ship.test or ship.sinking then
+		return
+	end
+	if ship.npc then
+		-- Ships v3 N4: the same storm / lightning / whirlpool eye as yours (no toasts, no XP); a ship it sinks leaves a
+		-- floating wreck (sink -> SeaEventService.Wreck)
+		local p = ship.root.Position
+		local nsk, _, _, nwh, nwd = Weather.At(p.X, p.Z, weatherList)
+		local ndmg = 0
+		if nsk > 0.05 then
+			ndmg += ship.maxHp * Weather.Storm.DmgPerSec * nsk
+			if nsk >= 0.4 and math.random() < Weather.Storm.Strike.Chance then
+				local at = p + Vector3.new(math.random(-8, 8), 6, math.random(-8, 8))
+				ndmg += ship.maxHp * Weather.Storm.Strike.Dmg
+				Net.FX("Lightning", { pos = at }, at, 1200)
+				Ship.Smash(ship, at, 2)
+			end
+		end
+		if nwh and nwd < Weather.Whirl.Core then
+			ndmg += ship.maxHp * Weather.Whirl.CoreDmg * (nwh.k or 1)
+		end
+		if ndmg >= 1 then
+			ship.weatherBlow = true
+			Ship.DamageShip(ship, math.floor(ndmg), nil, nil)
+			ship.weatherBlow = nil
+		end
+		return
+	end
+	if not ship.owner then
 		return
 	end
 	local pos = ship.root.Position
@@ -2714,9 +2799,397 @@ function Ship.Alive(ship)
 	return ship ~= nil and not ship.sinking and ships[ship.id] ~= nil
 end
 
+-- ===== Ships v3 N4 (docs/Plan-Ships-v3.md sec 3 + 4): wind, storms, Dead in the Water, consorts =====
+local YIELD = NPCShips.Yield
+local tack, stormAway, strikeColours, yieldThink, leaveThink, consortCheck, consortFollow
+
+-- a goal straight into the wind: sail close-hauled TackOff off the wind's eye, going about every TackEvery s
+function tack(ship, pos, desired, now)
+	local S = NPCShips.Sail
+	local wdir = Wind.Dir(pos.X, pos.Z, workspace:GetServerTimeNow())
+	if desired:Dot(wdir) > S.IntoWind then
+		if ship.tackSide then
+			ship.tackSide = nil
+			ship.model:SetAttribute("Tacking", nil)
+		end
+		return desired
+	end
+	if not ship.tackSide or now >= (ship.tackFlip or 0) then
+		local cross = desired.X * wdir.Z - desired.Z * wdir.X
+		ship.tackSide = ship.tackSide and -ship.tackSide or (cross >= 0 and 1 or -1)
+		ship.tackFlip = now + S.TackEvery
+		ship.model:SetAttribute("Tacking", ship.tackSide)
+	end
+	local a = S.TackOff * ship.tackSide
+	local c, sn = math.cos(a), math.sin(a)
+	return Vector3.new(-wdir.X * c + wdir.Z * sn, 0, -wdir.X * sn - wdir.Z * c)
+end
+
+-- keep StormClear studs off every storm's edge
+function stormAway(pos, desired)
+	for _, e in ipairs(weatherList) do
+		if e.kind == "S" then
+			local off = Vector3.new(pos.X - e.x, 0, pos.Z - e.z)
+			local m = off.Magnitude
+			if m > 1 and m - e.r < NPCShips.Sail.StormClear then
+				desired = (desired + off.Unit * 2.5).Unit
+			end
+		end
+	end
+	return desired
+end
+
+local function shipName(ship)
+	return ship.model:GetAttribute("ShipName") or (ship.npc and ship.npc.name) or "ship"
+end
+
+local function plate(ship, text, color)
+	local bb = ship.root:FindFirstChildOfClass("BillboardGui")
+	local t = bb and bb:FindFirstChildOfClass("TextLabel")
+	if t then
+		t.Text = text
+		t.TextColor3 = color
+	end
+end
+
+local function crewHands(ship, up)
+	for _, c in ipairs(ship.crew or {}) do
+		local mob = c.mob
+		if mob and not mob.dead and mob.hum then
+			mob.target = nil
+			if up then
+				pcall(Anim.Play, mob.hum, "Mob_Yield", { fade = 0.25 })
+			else
+				pcall(Anim.Stop, mob.hum, "Mob_Yield", 0.2)
+			end
+		end
+	end
+end
+
+local function dropYield(ship)
+	for _, n in ipairs({ "GVWhiteFlag", "GVYieldPoint" }) do
+		local x = ship.model:FindFirstChild(n, true)
+		if x then
+			x:Destroy()
+		end
+	end
+	ship.model:SetAttribute("Yield", nil)
+	crewHands(ship, false)
+end
+
+-- rig 0 or hull under HullBelow: the white flag goes up at the mast head, the crew put their hands up, and a prompt at
+-- the helm asks the boarder: ROB, RELEASE or RECRUIT (client Prompt kind "ShipYield" -> ShipYieldChoice)
+function strikeColours(ship, now)
+	ship.yielded = now
+	ship.target = nil
+	ship.steer, ship.throttle = 0, 0
+	ship.model:SetAttribute("Yield", true)
+	local root = ship.root
+	local deck = deckAt(ship, root.Position)
+	local rig = ship.sec and ship.sec.Rig
+	local top = Vector3.new(root.Position.X, deck + 12, root.Position.Z)
+	local m = rig and rig.hp > 0 and rig.models and rig.models[1]
+	if m and m.Parent then
+		local cf, size = m:GetBoundingBox()
+		top = cf.Position + Vector3.new(0, size.Y / 2 + 1, 0)
+	end
+	local flag = Instance.new("Model")
+	flag.Name = "GVWhiteFlag"
+	local function bit(size, cf, color, mat)
+		local p = Instance.new("Part")
+		p.Size, p.CFrame, p.Color, p.Material = size, cf, color, mat
+		p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.CastShadow, p.Anchored = false, false, false, true, false, false
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1, w.Parent = root, p, p
+		p.Parent = flag
+	end
+	local rot = root.CFrame - root.Position
+	bit(Vector3.new(0.5, 8, 0.5), CFrame.new(top + Vector3.new(0, 4, 0)) * rot, Color3.fromRGB(120, 86, 52), Enum.Material.Wood)
+	bit(Vector3.new(0.2, 3.4, 5.5), CFrame.new(top + Vector3.new(0, 6.2, 0)) * rot * CFrame.new(0, 0, 2.9), Color3.fromRGB(246, 246, 240), Enum.Material.Plaster)
+	flag.Parent = ship.model
+	crewHands(ship, true)
+	-- the prompt by the helm (pulled toward the middle of the deck)
+	local helm = ship.sec and ship.sec.Helm
+	local at = root.Position
+	if helm and helm.models[1] and helm.models[1].Parent then
+		local hp = helm.models[1]:GetPivot().Position
+		at = hp + (root.Position - hp) * Vector3.new(1, 0, 1) * 0.25
+	end
+	local a = Instance.new("Attachment")
+	a.Name = "GVYieldPoint"
+	a.Parent = root
+	a.WorldPosition = Vector3.new(at.X, deckAt(ship, at) + 3, at.Z)
+	ship.yieldPoint = a
+	local pp = Instance.new("ProximityPrompt")
+	pp.Name = "GVYield"
+	pp.ActionText = "Rob, Release or Recruit"
+	pp.ObjectText = shipName(ship) .. " (white flag)"
+	pp.HoldDuration = 0
+	pp.MaxActivationDistance = 16
+	pp.RequiresLineOfSight = false
+	pp.Parent = a
+	pp.Triggered:Connect(function(pl)
+		if ship.yielded and not ship.yieldDone and not ship.sinking then
+			Net.Push(pl, "Prompt", { kind = "ShipYield", id = ship.id, text = shipName(ship)
+				.. " strikes its colours! ROB its hold, RELEASE it, or RECRUIT it to sail under your flag?" })
+		end
+	end)
+	Net.FX("Miss", { pos = top + Vector3.new(0, 9, 0), text = "WHITE FLAG!", color = Color3.fromRGB(250, 250, 245) }, top, 700)
+	for pl in pairs(ship.damageBy) do
+		if typeof(pl) == "Instance" and pl.Parent then
+			R.PlayerService.Notify(pl, "⚐ The " .. shipName(ship) .. " strikes its colours! Board her and take the helm: ROB, RELEASE or RECRUIT", "good")
+		end
+	end
+	setAttrs(ship)
+end
+
+-- after the answer (or nobody came): it lies still LeaveAfter s, patches its rig and sails off, gone after LeaveFor s
+local function sailOff(ship, delay)
+	ship.yieldDone = true
+	task.delay(delay or 0, function()
+		if not ships[ship.id] or ship.sinking or ship.consortOf then
+			return
+		end
+		dropYield(ship)
+		ship.yielded = nil
+		local rig = ship.sec and ship.sec.Rig
+		if rig and rig.max > 0 and rig.hp < rig.max * YIELD.RigBack then
+			local was = rig.hp
+			rig.hp = rig.max * YIELD.RigBack
+			if was <= 0 then
+				rigUp(ship)
+			end
+		end
+		ship.leaving = os.clock() + YIELD.LeaveFor
+		ship.leaveDir = nil
+		setAttrs(ship)
+	end)
+end
+
+function yieldThink(ship, now)
+	ship.steer, ship.throttle = 0, 0
+	if not ship.yieldDone and now - ship.yielded > YIELD.Time then
+		sailOff(ship, 0) -- nobody came to decide: it limps away
+	end
+end
+
+-- sailing off (after ROB / RELEASE / no answer, or a consort that lost its captain): away from the nearest player ship,
+-- then gone
+function leaveThink(ship, now)
+	if now >= ship.leaving then
+		despawn(ship)
+		return
+	end
+	local pos = ship.root.Position
+	if not ship.leaveDir then
+		local away, best = nil, math.huge
+		for _, o in pairs(ships) do
+			if o.owner and o.root and not o.sinking then
+				local d = flat(o.root.Position, pos)
+				if d < best and d > 1 then
+					best, away = d, Vector3.new(pos.X - o.root.Position.X, 0, pos.Z - o.root.Position.Z).Unit
+				end
+			end
+		end
+		ship.leaveDir = away or Vector3.new(-math.sin(ship.yaw), 0, -math.cos(ship.yaw))
+	end
+	local desired = stormAway(pos, ship.leaveDir)
+	local island, idist = SeaZones.NearestIsland(pos)
+	if island and idist < island.radius + 90 then
+		desired = (desired + Vector3.new(pos.X - island.x, 0, pos.Z - (island.z or 0)).Unit * 2).Unit
+	end
+	ship.steer = math.clamp(-wrapAngle(math.atan2(-desired.X, -desired.Z) - ship.yaw) * 2, -1, 1)
+	ship.throttle = 0.8
+end
+
+-- ===== consorts (owner, N4: "besides rob / release, RECRUIT: the ship changes to our flag") =====
+-- A recruited ship follows its captain's ship this voyage under the captain's colours and fights whoever fights the
+-- captain (or what the captain shot at). It sails off when the captain docks, sinks or leaves. Feeding, loyalty and
+-- betrayal come with N6 (an instigator turns the fleet; the sails then take that NPC's look).
+local function consortsOf(player)
+	local out = {}
+	for _, o in pairs(ships) do
+		if o.consortOf == player and not o.sinking then
+			table.insert(out, o)
+		end
+	end
+	return out
+end
+
+local function consortLeave(ship, why)
+	local pl = ship.consortOf
+	if pl and pl.Parent then
+		R.PlayerService.Notify(pl, "Your consort " .. shipName(ship) .. " sails away (" .. why .. ")", "bad")
+	end
+	ship.consortOf = nil
+	ship.model:SetAttribute("ConsortOf", nil)
+	ship.target = nil
+	ship.leaving = os.clock() + YIELD.LeaveFor
+	ship.leaveDir = nil
+end
+
+-- every think: still a captain at sea? a fight to join? false = it is sailing off now
+function consortCheck(ship, _now)
+	local pl = ship.consortOf
+	local cs = pl and pl.Parent and Ship.GetShipOf(pl)
+	if not cs or cs.sinking or not cs.root or cs.test then
+		consortLeave(ship, pl and pl.Parent and "its captain is no longer at sea" or "its captain left")
+		return false
+	end
+	ship.captainShip = cs
+	if ship.target and (ship.target.sinking or not ships[ship.target.id] or not hostile(ship, ship.target)) then
+		ship.target = nil
+	end
+	if not ship.target then
+		local pos = ship.root.Position
+		local best, bestD = nil, 360
+		for _, o in pairs(ships) do
+			if o ~= ship and not o.sinking and o.root and hostile(ship, o)
+				and (o.target == cs or (o.target and o.target.consortOf == pl) or (o.damageBy[pl] or 0) > 0 or (cs.damageBy[o.owner or o] or 0) > 0) then
+				local d = flat(o.root.Position, pos)
+				if d < bestD then
+					best, bestD = o, d
+				end
+			end
+		end
+		ship.target = best
+	end
+	return true
+end
+
+-- station off the captain's quarter (slot 1 = starboard, -1 = port); match the captain's speed once there
+function consortFollow(ship, pos)
+	local cs = ship.captainShip
+	local cp = cs.root.Position
+	local bow = Vector3.new(-math.sin(cs.yaw), 0, -math.cos(cs.yaw))
+	local right = Vector3.new(-bow.Z, 0, bow.X)
+	local slot = cp - bow * 70 + right * (ship.consortSlot or 1) * 55
+	ship.waypoint = slot
+	local to = Vector3.new(slot.X - pos.X, 0, slot.Z - pos.Z)
+	if to.Magnitude < 30 then
+		local match = math.clamp(math.abs(cs.speed or 0) / math.max(1, ship.maxSpeed or 1), 0, 1)
+		return (bow + to * 0.02).Unit, match
+	end
+	return to.Unit, math.clamp(to.Magnitude / 90, 0.4, 1)
+end
+
+local function makeConsort(ship, player)
+	local mine = consortsOf(player)
+	ship.consortOf = player
+	ship.consortSlot = #mine % 2 == 0 and 1 or -1
+	ship.yielded = nil
+	ship.yieldDone = true
+	ship.segment = nil -- the segment spawner no longer counts it
+	ship.anchor = nil
+	ship.target = nil
+	dropYield(ship)
+	-- the crew patch her up enough to sail
+	local rig = ship.sec and ship.sec.Rig
+	if rig and rig.max > 0 and rig.hp < rig.max * YIELD.RigBack then
+		local was = rig.hp
+		rig.hp = rig.max * YIELD.RigBack
+		if was <= 0 then
+			rigUp(ship)
+		end
+	end
+	ship.hp = math.max(ship.hp, ship.maxHp * YIELD.RecruitHull)
+	plugLeaks(ship, math.huge, "PATCHED")
+	ship.flood = 0
+	-- your colours: crew flag (GuildService.ShipFlag) or your faction's mark, your ship's cloth colour
+	local m = ship.model
+	m:SetAttribute("ConsortOf", player.UserId)
+	m:SetAttribute("Emblem", nil)
+	m:SetAttribute("Faction", player:GetAttribute("Faction") or "Pirate")
+	local cs = Ship.GetShipOf(player)
+	m:SetAttribute("SailColor", cs and cs.model:GetAttribute("SailColor") or "F2EEE2")
+	pcall(R.GuildService.ShipFlag, m, player)
+	if not m:GetAttribute("CrewName") then
+		m:SetAttribute("CrewName", player.DisplayName .. "'s fleet")
+	end
+	plate(ship, "⚓ " .. player.DisplayName .. "'s " .. shipName(ship), Color3.fromRGB(130, 235, 150))
+	setAttrs(ship)
+end
+
+local function standing(player, gain, def)
+	local changes = {}
+	for k, n in pairs(gain or {}) do
+		local id = k == "Own" and def.faction or k
+		changes[id] = (changes[id] or 0) + n
+	end
+	pcall(R.RepService.Add, player, changes)
+end
+
+-- ShipYieldChoice { id, choice = "rob" | "release" | "recruit" }
+local function yieldChoice(player, data)
+	if type(data) ~= "table" or type(data.id) ~= "number" or type(data.choice) ~= "string" then
+		return false
+	end
+	local ship = ships[data.id]
+	if not ship or not ship.npc or not ship.yielded or ship.yieldDone or ship.sinking or not ship.yieldPoint then
+		return false, "She already sailed off"
+	end
+	local root = R.PlayerService.Root(player)
+	local at = ship.yieldPoint.WorldPosition
+	if not root or (root.Position - at).Magnitude > YIELD.Reach then
+		return false, "Too far: board her and go to the helm"
+	end
+	local def = ship.npc
+	local text
+	if data.choice == "rob" then
+		local b = def.beli or { 0, 0 }
+		R.MonsterService.RollDrops(player, { drops = def.drops, beli = { math.floor(b[1] * YIELD.RobMult), math.floor(b[2] * YIELD.RobMult) } }, YIELD.RobMult, at)
+		R.PartyService.ShareExp(player, def.exp, def.exp * 0.6, at)
+		standing(player, Factions.Gain.Rob, def)
+		ship.robbed = true
+		text = "ROBBED!"
+		sailOff(ship, YIELD.LeaveAfter)
+	elseif data.choice == "release" then
+		R.PlayerService.GiveExp(player, def.exp * YIELD.ReleaseExp, def.exp * YIELD.ReleaseExp * 0.6, at)
+		standing(player, Factions.Gain.Spare, def)
+		text = "THANK YOU!"
+		sailOff(ship, YIELD.LeaveAfter)
+	elseif data.choice == "recruit" then
+		local cs = Ship.GetShipOf(player)
+		if not cs or cs.test or cs.sinking then
+			return false, "You need your own ship at sea to lead a fleet"
+		end
+		if #consortsOf(player) >= YIELD.MaxConsorts then
+			return false, "Your fleet is full (" .. YIELD.MaxConsorts .. " ships follow you already)"
+		end
+		R.PlayerService.GiveExp(player, def.exp * YIELD.ReleaseExp, def.exp * YIELD.ReleaseExp * 0.6, at)
+		standing(player, YIELD.RecruitRep, def)
+		makeConsort(ship, player)
+		text = "AYE, CAPTAIN!"
+		R.PlayerService.Notify(player, shipName(ship) .. " joins your fleet under your flag! It follows your ship and fights your enemies until you dock.", "good")
+	else
+		return false
+	end
+	Net.FX("Miss", { pos = at + Vector3.new(0, 5, 0), text = text, color = Color3.fromRGB(255, 230, 140) }, at, 400)
+	return true
+end
+Ship.YieldChoice = yieldChoice
+
 local function npcThink(ship, now)
 	local def = ship.npc
 	local pos = ship.root.Position
+	-- Ships v3 N4: a ship that is sailing off, has struck its colours, or follows a captain thinks differently
+	if ship.leaving then
+		leaveThink(ship, now)
+		return
+	end
+	if ship.yielded then
+		yieldThink(ship, now)
+		return
+	end
+	if ship.consortOf and not consortCheck(ship, now) then
+		return
+	end
+	local rig0 = ship.sec and ship.sec.Rig
+	if not ship.event and not ship.consortOf and not ship.yieldDone and ship.maxHp
+		and ((rig0 and rig0.max > 0 and rig0.hp <= 0) or ship.hp < ship.maxHp * NPCShips.Yield.HullBelow) then
+		strikeColours(ship, now)
+		return
+	end
 	-- v0.25.42 (owner): no helmsman = no sailing; boarded = gunners and helmsman leave their posts to fight
 	local helmUp, gunners = true, 0
 	for _, c in ipairs(ship.crew or {}) do
@@ -2734,7 +3207,7 @@ local function npcThink(ship, now)
 	if ship.target and (ship.target.sinking or not ships[ship.target.id] or flat(ship.target.root.Position, pos) > 520) then
 		ship.target = nil
 	end
-	if not ship.target and not def.passive then
+	if not ship.target and not def.passive and not ship.consortOf then
 		local best, bestD = nil, 340
 		for _, s in pairs(ships) do
 			if s ~= ship and not s.sinking and (s.owner or s.npc) and hostile(ship, s) then
@@ -2772,6 +3245,8 @@ local function npcThink(ship, now)
 			local aim = tp + Vector3.new(tv.X, 0, tv.Z) * flight * 0.85
 			volley(ship, aim, math.max(1, math.ceil(def.cannons / 2)), 1, nil, 34 - def.tier * 6, def.damage)
 		end
+	elseif ship.consortOf then
+		desired, throttle = consortFollow(ship, pos)
 	else
 		if not ship.waypoint or flat(ship.waypoint, pos) < 60 then
 			if ship.anchor then -- Sea Event ships stay around their spot
@@ -2783,6 +3258,17 @@ local function npcThink(ship, now)
 			end
 		end
 		desired = Vector3.new(ship.waypoint.X - pos.X, 0, ship.waypoint.Z - pos.Z).Unit
+	end
+	-- Ships v3 N4: nobody to chase = keep off the storms; a long leg into the wind = beat up it on a zigzag
+	if not ship.target then
+		desired = stormAway(pos, desired)
+	end
+	local leg = ship.target and flat(ship.target.root.Position, pos) or (ship.waypoint and flat(ship.waypoint, pos) or 0)
+	if (not ship.target or throttle >= 1) and leg > NPCShips.Sail.TackFrom then
+		desired = tack(ship, pos, desired, now)
+	elseif ship.tackSide then
+		ship.tackSide = nil
+		ship.model:SetAttribute("Tacking", nil)
 	end
 	-- Avoid the Doldrums, the walls and islands
 	if pos.Z > WorldShape.BeltN - 260 then
@@ -2810,6 +3296,9 @@ end
 -- (mob.target, set by MS.Provoke when hit), swing when in reach, and walk back to their posts when nobody is left.
 local CREW_SPEED = 9
 local function crewStep(ship, dt, now)
+	if ship.yielded then
+		return -- Ships v3 N4: hands up, nobody fights
+	end
 	local root = ship.root
 	local fight
 	for _, c in ipairs(ship.crew) do
@@ -2927,22 +3416,31 @@ local function stepShip(ship, dt, now)
 	end
 	local maxSpeed
 	local bow = Vector3.new(-math.sin(ship.yaw), 0, -math.cos(ship.yaw))
+	-- Mastery v2 M6: a storm blows harder but in gusts; whirlpool pull is added to the velocity below (Ships v3 N4: NPC
+	-- ships as well)
+	local sk, storm, wk, wh = 0, nil, 0, nil
+	if not ship.test then
+		sk, storm, wk, wh = Weather.At(pos.X, pos.Z, weatherList)
+	end
+	ship.stormK, ship.storm, ship.whirlK, ship.whirl = sk, storm, wk, wh
+	if sk > 0 then
+		wind *= 1 + ((Weather.Storm.WindK - 1) + 0.3 * math.sin(now * 1.7 + (ship.id or 0))) * sk
+	end
 	if ship.npc then
-		maxSpeed = ship.npc.speed * math.max(wind, 0.2) * ShipDamage.SailK(ship.sec and ship.sec.Rig and ship.sec.Rig.hp / ship.sec.Rig.max)
+		-- Ships v3 N4: NPC sails draw by the angle to the wind too, and luff when pointed into it (NPCShips.Sail.NoGo):
+		-- npcThink tacks instead
+		local ncos = Wind.Cos(bow, pos.X, pos.Z, workspace:GetServerTimeNow())
+		local nk = Wind.SailK(ncos, 0)
+		if ncos < NPCShips.Sail.NoGo then
+			nk *= NPCShips.Sail.NoGoK
+		end
+		ship.windCos, ship.sailK = ncos, nk
+		maxSpeed = ship.npc.speed * math.max(wind, 0.2) * nk * ShipDamage.SailK(ship.sec and ship.sec.Rig and ship.sec.Rig.hp / ship.sec.Rig.max)
 	else
 		-- Mastery v2 M5: the sails draw by the angle to the wind (Shared/Modules/Wind); Wind Reader (Navigator Lv 10)
 		-- adds more when running with it. The helmsman's perk counts (the owner steers).
 		local cos = Wind.Cos(bow, pos.X, pos.Z, workspace:GetServerTimeNow())
 		local d = ship.owner and R.PlayerService.Derived(ship.owner)
-		-- Mastery v2 M6: a storm blows harder but in gusts; whirlpool pull is added to the velocity below
-		local sk, storm, wk, wh = 0, nil, 0, nil
-		if not ship.test then
-			sk, storm, wk, wh = Weather.At(pos.X, pos.Z, weatherList)
-		end
-		ship.stormK, ship.storm, ship.whirlK, ship.whirl = sk, storm, wk, wh
-		if sk > 0 then
-			wind *= 1 + ((Weather.Storm.WindK - 1) + 0.3 * math.sin(now * 1.7 + ship.id)) * sk
-		end
 		ship.windCos = cos
 		ship.sailK = Wind.SailK(cos, d and d.windReader or 0)
 		-- Ships v3 N2: torn rigging cuts the sails' drive (never the oars)
@@ -3036,7 +3534,7 @@ local function stepShip(ship, dt, now)
 	if not ship.npc and ship.curDir and (ship.curK or 0) > 0 then
 		vel += ship.curDir * Currents.Drift * ship.curK -- Mastery v2 M5: a current carries the hull along
 	end
-	if not ship.npc then
+	do -- Ships v3 N4: NPC ships are spun and pulled as well
 		-- Mastery v2 M6: a storm spins ships round its eye; a whirlpool pulls them in and round (not right after a
 		-- Hard Turn: that breaks free for HARD_TURN_FREE seconds)
 		local st = ship.storm
@@ -3352,6 +3850,7 @@ function Ship.Start()
 		return { ok = true, data = run }
 	end, 0.4)
 
+	Net.Handle("ShipYieldChoice", yieldChoice, 0.5) -- Ships v3 N4: ROB / RELEASE / RECRUIT a ship that struck its colours
 	Net.Handle("RepairPointFinish", function(player, data)
 		if type(data) ~= "table" then
 			return false

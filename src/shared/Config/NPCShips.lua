@@ -85,7 +85,7 @@ return {
 	-- hull patched to RecruitHull, rig to RigBack, EXP x ReleaseExp, its old side resents it (RecruitRep). At most
 	-- MaxConsorts follow you; they sail off when you dock / sink / leave. Upkeep, loyalty and betrayal = N6.
 	Yield = { HullBelow = 0.15, RobMult = 1.5, ReleaseExp = 0.5, Reach = 30, Time = 120, LeaveAfter = 15, RigBack = 0.3, LeaveFor = 45,
-		MaxConsorts = 2, RecruitHull = 0.5, RecruitRep = { Own = -3 } },
+		MaxConsorts = 2, RecruitHull = 0.5, RecruitRig = 0.025, RecruitRep = { Own = -3 } },
 	-- Ships v3 N4: an NPC ship a storm / whirlpool sinks leaves floating cargo (Crates by tier) for Life s; sail (Pick
 	-- studs past your hull) or swim (PickSwim) through a crate for a share of that ship's drops + beli
 	Wreck = { Crates = { 3, 4, 6 }, Life = 180, Pick = 14, PickSwim = 8, Radius = 45, Notify = 1500, CrateDrop = 0.5 },

@@ -3187,7 +3187,7 @@ local function consortLeave(ship, why)
 end
 
 -- every think: still a captain at sea? a fight to join? false = it is sailing off now
-function consortCheck(ship, _now)
+function consortCheck(ship, now)
 	local pl = ship.consortOf
 	local cs = pl and pl.Parent and Ship.GetShipOf(pl)
 	if not cs or cs.sinking or not cs.root or cs.test then
@@ -3195,11 +3195,28 @@ function consortCheck(ship, _now)
 		return false
 	end
 	ship.captainShip = cs
+	-- 0.1.282 (Studio check): her crew keep mending the rig (RecruitRig/s of max); at RigBack 0.3 she crawled at ~5
+	-- studs/s and never caught up with her captain
+	local rig = ship.sec and ship.sec.Rig
+	local dt = math.min(now - (ship.mendAt or now), 1)
+	ship.mendAt = now
+	if rig and rig.max > 0 and rig.hp < rig.max and dt > 0 then
+		local was = rig.hp
+		rig.hp = math.min(rig.max, rig.hp + rig.max * YIELD.RecruitRig * dt)
+		if was <= 0 and rig.hp > 0 then
+			rigUp(ship)
+		end
+		if math.floor(was / rig.max * 10) ~= math.floor(rig.hp / rig.max * 10) then
+			setAttrs(ship)
+		end
+	end
 	if ship.target and (ship.target.sinking or not ships[ship.target.id] or not hostile(ship, ship.target)) then
 		ship.target = nil
 	end
 	if not ship.target then
-		local pos = ship.root.Position
+		-- foes around the CAPTAIN (she may trail behind): the 360 used to be measured from the consort, so a
+		-- straggler never joined the fight her captain was in
+		local pos = cs.root.Position
 		local best, bestD = nil, 360
 		for _, o in pairs(ships) do
 			if o ~= ship and not o.sinking and o.root and hostile(ship, o)

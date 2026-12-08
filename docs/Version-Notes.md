@@ -4224,3 +4224,16 @@ New version notes go at the END of the remake section.
     init.client OpenPanel whitelist). Lune: ShipHull.RowStation reads main.CFrame.Position (Lune has no Part.Position,
     the oar bench warned in tests). Config GameConfig.ShipHome. test.luau "captain's cabin (H3)" builds a Sloop + cabin;
     ui_harness snapshots panel_ShipChest. Presets do not carry a cabin yet (H5).
+
+  * 0.1.282-remake (Studio check of N4 0.1.277/0.1.278): ROB (+beli x1.5, drops, exp), RELEASE (+exp), the white flag +
+    GVYield prompt -> UI.Choose and RECRUIT (flag, plate, ConsortOf, Faction = captain's, sails off when the captain's
+    ship sinks) all PASS; stormsink leaves Wreck.Crates[tier] crates (3 for a Dinghy). Found + fixed:
+    (1) server boot: init.server.lua ran ~50 Service.Start calls without one yield; with the world rebuilt at Play
+    (place baked v61, code v69) Studio's "Script timeout: exhausted allowed execution time" fired after RecruitService
+    and every later service never started (SeaEventService = wreck crates never bobbed / were never picked up,
+    CoastBatteryService = Admin coastbattery "no fort on X", QuestService, ChestService, FruitService ...; no
+    "server ready" line). The Start loop now task.wait()s after every Start and prints any Start over 1 s. The Init loop
+    still runs in one go (a player joining between Inits would meet half-set-up services).
+    (2) consorts: the rig is mended at Yield.RecruitRig (0.025 of max per s) while she follows (at RigBack 0.3 she
+    crawled at ~5 studs/s and fell 500 studs behind), and consortCheck looks for foes within 360 of the CAPTAIN's ship
+    (was: of the consort, so a straggler never joined the fight).

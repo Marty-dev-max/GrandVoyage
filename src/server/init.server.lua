@@ -73,10 +73,19 @@ for _, name in ipairs(order) do
 	registry[name].Init(registry)
 end
 Net.StartServer()
+-- 0.1.282: yield after every Start. Studio's script timeout counts one non-yielding run of this thread, and the Start
+-- chain of ~50 services never yielded: with a big world (rebuilt at Play) it ran out of time after RecruitService, so
+-- every later service (SeaEventService, CoastBatteryService, QuestService, ChestService, ...) never started.
 for _, name in ipairs(order) do
+	local t = os.clock()
 	local ok, err = pcall(registry[name].Start)
 	if not ok then
 		warn("[GrandVoyage] " .. name .. ".Start failed: " .. tostring(err))
 	end
+	local dt = os.clock() - t
+	if dt > 1 then
+		print(string.format("[GrandVoyage] %s.Start took %.1fs", name, dt))
+	end
+	task.wait()
 end
 print("[GrandVoyage] server ready  v" .. require(ReplicatedStorage.Shared.Config.GameConfig).Version)

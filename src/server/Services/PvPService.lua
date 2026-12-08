@@ -257,6 +257,7 @@ end
 function PvP.OnPlayerKilled(victim, killer)
 	if duels[victim] == killer then
 		endDuel(victim, killer)
+		pcall(R.RecruitService.Ideal, killer, "PvPWin") -- N6 (Glory)
 		local hum = R.PlayerService.Humanoid(victim)
 		if hum then
 			hum.Health = 1 -- duels are non-lethal
@@ -267,9 +268,11 @@ function PvP.OnPlayerKilled(victim, killer)
 	if not kp or not vp then
 		return
 	end
+	pcall(R.RecruitService.Ideal, killer, "PvPWin") -- N6 (Glory)
 	if kp.faction == "Pirate" and vp.faction == "Marine" then
 		kp.bounty += 50000 + vp.baseLevel * 2000
 		R.PlayerService.Notify(killer, "Your bounty rose to 🪙" .. kp.bounty .. "!", "good")
+		pcall(R.RecruitService.Ideal, killer, "Bounty")
 	elseif kp.faction == "Marine" and vp.faction == "Pirate" then
 		kp.merit += 10
 		local reward = math.floor(vp.bounty * 0.05)
@@ -285,6 +288,7 @@ function PvP.OnMobKilled(player, def)
 		return
 	end
 	if def.isBoss then
+		pcall(R.RecruitService.Ideal, player, "Boss") -- N6 (Glory)
 		if p.faction == "Pirate" then
 			p.bounty += def.level * 5000
 		elseif p.faction == "Marine" then
@@ -299,6 +303,8 @@ function PvP.OnShipSunk(player, npcDef)
 		return
 	end
 	pcall(R.RepService.OnShipSunk, player, npcDef) -- remake R6 L2
+	local deed = npcDef.faction == "Marine" and "SinkMarine" or npcDef.faction == "Town" and "SinkMerchant" or "SinkPirate"
+	pcall(R.RecruitService.Ideal, player, deed) -- N6: the crew judges who you sink
 	if p.faction == "Pirate" and npcDef.faction == "Marine" then
 		p.bounty += npcDef.tier * 30000
 	elseif p.faction == "Marine" and npcDef.faction == "Pirate" then

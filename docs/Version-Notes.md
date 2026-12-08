@@ -4332,3 +4332,32 @@ New version notes go at the END of the remake section.
     HelmSeat (unseat before walking); the title PLAY button takes clicks through user_mouse_input at its
     AbsolutePosition once the server logged "world built" (computer-use clicks did nothing this time). The Galleon's
     deck stove was not looked at in Studio (offline test only).
+  * 0.1.289-remake (owner "Start N6", Ships v3 N6 crew loyalty; owner answers 8 Dec: NO wages (food + Ideal only),
+    deserters are gone for good (no contract left), contracts shown in the Sailors window as cards with the sailor's
+    face and still tradable; consort fleet loyalty / instigator / betrayal sails moved to N7 with mutiny):
+    Config/Recruits R.Loyalty (Start 60, Legend 45, ContractStart 50, meal Star {1,2,4} + Favorite 8, Hungry -8,
+    Cooldown 45 s per deed, VoyageEvery 600 s aboard, IdleEvery 1800 s off the ship, Desert 20, GrumbleEvery 120) +
+    R.LoyaltyTiers Devoted >= 80 x1.2 / Content >= 40 x1 / Grumbling >= 20 x0.5 / Disloyal x0 (R.Effects multiplies the
+    job + trait effect, so ShipService's Bonus, reload and crewTick repair / heal follow it; a tier change clears
+    ship.crewSig so syncDeck re-applies). R.Ideals (Freedom / Order / Gold / Glory / Kin / Horizon: icon, like, hate,
+    yes / no lines), R.IdealOf(seed + 7177) and R.FavDish(seed + 5521, any non-Feast recipe) are never saved.
+    R.IdealEvents = deed -> loyalty per Ideal (R.IdealOnce skips the cooldown). p.recruits[i].loyalty (normalize fills
+    old saves; Record carries it). RecruitService: RS.Loyalty (clamp, tier toasts, MarkDirty), RS.Ideal(player, deed)
+    (every sailor not resting reacts; the ones with a model say a line in a CrewSay BillboardGui for SayFor s; one
+    "Crew: n liked it, m didn't" toast), RS.PortCall (Ship.Dock: loyalty < Desert = removed, crew -1, CrewLost deed),
+    loyaltyClock from crewTick (Voyage / Idle deeds, a grumble from a sour sailor in sight). Hooks: PvP OnShipSunk
+    (SinkMarine / SinkPirate / SinkMerchant), OnPlayerKilled + duel win (PvPWin, Bounty), boss kill (Boss); ShipService
+    yieldChoice rob (RobShip / RobMerchant for faction Town) / release (Release), Dock (Flee = hull < 30% and hit in the
+    last 30 s; then PortCall), leaving a storm after stormK > 0.3 (Storm), DamageShip sets ship.lastHitAt; MobBrain deeds
+    (Spare / RobShip / Arrest); ChestService (Chest); ShopSell (Sell); UnlockIsland (Discover); WorldFirst rank 1
+    (WorldFirst); ReviveCrew (Revive); a sailor that got up alone after the down time (LeftDown). Meals:
+    ShipHomeService.ServeMeal: each sailor aboard (RS.Aboard with followers) takes one dish, their favourite first, else
+    the best -> loyalty Star + Favorite, none left = Hungry; morale = MealMorale[best eaten] - Hungry if anyone went
+    without; a 3 star dish = Feast deed; old unnamed deckhands alone share one dish. Contracts: MakeContract stores
+    from = UserId + loyalty; SignContract keeps it for the same captain, else ContractStart. CrewStatus sends loyalty,
+    ideal, fav, look (Recruits.Look, server only) per sailor + contracts (bag CrewContract items). UI/CrewPanel: face
+    portrait (VoxelChar.Preview + FitCamera on VoxelHead), LOYALTY bar + tier, Ideal chip (tooltip likes / hates),
+    "Loves <dish>", mood line, CONTRACT button (UI.Confirm), "Crew Contracts in your bag" cards with SIGN; window
+    860x660. Admin "loyalty" ("+20" / "-20" / "port" / "deed:<Deed>") + Dev tab row "Crew Loyalty (N6)". test.luau
+    (Random shim like bake.luau) "crew loyalty (N6)": numbers, tiers, Effects x mult, Record, deeds name real Ideals,
+    IdealOf stable, FavDish cookable, every Ideal shows up. Not checked in Studio yet.

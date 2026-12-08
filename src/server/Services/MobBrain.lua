@@ -108,6 +108,10 @@ function B.Deed(player, kind, def)
 		p.deeds[kind] = (p.deeds[kind] or 0) + 1
 	end
 	pcall(R.RepService.OnDeed, player, kind, def) -- L2 faction memory
+	local crewDeed = kind == "spared" and "Spare" or kind == "robbed" and "RobShip" or kind == "arrested" and "Arrest"
+	if crewDeed then
+		pcall(R.RecruitService.Ideal, player, crewDeed) -- N6
+	end
 	local lk = kind == "spared" and "Spare" or kind == "robbed" and "Rob" or kind == "arrested" and "Arrest"
 	if lk and def then
 		pcall(R.LegendService.Event, player, lk, def.id) -- U1 Legends

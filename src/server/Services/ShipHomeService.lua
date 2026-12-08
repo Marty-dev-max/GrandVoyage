@@ -20,6 +20,7 @@ local Net = require(Shared.Modules.Net)
 local ItemDB = require(Shared.Modules.ItemDB)
 local GameConfig = require(Shared.Config.GameConfig)
 local Recipes = require(Shared.Config.Recipes)
+local Recruits = require(Shared.Config.Recruits)
 
 local SH = {}
 local R
@@ -384,13 +385,70 @@ local function tellAboard(ship, text, kind)
 	end
 end
 
+-- take one dish out of the larder: the sailor's favourite (base id) if there is one, else the best; nil when bare
+local function takeDish(hold, fav)
+	local pick, pickStars, isFav = nil, 0, false
+	for _, e in ipairs(hold.items) do
+		local st = dishStars(e.id)
+		if st then
+			local base = string.match(e.id, "^(.-)_%d$") or e.id
+			local f = fav ~= nil and base == fav
+			if (f and not isFav) or (f == isFav and st > pickStars) then
+				pick, pickStars, isFav = e, st, f
+			end
+		end
+	end
+	if not pick then
+		return nil
+	end
+	pick.qty = (pick.qty or 1) - 1
+	if pick.qty <= 0 then
+		table.remove(hold.items, table.find(hold.items, pick))
+	end
+	return pick.id, pickStars, isFav
+end
+
+-- N6 meal time: each sailor on the ship eats one dish (favourite first) -> loyalty (Recruits.Loyalty Star / Favorite,
+-- Hungry when the larder ran out). Old unnamed deckhands share one dish. Returns dishes eaten, best stars, how many
+-- went hungry, names who got their favourite, and whether a 3-star dish was served (a Feast deed).
+function SH.ServeMeal(owner, hold)
+	local L = Recruits.Loyalty
+	local eaters = R.RecruitService.Aboard(owner, true)
+	local eaten, top, hungry, favs, feast = 0, 0, 0, {}, false
+	for _, r in ipairs(eaters) do
+		local id, st, fav = takeDish(hold, Recruits.FavDish(r))
+		if id then
+			eaten += 1
+			top = math.max(top, st)
+			feast = feast or st >= 3
+			R.RecruitService.Loyalty(owner, r, (L.Star[st] or 1) + (fav and L.Favorite or 0))
+			if fav then
+				table.insert(favs, r.name)
+			end
+		else
+			hungry += 1
+			R.RecruitService.Loyalty(owner, r, L.Hungry)
+		end
+	end
+	if #eaters == 0 then
+		local id, st = takeDish(hold, nil)
+		if id then
+			eaten, top = 1, st
+		end
+	end
+	if eaten > 0 or hungry > 0 then
+		R.PlayerService.MarkDirty(owner)
+	end
+	return eaten, top, hungry, favs, feast
+end
+
 -- once a second per launched ship (ShipService slowTick)
 function SH.MealTick(ship, now)
 	if ship.npc or ship.test or ship.sinking or not ship.morale or not ship.slot or not ship.owner then
 		return
 	end
 	local hold = holdOf(ship.owner, ship)
-	local n, best, stars = larderDishes(hold)
+	local n = larderDishes(hold)
 	if (ship.crewN or 0) <= 0 then
 		ship.mealAt = nil
 	else
@@ -401,18 +459,18 @@ function SH.MealTick(ship, now)
 		if now >= ship.mealAt then
 			ship.mealAt = now + GC.MealEvery
 			ship.model:SetAttribute("MealAt", workspace:GetServerTimeNow() + GC.MealEvery)
-			if best then
-				best.qty = (best.qty or 1) - 1
-				if best.qty <= 0 then
-					table.remove(hold.items, table.find(hold.items, best))
-				end
-				n -= 1
-				R.PlayerService.MarkDirty(ship.owner)
-				local gain = GC.MealMorale[stars] or GC.MealMorale[1]
-				ship.morale = math.min(100, ship.morale + gain)
+			local eaten, top, hungry, favs, feast = SH.ServeMeal(ship.owner, hold or { items = {} })
+			n = larderDishes(hold)
+			if eaten > 0 then
+				local gain = (GC.MealMorale[top] or GC.MealMorale[1]) - (hungry > 0 and GC.Hungry or 0)
+				ship.morale = math.clamp(ship.morale + gain, 0, 100)
 				ship.model:SetAttribute("Morale", math.floor(ship.morale))
-				local def = ItemDB.Get(best.id)
-				tellAboard(ship, "The crew sits down to " .. (def and def.name or "a meal") .. " from the larder (+" .. gain .. " morale)", "good")
+				tellAboard(ship, "The crew sits down to supper: " .. eaten .. (eaten == 1 and " dish" or " dishes") .. " eaten ("
+					.. (gain >= 0 and "+" or "") .. gain .. " morale)" .. (#favs > 0 and ("  " .. table.concat(favs, ", ") .. " got their favourite!") or "")
+					.. (hungry > 0 and ("  " .. hungry .. " went hungry") or ""), hungry > 0 and "info" or "good")
+				if feast then
+					R.RecruitService.Ideal(ship.owner, "Feast")
+				end
 			else
 				ship.morale = math.max(0, ship.morale - GC.Hungry)
 				ship.model:SetAttribute("Morale", math.floor(ship.morale))

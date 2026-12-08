@@ -1021,6 +1021,7 @@ local function setup()
 			return false, "Cannot sell (unequip it first)"
 		end
 		R.PlayerService.AddBeli(player, math.floor(math.min((def.price or 0) * 0.5, def.sellCap or math.huge)) * qty) -- sellCap: cooked food (Config/Recipes)
+		pcall(R.RecruitService.Ideal, player, "Sell") -- N6 (Gold)
 		return true
 	end, 0.2)
 end

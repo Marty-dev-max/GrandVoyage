@@ -530,6 +530,24 @@ function GW.Start()
 			end
 			ship.mealAt = 0
 			return true
+		elseif data.cmd == "loyalty" then -- 0.1.289 Ships v3 N6: "+20" / "-20" every sailor, "port" = a port call, "deed:<Deed>"
+			local p = R.DataService.Get(player)
+			if not (p and p.recruits and #p.recruits > 0) then
+				return false, "no sailors"
+			end
+			local v = tostring(data.value)
+			local deed = string.match(v, "^deed:(%w+)$")
+			if deed then
+				local liked, disliked = R.RecruitService.Ideal(player, deed)
+				return true, deed .. ": " .. liked .. " liked, " .. disliked .. " didn't"
+			elseif v == "port" then
+				return true, R.RecruitService.PortCall(player) .. " jumped ship"
+			end
+			local d = tonumber(v) or 0
+			for _, r in ipairs(p.recruits) do
+				R.RecruitService.Loyalty(player, r, d)
+			end
+			return true
 		elseif data.cmd == "hitbox" then -- 0.1.96 Combat: strike checks drawn (HitboxDebug): body boxes, reach balls, mob strike zones
 			require(script.Parent.HitboxDebug).Set(tostring(data.value) == "on")
 			return true

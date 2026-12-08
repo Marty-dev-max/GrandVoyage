@@ -149,6 +149,7 @@ local function crewTick()
 		if p and p.recruits and #p.recruits > 0 then
 			local ship = R.ShipService.GetShipOf(player)
 			local b = Recruits.Bonus(ship and ship.recruitsAboard or {}) -- CR1: Guard Ship + followers who boarded
+			pcall(RS.LoyaltyClock, player, p, ship) -- N6: Voyage / Idle deeds, grumbles
 			if ship and not ship.sinking and ship.root then
 				-- Ships v3 N3: a Carpenter works the leaks first (one every ShipDamage.Leak.CarpenterEvery s), then the hull
 				local busy = b.repair > 0 and R.ShipService.CarpenterTick(ship)
@@ -234,6 +235,10 @@ local function normalize(p)
 		end
 		if not STANCES[r.stance] then
 			r.stance = "defensive"
+			changed = true
+		end
+		if type(r.loyalty) ~= "number" then -- N6: old saves start at the new-hire value
+			r.loyalty = Recruits.LoyaltyOf(r)
 			changed = true
 		end
 	end
@@ -621,6 +626,7 @@ function RS.ReviveCrew(helper, owner, seed)
 	local hd = R.PlayerService.Derived(helper)
 	standUp(f, v, CREW.ReviveHp + (hd and hd.reviveHp or 0))
 	R.MasteryService.Add(helper, "Doctor", CREW.ReviveXP)
+	RS.Ideal(owner, "Revive") -- N6
 	if helper ~= owner then
 		R.PlayerService.Notify(owner, helper.DisplayName .. " helped " .. f.r.name .. " back up", "good")
 	end
@@ -930,6 +936,7 @@ local function followTick(dt)
 			elseif now >= v.downUntil and v.downUntil > 0 then
 				v.downUntil = 0
 				v.hp = math.max(v.hp, math.floor(v.max * 0.5))
+				task.defer(RS.Ideal, player, "LeftDown") -- N6: nobody helped them up (Kin minds)
 			elseif now >= v.downUntil and now - v.lastFight > CREW.CalmAfter and v.hp < v.max then
 				v.hp = math.min(v.max, v.hp + v.max * CREW.Regen * dt)
 			end
@@ -1134,6 +1141,209 @@ local function recruitOf(p, seed)
 	return nil
 end
 
+-- ===== N6 crew loyalty (Ships v3, owner 8 Dec 2026; Config/Recruits R.Loyalty / R.Ideals) =====
+local LOY = Recruits.Loyalty
+local deedAt = setmetatable({}, weak) -- player -> { [deed] = os.clock() }
+local timers = setmetatable({}, weak) -- player -> { sea = s aboard, idle = s ashore, grumble = os.clock() }
+
+local function modelOf(player, seed)
+	local f = followers[player] and followers[player][seed]
+	if f and f.model and f.model.Parent then
+		return f.model
+	end
+	local g = deck[player] and deck[player][seed]
+	return g and g.model and g.model.Parent and g.model or nil
+end
+
+-- a short line over a sailor's head (server-made BillboardGui: everyone near sees the crew react)
+local function sayOver(model, text, color)
+	local part = model and (model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart"))
+	if not part then
+		return
+	end
+	local old = model:FindFirstChild("CrewSay")
+	if old then
+		old:Destroy()
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "CrewSay"
+	bb.Adornee = part
+	bb.Size = UDim2.fromOffset(220, 34)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, 5.2, 0)
+	bb.MaxDistance = 90
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundColor3 = Color3.fromRGB(16, 24, 44)
+	lbl.BackgroundTransparency = 0.2
+	lbl.TextColor3 = color or Color3.new(1, 1, 1)
+	lbl.Font = Enum.Font.FredokaOne
+	lbl.TextScaled = true
+	lbl.Text = text
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
+	pad.Parent = lbl
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = lbl
+	lbl.Parent = bb
+	bb.Parent = model
+	task.delay(LOY.SayFor, function()
+		if bb.Parent then
+			bb:Destroy()
+		end
+	end)
+end
+RS.SayOver = sayOver
+
+-- change one sailor's loyalty; tells the captain when the tier changes. Returns the new value.
+function RS.Loyalty(player, r, delta)
+	local before = Recruits.LoyaltyOf(r)
+	local after = math.clamp(before + math.floor(tonumber(delta) or 0), 0, 100)
+	r.loyalty = after
+	local t0, t1 = Recruits.LoyaltyTier(before), Recruits.LoyaltyTier(after)
+	if t0 ~= t1 then
+		if t1.id == "Disloyal" then
+			R.PlayerService.Notify(player, r.name .. " is Disloyal: they will jump ship at the next port unless things change", "bad")
+		else
+			R.PlayerService.Notify(player, r.name .. " is now " .. t1.id .. " (works x" .. t1.mult .. ")", t1.min > t0.min and "good" or "bad")
+		end
+		local ship = R.ShipService.GetShipOf(player)
+		if ship then
+			ship.crewSig = nil -- syncDeck re-applies the bonus (reload) with the new tier on its next tick
+		end
+	end
+	if after ~= before then
+		R.PlayerService.MarkDirty(player)
+	end
+	return after
+end
+
+-- the captain did something (a deed in Recruits.IdealEvents): every sailor not resting at the tavern reacts by
+-- their Ideal; the ones you can see say so. Returns how many liked / disliked it.
+function RS.Ideal(player, deed)
+	local ev = Recruits.IdealEvents[deed]
+	local p = ev and player and player.Parent and R.DataService.Get(player)
+	if not (p and p.recruits and #p.recruits > 0) then
+		return 0, 0
+	end
+	if not Recruits.IdealOnce[deed] then
+		local at = deedAt[player] or {}
+		deedAt[player] = at
+		local now = os.clock()
+		if now - (at[deed] or -math.huge) < LOY.Cooldown then
+			return 0, 0
+		end
+		at[deed] = now
+	end
+	local liked, disliked = 0, 0
+	for _, r in ipairs(p.recruits) do
+		if r.order ~= "rest" then
+			local ideal = Recruits.IdealOf(r)
+			local d = ev[ideal]
+			if d and d ~= 0 then
+				RS.Loyalty(player, r, d)
+				local info = Recruits.Ideals[ideal]
+				local lines = d > 0 and info.yes or info.no
+				local m = modelOf(player, r.seed)
+				if m then
+					sayOver(m, info.icon .. " " .. lines[math.random(1, #lines)] .. (d > 0 and " +" or " ") .. d,
+						d > 0 and Color3.fromRGB(150, 240, 160) or Color3.fromRGB(255, 150, 130))
+				end
+				if d > 0 then
+					liked += 1
+				else
+					disliked += 1
+				end
+			end
+		end
+	end
+	if liked + disliked > 0 then
+		local parts = {}
+		if liked > 0 then
+			table.insert(parts, liked .. " liked it")
+		end
+		if disliked > 0 then
+			table.insert(parts, disliked .. " didn't")
+		end
+		R.PlayerService.Notify(player, "Crew: " .. table.concat(parts, ", "), liked >= disliked and "info" or "bad")
+	end
+	return liked, disliked
+end
+
+-- your ship docked at a port: Disloyal sailors (< Desert) leave for good (owner: no contract left behind)
+function RS.PortCall(player)
+	local p = player and R.DataService.Get(player)
+	if not (p and p.recruits) then
+		return 0
+	end
+	local gone = {}
+	for i = #p.recruits, 1, -1 do
+		local r = p.recruits[i]
+		if Recruits.LoyaltyOf(r) < LOY.Desert then
+			table.remove(p.recruits, i)
+			p.crew = math.max(0, (p.crew or 1) - 1)
+			if vitals[player] then
+				vitals[player][r.seed] = nil
+			end
+			local m = modelOf(player, r.seed)
+			if m then
+				sayOver(m, "I'm done with this ship. Farewell!", Color3.fromRGB(255, 150, 130))
+			end
+			table.insert(gone, r.name)
+		end
+	end
+	if #gone > 0 then
+		player:SetAttribute("Crew", p.crew)
+		R.PlayerService.MarkDirty(player)
+		local ship = R.ShipService.GetShipOf(player)
+		if ship then
+			ship.crewSig = nil
+		end
+		R.PlayerService.Notify(player, table.concat(gone, ", ") .. " jumped ship at port and won't be back", "bad")
+		RS.Ideal(player, "CrewLost")
+	end
+	return #gone
+end
+
+-- once a second (crewTick): Voyage / Idle deeds and the odd grumble from an unhappy sailor in sight
+local function loyaltyClock(player, p, ship)
+	local t = timers[player]
+	if not t then
+		t = { sea = 0, idle = 0, grumble = os.clock() }
+		timers[player] = t
+	end
+	if ship and R.ShipService.IsAboard(player, ship) then
+		t.idle = 0
+		t.sea += 1
+		if t.sea >= LOY.VoyageEvery then
+			t.sea = 0
+			RS.Ideal(player, "Voyage")
+		end
+	else
+		t.idle += 1
+		if t.idle >= LOY.IdleEvery then
+			t.idle = 0
+			RS.Ideal(player, "Idle")
+		end
+	end
+	if os.clock() - t.grumble >= LOY.GrumbleEvery then
+		t.grumble = os.clock()
+		local sour = {}
+		for _, r in ipairs(p.recruits) do
+			if Recruits.LoyaltyOf(r) < 40 and modelOf(player, r.seed) then
+				table.insert(sour, r)
+			end
+		end
+		if #sour > 0 then
+			local r = sour[math.random(1, #sour)]
+			local info = Recruits.Ideals[Recruits.IdealOf(r)]
+			sayOver(modelOf(player, r.seed), info.icon .. " " .. info.no[math.random(1, #info.no)], Color3.fromRGB(255, 190, 90))
+		end
+	end
+end
+RS.LoyaltyClock = loyaltyClock
+
 -- a Hold Here spot: the picked point if it is close to the captain and on the ground, else in front of them
 local function holdSpot(player, pos)
 	local root = R.PlayerService.Root(player)
@@ -1202,12 +1412,27 @@ local function status(player)
 		table.insert(out, {
 			seed = r.seed, name = r.name, race = r.race, prof = r.prof, stars = r.stars, skill = r.skill, trait = r.trait,
 			order = r.order, stance = r.stance, hp = math.floor(v.hp), max = v.max, down = down, where = where,
+			loyalty = Recruits.LoyaltyOf(r), ideal = Recruits.IdealOf(r), fav = Recruits.FavDish(r), variant = r.variant,
+			look = Recruits.Look(r), -- N6: the Sailors window draws their face (Look walks pairs: server only)
 			model = f and f.model or nil,
 		})
 	end
 	local guards = ship and #RS.Aboard(player, false) or 0
 	local aboard = ship and R.ShipService.IsAboard(player, ship) or false
-	return { cap = CREW.Follow, list = out, ship = ship ~= nil, guards = guards, aboard = aboard,
+	-- N6 (owner): Crew Contracts in the bag show in the Sailors window too, as cards with the sailor's face
+	local contracts = {}
+	for _, e in ipairs(p.inventory or {}) do
+		local r = e.id == "CrewContract" and e.recruit
+		if Recruits.ValidRecord(r) then
+			local mine = r.from == player.UserId
+			table.insert(contracts, {
+				uid = e.uid, seed = r.seed, name = r.name, race = r.race, variant = r.variant, prof = r.prof, stars = r.stars,
+				skill = r.skill, trait = r.trait, ideal = Recruits.IdealOf(r), fav = Recruits.FavDish(r), look = Recruits.Look(r),
+				loyalty = mine and Recruits.LoyaltyOf(r) or Recruits.Loyalty.ContractStart, mine = mine,
+			})
+		end
+	end
+	return { cap = CREW.Follow, list = out, ship = ship ~= nil, guards = guards, aboard = aboard, contracts = contracts,
 		hull = ship and ship.maxHp and math.floor(100 * math.max(0, ship.hp) / math.max(1, ship.maxHp)) or nil }
 end
 
@@ -1452,7 +1677,10 @@ function RS.Start()
 				if not R.InventoryService.AddItem(player, "CrewContract", 1) then
 					return false, "Your bag is full"
 				end
-				p.inventory[#p.inventory].recruit = table.clone(r)
+				local rec = table.clone(r)
+				rec.from = player.UserId -- N6: signed back by the same captain = loyalty kept
+				rec.loyalty = Recruits.LoyaltyOf(r)
+				p.inventory[#p.inventory].recruit = rec
 				table.remove(p.recruits, i)
 				p.crew = math.max(0, p.crew - 1)
 				player:SetAttribute("Crew", p.crew)
@@ -1487,7 +1715,10 @@ function RS.Start()
 				break
 			end
 		end
-		table.insert(p.recruits, Recruits.Record(r))
+		local rec = Recruits.Record(r)
+		-- N6: a sailor sold on starts over with the new captain; your own contract keeps their loyalty
+		rec.loyalty = (r.from == player.UserId and Recruits.LoyaltyOf(r)) or Recruits.Loyalty.ContractStart
+		table.insert(p.recruits, rec)
 		p.crew += 1
 		player:SetAttribute("Crew", p.crew)
 		R.PlayerService.MarkDirty(player)

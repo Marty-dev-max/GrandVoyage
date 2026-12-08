@@ -3,10 +3,16 @@
 -- Controllers/CrewOrders). One card per recruited sailor: portrait (their model while they walk with you, else the
 -- job icon), stars + tier, job, HP bar, where they are now, ORDER buttons (Follow / Guard Ship / Hold Here / Rest)
 -- and STANCE buttons (Aggressive / Defensive / Passive). Server: RecruitService CrewStatus / CrewOrder / CrewStance.
--- Dismiss / Contract stay at the Tavern Keeper. Built only from UIKit helpers (the UI overhaul restyles it).
+-- Dismiss stays at the Tavern Keeper. Built only from UIKit helpers (the UI overhaul restyles it).
+-- N6 (0.1.289, owner): every card shows the sailor's FACE (VoxelChar from the look the server sends), LOYALTY (bar +
+-- tier: Devoted x1.2 / Content / Grumbling x0.5 / Disloyal = no work, leaves at the next port), their IDEAL (likes /
+-- hates in the tooltip), favourite dish and mood, and a CONTRACT button; Crew Contracts in the bag are cards below
+-- the sailors (face, stats, the loyalty they would start with) with SIGN.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Recruits = require(ReplicatedStorage.Shared.Config.Recruits)
 local Net = require(ReplicatedStorage.Shared.Modules.Net)
+local ItemDB = require(ReplicatedStorage.Shared.Modules.ItemDB)
+local VoxelChar = require(ReplicatedStorage.Shared.Modules.VoxelChar)
 local UI = require(script.Parent.UIKit)
 
 local CP = {}
@@ -72,19 +78,69 @@ local function choiceRow(parent, y, title, opts, current, onPick)
 	end
 end
 
+-- N6: a head-and-shoulders portrait of the sailor (still), built from the look the server sent; false if none
+local function facePortrait(stage, s, size)
+	if type(s.look) ~= "table" then
+		return false
+	end
+	local ok = pcall(function()
+		local m = VoxelChar.Preview(s.look, s.race, s.variant, nil, { lite = true })
+		local vp = UI.New("ViewportFrame", {
+			Name = "Face", BackgroundTransparency = 1, Size = UDim2.fromOffset(size, size),
+			Ambient = Color3.fromRGB(170, 170, 190), LightColor = Color3.fromRGB(255, 250, 240), LightDirection = Vector3.new(-0.6, -1, -0.8),
+			Parent = stage,
+		})
+		m.Parent = vp
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 32
+		local pos, at = VoxelChar.FitCamera(m, math.rad(18), 0.06, 32, "VoxelHead", 1.9)
+		cam.CFrame = CFrame.lookAt(pos, at - Vector3.new(0, 0.35, 0))
+		cam.Parent = vp
+		vp.CurrentCamera = cam
+	end)
+	return ok
+end
+
+local function dishName(id)
+	local def = id and ItemDB.Get(id)
+	return def and def.name or tostring(id or "?")
+end
+
+-- N6: LOYALTY bar + tier, IDEAL chip (tooltip: likes / hates), favourite dish + mood
+local function loyaltyRow(row, y, s)
+	local v = tonumber(s.loyalty) or Recruits.Loyalty.Start
+	local tier = Recruits.LoyaltyTier(v)
+	UI.Text(row, "LOYALTY", 12, T.TextSoft, "Display", { Position = UDim2.fromOffset(146, y + 2), Size = UDim2.fromOffset(72, 18), TextWrapped = false })
+	local bar = UI.Bar(row, tier.color, UDim2.fromOffset(220, 18), v .. "  " .. string.upper(tier.id), math.clamp(v / 100, 0, 1))
+	bar.back.Position = UDim2.fromOffset(222, y)
+	local info = Recruits.Ideals[s.ideal or ""]
+	if info then
+		local chip = UI.Text(row, info.icon .. " " .. s.ideal, 14, T.Gold, "Display",
+			{ Position = UDim2.fromOffset(454, y), Size = UDim2.fromOffset(130, 20), TextWrapped = false })
+		UI.Tooltip(chip, function()
+			return "<b>Ideal: " .. s.ideal .. "</b>\nLikes: " .. info.like .. "\nHates: " .. info.hate, T.Gold
+		end)
+	end
+	UI.Text(row, "🍖 Loves " .. dishName(s.fav), 13, T.TextSoft, "Semi",
+		{ Position = UDim2.fromOffset(590, y + 1), Size = UDim2.new(1, -600, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+	local mood = UI.Text(row, tier.mood .. "  •  works x" .. tier.mult, 13, tier.color, "Semi",
+		{ Position = UDim2.fromOffset(146, y + 24), Size = UDim2.new(1, -160, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+	return bar, mood
+end
+
 -- one sailor card; returns the live widgets (hp bar, state line) for the refresh loop
 local function card(parent, order, s, apply)
 	local prof = Recruits.Professions[s.prof] or {}
 	local tier = Recruits.Tier(s)
-	local row = New("Frame", { Name = "Sailor_" .. tostring(s.seed), BackgroundColor3 = T.PanelDeep, Size = UDim2.new(1, -10, 0, 176), LayoutOrder = order, Parent = parent })
+	local row = New("Frame", { Name = "Sailor_" .. tostring(s.seed), BackgroundColor3 = T.PanelDeep, Size = UDim2.new(1, -10, 0, 226), LayoutOrder = order, Parent = parent })
 	UI.Corner(row, 10)
 	UI.Stroke(row, tier.color:Lerp(T.Edge, 0.5), 2)
 	New("Frame", { BackgroundColor3 = tier.color, BorderSizePixel = 0, Size = UDim2.new(0, 6, 1, 0), Parent = row })
 	-- portrait: the walking model when it is near, else the job icon on the tier colour
 	local stage = New("Frame", { BackgroundColor3 = tier.color:Lerp(T.PanelDeep, 0.6), Position = UDim2.fromOffset(14, 10), Size = UDim2.fromOffset(120, 120), ClipsDescendants = true, Parent = row })
 	UI.Corner(stage, 10)
-	local shown = false
-	if typeof(s.model) == "Instance" and s.model.Parent then
+	local shown = facePortrait(stage, s, 120)
+	if not shown and typeof(s.model) == "Instance" and s.model.Parent then
 		local ok = pcall(function()
 			local m = s.model:Clone()
 			for _, d in ipairs(m:GetDescendants()) do
@@ -117,14 +173,62 @@ local function card(parent, order, s, apply)
 	choiceRow(row, 132, "STANCE", CP.Stances, s.stance, function(id)
 		apply("CrewStance", { seed = s.seed, stance = id })
 	end)
-	return { bar = bar, where = where, order = s.order, stance = s.stance }
+	local lbar = loyaltyRow(row, 176, s)
+	-- CONTRACT: the sailor leaves the crew as a Crew Contract item (sell it in a stall, or sign it back)
+	local cbtn, ch = UI.Button(row, "CONTRACT", T.Panel, UDim2.fromOffset(120, 32), function()
+		UI.Confirm("Write " .. (s.name or "this sailor") .. " into a Crew Contract? They leave your crew; the contract goes to your bag (sell it, or sign it back: their loyalty stays with you).", function()
+			apply("MakeContract", { seed = s.seed })
+		end, nil, "WRITE IT", "KEEP")
+	end)
+	cbtn.TextSize = 12
+	ch.Name = "Contract"
+	ch.Position = UDim2.fromOffset(14, 160)
+	return { bar = bar, where = where, order = s.order, stance = s.stance, loyalty = lbar }
+end
+
+-- N6: a Crew Contract from the bag as a card: face, stars, job, Ideal, the loyalty they start with, SIGN
+local function contractCard(parent, order, c, apply)
+	local prof = Recruits.Professions[c.prof] or {}
+	local tier = Recruits.Tier(c)
+	local row = New("Frame", { Name = "Contract_" .. tostring(c.uid), BackgroundColor3 = T.Inset or T.PanelDeep, Size = UDim2.new(1, -10, 0, 120), LayoutOrder = order, Parent = parent })
+	UI.Corner(row, 10)
+	UI.Stroke(row, T.Gold, 2)
+	local stage = New("Frame", { BackgroundColor3 = tier.color:Lerp(T.PanelDeep, 0.6), Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(100, 100), ClipsDescendants = true, Parent = row })
+	UI.Corner(stage, 10)
+	if not facePortrait(stage, c, 100) then
+		local chip = UI.IconChip(stage, prof.icon or "🧑‍✈️", tier.color, 70)
+		chip.AnchorPoint = Vector2.new(0.5, 0.5)
+		chip.Position = UDim2.fromScale(0.5, 0.5)
+	end
+	UI.Text(row, "📜 " .. (c.name or "?"), 17, tier.color, "Display", { Position = UDim2.fromOffset(122, 8), Size = UDim2.new(1, -270, 0, 24), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+	UI.Text(row, string.rep("★", c.stars or 1) .. " " .. tier.name .. "  •  " .. (prof.icon or "") .. " " .. (prof.name or "") .. "  •  Skill " .. (c.skill or 100) .. "%  •  " .. Recruits.EffectText(c), 13, T.TextSoft, "Semi",
+		{ Position = UDim2.fromOffset(122, 34), Size = UDim2.new(1, -270, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+	local info = Recruits.Ideals[c.ideal or ""]
+	local lt = Recruits.LoyaltyTier(c.loyalty or Recruits.Loyalty.ContractStart)
+	UI.Text(row, (info and (info.icon .. " " .. c.ideal .. "  •  ") or "") .. "🍖 Loves " .. dishName(c.fav), 13, T.Gold, "Semi",
+		{ Position = UDim2.fromOffset(122, 58), Size = UDim2.new(1, -270, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+	UI.Text(row, (c.mine and "Your own contract: loyalty " or "New captain: starts at loyalty ") .. (c.loyalty or "?") .. " (" .. lt.id .. ")", 13, lt.color, "Semi",
+		{ Position = UDim2.fromOffset(122, 82), Size = UDim2.new(1, -270, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+	local _, h = UI.Button(row, "SIGN", T.Green, UDim2.fromOffset(120, 40), function()
+		apply("SignContract", { uid = c.uid })
+	end)
+	h.Name = "Sign"
+	h.AnchorPoint = Vector2.new(1, 0.5)
+	h.Position = UDim2.new(1, -12, 0.5, 0)
 end
 
 -- the order / stance of every sailor in one string: a change means the cards must be rebuilt
 local function shape(list)
 	local parts = {}
 	for _, s in ipairs(list) do
-		table.insert(parts, tostring(s.seed) .. s.order .. s.stance .. tostring(s.model ~= nil))
+		table.insert(parts, tostring(s.seed) .. s.order .. s.stance .. tostring(s.model ~= nil) .. Recruits.LoyaltyTier(tonumber(s.loyalty) or 60).id)
+	end
+	return table.concat(parts, ";")
+end
+local function shapeContracts(list)
+	local parts = {}
+	for _, c in ipairs(list or {}) do
+		table.insert(parts, tostring(c.uid))
 	end
 	return table.concat(parts, ";")
 end
@@ -132,7 +236,7 @@ end
 function CP.Open()
 	local res = Net.Request("CrewStatus", {})
 	local data = res.ok and type(res.data) == "table" and res.data or { cap = 4, list = {} }
-	local win = UI.Window(ID, "Sailors", UDim2.fromOffset(780, 620), T.Ocean, "🧑‍✈️")
+	local win = UI.Window(ID, "Sailors", UDim2.fromOffset(860, 660), T.Ocean, "🧑‍✈️")
 	UI.List(win.body, nil, 8)
 	local head = UI.Section(win.body, "🧑‍✈️", "Your Sailors", T.Ocean, "")
 	head.LayoutOrder = 1
@@ -142,7 +246,7 @@ function CP.Open()
 	local scroll = UI.Scroll(win.body, UDim2.new(1, 0, 1, -140))
 	scroll.LayoutOrder = 4
 	UI.List(scroll, nil, 8)
-	UI.Text(win.body, "Hold the Sailors key for quick orders (attack, fall back, hold, stand down, help up). Dismiss or make a contract at the Tavern Keeper.",
+	UI.Text(win.body, "Hold the Sailors key for quick orders. Loyalty: feed them from the Larder (their favourite most of all) and sail by their Ideal; a Disloyal sailor leaves at the next port.",
 		12, T.TextSoft, "Semi", { Size = UDim2.new(1, -8, 0, 32), LayoutOrder = 5, TextWrapped = true })
 	local live, built = {}, nil
 	local function render(d)
@@ -160,7 +264,7 @@ function CP.Open()
 			warnL.Text = "No ship out: Guard Ship sailors board when you uncork it."
 			warnL.TextColor3 = T.TextSoft
 		end
-		local sh = shape(list)
+		local sh = shape(list) .. "|" .. shapeContracts(data.contracts)
 		if sh == built then
 			-- same cards: only the live parts move
 			for _, s in ipairs(list) do
@@ -170,6 +274,10 @@ function CP.Open()
 					w.bar:Set(math.clamp((s.hp or 0) / max, 0, 1), (s.hp or 0) .. " / " .. max)
 					w.where.Text = s.where or ""
 					w.where.TextColor3 = s.down and T.Red or T.Text
+					if w.loyalty then
+						local v = tonumber(s.loyalty) or 60
+						w.loyalty:Set(math.clamp(v / 100, 0, 1), v .. "  " .. string.upper(Recruits.LoyaltyTier(v).id))
+					end
 				end
 			end
 			return
@@ -185,6 +293,11 @@ function CP.Open()
 			local r = req(action, payload)
 			if r.ok and type(r.data) == "table" then
 				render(r.data)
+			elseif r.ok then
+				local s2 = Net.Request("CrewStatus", {}) -- contracts answer with a message only: fetch the new state
+				if s2.ok and type(s2.data) == "table" and scroll.Parent then
+					render(s2.data)
+				end
 			end
 		end
 		for i, s in ipairs(list) do
@@ -193,6 +306,13 @@ function CP.Open()
 		if #list == 0 then
 			UI.Text(scroll, "No sailors yet. Sailors looking for a ship hang around the Tavern Keeper: walk up to one and press E.", 15, T.TextSoft, "Semi",
 				{ Size = UDim2.new(1, -8, 0, 44), LayoutOrder = 1, TextWrapped = true })
+		end
+		local cons = data.contracts or {}
+		if #cons > 0 then
+			UI.Text(scroll, "📜 Crew Contracts in your bag (" .. #cons .. ")", 16, T.Gold, "Display", { Name = "ContractsHead", Size = UDim2.new(1, -8, 0, 28), LayoutOrder = 600, TextWrapped = false })
+			for i, c in ipairs(cons) do
+				contractCard(scroll, 600 + i, c, apply)
+			end
 		end
 	end
 	render(data)

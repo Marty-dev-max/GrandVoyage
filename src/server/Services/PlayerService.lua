@@ -1437,6 +1437,9 @@ function PS.UnlockIsland(player, islandId)
 		-- 0.1.81 (owner): exploring pays EXP (a share of your current level's bar, so it matters at every level)
 		local exp = math.floor(Formulas.BaseExpToNext(p.baseLevel) * GameConfig.CombatExp.IslandShare)
 		task.defer(PS.GiveExp, player, exp, math.floor(exp * 0.5), nil, { kind = "explore" })
+		if R.RecruitService then
+			task.defer(R.RecruitService.Ideal, player, "Discover") -- N6 (Horizon)
+		end
 	end
 	if p then
 		p.lastIsland = islandId

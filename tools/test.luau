@@ -11,7 +11,9 @@ local function req(mod)
 	if cache[key] then return cache[key] end
 	local env = setmetatable({ script = mod, require = req, game = place,
 		Vector3 = roblox.Vector3, Vector2 = roblox.Vector2, Color3 = roblox.Color3, CFrame = roblox.CFrame,
-		UDim2 = roblox.UDim2, Enum = roblox.Enum, Instance = roblox.Instance }, { __index = getfenv() })
+		UDim2 = roblox.UDim2, Enum = roblox.Enum, Instance = roblox.Instance,
+		-- same Random shim as tools/bake.luau (0.1.289: Config/Recruits picks Ideals / favourite dishes from the seed)
+		Random = { new = function(seed) local s = (math.floor(math.abs(seed or 1)) % 2147483646) + 1; local function nxt() s = (s * 48271) % 2147483647; return s / 2147483647 end; return { NextNumber = function(_, a, b) a = a or 0; b = b or 1; return a + nxt() * (b - a) end, NextInteger = function(_, a, b) return a + math.min(b - a, math.floor(nxt() * (b - a + 1))) end } end } }, { __index = getfenv() })
 	local fn = luau.load(mod.Source, { debugName = mod:GetFullName(), environment = env })
 	local r = fn()
 	cache[key] = r
@@ -1956,6 +1958,60 @@ do
 		end
 	end
 	print("  galley stove + larder (N5):", errors == before)
+end
+-- 0.1.289 Ships v3 N6: crew loyalty (food + Ideals, no wages)
+do
+	local before = errors
+	local Rc = req(Shared.Config.Recruits)
+	local Recipes = req(Shared.Config.Recipes)
+	local L = Rc.Loyalty
+	check(L and L.Start > L.Desert and L.ContractStart > L.Desert and L.LegendStart > L.Desert and L.Hungry < 0 and L.Favorite > 0
+		and L.Star[1] > 0 and L.Star[1] <= L.Star[2] and L.Star[2] <= L.Star[3], "N6: Recruits.Loyalty numbers")
+	-- tiers: sorted high to low, Disloyal works for nothing, Desert sits at the Disloyal line
+	local prev = math.huge
+	for _, t in ipairs(Rc.LoyaltyTiers) do
+		check(t.min < prev and typeof(t.color) == "Color3" and type(t.mood) == "string", "N6: tier " .. t.id)
+		prev = t.min
+	end
+	check(Rc.LoyaltyTier(100).id == "Devoted" and Rc.LoyaltyTier(60).id == "Content" and Rc.LoyaltyTier(25).id == "Grumbling"
+		and Rc.LoyaltyTier(0).id == "Disloyal" and Rc.LoyaltyTier(0).mult == 0, "N6: LoyaltyTier")
+	check(Rc.LoyaltyTier(L.Desert).id ~= "Disloyal" and Rc.LoyaltyTier(L.Desert - 1).id == "Disloyal", "N6: Desert = the Disloyal line")
+	-- effects follow the tier
+	local base = { seed = 1, prof = "Gunner", stars = 3, skill = 100, trait = "Rower" }
+	local function reload(v)
+		local c = table.clone(base)
+		c.loyalty = v
+		return Rc.Effects(c).reload or 0
+	end
+	check(math.abs(reload(90) - reload(60) * 1.2) < 1e-9 and math.abs(reload(30) - reload(60) * 0.5) < 1e-9 and reload(5) == 0, "N6: Effects x tier mult")
+	check(Rc.LoyaltyOf({ stars = 5 }) == L.LegendStart and Rc.LoyaltyOf({ stars = 2 }) == L.Start and Rc.LoyaltyOf({ loyalty = 140 }) == 100, "N6: LoyaltyOf defaults / clamp")
+	check(Rc.Record({ seed = 3, name = "A", prof = "Cook", stars = 1 }).loyalty == L.Start, "N6: Record carries loyalty")
+	-- Ideals: every deed names real Ideals, every Ideal has lines; seed picks are stable and valid
+	for deed, ev in pairs(Rc.IdealEvents) do
+		for ideal, d in pairs(ev) do
+			check(Rc.Ideals[ideal] ~= nil and d ~= 0, "N6: deed " .. deed .. " -> " .. tostring(ideal))
+		end
+	end
+	for _, id in ipairs(Rc.IdealOrder) do
+		local i = Rc.Ideals[id]
+		check(i and #i.yes > 0 and #i.no > 0 and i.like and i.hate and i.icon, "N6: Ideal " .. id)
+	end
+	local seen, favs = {}, {}
+	for s = 1, 400 do
+		local c = { seed = s * 7919 }
+		local a = Rc.IdealOf(c)
+		check(a == Rc.IdealOf(c), "N6: IdealOf stable")
+		seen[a] = true
+		local f = Rc.FavDish(c)
+		check(Recipes.ById[f] ~= nil and Recipes.ById[f].tier ~= "Feast", "N6: FavDish is a cookable dish")
+		favs[f] = true
+	end
+	local n = 0
+	for _ in pairs(seen) do
+		n += 1
+	end
+	check(n == #Rc.IdealOrder, "N6: all Ideals show up across seeds")
+	print("  crew loyalty (N6):", errors == before)
 end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then

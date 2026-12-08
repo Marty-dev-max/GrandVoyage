@@ -1351,6 +1351,7 @@ function Ship.DamageShip(ship, dmg, srcShip, player, noFlood)
 		dmg *= NPCShips.NpcVsNpc or 1
 	end
 	ship.hp -= dmg
+	ship.lastHitAt = os.clock() -- N6: docking right after a hit on a battered hull = fleeing (Ship.Dock)
 	if ship.owner then
 		pcall(R.RecruitService.ShipHit, ship, dmg) -- CR1 (owner: parked ships can sink): alert the captain who is away
 	end
@@ -1854,6 +1855,8 @@ function Ship.Dock(player)
 		return false, "Sail closer to a dock"
 	end
 	local riders = playersOn(ship)
+	-- N6: docking on a battered hull right after a hit = running from a fight (Glory minds)
+	local fled = ship.maxHp and ship.hp < ship.maxHp * 0.3 and os.clock() - (ship.lastHitAt or -math.huge) < 30
 	despawn(ship)
 	local island = Islands.ById[dock.islandId]
 	for _, pl in ipairs(riders) do
@@ -1862,6 +1865,10 @@ function Ship.Dock(player)
 		end
 		R.PlayerService.TeleportTo(pl, dock.landCf)
 	end
+	if fled then
+		pcall(R.RecruitService.Ideal, player, "Flee")
+	end
+	pcall(R.RecruitService.PortCall, player) -- N6: Disloyal sailors jump ship here, for good
 	return true, "Docked at " .. (island and island.name or "a sea fort")
 end
 
@@ -3349,12 +3356,14 @@ local function yieldChoice(player, data)
 		R.MonsterService.RollDrops(player, { drops = def.drops, beli = { math.floor(b[1] * YIELD.RobMult), math.floor(b[2] * YIELD.RobMult) } }, YIELD.RobMult, at)
 		R.PartyService.ShareExp(player, def.exp, def.exp * 0.6, at)
 		standing(player, Factions.Gain.Rob, def)
+		pcall(R.RecruitService.Ideal, player, def.faction == "Town" and "RobMerchant" or "RobShip") -- N6
 		ship.robbed = true
 		text = "ROBBED!"
 		sailOff(ship, YIELD.LeaveAfter)
 	elseif data.choice == "release" then
 		R.PlayerService.GiveExp(player, def.exp * YIELD.ReleaseExp, def.exp * YIELD.ReleaseExp * 0.6, at)
 		standing(player, Factions.Gain.Spare, def)
+		pcall(R.RecruitService.Ideal, player, "Release") -- N6
 		text = "THANK YOU!"
 		sailOff(ship, YIELD.LeaveAfter)
 	elseif data.choice == "recruit" then
@@ -3632,6 +3641,16 @@ local function stepShip(ship, dt, now)
 		sk, storm, wk, wh = Weather.At(pos.X, pos.Z, weatherList)
 	end
 	ship.stormK, ship.storm, ship.whirlK, ship.whirl = sk, storm, wk, wh
+	if ship.owner and not ship.npc then -- N6: a crew that sailed through a storm (Horizon likes it)
+		if sk > 0.3 then
+			ship.inStorm = true
+		elseif sk <= 0 and ship.inStorm then
+			ship.inStorm = nil
+			if not ship.sinking then
+				task.defer(R.RecruitService.Ideal, ship.owner, "Storm")
+			end
+		end
+	end
 	if sk > 0 then
 		wind *= 1 + ((Weather.Storm.WindK - 1) + 0.3 * math.sin(now * 1.7 + (ship.id or 0))) * sk
 	end

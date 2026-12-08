@@ -4996,6 +4996,11 @@ function Panels.Settings(args)
 			-- Ships v3 N5: serve the crew's meal from the larder now (24 min apart in play); "low" drops morale to 25 first
 			devGrid("Galley + Larder (N5)", "🍖", T.Gold, { { "Crew meal now", "meal", "" }, { "Morale 25 + meal", "meal", "low" },
 				{ "+6 Raw Meat", "give", "RawMeat:6" }, { "+3 Fresh Fish", "give", "FreshFish:3" } })
+			devGrid("Crew Loyalty (N6)", "🤝", T.Green, { { "Loyalty +20 all", "loyalty", "+20" }, { "Loyalty -20 all", "loyalty", "-20" },
+				{ "Deed: Boss (Glory)", "loyalty", "deed:Boss" }, { "Deed: Rob ship (Gold)", "loyalty", "deed:RobShip" },
+				{ "Deed: New island (Horizon)", "loyalty", "deed:Discover" }, { "Deed: Release (Order)", "loyalty", "deed:Release" },
+				{ "Deed: Sink Marine (Freedom)", "loyalty", "deed:SinkMarine" }, { "Deed: Revive (Kin)", "loyalty", "deed:Revive" },
+				{ "Port call (Disloyal leave)", "loyalty", "port" }, { "+2 Grilled Fish", "give", "GrilledFish:2" } })
 			devGrid("NPC Ships + White Flag (N4)", "⚐", T.Red, { { "Spawn Pirate Dinghy ahead", "shippart", "spawn:Pirate1" },
 				{ "Spawn Marine Sloop ahead", "shippart", "spawn:Marine1" }, { "Strike its colours", "shippart", "yield" }, { "Storm on it", "shippart", "storm" },
 				{ "Storm sinks it (wreck)", "shippart", "stormsink" }, { "NPC ship info", "shippart", "info" }, { "Chain Shot it", "shippart", "chain" } })

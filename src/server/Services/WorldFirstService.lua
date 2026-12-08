@@ -95,6 +95,9 @@ function WF.Claim(player, key)
 		R.PlayerService.MarkDirty(player)
 		if player.Parent then
 			reward(player, key, rank)
+			if rank == 1 then
+				pcall(R.RecruitService.Ideal, player, "WorldFirst") -- N6 (Glory): the very first in the world
+			end
 		end
 	end)
 end

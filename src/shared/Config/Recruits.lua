@@ -130,17 +130,124 @@ function R.Look(c)
 	return Looks.Sanitize(Looks.Random(Random.new(c.seed + 99), true)) -- 0.1.237: classic styles, old draw order
 end
 
--- what one recruit adds: { stat = value } (job effect x tier x Skill, plus the Trait)
+-- ===== N6 crew loyalty (Ships v3, owner 8 Dec 2026: no wages, food + Ideals only) =====
+-- Every sailor has Loyalty 0-100 (p.recruits[i].loyalty). Meals from the ship's Larder (ShipHomeService.MealTick:
+-- each sailor aboard eats one dish a day, their favourite first) and the captain's deeds measured against the
+-- sailor's IDEAL (RecruitService.Ideal) move it. The tier sets how well they work (R.Effects x mult); a Disloyal
+-- sailor (< Desert) jumps ship at the next port and is gone for good (no contract left behind).
+R.Loyalty = {
+	Start = 60, -- a new hire
+	LegendStart = 45, -- 5-star sailors are proud: harder to win over
+	ContractStart = 50, -- a contract signed by someone else than who wrote it (a sailor sold on)
+	Hungry = -8, -- meal time and nothing left in the larder for them
+	Star = { 1, 2, 4 }, -- a dish of n stars
+	Favorite = 8, -- their favourite dish (any stars), on top of the stars
+	Cooldown = 45, -- s before the same deed counts again (per captain)
+	VoyageEvery = 600, -- s aboard your own ship -> a Voyage deed (Horizon likes it)
+	IdleEvery = 1800, -- s off your ship -> an Idle deed (Horizon hates it)
+	Desert = 20, -- below this when your ship docks: they leave for good
+	SayFor = 4, -- s a reaction line floats over their head
+	GrumbleEvery = 120, -- s: a Grumbling / Disloyal sailor in sight complains now and then
+}
+R.LoyaltyTiers = {
+	{ id = "Devoted", min = 80, mult = 1.2, color = Color3.fromRGB(120, 220, 140), mood = "Would follow you into a maelstrom" },
+	{ id = "Content", min = 40, mult = 1, color = Color3.fromRGB(150, 200, 255), mood = "Content with the work" },
+	{ id = "Grumbling", min = 20, mult = 0.5, color = Color3.fromRGB(255, 190, 90), mood = "Grumbles about how things are run" },
+	{ id = "Disloyal", min = 0, mult = 0, color = Color3.fromRGB(255, 100, 90), mood = "Talks of jumping ship at the next port" },
+}
+function R.LoyaltyOf(c)
+	local v = c and tonumber(c.loyalty)
+	if v then
+		return math.clamp(math.floor(v + 0.5), 0, 100)
+	end
+	return (c and c.stars == #R.Tiers) and R.Loyalty.LegendStart or R.Loyalty.Start
+end
+function R.LoyaltyTier(v)
+	for _, t in ipairs(R.LoyaltyTiers) do
+		if v >= t.min then
+			return t
+		end
+	end
+	return R.LoyaltyTiers[#R.LoyaltyTiers]
+end
+
+-- Ideals: what a sailor believes in. Picked from the seed (never saved): likes / hates are deeds (R.IdealEvents)
+R.Ideals = {
+	Freedom = { icon = "🏴", like = "Defying the Marines, a growing bounty", hate = "Siding with the Marines",
+		yes = { "Ha! No flag owns us!", "Let them chase us!", "That's the pirate life!" },
+		no = { "Since when do we bow to the Navy?", "I didn't sign on to be a lapdog." } },
+	Order = { icon = "⚖️", like = "Sinking pirates, sparing and arresting", hate = "Robbing honest ships, harming towns",
+		yes = { "Justice is served.", "The seas are safer for it.", "Well done, Captain." },
+		no = { "That was a merchant, Captain!", "Honest folk, robbed. I don't like it." } },
+	Gold = { icon = "🪙", like = "Loot, chests, robbing ships, good sales", hate = "Letting a prize go for nothing",
+		yes = { "Now THAT'S a haul!", "Coin, coin, coin!", "Fill the hold!" },
+		no = { "We let all that loot sail away?", "Charity doesn't pay my debts." } },
+	Glory = { icon = "🏆", like = "Bosses, duels won, world firsts", hate = "Running from a fight",
+		yes = { "They'll sing about this one!", "What a fight!", "Glory to the crew!" },
+		no = { "We ran. Cowards run.", "Turned tail... shameful." } },
+	Kin = { icon = "🤝", like = "Helping crewmates up, sparing, feasts", hate = "A crewmate left behind or lost",
+		yes = { "That's how a crew looks after its own.", "Family first!", "A fine table, all together." },
+		no = { "We left them lying there...", "We lost one of our own." } },
+	Horizon = { icon = "🧭", like = "New islands, storms, long voyages", hate = "Idling in port",
+		yes = { "Land ho! Somewhere new!", "Feel that wind!", "Another league behind us." },
+		no = { "When do we sail again?", "I'm rotting on this dock." } },
+}
+R.IdealOrder = { "Freedom", "Order", "Gold", "Glory", "Kin", "Horizon" }
+function R.IdealOf(c)
+	return R.IdealOrder[Random.new((c and c.seed or 0) + 7177):NextInteger(1, #R.IdealOrder)]
+end
+-- loyalty change per Ideal for each deed (RecruitService.Ideal(player, deed)); deeds in R.IdealOnce skip the cooldown
+R.IdealEvents = {
+	SinkMarine = { Freedom = 6, Order = -4 },
+	SinkPirate = { Order = 6, Gold = 2, Freedom = -3 },
+	SinkMerchant = { Order = -6, Gold = 3 },
+	RobShip = { Freedom = 4, Gold = 5 },
+	RobMerchant = { Order = -6, Gold = 5, Freedom = 2 },
+	Release = { Order = 5, Kin = 2, Gold = -4 },
+	Spare = { Order = 4, Kin = 4 },
+	Arrest = { Order = 6, Freedom = -4 },
+	Bounty = { Freedom = 3 },
+	Chest = { Gold = 3 },
+	Sell = { Gold = 2 },
+	Boss = { Glory = 8 },
+	PvPWin = { Glory = 6 },
+	WorldFirst = { Glory = 10 },
+	Flee = { Glory = -8 },
+	Revive = { Kin = 5 },
+	LeftDown = { Kin = -3 },
+	CrewLost = { Kin = -6 },
+	Feast = { Kin = 3 },
+	Discover = { Horizon = 8 },
+	Storm = { Horizon = 6 },
+	Voyage = { Horizon = 2 },
+	Idle = { Horizon = -4 },
+}
+R.IdealOnce = { Discover = true, Boss = true, WorldFirst = true, Voyage = true, Idle = true, Storm = true, Flee = true, CrewLost = true, Feast = true }
+
+-- their favourite dish (a Recipes base id), from the seed; never the Feast tier
+function R.FavDish(c)
+	local Recipes = require(script.Parent.Recipes)
+	local pool = {}
+	for _, rc in ipairs(Recipes.List) do
+		if rc.tier ~= "Feast" then
+			table.insert(pool, rc.id)
+		end
+	end
+	return pool[Random.new((c and c.seed or 0) + 5521):NextInteger(1, #pool)]
+end
+
+-- what one recruit adds: { stat = value } (job effect x tier x Skill, plus the Trait), x their loyalty tier (N6)
 function R.Effects(c)
 	local out = {}
 	local p = R.Professions[c.prof]
 	local stars = c.stars or 1
+	local m = R.LoyaltyTier(R.LoyaltyOf(c)).mult
 	if p then
-		out[p.stat] = p.per * stars * (c.skill or 100) / 100
+		out[p.stat] = p.per * stars * (c.skill or 100) / 100 * m
 	end
 	local tp = c.trait and R.Professions[c.trait]
 	if tp then
-		out[tp.stat] = (out[tp.stat] or 0) + tp.per * stars * R.TraitShare
+		out[tp.stat] = (out[tp.stat] or 0) + tp.per * stars * R.TraitShare * m
 	end
 	return out
 end
@@ -170,7 +277,8 @@ end
 
 -- the saved record of a recruit (p.recruits entries, Crew Contract items)
 function R.Record(c)
-	return { seed = c.seed, name = c.name, race = c.race, variant = c.variant, prof = c.prof, stars = c.stars, skill = c.skill, trait = c.trait }
+	return { seed = c.seed, name = c.name, race = c.race, variant = c.variant, prof = c.prof, stars = c.stars, skill = c.skill, trait = c.trait,
+		loyalty = R.LoyaltyOf(c) }
 end
 function R.ValidRecord(r)
 	return type(r) == "table" and type(r.seed) == "number" and type(r.name) == "string" and R.Professions[r.prof] ~= nil

@@ -48,29 +48,27 @@ local function countFollow(list)
 	return n
 end
 
--- a row of choice buttons; the chosen one is lit in its own colour
+-- a row of choice buttons. 0.1.301 UI polish: a segmented control like every TabBar: the chosen one gold, the others
+-- secondary, every label at one size (they were green / blue / red / grey picks with labels from tiny to huge)
 local function choiceRow(parent, y, title, opts, current, onPick)
 	UI.Text(parent, title, 12, T.TextSoft, "Display", { Position = UDim2.fromOffset(146, y + 8), Size = UDim2.fromOffset(72, 18), TextWrapped = false })
+	local labels = {}
+	for _, o in ipairs(opts) do
+		table.insert(labels, o.label)
+	end
+	local cap = UI.RowTextMax(labels, 116 - 16, 14)
 	for i, o in ipairs(opts) do
 		local on = o.id == current
-		local btn, h = UI.Button(parent, o.label, on and o.color or T.PanelDeep, UDim2.fromOffset(116, 34), function()
+		local btn, h = UI.Button(parent, o.label, on and "gold" or "secondary", UDim2.fromOffset(116, 34), function()
 			if not on then
 				onPick(o.id)
 			end
 		end)
-		btn.TextSize = 12
+		UI.ButtonTextMax(btn, cap)
 		h.Name = "Opt_" .. o.id
 		h.Position = UDim2.fromOffset(222 + (i - 1) * 122, y)
 		if not on then
-			btn.TextColor3 = T.TextSoft
-		else
-			-- Studio check 0.1.150: grey picks (Rest / Passive) read darker than the unpicked buttons: gold rim on the pick
-			local s = btn:FindFirstChildOfClass("UIStroke")
-			if s then
-				s.Color, s.Thickness, s.Transparency = T.Focus, 2, 0
-			else
-				UI.Stroke(btn, T.Focus, 2)
-			end
+			btn.TextColor3 = T.TextBody
 		end
 		UI.Tooltip(btn, function()
 			return "<b>" .. o.label .. "</b>  " .. o.tip, o.color
@@ -111,7 +109,7 @@ local function loyaltyRow(row, y, s)
 	local v = tonumber(s.loyalty) or Recruits.Loyalty.Start
 	local tier = Recruits.LoyaltyTier(v)
 	UI.Text(row, "LOYALTY", 12, T.TextSoft, "Display", { Position = UDim2.fromOffset(146, y + 2), Size = UDim2.fromOffset(72, 18), TextWrapped = false })
-	local bar = UI.Bar(row, tier.color, UDim2.fromOffset(220, 18), v .. "  " .. string.upper(tier.id), math.clamp(v / 100, 0, 1))
+	local bar = UI.Bar(row, tier.color, UDim2.fromOffset(220, 18), tostring(v), math.clamp(v / 100, 0, 1)) -- 0.1.301: the tier word is the mood line below (it spilled out of the bar)
 	bar.back.Position = UDim2.fromOffset(222, y)
 	local info = Recruits.Ideals[s.ideal or ""]
 	if info then
@@ -175,12 +173,12 @@ local function card(parent, order, s, apply)
 	end)
 	local lbar = loyaltyRow(row, 176, s)
 	-- CONTRACT: the sailor leaves the crew as a Crew Contract item (sell it in a stall, or sign it back)
-	local cbtn, ch = UI.Button(row, "CONTRACT", T.Panel, UDim2.fromOffset(120, 32), function()
+	local cbtn, ch = UI.Button(row, "CONTRACT", "secondary", UDim2.fromOffset(120, 32), function()
 		UI.Confirm("Write " .. (s.name or "this sailor") .. " into a Crew Contract? They leave your crew; the contract goes to your bag (sell it, or sign it back: their loyalty stays with you).", function()
 			apply("MakeContract", { seed = s.seed })
 		end, nil, "WRITE IT", "KEEP")
 	end)
-	cbtn.TextSize = 12
+	UI.ButtonTextMax(cbtn, 12)
 	ch.Name = "Contract"
 	ch.Position = UDim2.fromOffset(14, 160)
 	return { bar = bar, where = where, order = s.order, stance = s.stance, loyalty = lbar }
@@ -280,7 +278,7 @@ function CP.Open()
 					w.where.TextColor3 = s.down and T.Red or T.Text
 					if w.loyalty then
 						local v = tonumber(s.loyalty) or 60
-						w.loyalty:Set(math.clamp(v / 100, 0, 1), v .. "  " .. string.upper(Recruits.LoyaltyTier(v).id))
+						w.loyalty:Set(math.clamp(v / 100, 0, 1), tostring(v))
 					end
 				end
 			end

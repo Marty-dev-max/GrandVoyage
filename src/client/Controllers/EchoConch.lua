@@ -266,12 +266,14 @@ local function renderShop(body)
 			local price = unitPrice(def)
 			UI.Text(row, UI.CurrencyIcon .. " " .. UI.Format(price) .. " each", 15, T.Gold, "Number", { Position = UDim2.new(0.5, 0, 0, 16), Size = UDim2.new(0.2, 0, 0, 22), TextWrapped = false })
 			for k, q in ipairs({ q1, q2 }) do
-				local _, h = UI.Button(row, "BUY " .. q, T.Green, UDim2.fromOffset(86, 40), function()
+				-- 0.1.301 UI polish: the bulk buy is secondary (one green button per row, like the Shop)
+				local b, h = UI.Button(row, "BUY " .. q, k == 1 and T.Green or "secondary", UDim2.fromOffset(86, 40), function()
 					local r = req("ConchShop", { id = id, qty = q })
 					if r.ok then
 						Audio.Play("Purchase")
 					end
 				end)
+				UI.ButtonTextMax(b, 13)
 				h.AnchorPoint = Vector2.new(1, 0.5)
 				h.Position = UDim2.new(1, -6 - (2 - k) * 92, 0.5, 0)
 			end

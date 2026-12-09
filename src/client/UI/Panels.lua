@@ -942,15 +942,15 @@ function Panels.PageTabs(win, current)
 	New("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = bar })
 	for i, pg in ipairs(PAGES) do
 		local n = player:GetAttribute(pg[3]) or 0
-		-- 0.1.141 UI cleanup: the open page is the one gold tab; the others are secondary, unspent points in red text
-		local b, h = UI.Button(bar, pg[2] .. (n > 0 and ("  " .. n) or ""), pg[1] == current and "gold" or "secondary", UDim2.fromOffset(112, 40), function()
+		-- 0.1.141 UI cleanup: the open page is the one gold tab; the others are secondary.
+		-- 0.1.301 UI polish: unspent points are a red count badge on the tab's corner ("SKILLS  3" ran into the next tab)
+		local b, h = UI.Button(bar, pg[2], pg[1] == current and "gold" or "secondary", UDim2.fromOffset(112, 40), function()
 			if pg[1] ~= current then
 				Panels.SwapPage(current, pg[1])
 			end
 		end)
-		if pg[1] ~= current and n > 0 then
-			b.TextColor3 = Color3.fromRGB(255, 120, 120)
-		end
+		UI.ButtonTextMax(b, 14)
+		UI.CountBadge(h, n, 34)
 		h.LayoutOrder = i
 		h.ZIndex = 30
 	end
@@ -1456,10 +1456,12 @@ function Panels.Skills(args)
 		UI.List(side, nil, 10)
 		for i, it in ipairs({ { "Skills", "✨", "Skill Tree" } }) do
 			local on = skillsView.side == it[1]
-			local _, h = UI.Button(side, it[2] .. " " .. it[3], on and T.Gold or T.Grey, UDim2.new(1, -6, 0, 50), function()
+			-- 0.1.301 UI polish: no emoji on this button (its icon image sat on top of the first letter)
+			local b, h = UI.Button(side, string.upper(it[3]), on and "gold" or "secondary", UDim2.new(1, -6, 0, 50), function()
 				skillsView.side = it[1]
 				render()
 			end)
+			UI.ButtonTextMax(b, 14)
 			h.LayoutOrder = i
 		end
 		local p = State.profile
@@ -2475,8 +2477,27 @@ local function shopCard(parent, o)
 	UI.List(row, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Center)
 	local n = #(o.buttons or {})
 	local btns = {}
-	for _, bt in ipairs(o.buttons or {}) do
-		table.insert(btns, (UI.Button(row, bt[1], bt[2], UDim2.new(1 / n, n > 1 and -3 or 0, 1, 0), bt[3])))
+	-- 0.1.301 UI polish: one label size for the whole row (SELL 1 was tiny next to a huge ALL), and a bulk button that
+	-- repeats the main one's colour turns secondary (one loud button per card; Refused = danger keeps its colour)
+	-- each button is as wide as its label needs (STORE | ALL), and the text cap is the one the tightest label fits
+	local lens, total = {}, 0
+	for i, bt in ipairs(o.buttons or {}) do
+		lens[i] = math.max(utf8.len(bt[1]) or #bt[1], 3)
+		total += lens[i]
+	end
+	local cap = 22
+	for i in ipairs(o.buttons or {}) do
+		cap = math.min(cap, UI.RowTextMax({ string.rep("x", lens[i]) }, 134 * lens[i] / total - 3 - 16, 22))
+	end
+	local first = o.buttons and o.buttons[1] and o.buttons[1][2]
+	for i, bt in ipairs(o.buttons or {}) do
+		local color = bt[2]
+		if i > 1 and color == first and color ~= T.Red then
+			color = "secondary"
+		end
+		local b = UI.Button(row, bt[1], color, UDim2.new(lens[i] / total, n > 1 and -3 or 0, 1, 0), bt[3])
+		UI.ButtonTextMax(b, cap)
+		table.insert(btns, b)
 	end
 	UI.Tooltip(card, function()
 		return "<b>" .. def.name .. "</b>  " .. string.upper(ItemDB.Rarity(def).id) .. (def.desc and ("\n" .. def.desc) or ""), ItemDB.Rarity(def).color
@@ -2661,7 +2682,7 @@ function Panels.FactionShop(args)
 	local function recolor()
 		local have = State.profile and State.profile.beli or 0
 		for _, b in ipairs(buys) do
-			UI.SetButtonColor(b[1], have >= b[2] and T.Green or T.Red)
+			UI.SetButtonColor(b[1], have >= b[2] and (b[3] or T.Green) or T.Red)
 		end
 	end
 	local shown
@@ -2703,7 +2724,7 @@ function Panels.FactionShop(args)
 			local big = math.huge -- refused (Hated): every button stays red
 			table.insert(buys, { btns[1], unit and unit * q1 or big })
 			if btns[2] then
-				table.insert(buys, { btns[2], unit and unit * q2 or big })
+				table.insert(buys, { btns[2], unit and unit * q2 or big, "secondary" }) -- 0.1.301: bulk buy secondary, like the Shop
 			end
 		end
 		recolor()
@@ -2742,7 +2763,7 @@ function Panels.Fence()
 				local unit = FactionShops.FenceUnit(def, tier)
 				n += 1
 				local qty = e.qty or 1
-				local buttons = { { "SELL 1", unit and T.Gold or T.Red, function()
+				local buttons = { { qty > 1 and "SELL" or "SELL 1", unit and T.Gold or T.Red, function()
 					req("FenceSell", { uid = e.uid, qty = 1 }, "Coin")
 				end } }
 				if qty > 1 then
@@ -2836,7 +2857,8 @@ local function shipStore(args, hold)
 				end },
 			}
 			for i, b in ipairs(btns) do
-				local _, h = UI.Button(top, b[1], b[2], UDim2.fromOffset(126, 38), b[3])
+				local bb, h = UI.Button(top, b[1], b[2], UDim2.fromOffset(126, 38), b[3])
+				UI.ButtonTextMax(bb, 13) -- 0.1.301: one label size for the three coin buttons
 				h.AnchorPoint = Vector2.new(1, 0.5)
 				h.Position = UDim2.new(1, -8 - (#btns - i) * 132, 0.5, 0)
 			end
@@ -2861,7 +2883,7 @@ local function shipStore(args, hold)
 			if def and not equippedUid(e.uid) and fits(e) then
 				n += 1
 				local qty = e.qty or 1
-				local buttons = { { qty > 1 and "STORE 1" or "STORE", T.Gold, function()
+				local buttons = { { "STORE", T.Gold, function()
 					move(store, e.uid, 1)
 				end } }
 				if qty > 1 then
@@ -2882,7 +2904,7 @@ local function shipStore(args, hold)
 			if def and fits(e) then
 				shown += 1
 				local qty = e.qty or 1
-				local buttons = { { qty > 1 and "TAKE 1" or "TAKE", T.Green, function()
+				local buttons = { { "TAKE", T.Green, function()
 					move(take, e.uid, 1)
 				end } }
 				if qty > 1 then
@@ -2994,7 +3016,7 @@ function Panels.Tavern()
 	end
 	for i, r in ipairs(list) do
 		crewRow(scroll, i, r, {
-			{ "CONTRACT", T.Panel, function()
+			{ "CONTRACT", "secondary", function()
 				if req("MakeContract", { seed = r.seed }).ok then
 					reopen()
 				end
@@ -3191,6 +3213,7 @@ local function shipShop(body, reopen)
 			paintSlots()
 		end)
 		h.Position = UDim2.fromOffset(110 + (s - 1) * 208, 5)
+		UI.ButtonTextMax(b, 14) -- 0.1.301: one label size for the three slots ("1: Little Dinghy" was tiny next to "3: empty")
 		slotBtns[s] = b
 	end
 	paintSlots()
@@ -3228,10 +3251,11 @@ local function shipShop(body, reopen)
 			local v = cost[k] or 0
 			local short = ownedCount(k) < v
 			can = can and not short
-			local f = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Parent = costRow })
-			UI.List(f, Enum.FillDirection.Horizontal, 3).VerticalAlignment = Enum.VerticalAlignment.Center
-			UI.Icon(f, k == "beli" and "coin" or (UI.ItemIconName(ItemDB.Get("Wood")) or "ore"), 20)
-			UI.Text(f, UI.Format(v), 18, short and T.Red or T.Text, "Number", { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), TextWrapped = false })
+			-- 0.1.301 UI polish: fixed-width chips, icon then number (auto-sized chips drew over each other)
+			local f = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(112, 22), Parent = costRow })
+			local ic = UI.Icon(f, k == "beli" and "coin" or (UI.ItemIconName(ItemDB.Get("Wood")) or "ore"), 20)
+			ic.Position = UDim2.fromOffset(0, 1)
+			UI.Text(f, UI.Format(v), 16, short and T.Red or T.Text, "Number", { Position = UDim2.fromOffset(24, 0), Size = UDim2.new(1, -24, 1, 0), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false })
 		end
 		-- short on materials: the Shipwright orders them (one Doubloon total, shown here and on the order card)
 		local q = quotes[e.id]
@@ -3239,10 +3263,9 @@ local function shipShop(body, reopen)
 		if orderable then
 			local affordable = (q.have or 0) >= (q.total or 0)
 			local f = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 318), Size = UDim2.new(1, -20, 0, 22), Parent = card })
-			UI.List(f, Enum.FillDirection.Horizontal, 4).VerticalAlignment = Enum.VerticalAlignment.Center
-			UI.Text(f, "With order:", 14, T.TextSoft, "Semi", { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), TextWrapped = false, LayoutOrder = 1 })
-			UI.Icon(f, "coin", 18).LayoutOrder = 2
-			UI.Text(f, UI.Format(q.total), 16, affordable and T.Gold or T.Red, "Number", { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), TextWrapped = false, LayoutOrder = 3 })
+			UI.Text(f, "With order:", 14, T.TextSoft, "Semi", { Size = UDim2.fromOffset(80, 22), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false })
+			UI.Icon(f, "coin", 18).Position = UDim2.fromOffset(84, 2)
+			UI.Text(f, UI.Format(q.total), 16, affordable and T.Gold or T.Red, "Number", { Position = UDim2.fromOffset(106, 0), Size = UDim2.new(1, -106, 1, 0), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false })
 		end
 		local _, buy = UI.Button(card, orderable and "BUY + ORDER" or "BUY", can and T.Green or (orderable and T.Orange or T.Red), UDim2.new(1, -20, 0, 46), function()
 			local target = p.ships[pick]
@@ -4060,7 +4083,7 @@ function Panels.Dungeon(args)
 	UI.Text(win.body, "Min Lv." .. d.minLevel .. "  •  Party up to " .. d.maxParty .. "  •  " .. (d.timeLimit // 60) .. " min limit  •  " .. (d.cooldown // 60) .. " min cooldown", 16, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 40) })
 	UI.Section(win.body, "🌊", #d.waves .. " Waves + Boss", T.Purple)
 	UI.Text(win.body, "Rewards: " .. COIN .. " " .. UI.Format(d.reward.beli) .. "  •  " .. UI.Format(d.reward.exp) .. " EXP  •  refine materials", 16, T.Gold, "Bold")
-	UI.Button(win.body, "⚔️ ENTER (whole party)", T.Red, UDim2.new(1, 0, 0, 56), function()
+	UI.Button(win.body, "⚔️ ENTER (whole party)", "primary", UDim2.new(1, 0, 0, 56), function() -- 0.1.301: the main action, not a red danger button
 		local res = req("DungeonEnter", { id = args.dungeonId })
 		if res.ok then
 			win:Destroy()
@@ -4134,7 +4157,7 @@ function Panels.AutoBattle()
 			UI.Text(row, label, 18, T.Text, "Bold", { Position = UDim2.fromOffset(14, 10), Size = UDim2.new(0.55, 0, 0, 26) })
 			UI.Text(row, hint, 13, T.TextSoft, "Semi", { Position = UDim2.fromOffset(14, 38), Size = UDim2.new(0.55, 0, 0, 18) })
 			for k, d in ipairs({ -1, 1 }) do
-				local _, h = UI.Button(row, d < 0 and "-" or "+", d < 0 and T.Pink or T.Green, UDim2.fromOffset(48, 44), function()
+				local _, h = UI.Button(row, d < 0 and "-" or "+", "secondary", UDim2.fromOffset(48, 44), function() -- 0.1.301: calm steppers (were pink / green), like Stats
 					onStep(d)
 				end)
 				h.AnchorPoint = Vector2.new(1, 0.5)

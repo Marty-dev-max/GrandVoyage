@@ -646,7 +646,7 @@ function UI.SetButtonColor(btn, c)
 	if typeof(c) == "Color3" and inWindow(btn) then
 		if c == T.Green then
 			c = "primary"
-		elseif c == T.Orange then
+		elseif c == T.Orange or c == T.Gold then -- 0.1.301: raw T.Gold too (Fence / chest / informant buttons)
 			c = "gold"
 		elseif c == T.Red then
 			c = "danger"
@@ -762,6 +762,36 @@ function UI.Button(parent, text, color, size, onClick, props)
 		end
 	end
 	return btn, holder
+end
+
+-- 0.1.301 UI polish: cap a UI.Button's scaled label (every button of a row gets the same cap, so a long label
+-- like "GUARD SHIP" and a short one like "REST" read at one size instead of a tiny word next to a huge one)
+function UI.ButtonTextMax(btn, size)
+	local c = btn:FindFirstChildOfClass("UITextSizeConstraint")
+	if c then
+		c.MaxTextSize = math.max(size, c.MinTextSize)
+	end
+end
+-- the text cap that fits the longest label of a row of buttons innerWidth px wide (pixel font: about 1 px per px)
+function UI.RowTextMax(labels, innerWidth, max)
+	local long = 1
+	for _, l in ipairs(labels) do
+		long = math.max(long, utf8.len(l) or #l)
+	end
+	return math.clamp(math.floor(innerWidth / long), 9, max or 24)
+end
+
+-- 0.1.301: the small red count badge (unspent points, new things) on a corner of a button or tile; n <= 0 hides it
+function UI.CountBadge(parent, n, z)
+	local b = parent:FindFirstChild("CountBadge")
+	if not b then
+		b = New("Frame", { Name = "CountBadge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 2), Size = UDim2.fromOffset(24, 18), BackgroundColor3 = T.Red, BorderSizePixel = 0, ZIndex = z or 40, Parent = parent })
+		UI.Corner(b, 9)
+		UI.Text(b, "", 11, Color3.new(1, 1, 1), "Number", { Name = "Label", Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = (z or 40) + 1 })
+	end
+	b.Visible = (n or 0) > 0
+	b.Label.Text = (n or 0) > 99 and "99+" or tostring(n or 0)
+	return b
 end
 
 -- start (optional): the ratio it starts at (progress bars pass 0 so they fill up instead of draining in red)

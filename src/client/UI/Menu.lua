@@ -512,8 +512,17 @@ local function buildTitle()
 	label(notes, "UPDATE LOG", 12, PIXEL.gold, { LayoutOrder = 1 })
 	rule(notes, 160, PIXEL.line, 2)
 	label(notes, "VERSION " .. GameConfig.Version, 11, PIXEL.cream, { LayoutOrder = 3 })
+	-- 0.1.301 UI polish: the notes scroll inside a fixed-height list (with many notes the box grew past the top of
+	-- the screen and the first lines were cut off)
+	local list = New("ScrollingFrame", {
+		Name = "Lines", BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 300),
+		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 4, ScrollBarImageColor3 = PIXEL.line, Parent = notes,
+	})
+	UI.List(list, Enum.FillDirection.Vertical, 6)
+	New("UIPadding", { PaddingRight = UDim.new(0, 8), Parent = list })
 	for i, line in ipairs(GameConfig.UpdateNotes or {}) do
-		label(notes, "- " .. line, 9, Color3.fromRGB(180, 190, 220), { LayoutOrder = 3 + i, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+		label(list, "- " .. line, 9, Color3.fromRGB(180, 190, 220), { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
 	end
 	refreshTitle = function()
 		slotText.Text = slotLine(current)

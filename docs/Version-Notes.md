@@ -4560,3 +4560,26 @@ New version notes go at the END of the remake section.
     To check in Studio (combined S2 QA run): unlock banner at Lv 12 after Marmalade, each secret spawning at its
     spot, step dialogs, the Castaway choice buttons, the Haven tab + gull parcel, Origin's Call on the Trials board,
     the new titles / accessories, Dev buttons.
+  * 0.1.301-remake (coordinator for the owner: "polish the UI that still doesn't look good", build everything, test
+    once at the end; checked offline only: UI harness PC + phone, PNG renders, test.luau, selene):
+  - UIKit: inside windows a raw `T.Gold` button now turns into the `gold` variant (like T.Orange). New helpers
+    `UI.ButtonTextMax(btn, n)` (caps a button's scaled label), `UI.RowTextMax(labels, innerWidth, max)` (the cap the
+    longest label of a row fits) and `UI.CountBadge(parent, n, z)` (small red count badge on a corner, hidden at 0).
+    Rule: a row of buttons gets ONE text cap so a long label is not tiny next to a huge short one.
+  - Panels.PageTabs (Skills / Stats / Talents): label only, unspent points = UI.CountBadge (the "SKILLS 3" labels
+    ran into each other and the title plaque).
+  - shopCard (Shop, Black Market, Commissary, Fence, Treasure Chest, Cargo Hold): button widths follow label length,
+    one text cap per row, a second button with the same colour as the first turns `secondary` (bulk buy, ALL);
+    Fence "SELL" + "ALL", chest/hold "STORE"/"TAKE" + "ALL"; FactionShop recolor keeps the bulk button secondary.
+    Treasure Chest coin row: STORE 1K secondary, one text cap.
+  - CrewPanel (Sailors): ORDER / STANCE = segmented control (picked `gold`, others `secondary`, one cap); CONTRACT
+    secondary (also in the Tavern); the loyalty bar shows the number only (the tier word is the mood line).
+  - Echo Conch shop: BUY 5 secondary. Informant: whisper button green (was T.Ocean). Auto Battle -/+ secondary.
+    Dungeon ENTER = primary (was T.Red). Skills sidebar "SKILL TREE" without the emoji (its icon covered the S).
+  - Shipwright: buy-card cost chips + "With order" line use fixed positions (the auto-sized chips overlapped in the
+    renderer); slot buttons share one text cap.
+  - Title screen: UPDATE LOG lines scroll inside a 300 px list (the box grew past the top of the screen).
+  - Before / after: docs/screenshots/ui-polish/0.1.301-{before,after}{1,2}.jpg.
+    To check in Studio (combined S2 QA run): Skills/Stats/Talents tabs + badges, Sailors, Shop / Black Market /
+    Commissary / Fence / Treasure Chest / Cargo Hold cards, Echo Conch shop, Informant, Auto Battle, Dungeon,
+    Shipyard (Buy a Ship), title screen update log.

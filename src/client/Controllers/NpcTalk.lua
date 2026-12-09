@@ -199,7 +199,7 @@ local function renderInformant(v)
 			end)
 	end
 	UI.Section(list, "scroll", "WHISPERS", T.Purple).LayoutOrder = 4
-	row(5, "A whisper", "Half a story about something hidden on " .. v.islandName .. ".", UI.CurrencyIcon .. " " .. UI.Format(v.hint), T.Ocean, function()
+	row(5, "A whisper", "Half a story about something hidden on " .. v.islandName .. ".", UI.CurrencyIcon .. " " .. UI.Format(v.hint), T.Green, function()
 		req("InfoHint", { clear = false })
 	end)
 	row(6, "A clear clue", "What really sets it off. Costs Gems.", tostring(v.clue) .. " Gems", T.Purple, function()

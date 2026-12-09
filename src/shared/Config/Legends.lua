@@ -125,6 +125,29 @@ L.Secrets = {
 		atkMult = 2.6, defMult = 1.6, exp = 8, scale = 1.9, drops = { { "TigerPelt", 1, 6, 10 }, { "BeardDark", 0.3, 1, 1 } } },
 	GrabhandKing = { base = "ForestMonkey", name = "Old Grabhand, the Monkey King", at = "Daybreak:MonkeyGrove", levels = 8, hpMult = 24,
 		atkMult = 3.0, defMult = 2.0, exp = 10, scale = 1.8, drops = { { "MonkeyFur", 1, 8, 12 }, { "CompassCharm", 0.25, 1, 1 }, { "MeatOnBone", 1, 3, 5 } } },
+	-- O4 / O6 (0.1.298) Origin chapters (Config/OriginChapters): the same one-off mini bosses, wanted by a chapter step.
+	-- Chapter 2 (~Lv 12-20): stronger cousins of the home-island monsters
+	Saltjaw = { base = "MountainBandit", name = "Saltjaw the Wrecker", at = "Daybreak:Lighthouse", levels = 8, hpMult = 12,
+		atkMult = 2.0, defMult = 1.5, exp = 6, scale = 1.4, drops = { { "SteelOre", 1, 2, 4 }, { "MeatOnBone", 1, 3, 5 } } },
+	GulletJim = { base = "MountainBandit", name = "'Gullet' Jim, Wanted Pirate", at = "SmugglersHollow:Scrub", levels = 8, hpMult = 12,
+		atkMult = 2.0, defMult = 1.5, exp = 6, scale = 1.3, drops = { { "WantedPoster", 1, 1, 1 }, { "SteelOre", 1, 2, 3 } } },
+	RedLedgerRook = { base = "RoninDuelist", name = "Rook of the Red Ledger", at = "Whetstone:Glade", levels = 2, hpMult = 4,
+		atkMult = 1.2, defMult = 1.3, exp = 5, scale = 1.15, drops = { { "WantedPoster", 1, 1, 1 }, { "SteelOre", 1, 2, 4 } } },
+	TurnkeyBrask = { base = "HulkWarden", name = "Turnkey Brask", at = "BastionRock:SupplySheds", night = true, levels = 11, hpMult = 3,
+		atkMult = 2.4, defMult = 1.8, exp = 5, scale = 1.25, drops = { { "RustyShackle", 1, 2, 3 }, { "SteelOre", 1, 2, 3 } } },
+	MossbackGuardian = { base = "JungleTiger", name = "The Moss-Backed Guardian", at = "Daybreak:NorthWoods", levels = 12, hpMult = 20,
+		atkMult = 3.0, defMult = 2.0, exp = 8, scale = 2.0, drops = { { "TigerPelt", 1, 4, 6 }, { "CompassCharm", 0.2, 1, 1 } } },
+	-- Chapter 3 (~Lv 45-55): heads of the Origin's own story
+	Hollowmere = { base = "StarvedPirate", name = "Captain Hollowmere", at = "Epilogue:Scaffold", levels = 6, hpMult = 5,
+		atkMult = 1.2, defMult = 1.4, exp = 4, scale = 1.3, drops = { { "TreasureMap", 1, 1, 1 }, { "TidecoreShard", 1, 1, 2 } } },
+	Brasswell = { base = "MarineRifleman", name = "Commodore Brasswell", at = "ConchBay:Courtyard", levels = 33, hpMult = 25,
+		atkMult = 4.0, defMult = 3.0, exp = 4, scale = 1.3, drops = { { "MarineBadge", 1, 2, 3 }, { "TidecoreShard", 1, 1, 2 } } },
+	OldVarn = { base = "HypnoThug", name = "Old Varn, Chief of Hunters", at = "SmugglersHollow:BackWharf", levels = 16, hpMult = 7,
+		atkMult = 1.75, defMult = 1.5, exp = 4, scale = 1.25, drops = { { "WantedPoster", 1, 2, 3 }, { "TidecoreShard", 1, 1, 2 } } },
+	QuartermasterSilt = { base = "ArmadaRaider", name = "Quartermaster Silt", at = "Barracuda:StarvedDeck", levels = 9, hpMult = 5,
+		atkMult = 1.3, defMult = 1.1, exp = 4, scale = 1.3, drops = { { "CutPurse", 1, 2, 4 }, { "TidecoreShard", 1, 1, 2 } } },
+	InkSentinel = { base = "OctofolkBrute", name = "The Ink Sentinel", at = "Mikan:OctoReef", levels = 2, hpMult = 2,
+		atkMult = 1.05, defMult = 1.05, exp = 4, scale = 1.5, drops = { { "TreasureMap", 1, 1, 1 }, { "TidecoreShard", 1, 1, 2 } } },
 }
 
 -- world position (Vector2 x, z) + radius of a spot: island center + layout offset x WorldScale, turned like the island
@@ -1063,7 +1086,8 @@ L.Scenarios = {
 
 -- self-test (runs wherever this is required): every story is reachable and ends
 local KINDS = { Kill = true, Parry = true, Spare = true, Rob = true, Arrest = true, Arrive = true, Talk = true, Veteran = true, Grudge = true, Defend = true, Deliver = true,
-	Sail = true, Island = true, Launch = true, Legend = true } -- U8 batch 4: sea events
+	Sail = true, Island = true, Launch = true, Legend = true, -- U8 batch 4: sea events
+	SeaWin = true, Raid = true } -- 0.1.298 (Origin chapters): won a Sea Event (target = Convoy | Camp | Salvage) / robbed a convoy
 local WEAPONS = { Fists = true, Knuckles = true, Shoes = true, Sword = true, DualSword = true, TriSword = true, Hammer = true, StormBaton = true, Slingshot = true, MedKit = true }
 local function checkCond(id, c, isStep)
 	assert(KINDS[c.kind], "Legends " .. id .. ": bad kind " .. tostring(c.kind))
@@ -1146,6 +1170,7 @@ end
 for id in pairs(L.Scenarios) do
 	assert(seen[id], "Legends " .. id .. ": missing from Order")
 end
+L.CheckCond = checkCond -- 0.1.298: Config/OriginChapters checks its steps with the same rules
 
 -- the step index of a story's choice (nil = no choice: a Legend Rewind cannot reopen it)
 function L.ChoiceStep(id)

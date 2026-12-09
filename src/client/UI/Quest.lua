@@ -690,6 +690,44 @@ function Quest.Start()
 		end
 	end)
 	refreshHunt()
+	-- O4 / O6 (0.1.298): the open chapter of your Origin's story (OriginChapterService, via the Legends view), under
+	-- the hunt card (or the tracker). Tap = Quests -> Legends.
+	local chap = New("TextButton", { Name = "ChapterCard", Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(330, 58), BackgroundColor3 = Color3.new(1, 1, 1), Visible = false, Parent = tracker.Parent })
+	UI.Corner(chap, 12)
+	UI.Gradient(chap, T.PanelTop, T.PanelDeep, 90)
+	UI.Stroke(chap, T.Gold, 2).Transparency = 0.3
+	local ctag = New("Frame", { BackgroundColor3 = T.Gold, Position = UDim2.fromOffset(10, 8), Size = UDim2.fromOffset(62, 20), Parent = chap })
+	UI.Corner(ctag, 6)
+	local ctagText = UI.Text(ctag, "ORIGIN", 12, Color3.fromRGB(40, 30, 10), "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+	local cName = UI.Text(chap, "", 13, T.Text, "Display", { Position = UDim2.fromOffset(80, 8), Size = UDim2.new(1, -90, 0, 20), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	local cStep = UI.Text(chap, "", 12, T.Gold, "Bold", { Position = UDim2.fromOffset(10, 32), Size = UDim2.new(1, -20, 0, 20), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	chap.Activated:Connect(function()
+		require(script.Parent.Panels).Open("Quests", { tab = "Legends" })
+	end)
+	UI.Tooltip(chap, function()
+		local a = State.legends and State.legends.chapters and State.legends.chapters.active[1]
+		return a and (a.name .. ": " .. (a.text or "")) or ""
+	end)
+	local chapKey
+	RunService.Heartbeat:Connect(function()
+		local cv = State.legends and State.legends.chapters
+		local a = cv and cv.active and cv.active[1]
+		chap.Visible = not Quest.collapsed and a ~= nil
+		if not a then
+			return
+		end
+		local key = a.id .. ":" .. a.step .. ":" .. tostring(a.have)
+		if key ~= chapKey then
+			chapKey = key
+			ctagText.Text = "CH " .. a.n
+			cName.Text = (a.icon or "🧭") .. " " .. a.name
+			cStep.Text = a.text .. ((a.need and a.need > 1) and ("  " .. a.have .. "/" .. a.need) or "")
+		end
+		local below = hunt.Visible and hunt or (tracker.Visible and tracker or nil)
+		local tp = below and below.Position or tracker.Position
+		chap.Position = below and (tp + UDim2.fromOffset(0, below.Size.Y.Offset + 6)) or tp
+		chap.Size = UDim2.fromOffset(tracker.Size.X.Offset, 58)
+	end)
 	State.Changed:Connect(function(kind)
 		if kind == "profile" then
 			paintChests()

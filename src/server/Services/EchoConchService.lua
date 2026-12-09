@@ -1,6 +1,7 @@
 -- EchoConchService (U5 Legends, docs/Plan-Legends.md sec 5): the Echo Conch. Numbers + stock: Config/EchoConch.
 --   "ConchSend"  { to = name, text } -> filtered for the receiver, push "ConchMsg" to them + "ConchSent" back to you
 --   "ConchShop"  { id, qty }         -> buy potions / ammo from anywhere (+10%, not right after being hurt)
+--                { id, qty, line = "Haven" } -> O5 (0.1.298): Black Market order (p.conchHaven), a gull drops it later
 --   "ConchBlock" { userId }          -> stop / allow calls from that player (saved p.conchBlocked)
 --   "ConchWho"                       -> online players you can call (they carry a conch, not you)
 -- While a player carries an EchoConch: player attribute HasConch = true and a little crab-in-a-shell model welded on
@@ -13,10 +14,13 @@ local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Modules.Net)
 local ItemDB = require(Shared.Modules.ItemDB)
 local Cfg = require(Shared.Config.EchoConch)
+local FactionShops = require(Shared.Config.FactionShops)
+local SeaZones = require(Shared.Modules.SeaZones)
 
 local EC = {}
 local R
 local lastSend = {} -- player -> os.clock()
+local lastHaven = {} -- player -> os.clock() of the last Haven order
 
 function EC.Init(registry)
 	R = registry
@@ -181,10 +185,87 @@ function EC.Send(from, data)
 	return { ok = true, data = { to = to.DisplayName, name = to.Name, text = okS and forFrom or text } }
 end
 
+-- ===== O5 (0.1.298): the Haven line (Black Market by cargo gull) =====
+-- pure: the Haven price of one unit for a Pirates standing tier; nil = refused (Hated) or not Black Market stock
+function EC.HavenUnit(def, pirateTier)
+	if not def or not table.find(FactionShops.Stock("BlackMarket", ItemDB.Shop), def.id) then
+		return nil
+	end
+	local u = FactionShops.Unit("BlackMarket", def, pirateTier)
+	return u and math.max(1, math.ceil(u * Cfg.HavenExtra)) or nil
+end
+
+local function inMarineTown(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local isl, d = root and SeaZones.NearestIsland(root.Position)
+	return isl ~= nil and Cfg.MarineTowns[isl.id] == true and d <= (isl.radius or 0)
+end
+
+function EC.BuyHaven(player, data)
+	local p = R.PlayerService.Profile(player)
+	if not (p and p.conchHaven) then
+		return false, "Your conch isn't tuned to the Haven line"
+	end
+	local def = ItemDB.Get(data.id)
+	local unit = EC.HavenUnit(def, player:GetAttribute("RepTier_Pirate") or 0)
+	if not def or not unit then
+		return false, def and "The Black Market won't deal with you (Pirates: Hated)" or "The Black Market doesn't carry that"
+	end
+	if R.CombatService.HurtAgo(player) < Cfg.NoShopAfterHit then
+		return false, "Not in the middle of a fight!"
+	end
+	if inMarineTown(player) then
+		return false, "Too many Marine eyes here. Order once you're out of this harbor."
+	end
+	local now = os.clock()
+	if lastHaven[player] and now - lastHaven[player] < Cfg.HavenCooldown then
+		return false, "The gulls are still out: next order in " .. math.ceil(Cfg.HavenCooldown - (now - lastHaven[player])) .. " s"
+	end
+	local qty = math.clamp(math.floor(tonumber(data.qty) or 1), 1, Cfg.HavenMaxQty)
+	if not R.PlayerService.AddBeli(player, -unit * qty) then
+		return false, "Not enough Doubloons"
+	end
+	lastHaven[player] = now
+	p.havenOrders = type(p.havenOrders) == "table" and p.havenOrders or {}
+	local wait = math.random(Cfg.HavenDelay[1], Cfg.HavenDelay[2])
+	table.insert(p.havenOrders, { id = def.id, qty = qty, at = os.time() + wait })
+	R.PlayerService.MarkDirty(player)
+	return true, "Order placed: " .. def.name .. " x" .. qty .. ". A cargo gull is on its way (~" .. wait .. " s)"
+end
+
+-- parcels whose time has come: into the bag, with a gull overhead (also right after a rejoin)
+local function deliverHaven(player, p)
+	local list = type(p.havenOrders) == "table" and p.havenOrders or nil
+	if not list or #list == 0 then
+		return
+	end
+	local now = os.time()
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	for i = #list, 1, -1 do
+		local o = list[i]
+		if type(o) ~= "table" or not ItemDB.Get(o.id) then
+			table.remove(list, i)
+		elseif (o.at or 0) <= now and root then
+			table.remove(list, i)
+			R.InventoryService.AddItem(player, o.id, o.qty or 1)
+			Net.FX("GullDrop", { char = player.Character }, root.Position, 200)
+			Net.Push(player, "Toast", { text = "📦 A cargo gull drops your Black Market parcel: " .. ItemDB.Get(o.id).name .. " x" .. (o.qty or 1), kind = "good" })
+		end
+	end
+	if #list == 0 then
+		p.havenOrders = nil
+	end
+	R.PlayerService.MarkDirty(player)
+end
+EC.DeliverHaven = deliverHaven
+
 -- ===== remote shop =====
 function EC.Buy(player, data)
 	if type(data) ~= "table" then
 		return false
+	end
+	if data.line == "Haven" then
+		return EC.BuyHaven(player, data)
 	end
 	if not has(player) then
 		return false, "You need an Echo Conch"
@@ -233,6 +314,7 @@ function EC.Start()
 	end, 1)
 	Players.PlayerRemoving:Connect(function(pl)
 		lastSend[pl] = nil
+		lastHaven[pl] = nil
 	end)
 	local function hook(pl)
 		pl.CharacterAdded:Connect(function()
@@ -248,8 +330,12 @@ function EC.Start()
 		while true do
 			task.wait(3)
 			for _, pl in ipairs(Players:GetPlayers()) do
-				if R.PlayerService.Profile(pl) then
+				local p = R.PlayerService.Profile(pl)
+				if p then
 					pcall(refresh, pl)
+					if p.havenOrders then
+						pcall(deliverHaven, pl, p) -- O5: Haven parcels due
+					end
 				end
 			end
 		end

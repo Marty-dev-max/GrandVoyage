@@ -5022,6 +5022,7 @@ function Panels.Settings(args)
 			devGrid("Veterans (U3)", "☠️", T.Red, { { "Nearest -> Veteran", "veteran", "" }, { "Red Tide 2 min", "redtide", "120" }, { "End Red Tide", "redtide", "off" } })
 			devGrid("Island Affinity (U4)", "🏝️", T.Green, { { "+20 here", "affinity", "20" }, { "-20 here", "affinity", "-20" }, { "Trusted here", "affinity", "trusted" }, { "Reset here", "affinity", "reset" } })
 			devGrid("Legends (U8)", "📜", T.Purple or T.Gold, { { "One-Horn step", "legend", "BoarParry:secret" }, { "Striped King step", "legend", "TigerOath:secret" }, { "Old Grabhand step", "legend", "MonkeyBanana:secret" }, { "Trapeze step 1", "legend", "TrapezeNoNet:1" }, { "Reset Boar", "legend", "BoarParry:reset" }, { "Reset Tiger", "legend", "TigerOath:reset" }, { "Reset Monkey", "legend", "MonkeyBanana:reset" }, { "Reset Trapeze", "legend", "TrapezeNoNet:reset" } })
+			devGrid("Origin Chapters (O4-O6)", "🧭", T.Gold, { { "Open chapter 2", "chapter", "2" }, { "Ch 2 last step", "chapter", "2:last" }, { "Reset chapter 2", "chapter", "2:reset" }, { "Open chapter 3", "chapter", "3" }, { "Ch 3 last step", "chapter", "3:last" }, { "Reset chapter 3", "chapter", "3:reset" }, { "Haven line on/off", "chapter", "haven" } })
 			devGrid("Trials (O1)", "⚓", T.Gold, { { "Open board (E05)", "trials", "open" }, { "Pass next trial", "trials", "pass" }, { "Reset trials", "trials", "reset" } })
 			devGrid("Island Events (U5)", "🐚", T.Orange, { { "Shop raid here", "islandevent", "ShopRaid" }, { "Beasts here", "islandevent", "FarmRaid" }, { "Dock raid here", "islandevent", "DockRaid" }, { "Win it now", "islandevent", "win" }, { "Give Echo Conch", "give", "EchoConch:1" }, { "Take Echo Conch", "give", "EchoConch:-1" } })
 			devGrid("Living Monsters (U6)", "🔥", T.Red, { { "Camps: day", "moblife", "day" }, { "Camps: night", "moblife", "night" }, { "Camps: clock", "moblife", "clock" }, { "Commander here", "moblife", "commander" }, { "Skirmish here", "moblife", "skirmish" } })
@@ -5414,6 +5415,47 @@ function Panels.Quests(args)
 				return
 			end
 			local TIER = { "Rare", "Epic", "Legendary" }
+			-- O4 / O6 (0.1.298): your Origin's own chapters 2 + 3 (OriginChapterService), in the open
+			local chv = lv.chapters
+			if chv and (#chv.active > 0 or #chv.done > 0 or chv.next) then
+				UI.Section(body, "🧭", "Your Origin", T.Gold, "chapters 2 and 3 of your own story")
+				for _, a in ipairs(chv.active) do
+					local card = New("Frame", { Size = UDim2.new(1, -12, 0, a.choices and 158 or 128), BackgroundColor3 = Color3.new(1, 1, 1), Parent = body })
+					UI.Corner(card, 12)
+					UI.RarityStyle(card, TIER[a.tier or 2] or "Epic")
+					local chip = UI.IconChip(card, a.icon or "🧭", Rarity.Get(TIER[a.tier or 2] or "Epic").color, 52)
+					chip.Position = UDim2.fromOffset(12, 12)
+					chip.ZIndex = 4
+					UI.Text(card, "CHAPTER " .. a.n .. "  •  " .. a.name .. "  (step " .. a.step .. " / " .. a.steps .. ")", 18, T.Text, "Display", { Position = UDim2.fromOffset(76, 8), Size = UDim2.new(1, -90, 0, 24), ZIndex = 4, TextWrapped = false })
+					UI.Text(card, a.intro or "", 13, T.TextSoft, "Semi", { Position = UDim2.fromOffset(76, 32), Size = UDim2.new(1, -90, 0, 32), ZIndex = 4 })
+					UI.Text(card, a.text or "", 15, T.Gold, "Bold", { Position = UDim2.fromOffset(76, 66), Size = UDim2.new(1, -90, 0, 34), ZIndex = 4 })
+					if a.need and a.need > 1 then
+						local bar = UI.Bar(card, T.Gold, UDim2.new(1, -100, 0, 14), a.have .. " / " .. a.need, 0)
+						bar.back.Position = UDim2.fromOffset(76, 104)
+						bar.back.ZIndex = 4
+						bar:Set(a.have / a.need)
+					end
+					for i, c in ipairs(a.choices or {}) do
+						local _, h = UI.Button(card, c.label, T.Gold, UDim2.fromOffset(210, 42), function()
+							req("ChapterChoose", { id = a.id, choice = c.id }, "RarityEpic")
+						end)
+						h.Position = UDim2.fromOffset(76 + (i - 1) * 222, 106)
+						h.ZIndex = 5
+					end
+				end
+				for _, dn in ipairs(chv.done) do
+					local card = UI.Card(body, UDim2.new(1, -12, 0, 70), T.Panel)
+					local chip = UI.IconChip(card, dn.icon or "🧭", T.Gold, 44)
+					chip.Position = UDim2.fromOffset(12, 13)
+					local t = dn.title and TitlesCfg.ById[dn.title]
+					UI.Text(card, "Chapter " .. dn.n .. ": " .. dn.name .. "  ✓" .. (t and ('  <font color="#FFD54A">title: ' .. t.name .. "</font>") or ""), 17, T.Text, "Display", { Position = UDim2.fromOffset(68, 6), Size = UDim2.new(1, -80, 0, 22), TextWrapped = false })
+					UI.Text(card, dn.text or "", 13, T.TextSoft, "Semi", { Position = UDim2.fromOffset(68, 32), Size = UDim2.new(1, -80, 0, 32) })
+				end
+				if chv.next then
+					local row = UI.Card(body, UDim2.new(1, -12, 0, 40), T.Panel)
+					UI.Text(row, "🔒  " .. chv.next, 14, T.TextSoft, "Semi", { Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -28, 1, 0) })
+				end
+			end
 			UI.Section(body, "⭐", "Unique Scenarios", T.Gold, #lv.done .. " found & finished  •  " .. lv.hidden .. " still hidden")
 			if #lv.active == 0 and #lv.done == 0 then
 				UI.Text(body, "No legend has found you yet. They start from what you do, not from a quest board.", 16, T.TextSoft, "Semi")

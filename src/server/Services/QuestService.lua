@@ -304,6 +304,9 @@ function QS.TrialProgress(p, t)
 	if t.kind == "Legends" then
 		return math.min(legendsDone(p), t.count), t.count
 	end
+	if t.kind == "Origin" then -- O6 (0.1.298): chapter 3 of your Origin (Config/OriginChapters)
+		return require(Shared.Config.OriginChapters).FinalDone(p) and 1 or 0, 1
+	end
 	if t.kind == "Any" then
 		local best, bn, bneed = -1, 0, 1
 		for _, a in ipairs(t.any or {}) do

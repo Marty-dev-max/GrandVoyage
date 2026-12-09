@@ -403,8 +403,13 @@ do
 		end
 		QS.Check(pl)
 		check(p.trials.done.LegendsOfTheSea ~= nil, "Legends of the Sea did not pay from Check")
+		check(not p.trials.done.OriginsCall, "Origin's Call passed before chapter 3")
+		-- O6 (0.1.298): chapter 3 of your Origin = the trial Origin's Call
+		p.origin = p.origin or "Castaway"
+		p.chapters = { done = { ["Ch3_" .. p.origin] = "done" } }
+		QS.Check(pl)
+		check(p.trials.done.OriginsCall ~= nil, "Origin's Call did not pay after chapter 3")
 		check(p.quest.step == E05.index and p.quest.progress == E05.goal.count, "E05 should wait for Lv." .. E05.goal.level)
-		check(not p.trials.done.OriginsCall, "a soon trial must stay locked")
 		local before = exp
 		p.baseLevel = 70
 		QS.Check(pl)
@@ -1067,6 +1072,78 @@ do
 		LS.Apply(st, "Kill", "AxeCaptain", kill, false)
 		check(st.done.AxeArmRematch == "done", "AxeArmRematch rematch inside 3 min did not end it")
 		print("  legends U8:", errors == 0, #Legends.Order .. " stories")
+		-- O4 / O6 (0.1.298): Origin chapters 2 + 3 on the Legends engine (Config/OriginChapters)
+		local OC = req(Shared.Config.OriginChapters)
+		local Quests = req(Shared.Config.Quests)
+		local TitlesCfg = req(Shared.Config.Titles)
+		local ocSvc = SSS:FindFirstChild("OriginChapterService", true)
+		local OCS = luau.load(ocSvc.Source, { debugName = "OriginChapterService", environment = setmetatable({ script = ocSvc, game = place,
+			require = function(m)
+				if m.Name == "Net" then return { Handle = function() end, Push = function() end } end
+				return req(m)
+			end }, { __index = getfenv() }) })()
+		local e0 = errors
+		check(#OC.Order == 10, "10 Origin chapters (5 Origins x 2)")
+		local M01 = Quests.ById.M01.index
+		local cp = { origin = "Outlaw", baseLevel = 12, quest = { step = M01 - 1 } }
+		check(#OCS.Unlocks(cp) == 0, "chapter 2 opened before Marmalade")
+		cp.quest.step = M01
+		cp.quest.pro = { step = 1 }
+		check(#OCS.Unlocks(cp) == 0, "chapter 2 opened in the prologue")
+		cp.quest.pro = nil
+		cp.baseLevel = 11
+		check(#OCS.Unlocks(cp) == 0, "chapter 2 opened under Lv 12")
+		cp.baseLevel = 50
+		local op = OCS.Unlocks(cp)
+		check(#op == 1 and op[1] == "Ch2_Outlaw", "Lv 50 Outlaw at Marmalade opens only Ch2_Outlaw (" .. table.concat(op, ",") .. ")")
+		local st = cp.chapters
+		local function ev(kind, target, info)
+			return LS.Apply(st, kind, target, info or {}, false, OC.Book)
+		end
+		check(#ev("Talk", "PirateChief", { island = "BastionRock" }) == 0, "Talk on the wrong island moved the chapter")
+		check(#ev("Talk", "PirateChief", { island = "ShackleReef" }) == 1 and st.active.Ch2_Outlaw.step == 2, "Ch2_Outlaw step 1")
+		ev("SeaWin", "Wreck")
+		check(st.active.Ch2_Outlaw.step == 3, "SeaWin did not move Ch2_Outlaw")
+		for _ = 1, 6 do
+			ev("Kill", "MarineRecruit")
+		end
+		ev("Kill", "HulkWarden")
+		check(st.active.Ch2_Outlaw.step == 4, "a plain Hulk Warden counted as Turnkey Brask")
+		ev("Kill", "HulkWarden", { secret = "TurnkeyBrask" })
+		local r = ev("Talk", "PirateChief", { island = "ShackleReef" })
+		check(r[1] and r[1][1] == "ending" and st.done.Ch2_Outlaw ~= nil, "Ch2_Outlaw did not end")
+		check(st.done.Ch2_Outlaw and OC.Chapters.Ch2_Outlaw.endings[st.done.Ch2_Outlaw].haven, "Ch2_Outlaw ending turns on the Haven line")
+		check(#LS.Apply({ counters = {}, active = {}, done = {}, flags = {}, paid = {} }, "Talk", "PirateChief", { island = "ShackleReef" }, false, OC.Book) == 0, "a chapter opened by itself on the Legends engine")
+		check(not OC.FinalDone(cp), "FinalDone before chapter 3")
+		cp.baseLevel = 44
+		check(#OCS.Unlocks(cp) == 0, "chapter 3 opened under Lv 45")
+		cp.baseLevel = 45
+		check(OCS.Unlocks(cp)[1] == "Ch3_Outlaw", "chapter 3 did not open at Lv 45 after chapter 2")
+		st.done.Ch3_Outlaw = "done"
+		st.active.Ch3_Outlaw = nil
+		check(OC.FinalDone(cp), "FinalDone after chapter 3")
+		-- the Castaway's choice + every chapter's secret / title / item
+		local cw = { origin = "Castaway", chapters = { active = { Ch2_Castaway = { step = #OC.Chapters.Ch2_Castaway.steps, n = 0 } }, done = {}, counters = {}, paid = {} } }
+		local cst = cw.chapters.active.Ch2_Castaway
+		check(OC.Chapters.Ch2_Castaway.steps[cst.step].choice ~= nil, "Ch2_Castaway ends on a choice")
+		check(OCS.Choose(cw, "Ch2_Castaway", "nope") == nil and OCS.Choose(cw, "Ch2_Castaway", "pirate") ~= nil and cw.chapters.done.Ch2_Castaway, "Ch2_Castaway choice")
+		for _, id in ipairs(OC.Order) do
+			local ch = OC.Chapters[id]
+			for _, e in pairs(ch.endings) do
+				check(e.title == nil or TitlesCfg.ById[e.title] ~= nil, id .. ": unknown title " .. tostring(e.title))
+				for _, it in ipairs(e.items or {}) do
+					check(ItemDB.Get(it[1]) ~= nil, id .. ": unknown item " .. tostring(it[1]))
+				end
+			end
+			for _, s2 in ipairs(ch.steps) do
+				local g = s2.goal
+				if g and g.secret then
+					local d = LS.SecretDef(g.secret)
+					check(d and d.level >= (ch.unlock.level or 0), id .. ": secret " .. g.secret .. " is below the chapter level (" .. tostring(d and d.level) .. ")")
+				end
+			end
+		end
+		print("  origin chapters O4-O6:", errors == e0, #OC.Order .. " chapters")
 	end
 end
 -- 0.1.144 CR1 crew orders: config numbers + the Sailors window / wheel modules are in the place

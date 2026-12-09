@@ -734,6 +734,28 @@ function GW.Start()
 			R.LegendService.Refresh(player)
 			R.PlayerService.MarkDirty(player)
 			return true, id .. (s.active[id] and (" -> step " .. s.active[id].step) or " reset")
+		elseif data.cmd == "chapter" then -- 0.1.298 Origin chapters: "2" / "3" = open your Origin's chapter at step 1,
+			-- "2:4" = jump to step 4, "2:last" = its last step, "2:reset" = forget it, "haven" = Haven line on / off
+			local p = R.PlayerService.Profile(player)
+			local v = tostring(data.value or "")
+			if not (p and p.origin) then
+				return false, "no Origin on this save"
+			end
+			if v == "haven" then
+				p.conchHaven = not p.conchHaven or nil
+				player:SetAttribute("ConchHaven", p.conchHaven)
+				R.PlayerService.MarkDirty(player)
+				return true, "Haven line " .. (p.conchHaven and "on" or "off")
+			end
+			local n, arg = v:match("^([23]):?(%w*)$")
+			if not n then
+				return false, "use 2, 3, 2:4, 3:last, 2:reset or haven"
+			end
+			local id = "Ch" .. n .. "_" .. p.origin
+			if arg == "last" then
+				arg = tostring(#require(Shared.Config.OriginChapters).Chapters[id].steps)
+			end
+			return R.OriginChapterService.AdminSet(player, id .. (arg ~= "" and (":" .. arg) or ""))
 		elseif data.cmd == "wfclear" then -- 0.1.101: wipe the Studio World First store + your own claims
 			return R.WorldFirstService.Clear(player)
 		elseif data.cmd == "clearflag" then -- 0.1.120 (O9): reset a crew flag: value = crew name / id, else the target's crew

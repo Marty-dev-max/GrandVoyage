@@ -80,6 +80,7 @@ local function trialWin(pl)
 		ev.trialWon = ev.trialWon or {}
 		ev.trialWon[pl] = true
 		pcall(R.QuestService.TrialEvent, pl, "SeaEvent")
+		pcall(R.LegendService.Event, pl, "SeaWin", ev.kind) -- 0.1.298: Origin chapters ("win a Sea Event")
 	end
 end
 
@@ -102,6 +103,7 @@ local function startConvoy(pos, seg, tier)
 		if ship == ev.merchant then
 			if top then
 				trialWin(top) -- O1 Trials: a robbed convoy is a won Sea Event too
+				pcall(R.LegendService.Event, top, "Raid", "Convoy") -- 0.1.298: a robbed convoy
 				finish("💰 " .. top.DisplayName .. " robbed the merchant convoy! The townsfolk will remember.")
 			else
 				finish("🏴‍☠️ The raiders sank the merchant. The convoy is lost.")

@@ -18,6 +18,7 @@ local SeaZones = require(Shared.Modules.SeaZones)
 local Factions = require(Shared.Config.Factions)
 local Monsters = require(Shared.Config.Monsters)
 local Finishers = require(Shared.Config.Finishers)
+local OriginChapters = require(Shared.Config.OriginChapters)
 
 local LS = {}
 local R
@@ -129,15 +130,19 @@ end
 
 -- the whole state machine, no Roblox calls (tested offline): returns a list of what happened
 -- { { "unlock", id } | { "step", id } | { "ending", id, endingId } }
-function LS.Apply(s, kind, target, info, night)
+-- book = { order, defs } (0.1.298: the Origin chapters, Config/OriginChapters.Book); nil = the Legends. A story with
+-- no `trigger` never unlocks here (chapters are opened by OriginChapterService).
+function LS.Apply(s, kind, target, info, night, book)
+	local order = book and book.order or Legends.Order
+	local defs = book and book.defs or Legends.Scenarios
 	local out = {}
 	s.seen = s.seen or {} -- U8 batch 4: targets already counted by `distinct` trigger conditions
 	-- streak resets: a monster hurt you / you went down
 	if kind == "Hit" or kind == "Die" then
-		for _, id in ipairs(Legends.Order) do
-			local sc = Legends.Scenarios[id]
+		for _, id in ipairs(order) do
+			local sc = defs[id]
 			if not s.done[id] and not s.active[id] then
-				for i, c in ipairs(sc.trigger) do
+				for i, c in ipairs(sc.trigger or {}) do
 					if c.resetOn == kind then
 						s.counters[id .. ":" .. i] = nil
 						s.seen[id .. ":" .. i] = nil
@@ -153,8 +158,8 @@ function LS.Apply(s, kind, target, info, night)
 		end
 		return out
 	end
-	for _, id in ipairs(Legends.Order) do
-		local sc = Legends.Scenarios[id]
+	for _, id in ipairs(order) do
+		local sc = defs[id]
 		if s.done[id] then
 			continue
 		end
@@ -180,7 +185,7 @@ function LS.Apply(s, kind, target, info, night)
 					end
 				end
 			end
-		else
+		elseif sc.trigger then
 			local all = true
 			for i, c in ipairs(sc.trigger) do
 				local key = id .. ":" .. i
@@ -389,10 +394,17 @@ end
 -- the view the client gets (with the compass leads while you carry Rowan's Old Compass)
 local function viewFor(player, p)
 	local v = LS.View(p)
+	if R.OriginChapterService then
+		v.chapters = R.OriginChapterService.View(p) -- 0.1.298: your Origin's chapters 2 + 3
+	end
 	if R.InventoryService.Count(player, COMPASS) > 0 then
 		v.leads = LS.Leads(stateOf(p))
 	end
 	return v
+end
+
+LS.ViewFor = function(player, p) -- 0.1.298: OriginChapterService pushes this view after a chapter moves
+	return viewFor(player, p)
 end
 
 function LS.Refresh(player)
@@ -462,11 +474,11 @@ end
 
 -- U8 Deliver goals: standing in the goal's spot (an Arrive) or talking to its NPC (a Talk) with every item hands them
 -- over (taken from the bag) and counts as a "Deliver" event; short of items = a toast with what is still missing
-function LS.DeliverGoals(s)
+function LS.DeliverGoals(s, book)
 	local list = {}
-	for _, id in ipairs(Legends.Order) do
+	for _, id in ipairs(book and book.order or Legends.Order) do
 		local a = s.active[id]
-		local st = a and Legends.Scenarios[id].steps[a.step]
+		local st = a and (book and book.defs or Legends.Scenarios)[id].steps[a.step]
 		if st and st.goal and st.goal.kind == "Deliver" then
 			table.insert(list, { id = id, goal = st.goal })
 		end
@@ -474,7 +486,13 @@ function LS.DeliverGoals(s)
 	return list
 end
 local function tryDeliver(player, p, kind, target, info)
-	for _, d in ipairs(LS.DeliverGoals(stateOf(p))) do
+	local list = LS.DeliverGoals(stateOf(p))
+	if type(p.chapters) == "table" and p.chapters.active then -- 0.1.298: Origin chapters deliver the same way
+		for _, d in ipairs(LS.DeliverGoals(p.chapters, OriginChapters.Book)) do
+			table.insert(list, d)
+		end
+	end
+	for _, d in ipairs(list) do
 		local g = d.goal
 		local here = (kind == "Arrive" and g.target == target and not g.island)
 			or (kind == "Talk" and g.target == target and info and info.island == g.island)
@@ -488,7 +506,8 @@ local function tryDeliver(player, p, kind, target, info)
 				end
 			end
 			if #short > 0 then
-				R.PlayerService.Notify(player, Legends.Scenarios[d.id].icon .. " Still needed: " .. table.concat(short, ", "), "info")
+				local sc = Legends.Scenarios[d.id] or OriginChapters.Chapters[d.id]
+				R.PlayerService.Notify(player, sc.icon .. " Still needed: " .. table.concat(short, ", "), "info")
 			else
 				for _, it in ipairs(g.items) do
 					R.InventoryService.RemoveItem(player, it[1], it[2])
@@ -512,10 +531,14 @@ function LS.Event(player, kind, target, info)
 	if kind ~= "Hit" and kind ~= "Die" then
 		info = standing(player, p, info)
 	end
-	local results = LS.Apply(stateOf(p), kind, target, info, DayClock.IsNight())
+	local night = DayClock.IsNight()
+	local results = LS.Apply(stateOf(p), kind, target, info, night)
+	-- 0.1.298: the same event moves your Origin's open chapter (true = it moved: push the view)
+	local OCS = R.OriginChapterService
+	local chapterMoved = OCS and OCS.Apply(player, p, kind, target, info, night)
 	if #results > 0 then
 		pushAll(player, p, results)
-	elseif not QUIET[kind] and next(p.legend.active) then
+	elseif chapterMoved or (not QUIET[kind] and (next(p.legend.active) or (OCS and OCS.HasActive(p)))) then
 		Net.Push(player, "Legends", viewFor(player, p)) -- progress on an active step
 	end
 end
@@ -657,6 +680,13 @@ local function wantedSecrets(p)
 			out[st.goal.secret] = true
 		end
 	end
+	for _, id in ipairs(OriginChapters.Order) do -- 0.1.298: an Origin chapter's mini boss
+		local a = type(p.chapters) == "table" and p.chapters.active and p.chapters.active[id]
+		local st = a and OriginChapters.Chapters[id].steps[a.step]
+		if st and st.goal and st.goal.secret then
+			out[st.goal.secret] = true
+		end
+	end
 	return out
 end
 
@@ -748,6 +778,9 @@ local function checkSpots(player)
 	end
 	local p = R.PlayerService.Profile(player)
 	if p then
+		if R.OriginChapterService then
+			R.OriginChapterService.Tick(player, p) -- 0.1.298: open a chapter once its level / story point is reached
+		end
 		checkSecrets(player, p, root)
 	end
 	-- U8 batch 4: "Island" when you set foot inside an island's radius (once per visit), "Sail" every tick you stand

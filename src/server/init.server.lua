@@ -52,6 +52,7 @@ local order = {
 	"TitleService",
 	"WorldFirstService",
 	"LegendService",
+	"OriginChapterService", -- O4 / O6 (0.1.298): chapters 2 + 3 of each Origin's story (Config/OriginChapters)
 	"VeteranService", -- U3 (0.1.105): monsters that took a player down + the Red Tide
 	"AffinityService", -- U4 (0.1.110): Island Affinity (Config/Affinity)
 	"IslandEventService", -- U5: raids on islands + NPCs who remember you (Config/IslandEvents)

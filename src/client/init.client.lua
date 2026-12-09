@@ -412,6 +412,15 @@ local handlers = {
 	LegendEnd = function(d)
 		UI.Toast(tostring(d.icon or "⭐") .. " " .. tostring(d.name) .. ": " .. tostring(d.text or ""), "good")
 	end,
+	-- O4 / O6 (0.1.298): your Origin's chapter 2 / 3 opened / finished (OriginChapterService)
+	ChapterUnlock = function(d)
+		UI.Banner("ORIGIN CHAPTER " .. tostring(d.n or ""), tostring(d.icon or "🧭") .. "  " .. tostring(d.name) .. "  •  Quests -> Legends", UI.Theme.Gold, "Epic")
+		UI.Toast(tostring(d.intro or ""), "good")
+	end,
+	ChapterEnd = function(d)
+		UI.Banner("CHAPTER " .. tostring(d.n or "") .. " COMPLETE", tostring(d.icon or "🧭") .. "  " .. tostring(d.name), UI.Theme.Gold, "Legendary")
+		UI.Toast(tostring(d.text or ""), "good")
+	end,
 	PearlGain = function(d)
 		UI.Toast("+" .. d.amount .. " 💎 Gems" .. (d.capped and "  (daily cap reached)" or ""), "good")
 	end,

@@ -584,7 +584,7 @@ end
 --          "SeaEvent" win a Sea Event (defend a convoy / loot a wreck / raze a camp / rob a convoy)
 --          "Any"      any one of the `any` sub-goals: { kind = "Bounty" (collect a WANTED notice) | "HardHunt"
 --                     (finish a Hunt on a monster of Lv >= Q.HardHuntLevel), count }
---          "Origin"   chapter 3 of your Origin (phase O6; `soon` until then: shown locked, not needed for E05)
+--          "Origin"   chapter 3 of your Origin (O6, 0.1.298: Config/OriginChapters.FinalDone)
 -- reward = { exp (Job EXP = exp x Q.TrialJobShare), beli, items }
 Q.HardHuntLevel = 45
 Q.TrialJobShare = 0.6
@@ -605,8 +605,8 @@ Q.Trials = {
 		any = { { kind = "Bounty", count = 3, label = "WANTED notices collected" }, { kind = "HardHunt", count = 5, label = "Hunts of Lv 45+ monsters" } },
 		text = "Collect 3 WANTED bounties, OR finish 5 Hunts on Lv 45+ monsters.",
 		reward = { exp = 200000, beli = 20000, items = { { "SteelOre", 4 } } } },
-	{ id = "OriginsCall", name = "Origin's Call", icon = "🧭", kind = "Origin", count = 1, soon = true,
-		text = "Finish chapter 3 of your Origin's own story. (Coming soon)",
+	{ id = "OriginsCall", name = "Origin's Call", icon = "🧭", kind = "Origin", count = 1, -- O6 (0.1.298): open now
+		text = "Finish chapter 3 of your Origin's own story (Quests -> Legends -> Your Origin). It opens at Lv 45.",
 		reward = { exp = 300000, beli = 30000 } },
 }
 Q.TrialById = {}

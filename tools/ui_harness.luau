@@ -343,6 +343,11 @@ for k, v in { Level = 34, JobLevel = 22, BaseExp = 26000, BaseExpNext = 45000, J
 end
 State.profile = profile
 State.derived = derived
+-- 0.1.298: a Legends view with an open Origin chapter (choice step) + a finished one, for Quests -> Legends + the tracker card
+State.legends = { active = {}, done = {}, hidden = 3, rewinds = 0, chapters = { origin = "Castaway", next = "Chapter 3 opens at Lv 45",
+	active = { { id = "Ch2_Castaway", n = 2, name = "Which Flag?", icon = "🧭", tier = 2, intro = "Three letters, three flags.", text = "Choose whose letter you answer", step = 4, steps = 4, have = 0, need = 1,
+		choices = { { id = "navy", label = "The Navy" }, { id = "pirate", label = "The Black Flag" }, { id = "own", label = "My own course" } } } },
+	done = { { id = "Ch2_Outlaw", n = 2, name = "Three Jobs for Rumhold", icon = "🏴", text = "Rumhold owes you.", title = "SwornToRumhold" } } } }
 State.party = { { name = "Treezaa2", leader = true }, { name = "NamiFan", leader = false, userId = 2 } }
 State.guild = { id = "a", name = "Sea Wolves", faction = "Pirate", level = 3, leader = 1527424396, members = { ["1527424396"] = { name = "Treezaa2", rank = "Leader" }, ["2"] = { name = "NamiFan", rank = "Member" } } }
 State.bossBoard = { list = { { island = "Conch Bay", name = "Axe-Arm Captain", level = 22, alive = true, nextSpawn = 0 }, { island = "Marmalade Town", name = "Captain Confetti", level = 32, alive = false, nextSpawn = 600 } }, serverTime = 0, receivedAt = os.clock() }
@@ -605,7 +610,7 @@ end
 local panels = {
 	{ "Inventory" }, { "Inventory", { select = "w", tab = "Detail" } }, { "Inventory", { totals = true, tab = "Totals" } }, { "Stats" }, { "TokiColor" }, { "Skills" }, { "Skills", { tab = "Sets" } }, { "JobMaster" }, { "Refine" }, { "Refine", { island = "ShackleReef" } }, { "Shop" }, { "BlackMarket", { panel = "BlackMarket" } }, { "Commissary", { panel = "Commissary" } }, { "Fence" }, { "Tavern" }, { "Shipwright" },
 	{ "Map" }, { "BossBoard" }, { "Guild", { tab = "crew" } }, { "Guild", { tab = "flag" } }, { "Dungeon", { dungeonId = "CircusTent" } }, { "Party" },
-	{ "Stall", { sellerId = 2 } }, { "StallSetup" }, { "PearlShop" }, { "PearlShop", { tab = "Benefits" } }, { "PearlShop", { tab = "Boosts" } }, { "Pets" }, { "Quests" }, { "Quests", { tab = "Ach" } }, { "Quests", { tab = "Story" } }, { "MenuHub" }, { "Settings" }, { "Settings", { tab = "Hotkeys", cat = "Hotkeys" } }, { "Settings", { tab = "Developer", cat = "Developer" } }, { "Settings", { tab = "Council", cat = "Council" } }, { "AutoBattle" }, { "Potion", { kind = "hp" } }, { "Potion", { kind = "sp" } }, { "ShipChest", { slot = 1, name = "Little Dinghy" } }, { "ShipHold", { slot = 1, name = "Sloop" } },
+	{ "Stall", { sellerId = 2 } }, { "StallSetup" }, { "PearlShop" }, { "PearlShop", { tab = "Benefits" } }, { "PearlShop", { tab = "Boosts" } }, { "Pets" }, { "Quests" }, { "Quests", { tab = "Ach" } }, { "Quests", { tab = "Story" } }, { "Quests", { tab = "Legends" } }, { "MenuHub" }, { "Settings" }, { "Settings", { tab = "Hotkeys", cat = "Hotkeys" } }, { "Settings", { tab = "Developer", cat = "Developer" } }, { "Settings", { tab = "Council", cat = "Council" } }, { "AutoBattle" }, { "Potion", { kind = "hp" } }, { "Potion", { kind = "sp" } }, { "ShipChest", { slot = 1, name = "Little Dinghy" } }, { "ShipHold", { slot = 1, name = "Sloop" } },
 }
 for _, p in panels do
 	step("CloseAll", UI.CloseAll)

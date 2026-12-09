@@ -5,6 +5,8 @@
 --  * Talk tab: sailors on this sea who carry a conch (tap = call them, BLOCK = no more calls from them), the thread with
 --    the one you are calling, a line to type in + SEND (the server filters it for the receiver)
 --  * Shop tab: potions + ammo delivered anywhere (+10%, not right after being hit)
+--  * Haven tab (O5, 0.1.298, attribute ConchHaven): the Black Market of Rumhold by cargo gull (+15%, Pirates price,
+--    not in Marine harbors); FX "GullDrop" = the gull flies over and drops the parcel
 --  * a call comes in: a ring, the shell on your shoulder shakes and glows, the message pops up beside it (only you see
 --    it; tap it to answer). Other players nearby just see the shell glow (FX "ConchRing").
 local Players = game:GetService("Players")
@@ -15,6 +17,7 @@ local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Modules.Net)
 local ItemDB = require(Shared.Modules.ItemDB)
 local Cfg = require(Shared.Config.EchoConch)
+local FactionShops = require(Shared.Config.FactionShops)
 local State = require(script.Parent.Parent.State)
 local Audio = require(script.Parent.Audio)
 local UI = require(script.Parent.Parent.UI.UIKit)
@@ -276,6 +279,110 @@ local function renderShop(body)
 	end
 end
 
+-- O5 (0.1.298): the Haven line = the Black Market's stock, Pirates price + HavenExtra, delivered by a cargo gull
+local function renderHaven(body)
+	local tier = player:GetAttribute("RepTier_Pirate") or 0
+	UI.Text(body, "Rumhold's Black Market by cargo gull: +" .. math.floor((Cfg.HavenExtra - 1) * 100 + 0.5) .. "% on the Black Market price, the parcel lands next to you in " .. Cfg.HavenDelay[1] .. "-" .. Cfg.HavenDelay[2] .. " s. One order every " .. Cfg.HavenCooldown .. " s, never in a fight or a Marine harbor.", 14, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 40) })
+	local list = UI.Scroll(body, UDim2.new(1, 0, 1, -46))
+	list.Position = UDim2.fromOffset(0, 46)
+	UI.List(list, nil, 6)
+	for i, id in ipairs(FactionShops.Stock("BlackMarket", ItemDB.Shop)) do
+		local def = ItemDB.Get(id)
+		local u = def and FactionShops.Unit("BlackMarket", def, tier)
+		if def and u then
+			local price = math.max(1, math.ceil(u * Cfg.HavenExtra))
+			local row = New("Frame", { BackgroundColor3 = T.PanelDeep, Size = UDim2.new(1, -10, 0, 54), LayoutOrder = i, Parent = list })
+			UI.Corner(row, 10)
+			local icon = UI.ItemIconId(def)
+			if icon then
+				New("ImageLabel", { BackgroundTransparency = 1, Image = icon, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromOffset(6, 3), Size = UDim2.fromOffset(48, 48), Parent = row })
+			end
+			UI.Text(row, def.name, 17, T.Text, "Bold", { Position = UDim2.fromOffset(62, 4), Size = UDim2.new(0.5, -62, 0, 24), TextWrapped = false })
+			UI.Text(row, def.desc or "", 12, T.TextSoft, "Semi", { Position = UDim2.fromOffset(62, 28), Size = UDim2.new(0.5, -62, 0, 22), TextWrapped = false })
+			UI.Text(row, UI.CurrencyIcon .. " " .. UI.Format(price) .. " each", 15, T.Gold, "Number", { Position = UDim2.new(0.5, 0, 0, 16), Size = UDim2.new(0.2, 0, 0, 22), TextWrapped = false })
+			local q1, q2 = 1, 5
+			if def.kind == "Ammo" then
+				q1, q2 = 10, 20
+			end
+			for k, q in ipairs({ q1, q2 }) do
+				local _, h = UI.Button(row, "ORDER " .. q, T.Gold, UDim2.fromOffset(96, 40), function()
+					local r = req("ConchShop", { id = id, qty = q, line = "Haven" })
+					if r.ok then
+						Audio.Play("Purchase")
+					end
+				end)
+				h.AnchorPoint = Vector2.new(1, 0.5)
+				h.Position = UDim2.new(1, -6 - (2 - k) * 102, 0.5, 0)
+			end
+		end
+	end
+end
+
+-- O5: a cargo gull (white body, gray wings, yellow beak) glides in over a character and drops a parcel
+local function gullDrop(char)
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local function block(size, color, parent)
+		return New("Part", { Size = size, Color = color, Material = Enum.Material.SmoothPlastic, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = parent })
+	end
+	local gull = New("Model", { Name = "CargoGull", Parent = workspace })
+	local body = block(Vector3.new(1.2, 1, 2.4), Color3.fromRGB(245, 245, 240), gull)
+	gull.PrimaryPart = body
+	local parts = {
+		{ block(Vector3.new(3.2, 0.2, 1.2), Color3.fromRGB(150, 156, 170), gull), CFrame.new(-2, 0.2, 0) },
+		{ block(Vector3.new(3.2, 0.2, 1.2), Color3.fromRGB(150, 156, 170), gull), CFrame.new(2, 0.2, 0) },
+		{ block(Vector3.new(0.8, 0.8, 0.8), Color3.fromRGB(250, 250, 248), gull), CFrame.new(0, 0.5, -1.4) },
+		{ block(Vector3.new(0.3, 0.3, 0.6), Color3.fromRGB(255, 200, 60), gull), CFrame.new(0, 0.4, -2) },
+	}
+	local parcel = block(Vector3.new(1.1, 1, 1.1), Color3.fromRGB(150, 105, 60), gull)
+	local from = root.Position + Vector3.new(-70, 30, -40)
+	local over = root.Position + Vector3.new(0, 16, 0)
+	local to = root.Position + Vector3.new(70, 34, 40)
+	local function place(pos, look, flap)
+		local cf = CFrame.lookAt(pos, look)
+		body.CFrame = cf
+		for i, p in ipairs(parts) do
+			local off = p[2]
+			if i <= 2 then
+				off = off * CFrame.Angles(0, 0, (i == 1 and 1 or -1) * flap)
+			end
+			p[1].CFrame = cf * off
+		end
+	end
+	local t0 = os.clock()
+	local dropped = false
+	while true do
+		local t = (os.clock() - t0) / 3.2
+		if t >= 1 or not gull.Parent then
+			break
+		end
+		local flap = math.sin(os.clock() * 14) * 0.45
+		local pos = t < 0.5 and from:Lerp(over, t * 2) or over:Lerp(to, (t - 0.5) * 2)
+		place(pos, pos + (to - from).Unit, flap)
+		if not dropped then
+			parcel.CFrame = body.CFrame * CFrame.new(0, -0.9, 0)
+			if t >= 0.5 then
+				dropped = true
+				local land = root.Position + Vector3.new(2, -2.4, 2)
+				TweenService:Create(parcel, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(land) }):Play()
+				task.delay(2.2, function()
+					TweenService:Create(parcel, TweenInfo.new(0.6), { Transparency = 1 }):Play()
+				end)
+			end
+		end
+		task.wait()
+	end
+	task.delay(3.2, function()
+		gull:Destroy()
+	end)
+	for _, p in ipairs(parts) do
+		p[1].Transparency = 1
+	end
+	body.Transparency = 1
+end
+
 render = function()
 	if not EchoConch.IsOpen() then
 		return
@@ -283,13 +390,21 @@ render = function()
 	for _, c in ipairs(win.body:GetChildren()) do
 		c:Destroy()
 	end
-	UI.TabBar(win.body, { { "Talk", "", "Talk", T.Ocean }, { "Shop", "", "Shop", T.Green } }, tab, function(id)
+	local tabs = { { "Talk", "", "Talk", T.Ocean }, { "Shop", "", "Shop", T.Green } }
+	if player:GetAttribute("ConchHaven") then
+		table.insert(tabs, { "Haven", "", "Haven", T.Red })
+	elseif tab == "Haven" then
+		tab = "Shop"
+	end
+	UI.TabBar(win.body, tabs, tab, function(id)
 		tab = id
 		render()
 	end)
 	local page = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 50), Size = UDim2.new(1, 0, 1, -50), Parent = win.body })
 	if tab == "Shop" then
 		renderShop(page)
+	elseif tab == "Haven" then
+		renderHaven(page)
 	else
 		renderTalk(page)
 	end
@@ -343,6 +458,8 @@ function EchoConch.Start()
 	Net.OnFX(function(kind, data)
 		if kind == "ConchRing" and type(data) == "table" and data.char and data.char ~= player.Character then
 			ring(data.char, true) -- someone else's shell rings: you only see it glow and shake
+		elseif kind == "GullDrop" and type(data) == "table" and data.char then
+			task.spawn(gullDrop, data.char) -- O5: a Haven parcel arrives
 		end
 	end)
 end

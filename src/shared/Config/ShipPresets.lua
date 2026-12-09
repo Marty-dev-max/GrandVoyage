@@ -19,8 +19,9 @@ local function new(name, nodes, hull, paint)
 	end
 	function d.add(id, x, y, z, r, opts)
 		opts = opts or {}
-		-- R5: masts default to ShipHull.SailWidth (sail a bit wider than the hull)
-		local sx = opts.sx or opts.s or (ShipHull.IsMast(id) and ShipHull.SailWidth) or 1
+		-- R5: masts default to ShipHull.SailWidth (sail a bit wider than the hull); 0.1.296: fit = ShipHull.SailFit (wider
+		-- than the hull where the mast stands)
+		local sx = opts.sx or opts.s or (opts.fit and ShipHull.SailFit(d.hull, z)) or (ShipHull.IsMast(id) and ShipHull.SailWidth) or 1
 		table.insert(d.items, { id = id, x = x, y = y, z = z, r = r or 0, sx = sx, sy = opts.sy or opts.s or 1, sz = opts.sz or opts.s or 1, m = opts.m })
 	end
 	return d
@@ -162,7 +163,7 @@ local function sloop()
 		{ stripe = "#B83A32" })
 	sternCabin(d, -7, 12, 7.5, 2.35, 8.75) -- cabin z 0..12, stairs z 12..20
 	d.add("CargoHold", 0, 0, 23.5) -- hatch z 22..25, the room under it 18.5..28.5
-	d.add("LargeMast", 0, 0, 33, 0, { sx = 1.8, sy = 1.5 })
+	d.add("LargeMast", 0, 0, 33, 0, { fit = true, sy = 1.5 })
 	d.add("LightCannon", 9, 0, 28, 270, { m = true })
 	d.add("LightCannon", 9, 0, 37, 270, { m = true })
 	d.add("RopeCoil", 3, 0, 30.5, 0, { m = true })
@@ -170,7 +171,7 @@ local function sloop()
 	d.add("Quarters", 0, 0, 48, 0, { sz = 1.5 }) -- z 42..54, the door toward the mainmast
 	d.add("Bunk", 7.5, 0, 45, 270, { m = true }) -- heads against the side walls
 	d.add("GalleyStove", 0, 0, 51.75, 180) -- at the bow end of the quarters, its firebox door facing the aisle
-	d.add("SmallMast", 0, 0, 57, 0, { sx = 1.8, sy = 1.5 })
+	d.add("SmallMast", 0, 0, 57, 0, { fit = true, sy = 1.5 })
 	d.add("RamHead", 0, -3.75, 70.5, 0, { s = 1.5 })
 	d.add("Jib", 0, 0, 63, 0, { sy = 1.5 })
 	return bigRudder(finish(d))
@@ -182,9 +183,9 @@ local function galleon()
 	sternCabin(d, -11.5, 18, 11.25, 4, 12.75) -- cabin z 0..18, stairs z 18..26
 	d.add("Crate", 4, 0, 27.5, 0, { m = true })
 	d.add("OarBench", 0, 0, 31)
-	d.add("LargeMast", 0, 0, 45, 0, { sx = 1.8, sy = 1.8 })
+	d.add("LargeMast", 0, 0, 45, 0, { fit = true, sy = 1.8 })
 	d.add("RopeCoil", 3.5, 0, 41.5, 0, { m = true })
-	d.add("LargeMast", 0, 0, 69, 0, { sx = 1.8, sy = 1.65 })
+	d.add("LargeMast", 0, 0, 69, 0, { fit = true, sy = 1.65 })
 	d.add("CrewCabin", 10, 0, 60, 0, { sx = 1.5, sz = 1.5, m = true })
 	d.add("CargoHold", 0, 0, 60)
 	d.add("GalleyStove", 0, 0, 51) -- on the main deck between the mainmast and the hatch
@@ -196,7 +197,7 @@ local function galleon()
 	d.add("Quarters", 0, 0, 90.5, 0, { sz = 1.9 }) -- z 82.9..98.1
 	d.add("Bunk", 10.5, 0, 85, 270, { m = true }) -- heads against the side walls, feet to the rug
 	d.add("Bunk", 10.5, 0, 89, 270, { m = true })
-	d.add("SmallMast", 0, CABIN_TOP, 91.5, 0, { sx = 1.8, sy = 1.5 })
+	d.add("SmallMast", 0, CABIN_TOP, 91.5, 0, { fit = true, sy = 1.5 })
 	d.add("LionHead", 0, 0, 118.5, 0, { s = 1.5 })
 	d.add("Jib", 0, 0, 105, 0, { sy = 1.8 })
 	d.add("Keel", 0, -13.5, 33, 0, { sz = 2.4 }) -- ballast keel under the midships
@@ -364,6 +365,41 @@ function P.Grow(d)
 				end
 			end
 			return nd, old.id
+		end
+	end
+	-- 0.1.296 (owner: sails a little wider than the hull): a Sloop / Galleon from 0.1.292 - 0.1.295 (the x1.5 hull, masts
+	-- still at width 1.8) gets the new fitted sail width on those masts; anything else on it is left as it is. The
+	-- wider canvas costs more: the extra is a gift, as above.
+	for _, id in ipairs({ "Sloop", "Galleon" }) do
+		local nodes = P.ById[id].design.hull.nodes
+		local same = #d.hull.nodes == #nodes
+		for i, nd in ipairs(nodes) do
+			local o = d.hull.nodes[i]
+			same = same and type(o) == "table" and o.z == nd.z and o.w == nd.w and o.d == nd.d
+		end
+		if same then
+			local nd = ShipHull.Clone(d)
+			local widened = false
+			for _, it in ipairs(nd.items) do
+				if type(it) == "table" and ShipHull.IsMast(it.id) and type(it.z) == "number" and math.abs((it.sx or 1) - 1.8) < 0.01 then
+					it.sx = ShipHull.SailFit(nd.hull, it.z)
+					widened = true
+				end
+			end
+			if not widened then
+				return nil
+			end
+			local was, cost = ShipHull.Cost(d), ShipHull.Cost(nd)
+			nd.paid = table.clone(d.paid or was)
+			nd.gift = table.clone(d.gift or {})
+			for k, v in pairs(cost) do
+				local extra = v - (was[k] or 0)
+				if extra > 0 then
+					nd.paid[k] = (nd.paid[k] or 0) + extra
+					nd.gift[k] = (nd.gift[k] or 0) + extra
+				end
+			end
+			return nd, id
 		end
 	end
 	return nil

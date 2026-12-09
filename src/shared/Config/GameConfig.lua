@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.295-remake",
+	Version = "0.1.296-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -132,6 +132,12 @@ local GameConfig = {
 		SmallRowMaxSpeed = 21.5,
 		WeightDrag = 0.04, -- v0.25.93 (owner): speed comes mostly from sails, weight matters less
 		BaseTurnRate = 0.7, -- radians/second
+		-- 0.1.296 (owner: "hard to turn: the lower the sails, the easier she turns"): a player ship turns x (1 + ReefTurn x
+		-- (1 - sails)), sails = throttle 0..1 (full x1, 2/3 x1.67, 1/3 x2.33, sails off x3); the rudder bites fully from
+		-- TurnGripSpeed studs/s (x WorldScale) and keeps TurnMinGrip dead in the water (was 0.35 .. full at 40)
+		ReefTurn = 2,
+		TurnGripSpeed = 12,
+		TurnMinGrip = 0.5,
 		BaseCrewCapacity = 2,
 		CrewCost = 800,
 		ReloadTime = 3.2,

@@ -4187,7 +4187,18 @@ local function stepShip(ship, dt, now)
 		ship.yaw += math.clamp(diff, -HARD_TURN_RATE * dt, HARD_TURN_RATE * dt)
 	else
 		ship.hardTurn = nil
-		ship.yaw -= ship.steer * turnRate * dt * math.clamp(0.35 + math.abs(ship.speed) / (40 * SCALE), 0.35, 1)
+		local grip
+		if ship.npc then
+			grip = math.clamp(0.35 + math.abs(ship.speed) / (40 * SCALE), 0.35, 1)
+		else
+			-- 0.1.296 (owner): the lower the sails, the easier she turns (GameConfig.Ship.ReefTurn); the rudder needs
+			-- only a little way on (TurnGripSpeed), so taking in sail to turn is not undone by the speed it costs
+			local sails = math.clamp(ship.throttle or 0, 0, 1)
+			local mg = cfg.TurnMinGrip or 0.35
+			grip = math.clamp(mg + (1 - mg) * math.abs(ship.speed) / ((cfg.TurnGripSpeed or 40) * SCALE), mg, 1)
+			grip *= 1 + (cfg.ReefTurn or 0) * (1 - sails)
+		end
+		ship.yaw -= ship.steer * turnRate * dt * grip
 	end
 	-- 0.1.22 (owner: the bow should swing with the water going round, and the spin should fling you out): in a
 	-- whirlpool the current turns the bow along the flow (round the eye, a little inward), half as hard while you

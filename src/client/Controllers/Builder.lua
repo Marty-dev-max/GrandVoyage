@@ -540,7 +540,8 @@ local function newItem(spot, wallR)
 	local m = mirror and math.abs(x) >= 0.5 and not def.max
 	-- cannons off the centre line face outward by themselves (R still turns them); wall parts face out of their wall
 	local base = wallR or ((def.cannon and math.abs(x) >= 0.5) and (x > 0 and 270 or 90) or 0)
-	local sx = ShipHull.IsMast(pick) and ShipHull.SailWidth or 1 -- R5: new masts start a bit wider than the hull
+	-- R5: new masts start a bit wider than the hull; 0.1.296: fitted to the hull where they stand (ShipHull.SailFit)
+	local sx = ShipHull.IsMast(pick) and ShipHull.SailFit(work.hull, spot.Z) or 1
 	return { id = pick, x = x, y = spot.Y, z = spot.Z, r = (base + (wallR and 0 or rot)) % 360, sx = sx, sy = 1, sz = 1, m = m or nil }
 end
 

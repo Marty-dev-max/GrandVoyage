@@ -130,6 +130,7 @@ function S.Speed(stats, windFactor, extraBonus)
 		return 0
 	end
 	local v = cfg.MaxSpeed * t / (t + stats.weight * cfg.WeightDrag)
+	v *= stats.hullSpeed or 1 -- 0.1.296: long hulls run faster (ShipHull.HullSpeed)
 	if row >= sail then
 		-- 0.1.100 (owner: the rowboat was far too fast for the strokes): oars alone top out at a rowing pace
 		local small = stats.phys and stats.phys.length and stats.phys.length <= (cfg.SmallRowLength or 0)

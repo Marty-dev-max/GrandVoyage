@@ -53,6 +53,7 @@ function H.MaterialOf(hull)
 end
 -- sails / oars: the best one counts fully, each next one a bit less (#26: piling on more stops paying off)
 H.SailFalloff = 0.85
+H.HullSpeed = { From = 60, Max = 1.35 } -- 0.1.296: top speed x sqrt(length / From), capped (H.Compute -> r.hullSpeed)
 H.OarFalloff = 0.9
 -- cannons: the bore (sx) and barrel (sz) scale range 0.7..1.6
 H.CannonScale = { min = 0.7, max = 1.6 }
@@ -63,6 +64,21 @@ H.SailWidth = 1.25
 function H.IsMast(id)
 	local def = ShipParts[id]
 	return def ~= nil and def.thrust ~= nil and not def.jib
+end
+-- 0.1.296 (owner: "sails a little wider than the hull"): a mast's sail is SailUnit x sx wide (ShipModel: size.X x G x
+-- 2.6). SailFit = the width scale that makes it SailOver x the hull's beam where it stands, never under SailMinOfMax of
+-- the widest beam (fore / mizzen masts over a narrow bow or stern stay ship-sized), never under SailWidth (small boats).
+H.SailUnit = 2.6 * G
+H.SailOver = 1.1
+H.SailMinOfMax = 0.8
+function H.SailFit(hull, z)
+	local sample = H.Sampler(hull)
+	local wMax = 0
+	for _, nd in ipairs(hull.nodes) do
+		wMax = math.max(wMax, nd.w)
+	end
+	local width = math.max(2 * sample(z or 0) * H.SailOver, 2 * wMax * H.SailOver * H.SailMinOfMax)
+	return math.clamp(math.floor(width / H.SailUnit / 0.05 + 0.5) * 0.05, H.SailWidth, 4)
 end
 -- groups for the weight breakdown (#20)
 H.Groups = { "Hull", "Guns", "Sails", "Cabins", "Other" }
@@ -104,7 +120,7 @@ function H.ScaleRule(id)
 	elseif id == "Railing" then
 		return { axes = "xy", min = 0.5, max = 6 } -- 0.1.292: was 4
 	elseif def.thrust then
-		return { axes = "xy", min = 0.6, max = 2.7 } -- 0.1.292: was 1.8 (bigger hulls carry bigger rigs)
+		return { axes = "xy", min = 0.6, max = 4 } -- 0.1.292: was 1.8 (bigger hulls carry bigger rigs); 0.1.296: 4 (SailFit on a Galleon = 3.8)
 	elseif def.figurehead then
 		return { axes = "xyz", min = 0.6, max = 2.5 } -- v0.25.158: stretch the carving's width / height / length
 	end
@@ -930,6 +946,9 @@ function H.Compute(design)
 	r.speedBonus += clamp((ph.fineness - 3.2) * 0.06, -0.15, 0.15)
 	r.rudderK = rudderK
 	r.lengthTurn = clamp(40 / math.max(ph.length, 10), 0.6, 1.3) * (r.rudder > 0 and rudderK or 0.25)
+	-- 0.1.296 (owner: "the Galleon should be faster than the Sloop"): a longer hull has a higher top speed (real hull speed
+	-- grows with the root of the waterline length); ShipStats.Speed multiplies it in. Boats under From keep 1.
+	r.hullSpeed = clamp(math.sqrt(ph.length / H.HullSpeed.From), 1, H.HullSpeed.Max)
 	r.phys = ph
 	-- R5 (owner): a small boat may have no wheel at all: the rower on the oar bench steers it (H.Build seats them)
 	r.rowHelm = r.helm == 0 and #oars > 0

@@ -4448,3 +4448,18 @@ New version notes go at the END of the remake section.
     Dev tab "Combos + Mutiny + Fleet (N7)": Combos ready now (Admin `combo reset`), Mutiny (Quell window) / fight now /
     End (Admin `mutiny warn|now|end`, RS.ForceMutiny uses every sailor aboard), Fleet loyalty +-20 / betrays you / port
     call (Admin `fleet`). tools/test.luau block "combos / mutiny / fleet (N7)". Not checked in Studio yet.
+  * 0.1.296-remake (owner, after 0.1.292: "sails a little wider than the hull, the Galleon faster than the Sloop, fix the
+    hard turning: the lower the sails, the easier she turns"). Sails: a mast's sail is `ShipHull.SailUnit` (2.6 x G =
+    10.4 design studs) x sx wide; `H.SailFit(hull, z)` = SailOver 1.1 x the beam where the mast stands, at least
+    SailMinOfMax 0.8 x 1.1 x the widest beam (fore / mizzen over a narrow bow / stern stay ship-sized), at least
+    SailWidth 1.25; mast scale limit 2.7 -> 4. Presets use `fit = true` (Sloop main 2.55 = 26.5 studs over a 24 beam,
+    fore 2.05; Galleon 3.95 / 3.75 / mizzen 3.05 = 41 / 39 / 32 over 36); a new mast in the Builder starts at
+    SailFit. `P.Grow` also widens a 0.1.292 - 0.1.295 Sloop / Galleon (hull = the new preset's, masts still at 1.8):
+    only those masts change, the extra canvas cost is a gift. Speed: `r.hullSpeed` = clamp(sqrt(length / 60), 1, 1.35)
+    multiplies ShipStats.Speed (real hull speed grows with the root of the waterline length; boats under 60 keep x1):
+    at wind 1 Dinghy 64.9 (same), Sloop 59.1 -> 69.7, Galleon 47.5 -> 79.0 (wider sails + hull speed). Turning
+    (player ships; NPC ships keep the old curve): x (1 + ReefTurn 2 x (1 - throttle)) = full sail x1, 2/3 x1.67,
+    1/3 x2.33, sails off x3; the rudder grip reaches full at TurnGripSpeed 12 x WorldScale studs/s (was 40) and keeps
+    TurnMinGrip 0.5 dead in the water (was 0.35), so slowing down to turn is not undone by the lost speed. Turn rates
+    at full sail are unchanged (Sloop 0.206 rad/s = 11.8 deg/s, Galleon 0.073 = 4.2 deg/s); sails off: 35 / 12.5
+    deg/s. tools/test.luau block "sails / speed / turn".

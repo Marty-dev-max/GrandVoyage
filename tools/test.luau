@@ -2076,6 +2076,55 @@ do
 	end
 	print("  sloop / galleon x1.5:", errors == before)
 end
+-- 0.1.296 (owner): sails a little wider than the hull, the Galleon faster than the Sloop, lower sails = easier turning
+do
+	local before = errors
+	local P = req(Shared.Config.ShipPresets)
+	local Hull = req(Shared.Modules.ShipHull)
+	local sp = {}
+	for _, id in ipairs({ "Sloop", "Galleon" }) do
+		local d = P.ById[id].design
+		local wMax = 0
+		for _, nd in ipairs(d.hull.nodes) do wMax = math.max(wMax, nd.w) end
+		local widest = 0
+		for _, it in ipairs(d.items) do
+			if Hull.IsMast(it.id) then
+				local sail = Hull.SailUnit * it.sx
+				widest = math.max(widest, sail)
+				check(sail >= 2 * wMax * Hull.SailOver * Hull.SailMinOfMax - 0.6, "sails: " .. id .. " " .. it.id .. " sail is ship-sized (" .. sail .. ")")
+				check(it.sx <= Hull.ScaleRule(it.id).max, "sails: " .. id .. " mast width within the scale limit")
+			end
+		end
+		check(widest > 2 * wMax and widest < 2 * wMax * 1.25, string.format("sails: %s widest sail %.1f is a little wider than the beam %.1f", id, widest, 2 * wMax))
+		local san = Hull.Sanitize(Hull.Clone(d), "None")
+		for i, it in ipairs(d.items) do
+			check(san.items[i] and math.abs((san.items[i].sx or 1) - (it.sx or 1)) < 0.01, "sails: " .. id .. " mast widths survive Sanitize")
+		end
+		sp[id] = ShipStats.Speed(ShipStats.Compute(d, 30), 1)
+		-- a ship grown in 0.1.292 - 0.1.295 (masts at 1.8) gets the fitted sails, as a gift
+		local mid = Hull.Clone(d)
+		for _, it in ipairs(mid.items) do
+			if Hull.IsMast(it.id) then it.sx = 1.8 end
+		end
+		mid.paid = Hull.Cost(mid)
+		local g = P.Grow(mid)
+		check(g ~= nil, "sails: a 0.1.292 " .. id .. " gets the wider sails")
+		if g then
+			for i, it in ipairs(g.items) do
+				check(math.abs((it.sx or 1) - (d.items[i].sx or 1)) < 0.01, "sails: the widened " .. id .. " matches the preset")
+			end
+			local pay = Hull.Delta(Hull.Cost(g), g.paid, g.gift)
+			local owe = 0
+			for _, v in pairs(pay) do owe += math.max(0, v) end
+			check(owe == 0, "sails: widening bills nothing on SAVE")
+		end
+	end
+	check(sp.Galleon > sp.Sloop * 1.08, string.format("speed: Galleon %.1f faster than the Sloop %.1f", sp.Galleon, sp.Sloop))
+	check(ShipStats.Speed(ShipStats.Compute(P.ById.Dinghy.design, 2), 1) > 60, "speed: the Dinghy keeps its pace (hull speed only adds)")
+	local C = GameConfig.Ship
+	check(C.ReefTurn >= 1 and C.TurnMinGrip > 0.35 and C.TurnGripSpeed < 40, "turn: lower sails turn easier (ReefTurn) and the rudder bites at low speed")
+	print(string.format("  sails / speed / turn (0.1.296): %s  Sloop %.1f  Galleon %.1f", tostring(errors == before), sp.Sloop, sp.Galleon))
+end
 -- 0.1.293 Ships v3 N7: crew combos, mutiny, consort fleet loyalty
 do
 	local before = errors

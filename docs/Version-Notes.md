@@ -4394,8 +4394,9 @@ New version notes go at the END of the remake section.
     Deck crew posts spread by ship size (stepZ = max(4, L*0.08), offX = max(1.5, W*0.18)) and stand at deckAt().
     Builder camera clamp 220 / zoom 300. Numbers (tools/test.luau): Sloop weight 2402, HP 19384, crew cap 8, speed at
     wind 1 59.1 (was 61.2), cost 63k beli + 380 Wood (was 34.7k); Galleon weight 8690, HP 98748, crew cap 31, speed
-    47.5 (was 51.9), cost 225k + 1325 Wood (was 111k); turning ~33% slower. Studio check (PASS): an old Sloop save in
-    slot 2 grew to 78 x 68 x 117 (was 49 x 46 x 78), class Sloop; walked the stair flights to the cabin roof, quarters
+    47.5 (was 51.9), cost 225k + 1325 Wood (was 111k); turning ~33% slower. Studio check (PASS): the bought Sloop preset is
+    78 x 68 x 117 (the old one 49 x 46 x 78), class Sloop (corrected in 0.1.296: the owner's slot 2 Sloop is a
+    pre-0.1.280 preset without Quarters / Stairs / Stove, so P.Grow leaves it at the old size); walked the stair flights to the cabin roof, quarters
     and hold (22.5 x 6 x 22.5) roomy, a recruit stood on deck; an old Galleon saved through BuildSave into slot 3,
     then BuyShipPreset Galleon (needs Wood "Ship Timber") = 126 x 85 x 189, class Galleon, launched clear of the
     Daybreak dock (root -597 -> -621). Screenshots: side-session notes ship-x1.5/*.jpg. Test tip: dark docks ->
@@ -4485,3 +4486,11 @@ New version notes go at the END of the remake section.
     TurnMinGrip 0.5 dead in the water (was 0.35), so slowing down to turn is not undone by the lost speed. Turn rates
     at full sail are unchanged (Sloop 0.206 rad/s = 11.8 deg/s, Galleon 0.073 = 4.2 deg/s); sails off: 35 / 12.5
     deg/s. tools/test.luau block "sails / speed / turn".
+    Studio check (partial): the owner's slot 3 Galleon (bought on 0.1.292, masts 1.8) got the fitted sails on load
+    (world 61.6 / 58.5 / 47.6 wide over a 54 hull; P.Grow second pass), MaxSpeed 121 (= 80.7 x 1.5), 117 reached at
+    full sail; from astern the main sail reads a little wider than the hull (side-session notes
+    ship-x1.5/0.1.296_galleon_sails_astern.jpg). Turning was NOT measured in Studio: MCP keyboard input arrived late
+    and left SteerFloat stuck at -1, and firing ShipInput (an UnreliableRemoteEvent) from execute_luau did not steer;
+    the console said the Assistant plugin changed version (restart Studio). The owner's slot 2 Sloop is a pre-0.1.280
+    preset (no Quarters / Stairs / Stove, a Barrel, one Bunk) and does not grow: P.Grow only matches the 0.1.287
+    preset's part list.

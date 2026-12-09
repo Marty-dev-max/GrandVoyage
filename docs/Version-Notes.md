@@ -4376,3 +4376,27 @@ New version notes go at the END of the remake section.
     RemoteFunction can be invoked from a Client execute_luau (InvokeServer(action, payload) returns {ok, msg, data});
     MCP user_mouse_input / keyboard stopped reaching the game mid-test (the window would not close), computer-use
     clicks on the Studio viewport worked.
+  * 0.1.292-remake (owner: Sloop / Galleon too small next to the characters; also "make the shipyard bigger"): the two
+    big presets are x1.5 in length, beam and depth; the Dinghy is unchanged. Furniture stays character size (doors,
+    bunks, stove, cannons, helm): rooms just get more floor. `Config/ShipPresets`: new sloop() (nodes 0/21/45/66,
+    bow 8, stern 2, wall 2; sternCabin len 7.5 h 8.75, Quarters sz 1.5, masts sx 1.8 sy 1.5, Jib sy 1.5, RamHead s 1.5,
+    bigRudder) and galleon() (nodes 0/24/66/93/108, bow 12, stern 3, wall 2.5; cabin 11.25 x 12.75, Quarters sz 1.9,
+    CrewCabin s 1.5, two OarBenches, Heavy + Light cannon pairs, Keel sz 2.4, LionHead s 1.5); the old ones are kept as
+    oldSloop() / oldGalleon(). `P.Grow(design)` = an untouched old Sloop / Galleon save (same hull nodes + same item
+    counts, Rudder ignored, missing GalleyStove allowed) becomes the new preset with its name / paint / material kept;
+    `paid` and `gift` rise by the cost difference (the extra is a gift, so selling never makes money from it).
+    DataService runs it after Shrink on load (pcall). Customised designs keep their size. `ShipHull`: MaxLength 144,
+    MaxBeam 45, MaxDepth 18, MaxItems 300, new MaxBow 24 / MaxStern 15 (Sanitize + Builder handles), thrust scale max
+    2.7, Railing max 6, `H.HoldLen(hull)` = clamp(L*0.23, 10, 15) for the hold room. `ShipModel.SizeClass`: Sloop <= 20
+    rows (was 12); DressHull depth / prow / bowsprit / quarterdeck scale with the class. NPCShips hulls longer than 7
+    rows x1.5 (Marine2/3, Pirate2/3, Merchant1/2/3). SeaBeasts Swallow maxRadius 28 -> 40. `Ship.DockLaunchCf(design,
+    cf)` pushes a launch out by max(0, halfLength - 70) so a Galleon does not spawn into the pier (Launch + TestSail).
+    Deck crew posts spread by ship size (stepZ = max(4, L*0.08), offX = max(1.5, W*0.18)) and stand at deckAt().
+    Builder camera clamp 220 / zoom 300. Numbers (tools/test.luau): Sloop weight 2402, HP 19384, crew cap 8, speed at
+    wind 1 59.1 (was 61.2), cost 63k beli + 380 Wood (was 34.7k); Galleon weight 8690, HP 98748, crew cap 31, speed
+    47.5 (was 51.9), cost 225k + 1325 Wood (was 111k); turning ~33% slower. Studio check (PASS): an old Sloop save in
+    slot 2 grew to 78 x 68 x 117 (was 49 x 46 x 78), class Sloop; walked the stair flights to the cabin roof, quarters
+    and hold (22.5 x 6 x 22.5) roomy, a recruit stood on deck; an old Galleon saved through BuildSave into slot 3,
+    then BuyShipPreset Galleon (needs Wood "Ship Timber") = 126 x 85 x 189, class Galleon, launched clear of the
+    Daybreak dock (root -597 -> -621). Screenshots: side-session notes ship-x1.5/*.jpg. Test tip: dark docks ->
+    Settings (O) -> Developer -> Time of Day "Noon" (a RenderStep Lighting override from execute_luau does not stick).

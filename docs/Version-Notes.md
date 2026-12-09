@@ -4522,3 +4522,41 @@ New version notes go at the END of the remake section.
     DockRat/WharfKing, HulkJailer/HulkWarden, NavyRaider/TombDigger), only HulkJailer aggroes (10) and its camp is
     84 studs from Rattle Jack; Bounty Hunter's PB1 talks to the BossBoard (a Talk prompt, not a ring); kit = the PX3
     Report step (Castaway: Rowan before T11). Musket: 300 starter balls (CombatService.MusketStarter).
+
+* 0.1.300-remake (S3 lane, owner: "build everything, test once"; offline only, NOT run in Studio): Origin chapters 2 + 3
+  for all 5 Origins (docs/Plan-Origins-v2.md O4 + O6) and the Echo Conch Haven line (O5).
+  - `Config/OriginChapters` = 10 chapters (Ch2_/Ch3_ + Origin id) written in the Legends step language
+    (Talk role+island / Arrive spot / Kill [+secret] / SeaWin / Raid / Defend / Sail zone+night / choice / endings).
+    `unlock`: chapter 2 = Lv 12 + main quest at M01 (Marmalade) and not in the prologue; chapter 3 = Lv 45 + chapter 2
+    done. A step may carry `done = { speaker, lines }` (said 0.4 s after the step clears, after the NPC's own line).
+    Endings: title, items, beli, rep (paid once per ending, `paid`), `haven = true` (O5). Self-checks at load reuse
+    `Legends.CheckCond` (exported in 0.1.300).
+  - Engine: `LS.Apply(s, kind, target, info, night, book)` and `LS.DeliverGoals(s, book)` take an optional
+    `{ order, defs }` book (nil = the Legends); a story without `trigger` never unlocks itself. Chapters save in
+    `p.chapters` (own active/done/counters/paid), so they never count as Legends (hidden count, trial, World First).
+  - `Services/OriginChapterService`: LegendService.Event hands every event to `OCS.Apply`; the 2 s spot check calls
+    `OCS.Tick` (unlock + "ChapterUnlock" push); `wantedSecrets` also spawns a chapter step's secret mini boss;
+    `ChapterChoose` {id, choice}; endings push "ChapterEnd" + "Loot" and run QuestService.Check (trial).
+    View = `LegendView().chapters` (origin, active[] with step text / have / need / choices, done[], next).
+  - New Legends event kinds: `SeaWin` (SeaEventService.trialWin, any won Sea Event, target = event kind) and `Raid`
+    target "Convoy" (a robbed convoy).
+  - 10 secret mini bosses in `Legends.Secrets` (Saltjaw, GulletJim, RedLedgerRook, TurnkeyBrask, MossbackGuardian,
+    Hollowmere, Brasswell, OldVarn, QuartermasterSilt, InkSentinel); chapter-3 ones sit at Lv 50-60 (test: a
+    secret is never below its chapter's unlock level). 13 Special titles, 5 Legendary chapter-3 accessories
+    (LanternShellNecklace, Branch167Epaulets, BlackLedgerCharm, RumholdEarring, QuillfeatherPin; voxel models in
+    Config/Accessories).
+  - Trial "Origin's Call" (kind Origin) is live: `QS.TrialProgress` = `OriginChapters.FinalDone(p)`. E05 now needs it.
+  - O5 Haven line: `p.conchHaven` (attribute ConchHaven) from an ending with `haven` (Outlaw ch 2, Castaway ch 2
+    "pirate"). Echo Conch window gets a Haven tab: FactionShops BlackMarket stock at the Pirates-standing price
+    x `EchoConch.HavenExtra` 1.15; refused when Pirates = Hated, hurt < NoShopAfterHit, inside a MarineTowns island
+    radius, or within HavenCooldown 60 s. Paid at once, saved in `p.havenOrders` { id, qty, at }, delivered by the
+    3 s conch refresh loop after HavenDelay 20-40 s (also after a rejoin) with FX "GullDrop" (client: a block gull
+    glides over and drops a parcel).
+  - Client: Quests -> Legends "Your Origin" section (cards, progress bar, choice buttons, finished chapters + title,
+    the next locked chapter), "ChapterCard" under the hunt card / tracker, banners on ChapterUnlock / ChapterEnd.
+  - Dev tab "Origin Chapters (O4-O6)" = Admin `chapter` "2" | "3" | "2:last" | "2:reset" | "haven".
+  - Tests: test.luau "origin chapters O4-O6" (unlock gates, Ch2_Outlaw walked to its ending, choice, titles / items /
+    secret levels) + trials board now passes Origin's Call; ui_harness renders Quests -> Legends with a fake chapter.
+    To check in Studio (combined S2 QA run): unlock banner at Lv 12 after Marmalade, each secret spawning at its
+    spot, step dialogs, the Castaway choice buttons, the Haven tab + gull parcel, Origin's Call on the Trials board,
+    the new titles / accessories, Dev buttons.

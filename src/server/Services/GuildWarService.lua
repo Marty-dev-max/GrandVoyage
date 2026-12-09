@@ -565,7 +565,12 @@ function GW.Start()
 				return R.RecruitService.EndMutiny(player), "mutiny ended"
 			end
 			return R.RecruitService.ForceMutiny(player, v == "now")
-		elseif data.cmd == "combo" then -- N7: "reset" = every crew combo ready now
+		elseif data.cmd == "combo" then -- N7: "reset" = every crew combo ready now, "any" = toggle: any Devoted sailor leads every combo
+			if data.value == "any" then
+				local on = player:GetAttribute("ComboAnyJob") ~= true
+				player:SetAttribute("ComboAnyJob", on or nil)
+				return true, on and "Combos: any Devoted sailor leads every combo (test)" or "Combos: each needs its own job again"
+			end
 			for _, id in ipairs(require(game:GetService("ReplicatedStorage").Shared.Config.Recruits).ComboOrder) do
 				player:SetAttribute("ComboReady_" .. id, nil)
 			end

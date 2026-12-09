@@ -5002,7 +5002,7 @@ function Panels.Settings(args)
 				{ "Deed: Sink Marine (Freedom)", "loyalty", "deed:SinkMarine" }, { "Deed: Revive (Kin)", "loyalty", "deed:Revive" },
 				{ "Port call (Disloyal leave)", "loyalty", "port" }, { "Bring deserters back", "loyalty", "rehire" }, { "+2 Grilled Fish", "give", "GrilledFish:2" } })
 			-- Ships v3 N7: combos need a Devoted sailor (Loyalty +20 above), the mutiny / fleet buttons force the events
-			devGrid("Combos + Mutiny + Fleet (N7)", "⚔️", T.Red, { { "Combos ready now", "combo", "reset" },
+			devGrid("Combos + Mutiny + Fleet (N7)", "⚔️", T.Red, { { "Combos ready now", "combo", "reset" }, { "Combos: any job (test)", "combo", "any" },
 				{ "Mutiny (Quell window)", "mutiny", "warn" }, { "Mutiny: fight now", "mutiny", "now" }, { "End mutiny", "mutiny", "end" },
 				{ "Fleet loyalty +20", "fleet", "+20" }, { "Fleet loyalty -20", "fleet", "-20" }, { "Fleet betrays you", "fleet", "betray" },
 				{ "Fleet port call", "fleet", "port" } })

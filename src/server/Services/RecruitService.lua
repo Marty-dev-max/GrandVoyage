@@ -1418,10 +1418,12 @@ local function isDevoted(r)
 end
 
 -- the most loyal Devoted sailor of that job aboard (posts + followers who boarded), or nil
+-- (Dev Admin "combo any" sets player attr ComboAnyJob: any Devoted sailor leads every combo, for tests)
 function RS.Devoted(player, prof)
 	local best
+	local anyJob = player:GetAttribute("ComboAnyJob") == true
 	for _, r in ipairs((RS.Aboard(player, true))) do
-		if r.prof == prof and isDevoted(r) and (not best or Recruits.LoyaltyOf(r) > Recruits.LoyaltyOf(best)) then
+		if (anyJob or r.prof == prof) and isDevoted(r) and (not best or Recruits.LoyaltyOf(r) > Recruits.LoyaltyOf(best)) then
 			best = r
 		end
 	end

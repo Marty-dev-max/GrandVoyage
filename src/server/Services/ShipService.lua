@@ -2842,6 +2842,70 @@ function addRecruits(ship, list) -- (forward-declared above Ship.Launch)
 	folder.Parent = ship.model
 end
 
+-- 0.1.295 N7 (Studio: a free-walking R15 mutineer fell through the moving hull to the sea floor): a mutineer is a
+-- deck figure like an NPC ship's crew: the sailor's own look, welded to the root (DeckWeld), a static monster that
+-- crewStep walks over the deck (C0) and swings at the captain. ship.crew holds it until Ship.MutineersOff.
+function Ship.MutineerAboard(ship, r, def, at, onDeath)
+	local root = ship and ship.root
+	if not root or ship.sinking or not ship.model.Parent then
+		return nil
+	end
+	local fig = VoxelChar.Preview(Recruits.Look(r), r.race, r.variant, nil, { lite = true })
+	fig.Name = "Mutineer"
+	local l = root.CFrame:PointToObjectSpace(at)
+	local hx, hz = math.max(1, ship.width / 2 - 1.5), math.max(1, ship.length / 2 - 1.5)
+	local spot = root.CFrame:PointToWorldSpace(Vector3.new(math.clamp(l.X, -hx, hx), 0, math.clamp(l.Z, -hz, hz)))
+	local base = Vector3.new(spot.X, deckAt(ship, spot), spot.Z)
+	local face = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	fig:PivotTo(CFrame.lookAt(base, base + (face.Magnitude > 0.01 and face.Unit or Vector3.zAxis)))
+	local main = fig.PrimaryPart
+	for _, d in ipairs(fig:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored = false
+			d.CanCollide = false
+			d.CanQuery = true -- clicks and aim rays find them
+			d.CanTouch = false
+			d.Massless = true
+			if d ~= main then
+				local w = Instance.new("WeldConstraint")
+				w.Part0 = main
+				w.Part1 = d
+				w.Parent = d
+			end
+		end
+	end
+	local weld = Instance.new("Weld")
+	weld.Name = "DeckWeld"
+	weld.Part0 = root
+	weld.Part1 = main
+	weld.C0 = root.CFrame:ToObjectSpace(main.CFrame)
+	weld.Parent = main
+	CollectionService:AddTag(fig, "ShipCrew") -- client target lists (Combat)
+	fig.Parent = ship.model
+	local mob = R.MonsterService.Spawn("ShipCrew", main.Position, { def = def, model = fig, noRespawn = true, noRep = true, onDeath = onDeath })
+	if not mob then
+		fig:Destroy()
+		return nil
+	end
+	ship.crew = ship.crew or {}
+	table.insert(ship.crew, { fig = fig, weld = weld, home = weld.C0, at = weld.C0, role = "mutineer", mob = mob })
+	return mob
+end
+
+function Ship.MutineersOff(ship)
+	if not (ship and ship.crew) then
+		return
+	end
+	for i = #ship.crew, 1, -1 do
+		if ship.crew[i].role == "mutineer" then
+			table.remove(ship.crew, i)
+		end
+	end
+	if #ship.crew == 0 and not ship.npc then
+		ship.crew = nil
+	end
+end
+
 -- 0.1.132 (owner): the pirate gang of the waters at `pos` (Config/NPCShips Gangs), nil = a free pirate
 local function gangAt(pos, segment)
 	if math.random() < NPCShips.FreeChance then

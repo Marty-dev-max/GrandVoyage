@@ -1512,6 +1512,9 @@ local function mutinyEnd(player, st)
 			R.MonsterService.Vanish(mob) -- Vanish, not Remove: Remove would run onDeath (= "tied up")
 		end
 	end
+	if st.ship then
+		pcall(R.ShipService.MutineersOff, st.ship)
+	end
 end
 
 local RED = Color3.fromRGB(255, 120, 100)
@@ -1564,7 +1567,8 @@ local function mutinyLose(player, p, st, why)
 	end
 end
 
--- a mutineer at 0 HP is tied up, not killed: back in the crew at WinLoyalty
+-- a mutineer at 0 HP is tied up, not killed: back in the crew at WinLoyalty (raised to it, never lowered: a Dev
+-- mutiny can take a loyal sailor)
 local function subdue(player, st, r)
 	if st.over or st.subdued[r.seed] then
 		return
@@ -1572,7 +1576,7 @@ local function subdue(player, st, r)
 	st.subdued[r.seed] = true
 	local p = R.DataService.Get(player)
 	local rec = p and recruitOf(p, r.seed)
-	if rec then
+	if rec and Recruits.LoyaltyOf(rec) < MUT.WinLoyalty then
 		RS.Loyalty(player, rec, MUT.WinLoyalty - Recruits.LoyaltyOf(rec))
 	end
 	local left = 0
@@ -1589,7 +1593,8 @@ local function subdue(player, st, r)
 	R.PlayerService.Notify(player, "Mutiny crushed! The mutineers are tied up and back at work (loyalty " .. MUT.WinLoyalty .. ")", "good")
 end
 
--- a mutineer on deck: the sailor's own voxel look, an R15 rig the monster AI walks, aimed at the captain
+-- a mutineer on deck: the sailor's own voxel look, riding the deck like an NPC ship's crew (ShipService.MutineerAboard:
+-- welded, crewStep walks it and swings), aimed at the captain
 local function mutineerMob(player, st, r, at)
 	local lvl = player:GetAttribute("Level") or 1
 	local def = R.ShipService.CrewDef({ faction = "Pirate", tier = 1 }, at)
@@ -1598,42 +1603,15 @@ local function mutineerMob(player, st, r, at)
 	def.hp = math.floor(MUT.HpBase + MUT.HpPerStar * (r.stars or 1) + MUT.HpPerLevel * lvl)
 	def.atk = math.floor(MUT.AtkBase + MUT.AtkPerStar * (r.stars or 1) + MUT.AtkPerLevel * lvl)
 	def.exp, def.jobExp, def.beli = 0, 0, nil -- no reward for beating your own crew (no farming)
-	def.static = false
-	def.aggro = true
-	local desc = Instance.new("HumanoidDescription")
-	desc.BodyTypeScale = 0
-	desc.ProportionScale = 0
-	local m = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
-	local animate = m:FindFirstChild("Animate")
-	if animate then
-		animate:Destroy()
-	end
-	VoxelChar.Apply(m, Recruits.Look(r), r.race, r.variant, nil)
-	local hum = m:FindFirstChildOfClass("Humanoid")
-	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-	hum.BreakJointsOnDeath = false
-	m:SetAttribute("RealModel", true)
-	m:SetAttribute("R15Mob", true)
-	m:SetAttribute("AttackClip", "Brawler_Hook")
-	m:SetAttribute("Mutineer", player.UserId)
-	m.Name = "Mutineer"
 	if st.over then
-		m:Destroy()
 		return
 	end
-	m:PivotTo(CFrame.new(at + Vector3.new(0, 3, 0)))
-	m.Parent = workspace:FindFirstChild("Monsters") or workspace
-	local mob = R.MonsterService.Spawn(def.id, at, { def = def, model = m, noRespawn = true, noRep = true, onDeath = function()
+	local mob = R.ShipService.MutineerAboard(st.ship, r, def, at, function()
 		subdue(player, st, r)
-	end })
+	end)
 	if not mob then
-		m:Destroy()
 		return
 	end
-	pcall(function()
-		mob.root:SetNetworkOwner(nil)
-	end)
 	st.mobs[r.seed] = mob
 	R.MonsterService.Provoke(mob, player)
 end
@@ -2022,6 +2000,7 @@ function RS.Start()
 			end
 			if st.ship then
 				st.ship.mutiny = nil
+				pcall(R.ShipService.MutineersOff, st.ship)
 			end
 			mutiny[player] = nil
 		end

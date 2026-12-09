@@ -191,6 +191,7 @@ local function newLoop(id, def, parent, spread)
 	s:Play()
 	return s
 end
+local musicDuck = 1 -- R6 L5 (0.1.298): the music channel's share while something louder and closer plays
 local function loop(channel, name, fade, gain)
 	local cur = loops[channel]
 	if cur and cur.name == name and cur.gain == (gain or 1) then
@@ -212,6 +213,9 @@ local function loop(channel, name, fade, gain)
 	local sounds = {}
 	local spread = def.group == "Ambience"
 	local target = def.volume * (gain or 1)
+	if channel == "music" then
+		target *= musicDuck -- R6 L5: a shanty plays on a ship near you (Audio.DuckMusic)
+	end
 	if spread then
 		for k, spot in ipairs(SPOTS) do
 			local s = newLoop(id, def, spot, true)
@@ -233,6 +237,21 @@ local function loop(channel, name, fade, gain)
 		TweenService:Create(s, TweenInfo.new(fade), { Volume = target }):Play()
 	end
 	loops[channel] = { name = name, gain = gain or 1, sounds = sounds }
+end
+
+-- R6 L5 (0.1.298, Controllers/ShipLife): duck the music channel to k (0..1) of its volume, 1 = back to normal
+function Audio.DuckMusic(k, fade)
+	musicDuck = math.clamp(tonumber(k) or 1, 0, 1)
+	local cur = loops.music
+	local def = cur and cur.name and Sounds[cur.name]
+	if not def then
+		return
+	end
+	for _, snd in ipairs(cur.sounds) do
+		if snd.Parent then
+			TweenService:Create(snd, TweenInfo.new(fade or 1), { Volume = def.volume * (cur.gain or 1) * musicDuck }):Play()
+		end
+	end
 end
 
 function Audio.Loop(channel, name, fade, gain)

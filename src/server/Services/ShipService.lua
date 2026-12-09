@@ -28,6 +28,7 @@ local ItemDB = require(Shared.Modules.ItemDB) -- Ships v3 N3: item names on the 
 local SoundsCfg = require(Shared.Config.Sounds)
 local Factions = require(Shared.Config.Factions) -- Ships v3 N4: standing for ROB / RELEASE / RECRUIT
 local Anim = require(Shared.Modules.Anim) -- Ships v3 N4: an NPC crew's hands go up (Mob_Yield)
+local LivingWorld = require(Shared.Config.LivingWorld) -- R6 L5 (0.1.298): Navy / pirate ships help a friend under fire
 
 local Ship = {}
 local R
@@ -1362,6 +1363,9 @@ function Ship.DamageShip(ship, dmg, srcShip, player, noFlood)
 	end
 	ship.hp -= dmg
 	ship.lastHitAt = os.clock() -- N6: docking right after a hit on a battered hull = fleeing (Ship.Dock)
+	if ship.owner and srcShip and srcShip ~= ship then
+		ship.hitBy, ship.hitByAt = srcShip, ship.lastHitAt -- R6 L5: who is attacking this player's ship (Ship.AidTarget)
+	end
 	if ship.owner then
 		pcall(R.RecruitService.ShipHit, ship, dmg) -- CR1 (owner: parked ships can sink): alert the captain who is away
 	end
@@ -2347,15 +2351,14 @@ local function moraleTick(ship, now)
 			drain += MORALE.Lost
 		end
 		drain *= 1 - math.min(MORALE.CrewCap, (ship.crewN or 0) * MORALE.PerRecruit)
-		m += (ship.cooks or 0) * MORALE.Cook - drain
-		if (ship.crewN or 0) >= MORALE.ShantyCrew and m < 90 and now - (ship.shantyAt or now) >= MORALE.ShantyEvery then
-			m += MORALE.ShantyGain
-			for _, pl in ipairs(aboardList(ship)) do
-				toast(pl, "♪ Your crew strikes up a sea shanty! (+" .. MORALE.ShantyGain .. " morale)", "good", "shanty")
-			end
-			ship.shantyAt = now
+		-- R6 L5 (0.1.298): a real shanty (Services/ShipLifeService, Config/LivingWorld.Shanty) replaces the toast-only
+		-- one: a song plays on the ship, no drain while it lasts, a Cook leads on the fiddle
+		local okS, gain = pcall(R.ShipLifeService.ShantyMorale, ship, now, m, aboardList(ship))
+		if okS and gain then
+			m += gain
+			drain = 0
 		end
-		ship.shantyAt = ship.shantyAt or now
+		m += (ship.cooks or 0) * MORALE.Cook - drain
 	end
 	m = math.clamp(m, 0, 100)
 	if m < MORALE.ShakenAt and ship.morale >= MORALE.ShakenAt then
@@ -2480,6 +2483,7 @@ local function slowTick(ship, now)
 	moraleTick(ship, now)
 	R.ShipHomeService.MealTick(ship, now) -- 0.1.287 N5: the crew eats from the larder
 	stationTick(ship)
+	pcall(R.ShipLifeService.Tick, ship, now, ship.owner and aboardList(ship) or nil) -- R6 L5: crew chatter
 	-- Ships v3 N3: water pours in through the open leaks; NPC crews plug one now and then; the ship lists that way
 	local nLeaks = ship.leaks and #ship.leaks or 0
 	if nLeaks > 0 and ship.maxHp and not ship.sinking then
@@ -3851,6 +3855,40 @@ local function yieldChoice(player, data)
 end
 Ship.YieldChoice = yieldChoice
 
+-- R6 L5 (0.1.298, docs/Plan-LivingWorld.md): an NPC ship helps a player its faction likes (RepTier >= Aid.Tier):
+-- the ship attacking that player's ship (aiming at it, or hit it within Aid.Recent) becomes its target, if the two
+-- are enemies (hostile()). Returns the attacker + the player's ship, or nil. Also used by CoastBatteryService.
+function Ship.AidTarget(helper, pos, now, range, faction)
+	local A = LivingWorld.Aid
+	faction = faction or (helper and helper.npc and helper.npc.faction)
+	if not faction then
+		return nil
+	end
+	local best, bestD, victimOf = nil, math.huge, nil
+	for _, victim in pairs(ships) do
+		local owner = victim.owner
+		if owner and owner.Parent and not victim.sinking and not victim.test and victim.root
+			and (owner:GetAttribute("RepTier_" .. faction) or 0) >= A.Tier then
+			local vd = flat(victim.root.Position, pos)
+			if vd <= (range or A.ShipRange) then
+				for _, foe in pairs(ships) do
+					if foe ~= victim and foe ~= helper and not foe.sinking and foe.root then
+						local attacking = foe.target == victim
+							or (victim.hitBy == foe and now - (victim.hitByAt or -1e9) <= A.Recent)
+						if attacking and (helper == nil or hostile(helper, foe)) then
+							local d = flat(foe.root.Position, pos)
+							if d < bestD then
+								best, bestD, victimOf = foe, d, victim
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	return best, victimOf
+end
+
 local function npcThink(ship, now)
 	local def = ship.npc
 	local pos = ship.root.Position
@@ -3891,8 +3929,28 @@ local function npcThink(ship, now)
 		ship.target = nil -- merchants: no guns, they just keep sailing
 	end
 	-- Acquire target
-	if ship.target and (ship.target.sinking or not ships[ship.target.id] or flat(ship.target.root.Position, pos) > 520) then
+	if ship.target and (ship.target.sinking or not ships[ship.target.id] or flat(ship.target.root.Position, pos) > (ship.aidFor and LivingWorld.Aid.Chase or 520)) then
 		ship.target = nil
+	end
+	if not ship.target then
+		ship.aidFor = nil
+	end
+	-- R6 L5 (0.1.298): a ship of a faction that likes a player under fire nearby turns on the attacker first
+	if not def.passive and not ship.consortOf and not ship.aidFor then
+		local foe, victim = Ship.AidTarget(ship, pos, now)
+		if foe then
+			ship.target, ship.aidFor = foe, victim
+			local who = victim.owner
+			ship.aidTold = ship.aidTold or {}
+			if who and now - (ship.aidTold[who] or -1e9) >= LivingWorld.Aid.AnnounceEvery then
+				ship.aidTold[who] = now
+				local lines = LivingWorld.Aid.Lines[def.faction] or LivingWorld.Aid.Lines.Marine
+				toast(who, "⚓ " .. (def.name or "A ship") .. ": " .. lines[math.random(#lines)], "good", "aid")
+				pcall(function()
+					R.ShipLifeService.Shout(ship, lines[math.random(#lines)])
+				end)
+			end
+		end
 	end
 	if not ship.target and not def.passive and not ship.consortOf then
 		local best, bestD = nil, 340

@@ -2184,6 +2184,53 @@ do
 	check(n == #Rc.IdealOrder, "N7: every Ideal among fleet captains")
 	print("  combos / mutiny / fleet (N7):", errors == before)
 end
+-- R6 L5 (0.1.298) Living World: gates on real islands, the barring rule, shanty songs, chatter topics + lines
+do
+	local before = errors
+	local LWc = req(Shared.Config.LivingWorld)
+	local IslC = req(Shared.Config.Islands)
+	local Fac = req(Shared.Config.Factions)
+	for _, g in ipairs(LWc.Gates) do
+		check(IslC.ById[g.island] ~= nil, "LivingWorld gate " .. tostring(g.id) .. ": island " .. tostring(g.island) .. " does not exist")
+		check(Fac.Info[g.faction] ~= nil, "LivingWorld gate " .. tostring(g.id) .. ": faction " .. tostring(g.faction))
+		check(g.width > 4 and g.height > 4 and g.guard and type(g.guard.name) == "string", "LivingWorld gate " .. tostring(g.id) .. ": size / guard")
+	end
+	local B = LWc.GateBarred
+	check(B({}) == nil, "gate: a neutral player by day passes")
+	check(B({ night = true }) == "night", "gate: a neutral player at night is shut out")
+	check(B({ night = true, tier = 1 }) == nil, "gate: Friendly passes at night")
+	check(B({ night = true, member = true }) == nil, "gate: the gate's own faction passes at night")
+	check(B({ wanted = true, tier = 2 }) == "wanted", "gate: wanted beats standing")
+	check(B({ wanted = true, member = true }) == nil, "gate: own faction is never turned away")
+	check(B({ tier = -1 }) == "hostile", "gate: Hostile is shut out by day")
+	for reason in pairs({ wanted = 1, hostile = 1, night = 1, open = 1 }) do
+		check(type(LWc.GateLines[reason]) == "table" and #LWc.GateLines[reason] > 0, "gate lines: " .. reason)
+	end
+	check(#LWc.Shanty.Songs >= 3, "shanty: songs")
+	for _, s in ipairs(LWc.Shanty.Songs) do
+		check(type(s.name) == "string" and #s.lines >= 2, "shanty song lines: " .. tostring(s.name))
+	end
+	local Snd = req(Shared.Config.Sounds)
+	check(Snd[LWc.Shanty.Music] ~= nil, "shanty music is in Config/Sounds")
+	local topics = {}
+	for _, o in ipairs({ { enemy = true }, { hpShare = 0.2 }, { storm = 0.8 }, { morale = 10 }, { nearLand = true }, { night = true }, {} }) do
+		for _, roll in ipairs({ 0.1, 0.9 }) do
+			local t = LWc.Topic(o, roll)
+			check(type(LWc.Talk[t]) == "table" and #LWc.Talk[t] > 0, "chatter topic has lines: " .. tostring(t))
+			topics[t] = true
+		end
+	end
+	check(LWc.Topic({ enemy = true, storm = 1 }) == "Enemy", "chatter: enemy talk comes first")
+	for fac, set in pairs(LWc.NpcTalk) do
+		check(#set.Idle > 0 and #set.Battle > 0, "npc chatter lines: " .. fac)
+	end
+	for topic, lines in pairs(LWc.Talk) do
+		for _, l in ipairs(lines) do
+			check(type(l[1]) == "string" and #l <= 2, "chatter line shape: " .. topic)
+		end
+	end
+	print("  living world L5 (gates / shanty / chatter):", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

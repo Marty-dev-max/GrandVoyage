@@ -30,11 +30,13 @@ local order = {
 	"GuildWarService",
 	"ShipyardService",
 	"ShipService",
+	"ShipLifeService", -- R6 L5 (0.1.298): shanties + crew chatter aboard (Config/LivingWorld)
 	"SeaBeastService", -- Sea Beasts v2: Doldrums boss beasts (Config/SeaBeasts)
 	"RecruitService",
 	"SeaEventService",
 	"ShipHomeService", -- 0.1.281 Ship Home H3: the Treasure Chest in a Captain's Cabin (+ spill when sunk)
 	"CoastBatteryService", -- O8: fort guns of Bastion Rock / Shackle Reef shell unwelcome ships (Config/CoastBatteries)
+	"TownGateService", -- R6 L5 (0.1.298): guards shut walled towns' gates at night / to wanted players (Config/LivingWorld)
 	"RangeService", -- 0.1.178: the Firing Drill target shooting on Navy Branch 167 (Config/FiringRange)
 	"BountyService",
 	"MarketService",

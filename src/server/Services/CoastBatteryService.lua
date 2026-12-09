@@ -21,6 +21,7 @@ local GameConfig = require(Shared.Config.GameConfig)
 local Islands = require(Shared.Config.Islands)
 local Factions = require(Shared.Config.Factions)
 local C = require(Shared.Config.CoastBatteries)
+local LivingWorld = require(Shared.Config.LivingWorld) -- R6 L5 (0.1.298): the guns cover a friend under fire
 
 local CB = {}
 local R
@@ -30,6 +31,7 @@ local forts = {} -- runtime forts: { cfg, island, center, radius, owner, name, g
 local overrides = {} -- player -> forced level (Dev tab "Coast Batteries: test")
 local aggro = {} -- player -> { [owner faction] = until (os.clock) }
 local warned = {} -- ship id -> { [fort index] = os.clock }
+local covered = {} -- player -> { [fort index] = os.clock } (R6 L5: "the guns cover you" told)
 local saluted = {} -- ship id -> { [fort index] = os.clock }
 local folder
 
@@ -478,6 +480,45 @@ local function stepFort(fi, fort, now)
 			end
 		end
 	end
+	-- R6 L5 (0.1.298, docs/Plan-LivingWorld.md): a ship attacking a player this fort likes (level 0 = Friendly+ or
+	-- the same side), near the fort's shore, is shelled too: an enemy-faction NPC ship, or a player ship whose
+	-- captain is not liked here. Merchants (Town) and the fort's own side are never shot.
+	local A = LivingWorld.Aid
+	for _, victim in pairs(R.ShipService.List()) do
+		local vo = victim.owner
+		if vo and vo.Parent and victim.root and not victim.sinking and not victim.test
+			and flat(victim.root.Position, fort.center) - fort.radius <= C.FireZone + 120
+			and CB.Hostility(vo, fort.owner, fort.island.id, victim.model and victim.model:GetAttribute("Faction")) == 0 then
+			for _, foe in pairs(R.ShipService.List()) do
+				if foe ~= victim and foe.root and foe.model and not foe.sinking and not foe.test
+					and (foe.target == victim or (victim.hitBy == foe and now - (victim.hitByAt or -1e9) <= A.FortRecent)) then
+					local enemy
+					if foe.npc then
+						enemy = foe.npc.faction ~= fort.owner and foe.npc.faction ~= "Town" and not foe.consortOf
+					elseif foe.owner and foe.owner.Parent then
+						enemy = CB.Hostility(foe.owner, fort.owner, fort.island.id, foe.model:GetAttribute("Faction")) >= 1
+					end
+					local fpos = foe.root.Position
+					if enemy and flat(fpos, fort.center) - fort.radius <= C.FireZone then
+						for _, gun in ipairs(fort.guns) do
+							if not gun.dead then
+								local ok, d = bears(gun, fpos)
+								local b = best[gun]
+								if ok and (not b or b.prio < 2 or d < b.d) then
+									best[gun] = { ship = foe, prio = 2, d = d }
+								end
+							end
+						end
+						covered[vo] = covered[vo] or {}
+						if now - (covered[vo][fi] or -1e9) >= A.AnnounceEvery then
+							covered[vo][fi] = now
+							R.PlayerService.Notify(vo, "🏰 " .. string.format(A.FortLine, fort.name), "good")
+						end
+					end
+				end
+			end
+		end
+	end
 	for _, gun in ipairs(fort.guns) do
 		if gun.dead then
 			if now >= gun.rebuildAt then
@@ -728,6 +769,7 @@ function CB.Start()
 	Players.PlayerRemoving:Connect(function(pl)
 		overrides[pl] = nil
 		aggro[pl] = nil
+		covered[pl] = nil
 	end)
 end
 

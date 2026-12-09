@@ -134,6 +134,10 @@ add("MusicBattle", "Music", 0.19, "", { looped = true, id = "rbxassetid://986624
 -- owner's pick (v0.22.5): jazz piano track (assets/music/MusicJazz.mp3). v0.24.0: title menu + character creator only
 add("MusicJazz", "Music", 0.24, "", { looped = true, id = "rbxassetid://78909647577056" })
 add("MusicSea", "Music", 0.18, "", { looped = true, id = "rbxassetid://1836603880" }) -- Deep Blue Sea Shanty 2 (APM)
+-- R6 L5 (0.1.298): the crew's shanty, played ON the ship (Controllers/ShipLife, Audio.Attach): "Sea Shanty 2"
+-- (DistrokidOfficial, Roblox licensed). Other licensed picks: 91789193424544 Shanty of the Sea Serpent, 83613354764349
+-- Roll the Harbor Down, 1845937566 Moin Moin Moin (APM accordion)
+add("MusicShanty", "Music", 0.32, "", { looped = true, id = "rbxassetid://86535935389767" })
 -- v0.25.33 (owner): Fruit Notifier = a narrator says WHERE a Cursed Fruit appeared (never which one) + a twinkle
 -- (tools/gen_voice_elevenlabs.py, ids filled by upload_sfx.py; the audio upload quota ran out until 6 Dec 2026,
 -- so until then the client speaks the line with Roblox text-to-speech: Controllers/FruitAlert)

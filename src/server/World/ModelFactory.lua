@@ -332,6 +332,12 @@ local NPC_LOOK = {
 		mouth = "Small Smile", hair1 = "A0522D", shirt1 = "F0F0FA", shirt2 = "3C5AAA", pants1 = "3C5AAA", shoes1 = "1C1A22",
 		shoes2 = "1C1A22", skin = "F6D0AA",
 	},
+	-- R6 L5 (0.1.298): the guards at a walled town's gate (Services/TownGateService)
+	["Garrison Guard"] = {
+		shirt = "Sailor Stripes", pants = "Long Pants", shoes = "Tall Boots", hat = "marine", hair = "Buzz", eyes = "Stern",
+		mouth = "Flat", hair1 = "3A2A20", shirt1 = "F0F0FA", shirt2 = "2C467E", pants1 = "2C467E", shoes1 = "1C1A22",
+		shoes2 = "1C1A22", skin = "E0B48C",
+	},
 	["Fence Marlo"] = {
 		shirt = "Open Jacket", pants = "Baggy", shoes = "Buckle Boots", hat = "tophat", hair = "Swept", eyes = "Sharp",
 		mouth = "Smirk", mark = "Stubble", hair1 = "1C1A22", shirt1 = "3A2A4A", shirt2 = "C8A070", pants1 = "2A2430",

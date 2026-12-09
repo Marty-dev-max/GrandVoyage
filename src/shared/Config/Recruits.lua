@@ -275,6 +275,75 @@ function R.Bonus(list)
 	return b
 end
 
+-- ===== Ships v3 N7: crew combos, mutiny, consort fleet loyalty =====
+-- A Devoted sailor (R.LoyaltyTiers[1]) of that job aboard your ship unlocks its combo (ShipService "CrewCombo",
+-- buttons in the ship card). Cooldowns are per captain.
+R.Combos = {
+	Crossfire = { prof = "Gunner", name = "Crossfire", icon = "💥", cd = 75, delay = 0.9, mult = 0.8,
+		desc = "Your next volley is answered by the crew: a second one from the other side, reload or not" },
+	Ramming = { prof = "Rower", name = "Ramming Speed", icon = "🚣", cd = 90, dur = 6, speed = 1.8, hull = 0.12, own = 0.05,
+		desc = "x1.8 speed for 6 s; hitting an enemy ship smashes her hull and holes her" },
+	Brace = { prof = "Carpenter", name = "Brace!", icon = "🔨", cd = 60, dur = 4, cut = 0.5,
+		desc = "4 s: the ship takes half damage, and one leak is plugged" },
+	HotMeal = { prof = "Cook", name = "Hot Meal", icon = "🍖", cd = 90, heal = 0.25, morale = 10,
+		desc = "Everyone aboard: +25% HP, full stamina, crew morale +10" },
+}
+R.ComboOrder = { "Crossfire", "Ramming", "Brace", "HotMeal" }
+R.ArmFor = 20 -- s Crossfire waits for your next volley
+-- On land a Devoted follower near you steps in and takes one blow for you (RecruitService.CoverMe)
+R.CoverMe = { cd = 45, range = 14, take = 1 }
+
+-- Mutiny: at sea, when at least half the sailors aboard are Disloyal and crew morale is under MoraleBelow. The
+-- captain may QUELL it once before it starts (Willpower >= QuellWil or Conqueror Toki: a roll); else the Disloyal
+-- sailors take up arms on deck. Beat them all = they are tied up and come back to WinLoyalty; lose (you fall, leave
+-- the ship or the time runs out) = they row off with PurseShare of the ship's Treasure Chest coins, gone for good.
+R.Mutiny = {
+	Check = 15, -- s between checks
+	DisloyalShare = 0.5,
+	MoraleBelow = 10,
+	Warn = 12, -- s between the warning and the fight (the Quell window)
+	QuellWil = 60,
+	QuellBase = 0.35,
+	QuellPerWil = 0.006, -- + per Willpower point over 0
+	QuellConqueror = 0.3,
+	QuellMax = 0.95,
+	QuellLoyalty = 25, -- a quelled mutineer's loyalty
+	QuellMorale = 15,
+	WinLoyalty = 30,
+	TimeLimit = 150,
+	LeaveRange = 40, -- studs off the deck = you left the ship
+	PurseShare = 0.5,
+	HpBase = 220, HpPerStar = 160, HpPerLevel = 18, -- a mutineer's HP
+	AtkBase = 14, AtkPerStar = 8, AtkPerLevel = 1.2,
+	Cooldown = 600, -- s before a quelled / beaten crew can rise again
+}
+
+-- Consort fleet (recruited NPC ships, N4): each consort has its own loyalty, eats from your Larder at crew meals and
+-- has a captain with an Ideal. They are saved (p.fleet) and sail out again when you launch. An INSTIGATOR captain
+-- (rolled from the seed) whose loyalty falls under Betray turns the whole fleet against you: they fly the
+-- instigator's colours and attack. A plain consort under Desert just sails home at the next port.
+R.Fleet = {
+	Start = 55,
+	Fed = 4, -- a dish at crew meal time (+ its stars - 1)
+	Hungry = -6,
+	IdealK = 0.5, -- share of the crew deed values a consort captain feels
+	Betray = 20,
+	Desert = 15,
+	Instigator = 0.3, -- chance from the seed
+	Warn = 30, -- loyalty under this: "grumbling in the fleet"
+	Rejoin = 4, -- s between ships sailing out after a launch
+}
+R.FleetIdeal = function(seed)
+	return R.IdealOrder[Random.new((seed or 0) + 913):NextInteger(1, #R.IdealOrder)]
+end
+R.FleetInstigator = function(seed)
+	return Random.new((seed or 0) + 4409):NextNumber() < R.Fleet.Instigator
+end
+R.FleetCaptain = function(seed)
+	local rng = Random.new((seed or 0) + 61)
+	return "Capt. " .. R.First[rng:NextInteger(1, #R.First)] .. " " .. R.Last[rng:NextInteger(1, #R.Last)]
+end
+
 -- the saved record of a recruit (p.recruits entries, Crew Contract items)
 function R.Record(c)
 	return { seed = c.seed, name = c.name, race = c.race, variant = c.variant, prof = c.prof, stars = c.stars, skill = c.skill, trait = c.trait,

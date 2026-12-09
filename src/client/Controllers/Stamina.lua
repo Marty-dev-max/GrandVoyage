@@ -60,6 +60,10 @@ end
 
 function Stamina.Start()
 	local UI = require(script.Parent.Parent.UI.UIKit)
+	-- Ships v3 N7: a Cook's Hot Meal (crew combo) fills everyone aboard
+	require(game:GetService("ReplicatedStorage").Shared.Modules.Net).OnPush("StaminaFull", function()
+		value = maxNow()
+	end)
 	local group = Instance.new("CanvasGroup")
 	group.Name = "GVStamina"
 	group.BackgroundTransparency = 1

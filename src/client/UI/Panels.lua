@@ -5001,6 +5001,11 @@ function Panels.Settings(args)
 				{ "Deed: New island (Horizon)", "loyalty", "deed:Discover" }, { "Deed: Release (Order)", "loyalty", "deed:Release" },
 				{ "Deed: Sink Marine (Freedom)", "loyalty", "deed:SinkMarine" }, { "Deed: Revive (Kin)", "loyalty", "deed:Revive" },
 				{ "Port call (Disloyal leave)", "loyalty", "port" }, { "Bring deserters back", "loyalty", "rehire" }, { "+2 Grilled Fish", "give", "GrilledFish:2" } })
+			-- Ships v3 N7: combos need a Devoted sailor (Loyalty +20 above), the mutiny / fleet buttons force the events
+			devGrid("Combos + Mutiny + Fleet (N7)", "⚔️", T.Red, { { "Combos ready now", "combo", "reset" },
+				{ "Mutiny (Quell window)", "mutiny", "warn" }, { "Mutiny: fight now", "mutiny", "now" }, { "End mutiny", "mutiny", "end" },
+				{ "Fleet loyalty +20", "fleet", "+20" }, { "Fleet loyalty -20", "fleet", "-20" }, { "Fleet betrays you", "fleet", "betray" },
+				{ "Fleet port call", "fleet", "port" } })
 			devGrid("NPC Ships + White Flag (N4)", "⚐", T.Red, { { "Spawn Pirate Dinghy ahead", "shippart", "spawn:Pirate1" },
 				{ "Spawn Marine Sloop ahead", "shippart", "spawn:Marine1" }, { "Strike its colours", "shippart", "yield" }, { "Storm on it", "shippart", "storm" },
 				{ "Storm sinks it (wreck)", "shippart", "stormsink" }, { "NPC ship info", "shippart", "info" }, { "Chain Shot it", "shippart", "chain" } })

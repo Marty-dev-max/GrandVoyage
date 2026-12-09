@@ -207,6 +207,8 @@ local focus = setmetatable({}, weak) -- player -> { mob, untilT } (CrewCommand a
 local fallUntil = setmetatable({}, weak) -- player -> os.clock() (CrewCommand fallback)
 local calmUntil = setmetatable({}, weak) -- player -> os.clock() (CrewCommand standdown = everyone passive)
 local helpUntil = setmetatable({}, weak) -- player -> os.clock() (CrewCommand helpup)
+-- N7: player -> a mutiny in progress { phase = "warn" | "fight", ship, list, seeds, mobs, subdued, endsAt, tried }
+local mutiny = setmetatable({}, weak)
 
 -- fills in order / stance for old saves and new hires; keeps the follow cap. Returns true when it changed anything.
 local function normalize(p)
@@ -695,9 +697,10 @@ end
 -- the sailors standing at ship posts: knocked-out ones stay below deck until they are back up
 function RS.Standing(player, list)
 	local out = {}
+	local mut = mutiny[player]
 	for _, r in ipairs(list or {}) do
 		local v = vitals[player] and vitals[player][r.seed]
-		if not (v and os.clock() < v.downUntil) then
+		if not (v and os.clock() < v.downUntil) and not (mut and mut.seeds[r.seed]) then -- N7: mutineers are off their posts
 			table.insert(out, r)
 		end
 	end
@@ -1226,7 +1229,11 @@ end
 function RS.Ideal(player, deed)
 	local ev = Recruits.IdealEvents[deed]
 	local p = ev and player and player.Parent and R.DataService.Get(player)
-	if not (p and p.recruits and #p.recruits > 0) then
+	if not p then
+		return 0, 0
+	end
+	local hasFleet = type(p.fleet) == "table" and #p.fleet > 0
+	if not ((p.recruits and #p.recruits > 0) or hasFleet) then
 		return 0, 0
 	end
 	if not Recruits.IdealOnce[deed] then
@@ -1238,8 +1245,11 @@ function RS.Ideal(player, deed)
 		end
 		at[deed] = now
 	end
+	if hasFleet then
+		pcall(R.ShipService.FleetIdeal, player, deed) -- N7: the consort captains feel it too
+	end
 	local liked, disliked = 0, 0
-	for _, r in ipairs(p.recruits) do
+	for _, r in ipairs(p.recruits or {}) do
 		if r.order ~= "rest" then
 			local ideal = Recruits.IdealOf(r)
 			local d = ev[ideal]
@@ -1331,6 +1341,20 @@ local function loyaltyClock(player, p, ship)
 			RS.Ideal(player, "Idle")
 		end
 	end
+	pcall(RS.MutinyStep, player, p, ship) -- N7
+	-- N7: which crew combos a Devoted sailor aboard unlocks (the ship card shows those buttons)
+	local combos = {}
+	if ship and not ship.test and R.ShipService.IsAboard(player, ship) then
+		for _, id in ipairs(Recruits.ComboOrder) do
+			if RS.Devoted(player, Recruits.Combos[id].prof) then
+				table.insert(combos, id)
+			end
+		end
+	end
+	local cs = #combos > 0 and table.concat(combos, ",") or nil
+	if player:GetAttribute("CrewCombos") ~= cs then
+		player:SetAttribute("CrewCombos", cs)
+	end
 	if os.clock() - t.grumble >= LOY.GrumbleEvery then
 		t.grumble = os.clock()
 		local sour = {}
@@ -1380,6 +1404,376 @@ function RS.RehireDeserted(player)
 		end
 	end
 	return #names > 0 and (table.concat(names, ", ") .. " came back") or "nobody to bring back"
+end
+
+-- ===== N7 (Ships v3): crew combos, Cover Me, mutiny (Config/Recruits R.Combos / R.CoverMe / R.Mutiny) =====
+local MUT = Recruits.Mutiny
+local COVER = Recruits.CoverMe
+local mutinyCd = setmetatable({}, weak) -- player -> os.clock() before which no new mutiny starts
+local mutinyAt = setmetatable({}, weak) -- player -> next check
+local coverAt = setmetatable({}, weak) -- player -> Cover Me ready again
+
+local function isDevoted(r)
+	return Recruits.LoyaltyTier(Recruits.LoyaltyOf(r)).id == "Devoted"
+end
+
+-- the most loyal Devoted sailor of that job aboard (posts + followers who boarded), or nil
+function RS.Devoted(player, prof)
+	local best
+	for _, r in ipairs((RS.Aboard(player, true))) do
+		if r.prof == prof and isDevoted(r) and (not best or Recruits.LoyaltyOf(r) > Recruits.LoyaltyOf(best)) then
+			best = r
+		end
+	end
+	return best
+end
+
+-- the sailor who leads a combo calls it out
+function RS.ComboShout(player, r, combo)
+	local m = r and modelOf(player, r.seed)
+	if m then
+		sayOver(m, combo.icon .. " " .. string.upper(combo.name) .. "!", Color3.fromRGB(255, 225, 120))
+	end
+end
+
+-- on land a Devoted follower near you takes one blow for you (CombatService.DamagePlayer). true = absorbed.
+function RS.CoverMe(player, amount)
+	local now = os.clock()
+	local units = followers[player]
+	local root = units and R.PlayerService.Root(player)
+	if not root or amount <= 0 or now < (coverAt[player] or 0) then
+		return false
+	end
+	local best, bestD
+	for _, f in pairs(units) do
+		local v = vitals[player] and vitals[player][f.r.seed]
+		if v and now >= v.downUntil and isDevoted(f.r) and f.model.Parent then
+			local d = (f.pos - root.Position).Magnitude
+			if d <= COVER.range and (not bestD or d < bestD) then
+				best, bestD = f, d
+			end
+		end
+	end
+	if not best then
+		return false
+	end
+	coverAt[player] = now + COVER.cd
+	-- they throw themselves in front of you (the clients walk the model to its new spot)
+	local spot = root.Position + root.CFrame.LookVector * 2.5
+	best.pos = Vector3.new(spot.X, best.pos.Y, spot.Z)
+	best.model:SetAttribute("At", best.pos)
+	hurtCrew(player, best, vitals[player][best.r.seed], math.max(1, math.floor(amount * COVER.take)))
+	sayOver(best.model, "🛡️ I've got you, Captain!", Color3.fromRGB(150, 240, 160))
+	Net.FX("Miss", { pos = root.Position + Vector3.new(0, 4, 0), text = "COVERED!", color = Color3.fromRGB(150, 240, 160) }, root.Position, 200)
+	return true
+end
+
+-- the Quell roll: 0 = may not try (Willpower under QuellWil and no Conqueror Toki)
+local function quellChance(player)
+	local p = R.DataService.Get(player)
+	local d = R.PlayerService.Derived(player)
+	local wil = d and d.WIL or 0
+	local conq = p ~= nil and R.TokiService.Has(p, "Conqueror")
+	if wil < MUT.QuellWil and not conq then
+		return 0
+	end
+	return math.min(MUT.QuellMax, MUT.QuellBase + wil * MUT.QuellPerWil + (conq and MUT.QuellConqueror or 0))
+end
+RS.QuellChance = quellChance
+
+local function mutinyAttrs(player, st)
+	player:SetAttribute("Mutiny", st and st.phase or nil)
+	player:SetAttribute("MutinyEnds", st and (workspace:GetServerTimeNow() + (st.endsAt - os.clock())) or nil)
+	local left = 0
+	if st then
+		for _, r in ipairs(st.list) do
+			left += st.subdued[r.seed] and 0 or 1
+		end
+	end
+	player:SetAttribute("MutinyLeft", st and left or nil)
+	player:SetAttribute("MutinyQuell", st and st.phase == "warn" and not st.tried and math.floor(quellChance(player) * 100) or nil)
+end
+
+local function mutinyEnd(player, st)
+	st.over = true
+	if mutiny[player] == st then
+		mutiny[player] = nil
+	end
+	mutinyCd[player] = os.clock() + MUT.Cooldown
+	mutinyAttrs(player, nil)
+	if st.ship then
+		st.ship.mutiny = nil
+		st.ship.crewSig = nil -- the sailors who are still aboard go back to their posts
+	end
+	for _, mob in pairs(st.mobs) do
+		if not mob.dead then
+			R.MonsterService.Vanish(mob) -- Vanish, not Remove: Remove would run onDeath (= "tied up")
+		end
+	end
+end
+
+local RED = Color3.fromRGB(255, 120, 100)
+local function mutinyStart(player, ship, list)
+	local st = { phase = "warn", ship = ship, list = list, seeds = {}, mobs = {}, subdued = {}, endsAt = os.clock() + MUT.Warn }
+	mutiny[player] = st
+	mutinyAttrs(player, st)
+	local lines = { "Enough! This ship is ours now!", "We've starved long enough!", "Your days as captain are over!" }
+	for _, r in ipairs(list) do
+		local m = modelOf(player, r.seed)
+		if m then
+			sayOver(m, "⚔️ " .. lines[math.random(1, #lines)], RED)
+		end
+	end
+	local quell = quellChance(player) > 0 and " QUELL them now or fight!" or " Get ready to fight!"
+	R.PlayerService.Notify(player, "MUTINY! " .. #list .. " sailor" .. (#list > 1 and "s are" or " is") .. " about to rise up." .. quell, "bad")
+end
+
+local function mutinyLose(player, p, st, why)
+	local gone = {}
+	for _, r in ipairs(st.list) do
+		if not st.subdued[r.seed] then
+			local _, i = recruitOf(p, r.seed)
+			if i then
+				table.remove(p.recruits, i)
+				p.crew = math.max(0, (p.crew or 1) - 1)
+				if vitals[player] then
+					vitals[player][r.seed] = nil
+				end
+				table.insert(gone, r.name)
+				deserted[player] = deserted[player] or {}
+				table.insert(deserted[player], r)
+			end
+		end
+	end
+	local purse = 0
+	if st.ship and #gone > 0 then
+		purse = R.ShipHomeService.TakePurse(player, st.ship, MUT.PurseShare)
+		if st.ship.root then
+			Net.FX("Miss", { pos = st.ship.root.Position + Vector3.new(0, 10, 0), text = "THE MUTINEERS ROW AWAY!", color = RED }, st.ship.root.Position, 400)
+		end
+	end
+	mutinyEnd(player, st)
+	player:SetAttribute("Crew", p.crew)
+	R.PlayerService.MarkDirty(player)
+	if #gone > 0 then
+		R.PlayerService.Notify(player, why .. " " .. table.concat(gone, ", ") .. " rowed off in the jolly boat with "
+			.. purse .. " Doubloons from the ship's chest, gone for good", "bad")
+		RS.Ideal(player, "CrewLost")
+	end
+end
+
+-- a mutineer at 0 HP is tied up, not killed: back in the crew at WinLoyalty
+local function subdue(player, st, r)
+	if st.over or st.subdued[r.seed] then
+		return
+	end
+	st.subdued[r.seed] = true
+	local p = R.DataService.Get(player)
+	local rec = p and recruitOf(p, r.seed)
+	if rec then
+		RS.Loyalty(player, rec, MUT.WinLoyalty - Recruits.LoyaltyOf(rec))
+	end
+	local left = 0
+	for _, o in ipairs(st.list) do
+		left += st.subdued[o.seed] and 0 or 1
+	end
+	if left > 0 then
+		R.PlayerService.Notify(player, r.name .. " is tied to the mast (" .. left .. " mutineer" .. (left > 1 and "s" or "") .. " left)", "info")
+		mutinyAttrs(player, st)
+		return
+	end
+	mutinyEnd(player, st)
+	R.ShipService.Cheer(player, MUT.QuellMorale)
+	R.PlayerService.Notify(player, "Mutiny crushed! The mutineers are tied up and back at work (loyalty " .. MUT.WinLoyalty .. ")", "good")
+end
+
+-- a mutineer on deck: the sailor's own voxel look, an R15 rig the monster AI walks, aimed at the captain
+local function mutineerMob(player, st, r, at)
+	local lvl = player:GetAttribute("Level") or 1
+	local def = R.ShipService.CrewDef({ faction = "Pirate", tier = 1 }, at)
+	def.name = "Mutineer " .. r.name
+	def.level = lvl
+	def.hp = math.floor(MUT.HpBase + MUT.HpPerStar * (r.stars or 1) + MUT.HpPerLevel * lvl)
+	def.atk = math.floor(MUT.AtkBase + MUT.AtkPerStar * (r.stars or 1) + MUT.AtkPerLevel * lvl)
+	def.exp, def.jobExp, def.beli = 0, 0, nil -- no reward for beating your own crew (no farming)
+	def.static = false
+	def.aggro = true
+	local desc = Instance.new("HumanoidDescription")
+	desc.BodyTypeScale = 0
+	desc.ProportionScale = 0
+	local m = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	local animate = m:FindFirstChild("Animate")
+	if animate then
+		animate:Destroy()
+	end
+	VoxelChar.Apply(m, Recruits.Look(r), r.race, r.variant, nil)
+	local hum = m:FindFirstChildOfClass("Humanoid")
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	hum.BreakJointsOnDeath = false
+	m:SetAttribute("RealModel", true)
+	m:SetAttribute("R15Mob", true)
+	m:SetAttribute("AttackClip", "Brawler_Hook")
+	m:SetAttribute("Mutineer", player.UserId)
+	m.Name = "Mutineer"
+	if st.over then
+		m:Destroy()
+		return
+	end
+	m:PivotTo(CFrame.new(at + Vector3.new(0, 3, 0)))
+	m.Parent = workspace:FindFirstChild("Monsters") or workspace
+	local mob = R.MonsterService.Spawn(def.id, at, { def = def, model = m, noRespawn = true, noRep = true, onDeath = function()
+		subdue(player, st, r)
+	end })
+	if not mob then
+		m:Destroy()
+		return
+	end
+	pcall(function()
+		mob.root:SetNetworkOwner(nil)
+	end)
+	st.mobs[r.seed] = mob
+	R.MonsterService.Provoke(mob, player)
+end
+
+local function mutinyFight(player, st)
+	st.phase = "fight"
+	st.endsAt = os.clock() + MUT.TimeLimit
+	local ship = st.ship
+	local spots = {}
+	for _, r in ipairs(st.list) do
+		local m = modelOf(player, r.seed)
+		spots[r.seed] = m and m:GetPivot().Position or (ship.root.Position + Vector3.new(math.random(-6, 6), 3, math.random(-6, 6)))
+		st.seeds[r.seed] = true
+	end
+	ship.mutiny = true -- they cut the sheets: the ship drifts while they fight (ShipService.stepShip)
+	ship.crewSig = nil -- their figures leave the posts
+	mutinyAttrs(player, st)
+	R.PlayerService.Notify(player, "The mutineers take up arms! Beat them all (" .. MUT.TimeLimit .. " s) or they take the ship's chest", "bad")
+	for _, r in ipairs(st.list) do
+		task.spawn(mutineerMob, player, st, r, spots[r.seed])
+	end
+end
+
+-- QUELL (once, in the warning window): a Willpower / Conqueror roll
+function RS.Quell(player)
+	local st = mutiny[player]
+	if not st or st.phase ~= "warn" then
+		return false, "No mutiny to quell"
+	end
+	if st.tried then
+		return false, "You already tried: they won't listen now"
+	end
+	local chance = quellChance(player)
+	if chance <= 0 then
+		return false, "Quelling a mutiny takes Willpower " .. MUT.QuellWil .. " or Conqueror Toki"
+	end
+	st.tried = true
+	local root = R.PlayerService.Root(player)
+	if math.random() < chance then
+		for _, r in ipairs(st.list) do
+			local p = R.DataService.Get(player)
+			local rec = p and recruitOf(p, r.seed)
+			if rec and Recruits.LoyaltyOf(rec) < MUT.QuellLoyalty then
+				RS.Loyalty(player, rec, MUT.QuellLoyalty - Recruits.LoyaltyOf(rec))
+			end
+			local m = modelOf(player, r.seed)
+			if m then
+				sayOver(m, "...Aye, Captain. Aye.", Color3.fromRGB(255, 190, 90))
+			end
+		end
+		mutinyEnd(player, st)
+		R.ShipService.Cheer(player, MUT.QuellMorale)
+		if root then
+			Net.FX("Miss", { pos = root.Position + Vector3.new(0, 5, 0), text = "QUELLED!", color = Color3.fromRGB(255, 225, 120) }, root.Position, 300)
+		end
+		return true, "Quelled! One look and they lower their blades (" .. math.floor(chance * 100) .. "% roll)"
+	end
+	if root then
+		Net.FX("Miss", { pos = root.Position + Vector3.new(0, 5, 0), text = "THEY WON'T BACK DOWN!", color = RED }, root.Position, 300)
+	end
+	mutinyFight(player, st)
+	return true, "They won't back down! Fight!"
+end
+
+-- every second (loyaltyClock): run the mutiny in progress, or check whether one starts
+function RS.MutinyStep(player, p, ship)
+	local now = os.clock()
+	local st = mutiny[player]
+	if st then
+		if st.phase == "warn" then
+			if now >= st.endsAt then
+				mutinyFight(player, st)
+			end
+			return
+		end
+		local s = st.ship
+		local hum, root = R.PlayerService.Humanoid(player), R.PlayerService.Root(player)
+		local why
+		if not s.root or s.sinking or not s.model.Parent then
+			why = "The ship is lost."
+		elseif not hum or hum.Health <= 0 or R.KnockdownService.IsDowned(player) then
+			why = "You fell."
+		elseif now >= st.endsAt then
+			why = "Time ran out."
+		elseif root then
+			local d = root.Position - s.root.Position
+			if Vector2.new(d.X, d.Z).Magnitude > (s.radius or 20) + MUT.LeaveRange then
+				why = "You left the ship."
+			end
+		end
+		if why then
+			mutinyLose(player, p, st, why)
+		end
+		return
+	end
+	if now < (mutinyAt[player] or 0) or now < (mutinyCd[player] or 0) then
+		return
+	end
+	mutinyAt[player] = now + MUT.Check
+	if not ship or ship.test or ship.sinking or not ship.root or not R.ShipService.IsAboard(player, ship) then
+		return
+	end
+	local list = RS.Aboard(player, true)
+	local bad = {}
+	for _, r in ipairs(list) do
+		if Recruits.LoyaltyTier(Recruits.LoyaltyOf(r)).id == "Disloyal" then
+			table.insert(bad, r)
+		end
+	end
+	if #list > 0 and #bad > 0 and #bad >= math.ceil(#list * MUT.DisloyalShare) and (ship.morale or 100) < MUT.MoraleBelow then
+		mutinyStart(player, ship, bad)
+	end
+end
+
+-- dev (Admin "mutiny"): start one now with every sailor aboard (now = straight to the fight)
+function RS.ForceMutiny(player, now)
+	local ship = R.ShipService.GetShipOf(player)
+	if not ship or ship.test or not R.ShipService.IsAboard(player, ship) then
+		return false, "Be aboard your own ship at sea"
+	end
+	local old = mutiny[player]
+	if old then
+		mutinyEnd(player, old)
+	end
+	local list = RS.Aboard(player, true)
+	if #list == 0 then
+		return false, "No sailors aboard"
+	end
+	mutinyCd[player] = 0
+	mutinyStart(player, ship, list)
+	if now then
+		mutinyFight(player, mutiny[player])
+	end
+	return true, #list .. " sailors rise up"
+end
+function RS.EndMutiny(player)
+	local st = mutiny[player]
+	if st then
+		mutinyEnd(player, st)
+		return true
+	end
+	return false
 end
 
 -- a Hold Here spot: the picked point if it is close to the captain and on the ground, else in front of them
@@ -1470,7 +1864,15 @@ local function status(player)
 			})
 		end
 	end
-	return { cap = CREW.Follow, list = out, ship = ship ~= nil, guards = guards, aboard = aboard, contracts = contracts,
+	-- N7: the saved consort fleet (captain, Ideal, loyalty; an instigator is never shown as one)
+	local fleet = {}
+	for _, rec in ipairs(type(p.fleet) == "table" and p.fleet or {}) do
+		local ideal = Recruits.FleetIdeal(rec.seed)
+		table.insert(fleet, { seed = rec.seed, name = tostring(rec.name), captain = Recruits.FleetCaptain(rec.seed), ideal = ideal,
+			icon = Recruits.Ideals[ideal].icon, like = Recruits.Ideals[ideal].like, hate = Recruits.Ideals[ideal].hate,
+			loyalty = math.floor(tonumber(rec.loyalty) or Recruits.Fleet.Start) })
+	end
+	return { cap = CREW.Follow, list = out, ship = ship ~= nil, guards = guards, aboard = aboard, contracts = contracts, fleet = fleet,
 		hull = ship and ship.maxHp and math.floor(100 * math.max(0, ship.hp) / math.max(1, ship.maxHp)) or nil }
 end
 
@@ -1602,6 +2004,26 @@ end
 
 function RS.Start()
 	bindOrders() -- CR1 CrewStatus / CrewOrder / CrewStance / CrewCommand
+	-- N7: QUELL button (ship card / mutiny bar); a captain who logs off mid-mutiny leaves no mutineers behind
+	Net.Handle("MutinyQuell", function(player)
+		local ok, msg = RS.Quell(player)
+		return { ok = ok, msg = msg }
+	end, 1)
+	Players.PlayerRemoving:Connect(function(player)
+		local st = mutiny[player]
+		if st then
+			st.over = true
+			for _, mob in pairs(st.mobs) do
+				if not mob.dead then
+					R.MonsterService.Vanish(mob)
+				end
+			end
+			if st.ship then
+				st.ship.mutiny = nil
+			end
+			mutiny[player] = nil
+		end
+	end)
 	followFolder = Instance.new("Folder")
 	followFolder.Name = "CrewFollowers"
 	followFolder.Parent = workspace

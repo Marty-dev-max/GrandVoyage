@@ -559,6 +559,35 @@ function GW.Start()
 				R.RecruitService.Loyalty(player, r, d)
 			end
 			return true
+		elseif data.cmd == "mutiny" then -- 0.1.293 Ships v3 N7: "warn" (Quell window) / "now" (straight to the fight) / "end"
+			local v = tostring(data.value)
+			if v == "end" then
+				return R.RecruitService.EndMutiny(player), "mutiny ended"
+			end
+			return R.RecruitService.ForceMutiny(player, v == "now")
+		elseif data.cmd == "combo" then -- N7: "reset" = every crew combo ready now
+			for _, id in ipairs(require(game:GetService("ReplicatedStorage").Shared.Config.Recruits).ComboOrder) do
+				player:SetAttribute("ComboReady_" .. id, nil)
+			end
+			return true, "combos ready"
+		elseif data.cmd == "fleet" then -- N7: "+20" / "-20" every consort sailing with you, "betray" = the first one turns the fleet, "port"
+			local v = tostring(data.value)
+			local list = R.ShipService.FleetOf(player)
+			if v == "port" then
+				return true, R.ShipService.FleetPortCall(player) .. " left the fleet"
+			end
+			if #list == 0 then
+				return false, "no consort ships with you (RECRUIT a ship that struck its colours)"
+			end
+			if v == "betray" then
+				list[1].fleet.instigator = true
+				R.ShipService.Betray(list[1])
+				return true, "betrayal"
+			end
+			for _, o in ipairs(list) do
+				R.ShipService.FleetLoyalty(o, tonumber(v) or 0)
+			end
+			return true, #list .. " consorts at " .. list[1].fleet.loyalty
 		elseif data.cmd == "hitbox" then -- 0.1.96 Combat: strike checks drawn (HitboxDebug): body boxes, reach balls, mob strike zones
 			require(script.Parent.HitboxDebug).Set(tostring(data.value) == "on")
 			return true

@@ -27,6 +27,7 @@ local Currents = require(Shared.Modules.Currents) -- Mastery v2 M5: sea currents
 local Waves = require(Shared.Modules.Waves)
 local WeatherM = require(Shared.Modules.Weather) -- Mastery v2 M6: storms + whirlpools (shared math)
 local WeatherCtl = require(script.Parent.Weather) -- ... and the live list the client draws
+local Recruits = require(Shared.Config.Recruits) -- Ships v3 N7: crew combos
 local WEATHER_WARN = 700 -- Storm Sense (Navigator Lv 30) warns of weather within this many studs of its edge
 
 local Sailing = {}
@@ -254,7 +255,22 @@ local function buildHud()
 	local turnB, turnH = btnIn(row4, "HARD TURN", T.Purple, AW, AH, 2, function()
 		castFromCard(HARDTURN)
 	end)
-	hud = { frame = f, partRow = partRow, partChips = partChips, helm = helm, acts = acts, windArrow = windArrow, row4 = row4, repairB = repairB, repairH = repairH, turnB = turnB, turnH = turnH, name = name, hp = hp, zone = zone, zoneText = zoneText, speedT = speedT, windT = windT, sailT = sailT, sailLabel = sailLabel, gunT = gunT, reload = reload,
+	-- Ships v3 N7: crew combos, one button per combo a Devoted sailor aboard unlocks (player attr CrewCombos)
+	local row5 = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(AW, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 8, Visible = false, Parent = acts })
+	UI.List(row5, nil, 6)
+	UI.Text(row5, "CREW COMBOS", 10, T.Gold, "Display", { Size = UDim2.new(1, 0, 0, 12), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 0 })
+	local comboB = {}
+	for i, id in ipairs(Recruits.ComboOrder) do
+		local c = Recruits.Combos[id]
+		local b, h = btnIn(row5, string.upper(c.name), T.Gold, AW, 32, i, function()
+			Sailing.Combo(id)
+		end)
+		UI.Tooltip(b, function()
+			return c.name .. ": " .. c.desc .. " (" .. c.cd .. " s cooldown, needs a Devoted " .. c.prof .. ")"
+		end)
+		comboB[id] = { b = b, h = h }
+	end
+	hud = { row5 = row5, comboB = comboB, frame = f, partRow = partRow, partChips = partChips, helm = helm, acts = acts, windArrow = windArrow, row4 = row4, repairB = repairB, repairH = repairH, turnB = turnB, turnH = turnH, name = name, hp = hp, zone = zone, zoneText = zoneText, speedT = speedT, windT = windT, sailT = sailT, sailLabel = sailLabel, gunT = gunT, reload = reload,
 		specialB = specialB, specialH = specialH, kegB = kegB, kegH = kegH, lightB = lightB, zones = zones,
 		row3 = row3, shotB = shotB, shotH = shotH, broadB = broadB, broadH = broadH,
 		sailDownB = sailDownB, sailDownH = sailDownH, sailUpB = sailUpB, sailUpH = sailUpH, fireB = fireB, fireH = fireH }
@@ -543,6 +559,69 @@ local function updateHud(ship)
 	if broadOn then
 		local wait = (player:GetAttribute("BroadsideReady") or 0) - now
 		hud.broadB.Text = wait > 0 and string.format("C: BROADSIDE %ds", math.ceil(wait)) or "C: BROADSIDE"
+	end
+	-- Ships v3 N7: crew combos
+	local avail = player:GetAttribute("CrewCombos")
+	local set = {}
+	for id in string.gmatch(avail or "", "[^,]+") do
+		set[id] = true
+	end
+	hud.row5.Visible = avail ~= nil
+	local sNow = workspace:GetServerTimeNow()
+	for id, e in pairs(hud.comboB) do
+		e.h.Visible = set[id] == true
+		local wait = (player:GetAttribute("ComboReady_" .. id) or 0) - sNow
+		local name = string.upper(Recruits.Combos[id].name)
+		e.b.Text = wait > 0 and string.format("%s %ds", name, math.ceil(wait)) or name
+	end
+end
+
+-- ===== Ships v3 N7: mutiny bar (top middle) - the countdown, mutineers left and the QUELL button =====
+local mutBar
+local function updateMutiny()
+	local phase = player:GetAttribute("Mutiny")
+	if not phase then
+		if mutBar then
+			mutBar.f.Visible = false
+		end
+		return
+	end
+	if not mutBar then
+		local f = New("Frame", { Name = "MutinyBar", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 74), Size = UDim2.fromOffset(500, 64), BackgroundColor3 = Color3.fromRGB(58, 16, 22), Parent = UI.Root })
+		UI.Corner(f, 12)
+		New("UIStroke", { Color = Color3.fromRGB(255, 110, 100), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
+		local t = UI.Text(f, "", 15, Color3.fromRGB(255, 228, 220), "Display", { Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -160, 1, 0), TextXAlignment = Enum.TextXAlignment.Left })
+		local _, h = UI.Button(f, "QUELL", T.Gold, UDim2.fromOffset(130, 44), function()
+			local res = Net.Request("MutinyQuell")
+			if res.msg then
+				UI.Toast(res.msg, res.ok and "good" or "bad")
+			end
+		end)
+		h.AnchorPoint = Vector2.new(1, 0.5)
+		h.Position = UDim2.new(1, -10, 0.5, 0)
+		mutBar = { f = f, t = t, h = h }
+		UI.Pop(f, 0.6)
+	end
+	mutBar.f.Visible = true
+	local left = math.max(0, math.ceil((player:GetAttribute("MutinyEnds") or 0) - workspace:GetServerTimeNow()))
+	local clock = string.format("%d:%02d", math.floor(left / 60), left % 60)
+	local n = player:GetAttribute("MutinyLeft") or 0
+	local quell = player:GetAttribute("MutinyQuell")
+	if phase == "warn" then
+		mutBar.t.Text = "MUTINY! " .. n .. " sailor" .. (n == 1 and "" or "s") .. " about to rise up  " .. clock
+			.. ((quell and quell > 0) and ("\nQuell chance " .. quell .. "%") or "\nQuell needs Willpower 60 or Conqueror")
+		mutBar.h.Visible = quell ~= nil and quell > 0
+	else
+		mutBar.t.Text = "MUTINY! Subdue them: " .. n .. " left  " .. clock .. "\nFall or leave the ship = they take half the chest"
+		mutBar.h.Visible = false
+	end
+end
+
+-- a crew combo button
+function Sailing.Combo(id)
+	local res = Net.Request("CrewCombo", { id = id })
+	if res.msg and not res.throttled then
+		UI.Toast(res.msg, res.ok and "good" or "bad")
 	end
 end
 
@@ -1067,6 +1146,7 @@ function Sailing.Start()
 	local sendAcc, fxAcc, audioAcc = 0, 0, 0
 	RunService.RenderStepped:Connect(function(dt)
 		spinWindmills(dt)
+		updateMutiny() -- N7
 		local ship = myShip()
 		if ship and seated(ship) then
 			local seat = ship:FindFirstChild("HelmSeat", true)

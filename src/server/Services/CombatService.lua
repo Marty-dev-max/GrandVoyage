@@ -210,6 +210,10 @@ function Combat.DamagePlayer(player, amount, info)
 	if player:GetAttribute("Invulnerable") or R.KnockdownService.IsDowned(player) then
 		return
 	end
+	-- Ships v3 N7 Cover Me: a Devoted follower near you takes a monster's / a player's blow instead
+	if info and (info.by or info.killer) and amount > 0 and R.RecruitService.CoverMe(player, amount) then
+		return
+	end
 	if info and info.killer and info.killer ~= player then
 		R.PvPService.NoteDamage(info.killer, player) -- 0.1.136: keeps both in PvP combat (a PvP OFF waits for it)
 	end

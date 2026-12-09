@@ -4400,3 +4400,51 @@ New version notes go at the END of the remake section.
     then BuyShipPreset Galleon (needs Wood "Ship Timber") = 126 x 85 x 189, class Galleon, launched clear of the
     Daybreak dock (root -597 -> -621). Screenshots: side-session notes ship-x1.5/*.jpg. Test tip: dark docks ->
     Settings (O) -> Developer -> Time of Day "Noon" (a RenderStep Lighting override from execute_luau does not stick).
+
+  * 0.1.293-remake (Ships v3 N7, owner "Start N7"; plan sec 7 + the consort fleet loyalty moved from N6): config in
+    `Config/Recruits` R.Combos / R.ComboOrder / R.ArmFor / R.CoverMe / R.Mutiny / R.Fleet (+ FleetIdeal / FleetInstigator /
+    FleetCaptain from a consort's seed).
+    CREW COMBOS: a Devoted sailor (loyalty 80+) of that job aboard (`RecruitService.Devoted` over `RS.Aboard(player, true)`)
+    unlocks its combo; loyaltyClock publishes the list as player attr `CrewCombos`, cooldowns are player attrs
+    `ComboReady_<id>` (server time). Request `CrewCombo { id }` -> `ShipService.CrewCombo` (aboard your own ship, no
+    mutiny): Crossfire (Gunner, 75 s) arms `ship.crossfire` for R.ArmFor 20 s, fireMain's next volley calls
+    `Ship.CrossfireAfter` = 0.9 s later every gun fires again (ignoreReload, x0.8) at an enemy on the OTHER side if there
+    is one (crossAim), else the same point; Ramming Speed (Rower, 90 s) `ship.ramUntil` 6 s = maxSpeed x1.8 in stepShip
+    + `Ship.RamCheck` (a hostile hull within (r1 + r2) x 0.75 ahead: 12% of her max HP + 6% of yours, a leak opened,
+    5% back to you, once); Brace! (Carpenter, 60 s) `ship.braceUntil` 4 s halves DamageShip + plugs 1 leak; Hot Meal
+    (Cook, 90 s) everyone aboard +25% max HP, push `StaminaFull` (Controllers/Stamina refills), morale +10 (Ship.Cheer).
+    Buttons: ship card (ShipActions) row "CREW COMBOS" (Sailing row5, tooltips), no hotkeys (every free letter is taken
+    by Controllers/Hotkeys). The combo leader shouts the name (RS.ComboShout = sayOver). COVER ME: CombatService.
+    DamagePlayer asks `RS.CoverMe` for monster (info.by) / PvP (info.killer) hits: a Devoted FOLLOWER within 14 studs,
+    up, 45 s cooldown, steps in front of you (At attr) and takes the blow (hurtCrew) -> you take nothing, "COVERED!".
+    MUTINY (RS.MutinyStep from loyaltyClock, check every 15 s at sea, captain aboard): Disloyal >= half of the sailors
+    aboard AND ship morale < 10 -> warn phase 12 s (player attrs Mutiny / MutinyEnds / MutinyLeft / MutinyQuell %,
+    lines over their heads), `MutinyQuell` request = one roll if WIL >= 60 or Conqueror Toki (0.35 + WIL x 0.006
+    + 0.3 Conqueror, max 0.95): success = they go to loyalty 25 + morale +15; fail / time up = FIGHT: their deck figures
+    leave (RS.Standing skips `mutiny[player].seeds`, crewSig = nil), each becomes a monster (R15 rig + VoxelChar.Apply of
+    the sailor's own look, def from `Ship.CrewDef` with HP 220 + 160/star + 18/level, ATK 14 + 8/star + 1.2/level, no
+    EXP / drops / beli = no farming, aggro, Provoked onto the captain), `ship.mutiny` = maxSpeed 0 (she drifts). Loyal
+    sailors on deck fight them by themselves (deckTick hits mobs on deck). A mutineer at 0 HP is tied up (onDeath ->
+    loyalty 30, stays); all tied = "Mutiny crushed" + morale +15. LOSE = you fall / are downed, leave the deck by more
+    than radius + 40, the ship sinks or 150 s pass: the ones still standing leave p.recruits for good (kept in the
+    session's `deserted` list so Dev "Bring deserters back" undoes a test) and `ShipHomeService.TakePurse` takes HALF the
+    ship's Treasure Chest coins (owner: the Ship Purse = that chest since there are no wages). 600 s cooldown after any
+    end. Mobs are removed with MS.Vanish (MS.Remove runs onDeath = would count as tied up). Logging off ends it.
+    Client: Sailing `updateMutiny` = red bar top middle (countdown, how many left, QUELL button with the chance).
+    CONSORT FLEET (ShipService, after makeConsort): every consort gets `ship.fleet` = seed, loyalty (Start 55), its
+    original Emblem + SailColor, instigator (30% from the seed, never shown), captain name, Ideal; saved in `p.fleet`
+    { seed, def = ship.npcId (new, set in spawnNPC), name, loyalty, emblem, sail } (fleetSave) and dropped when she sinks.
+    `Ship.FleetTick` (every 2 s): the captain's ship at sea (> island radius + 250 from land) -> the saved ships sail out
+    one at a time (FLEET.Rejoin 4 s) 170 studs astern (joinSpot keeps clear of islands), or a consort that is still
+    sailing off turns back. Loyalty: crew meal time (ShipHomeService.MealTick -> `SH.FleetMeal`) = one dish per ship,
+    best first, +4 + (stars - 1), none = -6 ("Your fleet: n ships fed" toast); deeds (RS.Ideal -> `Ship.FleetIdeal`) at
+    half the crew values by the captain's Ideal. Plate "⚓ You's <ship>  <Ideal icon> <loyalty>" (red-ish under Warn
+    30 + "Grumbling in the fleet" toast). An INSTIGATOR under Betray 20 -> `betray`: the whole fleet leaves p.fleet,
+    `turnedOn = captain` (hostile() makes them fight that captain's ship and consorts), sails take the instigator's
+    original Emblem / SailColor (SailArt cleared, Faction Pirate, CrewName "<captain>'s turncoats", "☠" plate, BETRAYAL!
+    FX), target = your ship, they sail off after 300 s. A saved instigator already under Betray turns 20 s after it
+    rejoins. Port call (Ship.Dock -> `Ship.FleetPortCall`): a plain consort under Desert 15 leaves the fleet for good.
+    Sailors window: "⚓ Your fleet" rows (ship, captain, Ideal with likes / hates tooltip, loyalty bar).
+    Dev tab "Combos + Mutiny + Fleet (N7)": Combos ready now (Admin `combo reset`), Mutiny (Quell window) / fight now /
+    End (Admin `mutiny warn|now|end`, RS.ForceMutiny uses every sailor aboard), Fleet loyalty +-20 / betrays you / port
+    call (Admin `fleet`). tools/test.luau block "combos / mutiny / fleet (N7)". Not checked in Studio yet.

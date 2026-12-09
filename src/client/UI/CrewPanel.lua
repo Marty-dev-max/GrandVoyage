@@ -264,7 +264,11 @@ function CP.Open()
 			warnL.Text = "No ship out: Guard Ship sailors board when you uncork it."
 			warnL.TextColor3 = T.TextSoft
 		end
-		local sh = shape(list) .. "|" .. shapeContracts(data.contracts)
+		local fsh = {}
+		for _, f in ipairs(data.fleet or {}) do
+			table.insert(fsh, f.seed .. ":" .. f.loyalty)
+		end
+		local sh = shape(list) .. "|" .. shapeContracts(data.contracts) .. "|" .. table.concat(fsh, ",")
 		if sh == built then
 			-- same cards: only the live parts move
 			for _, s in ipairs(list) do
@@ -306,6 +310,26 @@ function CP.Open()
 		if #list == 0 then
 			UI.Text(scroll, "No sailors yet. Sailors looking for a ship hang around the Tavern Keeper: walk up to one and press E.", 15, T.TextSoft, "Semi",
 				{ Size = UDim2.new(1, -8, 0, 44), LayoutOrder = 1, TextWrapped = true })
+		end
+		-- Ships v3 N7: your consort fleet (ships that struck their colours and joined you): they eat from the Larder at
+		-- crew meals and judge your deeds by their captain's Ideal; an instigator among them may turn the whole fleet
+		local fleet = data.fleet or {}
+		if #fleet > 0 then
+			UI.Text(scroll, "⚓ Your fleet (" .. #fleet .. ")", 16, T.Gold, "Display", { Name = "FleetHead", Size = UDim2.new(1, -8, 0, 28), LayoutOrder = 500, TextWrapped = false })
+			for i, f in ipairs(fleet) do
+				local row = New("Frame", { Size = UDim2.new(1, -8, 0, 50), BackgroundColor3 = T.Inset or T.PanelDeep, LayoutOrder = 500 + i, Parent = scroll })
+				UI.Corner(row, 10)
+				local tier = Recruits.LoyaltyTier(f.loyalty)
+				UI.Text(row, f.name .. "  -  " .. f.captain, 14, T.Text, "Display", { Position = UDim2.fromOffset(12, 4), Size = UDim2.new(0.55, -12, 0, 20), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left })
+				local idealL = UI.Text(row, f.icon .. " " .. f.ideal .. "  •  " .. (f.loyalty < Recruits.Fleet.Warn and "grumbling, may leave or worse" or tier.mood), 13, T.TextSoft, "Semi",
+					{ Position = UDim2.fromOffset(12, 25), Size = UDim2.new(0.55, -12, 0, 20), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left })
+				UI.Tooltip(idealL, function()
+					return f.ideal .. " likes: " .. f.like .. "\nHates: " .. f.hate
+				end)
+				local bar = UI.Bar(row, tier.color, UDim2.new(0.42, -12, 0, 18), "")
+				bar.back.Position = UDim2.new(0.58, 0, 0.5, -9)
+				bar:Set(math.clamp(f.loyalty / 100, 0, 1), f.loyalty .. "  " .. string.upper(tier.id))
+			end
 		end
 		local cons = data.contracts or {}
 		if #cons > 0 then

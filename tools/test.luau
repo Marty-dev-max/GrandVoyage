@@ -2076,6 +2076,46 @@ do
 	end
 	print("  sloop / galleon x1.5:", errors == before)
 end
+-- 0.1.293 Ships v3 N7: crew combos, mutiny, consort fleet loyalty
+do
+	local before = errors
+	local Rc = req(Shared.Config.Recruits)
+	for _, id in ipairs(Rc.ComboOrder) do
+		local c = Rc.Combos[id]
+		check(c and Rc.Professions[c.prof] and c.cd >= 60 and c.cd <= 90 and c.name and c.desc and c.icon, "N7: combo " .. id)
+	end
+	local profs = {}
+	for _, id in ipairs(Rc.ComboOrder) do
+		profs[Rc.Combos[id].prof] = true
+	end
+	for _, p in ipairs(Rc.ProfOrder) do
+		check(profs[p], "N7: every job has a combo (" .. p .. ")")
+	end
+	check(Rc.Combos.Ramming.speed == 1.8 and Rc.Combos.Brace.cut == 0.5 and Rc.Combos.HotMeal.heal == 0.25, "N7: combo numbers from the plan")
+	check(Rc.CoverMe.cd == 45, "N7: Cover Me cooldown 45 s")
+	local M = Rc.Mutiny
+	check(M.PurseShare == 0.5, "N7: a lost mutiny costs half the ship purse (owner)")
+	check(M.QuellLoyalty >= Rc.Loyalty.Desert and M.WinLoyalty >= Rc.Loyalty.Desert, "N7: quelled / beaten mutineers do not desert at once")
+	check(M.QuellBase + 60 * M.QuellPerWil <= M.QuellMax and M.QuellMax < 1, "N7: Quell is a roll, never certain")
+	local F = Rc.Fleet
+	check(F.Betray < F.Warn and F.Desert < F.Warn and F.Start > F.Warn, "N7: fleet thresholds in order")
+	local inst, ideals = 0, {}
+	for s = 1, 500 do
+		local seed = s * 104729
+		check(Rc.FleetIdeal(seed) == Rc.FleetIdeal(seed) and Rc.Ideals[Rc.FleetIdeal(seed)] ~= nil, "N7: FleetIdeal stable + valid")
+		check(Rc.FleetInstigator(seed) == Rc.FleetInstigator(seed), "N7: FleetInstigator stable")
+		check(string.sub(Rc.FleetCaptain(seed), 1, 6) == "Capt. ", "N7: captain name")
+		ideals[Rc.FleetIdeal(seed)] = true
+		inst += Rc.FleetInstigator(seed) and 1 or 0
+	end
+	check(inst > 100 and inst < 200, "N7: about 30% of consort captains are instigators (" .. inst .. "/500)")
+	local n = 0
+	for _ in pairs(ideals) do
+		n += 1
+	end
+	check(n == #Rc.IdealOrder, "N7: every Ideal among fleet captains")
+	print("  combos / mutiny / fleet (N7):", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

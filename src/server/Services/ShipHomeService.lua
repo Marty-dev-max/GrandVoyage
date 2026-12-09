@@ -55,6 +55,19 @@ local function chestOf(p, slot, make, which)
 end
 SH.ChestOf = chestOf
 
+-- N7: a lost mutiny - the mutineers row off with this share of the ship's Treasure Chest coins. Returns how many.
+function SH.TakePurse(player, ship, share)
+	local p = R.DataService.Get(player)
+	local chest = p and ship and ship.slot and chestOf(p, ship.slot, false)
+	if not chest or chest.beli <= 0 then
+		return 0
+	end
+	local n = math.floor(chest.beli * math.clamp(share or 0, 0, 1))
+	chest.beli -= n
+	R.PlayerService.MarkDirty(player)
+	return n
+end
+
 local function holdBox(ship)
 	local box = ship and ship.holdBox
 	return box and box.Parent and box or nil
@@ -442,6 +455,27 @@ function SH.ServeMeal(owner, hold)
 	return eaten, top, hungry, favs, feast
 end
 
+-- N7: the consort fleet eats at the same table: one dish per ship (any, best first) -> that ship's loyalty
+-- (Recruits.Fleet Fed + stars - 1, Hungry when the larder ran out). Returns fed, hungry.
+function SH.FleetMeal(owner, hold)
+	local F = Recruits.Fleet
+	local fed, hungry = 0, 0
+	for _, cs in ipairs(R.ShipService.FleetOf(owner)) do
+		local id, st = takeDish(hold, nil)
+		if id then
+			fed += 1
+			R.ShipService.FleetLoyalty(cs, F.Fed + st - 1)
+		else
+			hungry += 1
+			R.ShipService.FleetLoyalty(cs, F.Hungry)
+		end
+	end
+	if fed + hungry > 0 then
+		R.PlayerService.MarkDirty(owner)
+	end
+	return fed, hungry
+end
+
 -- once a second per launched ship (ShipService slowTick)
 function SH.MealTick(ship, now)
 	if ship.npc or ship.test or ship.sinking or not ship.morale or not ship.slot or not ship.owner then
@@ -475,6 +509,12 @@ function SH.MealTick(ship, now)
 				ship.morale = math.max(0, ship.morale - GC.Hungry)
 				ship.model:SetAttribute("Morale", math.floor(ship.morale))
 				tellAboard(ship, "The larder is bare: the crew goes hungry (-" .. GC.Hungry .. " morale). Stock it with cooked food.", "bad")
+			end
+			local fed, starved = SH.FleetMeal(ship.owner, hold or { items = {} })
+			n = larderDishes(hold)
+			if fed + starved > 0 then
+				tellAboard(ship, "Your fleet: " .. fed .. " ship" .. (fed == 1 and "" or "s") .. " fed from the larder"
+					.. (starved > 0 and (", " .. starved .. " went hungry") or ""), starved > 0 and "bad" or "good")
 			end
 		end
 	end

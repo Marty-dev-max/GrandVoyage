@@ -574,6 +574,13 @@ local function hostile(a, b)
 	if a == b or a.test or b.test then
 		return false -- v0.25.155 (#21): a test sail fights nobody and nobody fights it
 	end
+	-- Ships v3 N7: a consort fleet that betrayed its captain fights that captain's ships and remaining consorts
+	if a.turnedOn or b.turnedOn then
+		local t, other = a.turnedOn and a or b, a.turnedOn and b or a
+		if other.owner == t.turnedOn or other.consortOf == t.turnedOn then
+			return true
+		end
+	end
 	-- Ships v3 N4: a recruited NPC ship (consort) is on its captain's side: never against the captain or the
 	-- captain's other ships; against players as its captain is; against NPC ships as its captain's standing says
 	if a.consortOf or b.consortOf then
@@ -1350,6 +1357,9 @@ function Ship.DamageShip(ship, dmg, srcShip, player, noFlood)
 		-- 0.1.192 (owner): NPC Marines sank the gang ships in 1-2 min; NPC-on-NPC fights now drag on (both stay in sight)
 		dmg *= NPCShips.NpcVsNpc or 1
 	end
+	if ship.braceUntil and os.clock() < ship.braceUntil then
+		dmg *= Recruits.Combos.Brace.cut -- N7 Brace!: the Carpenter's crew hold the hull together
+	end
 	ship.hp -= dmg
 	ship.lastHitAt = os.clock() -- N6: docking right after a hit on a battered hull = fleeing (Ship.Dock)
 	if ship.owner then
@@ -1413,6 +1423,9 @@ sink = function(ship)
 		local def = ship.npc
 		if ship.consortOf and ship.consortOf.Parent then
 			R.PlayerService.Notify(ship.consortOf, "Your consort " .. (ship.model:GetAttribute("ShipName") or def.name) .. " went down!", "bad")
+			if ship.fleet then
+				pcall(Ship.FleetDrop, ship.consortOf, ship.fleet.seed) -- N7: gone from the saved fleet
+			end
 		end
 		if ship.weatherBlow and not ship.consortOf then
 			-- Ships v3 N4: the storm / whirlpool sank it: its cargo floats free for anyone (SeaEventService.Wreck)
@@ -1881,6 +1894,7 @@ function Ship.Dock(player)
 		pcall(R.RecruitService.Ideal, player, "Flee")
 	end
 	pcall(R.RecruitService.PortCall, player) -- N6: Disloyal sailors jump ship here, for good
+	pcall(Ship.FleetPortCall, player) -- N7: a consort that lost faith in you sails home
 	return true, "Docked at " .. (island and island.name or "a sea fort")
 end
 
@@ -2655,6 +2669,7 @@ local function crewDef(shipDef, pos)
 	d.style = { shape = "humanoid", color = shipDef.faction == "Marine" and Color3.fromRGB(240, 240, 250) or Color3.fromRGB(150, 60, 50), scale = 1 }
 	return d
 end
+Ship.CrewDef = crewDef -- N7: mutineers (RecruitService) are built on the same stat line
 
 local function addCrew(ship, def)
 	local root = ship.root
@@ -2852,6 +2867,7 @@ local function spawnNPC(defId, pos, segment)
 	local yaw = math.random() * math.pi * 2
 	local ship = buildShip(design, CFrame.new(pos.X, GameConfig.SeaLevel - G * 0.5, pos.Z) * CFrame.Angles(0, yaw, 0), { name = "NPC_" .. defId, colorFn = npcColor(def), hullStyle = HULL_STYLES[def.faction] or HULL_STYLES.None })
 	ship.npc = def
+	ship.npcId = defId -- N7: the saved consort fleet respawns by it
 	ship.segment = segment
 	ship.maxHp = def.hp
 	ship.hp = def.hp
@@ -3307,8 +3323,25 @@ function consortFollow(ship, pos)
 	return to.Unit, math.clamp(to.Magnitude / 90, 0.4, 1)
 end
 
-local function makeConsort(ship, player)
+local consortPlate, fleetSave -- N7, below
+local function makeConsort(ship, player, rec)
 	local mine = consortsOf(player)
+	-- N7: her own loyalty, captain, Ideal and colours (kept for an instigator's betrayal), saved in p.fleet
+	if not ship.fleet then
+		local m0 = ship.model
+		local seed = rec and rec.seed or math.random(1, 2 ^ 30)
+		ship.fleet = {
+			seed = seed,
+			loyalty = rec and tonumber(rec.loyalty) or Recruits.Fleet.Start,
+			emblem = rec and rec.emblem or m0:GetAttribute("Emblem"),
+			sail = rec and rec.sail or m0:GetAttribute("SailColor"),
+			instigator = Recruits.FleetInstigator(seed),
+			captain = Recruits.FleetCaptain(seed),
+			ideal = Recruits.FleetIdeal(seed),
+		}
+	end
+	ship.leaving = nil
+	ship.turnedOn = nil
 	ship.consortOf = player
 	ship.consortSlot = #mine % 2 == 0 and 1 or -1
 	ship.yielded = nil
@@ -3340,8 +3373,357 @@ local function makeConsort(ship, player)
 	if not m:GetAttribute("CrewName") then
 		m:SetAttribute("CrewName", player.DisplayName .. "'s fleet")
 	end
-	plate(ship, "⚓ " .. player.DisplayName .. "'s " .. shipName(ship), Color3.fromRGB(130, 235, 150))
+	consortPlate(ship)
+	fleetSave(player, ship)
 	setAttrs(ship)
+end
+
+-- ===== N7: consort fleet loyalty (Config/Recruits R.Fleet) =====
+local FLEET = Recruits.Fleet
+function consortPlate(ship)
+	local pl, fl = ship.consortOf, ship.fleet
+	if not (pl and fl) then
+		return
+	end
+	local t = Recruits.LoyaltyTier(fl.loyalty)
+	plate(ship, "⚓ " .. pl.DisplayName .. "'s " .. shipName(ship) .. "  " .. Recruits.Ideals[fl.ideal].icon .. " " .. fl.loyalty, fl.loyalty < FLEET.Warn and t.color or Color3.fromRGB(130, 235, 150))
+	local m = ship.model
+	m:SetAttribute("FleetLoyalty", fl.loyalty)
+	m:SetAttribute("FleetCaptain", fl.captain)
+	m:SetAttribute("FleetIdeal", fl.ideal)
+end
+
+local function fleetList(p)
+	if type(p.fleet) ~= "table" then
+		p.fleet = {}
+	end
+	return p.fleet
+end
+
+function fleetSave(player, ship)
+	local p = R.DataService.Get(player)
+	local fl = ship.fleet
+	if not (p and fl and ship.npcId) then
+		return
+	end
+	local list = fleetList(p)
+	local rec
+	for _, o in ipairs(list) do
+		if o.seed == fl.seed then
+			rec = o
+		end
+	end
+	if not rec then
+		rec = { seed = fl.seed }
+		table.insert(list, rec)
+	end
+	rec.def, rec.name, rec.loyalty, rec.emblem, rec.sail = ship.npcId, shipName(ship), fl.loyalty, fl.emblem, fl.sail
+	R.PlayerService.MarkDirty(player)
+end
+
+function Ship.FleetDrop(player, seed)
+	local p = R.DataService.Get(player)
+	local list = p and fleetList(p) or {}
+	for i = #list, 1, -1 do
+		if list[i].seed == seed then
+			table.remove(list, i)
+			R.PlayerService.MarkDirty(player)
+		end
+	end
+end
+
+-- the consorts sailing with this captain right now
+function Ship.FleetOf(player)
+	local out = {}
+	for _, o in ipairs(consortsOf(player)) do
+		if o.fleet then
+			table.insert(out, o)
+		end
+	end
+	return out
+end
+
+local function fleetShip(seed)
+	for _, o in pairs(ships) do
+		if o.fleet and o.fleet.seed == seed and not o.sinking and not o.turnedOn then
+			return o
+		end
+	end
+	return nil
+end
+
+local betray -- below
+function Ship.FleetLoyalty(ship, delta)
+	local fl, pl = ship.fleet, ship.consortOf
+	if not (fl and pl) or ship.sinking then
+		return
+	end
+	delta = tonumber(delta) or 0
+	local d = delta >= 0 and math.floor(delta + 0.5) or -math.floor(-delta + 0.5)
+	local before = fl.loyalty
+	fl.loyalty = math.clamp(before + d, 0, 100)
+	consortPlate(ship)
+	fleetSave(pl, ship)
+	if before >= FLEET.Warn and fl.loyalty < FLEET.Warn then
+		R.PlayerService.Notify(pl, "Grumbling in the fleet: " .. fl.captain .. " of the " .. shipName(ship) .. " is losing faith in you", "bad")
+	end
+	if fl.instigator and fl.loyalty < FLEET.Betray then
+		betray(ship)
+	end
+end
+
+-- a deed (RecruitService.Ideal): each consort captain feels it by their own Ideal, at FLEET.IdealK strength
+function Ship.FleetIdeal(player, deed)
+	local ev = Recruits.IdealEvents[deed]
+	if not ev then
+		return
+	end
+	for _, o in ipairs(Ship.FleetOf(player)) do
+		local d = ev[o.fleet.ideal]
+		if d and d ~= 0 then
+			Ship.FleetLoyalty(o, d * FLEET.IdealK)
+		end
+	end
+end
+
+-- the instigator turns the whole fleet: they fly the instigator's colours and attack their old captain
+function betray(inst)
+	local pl = inst.consortOf
+	local fl = inst.fleet
+	if not (pl and fl) then
+		return
+	end
+	local cs = Ship.GetShipOf(pl)
+	local list = Ship.FleetOf(pl)
+	local name = fl.captain
+	for _, o in ipairs(list) do
+		Ship.FleetDrop(pl, o.fleet.seed)
+		o.consortOf = nil
+		o.fleet = nil
+		o.turnedOn = pl
+		o.turnedUntil = os.clock() + 300
+		o.leaving = nil
+		o.target = cs and not cs.sinking and cs or nil
+		local m = o.model
+		m:SetAttribute("ConsortOf", nil)
+		m:SetAttribute("FleetLoyalty", nil)
+		m:SetAttribute("SailArt", nil)
+		m:SetAttribute("Emblem", fl.emblem)
+		m:SetAttribute("SailColor", fl.sail or "5A1E1E")
+		m:SetAttribute("Faction", "Pirate")
+		m:SetAttribute("CrewName", name .. "'s turncoats")
+		plate(o, "☠ " .. name .. "'s " .. shipName(o), Color3.fromRGB(255, 110, 110))
+		setAttrs(o)
+		if o.root then
+			Net.FX("Miss", { pos = o.root.Position + Vector3.new(0, 14, 0), text = "BETRAYAL!", color = Color3.fromRGB(255, 110, 110) }, o.root.Position, 700)
+		end
+	end
+	R.PlayerService.Notify(pl, "BETRAYAL! " .. name .. " turned your fleet against you: " .. #list .. " ship" .. (#list == 1 and " now flies" or "s now fly")
+		.. " the " .. shipName(inst) .. "'s colours!", "bad")
+end
+Ship.Betray = betray
+
+-- your ship docked: a plain consort under FLEET.Desert sails home for good (an instigator stays and waits...)
+function Ship.FleetPortCall(player)
+	local p = R.DataService.Get(player)
+	local list = p and fleetList(p) or {}
+	local gone = {}
+	for i = #list, 1, -1 do
+		local rec = list[i]
+		if (tonumber(rec.loyalty) or 0) < FLEET.Desert and not Recruits.FleetInstigator(rec.seed) then
+			table.remove(list, i)
+			table.insert(gone, tostring(rec.name))
+			local live = fleetShip(rec.seed)
+			if live then
+				live.fleet = nil
+			end
+		end
+	end
+	if #gone > 0 then
+		R.PlayerService.MarkDirty(player)
+		R.PlayerService.Notify(player, table.concat(gone, ", ") .. " left your fleet: they had lost faith in you", "bad")
+	end
+	return #gone
+end
+
+-- every 2 s: the saved fleet sails out to its captain once the captain is out at sea, one ship at a time
+local joinAt = setmetatable({}, { __mode = "k" })
+local function joinSpot(cs)
+	local cp = cs.root.Position
+	local near, d = SeaZones.NearestIsland(cp)
+	if near and d < near.radius + 250 then
+		return nil
+	end
+	local bow = Vector3.new(-math.sin(cs.yaw), 0, -math.cos(cs.yaw))
+	local right = Vector3.new(-bow.Z, 0, bow.X)
+	for _, side in ipairs({ 1, -1 }) do
+		local q = cp - bow * 170 + right * side * 70
+		local n2, d2 = SeaZones.NearestIsland(q)
+		if not (n2 and d2 < n2.radius + 150) then
+			return q
+		end
+	end
+	return nil
+end
+function Ship.FleetTick()
+	local now = os.clock()
+	for _, pl in ipairs(Players:GetPlayers()) do
+		local p = R.DataService.Get(pl)
+		local list = p and p.fleet
+		local cs = type(list) == "table" and #list > 0 and now >= (joinAt[pl] or 0) and Ship.GetShipOf(pl)
+		if cs and not cs.test and not cs.sinking and cs.root then
+			for i = #list, 1, -1 do
+				local rec = list[i]
+				if not NPCShips.Ships[rec.def] then
+					table.remove(list, i)
+				else
+					local live = fleetShip(rec.seed)
+					if live and live.consortOf ~= pl and not live.consortOf then
+						makeConsort(live, pl, rec)
+						R.PlayerService.Notify(pl, shipName(live) .. " turns back and rejoins your fleet", "good")
+						joinAt[pl] = now + FLEET.Rejoin
+						break
+					elseif not live and #consortsOf(pl) < YIELD.MaxConsorts then
+						local pos = joinSpot(cs)
+						if not pos then
+							break
+						end
+						local s = spawnNPC(rec.def, pos, nil)
+						if s then
+							s.yieldDone = true
+							makeConsort(s, pl, rec)
+							R.PlayerService.Notify(pl, shipName(s) .. " (" .. s.fleet.captain .. ") sails out to join your fleet", "good")
+							if s.fleet.instigator and s.fleet.loyalty < FLEET.Betray then
+								task.delay(20, function()
+									if s.consortOf == pl and s.fleet and s.fleet.loyalty < FLEET.Betray then
+										betray(s)
+									end
+								end)
+							end
+						end
+						joinAt[pl] = now + FLEET.Rejoin
+						break
+					end
+				end
+			end
+		end
+	end
+end
+
+-- ===== N7: crew combos (Config/Recruits R.Combos): a Devoted sailor of that job aboard, buttons in the ship card =====
+local COMBO = Recruits.Combos
+
+-- the ram: an enemy hull in front of the bow while Ramming Speed runs takes the blow and a hole (once per ram)
+function Ship.RamCheck(ship)
+	local c = COMBO.Ramming
+	local pos = ship.root.Position
+	local bow = Vector3.new(-math.sin(ship.yaw), 0, -math.cos(ship.yaw))
+	for _, o in pairs(ships) do
+		if o ~= ship and not o.sinking and o.root and hostile(ship, o) then
+			local to = Vector3.new(o.root.Position.X - pos.X, 0, o.root.Position.Z - pos.Z)
+			if to.Magnitude < ((ship.radius or 20) + (o.radius or 20)) * 0.75 and (to.Magnitude < 1 or to.Unit:Dot(bow) > 0.3) then
+				ship.ramUntil = nil
+				local hit = pos + to * 0.5
+				Ship.DamageShip(o, (o.maxHp or 1000) * c.hull + (ship.maxHp or 1000) * c.hull * 0.5, ship, ship.owner, true)
+				openLeak(o)
+				Ship.DamageShip(ship, (ship.maxHp or 1000) * c.own, o, nil, true)
+				Net.FX("Explosion", { pos = hit + Vector3.new(0, 3, 0), radius = 6 }, hit, 600)
+				Net.FX("Miss", { pos = hit + Vector3.new(0, 10, 0), text = "RAMMED!", color = Color3.fromRGB(255, 200, 90) }, hit, 600)
+				return
+			end
+		end
+	end
+end
+
+-- Crossfire: the crew's answering volley - at an enemy on the other side if there is one, else the same target
+local function crossAim(ship, target)
+	local pos = ship.root.Position
+	local bow = Vector3.new(-math.sin(ship.yaw), 0, -math.cos(ship.yaw))
+	local right = Vector3.new(-bow.Z, 0, bow.X)
+	local side = right:Dot(target - pos) >= 0 and 1 or -1
+	local best, bestD = nil, 280
+	for _, o in pairs(ships) do
+		if o ~= ship and not o.sinking and o.root and hostile(ship, o) then
+			local q = o.root.Position
+			local d = flat(q, pos)
+			if d < bestD and right:Dot(q - pos) * side < 0 then
+				best, bestD = q, d
+			end
+		end
+	end
+	return best or target
+end
+function Ship.CrossfireAfter(ship, player, target, mult, shot)
+	local cf = ship.crossfire
+	if not cf or os.clock() > cf.untilT then
+		return
+	end
+	ship.crossfire = nil
+	task.delay(COMBO.Crossfire.delay, function()
+		if not ships[ship.id] or ship.sinking then
+			return
+		end
+		local aim = crossAim(ship, target)
+		local fired = volley(ship, aim, #ship.cannons, mult * COMBO.Crossfire.mult, player, 8, nil, nil, { shot = shot, ignoreReload = true })
+		if fired > 0 then
+			Net.FX("Miss", { pos = ship.root.Position + Vector3.new(0, 10, 0), text = "CROSSFIRE!", color = Color3.fromRGB(255, 200, 90) }, ship.root.Position, 500)
+		end
+	end)
+end
+
+-- CrewCombo { id }
+function Ship.CrewCombo(player, data)
+	local id = type(data) == "table" and data.id
+	local c = type(id) == "string" and COMBO[id]
+	if not c then
+		return false
+	end
+	local ship = Ship.GetShipOf(player)
+	if not ship or ship.test or ship.sinking or not ship.root or shipUnder(player) ~= ship then
+		return false, "Be aboard your own ship at sea"
+	end
+	if ship.mutiny then
+		return false, "Not with a mutiny on deck!"
+	end
+	local r = R.RecruitService.Devoted(player, c.prof)
+	if not r then
+		return false, c.name .. " needs a Devoted " .. Recruits.Professions[c.prof].name .. " aboard (loyalty 80+)"
+	end
+	local left = (player:GetAttribute("ComboReady_" .. id) or 0) - workspace:GetServerTimeNow()
+	if left > 0 then
+		return false, string.format("%s ready in %ds", c.name, math.ceil(left))
+	end
+	local now = os.clock()
+	local msg
+	if id == "Crossfire" then
+		ship.crossfire = { untilT = now + Recruits.ArmFor }
+		msg = "Crossfire: fire a volley and " .. r.name .. "'s gunners answer it!"
+	elseif id == "Ramming" then
+		ship.ramUntil = now + c.dur
+		msg = "RAMMING SPEED! Aim the bow at an enemy hull"
+	elseif id == "Brace" then
+		ship.braceUntil = now + c.dur
+		plugLeaks(ship, 1, "BRACED!")
+		msg = "BRACE! Half damage for " .. c.dur .. " s"
+	elseif id == "HotMeal" then
+		local fed = 0
+		for _, pl in ipairs(Players:GetPlayers()) do
+			local hum, root = R.PlayerService.Humanoid(pl), R.PlayerService.Root(pl)
+			if hum and root and hum.Health > 0 and shipUnder(pl) == ship then
+				local add = math.floor(hum.MaxHealth * c.heal)
+				hum.Health = math.min(hum.MaxHealth, hum.Health + add)
+				Net.Push(pl, "StaminaFull", {})
+				Net.FX("Heal", { pos = root.Position + Vector3.new(0, 4, 0), amount = add }, root.Position, 200)
+				fed += 1
+			end
+		end
+		Ship.Cheer(player, c.morale)
+		msg = "Hot Meal! " .. fed .. " fed, +" .. c.morale .. " morale"
+	end
+	player:SetAttribute("ComboReady_" .. id, workspace:GetServerTimeNow() + c.cd)
+	R.RecruitService.ComboShout(player, r, c)
+	Net.FX("Miss", { pos = ship.root.Position + Vector3.new(0, 12, 0), text = string.upper(c.name) .. "!", color = Color3.fromRGB(255, 225, 120) }, ship.root.Position, 500)
+	return true, msg
 end
 
 local function standing(player, gain, def)
@@ -3418,6 +3800,11 @@ local function npcThink(ship, now)
 		return
 	end
 	if ship.consortOf and not consortCheck(ship, now) then
+		return
+	end
+	if ship.turnedOn and now > (ship.turnedUntil or 0) then -- N7: the turncoats sail off with their prize
+		ship.turnedOn = nil
+		sailOff(ship, 0)
 		return
 	end
 	local rig0 = ship.sec and ship.sec.Rig
@@ -3698,6 +4085,14 @@ local function stepShip(ship, dt, now)
 		ship.curAlong = cdir and ck * cdir:Dot(bow) or 0
 		maxSpeed *= 1 + Currents.Boost * ship.curAlong
 		maxSpeed *= ship.stationSpeed or 1 -- R3: a Navigator at their post
+		-- Ships v3 N7: Ramming Speed (Rower combo) / a mutiny on deck (they cut the sheets: she drifts)
+		if ship.ramUntil and now < ship.ramUntil then
+			maxSpeed *= Recruits.Combos.Ramming.speed
+			Ship.RamCheck(ship)
+		end
+		if ship.mutiny then
+			maxSpeed = 0
+		end
 		-- 0.1.47 (owner): the captain leaving the helm lets go of the wheel only; the sails stay as they were
 		local hum = R.PlayerService.Humanoid(ship.owner)
 		if not ship.seat or not hum or ship.seat.Occupant ~= hum then
@@ -4097,6 +4492,16 @@ function Ship.Start()
 	end, 0.4)
 
 	Net.Handle("ShipYieldChoice", yieldChoice, 0.5) -- Ships v3 N4: ROB / RELEASE / RECRUIT a ship that struck its colours
+	Net.Handle("CrewCombo", Ship.CrewCombo, 0.5) -- Ships v3 N7
+	task.spawn(function()
+		while true do
+			task.wait(2)
+			local ok, err = pcall(Ship.FleetTick)
+			if not ok then
+				warn("[ShipService] fleet:", err)
+			end
+		end
+	end)
 	Net.Handle("RepairPointFinish", function(player, data)
 		if type(data) ~= "table" then
 			return false
@@ -4322,6 +4727,7 @@ function Ship.Start()
 			player:SetAttribute("BroadsideReady", serverNow + Gunner.Broadside.cooldown)
 			Net.FX("Explosion", { pos = ship.root.Position + Vector3.new(0, 4, 0), radius = 4 }, ship.root.Position, 600)
 		end
+		Ship.CrossfireAfter(ship, player, target, mult, shot) -- N7: an armed Crossfire answers this volley
 		ship.lastVolley = now
 		local dur = reloadEndOf(ship, now)
 		ship.reloadEnd = serverNow + dur

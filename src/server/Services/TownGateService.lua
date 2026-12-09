@@ -251,6 +251,10 @@ function TG.Start()
 			task.wait(G.Check)
 			local now = os.clock()
 			local night = DayClock.IsNight()
+			local force = workspace:GetAttribute("GateNightTest") -- Studio test: true / false forces the night watch on / off
+			if type(force) == "boolean" then
+				night = force
+			end
 			for _, g in ipairs(gates) do
 				if not g.dead and g.model then
 					local ok, err = pcall(step, g, now, night)

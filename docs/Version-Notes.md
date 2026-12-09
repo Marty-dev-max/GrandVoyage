@@ -4447,7 +4447,29 @@ New version notes go at the END of the remake section.
     Sailors window: "⚓ Your fleet" rows (ship, captain, Ideal with likes / hates tooltip, loyalty bar).
     Dev tab "Combos + Mutiny + Fleet (N7)": Combos ready now (Admin `combo reset`), Mutiny (Quell window) / fight now /
     End (Admin `mutiny warn|now|end`, RS.ForceMutiny uses every sailor aboard), Fleet loyalty +-20 / betrays you / port
-    call (Admin `fleet`). tools/test.luau block "combos / mutiny / fleet (N7)". Not checked in Studio yet.
+    call (Admin `fleet`). tools/test.luau block "combos / mutiny / fleet (N7)". Checked in Studio 0.1.295 (below).
+
+  * 0.1.294-remake (N7 test aid): Dev "Combos: any job (test)" (Admin `combo any`, toggles player attr `ComboAnyJob`):
+    any Devoted sailor aboard leads every crew combo (RS.Devoted skips the job check), so all 4 can be tried with one sailor.
+  * 0.1.295-remake (N7 Studio check, PASS): FIX the free-walking R15 mutineer fell through the moving hull (stood at
+    Y -41 under the Galleon, out of reach). `ShipService.MutineerAboard(ship, r, def, at, onDeath)` builds it like an NPC
+    ship's crew: VoxelChar.Preview of the sailor's look, welded to the root (DeckWeld, C0 in deck space, deckAt height),
+    static def, put in `ship.crew` with role "mutineer" so crewStep walks it to the captain and swings
+    (CombatService.MonsterHit); `Ship.MutineersOff` drops them from ship.crew (nil again on a player ship) at mutinyEnd
+    / PlayerRemoving. subdue only RAISES loyalty to WinLoyalty 30 (a Dev mutiny of a Devoted sailor no longer drops him).
+    Results (Galleon, Osk Dunmore Gunner L85): Crossfire 1 gun then 4 more at +0.9 s + "CROSSFIRE!" (armed 20 s only);
+    Brace 2000 damage -> 1021 + leak plugged; Hot Meal +791 HP (25%) + 89 s cooldown; Ramming MaxSpeed 74 -> 134 -> 74;
+    CREW COMBOS card buttons with countdowns; mutiny warn bar (0:09, Quell 71%) -> QUELL success, second try refused;
+    fight: "Mutineer Osk Dunmore Lv.70" on deck, walks to 9 studs and hits the captain, 15 hits = tied up, loyalty kept,
+    MaxSpeed 0 -> back; LOSE path (left the ship / time out): sailor leaves p.recruits, half the chest (slot 3 test chest
+    held 0); fleet: recruit -> plate "⚓ <you>'s Bandit Dinghy 🏆 55", +-20, crew meal +4 + "Your fleet: 1 ship fed",
+    dock -> relaunch = "turns back and rejoins your fleet", betray = sail 2C2C30 + Bandits emblem + "☠ Capt. ...'s
+    turncoats" + BETRAYAL! toast, out of p.fleet, fires on your ship (ShipHit); port call: L15 stays, L0 leaves; Sailors
+    window "Your fleet" row; Cover Me on land: a bandit hit -> "COVERED!" once Osk walked up (3 studs). Test pitfalls:
+    the owner's sailor was lost twice by lose-path tests (a scripted MoveTo after the mob off the deck, a fight left to time
+    out while patching) and restored from a DataStore version (GV_Player_r1 p_<id>, ListVersionsAsync + GetVersionAsync,
+    `.data.recruits`) with Admin `loyalty json:{record}`; the deserted list only lives one server session. Attack with
+    the Bounce fruit held flings the player off the ship; hold the equipped weapon instead (Hold w:<uid>).
   * 0.1.296-remake (owner, after 0.1.292: "sails a little wider than the hull, the Galleon faster than the Sloop, fix the
     hard turning: the lower the sails, the easier she turns"). Sails: a mast's sail is `ShipHull.SailUnit` (2.6 x G =
     10.4 design studs) x sx wide; `H.SailFit(hull, z)` = SailOver 1.1 x the beam where the mast stands, at least

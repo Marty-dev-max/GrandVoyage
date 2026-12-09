@@ -791,6 +791,8 @@ function UI.CountBadge(parent, n, z)
 	end
 	b.Visible = (n or 0) > 0
 	b.Label.Text = (n or 0) > 99 and "99+" or tostring(n or 0)
+	-- 0.1.302 (S2 combined test): "99+" did not fit the 24 px pill (TextFits false, the "+" was cut): widen for 3 chars
+	b.Size = UDim2.fromOffset(#b.Label.Text >= 3 and 34 or 24, 18)
 	return b
 end
 

@@ -276,10 +276,10 @@ function C.CanUnlock(ch, p)
 end
 
 -- what the next locked chapter needs (Legends tab): text or nil
-function C.NextLockedText(p, done)
+function C.NextLockedText(p, done, active) -- 0.1.302: `active` (optional) = open chapters, never "locked"
 	for _, id in ipairs(C.Order) do
 		local ch = C.Chapters[id]
-		if ch.origin == p.origin and not done[id] then
+		if ch.origin == p.origin and not done[id] and not (active and active[id]) then
 			local u = ch.unlock or {}
 			local parts = {}
 			if u.after and not done[u.after] then

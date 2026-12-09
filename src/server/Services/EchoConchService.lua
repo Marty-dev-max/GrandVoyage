@@ -197,7 +197,12 @@ end
 
 local function inMarineTown(player)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local isl, d = root and SeaZones.NearestIsland(root.Position)
+	-- 0.1.302 (S2 combined test): was `root and SeaZones.NearestIsland(...)`, which keeps only the first return, so
+	-- `d` was nil and every Haven order near a Marine town failed with "attempt to compare nil <= number"
+	local isl, d
+	if root then
+		isl, d = SeaZones.NearestIsland(root.Position)
+	end
 	return isl ~= nil and Cfg.MarineTowns[isl.id] == true and d <= (isl.radius or 0)
 end
 

@@ -31,7 +31,7 @@ local data -- last "Quest" push
 -- ===== where the marker points =====
 local function npcPos(role, islandId)
 	for _, m in ipairs(CollectionService:GetTagged("NPC")) do
-		if m:GetAttribute("Role") == role and m:GetAttribute("Island") == islandId and m.Parent then
+		if m:GetAttribute("Role") == role and m:GetAttribute("Island") == islandId and m:IsDescendantOf(workspace) then
 			return m:GetPivot().Position
 		end
 	end
@@ -387,6 +387,17 @@ local function portrait(npc, holo)
 		Position = UDim2.new(0, -18, 1, 0), Size = UDim2.fromOffset(200, 230), ZIndex = 33, Ambient = holo and Color3.fromRGB(90, 220, 255) or Color3.fromRGB(200, 200, 210),
 		LightColor = holo and Color3.fromRGB(120, 240, 255) or Color3.new(1, 1, 1), LightDirection = Vector3.new(-0.4, -0.6, -1), Parent = dialog })
 	local m = npc:Clone()
+	-- 0.1.302 (S2 combined test): the clone kept the NPC tag + Role / Island attributes, so Quest.npcPos (and every
+	-- GetTagged("NPC") user) could pick this portrait at (0, 0, 0): the tracker read ~1,900 m and the arrow pointed
+	-- at the world origin while you stood next to the teacher. A portrait is never an NPC.
+	for _, inst in ipairs(m:GetDescendants()) do
+		for _, tag in ipairs(CollectionService:GetTags(inst)) do
+			CollectionService:RemoveTag(inst, tag)
+		end
+	end
+	for _, tag in ipairs(CollectionService:GetTags(m)) do
+		CollectionService:RemoveTag(m, tag)
+	end
 	for _, d in ipairs(m:GetDescendants()) do
 		if d:IsA("BillboardGui") or d:IsA("ProximityPrompt") or d:IsA("Script") or d:IsA("LocalScript") then
 			d:Destroy()

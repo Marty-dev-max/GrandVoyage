@@ -64,7 +64,7 @@ function OCS.View(p)
 			end
 		end
 	end
-	v.next = Chapters.NextLockedText(p, s.done)
+	v.next = Chapters.NextLockedText(p, s.done, s.active) -- 0.1.302: an open chapter 3 read "opens at Lv 45"
 	return v
 end
 

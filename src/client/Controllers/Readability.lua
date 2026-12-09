@@ -418,9 +418,9 @@ local function updateNav()
 			dir = dir.Unit
 			-- keep arrows inside the play area: below the player card / pills, above the skill bar, clear of the menu
 			local l, r = 230 * scale, vp.X - 230 * scale
-			local t, b = 330 * scale, vp.Y - 150 * scale
-			local c = Vector2.new((l + r) / 2, (t + b) / 2)
-			local half = Vector2.new((r - l) / 2, (b - t) / 2)
+			local top, bot = 330 * scale, vp.Y - 150 * scale -- (0.1.302: was `local t, b`, which shadowed the target `t`: t.text below indexed a number, the pcall swallowed it and the nav line froze)
+			local c = Vector2.new((l + r) / 2, (top + bot) / 2)
+			local half = Vector2.new((r - l) / 2, (bot - top) / 2)
 			local k = math.min(math.abs(half.X / dir.X), math.abs(half.Y / dir.Y))
 			local p = c + dir * k
 			local a = arrow(ai, t.text, t.color)

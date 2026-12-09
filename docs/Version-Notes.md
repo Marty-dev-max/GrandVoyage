@@ -4583,3 +4583,22 @@ New version notes go at the END of the remake section.
     To check in Studio (combined S2 QA run): Skills/Stats/Talents tabs + badges, Sailors, Shop / Black Market /
     Commissary / Fence / Treasure Chest / Cargo Hold cards, Echo Conch shop, Informant, Auto Battle, Dungeon,
     Shipyard (Buy a Ship), title screen update log.
+* 0.1.302-remake (S2 QA, combined Studio test of 0.1.296-0.1.301): five fixes found in the run.
+  - `UI/Quest.portrait`: the dialog portrait is a clone of the NPC and kept its CollectionService tags + Role / Island
+    attributes, so `Quest.npcPos` (and any GetTagged("NPC") user) could pick the portrait at (0, 0, 0): the tracker
+    read ~1,900 m and its arrow pointed at the world origin while you stood next to the teacher. Tags are stripped.
+  - `Controllers/Readability.updateNav`: the screen-edge arrow loop declared `local t, b` inside
+    `for _, t in ipairs(targets)`, so `t.text` indexed a number; the pcall swallowed it every frame since v0.6.5:
+    only the first off-screen arrow drew and the sailing nav line ("🏝 island • m • Lv") froze on its first value.
+    Renamed to top / bot.
+  - `EchoConchService.inMarineTown`: `local isl, d = root and SeaZones.NearestIsland(...)` keeps one return value,
+    so `d` was nil and a Haven order near Conch Bay / Bastion Rock failed with "attempt to compare nil <= number"
+    (the client saw "server error"). Plain if + two returns.
+  - `OriginChapters.NextLockedText(p, done, active)`: an open chapter 3 still showed "Chapter 3 ... opens at Lv 45"
+    under Your Origin; open chapters are skipped now (OriginChapterService.View passes s.active).
+  - `UI.CountBadge`: "99+" did not fit the 24 px pill (TextFits false, the "+" cut off): 34 px wide for 3 chars.
+  - Combined test results: 0.1.296 / 0.1.297 / 0.1.299 PASS; 0.1.298 PASS (4 Origins); 0.1.300 PASS for chapter 2
+    -> ending -> chapter 3, Your Origin view, Haven order + cooldown + GullDrop parcel (not seen: Castaway choice
+    buttons, secret mini bosses, Trials board, which needs main quest E05); 0.1.301 partly (Skills page + tab
+    badges, title update log). Test-save side effects: Pirates standing set to 60 (tier 2), Ch2_MarineCadet done
+    and Ch3 open, prologues run for 4 Origins then switched off, ship slot 2 docked at Bastion Rock.

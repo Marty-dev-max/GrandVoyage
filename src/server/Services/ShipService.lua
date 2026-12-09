@@ -1678,6 +1678,18 @@ local dropKeg -- v0.25.155, defined with the kegs below
 -- `at` (CFrame, optional): where the ship appears (SummonShip in open water); else the nearest dock's launch spot
 -- `testDesign` (v0.25.155, #21): a TEST SAIL of the builder's unsaved design: nothing is paid, it cannot be hurt,
 -- fights nobody and stays near the yard (ShipyardService TestSail)
+-- 0.1.292 (Sloop / Galleon x1.5): a dock's LaunchCf sits ~90 studs off the pier's tip with the stern toward it; a
+-- ship longer than that (the new Galleon is ~180) is moved out along its heading so the stern stays clear of the pier
+function Ship.DockLaunchCf(design, cf)
+	local ok, mn, mx = pcall(ShipModel.Bounds, design)
+	if not ok or not mn then
+		return cf
+	end
+	local half = (mx.Z - mn.Z) * G * SCALE / 2
+	local extra = math.max(0, half - 70)
+	return extra > 0 and cf * CFrame.new(0, 0, -extra) or cf
+end
+
 function Ship.Launch(player, slot, at, testDesign)
 	local p = R.DataService.Get(player)
 	local design = testDesign or p.ships[slot]
@@ -1707,7 +1719,7 @@ function Ship.Launch(player, slot, at, testDesign)
 		p.shipSunk = false
 		R.PlayerService.Notify(player, "Ship repaired (🪙" .. cost .. ")", "info")
 	end
-	local ship = buildShip(design, at or dock.launchCf, { name = "Ship_" .. player.UserId, dress = false, colorFn = ShipModel.FactionColorFn(p and p.faction) })
+	local ship = buildShip(design, at or Ship.DockLaunchCf(design, dock.launchCf), { name = "Ship_" .. player.UserId, dress = false, colorFn = ShipModel.FactionColorFn(p and p.faction) })
 	ship.owner = player
 	ship.stats = stats
 	ship.slot = not testDesign and slot or nil -- 0.1.280: beds aboard remember which ship they are on
@@ -2749,8 +2761,14 @@ function addRecruits(ship, list) -- (forward-declared above Ship.Launch)
 		end
 	end
 	-- extra deck spots along the middle line, bow to stern
+	-- 0.1.292 (Sloop / Galleon x1.5): spread over the deck by the ship's size, off the centre line (masts, hatch,
+	-- stove stand there), and stand on whatever deck is under the spot (deckY is the helm's, on the cabin roof)
+	local inWorld = ship.model:IsDescendantOf(workspace)
+	local stepZ = math.max(4, (ship.length or 20) * 0.08)
+	local offX = math.max(1.5, (ship.width or 6) * 0.18)
 	for k = -2, 2 do
-		table.insert(posts.deck, { pos = root.Position + root.CFrame.LookVector * k * 4 + root.CFrame.RightVector * ((k % 2 == 0) and 1.5 or -1.5), face = -root.CFrame.RightVector, y = deckY })
+		local pos = root.Position + root.CFrame.LookVector * k * stepZ + root.CFrame.RightVector * ((k % 2 == 0) and offX or -offX)
+		table.insert(posts.deck, { pos = pos, face = -root.CFrame.RightVector, y = inWorld and deckAt(ship, pos) or deckY })
 	end
 	local folder = Instance.new("Model")
 	folder.Name = "Recruits"

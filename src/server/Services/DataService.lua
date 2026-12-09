@@ -269,8 +269,11 @@ function DataService.Load(player, slot)
 		else
 			-- 0.1.279 (owner): the untouched rowboat / Dinghy on the old 26-stud hull becomes the new small one
 			local ok, small = pcall(Presets.Shrink, sh)
+			local okG, big = pcall(Presets.Grow, sh)
 			if ok and small then
 				data.ships[i] = small
+			elseif okG and big then
+				data.ships[i] = big -- 0.1.292: the untouched Sloop / Galleon on the old hull becomes the x1.5 one
 			else
 				pcall(Presets.AddBed, sh) -- 0.1.280: the small boats saved on 0.1.279 get their Bedroll
 			end

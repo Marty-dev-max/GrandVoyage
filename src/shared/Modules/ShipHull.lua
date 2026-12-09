@@ -21,11 +21,14 @@ local H = {}
 local G = GameConfig.Ship.GridSize
 local cfg = GameConfig.Ship
 
-H.MaxLength = 96
-H.MaxBeam = 30 -- full beam
-H.MaxDepth = 12
+-- 0.1.292 (owner: "the Sloop and Galleon look small next to the characters, the shipyard too"): every limit x1.5
+H.MaxLength = 144
+H.MaxBeam = 45 -- full beam
+H.MaxDepth = 18
 H.MaxNodes = 12
-H.MaxItems = 200 -- after mirroring
+H.MaxItems = 300 -- after mirroring
+H.MaxBow = 24 -- bow / stern rake (were 16 / 10)
+H.MaxStern = 15
 H.MaxWall = 4
 -- per stud^3 of hull (calibrated on the v1 Plank Block: 10 weight / 70 hp / 40 beli + 1 Wood per 64 stud^3)
 H.Density = 10 / 64
@@ -99,9 +102,9 @@ function H.ScaleRule(id)
 	elseif id == "Stairs" or id == "CrewCabin" then
 		return { axes = "xyz", min = 0.5, max = 2.5 }
 	elseif id == "Railing" then
-		return { axes = "xy", min = 0.5, max = 4 }
+		return { axes = "xy", min = 0.5, max = 6 } -- 0.1.292: was 4
 	elseif def.thrust then
-		return { axes = "xy", min = 0.6, max = 1.8 }
+		return { axes = "xy", min = 0.6, max = 2.7 } -- 0.1.292: was 1.8 (bigger hulls carry bigger rigs)
 	elseif def.figurehead then
 		return { axes = "xyz", min = 0.6, max = 2.5 } -- v0.25.158: stretch the carving's width / height / length
 	end
@@ -634,7 +637,7 @@ function H.Sanitize(raw, faction)
 		return nil, "Too short (min 8 studs)"
 	end
 	local h = raw.hull
-	local hull = { nodes = nodes, bow = num(h.bow, 0, 16, 1, 0), stern = num(h.stern, 0, 10, 1, 0), wall = num(h.wall, 0, H.MaxWall, 0.5, 1), material = H.Materials[h.material] and h.material or "Pine" }
+	local hull = { nodes = nodes, bow = num(h.bow, 0, H.MaxBow, 1, 0), stern = num(h.stern, 0, H.MaxStern, 1, 0), wall = num(h.wall, 0, H.MaxWall, 0.5, 1), material = H.Materials[h.material] and h.material or "Pine" }
 	-- v0.25.154: bow / stern style (#3 #4), hull details (#15), name on the stern (#17, noName = hidden)
 	hull.bowStyle = BOW_STYLE[h.bowStyle] and h.bowStyle ~= "standard" and h.bowStyle or nil
 	hull.sternStyle = STERN_STYLE[h.sternStyle] and h.sternStyle ~= "standard" and h.sternStyle or nil
@@ -970,11 +973,19 @@ end
 -- The room a Cargo Hold opens below deck, in design studs: Len long (centred on the hatch), from Floor up to the
 -- deck's underside (Ceil = the top layer's bottom), as wide as every hull layer it passes allows minus a Wall each
 -- side (capped MaxHw). The layer under the floor must run its whole length too. nil + why when the hull can't.
-H.Hold = { Len = 10, Floor = -5, Ceil = -1, Wall = 0.5, MaxHw = 5, MinHw = 2.5, Hatch = 1.5 }
+H.Hold = { Len = 10, MaxLen = 15, Floor = -5, Ceil = -1, Wall = 0.5, MaxHw = 7.5, MinHw = 2.5, Hatch = 1.5 }
+-- 0.1.292 (Sloop / Galleon x1.5): the room grows with the hull: Len 10 up to a 44-stud hull, then 23% of the hull
+-- length up to MaxLen 15 (the new Sloop and Galleon); MaxHw 5 -> 7.5. Height (Floor / Ceil) stays character size
+function H.HoldLen(hull)
+	local n = hull and hull.nodes
+	local L = n and n[#n] and n[#n].z or 0
+	return clamp(math.floor(L * 0.23 + 0.5), H.Hold.Len, H.Hold.MaxLen)
+end
 function H.HoldRoom(design, it)
 	local C = H.Hold
 	local sl = H.Slices(design.hull)
-	local z0, z1 = it.z - C.Len / 2, it.z + C.Len / 2
+	local len = H.HoldLen(design.hull)
+	local z0, z1 = it.z - len / 2, it.z + len / 2
 	local hw = C.MaxHw
 	local roomLayers, floor = 0, false
 	for _, layer in ipairs(sl.layers) do
@@ -991,7 +1002,7 @@ function H.HoldRoom(design, it)
 					end
 				end
 			end
-			if covered < C.Len - 0.01 then
+			if covered < len - 0.01 then
 				return nil, "Cargo Hold: the hull is too shallow or short here (needs 5.5 deep: Sloop or bigger)"
 			end
 			roomLayers += inRoom and 1 or 0

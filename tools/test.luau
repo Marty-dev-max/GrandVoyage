@@ -1775,7 +1775,10 @@ do
 	check(weapon == nil or ItemDB.HoldCategory(weapon) == "arms", "H4: weapons go on the Arms shelf")
 	-- a Sloop takes one midships, a Dinghy can't (too shallow)
 	local d = Hull.Clone(P.ById.Sloop.design)
-	local hold = { id = "CargoHold", x = 0, y = 0, z = 17, r = 0, sx = 1, sy = 1, sz = 1 }
+	for i = #d.items, 1, -1 do -- 0.1.292: the preset carries its own hold (H5); test a fresh one in its place
+		if d.items[i].id == "CargoHold" then table.remove(d.items, i) end
+	end
+	local hold = { id = "CargoHold", x = 0, y = 0, z = 23.5, r = 0, sx = 1, sy = 1, sz = 1 }
 	table.insert(d.items, hold)
 	local st = ShipStats.Compute(d, 0)
 	check(st.valid, "H4: a Sloop with a Cargo Hold must stay valid: " .. tostring(st.problem))
@@ -2012,6 +2015,66 @@ do
 	end
 	check(n == #Rc.IdealOrder, "N6: all Ideals show up across seeds")
 	print("  crew loyalty (N6):", errors == before)
+end
+-- 0.1.292 (owner): Sloop / Galleon x1.5 next to the characters, furniture keeps its size, old saves grow
+do
+	local before = errors
+	local P = req(Shared.Config.ShipPresets)
+	local Hull = req(Shared.Modules.ShipHull)
+	local SM = req(Shared.Modules.ShipModel)
+	local Parts = req(Shared.Config.ShipParts).Parts
+	for _, id in ipairs({ "Sloop", "Galleon" }) do
+		local new, old = P.ById[id].design, P.OldDesign(id)
+		local nn, on = new.hull.nodes, old.hull.nodes
+		local k = nn[#nn].z / on[#on].z
+		check(math.abs(k - 1.5) < 0.01, "x1.5: " .. id .. " length x" .. k)
+		local nw, ow, ndp, odp = 0, 0, 0, 0
+		for _, n in ipairs(nn) do nw = math.max(nw, n.w); ndp = math.max(ndp, n.d) end
+		for _, n in ipairs(on) do ow = math.max(ow, n.w); odp = math.max(odp, n.d) end
+		check(nw / ow > 1.4 and nw / ow < 1.6 and ndp / odp > 1.4 and ndp / odp < 1.6, "x1.5: " .. id .. " beam / depth")
+		-- furniture keeps its size: same sy / sz on bunks, stove, guns, helm, stairs; cabins are longer, not taller
+		for _, it in ipairs(new.items) do
+			if it.id == "Bunk" or it.id == "GalleyStove" or it.id == "Helm" or it.id == "Stairs" or (Parts[it.id] and Parts[it.id].cannon) then
+				check((it.sy or 1) == 1 or it.id == "Stairs", "x1.5: " .. id .. " " .. it.id .. " keeps its height")
+			end
+			if it.id == "CaptainCabin" or it.id == "Quarters" then
+				check((it.sy or 1) == 1 and (it.sz or 1) > 1.4, "x1.5: " .. id .. " " .. it.id .. " longer, same height")
+			end
+		end
+		local mn, mx = SM.Bounds(new)
+		check(SM.SizeClass(mx.Z - mn.Z) == id, "x1.5: " .. id .. " size class " .. SM.SizeClass(mx.Z - mn.Z))
+		-- an untouched old save grows into the new preset (name, paint kept, the extra hull is a gift); a customised one stays
+		local save = Hull.Clone(old)
+		save.name, save.paint.hull = "My " .. id, "#1E1E24"
+		save.paid = Hull.Cost(old)
+		save.gift = {}
+		local big = P.Grow(save)
+		check(big ~= nil and big.name == "My " .. id and big.paint.hull == "#1E1E24" and big.hull.nodes[#big.hull.nodes].z == nn[#nn].z, "x1.5: an old " .. id .. " save grows")
+		if big then
+			local pay = Hull.Delta(Hull.Cost(big), big.paid, big.gift)
+			local owe = 0
+			for _, v in pairs(pay) do owe += math.max(0, v) end
+			check(owe == 0, "x1.5: growing an old " .. id .. " bills nothing on SAVE")
+			local clean = Hull.Sanitize(big, "None")
+			check(clean and #Hull.Expand(clean) == #Hull.Expand(big), "x1.5: the grown " .. id .. " survives sanitize")
+		end
+		local stoveless = Hull.Clone(old)
+		for i = #stoveless.items, 1, -1 do
+			if stoveless.items[i].id == "GalleyStove" then table.remove(stoveless.items, i) end
+		end
+		check(P.Grow(stoveless) ~= nil, "x1.5: an old " .. id .. " bought before the stove (0.1.285) grows too")
+		local custom = Hull.Clone(old)
+		table.insert(custom.items, { id = "Barrel", x = 0, y = 0, z = 10, r = 0, sx = 1, sy = 1, sz = 1 })
+		check(P.Grow(custom) == nil, "x1.5: a customised old " .. id .. " is left alone")
+		check(P.Grow(Hull.Clone(new)) == nil, "x1.5: the new " .. id .. " does not grow again")
+	end
+	check(P.Grow(Hull.Clone(P.ById.Dinghy.design)) == nil, "x1.5: the Dinghy is not touched")
+	check(Hull.Hold.Len == 10 and Hull.HoldLen(P.ById.Sloop.design.hull) == 15 and Hull.HoldLen(P.OldDesign("Sloop").hull) == 10, "x1.5: hold room length grows with the hull")
+	check(SM.SizeClass(7) == "Dinghy" and SM.SizeClass(16) == "Sloop" and SM.SizeClass(24) == "Galleon", "x1.5: size classes (NPC 6 / 15-18 / 24-25 rows)")
+	for sid, s in pairs(NPCShips.Ships) do
+		check(s.length <= 7 or s.length >= 12, "x1.5: NPC " .. sid .. " sloop / galleon hulls are x1.5 (" .. s.length .. ")")
+	end
+	print("  sloop / galleon x1.5:", errors == before)
 end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then

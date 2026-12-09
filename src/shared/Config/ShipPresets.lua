@@ -90,7 +90,7 @@ local function sternCabin(d, bunkX, len, stairX, frontRail, railX)
 	d.add("Stairs", stairX, 0, len + 6, 0, { sx = 0.75, sy = 0.6, m = true })
 end
 
-local function sloop()
+local function oldSloop() -- 0.1.292: the pre-x1.5 Sloop, kept only to recognise saves bought from it (P.Grow)
 	local d = new("Sloop", { { 0, 6.5, 5, "F" }, { 14, 8, 6, "U" }, { 30, 7.5, 5.5, "U" }, { 44, 1.5, 4, "V" } }, { bow = 5, stern = 1, wall = 2 },
 		{ stripe = "#B83A32" })
 	sternCabin(d, -3.5, 8, 4, 0.6, 5.4) -- cabin z 0..8, stairs z 8..16
@@ -116,7 +116,7 @@ end
 -- 0.1.285 (H5): the stern castle is the Captain's Cabin (12 long) under the quarterdeck + helm, a stair each side; the
 -- Cargo Hold hatch sits between the two crew cabins; the forecastle is Crew Quarters (4 bunks, rug, lantern) with the
 -- fore mast on its roof
-local function galleon()
+local function oldGalleon() -- 0.1.292: the pre-x1.5 Galleon (P.Grow)
 	local d = new("Galleon", { { 0, 9, 6, "F" }, { 16, 12, 7.5, "U" }, { 44, 12, 7.5, "U" }, { 62, 8, 6, "U" }, { 72, 2, 4.5, "V" } }, { bow = 8, stern = 2, wall = 2.5 },
 		{ hull = "#5C3C26", stripe = "#E8C050", rail = "#3A2A20" })
 	sternCabin(d, -6.5, 12, 6, 1, 8) -- cabin z 0..12, stairs z 12..20
@@ -142,6 +142,66 @@ local function galleon()
 	d.add("Keel", 0, -9.5, 22, 0, { sz = 1.6 }) -- ballast keel under the midships (v0.25.153)
 	d.hull.material = "Oak"
 	return finish(d)
+end
+
+-- 0.1.292 (owner: "the Sloop and the Galleon look too small for the characters, scale them ~1.5x"): the hulls (length,
+-- beam, depth, bow / stern rake) and the masts, figureheads, keel and rudder are x1.5; furniture keeps its size (doors,
+-- bunks, stove, cannons, helm, stairs, cabin height), so the rooms are longer and wider and the deck has room to walk.
+-- Guns, bunks and railings keep their distance to the hull side; the stair keeps its two 0.8-step flights.
+local function bigRudder(d)
+	for _, it in ipairs(d.items) do
+		if it.id == "Rudder" then
+			it.sy, it.sz = 1.5, 1.5
+		end
+	end
+	return d
+end
+
+local function sloop()
+	local d = new("Sloop", { { 0, 10, 7.5, "F" }, { 21, 12, 9, "U" }, { 45, 11, 8.5, "U" }, { 66, 2.5, 6, "V" } }, { bow = 8, stern = 2, wall = 2 },
+		{ stripe = "#B83A32" })
+	sternCabin(d, -7, 12, 7.5, 2.35, 8.75) -- cabin z 0..12, stairs z 12..20
+	d.add("CargoHold", 0, 0, 23.5) -- hatch z 22..25, the room under it 18.5..28.5
+	d.add("LargeMast", 0, 0, 33, 0, { sx = 1.8, sy = 1.5 })
+	d.add("LightCannon", 9, 0, 28, 270, { m = true })
+	d.add("LightCannon", 9, 0, 37, 270, { m = true })
+	d.add("RopeCoil", 3, 0, 30.5, 0, { m = true })
+	d.add("OarBench", 0, 0, 40)
+	d.add("Quarters", 0, 0, 48, 0, { sz = 1.5 }) -- z 42..54, the door toward the mainmast
+	d.add("Bunk", 7.5, 0, 45, 270, { m = true }) -- heads against the side walls
+	d.add("GalleyStove", 0, 0, 51.75, 180) -- at the bow end of the quarters, its firebox door facing the aisle
+	d.add("SmallMast", 0, 0, 57, 0, { sx = 1.8, sy = 1.5 })
+	d.add("RamHead", 0, -3.75, 70.5, 0, { s = 1.5 })
+	d.add("Jib", 0, 0, 63, 0, { sy = 1.5 })
+	return bigRudder(finish(d))
+end
+
+local function galleon()
+	local d = new("Galleon", { { 0, 13.5, 9, "F" }, { 24, 18, 11.5, "U" }, { 66, 18, 11.5, "U" }, { 93, 12, 9, "U" }, { 108, 3, 7, "V" } }, { bow = 12, stern = 3, wall = 2.5 },
+		{ hull = "#5C3C26", stripe = "#E8C050", rail = "#3A2A20" })
+	sternCabin(d, -11.5, 18, 11.25, 4, 12.75) -- cabin z 0..18, stairs z 18..26
+	d.add("Crate", 4, 0, 27.5, 0, { m = true })
+	d.add("OarBench", 0, 0, 31)
+	d.add("LargeMast", 0, 0, 45, 0, { sx = 1.8, sy = 1.8 })
+	d.add("RopeCoil", 3.5, 0, 41.5, 0, { m = true })
+	d.add("LargeMast", 0, 0, 69, 0, { sx = 1.8, sy = 1.65 })
+	d.add("CrewCabin", 10, 0, 60, 0, { sx = 1.5, sz = 1.5, m = true })
+	d.add("CargoHold", 0, 0, 60)
+	d.add("GalleyStove", 0, 0, 51) -- on the main deck between the mainmast and the hatch
+	d.add("HeavyCannon", 15.5, 0, 37.5, 270, { m = true })
+	d.add("HeavyCannon", 15.5, 0, 51, 270, { m = true })
+	d.add("LightCannon", 14.5, 0, 73.5, 270, { m = true })
+	d.add("LightCannon", 13.5, 0, 80.25, 270, { m = true })
+	d.add("OarBench", 0, 0, 77)
+	d.add("Quarters", 0, 0, 90.5, 0, { sz = 1.9 }) -- z 82.9..98.1
+	d.add("Bunk", 10.5, 0, 85, 270, { m = true }) -- heads against the side walls, feet to the rug
+	d.add("Bunk", 10.5, 0, 89, 270, { m = true })
+	d.add("SmallMast", 0, CABIN_TOP, 91.5, 0, { sx = 1.8, sy = 1.5 })
+	d.add("LionHead", 0, 0, 118.5, 0, { s = 1.5 })
+	d.add("Jib", 0, 0, 105, 0, { sy = 1.8 })
+	d.add("Keel", 0, -13.5, 33, 0, { sz = 2.4 }) -- ballast keel under the midships
+	d.hull.material = "Oak"
+	return bigRudder(finish(d))
 end
 
 P.List = {
@@ -239,6 +299,76 @@ function P.Shrink(d)
 	return nd
 end
 
+-- 0.1.292 (owner: Sloop / Galleon x1.5): a bought Sloop / Galleon still on the old hull with the old preset's parts
+-- (or those minus the 0.1.287 Galley Stove: bought on 0.1.285 / 0.1.286) becomes the new big one: same name, paint,
+-- hull material and what was paid; whatever the bigger ship costs on top (more hull, the stove) is a gift, so SAVE
+-- never bills it and taking it apart never pays it out. Customised ships are left alone (still load, old size).
+local OLD_BIG = {}
+for _, f in ipairs({ { "Sloop", oldSloop }, { "Galleon", oldGalleon } }) do
+	local d = f[2]()
+	local count = {}
+	for _, it in ipairs(d.items) do
+		if it.id ~= "Rudder" then
+			count[it.id] = (count[it.id] or 0) + 1
+		end
+	end
+	table.insert(OLD_BIG, { id = f[1], nodes = d.hull.nodes, count = count })
+end
+function P.OldDesign(id) -- the pre-x1.5 preset (tests, P.Grow)
+	return id == "Sloop" and oldSloop() or id == "Galleon" and oldGalleon() or nil
+end
+function P.Grow(d)
+	if type(d) ~= "table" or d.v ~= 2 or type(d.hull) ~= "table" or type(d.hull.nodes) ~= "table" or type(d.items) ~= "table" then
+		return nil
+	end
+	for _, old in ipairs(OLD_BIG) do
+		local same = #d.hull.nodes == #old.nodes
+		for i, nd in ipairs(old.nodes) do
+			local o = d.hull.nodes[i]
+			same = same and type(o) == "table" and o.z == nd.z and o.w == nd.w and o.d == nd.d
+		end
+		if same then
+			local count = {}
+			for _, it in ipairs(d.items) do
+				if type(it) == "table" and it.id ~= "Rudder" then
+					count[it.id] = (count[it.id] or 0) + 1
+				end
+			end
+			local match = true
+			for id, n in pairs(old.count) do
+				local have = count[id] or 0
+				if have ~= n and not (id == "GalleyStove" and have == 0) then
+					match = false
+				end
+			end
+			for id in pairs(count) do
+				match = match and old.count[id] ~= nil
+			end
+			if not match then
+				return nil
+			end
+			local nd = ShipHull.Clone(P.ById[old.id].design)
+			nd.name = type(d.name) == "string" and d.name or nd.name
+			nd.hull.material = d.hull.material or nd.hull.material
+			if type(d.paint) == "table" then
+				nd.paint = table.clone(d.paint)
+			end
+			local was, cost = ShipHull.Cost(d), ShipHull.Cost(nd)
+			nd.paid = table.clone(d.paid or was)
+			nd.gift = table.clone(d.gift or {})
+			for k, v in pairs(cost) do
+				local extra = v - (was[k] or 0)
+				if extra > 0 then
+					nd.paid[k] = (nd.paid[k] or 0) + extra
+					nd.gift[k] = (nd.gift[k] or 0) + extra
+				end
+			end
+			return nd, old.id
+		end
+	end
+	return nil
+end
+
 -- 0.1.280 (Ship Home H2): a small rowboat / Dinghy saved on 0.1.279 (no bed yet) gets its Bedroll, as a gift
 function P.AddBed(d)
 	if type(d) ~= "table" or d.v ~= 2 or type(d.hull) ~= "table" or type(d.hull.nodes) ~= "table" or type(d.items) ~= "table" then
@@ -304,7 +434,7 @@ end
 function P.Rebuild(old)
 	local fitted = old.v == 2 and old or ShipHull.FromV1(old)
 	local n = fitted.hull.nodes
-	local rows = n[#n].z / 4 + 1 -- old grid rows (4-stud cells), same size classes as before: Dinghy <= 7, Sloop <= 16
+	local rows = n[#n].z / 4 + 1 -- old grid rows (4-stud cells), same size classes as before: Dinghy <= 7, Sloop <= 16 (v1 rows, before x1.5)
 	local id = rows <= 7 and "Dinghy" or rows <= 16 and "Sloop" or "Galleon"
 	local d = ShipHull.Clone(P.ById[id].design)
 	d.name = type(old.name) == "string" and old.name or d.name

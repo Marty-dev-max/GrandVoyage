@@ -663,10 +663,11 @@ end
 local WOOD_DARK = Color3.fromRGB(92, 60, 38)
 -- v0.24.0 (owner): sizes that fit their crew. A grid cell is 4 studs and a character ~5 studs tall:
 -- Dinghy (<= 7 rows, ~28 studs) seats 1 comfortably, 2-3 at most; Sloop (<= 12 rows); Galleon above that.
+-- 0.1.292 (owner: Sloop / Galleon x1.5): Sloop <= 20 rows (was 12), Galleon above (NPC 24-25 rows, the preset 31).
 function SM.SizeClass(lengthCells)
 	if lengthCells <= 7 then
 		return "Dinghy"
-	elseif lengthCells <= 12 then
+	elseif lengthCells <= 20 then
 		return "Sloop"
 	end
 	return "Galleon"
@@ -718,7 +719,7 @@ function SM.DressHull(model, design, originCf, style)
 		pt.CastShadow = opts.shadow ~= false
 		return pt
 	end
-	local depth = ({ Dinghy = 2, Sloop = 3, Galleon = 4 })[class] -- layers under the deck
+	local depth = ({ Dinghy = 2, Sloop = 4, Galleon = 6 })[class] -- layers under the deck (0.1.292: Sloop 3, Galleon 4 before x1.5)
 	local layerH = 1.3
 	local rail = ({ Dinghy = 1.1, Sloop = 1.4, Galleon = 1.7 })[class]
 	-- 1) under the waterline: each row gets stepped layers that narrow toward the keel, and toward the ends
@@ -774,7 +775,7 @@ function SM.DressHull(model, design, originCf, style)
 	local fcx = (front.minX + front.maxX) / 2 * G
 	-- voxel prow (v0.24.0, owner: no triangles): the bow narrows in square steps, each step a deck plank row with
 	-- bulwark blocks at both edges rising toward the stem, and stepped hull layers under it
-	local steps = ({ Dinghy = 2, Sloop = 3, Galleon = 4 })[class]
+	local steps = ({ Dinghy = 2, Sloop = 4, Galleon = 6 })[class] -- 0.1.292: was 3 / 4
 	local stepLen = G
 	local bowLen = steps * stepLen
 	local tipZ = zFront + bowLen
@@ -821,11 +822,11 @@ function SM.DressHull(model, design, originCf, style)
 	-- 5) by size class
 	if class ~= "Dinghy" then
 		-- bowsprit
-		local len = class == "Galleon" and 14 or 9
+		local len = class == "Galleon" and 21 or 13 -- 0.1.292: was 14 / 9
 		local base = originCf * CFrame.new(fcx, G + rail + 0.6, -(tip - 1))
 		cyl(folder, len, 0.6, trimC, base * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, math.rad(18)) * CFrame.new(len / 2, 0, 0), Enum.Material.Wood)
 		-- raised stern deck: a short quarterdeck over the last rows
-		local qLen = math.min(3, L - 2) * G
+		local qLen = math.min(class == "Galleon" and 5 or 4, L - 2) * G -- 0.1.292: was 3 rows
 		local qh = class == "Galleon" and G * 1.2 or G * 0.6
 		part(Vector3.new(bw, qh, qLen), hullC, originCf * CFrame.new(bcx, G + qh / 2, -(zMin * G + qLen / 2)), { collide = true })
 		part(Vector3.new(bw + 0.4, 0.4, qLen + 0.4), trimC, originCf * CFrame.new(bcx, G + qh + 0.2, -(zMin * G + qLen / 2)), { collide = true })

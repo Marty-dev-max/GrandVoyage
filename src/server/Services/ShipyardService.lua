@@ -132,7 +132,7 @@ local function setup()
 		end
 		local slot, standCf = s.slot, s.plot.standCf
 		Yard.ExitBuild(player)
-		local ok, why = R.ShipService.Launch(player, slot, dock.launchCf, clean)
+		local ok, why = R.ShipService.Launch(player, slot, R.ShipService.DockLaunchCf(clean, dock.launchCf), clean)
 		if not ok then
 			enter(player, slot)
 			return false, why

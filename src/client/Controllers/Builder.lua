@@ -1017,7 +1017,7 @@ local function hullTab(outer)
 		end)
 	end, function()
 		editHull(function()
-			h.bow = math.min(16, (h.bow or 0) + 1)
+			h.bow = math.min(ShipHull.MaxBow, (h.bow or 0) + 1)
 		end)
 	end)
 	stepper(body, nexto(), "STERN RAKE", fmt(h.stern or 0), function()
@@ -1026,7 +1026,7 @@ local function hullTab(outer)
 		end)
 	end, function()
 		editHull(function()
-			h.stern = math.min(10, (h.stern or 0) + 1)
+			h.stern = math.min(ShipHull.MaxStern, (h.stern or 0) + 1)
 		end)
 	end)
 	stepper(body, nexto(), "BULWARK", fmt(h.wall or 0), function()
@@ -1658,9 +1658,9 @@ local function updateHandleDrag(screenPos)
 		local hi = n[drag.node + 1] and n[drag.node + 1].z - 2 or ShipHull.MaxLength
 		nd.z = math.clamp(snap(v, 1), lo, hi)
 	elseif drag.side > 0 then
-		work.hull.bow = math.clamp(snap(v, 1), 0, 16)
+		work.hull.bow = math.clamp(snap(v, 1), 0, ShipHull.MaxBow)
 	else
-		work.hull.stern = math.clamp(snap(v, 1), 0, 10)
+		work.hull.stern = math.clamp(snap(v, 1), 0, ShipHull.MaxStern)
 	end
 	local now = nd and (nd.w .. nd.d .. nd.z) or ((work.hull.bow or 0) .. ":" .. (work.hull.stern or 0))
 	if now ~= before then
@@ -1995,7 +1995,7 @@ local function startCamera()
 	cam.target = plotCenter()
 	local look = o.LookVector
 	cam.yaw = math.atan2(-look.X, -look.Z) + math.rad(140)
-	cam.pitch, cam.dist = 0.5, math.clamp(hullLength() * 1.5 + 20, 45, 150)
+	cam.pitch, cam.dist = 0.5, math.clamp(hullLength() * 1.5 + 20, 45, 220) -- 0.1.292: max 150 before the x1.5 limits
 	pcall(UI.CloseAll) -- the Shipwright window (and its blur) must not stay behind the builder
 	ContextActionService:BindActionAtPriority("GVBuildKeys", sinkKeys, false, Enum.ContextActionPriority.High.Value + 100, table.unpack(SINK_KEYS))
 	UI.Root.Enabled = false -- full screen: the HUD hides while building
@@ -2154,7 +2154,7 @@ function Builder.Start()
 			if wheelStyle(UserInputService:GetMouseLocation(), input.Position.Z > 0 and 1 or -1) then
 				return
 			end
-			cam.dist = math.clamp(cam.dist * (1 - input.Position.Z * 0.1), 14, 200)
+			cam.dist = math.clamp(cam.dist * (1 - input.Position.Z * 0.1), 14, 300)
 		elseif input.UserInputType == Enum.UserInputType.Touch and touchStart and not processed then
 			cam.yaw -= input.Delta.X * 0.01
 			cam.pitch = math.clamp(cam.pitch + input.Delta.Y * 0.008, -1.1, 1.45)
@@ -2162,7 +2162,7 @@ function Builder.Start()
 	end)
 	UserInputService.TouchPinch:Connect(function(_, scale, _, st)
 		if State.build.active and st == Enum.UserInputState.Change then
-			cam.dist = math.clamp(cam.dist / math.max(scale, 0.5) ^ 0.15, 14, 200)
+			cam.dist = math.clamp(cam.dist / math.max(scale, 0.5) ^ 0.15, 14, 300)
 		end
 	end)
 	RunService.RenderStepped:Connect(function(dt)

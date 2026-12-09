@@ -95,7 +95,7 @@ SB.Moves = {
 	Crush = { tele = 3, hit = 1.3, ship = 0.14, slow = 6, breakFree = 0.01, exposed = 2.5 },
 	-- Swallow: ships up to maxRadius (x size) are held in the jaws `hold` s, gnaw x ship max HP every `tick`; deal
 	-- escape x the beast's max HP to break out (it is Exposed after), else the ship loses `fail`. Bigger ships: chomp.
-	Swallow = { tele = 2.4, maxRadius = 28, hold = 9, escape = 0.02, gnaw = 0.012, tick = 0.6, fail = 0.4, chomp = 0.16, exposed = 4 },
+	Swallow = { tele = 2.4, maxRadius = 40, hold = 9, escape = 0.02, gnaw = 0.012, tick = 0.6, fail = 0.4, chomp = 0.16, exposed = 4 },
 	-- Lure: damage taken while it charges x weakMult; stagger x max HP of it = broken (Exposed); else a flash that
 	-- stuns everyone in `radius` who is looking at it
 	Lure = { tele = 1.8, radius = 70, stun = 2, weakMult = 1.8, stagger = 0.015, exposed = 3 },

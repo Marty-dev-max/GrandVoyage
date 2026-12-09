@@ -67,7 +67,9 @@ T.Steps = {
 		n = 7, title = "Show Some Technique", kind = "Skill", count = 2, text = "Use a skill twice", prop = "dummy",
 		keys = { { action = "Skill1", label = "Skill 1" }, { action = "Skill2", label = "Skill 2" }, { action = "Slot1", label = "Hotbar: what is in your hands" } },
 		touch = { { label = "Tap a skill above the hotbar", pulse = "skill" } },
-		hint = "Skills cost SP (the blue bar). Keys 1-0 pick what is in your hands: each weapon has its own skills.",
+		-- 0.1.298: the teacher teaches the first art of your weapon when this step starts (TutorialService), and the card
+		-- shows the keys of the skills you can cast with what is in your hands (TutorialHints); these caps are the fallback
+		hint = "Your teacher just taught you your first technique: Skill 1 casts it. Skills cost SP (the blue bar). Keys 1-0 pick what is in your hands: each weapon has its own skills.",
 	},
 }
 
@@ -80,7 +82,7 @@ T.Lines = {
 		[4] = { "Monkeys swing fast. Dash out of the way, twice, so I know it wasn't luck." },
 		[5] = { "Now hit the straw dummy. Three blows in a row, don't stop between them." },
 		[6] = { "This one swings back, slow. Hold your guard... and when it glows yellow, raise it right before the hit and hold. That's a parry." },
-		[7] = { "Last trick: your skills. They cost spirit, the blue bar, so pick your moment." },
+		[7] = { "Last trick: your skills. They cost spirit, the blue bar, so pick your moment.", "Here, I'll show you your first one. Watch... now you try it. Twice." },
 	},
 	MarineCadet = {
 		[1] = { "Cadet! Instructor Halyard. Your papers are signed, but nobody leaves this academy without one last drill.", "Fall in. We start with the basics, and we finish when I say so." },
@@ -89,7 +91,7 @@ T.Lines = {
 		[4] = { "A Marine who cannot dodge is a dead Marine. Dash. Twice." },
 		[5] = { "The straw dummy. Three strikes, one breath. Go!" },
 		[6] = { "The sparring dummy swings back. Guard up! When it glints yellow, raise your guard at the last moment and hold it: parry." },
-		[7] = { "Now your techniques. Skills burn spirit, so don't waste them." },
+		[7] = { "Now your techniques. Skills burn spirit, so don't waste them.", "I will show you your first technique once. Then you do it twice. Go!" },
 	},
 	BountyHunter = {
 		[1] = { "Old Gaff. You're the new face asking about work? Fine. First I see if you can walk without tripping over a crate.", "Every hunter I ever trained started right here on this wharf." },
@@ -98,7 +100,7 @@ T.Lines = {
 		[4] = { "Dash! Quick feet keep a hunter's head on his shoulders. Twice." },
 		[5] = { "Hit the dummy. Three in a row. Don't stop to admire it." },
 		[6] = { "That one hits back. Block, and when it flashes yellow, raise your guard right before the blow and hold. Parry." },
-		[7] = { "Now show me your tricks. Skills cost spirit: spend it on the ones that matter." },
+		[7] = { "Now show me your tricks. Skills cost spirit: spend it on the ones that matter.", "No tricks yet? Here's one on the house. Use it twice." },
 	},
 	Outlaw = {
 		[1] = { "Another one walked out of that wreck? Ha! Name's Rattle Jack. The storm cracked the hulk open, and half the cells with it.", "Your legs are stiff from the irons. Let's loosen them before the jailers come counting." },
@@ -107,7 +109,7 @@ T.Lines = {
 		[4] = { "Jailers swing heavy and slow. Dash out of the way. Twice." },
 		[5] = { "Beat on that straw jailer. Three in a row. Feels good, don't it?" },
 		[6] = { "This one swings back. Block it, and when it glows yellow, raise your guard just before and hold it: parry. Leaves them wide open." },
-		[7] = { "Got any tricks? Use your skills. They cost spirit, the blue bar." },
+		[7] = { "Got any tricks? Use your skills. They cost spirit, the blue bar.", "None? Learn one off me, then. Now use it twice." },
 	},
 	RelicSeeker = {
 		[1] = { "You made it out! Professor Quill. They took everything, but they did not take you, or your notebook.", "We'll get the books back. But first, you have spent four years at a desk. Let us wake those legs up." },
@@ -116,7 +118,7 @@ T.Lines = {
 		[4] = { "A quick step saves more scholars than any book. Dash, twice." },
 		[5] = { "Strike the dummy. Three times, in one flowing motion. Yes, really." },
 		[6] = { "This one strikes back, gently. Hold your guard, and when it glows yellow, raise it just before the blow and hold: a parry." },
-		[7] = { "And your techniques. Skills draw on your spirit, the blue bar. Use them wisely." },
+		[7] = { "And your techniques. Skills draw on your spirit, the blue bar. Use them wisely.", "Allow me to show you your first one. Then try it twice, please." },
 	},
 }
 
@@ -130,6 +132,7 @@ T.SafeUntil = { Castaway = "T05" }
 -- props: studs from the teacher (TutorialService searches outward for flat, dry, free ground)
 T.Yard = {
 	near = 10, far = 34, -- search ring around the teacher
+	avoid = 20, -- 0.1.298: studs a prop keeps from any other NPC / prompt (Talk range 12 + where you stand to hit it)
 	wall = { size = Vector3.new(10, 11, 2) }, -- climbing wall (one stamina bar climbs it with room to spare)
 	dummy = { atk = 0 },
 	sparring = { atk = 6, every = 3.2, windup = 0.55, reach = 8 }, -- slow, telegraphed swings

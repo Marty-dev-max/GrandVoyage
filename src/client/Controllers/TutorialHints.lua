@@ -171,6 +171,9 @@ local function pulseTarget(name)
 		return g and g:FindFirstChildWhichIsA("GuiButton", true)
 	elseif name == "skill" then
 		return HUD.skillSlots and HUD.skillSlots[1] and HUD.skillSlots[1].slot
+	elseif string.match(name, "^skill%d$") then -- 0.1.298: the slot of a castable skill (step 7)
+		local i = tonumber(string.sub(name, 6))
+		return HUD.skillSlots and HUD.skillSlots[i] and HUD.skillSlots[i].slot
 	end
 	return nil
 end
@@ -187,6 +190,25 @@ local function bottleKey()
 		end
 	end
 	return nil
+end
+
+-- 0.1.298 step 7: the keys of the skills you can cast with what is in your hands (a dim, unlearned skill does
+-- nothing: Combat.BarId skips it), so the caps never point at E when E is a weapon art you have not learned
+local function skillCaps(st)
+	local okC, Combat = pcall(require, script.Parent.Combat)
+	local list = okC and Combat.HeldSkills and Combat.HeldSkills() or {}
+	local keys, touch = {}, {}
+	for i, e in ipairs(list) do
+		if e.ready and #keys < 2 then
+			table.insert(keys, { action = "Skill" .. i, label = e.skill.name or e.skill.id })
+			table.insert(touch, { label = "Tap " .. (e.skill.name or "the skill") .. " above the hotbar", pulse = "skill" .. i })
+		end
+	end
+	if #keys == 0 then
+		return st.keys, st.touch
+	end
+	table.insert(keys, { action = "Slot1", label = "Hotbar: what is in your hands" })
+	return keys, touch
 end
 
 local function render()
@@ -212,6 +234,9 @@ local function render()
 	if step.tut and step.tut <= 7 then
 		local st = BY_N[step.tut]
 		keys, touch = st.keys, st.touch
+		if step.tut == 7 then
+			keys, touch = skillCaps(st)
+		end
 		title = "TRAINING " .. step.tut .. "/7  " .. string.upper(step.title)
 	elseif step.goal.kind == "Kill" then
 		keys, touch = FIGHT_KEYS, FIGHT_TOUCH

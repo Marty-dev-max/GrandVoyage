@@ -4501,3 +4501,24 @@ New version notes go at the END of the remake section.
     preset, name / paint / material kept, the extra cost a gift. A ship with a part the preset does not have, or more
     of one (an extra gun or mast), is still left alone. Test: "an older (pre-0.1.280) Sloop / Galleon grows too"; the
     "customised" case is now an extra LightCannon (a Barrel alone no longer counts as customised).
+  * 0.1.298-remake (coordinator for the owner: "C3 Tutorial for every Origin, build everything, test once at the
+    end"): every Origin's tutorial walked in code, no Studio run (the combined run is S2 QA's). The chains are shared
+    (Quests training() + Config/Tutorial Steps), so the parry "press + HOLD" wording and the teacher's muted Talk
+    prompt (0.1.251) already cover all five Origins. Fixed for all of them:
+    - Step 7 (Skill): a new character has learned no weapon art (its free skill point is unspent) and Combat.BarId
+      skips a dim skill, so Skill 1 / Skill 2 did nothing; the Hammer's 7 Shipwright arts filled the 6-skill row and
+      pushed Heavy Attack / First Aid off it (no castable skill at all). TutorialService.Sync teaches the first art of
+      p.class when step 7 starts (teachFirstArt: paid with a skill point when there is one, Notify "<teacher> taught
+      you ..."; nothing if any art of that class is learned). TutorialHints shows the keys of the first 2 READY skills
+      of the thing in hand (Combat.HeldSkills; touch pulses that slot, `skill<i>`), the config caps are the fallback.
+      Each teacher's step 7 lines gained "here's your first one".
+    - Step 5 (Combo): the 3-hit window was a fixed 1.4 s; a new Hammer swings every ~1.28 s (quick 0.85 x interval
+      1.5). Window = max(1.4, interval x quick + 0.6, M1 reset + 0.35).
+    - Yard spots (Tutorial.Yard.avoid = 20): props keep 20 studs from every NPC but the teacher (WorldBuilder.NPCs)
+      and every enabled prompt near the yard (chests ...), so E (Skill 1) is never taken by the Bounty Board, the
+      Marine Registrar, a trader or a shop's walk-in ring; falls back to any free spot when none is clear.
+    - TutorialSkip on the Castaway chain (training only, Daybreak) moves the main chain past T01 like finishing it.
+    Checked per Origin: teacher NPC (Role Guide) on each island, kill targets / mini bosses exist (GullThief/GullBoss,
+    DockRat/WharfKing, HulkJailer/HulkWarden, NavyRaider/TombDigger), only HulkJailer aggroes (10) and its camp is
+    84 studs from Rattle Jack; Bounty Hunter's PB1 talks to the BossBoard (a Talk prompt, not a ring); kit = the PX3
+    Report step (Castaway: Rowan before T11). Musket: 300 starter balls (CombatService.MusketStarter).

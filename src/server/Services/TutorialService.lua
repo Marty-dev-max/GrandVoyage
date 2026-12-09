@@ -18,6 +18,8 @@ local Quests = require(Shared.Config.Quests)
 local Islands = require(Shared.Config.Islands)
 local Monsters = require(Shared.Config.Monsters)
 local GameConfig = require(Shared.Config.GameConfig)
+local ClassesCfg = require(Shared.Config.Classes)
+local WeaponInfo = require(Shared.Modules.WeaponInfo)
 
 local TS = {}
 local R
@@ -131,8 +133,9 @@ local function footprint(x, z, sx, sz, h)
 	return ys[1]
 end
 
--- the first free spot on rings around `center` (deterministic order, skips `taken` spots)
-local function findSpot(center, sx, sz, h, taken)
+-- the first free spot on rings around `center` (deterministic order, skips `taken` spots and spots within
+-- Y.avoid studs of an `avoid` point)
+local function findSpot(center, sx, sz, h, taken, avoid)
 	params.FilterDescendantsInstances = exclusions()
 	for r = Y.near, Y.far, 4 do
 		local n = math.max(8, math.floor(r * 0.8))
@@ -142,6 +145,12 @@ local function findSpot(center, sx, sz, h, taken)
 			local clear = true
 			for _, t in ipairs(taken) do
 				if (Vector2.new(t.X, t.Z) - Vector2.new(x, z)).Magnitude < 10 then
+					clear = false
+					break
+				end
+			end
+			for _, t in ipairs(clear and avoid or {}) do
+				if (Vector2.new(t.X, t.Z) - Vector2.new(x, z)).Magnitude < Y.avoid then
 					clear = false
 					break
 				end
@@ -244,9 +253,15 @@ local function onDummyHit(player)
 			return 0 -- someone else's dummy: no damage numbers for them to farm
 		end
 		-- 3 blows in a row with no long gap = a combo (any blows: clicks, skills)
+		-- 0.1.298: "no long gap" follows the weapon's own tempo (WeaponInfo.M1): a new character's Hammer swings
+		-- every ~1.3 s (quick 0.85 x attack interval ~1.5), which a fixed 1.4 s window barely let through
+		local p = profileOf(player)
+		local d = R.PlayerService.Derived(player)
+		local m = WeaponInfo.M1Of(WeaponInfo.TypeOf(p))
+		local window = math.max(1.4, (d and d.attackInterval or 1.5) * m.quick + 0.6, m.reset + 0.35)
 		local c = combo[player] or { n = 0, at = 0 }
 		local now = os.clock()
-		c.n = (now - c.at <= 1.4) and c.n + 1 or 1
+		c.n = (now - c.at <= window) and c.n + 1 or 1
 		c.at = now
 		combo[player] = c
 		if c.n >= 3 then
@@ -324,6 +339,31 @@ local function teacherPos(o)
 	return n and n.model and n.model.Parent and n.model:GetPivot().Position or (n and n.pos)
 end
 
+-- 0.1.298: what a prop must keep away from (Y.avoid): every NPC but the teacher (another Talk prompt would take E,
+-- Skill 1, and a shop's walk-in ring opens its window: Bounty Board, Marine Registrar, traders, Rowan's neighbours)
+-- and any other prompt holder near the yard (chests ...). The teacher's own prompt is off on the client during the
+-- training (TutorialHints).
+local function avoidPoints(center, island)
+	local out = {}
+	local reach = Y.far + Y.avoid
+	for _, n in ipairs(R.WorldBuilder.NPCs()) do
+		local pos = n.model and n.model.Parent and n.model:GetPivot().Position or n.pos
+		if pos and not (n.role == "Guide" and n.island == island) and (pos - center).Magnitude <= reach then
+			table.insert(out, pos)
+		end
+	end
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Exclude
+	op.FilterDescendantsInstances = exclusions()
+	for _, part in ipairs(workspace:GetPartBoundsInRadius(center, reach, op)) do
+		local pr = part:FindFirstChildWhichIsA("ProximityPrompt")
+		if pr and pr.Enabled and (part.Position - center).Magnitude > 6 then -- (> 6: not the teacher himself)
+			table.insert(out, part.Position)
+		end
+	end
+	return out
+end
+
 local function ensureYard(player, origin)
 	local y = yards[player]
 	if y then
@@ -345,18 +385,23 @@ local function ensureYard(player, origin)
 	y = { folder = folder, center = center, origin = origin }
 	yards[player] = y
 	local taken = {}
+	local avoid = avoidPoints(center, o.island)
+	-- a spot clear of the other NPCs / prompts, else any free spot (a prop must stand somewhere)
+	local function spot(sx, sz, h)
+		return findSpot(center, sx, sz, h, taken, avoid) or findSpot(center, sx, sz, h, taken)
+	end
 	local s = Y.wall.size
-	local wallAt = findSpot(center, s.X + 2, s.Z + 5, s.Y, taken)
+	local wallAt = spot(s.X + 2, s.Z + 5, s.Y)
 	if wallAt then
 		table.insert(taken, wallAt)
 		y.wall = buildWall(folder, wallAt, center)
 	end
-	local dAt = findSpot(center, 4, 4, 7, taken)
+	local dAt = spot(4, 4, 7)
 	if dAt then
 		table.insert(taken, dAt)
 		y.dummy = spawnDummy(player, y, "dummy", dAt, center)
 	end
-	local sAt = findSpot(center, 4, 4, 7, taken)
+	local sAt = spot(4, 4, 7)
 	if sAt then
 		y.sparring = spawnDummy(player, y, "sparring", sAt, center)
 		sparLoop(player, y)
@@ -444,6 +489,31 @@ local function markAccount(player)
 	pcall(R.DataService.MarkAccount, player.UserId, "tutDone", true)
 end
 
+-- 0.1.298 step 7 (any Origin): a new character has not learned any weapon art yet (its free skill point is unspent),
+-- and Combat.BarId skips a dim skill, so Skill 1 / Skill 2 did nothing; the Hammer's 7 arts even pushed Heavy
+-- Attack and First Aid off the 6-skill row. The teacher teaches the first art of the weapon in hand (paid with the
+-- free skill point when there is one), so Skill 1 casts. Nothing happens if one of those arts is learned already.
+local function teachFirstArt(player, p, origin)
+	local cls = ClassesCfg.Classes[p.class or ""]
+	local first = cls and cls.skills and cls.skills[1]
+	if not first or p.class == "Common" or type(p.skills) ~= "table" then
+		return
+	end
+	for _, sk in ipairs(cls.skills) do
+		if (p.skills[sk.id] or 0) > 0 then
+			return
+		end
+	end
+	if (p.skillPoints or 0) >= 1 then
+		p.skillPoints -= 1
+	end
+	p.skills[first.id] = 1
+	R.PlayerService.BarAdd(p, first.id)
+	R.PlayerService.MarkDirty(player)
+	local o = Tutorial.Origins[origin or ""]
+	R.PlayerService.Notify(player, (o and o.teacher or "Your teacher") .. " taught you " .. (first.name or first.id) .. ": your first technique (Skill 1).", "info")
+end
+
 -- QuestService push: the current step decides what stands in the yard
 function TS.Sync(player, s)
 	local p = profileOf(player)
@@ -457,6 +527,9 @@ function TS.Sync(player, s)
 	local training = s and s.tut and s.tut >= 2 and s.tut <= 7
 	if training then
 		ensureYard(player, origin)
+		if s.tut == 7 then
+			teachFirstArt(player, p, origin)
+		end
 	elseif s and s.tutEnd then
 		local y = ensureYard(player, origin)
 		if y then
@@ -590,6 +663,11 @@ function TS.Start()
 		end
 		pro.i = i
 		q.progress = 0
+		-- 0.1.298: the Castaway's chain is only the training (on Daybreak, with Rowan): skipping it ends the prologue,
+		-- and like finishing it (QuestService complete) the main chain goes on after T01 ("Talk to Rowan")
+		if not chain[i] and cur.island == "Daybreak" and (q.step or 1) == 1 then
+			q.step = 2
+		end
 		tutOf(p).done = true
 		R.PlayerService.MarkDirty(player)
 		R.QuestService.Check(player)

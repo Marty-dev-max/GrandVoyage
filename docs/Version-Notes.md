@@ -4494,3 +4494,10 @@ New version notes go at the END of the remake section.
     the console said the Assistant plugin changed version (restart Studio). The owner's slot 2 Sloop is a pre-0.1.280
     preset (no Quarters / Stairs / Stove, a Barrel, one Bunk) and does not grow: P.Grow only matches the 0.1.287
     preset's part list.
+  * 0.1.297-remake (owner: "yes, grow them" = the older Sloops too): `P.Grow` now also grows a Sloop / Galleon on the
+    old hull whose parts are a subset of the old preset's (no more of any part than the preset has) plus loose deck
+    props of the older presets (`OLD_PROPS` Barrel 2, Crate 2): the presets bought before the H1 - H5 rooms (no
+    Quarters / Stairs / Stove / Lantern / rails, one Bunk, a Barrel; the owner's slot 2 Sloop) become the new big
+    preset, name / paint / material kept, the extra cost a gift. A ship with a part the preset does not have, or more
+    of one (an extra gun or mast), is still left alone. Test: "an older (pre-0.1.280) Sloop / Galleon grows too"; the
+    "customised" case is now an extra LightCannon (a Barrel alone no longer counts as customised).

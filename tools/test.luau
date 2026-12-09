@@ -2064,8 +2064,27 @@ do
 		end
 		check(P.Grow(stoveless) ~= nil, "x1.5: an old " .. id .. " bought before the stove (0.1.285) grows too")
 		local custom = Hull.Clone(old)
-		table.insert(custom.items, { id = "Barrel", x = 0, y = 0, z = 10, r = 0, sx = 1, sy = 1, sz = 1 })
-		check(P.Grow(custom) == nil, "x1.5: a customised old " .. id .. " is left alone")
+		table.insert(custom.items, { id = "LightCannon", x = 4, y = 0, z = 10, r = 270, sx = 1, sy = 1, sz = 1 })
+		check(P.Grow(custom) == nil, "x1.5: a customised old " .. id .. " (an extra gun) is left alone")
+		-- 0.1.297 (owner): an older preset (before the H1 - H5 rooms: no Quarters / Stairs / Stove / Lantern / rails,
+		-- one Bunk, a Barrel on deck; the owner's slot 2 Sloop) grows too
+		local older = Hull.Clone(old)
+		local drop = { Quarters = true, Stairs = true, GalleyStove = true, Lantern = true, Railing = true, RopeCoil = true, PlankBlock = true }
+		local bunks = 0
+		for i = #older.items, 1, -1 do
+			local it = older.items[i]
+			if it.id == "Bunk" then bunks += 1 end
+			if drop[it.id] or (it.id == "Bunk" and bunks > 1) then table.remove(older.items, i) end
+		end
+		table.insert(older.items, { id = "Barrel", x = -2, y = 0, z = 12, r = 0, sx = 1, sy = 1, sz = 1 })
+		local og = P.Grow(older)
+		check(og ~= nil and og.hull.nodes[#og.hull.nodes].z == nn[#nn].z, "x1.5: an older (pre-0.1.280) " .. id .. " grows too")
+		if og then
+			local pay = Hull.Delta(Hull.Cost(og), og.paid, og.gift)
+			local owe = 0
+			for _, v in pairs(pay) do owe += math.max(0, v) end
+			check(owe == 0, "x1.5: growing an older " .. id .. " bills nothing on SAVE")
+		end
 		check(P.Grow(Hull.Clone(new)) == nil, "x1.5: the new " .. id .. " does not grow again")
 	end
 	check(P.Grow(Hull.Clone(P.ById.Dinghy.design)) == nil, "x1.5: the Dinghy is not touched")

@@ -305,6 +305,7 @@ end
 -- hull material and what was paid; whatever the bigger ship costs on top (more hull, the stove) is a gift, so SAVE
 -- never bills it and taking it apart never pays it out. Customised ships are left alone (still load, old size).
 local OLD_BIG = {}
+local OLD_PROPS = { Barrel = 2, Crate = 2 } -- 0.1.297: loose deck props of the presets before 0.1.280
 for _, f in ipairs({ { "Sloop", oldSloop }, { "Galleon", oldGalleon } }) do
 	local d = f[2]()
 	local count = {}
@@ -335,15 +336,15 @@ function P.Grow(d)
 					count[it.id] = (count[it.id] or 0) + 1
 				end
 			end
+			-- 0.1.297 (owner: "grow the older ones too"): a Sloop / Galleon bought before the H1 - H5 rooms (no Quarters /
+			-- Stairs / Stove, one Bunk, a Barrel) grows as well: every part on it must be one the old preset has (no more of
+			-- it than the preset), or a loose deck prop the older presets carried (OLD_PROPS). Extra guns / masts / other
+			-- parts = a ship the player built up themselves: left alone.
 			local match = true
-			for id, n in pairs(old.count) do
-				local have = count[id] or 0
-				if have ~= n and not (id == "GalleyStove" and have == 0) then
+			for id, n in pairs(count) do
+				if n > math.max(old.count[id] or 0, OLD_PROPS[id] or 0) then
 					match = false
 				end
-			end
-			for id in pairs(count) do
-				match = match and old.count[id] ~= nil
 			end
 			if not match then
 				return nil

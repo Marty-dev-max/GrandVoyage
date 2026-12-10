@@ -4800,3 +4800,24 @@ New version notes go at the END of the remake section.
     drag in Skills = UIDragDetector inside a SurfaceGui), HUD hidden while one is open and back after closing,
     tooltips over tilted windows, a confirm box (Sell) shows over the Bag, camera zoom / FOV kick does not move the
     window, Settings toggle off = flat centred windows. Phone: windows flat as before.
+  * 0.1.311-remake GUI v2 phase D fixes from the S2 QA Studio run of 0.1.310 (mostly PASS; shots in
+    side-session-notes phaseD-shots):
+  - Screen-space hit tests were wrong in tilted windows (AbsolutePosition there is in SurfaceGui canvas px). New
+    `Tilt.CanvasPoint(obj, screenPt)` (casts the GetMouseLocation point onto the window's part plane -> canvas px;
+    the screen point itself for a flat object), `Tilt.PointIn(obj, pt)`, `Tilt.TopAt(pt)` (top tilted window frame
+    under the point). Used by: the skill-tree click-drag pan (Panels, it only starts on the top window under the
+    pointer: a click on another window no longer arms a pan), the veil's bring-to-front, and the tooltips.
+  - Input goes to the NEAREST SurfaceGui part, not the highest ZOffset: each tilted window now sits 0.04 stud nearer
+    per stack level (`dist = DIST - 0.04 * order`, the part size follows so the screen size is unchanged), so the
+    window drawn on top also gets the clicks / MouseEnter. A click on a tilted window that is not the top one brings
+    it to the front (UIKit InputBegan; the veil is in the main gui, which is off while a tilted window is open).
+  - Phantom tooltips ("Open Stall" tip while hovering elsewhere): a tip from a SurfaceGui shows only if the pointer
+    is over its owner on the top tilted window there, and hides as soon as it is not. Tooltips stay on screen (flip
+    to the pointer's left near the right edge, clamped vertically).
+  - Bag: the popup closes when a filter tab hides the picked item. Fixed a 0.1.310 slip: the picked cell's white
+    brackets never showed (a loop variable renamed to `_` while still read as `uid`).
+  - Not changed (pre-existing, owner to decide): ItemPopup Sell sells at once with no confirm box (same as the old
+    Bag); Esc in Studio opens the Roblox menu. The Store details pane keeps the last product after a tab switch.
+  - To check in Studio: drag-pan the skill tree inside the tilted Skills window, clicks on overlapping tilted
+    windows go to the one on top, click a back window = it comes to the front, no phantom tips, tips near the right
+    edge stay on screen, Bag tab switch closes the popup, the picked cell shows its brackets.

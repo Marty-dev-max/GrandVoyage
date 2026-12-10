@@ -514,7 +514,7 @@ function Panels.Inventory(args)
 			oldList:Destroy() -- (the empty-state placeholder stacks with a list; the detail view places things itself)
 		end
 		selectedUid = entry.uid
-		for _, cells in pairs(cellsByUid) do
+		for uid, cells in pairs(cellsByUid) do
 			for _, c in ipairs(cells) do
 				if c.Parent then
 					UI.SlotSelect(c, uid == selectedUid)
@@ -912,7 +912,14 @@ function Panels.Inventory(args)
 		end
 		if selectedUid then
 			local e = Formulas.FindItem(p, selectedUid)
-			if e then
+			-- 0.1.311 (S2 QA): a filter tab that hides the picked item (and its gear slot) closes the popup
+			local shown = false
+			for _, c in ipairs(cellsByUid[selectedUid] or {}) do
+				if c.Parent then
+					shown = true
+				end
+			end
+			if e and shown then
 				detail(e, ItemDB.ForEntry(e))
 			else
 				selectedUid = nil
@@ -1272,24 +1279,32 @@ local function skillTreeCanvas(left, p, list, core, onPick)
 		local UIS = game:GetService("UserInputService")
 		local pan -- { start = Vector2, from = Vector2, moved = bool }
 		local lastPan = 0
+		-- 0.1.311 (S2 QA): in a tilted window AbsolutePosition is in the SurfaceGui canvas: points go through
+		-- UI.Tilt.CanvasPoint (screen point for a flat window), and only the top tilted window under the pointer pans
 		local function inHolder(pt)
 			local a, s = holder.AbsolutePosition, holder.AbsoluteSize
 			return pt.X >= a.X and pt.X <= a.X + s.X and pt.Y >= a.Y and pt.Y <= a.Y + s.Y
 		end
 		local function mouseGui()
-			return UIS:GetMouseLocation() -- the root ScreenGui ignores the inset: same space as AbsolutePosition
+			return UI.Tilt.CanvasPoint(holder, UIS:GetMouseLocation()) -- (nil = off the window's plane)
 		end
 		local c1 = UIS.InputBegan:Connect(function(io)
 			if io.UserInputType == Enum.UserInputType.MouseButton1 and holder.Parent and holder.Visible then
 				local pt = mouseGui()
-				if inHolder(pt) then
+				local sg = holder:FindFirstAncestorOfClass("SurfaceGui")
+				local top = sg and UI.Tilt.TopAt(UIS:GetMouseLocation())
+				if pt and inHolder(pt) and (not sg or (top and holder:IsDescendantOf(top))) then
 					pan = { start = pt, from = sc.CanvasPosition, moved = false }
 				end
 			end
 		end)
 		local c2 = UIS.InputChanged:Connect(function(io)
 			if pan and io.UserInputType == Enum.UserInputType.MouseMovement then
-				local d = mouseGui() - pan.start
+				local now = mouseGui()
+				if not now then
+					return
+				end
+				local d = now - pan.start
 				if not pan.moved and d.Magnitude > 6 then
 					pan.moved = true
 				end

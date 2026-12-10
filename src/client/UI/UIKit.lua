@@ -2141,8 +2141,27 @@ veil.Activated:Connect(function()
 	local list = stackOrder()
 	for i = #list - 1, 1, -1 do
 		local f = list[i].frame
-		local a, s = f.AbsolutePosition, f.AbsoluteSize
-		if pt.X >= a.X and pt.X <= a.X + s.X and pt.Y >= a.Y and pt.Y <= a.Y + s.Y then
+		if f and f.Parent and Tilt.PointIn(f, pt) then -- (0.1.311: canvas space for tilted windows)
+			stackSeq += 1
+			list[i].seq = stackSeq
+			restack()
+			return
+		end
+	end
+end)
+-- 0.1.311: the veil lives in the main gui, which is off while a tilted window is open: a click on a tilted window
+-- that is not the top one brings it to the front
+UserInputService.InputBegan:Connect(function(io)
+	if io.UserInputType ~= Enum.UserInputType.MouseButton1 or not Tilt.Any() then
+		return
+	end
+	local f = Tilt.TopAt(UserInputService:GetMouseLocation())
+	if not f then
+		return
+	end
+	local list = stackOrder()
+	for i = #list - 1, 1, -1 do
+		if list[i].frame == f then
 			stackSeq += 1
 			list[i].seq = stackSeq
 			restack()
@@ -2411,6 +2430,15 @@ function UI.Tooltip(obj, fn)
 				return
 			end
 		end
+		-- 0.1.311 (S2 QA: phantom tips): a SurfaceGui behind another can still send MouseEnter; the pointer must be
+		-- over obj, and inside a tilted window that window must be the top one there
+		local m = UserInputService:GetMouseLocation()
+		if obj:FindFirstAncestorOfClass("SurfaceGui") then
+			local top = Tilt.TopAt(m)
+			if not (top and obj:IsDescendantOf(top) and Tilt.PointIn(obj, m)) then
+				return
+			end
+		end
 		local text, color = fn()
 		if not text then
 			return
@@ -2439,9 +2467,24 @@ RunService.RenderStepped:Connect(function()
 			tip.Visible = false
 		end
 	end
-	if tip.Visible then
+	if tip.Visible and tipOwner and tipOwner:FindFirstAncestorOfClass("SurfaceGui") then
 		local m = UserInputService:GetMouseLocation()
-		tip.Position = UDim2.fromOffset(m.X / rootScale.Scale + 18, m.Y / rootScale.Scale - 10)
+		local top = Tilt.TopAt(m)
+		if not (top and tipOwner:IsDescendantOf(top) and Tilt.PointIn(tipOwner, m)) then
+			tip.Visible = false
+		end
+	end
+	if tip.Visible then
+		-- 0.1.311: kept on the screen (it flips to the pointer's left / up near the right / bottom edge)
+		local m = UserInputService:GetMouseLocation()
+		local sc = rootScale.Scale
+		local scr, ts = overGui.AbsoluteSize, tip.AbsoluteSize
+		local x, y = m.X + 18 * sc, m.Y - 10 * sc
+		if x + ts.X > scr.X - 6 then
+			x = m.X - 18 * sc - ts.X
+		end
+		y = math.clamp(y, 6, math.max(6, scr.Y - ts.Y - 6))
+		tip.Position = UDim2.fromOffset(math.max(6, x) / sc, y / sc)
 	end
 end)
 

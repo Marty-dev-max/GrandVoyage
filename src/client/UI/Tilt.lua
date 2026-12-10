@@ -80,10 +80,13 @@ local function place(t)
 		return
 	end
 	local scale = t.scale()
+	-- 0.1.311 (S2 QA: phantom tooltips): input goes to the NEAREST SurfaceGui part, not the highest ZOffset, so the
+	-- window on top also sits a little nearer the camera (same screen size: the size below follows the distance)
+	local dist = Tilt.DIST - 0.04 * (t.order or 0)
 	local cw, ch = t.sg.CanvasSize.X, t.sg.CanvasSize.Y
 	local wPx, hPx = cw * scale, ch * scale -- screen px the canvas covers (flat, at DIST)
 	-- studs per screen px at DIST (vertical FOV)
-	local spp = 2 * Tilt.DIST * math.tan(math.rad(cam.FieldOfView) / 2) / vp.Y
+	local spp = 2 * dist * math.tan(math.rad(cam.FieldOfView) / 2) / vp.Y
 	t.part.Size = Vector3.new(wPx * spp, hPx * spp, 0.05)
 	-- the window turns on its NEAR edge (the one at the screen side): that edge stays at DIST, full size, EDGE px from
 	-- the side (the empty canvas margin hangs past it); the far edge recedes and gets smaller, so a wide window never
@@ -92,7 +95,7 @@ local function place(t)
 	local nearX = t.side == "left" and (Tilt.EDGE - m) or (vp.X - Tilt.EDGE + m)
 	local ray = cam:ViewportPointToRay(nearX, vp.Y * 0.53)
 	local look = cam.CFrame.LookVector
-	local pNear = ray.Origin + ray.Direction * (Tilt.DIST / math.max(0.05, ray.Direction:Dot(look)))
+	local pNear = ray.Origin + ray.Direction * (dist / math.max(0.05, ray.Direction:Dot(look)))
 	local yaw = math.rad(t.side == "left" and Tilt.YAW or -Tilt.YAW)
 	local dir = t.side == "left" and 1 or -1
 	t.part.CFrame = CFrame.new(pNear) * (cam.CFrame - cam.CFrame.Position) * CFrame.Angles(0, yaw, 0) * CFrame.new(dir * wPx * spp / 2, 0, 0)
@@ -164,7 +167,58 @@ function Tilt.Order(id, z)
 	local t = active[id]
 	if t then
 		t.sg.ZOffset = z
+		t.order = z
 	end
+end
+
+-- 0.1.311 (S2 QA): screen-space maths (UserInputService:GetMouseLocation vs AbsolutePosition) is wrong inside a tilted
+-- window: AbsolutePosition there is in the SurfaceGui's canvas pixels. CanvasPoint casts the screen point onto the
+-- window's part and returns it in obj's own space (canvas px for a tilted window, the screen point itself for a flat
+-- one); nil = the ray misses the part's plane.
+function Tilt.CanvasPoint(obj, pt)
+	local sg = obj and obj:FindFirstAncestorOfClass("SurfaceGui")
+	if not sg then
+		return pt
+	end
+	local part, cam = sg.Adornee, workspace.CurrentCamera
+	if not (part and part:IsA("BasePart") and cam) then
+		return nil
+	end
+	local ray = cam:ViewportPointToRay(pt.X, pt.Y)
+	local cf = part.CFrame
+	local nrm = cf.ZVector -- (Face Back = +Z, toward the camera)
+	local den = ray.Direction:Dot(nrm)
+	if math.abs(den) < 1e-4 then
+		return nil
+	end
+	local k = (cf.Position - ray.Origin):Dot(nrm) / den
+	if k <= 0 then
+		return nil
+	end
+	local lp = cf:PointToObjectSpace(ray.Origin + ray.Direction * k)
+	local size, canvas = part.Size, sg.CanvasSize
+	return Vector2.new((lp.X / size.X + 0.5) * canvas.X, (0.5 - lp.Y / size.Y) * canvas.Y)
+end
+
+-- is the screen point pt over obj (flat or tilted)?
+function Tilt.PointIn(obj, pt)
+	local c = Tilt.CanvasPoint(obj, pt)
+	if not c then
+		return false
+	end
+	local a, s = obj.AbsolutePosition, obj.AbsoluteSize
+	return c.X >= a.X and c.X <= a.X + s.X and c.Y >= a.Y and c.Y <= a.Y + s.Y
+end
+
+-- the frame of the top tilted window under the screen point, or nil
+function Tilt.TopAt(pt)
+	local best, bestZ
+	for _, t in pairs(active) do
+		if t.frame.Parent and (not bestZ or (t.order or 0) > bestZ) and Tilt.PointIn(t.frame, pt) then
+			best, bestZ = t.frame, t.order or 0
+		end
+	end
+	return best
 end
 
 return Tilt

@@ -5178,3 +5178,18 @@ New version notes go at the END of the remake section.
     0.1.339 showed the wake blocks cost ~8 ms a frame (27 -> 36 Hz with GVWake removed); the after A/B could not show
     it because Studio throttled the unfocused window to ~15 Hz in every case. If the owner still feels sailing lag
     on the client, next step = fewer wake blocks (POOL 520, crest rate) with the water lane.
+  * 0.1.341-remake (owner, after S2 QA showed finding A = a stream bank at the Daybreak east beach, (300,150) is a
+    RiverWater column: "make the stream banks 2-stud steps too ... sloping down"). Map v73. VoxelTerrain, inside the
+    ramp block after the 0.1.338 land fill (opt `ramp.banks = false` turns it off): (1) banks: V = max-plus chamfer of
+    -(surface - 1) from every WATER column (rivers and lakes), U = -V; a dry, non-PAD column with H >= 0 above floor(U)
+    is lowered to it, so the column next to the water sits at the water surface and the ground climbs one step per
+    column away from it (lowered only). (2) beds: B = max-plus chamfer of dry non-PAD heights; a WATER column is raised
+    to min(floor(B), surface - 1), so the first water column is one step deep and the bed slopes down to the old depth.
+    map.riverStats = { lowered, beds, maxCut }. Offline (Lune bake, 11 islands): bank steps >= 2 next to water 22-125
+    per island -> 0; columns lowered 110-885 per island, cuts mostly 1-2 steps but up to 19 where a river runs in a
+    mountain gorge (now a V valley); dry 2-step edges fell on every island (Daybreak 1973 -> 1789, ConchBay 3169 ->
+    2812). Layout props/rocks already follow the ground both ways (VoxelBase lift); pads are never lowered.
+    Checks: selene 0 errors (6 old multiple_statements warnings in the 0.1.336 chamfer), test.luau (build), zfight
+    FLICKER 7 (was 8; all Ground Top | RiverWater / known groups, ShackleReef gone, one at Mikan), UNDER 0.
+    Note: the Studio place keeps World v61, so Play rebuilds at runtime and its map differs from the Lune bake at
+    the same spots (Daybreak east: bake 5 -> 7, runtime 5 -> 9; likely the bake's Random shim): judge in Studio Play.

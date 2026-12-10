@@ -687,6 +687,7 @@ function VT.Generate(opts)
 	-- diagonals 1.5) in two raster passes: two 4-neighbours never differ by more than one step.
 	local RAMP = {}
 	local rampFloorQ = nil
+	local riverStats = nil
 	if o.ramp then
 		rampFloorQ = math.floor((o.ramp.floorY - o.seaY) / step)
 		local beach = o.ramp.beach or 3
@@ -743,6 +744,46 @@ function VT.Generate(opts)
 				end
 			end
 		end
+		-- 0.1.341 (owner: "make the stream banks 2-stud steps too ... sloping down"): the ground beside rivers and lakes
+		-- slopes down to the water one step per column (lowered only, never a pad): U = min over water columns of
+		-- (surface - 1 + distance), so a bank column next to the water sits at the water surface. Under the water the
+		-- bed slopes down from the bank the same way (raised only: the middle keeps its depth), so the first water
+		-- column is one step (2 studs) deep. map.riverStats = columns lowered / beds raised, for the build log.
+		local lowered, raisedBeds, maxCut = 0, 0, 0
+		if o.ramp.banks ~= false then
+			local V = table.create(COUNT, NEG)
+			for idx, wq in pairs(WATER) do
+				V[idx] = -(wq - 1)
+			end
+			chamfer(V)
+			for idx = 1, COUNT do
+				local h = H[idx]
+				if not WATER[idx] and not PAD[idx] and h >= 0 and V[idx] > NEG / 2 then
+					local u = math.floor(-V[idx] + 1e-6)
+					if h > u then
+						maxCut = math.max(maxCut, h - u)
+						H[idx] = u
+						lowered += 1
+					end
+				end
+			end
+			-- bed: max-plus distance from dry columns (their height, never above the surface - 1)
+			local B = table.create(COUNT, NEG)
+			for idx = 1, COUNT do
+				if not WATER[idx] and not PAD[idx] and H[idx] >= 0 then
+					B[idx] = H[idx]
+				end
+			end
+			chamfer(B)
+			for idx, wq in pairs(WATER) do
+				local v = math.min(math.floor(B[idx]), wq - 1)
+				if v > H[idx] then
+					H[idx] = v
+					raisedBeds += 1
+				end
+			end
+		end
+		riverStats = { lowered = lowered, beds = raisedBeds, maxCut = maxCut }
 		-- the sea: one slope from the sea floor up to the coast (and up to `beach` steps in front of tall land)
 		local R = table.create(COUNT, NEG)
 		for idx = 1, COUNT do
@@ -869,6 +910,7 @@ function VT.Generate(opts)
 		CLIFF = CLIFF,
 		RAMP = RAMP, -- columns of the sand ramps (0.1.336)
 		rampFloorQ = rampFloorQ, -- ramp columns at or under this step are left to the game's sea floor
+		riverStats = riverStats, -- 0.1.341: { lowered, beds, maxCut } of the river bank pass
 		props = props,
 		ranges = ranges,
 		rivers = riverSegs,

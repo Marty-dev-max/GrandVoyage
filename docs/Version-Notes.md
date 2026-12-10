@@ -4906,3 +4906,19 @@ New version notes go at the END of the remake section.
     delta 1:1, max = AbsoluteCanvasSize - AbsoluteWindowSize; it divided by the screen scale before, a bit fast on
     small PC windows). To check: open Skills on a phone and on PC: the core sits in the middle of the view.
     S2 also saw Win_Pets open behind Skills once after orb + Skills hex taps (no repro).
+  * S2 QA (no code change): phone re-check of 0.1.315-0.1.317 + Studio test of U2 adaptive AI (0.1.86).
+    Phone (Device Simulator iPhone 17 Pro landscape): Level orb tap opens the wheel; Bag / Skills / Shop / Settings
+    open from it; worn-gear Sell toasts "Unequip it first to sell it"; windows sit below the top bar; no Hotkeys tab
+    on touch; ItemPopup X bigger; skill-tree zoom column + one-finger pan work. The 0.1.317 skill tree opened on the
+    empty bottom-right (CanvasPosition 506,534 for nodes at 82..808): fixed by the UI lane in 0.1.318, not re-checked.
+    Not checked: HP / SP + Haki above the ShipHelm bar (0.1.315).
+    U2 (RoninDuelist Lv18, NightCatPirate Lv31, HypnoThug Lv34, Studio, PC): Guard Break PASS (guard held > 2 s ->
+    MobTell break + "GUARD BREAK!" + swing with delay 0.7 -> Guard "break"); a parry pressed ~0.6 s after the tell
+    beats it (Guard "parry" + DAZED). Feint PASS (2 parries -> the next swing has delay 0.5 and the re-press timed for
+    a normal swing only blocks). Gap closer PASS (30 studs away: Telegraph line 0.35 s + "!" then MobRoll, 30 -> ~10
+    studs; with shots the mob leaps every ~3-6 s). Never into water: no water near the test islands, checked in code
+    only (Leap needs non-Water ground under the landing spot). Deflect PASS (shots from ~24 studs at a facing
+    HypnoThug: "DEFLECT!" + mob Guard block FX, 0 damage, next hit 1.8 s later landed). Attack tokens PASS (5 Ronins:
+    one flanker stays behind at dot -1.0 / 6 studs and swings freely, the rest circle at 10-13 studs, at most 2 others
+    swing at once, turns rotate ~3 s). Tally: shooting drove Leap + Deflect, parries drove Feint. Note: a slingshot
+    in the remake fires Musket Balls (Ammo_Musket); hold it with Hold key "w:<uid>". No script errors in the log.

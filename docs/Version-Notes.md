@@ -4965,3 +4965,9 @@ New version notes go at the END of the remake section.
   - To check (Device Simulator phone): hotbar slots big and tappable, nothing overlapping the attack button or the
     thumbstick side; Blacksmith tabs readable; menu wheel over a clean screen, HUD back after closing or picking.
     PC: windows open flat in the middle; Settings -> Tilted Menus still tilts when switched on.
+  * 0.1.323-remake (S2 QA: every 0.1.322 check PASS on phone sim + PC; small notes): the touch attack button moves up
+    (bottom offset -130 -> -180 units) so it clears Roblox's JumpButton (it overlapped by 18 px on a 381 px tall
+    phone); the Level orb has no tooltip on touch screens (it stayed up beside the wheel and said "Click" / "(M)").
+    Not changed: the hotbar's first slot touches the thumbstick ring by ~2 px (tap still works); ConchBay's Blacksmith
+    prompt is Enabled = false (tap-to-talk); Tilted Menus ON did not stick across a new Studio Play (Studio profile
+    save not confirmed; the key is saved by SaveClientSettings like the other settings).

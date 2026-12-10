@@ -445,9 +445,13 @@ local function buildVitals()
 		UI.CubeFrame(tag, { edge = 2 })
 		UI.Text(tag, "MENU", 15, Color3.new(1, 1, 1), "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 13 })
 	end
-	UI.Tooltip(orbBtn, function()
-		return string.format("<b>Lv.%d</b>\n<font color=\"#FFD35A\">EXP %s / %s  (%.1f%%)</font>\nClick: menu (M)", player:GetAttribute("Level") or 1, UI.Format(player:GetAttribute("BaseExp") or 0), UI.Format(player:GetAttribute("BaseExpNext") or 1), ring and ring.target.base * 100 or 0), T.Gold
-	end)
+	-- (0.1.323, S2 QA: on a phone the tap that opens the wheel also left this tooltip up beside it, saying "Click" /
+	-- "(M)": touch screens get no tooltip here, the MENU tag says it all)
+	if not UI.IsMobile then
+		UI.Tooltip(orbBtn, function()
+			return string.format("<b>Lv.%d</b>\n<font color=\"#FFD35A\">EXP %s / %s  (%.1f%%)</font>\nClick: menu (M)", player:GetAttribute("Level") or 1, UI.Format(player:GetAttribute("BaseExp") or 0), UI.Format(player:GetAttribute("BaseExpNext") or 1), ring and ring.target.base * 100 or 0), T.Gold
+		end)
+	end
 	-- the 2x2 Mastery orbs right of it, as tall as the Level orb
 	local x0 = LV_ORB + 10
 	local y0 = VIT_TOTAL - LV_ORB + math.floor((LV_ORB - (2 * M_ORB + ORB_GAP)) / 2)
@@ -1441,7 +1445,7 @@ local function buildSkillBar()
 			end
 		end)
 		atk.Parent.AnchorPoint = Vector2.new(1, 1)
-		atk.Parent.Position = UDim2.new(1, -24, 1, -130)
+		atk.Parent.Position = UDim2.new(1, -24, 1, -180) -- (0.1.323, S2 QA: at -130 it sat 18 px over Roblox's Jump button)
 		attackHolder = atk.Parent
 		HUD.attackBtn = atk -- C3 Controllers/TutorialHints pulses it
 		atk.TextScaled = false

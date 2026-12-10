@@ -75,17 +75,56 @@ local CFrameFixed = setmetatable({
 	end,
 }, { __index = roblox.CFrame })
 
+-- Roblox's Random = PCG32 (tools/RobloxRandom.luau, checked against Studio). The stand-in used here before 0.1.341
+-- was a Lehmer generator, so every Random.new(seed) piece (hand-laid layouts, island shapes, islets, Kit.rng) baked
+-- differently from the map the server builds at runtime.
+local RobloxRandom = require("./RobloxRandom")
+-- Roblox names a new WedgePart "Wedge" (CornerWedgePart "CornerWedge", TrussPart "Truss"); Lune names it after its class.
+-- Voxelize copies the name into its step blocks ("Wedge_Step"), so the bake read "WedgePart_Step" where the runtime map
+-- says "Wedge_Step" (0.1.341 bake vs runtime check).
+local DEFAULT_NAME = { WedgePart = "Wedge", CornerWedgePart = "CornerWedge", TrussPart = "Truss", UnionOperation = "Union" }
+local InstanceFixed = setmetatable({
+	new = function(className, parent)
+		local inst = roblox.Instance.new(className)
+		local name = DEFAULT_NAME[className]
+		if name then
+			inst.Name = name
+		end
+		if parent then
+			inst.Parent = parent
+		end
+		return inst
+	end,
+}, { __index = roblox.Instance })
+-- Lune's GetDescendants lists breadth-first (A B C A1 B1 A11), Roblox's depth-first (A A1 A11 B B1 C), and world code
+-- leans on that order (VoxelBase pad marks keep the first blend of a tie, Voxelize / DeFlicker visit parts in it).
+-- implementMethod cannot replace a built-in method, so every `x:GetDescendants()` in a loaded module is rewritten
+-- to this depth-first walk (0.1.341: the sand ramps and pads of the bake differed from the runtime map).
+local function descendantsDFS(inst)
+	local out = {}
+	local function walk(o)
+		for _, c in o:GetChildren() do
+			table.insert(out, c)
+			walk(c)
+		end
+	end
+	walk(inst)
+	return out
+end
+local function patchSource(src)
+	return (string.gsub(src, "([%a_][%w_%.]*):GetDescendants%(%)", "__GV_DFS(%1)"))
+end
 local cache = {}
 local function req(mod)
 	local key = mod:GetFullName()
 	if cache[key] then return cache[key] end
-	local env = setmetatable({ script = mod, require = req, game = gameProxy, workspace = ws,
+	local env = setmetatable({ script = mod, require = req, game = gameProxy, workspace = ws, __GV_DFS = descendantsDFS,
 		Vector3 = roblox.Vector3, Vector2 = roblox.Vector2, Color3 = roblox.Color3, CFrame = CFrameFixed,
-		UDim2 = roblox.UDim2, UDim = roblox.UDim, Enum = roblox.Enum, Instance = roblox.Instance, Random = { new = function(seed) local s = (math.floor(math.abs(seed or 1)) % 2147483646) + 1; local function nxt() s = (s * 48271) % 2147483647; return s / 2147483647 end; return { NextNumber = function(_, a, b) a = a or 0; b = b or 1; return a + nxt() * (b - a) end, NextInteger = function(_, a, b) return a + math.min(b - a, math.floor(nxt() * (b - a + 1))) end } end },
+		UDim2 = roblox.UDim2, UDim = roblox.UDim, Enum = roblox.Enum, Instance = InstanceFixed, Random = RobloxRandom,
 		Font = roblox.Font,
 		ColorSequence = roblox.ColorSequence, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
 		NumberRange = roblox.NumberRange, PhysicalProperties = roblox.PhysicalProperties }, { __index = getfenv() })
-	local fn = luau.load(mod.Source, { debugName = mod:GetFullName(), environment = env })
+	local fn = luau.load(patchSource(mod.Source), { debugName = mod:GetFullName(), environment = env })
 	local r = fn()
 	cache[key] = r
 	return r

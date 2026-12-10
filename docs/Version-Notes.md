@@ -5199,3 +5199,33 @@ New version notes go at the END of the remake section.
     (`HUD.combatTagY`). The PvP pill moved from y 78 to y 56: under the compass ornament (ends at 54), clear of the
     BossIntro name (starts ~87 at its 0.55 scale) and of the target / boss bar (88). To check (PC): IN COMBAT above
     the Haki rings while fighting; PVP ON and a boss bar both readable in a boss fight.
+  * 0.1.343-remake (coordinator task: the owner's place held a baked World v61, so every Play destroyed it and rebuilt
+    the current World at runtime: "world built in 40.82s" / "44.14s" on two Plays of 0.1.340; and the Lune bake
+    build/GrandVoyage.rbxl did not match the map the server builds). Causes found by comparing a runtime build with the
+    bake per island (tools/world_fingerprint.luau: per World child, part count + an order-free hash of class, name,
+    position, size, material at whole studs; the same FP block runs in Studio):
+    1. bake.luau's Random shim was a Lehmer generator, not Roblox's. Roblox Random = PCG32 (the same as Luau
+       math.random): tools/RobloxRandom.luau is an exact pure-Luau copy (seeding, NextNumber() = 64-bit fraction,
+       NextNumber(a, b) = a * (1 - r) + b * r, NextInteger), checked against Studio numbers for 7 seeds + a 3000-value
+       mixed hash (tools/test_random.luau). bake.luau, test.luau, vterrain_bake.luau and export_char.luau use it.
+    2. Lune names Instance.new("WedgePart") "WedgePart"; Roblox names it "Wedge" (also CornerWedge, Truss, Union):
+       bake.luau's Instance.new sets the Roblox default name.
+    3. Lune's GetDescendants is breadth-first, Roblox's is depth-first preorder; code that walks GetDescendants and
+       keeps the first of a tie got another winner. bake.luau rewrites x:GetDescendants() into a DFS walk.
+    4. Lune 0.8.9 stores Vector3 / CFrame property values a few millionths off (Part.Position 6.4 reads back
+       6.399994, Size 0.8 -> 0.800003; a raw CFrame keeps the exact float). The Inkwell jetty plank (bottom exactly
+       GROUND - 1.5 = 6.0) then counted as a low quay in the bake and as ground in game, so the pad field and the sand
+       ramps south of Inkwell differed (+41 parts). VoxelBase.Finish now rounds part coordinates to 1/1000 stud
+       (q()) before they choose pad cells, the "under the sea" test and low-quay levels (structures + NPC discs).
+       This changes the runtime map a little (Bastion Rock +3 parts, Daybreak +2, Marmalade pads): WORLD_VERSION 74.
+    Result (whole-stud fingerprint, runtime vs bake, before the river change of 0.1.341 so both at the same code):
+    Ocean, SeaFloor, Islets, Forts identical; part counts equal on every island except Daybreak, Epilogue and
+    Marmalade (bake +1 each); before the fixes the counts were off on 5 islands (Inkwell +41). The hashes of the
+    big islands still differ: Lune's few-millionths storage moves values across .5 rounding edges and still flips
+    a few borderline choices (DeFlicker lifts, voxel ramps). Exact parity would need a Lune without that storage
+    loss (not tried: 0.8.9 is pinned in rokit.toml). So the bake is close but not the runtime map.
+    The owner's place gets its World from a Studio build instead: tools/studio_bake_world.luau (Edit mode, clones the
+    World code folder because Edit caches required modules, runs WorldBuilder.Build, then save / publish). A Play
+    then keeps the World (Build only rebuilds when WorldVersion differs) and skips the ~40 s rebuild.
+    Pitfalls: in Studio, require() of a cloned ModuleScript needs the clone parented (script.Parent); execute_luau
+    on the Server is unreachable while the server is inside the 40 s build.

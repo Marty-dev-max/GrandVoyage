@@ -218,6 +218,10 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
 - Lune's CFrame.lookAt is WRONG (flips Z). tools/bake.luau passes a fixed `CFrame.lookAt` (fromMatrix) to the world code;
   before v0.22.6 every lookAt-placed part of the baked map faced the wrong way (overlapping paths / quay). Any new
   Lune tool that runs game code must use the same shim. In-game Roblox lookAt is fine.
+  0.1.343: Lune also differs in Random (Roblox = PCG32: use tools/RobloxRandom.luau), GetDescendants order (Lune BFS,
+  Roblox DFS: bake.luau rewrites it), default part names (Wedge) and stores Vector3 / CFrame properties a few
+  millionths off: never let a game-code decision hang on an exact part coordinate (round first, VoxelBase q()).
+  The owner's place gets its World from tools/studio_bake_world.luau (Studio Edit build), not from the Lune bake.
 - Ships (v0.22.6): `ShipModel.DressHull` wraps every launched ship (player + NPC) in a real hull around the block deck:
   stepped V-hull, bulwarks + rail + stripe (gun ports at edge cannons), pointed prow + stem, transom; size class by
   length (Dinghy <= 12 rows, Sloop <= 16, Galleon) adds bowsprit / quarterdeck / stern castle + lanterns + figurehead.

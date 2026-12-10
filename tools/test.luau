@@ -12,8 +12,8 @@ local function req(mod)
 	local env = setmetatable({ script = mod, require = req, game = place,
 		Vector3 = roblox.Vector3, Vector2 = roblox.Vector2, Color3 = roblox.Color3, CFrame = roblox.CFrame,
 		UDim2 = roblox.UDim2, Enum = roblox.Enum, Instance = roblox.Instance,
-		-- same Random shim as tools/bake.luau (0.1.289: Config/Recruits picks Ideals / favourite dishes from the seed)
-		Random = { new = function(seed) local s = (math.floor(math.abs(seed or 1)) % 2147483646) + 1; local function nxt() s = (s * 48271) % 2147483647; return s / 2147483647 end; return { NextNumber = function(_, a, b) a = a or 0; b = b or 1; return a + nxt() * (b - a) end, NextInteger = function(_, a, b) return a + math.min(b - a, math.floor(nxt() * (b - a + 1))) end } end } }, { __index = getfenv() })
+		-- Roblox Random (tools/RobloxRandom.luau, same as tools/bake.luau) (0.1.289: Config/Recruits picks Ideals / favourite dishes from the seed)
+		Random = require("./RobloxRandom") }, { __index = getfenv() })
 	local fn = luau.load(mod.Source, { debugName = mod:GetFullName(), environment = env })
 	local r = fn()
 	cache[key] = r

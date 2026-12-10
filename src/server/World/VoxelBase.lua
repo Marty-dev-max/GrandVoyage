@@ -87,6 +87,13 @@ function VB.Snap(y)
 	return VB.GROUND + math.floor((y - VB.GROUND) / VB.STEP + 0.5) * VB.STEP
 end
 
+-- 0.1.341: part coordinates rounded to 1/1000 stud before they pick pad cells or low-quay levels. Lune 0.8.9 (the
+-- offline bake) stores Vector3 / CFrame properties a few millionths off (6.4 reads back 6.399994), so a plank whose
+-- bottom sat exactly on GROUND - 1.5 marked a low quay pad in the bake and ground level in game (Inkwell jetty).
+local function q(v)
+	return math.round(v * 1000) / 1000
+end
+
 local function inEnv(o, f)
 	if CollectionService:HasTag(o, "EnvPart") or CollectionService:HasTag(o, "Foam") then
 		return true
@@ -170,10 +177,10 @@ function VB.Finish(island, f, c: Vector3, r: number)
 			local ez = math.abs(cf.RightVector.Z) * s.X + math.abs(cf.UpVector.Z) * s.Y + math.abs(cf.LookVector.Z) * s.Z
 			local ey = math.abs(cf.RightVector.Y) * s.X + math.abs(cf.UpVector.Y) * s.Y + math.abs(cf.LookVector.Y) * s.Z
 			local p = cf.Position
-			if p.Y + ey > 4 then -- not under the sea
+			if q(p.Y + ey) > 4 then -- not under the sea
 				nStruct += 1
-				local x0, z0 = p.X - c.X - ex - STRUCT_MARGIN, p.Z - ez - STRUCT_MARGIN
-				local x1, z1 = p.X - c.X + ex + STRUCT_MARGIN, p.Z + ez + STRUCT_MARGIN
+				local x0, z0 = q(p.X - c.X - ex) - STRUCT_MARGIN, q(p.Z - ez) - STRUCT_MARGIN
+				local x1, z1 = q(p.X - c.X + ex) + STRUCT_MARGIN, q(p.Z + ez) + STRUCT_MARGIN
 				local i0, j0 = cellOf(x0, z0)
 				local i1, j1 = cellOf(x1, z1)
 				for j = j0, j1 do
@@ -182,7 +189,7 @@ function VB.Finish(island, f, c: Vector3, r: number)
 						if onLand(x, z) then
 							-- quays and docks below the ground keep their own low level
 							local y = groundAt(x, z)
-							local bottom = p.Y - ey
+							local bottom = q(p.Y - ey)
 							if bottom < VB.GROUND - 1.5 then
 								y = math.max(1, VB.Snap(bottom))
 							end
@@ -218,9 +225,9 @@ function VB.Finish(island, f, c: Vector3, r: number)
 	for _, m in ipairs(f:GetDescendants()) do
 		if m:IsA("Model") and CollectionService:HasTag(m, "NPC") then
 			local p = m:GetPivot().Position
-			local foot = p.Y - 2.6 -- ModelFactory.NPC root sits 2.6 above the feet
+			local foot = q(p.Y - 2.6) -- ModelFactory.NPC root sits 2.6 above the feet
 			-- an NPC on a low quay keeps the quay's level (like structures do), else the ground / hill top
-			disc(p.X - c.X, p.Z, NPC_CLEAR, foot < VB.GROUND - 1.5 and math.max(1, VB.Snap(foot)) or nil)
+			disc(q(p.X - c.X), q(p.Z), NPC_CLEAR, foot < VB.GROUND - 1.5 and math.max(1, VB.Snap(foot)) or nil)
 		end
 	end
 

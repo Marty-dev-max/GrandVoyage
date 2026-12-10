@@ -12,22 +12,9 @@ local place = roblox.deserializePlace(fs.readFile(process.args[1]))
 local mode = process.args[3] or "lineup"
 local RS = place:GetService("ReplicatedStorage")
 
+local RobloxRandom = require("./RobloxRandom") -- Roblox Random (PCG32), same as tools/bake.luau
 local function rng(seed)
-	local s = (math.floor(math.abs(seed or 1)) % 2147483646) + 1
-	local function nxt()
-		s = (s * 48271) % 2147483647
-		return s / 2147483647
-	end
-	return {
-		NextNumber = function(_, a, b)
-			a = a or 0
-			b = b or 1
-			return a + nxt() * (b - a)
-		end,
-		NextInteger = function(_, a, b)
-			return a + math.min(b - a, math.floor(nxt() * (b - a + 1)))
-		end,
-	}
+	return RobloxRandom.new(seed)
 end
 
 local cache = {}

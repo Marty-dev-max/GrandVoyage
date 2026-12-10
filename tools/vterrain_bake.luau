@@ -41,7 +41,7 @@ local CFrameFixed = setmetatable({
 		return roblox.CFrame.fromMatrix(at, right, right:Cross(look))
 	end,
 }, { __index = roblox.CFrame })
-local RandomShim = { new = function(seed) local s = (math.floor(math.abs(seed or 1)) % 2147483646) + 1; local function nxt() s = (s * 48271) % 2147483647; return s / 2147483647 end; return { NextNumber = function(_, a, b) a = a or 0; b = b or 1; return a + nxt() * (b - a) end, NextInteger = function(_, a, b) return a + math.min(b - a, math.floor(nxt() * (b - a + 1))) end } end }
+local RandomShim = require("./RobloxRandom") -- Roblox Random (PCG32), see tools/RobloxRandom.luau
 local cache = {}
 local function req(mod)
 	local key = mod:GetFullName()

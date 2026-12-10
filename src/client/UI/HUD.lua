@@ -1460,6 +1460,11 @@ local function buildSkillBar()
 				return
 			end
 			local vp = cam.ViewportSize
+			-- (0.1.325, S2 QA: the Haki row sits right above the attack button on touch: LOCK / BLOCK go above it)
+			local toki = UI.Root:FindFirstChild("TokiBars")
+			if toki and toki.Visible and toki.AbsoluteSize.Y > 0 then
+				top = math.min(top, toki.AbsolutePosition.Y)
+			end
 			local y = vp.Y - top + 8 -- (attack top -> gap; the side guis keep the top-bar inset, both reach the screen bottom)
 			for _, name in ipairs({ "ShiftLockButton", "GuardButton" }) do
 				local g = player.PlayerGui:FindFirstChild(name)
@@ -1473,6 +1478,14 @@ local function buildSkillBar()
 		end
 		atk:GetPropertyChangedSignal("AbsolutePosition"):Connect(stackSide)
 		atk:GetPropertyChangedSignal("AbsoluteSize"):Connect(stackSide)
+		task.spawn(function()
+			local toki = UI.Root:WaitForChild("TokiBars", 20)
+			if toki then
+				toki:GetPropertyChangedSignal("Visible"):Connect(stackSide)
+				toki:GetPropertyChangedSignal("AbsolutePosition"):Connect(stackSide)
+				toki:GetPropertyChangedSignal("AbsoluteSize"):Connect(stackSide)
+			end
+		end)
 		task.spawn(function()
 			for _, name in ipairs({ "ShiftLockButton", "GuardButton" }) do
 				player.PlayerGui:WaitForChild(name, 20)
@@ -2213,10 +2226,11 @@ function HUD.Layout()
 	-- GUI v2 phase B: the Mastery orbs live in the vitals cluster (no tubes bottom-right any more). Haki icons
 	-- (UI/TokiBars) sit centred just above HP / SP; touch screens keep them above the attack button (touch buttons)
 	if UI.IsMobile and attackHolder then
-		TokiBars.Place(UDim2.new(1, -24, 1, -(130 + attackHolder.Size.Y.Offset + 12)), 0.95, Vector2.new(1, 1)) -- 0.1.271: touch buttons above the attack button
+		-- (0.1.325: the attack button's foot moved from -130 to -180 in 0.1.323; these followed the old number)
+		TokiBars.Place(UDim2.new(1, -24, 1, -(180 + attackHolder.Size.Y.Offset + 12)), 0.95, Vector2.new(1, 1)) -- 0.1.271: touch buttons above the attack button
 		if rocketHolder then
 			-- left of the attack button, level with its foot
-			rocketHolder.Position = UDim2.new(1, -(24 + attackHolder.Size.X.Offset + 10), 1, -130)
+			rocketHolder.Position = UDim2.new(1, -(24 + attackHolder.Size.X.Offset + 10), 1, -180)
 		end
 	else
 		TokiBars.Place(UDim2.new(0.5, 0, 1, -(HUD.vitalsTop + 6)), compact and 0.85 or 1, Vector2.new(0.5, 1))

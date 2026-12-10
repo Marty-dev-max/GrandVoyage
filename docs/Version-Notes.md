@@ -4976,3 +4976,9 @@ New version notes go at the END of the remake section.
     keep fixed pixel offsets, the attack button scales with the UI. HUD now stacks them above the attack button from
     its live AbsolutePosition / AbsoluteSize (8 px gaps, right edges lined up): BLOCK -> LOCK -> attack -> Jump, on
     every attack-button move / resize and once both guis exist. To check (phone sim): no overlap in that column.
+  * 0.1.325-remake (S2 QA on 0.1.324: BLOCK / LOCK / attack / Jump clear, orb tooltip gone on touch, Tilted Menus
+    setting does persist (an earlier Play loaded before the save landed); left: the Haki row overlapped the attack
+    button's top-left by ~22x9 px): the touch Haki row (UI/TokiBars) and the rocket button still used the attack
+    button's old -130 foot; both follow -180 now (Haki row 12 above the attack button, rocket level with its foot), and
+    the LOCK / BLOCK stack starts above the Haki row when it is visible (re-stacked on its Visible / move / resize).
+    Right column on a phone, top to bottom: BLOCK, LOCK, Haki row, attack, Jump.

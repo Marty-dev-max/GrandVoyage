@@ -36,21 +36,26 @@ local function excluded()
 	return list
 end
 
--- is there water here, or a beach / dock / reef just under the surface? (only the map counts as land)
+-- is there water here, or a beach / dock / reef just under the surface? 0.1.348 (owner: no splash when you set out
+-- in a boat): a ship's deck / hull counts as "not water" too, so stepping, sitting or being placed aboard never splashes
 local function openWater(x, z)
 	local list = {}
-	for _, name in ipairs({ "World", "Handmade", "VoxelTerrainTest" }) do
+	for _, name in ipairs({ "World", "Handmade", "VoxelTerrainTest", "Ships" }) do
 		local f = workspace:FindFirstChild(name)
 		if f then
 			table.insert(list, f)
 		end
 	end
 	landRay.FilterDescendantsInstances = list
-	local hit = workspace:Raycast(Vector3.new(x, SEA + 2.5, z), Vector3.new(0, -4.5, 0), landRay)
+	local hit = workspace:Raycast(Vector3.new(x, SEA + 12, z), Vector3.new(0, -14, 0), landRay)
 	if not hit then
 		return true
 	end
 	local m = hit.Instance
+	local ships = workspace:FindFirstChild("Ships")
+	if ships and m:IsDescendantOf(ships) then
+		return false
+	end
 	return m.Material == Enum.Material.Water or (m.Parent ~= nil and m.Parent.Name == "Ocean")
 end
 

@@ -5264,3 +5264,8 @@ New version notes go at the END of the remake section.
     hidden rows skipped), not the frame edge (the text overflowed it: frame 270, text 287), + 12 px gap. BossIntro
     re-measures every 0.2 s while its bar stays up (`placeShift`), so a new or longer quest title moves the boss name /
     HP bar / damage panel along. PC unchanged. To check (phone sim, boss fight, long quest title): no overlap.
+  * 0.1.348-remake (water lane, owner 11 Dec: "coast within 3 s", "no splash when the boat sets out", wake + 121 deg
+    duck dive OK): ShipService ROW_COAST is now a time (2.5 s): when the RowHelm seat empties, ship.coastRate =
+    max(|speed|, 2 x SCALE) / ROW_COAST is fixed once and the boat slows linearly to 0 (cleared when someone sits).
+    WaterFX.openWater casts from SEA+12 down 14 against World / Handmade / VoxelTerrainTest / Ships and treats a
+    ship hit as "not water": a character or crew placed on a deck at launch no longer fires a splash.

@@ -621,6 +621,19 @@ function GW.Start()
 				return false, "no quest"
 			end
 			local v = tostring(data.value)
+			local back = v:match("^step:(%w+)$") -- 0.1.303 (S2 QA): "step:T03" puts the main story back after a board test
+			if back then
+				if not Quests.ById[back] then
+					return false, "no quest step " .. back
+				end
+				p.quest.step = Quests.ById[back].index
+				p.quest.progress = 0
+				p.quest.pro = nil
+				R.PlayerService.MarkDirty(player)
+				R.QuestService.Check(player)
+				R.QuestService.Push(player, true)
+				return true, "main story at " .. back
+			end
 			if v == "open" then
 				p.quest.step = Quests.ById.E05.index
 				p.quest.progress = 0
@@ -756,6 +769,25 @@ function GW.Start()
 				arg = tostring(#require(Shared.Config.OriginChapters).Chapters[id].steps)
 			end
 			return R.OriginChapterService.AdminSet(player, id .. (arg ~= "" and (":" .. arg) or ""))
+		elseif data.cmd == "origin" then -- 0.1.303 (S2 QA): switch this save's Origin (chapter tests for the other Origins)
+			local p = R.PlayerService.Profile(player)
+			local Origins = require(Shared.Config.Origins)
+			local v = tostring(data.value or "")
+			if not p then
+				return false, "no profile"
+			end
+			if not Origins.List[v] then
+				local ids = {}
+				for id in pairs(Origins.List) do
+					table.insert(ids, id)
+				end
+				table.sort(ids)
+				return false, "Origin is " .. tostring(p.origin) .. "; pick one of " .. table.concat(ids, ", ")
+			end
+			p.origin = v
+			player:SetAttribute("Origin", v)
+			R.PlayerService.MarkDirty(player)
+			return true, "Origin = " .. v
 		elseif data.cmd == "wfclear" then -- 0.1.101: wipe the Studio World First store + your own claims
 			return R.WorldFirstService.Clear(player)
 		elseif data.cmd == "clearflag" then -- 0.1.120 (O9): reset a crew flag: value = crew name / id, else the target's crew

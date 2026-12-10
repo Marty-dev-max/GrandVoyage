@@ -4602,3 +4602,8 @@ New version notes go at the END of the remake section.
     buttons, secret mini bosses, Trials board, which needs main quest E05); 0.1.301 partly (Skills page + tab
     badges, title update log). Test-save side effects: Pirates standing set to 60 (tier 2), Ch2_MarineCadet done
     and Ch3 open, prologues run for 4 Origins then switched off, ship slot 2 docked at Bastion Rock.
+* 0.1.303-remake (S2 QA, leftovers test): two Dev commands for testing on one save.
+  - Admin `origin` "<OriginId>": switch this save's Origin (p.origin + attribute Origin), so the other Origins'
+    chapters (Castaway choice, their secrets) can be run without a new character. Dev tab Origin Chapters: Origin:
+    Castaway / Origin: Marine Cadet buttons. A wrong id answers with the current Origin and the list.
+  - Admin `trials` "step:<QuestId>": put the main story back (e.g. "step:T05") after "open" jumped it to E05.

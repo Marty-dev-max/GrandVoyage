@@ -4898,3 +4898,11 @@ New version notes go at the END of the remake section.
     the skill row (cosmetic). Client log "The Parent property of Wedge_Step is locked" is not from the UI.
   - To check (Device Simulator phone): Bag / Skills / Settings tops + X below the top bar and tappable, skill tree
     nodes tappable and a finger drag pans 1:1, popup X easy to hit, no Hotkeys tab.
+  * 0.1.318-remake (S2 QA phone check of 0.1.317: PASS for windows below the top bar, no Hotkeys tab, bigger popup
+    X, zoom column, 1:1 touch pan; BUG: the skill tree's first view was the empty bottom-right corner): the tree's
+    centring mixed units. CanvasPosition is in the same scaled pixels as AbsoluteCanvasSize / AbsoluteWindowSize;
+    fit(true) used the unscaled TREE_SIZE * zoom and overshot by the screen UIScale (phone 0.7: 506,534 instead of
+    ~315,333). Now (AbsoluteCanvasSize - AbsoluteWindowSize) / 2. The mouse drag-pan uses the same space (pointer
+    delta 1:1, max = AbsoluteCanvasSize - AbsoluteWindowSize; it divided by the screen scale before, a bit fast on
+    small PC windows). To check: open Skills on a phone and on PC: the core sits in the middle of the view.
+    S2 also saw Win_Pets open behind Skills once after orb + Skills hex taps (no repro).

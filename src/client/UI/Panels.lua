@@ -1276,8 +1276,14 @@ local function skillTreeCanvas(left, p, list, core, onPick)
 		scale.Scale = z
 		sc.CanvasSize = UDim2.fromOffset(TREE_SIZE * z, TREE_SIZE * z)
 		if center then
-			local w = sc.AbsoluteWindowSize
-			sc.CanvasPosition = Vector2.new(math.max(0, (TREE_SIZE * z - w.X) / 2), math.max(0, (TREE_SIZE * z - w.Y) / 2))
+			-- 0.1.318 (S2 QA phone: the first view was the empty bottom-right corner): CanvasPosition is in the same
+			-- (scaled) pixels as AbsoluteCanvasSize / AbsoluteWindowSize; the old maths took the unscaled canvas
+			-- (TREE_SIZE * zoom) and overshot by the screen UIScale (0.7 on a phone: 506 instead of 315)
+			local ac, w = sc.AbsoluteCanvasSize, sc.AbsoluteWindowSize
+			if ac.X < 1 then
+				ac = Vector2.new(TREE_SIZE * z, TREE_SIZE * z) -- (no layout yet: harness)
+			end
+			sc.CanvasPosition = Vector2.new(math.max(0, (ac.X - w.X) / 2), math.max(0, (ac.Y - w.Y) / 2))
 		end
 	end
 	fit(false)
@@ -1332,11 +1338,12 @@ local function skillTreeCanvas(left, p, list, core, onPick)
 					pan.moved = true
 				end
 				if pan.moved then
-					-- screen pixels -> canvas pixels (the window / screen UIScales magnify the canvas)
-					local k = sc.CanvasSize.X.Offset > 0 and sc.AbsoluteCanvasSize.X / sc.CanvasSize.X.Offset or 1
-					local maxX = math.max(0, sc.CanvasSize.X.Offset - sc.AbsoluteWindowSize.X / math.max(k, 0.01))
-					local maxY = math.max(0, sc.CanvasSize.Y.Offset - sc.AbsoluteWindowSize.Y / math.max(k, 0.01))
-					local want = pan.from - d / math.max(k, 0.01)
+					-- 0.1.318: CanvasPosition is in the scaled pixels the pointer moves in (Absolute* space), so the
+					-- tree follows the pointer 1:1 (it divided by the screen scale before: too fast on small screens)
+					local ac, aw = sc.AbsoluteCanvasSize, sc.AbsoluteWindowSize
+					local maxX = math.max(0, ac.X - aw.X)
+					local maxY = math.max(0, ac.Y - aw.Y)
+					local want = pan.from - d
 					sc.CanvasPosition = Vector2.new(math.clamp(want.X, 0, maxX), math.clamp(want.Y, 0, maxY))
 				end
 			end

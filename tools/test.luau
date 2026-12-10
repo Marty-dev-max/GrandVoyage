@@ -2390,6 +2390,20 @@ do
 	end
 	print("  living world L5 (gates / shanty / chatter):", errors == before)
 end
+-- 0.1.327-remake: monsters back off facing the player (MobBrain face lock + step-back clip)
+do
+	local before = errors
+	local BS = GameConfig.MobAI.BackStep
+	check(BS and BS.Speed > 0 and BS.Speed < 1 and BS.Time > 0 and BS.Hold >= 0 and BS.Turn > 0, "BackStep numbers")
+	local Clips = req(Shared.Config.AnimClips)
+	local sb = Clips.Mon_StepBack
+	check(sb and sb.rig == "Mon" and sb.loop == true and sb.priority == Clips.Mon_Walk.priority, "Mon_StepBack: a Mon movement loop like Mon_Walk")
+	check(sb and sb.keys[#sb.keys].t == sb.length, "Mon_StepBack: last key at its length (seamless loop)")
+	check(Clips.Loco_Back ~= nil and Clips.Loco_Back.rig == "R15", "Loco_Back (R15 mobs backpedal)")
+	local brainSrc = place:GetService("ServerScriptService"):FindFirstChild("MobBrain", true).Source
+	check(string.find(brainSrc, "function B.FaceLock", 1, true) ~= nil and string.find(brainSrc, "AutoRotate = true", 1, true) ~= nil, "MobBrain face lock gives AutoRotate back")
+	print("  back-off facing the player (0.1.327):", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

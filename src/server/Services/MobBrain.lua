@@ -84,6 +84,78 @@ local function face(mob, pos)
 	end
 end
 
+-- ===== face lock (0.1.327, owner: backing off looked like walking in circles) =====
+-- While it backs off or circles, the monster keeps its face on `on` (a BasePart, usually the player's root): the
+-- Humanoid stops turning toward where it walks (AutoRotate off) and an AlignOrientation turns it smoothly instead.
+-- MonsterService.step calls B.FaceStep every AI step; the lock ends by itself at faceUntil.
+local function faceAo(mob)
+	local ao = mob.faceAo
+	if ao and ao.Parent == mob.root then
+		return ao
+	end
+	local att = Instance.new("Attachment")
+	att.Name = "FaceLockAtt"
+	att.Parent = mob.root
+	ao = Instance.new("AlignOrientation")
+	ao.Name = "FaceLock"
+	ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	ao.Attachment0 = att
+	ao.MaxTorque = math.huge
+	ao.Responsiveness = A.BackStep.Turn
+	ao.Enabled = false
+	ao.Parent = mob.root
+	mob.faceAo = ao
+	return ao
+end
+
+local function faceFree(mob)
+	mob.faceUntil, mob.faceOn = nil, nil
+	if mob.faceAo then
+		mob.faceAo.Enabled = false
+	end
+	if mob.hum then
+		mob.hum.AutoRotate = true
+	end
+	if mob.backSlow then
+		mob.backSlow = nil
+		if mob.hum then
+			mob.hum.WalkSpeed = mob.def.moveSpeed
+		end
+	end
+end
+B.FaceFree = faceFree
+
+local function faceAim(mob)
+	local d = flat(mob.faceOn.Position - mob.root.Position)
+	if d.Magnitude > 0.5 then
+		mob.faceAo.CFrame = CFrame.lookAt(Vector3.zero, d.Unit)
+	end
+end
+
+function B.FaceLock(mob, on, now, hold)
+	if not (mob.hum and mob.root and on) then
+		return
+	end
+	local ao = faceAo(mob)
+	mob.faceOn = on
+	mob.faceUntil = math.max(mob.faceUntil or 0, now + hold)
+	mob.hum.AutoRotate = false
+	faceAim(mob)
+	ao.Enabled = true
+end
+
+function B.FaceStep(mob, now)
+	if not mob.faceUntil then
+		return
+	end
+	local on = mob.faceOn
+	if now >= mob.faceUntil or BUSY[mob.state] or mob.state == "retreat" or not on or not on.Parent or not mob.hum or not mob.faceAo then
+		faceFree(mob)
+		return
+	end
+	faceAim(mob)
+end
+
 -- the same group: the same spawn zone, or the same kind of monster
 local function sameGroup(a, b)
 	return (a.zone ~= nil and a.zone == b.zone) or a.def.id == b.def.id
@@ -518,6 +590,8 @@ function B.Fight(mob, troot, now)
 			end
 		end
 		if best and bestD > 10 then
+			mob.backUntil, mob.backHoldAt = nil, nil
+			faceFree(mob) -- a low-HP run to an ally turns and runs
 			setState(mob, "retreat")
 			mob.retreatTo = best
 			mob.retreatUntil = now + A.RetreatTime
@@ -538,9 +612,20 @@ function B.Fight(mob, troot, now)
 		mob.hum.WalkSpeed = mob.def.moveSpeed
 		setState(mob, "fight")
 	end
-	-- stepping back after a swing
-	if mob.backUntil and now < mob.backUntil then
-		return true
+	-- stepping back after a swing: backpedals facing the player (face lock), then holds its ground a beat
+	if mob.backUntil then
+		if now < mob.backUntil then
+			if mob.backHoldAt and now >= mob.backHoldAt then
+				mob.backHoldAt = nil
+				mob.hum:MoveTo(mob.root.Position)
+			end
+			return true
+		end
+		mob.backUntil, mob.backHoldAt = nil, nil
+		if mob.backSlow then
+			mob.backSlow = nil
+			mob.hum.WalkSpeed = mob.def.moveSpeed
+		end
 	end
 	-- guard up: faces the player and does not swing
 	if mob.blockUntil and mob.blockStart and now >= mob.blockStart then
@@ -564,8 +649,23 @@ function B.AfterSwing(mob, troot, now)
 	if math.random() < A.BackOffChance then
 		local away = flat(mob.root.Position - troot.Position)
 		if away.Magnitude > 0.1 then
-			mob.backUntil = now + 0.7
-			mob.hum:MoveTo(mob.root.Position + away.Unit * A.BackOffDist)
+			-- 0.1.327 (owner): it used to turn its back, walk off and turn round again (read as walking in circles).
+			-- Now, once the swing's strike is out, it backpedals facing the player, then holds before it closes in.
+			local BS = A.BackStep
+			local strike = Anim.Strike(mob.attackClip or "Mon_Attack")
+			mob.backUntil = now + strike + BS.Time + BS.Hold
+			mob.backHoldAt = now + strike + BS.Time
+			B.FaceLock(mob, troot, now, strike + BS.Time + BS.Hold)
+			task.delay(strike, function()
+				if mob.dead or not mob.hum or not mob.root or mob.backUntil == nil or mob.state ~= "fight" then
+					return
+				end
+				local back = flat(mob.root.Position - troot.Position)
+				back = back.Magnitude > 0.1 and back.Unit or away.Unit
+				mob.backSlow = true
+				mob.hum.WalkSpeed = mob.def.moveSpeed * BS.Speed
+				mob.hum:MoveTo(mob.root.Position + back * A.BackOffDist)
+			end)
 		end
 	elseif now >= (mob.blockReadyAt or 0) and math.random() < G.Chance then
 		local start = now + 0.6 -- after the swing's strike

@@ -164,6 +164,11 @@ function Anim.Stop(humanoid, name, fade)
 	end
 end
 
+-- 0.1.327: can every client see this clip when the SERVER plays it? (uploaded, or a Studio test where runtime builds work)
+function Anim.Playable(name)
+	return Clips[name] ~= nil and (Ids[name] ~= nil or RunService:IsStudio())
+end
+
 function Anim.Strike(name)
 	local c = Clips[name]
 	return c and c.strike or 0.12

@@ -337,6 +337,8 @@ function T.Pack(mob, troot, player, now)
 	local ang = math.atan2(off.Z, off.X) + mob.circleDir * 0.5
 	local spot = troot.Position + Vector3.new(math.cos(ang), 0, math.sin(ang)) * P.Ring
 	mob.hum.WalkSpeed = mob.def.moveSpeed
+	-- 0.1.327 (owner): stalking round the player (and backing out to the ring) keeps its face on them, no turn-and-walk
+	Brain.FaceLock(mob, troot, now, 0.5)
 	Nav.Go(mob, spot, now, true)
 	return true
 end

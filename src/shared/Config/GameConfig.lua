@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.326-remake",
+	Version = "0.1.327-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -330,6 +330,12 @@ local GameConfig = {
 	MobAI = {
 		SightHalf = 65, SightMult = 1.5, Near = 0.5, HearRadius = 32, HearSpeed = 21, SuspectTime = 1.3, LookEvery = 6,
 		CallRadius = 45, RetreatHp = 0.3, RetreatTime = 4, BackOffChance = 0.35, BackOffDist = 7,
+		-- 0.1.327 (owner: a monster backing off turned its back, walked off and turned round again = walked in circles):
+		-- a back-off after a swing and the pack's circling keep the face on the player (MobBrain.FaceLock:
+		-- AutoRotate off + an AlignOrientation, Turn = its responsiveness). The back-off backpedals at Speed x moveSpeed
+		-- for Time s (clip Mon_StepBack / R15 Loco_Back), then holds its ground Hold s before it closes in again.
+		-- A low-HP retreat to an ally and a broken monster's flight still turn and run.
+		BackStep = { Speed = 0.6, Time = 1.0, Hold = 0.35, Turn = 18 },
 		Block = { Chance = 0.3, Time = 1.2, Mult = 0.3, PostureMax = 60, PostureHit = 22, BreakStun = 1.4, Cooldown = 4 }, -- PostureHit: flat posture per blocked blow (3 quick blows break it)
 		Morale = { Start = 100, AllyDied = 30, LeaderDied = 70, LowHp = 25, Outclassed = 30, OutclassRatio = 2.2, Recover = 5, LeaderRadius = 150,
 			-- 0.1.43: a blow that would kill a humanoid may make it yield instead (once per life): base chance, + when the

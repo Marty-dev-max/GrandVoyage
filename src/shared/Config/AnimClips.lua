@@ -792,6 +792,21 @@ local PASS = { Body = { -3, 0, 0 }, Head = { 3, 0, 0 }, WingL = { 0, 0, -30 }, W
 C.Mon_Walk = { rig = "Mon", loop = true, priority = "Movement", length = 0.6, keys = {
 	{ t = 0, pose = stride(1) }, { t = 0.15, pose = PASS }, { t = 0.3, pose = stride(-1) }, { t = 0.45, pose = PASS }, { t = 0.6, pose = stride(1) },
 } }
+-- 0.1.327 (owner: backing off read as walking in circles): a wary backpedal played instead of Mon_Walk while the
+-- monster backs away facing the player (MobBrain face lock): body leans back, head stays on the foe, arms / wings
+-- up on guard, short quick steps with the feet reaching BACK first (stride reversed), tail low for balance.
+-- +X on Body tips the front up (leans back), like Mon_SerpentBite's Head.
+local function backStride(s)
+	return { LegL = { -24 * s, 0, 0 }, LegR = { 24 * s, 0, 0 }, LegFL = { -20 * s, 0, 0 }, LegBR = { -20 * s, 0, 0 }, LegFR = { 20 * s, 0, 0 }, LegBL = { 20 * s, 0, 0 },
+		ArmL = { 34, 0, -6 }, ArmR = { 34, 0, 6 }, Body = { 7, 3 * s, 2 * s }, Head = { -9, -3 * s, 0 }, Tail = { -6, 12 * s, 0 },
+		WingL = { 0, 0, 20 }, WingR = { 0, 0, -20 } }
+end
+local BACK_PASS = { LegL = { 6, 0, 0 }, LegR = { 6, 0, 0 }, LegFL = { 5, 0, 0 }, LegFR = { 5, 0, 0 }, LegBL = { 5, 0, 0 }, LegBR = { 5, 0, 0 },
+	ArmL = { 40, 0, -6 }, ArmR = { 40, 0, 6 }, Body = { 10, 0, 0 }, Head = { -12, 0, 0 }, Tail = { -8, 0, 0 },
+	WingL = { 0, 0, 8 }, WingR = { 0, 0, -8 } }
+C.Mon_StepBack = { rig = "Mon", loop = true, priority = "Movement", length = 0.5, keys = {
+	{ t = 0, pose = backStride(1) }, { t = 0.125, pose = BACK_PASS }, { t = 0.25, pose = backStride(-1) }, { t = 0.375, pose = BACK_PASS }, { t = 0.5, pose = backStride(1) },
+} }
 C.Mon_Attack = { rig = "Mon", priority = "Action", strike = 0.24, keys = {
 	{ t = 0 },
 	{ t = 0.14, pose = { ArmR = { 150, 0, 0 }, ArmL = { 90, 0, 0 }, Body = { 10, 0, 0 }, Head = { 14, 0, 0 }, LegFL = { -35, 0, 0 }, LegFR = { -35, 0, 0 }, Tail = { 0, 35, 0 }, WingL = { 0, 0, 45 }, WingR = { 0, 0, -45 } } },

@@ -377,6 +377,11 @@ function MS.Spawn(monsterId, position, opts)
 				r15Loop(hum, "Idle", 1)
 				mob.walkTrack = r15Loop(hum, "Walk", 0.01)
 				mob.walkRate = 14
+				-- 0.1.327: backpedal while backing off facing the player (the player's Shift Lock back-walk, legs only)
+				if Anim.Playable("Loco_Back") then
+					mob.backTrack = Anim.Play(hum, "Loco_Back", { fade = 0, weight = 0.01 })
+					mob.backRate = 10
+				end
 				mob.attackClip = model:GetAttribute("AttackClip")
 				mob.hitClip = "Hurt"
 				-- 0.1.185: a carry loop over the upper body (rifle monsters hold the musket at port arms)
@@ -387,6 +392,11 @@ function MS.Spawn(monsterId, position, opts)
 			else
 				Anim.Play(hum, "Mon_Idle", { fade = 0 })
 				mob.walkTrack = Anim.Play(hum, "Mon_Walk", { fade = 0, weight = 0.01 })
+				-- 0.1.327: a wary backpedal while backing off facing the player (runtime build in Studio until uploaded)
+				if Anim.Playable("Mon_StepBack") then
+					mob.backTrack = Anim.Play(hum, "Mon_StepBack", { fade = 0, weight = 0.01 })
+					mob.backRate = 6
+				end
 			end
 			mob.walkW = 0
 		end)
@@ -757,6 +767,11 @@ local function sleep(mob)
 		mob.walkW = 0
 		mob.walkTrack:AdjustWeight(0.01, 0.2)
 	end
+	if mob.backTrack then
+		mob.backW = 0
+		mob.backTrack:AdjustWeight(0.01, 0.2)
+	end
+	Brain.FaceFree(mob)
 end
 
 local function wake(mob)
@@ -1793,6 +1808,7 @@ local function step(mob, now)
 		mob.stance = math.max(0, mob.stance - ST.Drain * 0.2) -- one AI step = 0.2 s
 		stanceBar(mob)
 	end
+	Brain.FaceStep(mob, now) -- 0.1.327: a back-off / circling monster keeps its face on the player, then lets go
 	if mob.knockUntil and now < mob.knockUntil then
 		return -- skidding back from a knockback (MS.Knockback)
 	end
@@ -1801,12 +1817,20 @@ local function step(mob, now)
 	-- walk cycle: blend in with the speed, play faster when running
 	if mob.walkTrack then
 		local v = mob.root.AssemblyLinearVelocity
-		local speed = Vector3.new(v.X, 0, v.Z).Magnitude
+		local flatV = Vector3.new(v.X, 0, v.Z)
+		local speed = flatV.Magnitude
 		local w = math.clamp(speed / math.max(4, def.moveSpeed * 0.6), 0, 1)
-		if math.abs(w - mob.walkW) > 0.08 then
-			mob.walkW = w
-			mob.walkTrack:AdjustWeight(math.max(0.01, w), 0.2)
+		-- 0.1.327: moving backward under the face lock plays the step-back loop instead of the walk
+		local back = mob.backTrack ~= nil and mob.faceUntil ~= nil and speed > 1 and flatV:Dot(mob.root.CFrame.LookVector) < -0.5 * speed
+		local fw, bw = back and 0 or w, back and w or 0
+		if math.abs(fw - mob.walkW) > 0.08 or math.abs(bw - (mob.backW or 0)) > 0.08 then
+			mob.walkW, mob.backW = fw, bw
+			mob.walkTrack:AdjustWeight(math.max(0.01, fw), 0.2)
 			mob.walkTrack:AdjustSpeed(math.clamp(speed / (mob.walkRate or 8), 0.6, 2))
+			if mob.backTrack then
+				mob.backTrack:AdjustWeight(math.max(0.01, bw), 0.15)
+				mob.backTrack:AdjustSpeed(math.clamp(speed / (mob.backRate or 6), 0.6, 2))
+			end
 		end
 	end
 	-- remake R6: surrendering / fleeing / leaving monsters only do that

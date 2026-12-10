@@ -4986,3 +4986,23 @@ New version notes go at the END of the remake section.
     high and BLOCK sat 7 px over the CurrencyRow): the stack read the TokiBars frame top, which is ~60 px above its
     rings (bottom-aligned list in a taller frame). It now uses the top of the visible ring frames inside TokiBars and
     re-stacks when a ring shows / hides / moves. Expected (iPhone 17 Pro landscape): LOCK ~y66-102, BLOCK ~y22-58.
+  * 0.1.327-remake (monster AI lane; owner: "when a monster backs off let it step back; now it turns its back,
+    walks off and comes back, like walking in circles"): `MobBrain` face lock = `B.FaceLock(mob, part, now, hold)`
+    (Humanoid.AutoRotate off + an AlignOrientation "FaceLock" on the root, OneAttachment, Responsiveness
+    MobAI.BackStep.Turn, aimed at the part every AI step by `B.FaceStep`, called at the top of MonsterService.step;
+    ends by itself at faceUntil, on a Busy state (flee / surrender / leave) or the low-HP "retreat", and in `sleep`
+    via `B.FaceFree`, which gives AutoRotate and the walk speed back). Users: (1) `B.AfterSwing` back-off now waits
+    for the swing's strike, then backpedals BackOffDist at BackStep.Speed x moveSpeed for BackStep.Time facing the
+    player, then holds BackStep.Hold before it re-engages (mob.backUntil / backHoldAt / backSlow); (2)
+    `MobTactics.Pack` ring circlers (waiting for a turn) face the player while they circle / back out to the ring.
+    Not changed (owner's spec): the low-HP run to an ally and a broken monster's flight still turn and run; the
+    flanker runs to the player's back. Animation: new clip `Mon_StepBack` (AnimClips, Mon rig, loop 0.5 s, Movement:
+    body leans back, head on the foe, arms / wings up, reversed short strides), built to
+    assets/anims/Mon_StepBack.rbxm. MonsterService loads it as mob.backTrack next to Mon_Walk (R15 mobs: the player
+    clip Loco_Back) and the walk-cycle block gives the weight to backTrack instead of walkTrack while the face lock
+    holds and the root moves backward (velocity . LookVector < -0.5 x speed). NOT uploaded: Studio MCP refused the
+    upload (this worktree's assets/anims is not an approved upload folder), so it plays from the runtime
+    KeyframeSequenceProvider build in Studio only; `Anim.Playable(name)` (uploaded id or Studio) keeps a live server
+    from playing it (the mob then backpedals with the normal walk loop). To ship: upload Mon_StepBack (owner Animation
+    asset) and put the id in Config/Animations + uploaded.json. test.luau "back-off facing the player". Offline only
+    (selene + test.luau); Studio check queued with S2 QA.

@@ -51,6 +51,25 @@ local function on()
 	return not ok or cfg.VoxelIslands ~= false
 end
 
+-- 0.1.336 (owner: "a sand slope under every island so people in the water can climb out, and docking ships scrape
+-- to a stop instead of running up onto the island"): VoxelTerrain's sand ramps, from the game's sea floor
+-- (GameConfig.Swim.SeaFloorY) up to RAMP_BEACH steps above the sea in front of tall land. The ramp reaches
+-- (RAMP_BEACH - floor) columns past the coast, so the column grid gets RAMP_EXTRA raw studs more sea round it.
+local RAMP_BEACH = 3 -- 3 steps = the beach tops out 3.25 studs above the sea in game
+local RAMP_EXTRA = 80 -- raw studs (20 columns; a multiple of CELL so no column moves)
+function VB.Ramp()
+	local ok, cfg = pcall(function()
+		return require(ReplicatedStorage.Shared.Config.GameConfig)
+	end)
+	if ok and cfg.SandRamps == false then
+		return nil
+	end
+	local S = ok and cfg.WorldScale or 1.5
+	local floorY = ok and cfg.Swim and cfg.Swim.SeaFloorY or -44
+	-- world y = (generator y - LIFT) x S
+	return { floorY = floorY / S + VB.LIFT, beach = RAMP_BEACH, extra = RAMP_EXTRA }
+end
+
 function VB.Want(island)
 	return on() and not island.floating and VB.Islands[island.id] ~= nil
 end
@@ -265,7 +284,7 @@ function VB.Finish(island, f, c: Vector3, r: number)
 	local map = VT.Generate({
 		seed = cfg.seed, radius = r, margin = margin, cell = VB.CELL, step = VB.STEP, simCell = 10,
 		peak = cfg.peak, temp = cfg.temp, humid = cfg.humid, nRanges = cfg.nRanges, trees = cfg.trees or 1,
-		padAt = padAt, padGrass = true, shape = shape, yield = yield,
+		padAt = padAt, padGrass = true, shape = shape, yield = yield, ramp = VB.Ramp(),
 	})
 	local model, stats = VI.Build(map, Vector3.new(c.X, -VB.LIFT, c.Z), f, { name = "Terrain", yield = yield, grass = island.palette and island.palette.grass })
 
@@ -275,6 +294,14 @@ function VB.Finish(island, f, c: Vector3, r: number)
 		return h and h - VB.LIFT
 	end
 	local lifted = 0
+	-- 0.1.336: a tree / bush / plant that stood out in the sea now lands on a sand ramp under the water (its leaves
+	-- flush with the sea surface flickered): it is dropped. Rocks stay (shore rocks stand in the surf).
+	local function underRamp(x, z, top)
+		local i = math.floor((x - map.x0) / map.cell + 0.5)
+		local j = math.floor((z - map.x0) / map.cell + 0.5)
+		return top < 0 and map.RAMP and i >= 0 and j >= 0 and i < map.N and j < map.N and map.RAMP[j * map.N + i + 1] == true
+	end
+	local drop = {}
 	for _, o in ipairs(f:GetDescendants()) do
 		if o:IsDescendantOf(model) then
 			continue
@@ -287,7 +314,9 @@ function VB.Finish(island, f, c: Vector3, r: number)
 			if at then
 				local top = topAt(at.X, at.Z)
 				local groundWas = typeof(base) == "Vector3" and base.Y or groundAt(at.X - c.X, at.Z)
-				if top and math.abs(top - groundWas) > 0.3 then
+				if isProp and top and underRamp(at.X - c.X, at.Z, top) then
+					table.insert(drop, o)
+				elseif top and math.abs(top - groundWas) > 0.3 then
 					local dy = Vector3.new(0, top - groundWas, 0)
 					if isProp then
 						for _, p in ipairs(o:GetDescendants()) do
@@ -303,6 +332,31 @@ function VB.Finish(island, f, c: Vector3, r: number)
 				end
 			end
 		end
+	end
+	for _, o in ipairs(drop) do
+		local ok, inside = pcall(function()
+			return o.Parent ~= nil
+		end)
+		if ok and inside then
+			o:Destroy()
+		end
+	end
+	model:SetAttribute("DroppedProps", #drop)
+	-- the ramp must reach the sea floor inside the grid: a ramp column on the grid's edge still above the floor would
+	-- leave a wall there (raise RAMP_EXTRA)
+	if map.rampFloorQ then
+		local n, H, RAMP, cut = map.N, map.H, map.RAMP, 0
+		for i = 0, n - 1 do
+			for _, idx in ipairs({ i + 1, (n - 1) * n + i + 1, i * n + 1, i * n + n }) do
+				if RAMP[idx] and H[idx] > map.rampFloorQ then
+					cut += 1
+				end
+			end
+		end
+		if cut > 0 then
+			warn(string.format("[VoxelBase] %s: the sand ramp is cut by the grid edge at %d columns (raise RAMP_EXTRA)", island.id, cut))
+		end
+		model:SetAttribute("RampCut", cut)
 	end
 	model:SetAttribute("Structures", nStruct)
 	model:SetAttribute("Lifted", lifted)

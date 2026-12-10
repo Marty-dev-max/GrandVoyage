@@ -4227,6 +4227,78 @@ local function hazardList()
 	return hazards
 end
 
+-- 0.1.336 (owner: "ships coming in to dock slow down scraping the sand instead of running up onto the island"):
+-- every voxel island stands on a sand ramp (VoxelTerrain ramp). Rays from just above the sea straight down onto the
+-- islands' voxel ground (World.<Island>.Terrain.Ground) measure the water under the keel at the bow, the middle and
+-- the stern. Only that ground counts: docks, piles, moored boats and the deep sea floor never do.
+local SHALLOW = cfg.Shallow or {}
+local shallowParams = RaycastParams.new()
+shallowParams.FilterType = Enum.RaycastFilterType.Include
+local shallowWorld, shallowList, shallowAt = nil, nil, -math.huge
+local function shallowReady()
+	local world = workspace:FindFirstChild("World")
+	local now = os.clock()
+	-- the map may still be building (or rebuilt): look again every 20 s until every island's ground is in
+	if world ~= shallowWorld or not shallowList or now - shallowAt > 20 then
+		local list = {}
+		if world then
+			for _, isl in ipairs(world:GetChildren()) do
+				local t = isl:FindFirstChild("Terrain")
+				local g = t and t:GetAttribute("VoxelTerrain") and t:FindFirstChild("Ground")
+				if g then
+					table.insert(list, g)
+				end
+			end
+		end
+		shallowWorld, shallowList, shallowAt = world, list, now
+		shallowParams.FilterDescendantsInstances = list
+	end
+	return #shallowList > 0
+end
+-- top of the island ground under (x, z), nil = deep water (no island ground below)
+local function seabedY(x, z)
+	local hit = workspace:Raycast(Vector3.new(x, GameConfig.SeaLevel + 6, z), Vector3.new(0, -70, 0), shallowParams)
+	return hit and hit.Position.Y or nil
+end
+-- refreshes ship.shoal = { bow, mid, stern = clearance (studs of water under the keel, math.huge = deep), k = 0 deep
+-- .. 1 aground (the shallowest end), at = where the hull drags } every SHALLOW.Every s
+local function shoalProbe(ship, pos, fwd, now)
+	if ship.shoal and now - ship.shoal.t < (SHALLOW.Every or 0.1) then
+		return ship.shoal
+	end
+	if not ship.keelOff then
+		-- keel = the bottom of the ship's box below the root (measured once, on an upright hull)
+		local ok, cf, size = pcall(function()
+			return ship.model:GetBoundingBox()
+		end)
+		ship.keelOff = ok and math.max(0, pos.Y - (cf.Position.Y - size.Y / 2)) or 4
+	end
+	local s = ship.shoal or {}
+	s.t = now
+	if not shallowReady() then
+		s.bow, s.mid, s.stern, s.k = math.huge, math.huge, math.huge, 0
+		ship.shoal = s
+		return s
+	end
+	local keelY = pos.Y - ship.keelOff
+	local half = (ship.root.Size.Z / 2) * 0.85
+	local function clear(p)
+		local y = seabedY(p.X, p.Z)
+		return y and keelY - y or math.huge
+	end
+	local bowP, sternP = pos + fwd * half, pos - fwd * half
+	s.bow, s.mid, s.stern = clear(bowP), clear(pos), clear(sternP)
+	local start, stop = SHALLOW.Start or 9, SHALLOW.Stop or 1.2
+	local function kOf(c)
+		return 1 - math.clamp((c - stop) / math.max(start - stop, 0.1), 0, 1)
+	end
+	local kb, km, ks = kOf(s.bow), kOf(s.mid), kOf(s.stern)
+	s.k = math.max(kb, km, ks)
+	s.at = (kb >= km and kb >= ks) and bowP or ((ks >= km) and sternP or pos)
+	ship.shoal = s
+	return s
+end
+
 -- ===== CR2 Helmsman (docs/Plan-CrewOrders.md sec 4) =====
 -- A sailor posted at the helm (RecruitService sets ship.helmsman) takes the wheel while the captain is aboard but
 -- not at it: ship.helmOrder = { mode = course | island | point | circle | stop, dir, pos, island, target }.
@@ -4915,6 +4987,55 @@ local function stepShip(ship, dt, now)
 					if ship.owner then
 						toast(ship.owner, "Rocks! The hull is holed: steer clear of the red stones", "bad", "rock")
 					end
+				end
+			end
+		end
+	end
+	-- 0.1.336 sand ramps: shallow water drags the hull (top speed falls, speed bleeds off hard) and an end that runs
+	-- aground stops there; backing off and turning still work, so a ship scrapes to a halt on the sand instead of
+	-- running up onto the island
+	do
+		local sh = shoalProbe(ship, pos, fwd, now)
+		if sh.k > 0 then
+			local old = ship.speed
+			local cap = maxSpeed * (1 - (1 - (SHALLOW.MinSpeedK or 0.1)) * sh.k)
+			local decel = (SHALLOW.Decel or 30) * SCALE * (0.4 + sh.k) * dt
+			if ship.speed > cap then
+				ship.speed = math.max(cap, ship.speed - decel)
+			elseif ship.speed < -cap then
+				ship.speed = math.min(-cap, ship.speed + decel)
+			end
+			local stop = SHALLOW.Stop or 1.2
+			local bowA, sternA = sh.bow <= stop, sh.stern <= stop
+			-- both ends aground: the deeper end may still move off (the stern when they are level)
+			local holdFwd = bowA and not (sternA and sh.bow > sh.stern)
+			local holdBack = sternA and not (bowA and sh.stern >= sh.bow)
+			if holdFwd and ship.speed > 0 then
+				ship.speed = 0
+			end
+			if holdBack and ship.speed < 0 then
+				ship.speed = 0
+			end
+			vel += fwd * (ship.speed - old) * grip
+			-- nothing else (a current, a storm, the sling) shoves an aground end further onto the sand
+			if holdFwd then
+				block(-fwd)
+			end
+			if holdBack then
+				block(fwd)
+			end
+			if sh.k > 0.15 and math.abs(old) > (SHALLOW.FxMinSpeed or 3) * SCALE and now >= (ship.scrapeAt or 0) then
+				ship.scrapeAt = now + (SHALLOW.FxEvery or 0.3)
+				local at = sh.at
+				Net.FX("ShipScrape", {
+					pos = Vector3.new(at.X, GameConfig.SeaLevel, at.Z),
+					k = sh.k,
+					speed = math.abs(old),
+					dir = old >= 0 and fwd or -fwd,
+					width = ship.root.Size.X,
+				}, at, 500)
+				if ship.owner and not ship.npc then
+					toast(ship.owner, (holdFwd or holdBack) and "⚓ Aground on the sand! Back her off or turn away" or "🏝️ Sand under the keel: she slows in the shallows", "info", "shoal")
 				end
 			end
 		end

@@ -4,8 +4,9 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.335-remake",
+	Version = "0.1.336-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
+	SandRamps = true, -- 0.1.336-remake: a sand ramp from the sea floor up onto every voxel island (VoxelBase.Ramp; map change = bump WORLD_VERSION)
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
 	UpdateNotes = {
@@ -145,6 +146,12 @@ local GameConfig = {
 		SplashRadius = 16,
 		SinkRepairPct = 0.15,
 		DockRange = 110,
+		-- 0.1.336-remake (owner: "ships coming in to dock should slow down scraping the sand, not run up onto the
+		-- island"): ShipService probes the sand ramp under the bow, middle and stern (rays from the sea down onto the
+		-- island Terrain). Clearance = studs of water under the keel. Below Start the hull drags (top speed falls toward
+		-- MinSpeedK, speed bleeds off at Decel studs/s2 x WorldScale); at Stop that end is aground and cannot go further
+		-- (the other way and turning still work). Scrape FX every FxEvery s while moving through the shallows.
+		Shallow = { Start = 9, Stop = 1.2, MinSpeedK = 0.1, Decel = 30, Every = 0.1, FxEvery = 0.3, FxMinSpeed = 3 },
 		-- 0.1.48-remake: Ship in a Bottle (BASIC set): uncork onto open water within BottleRange studs (flat) of you;
 		-- BottleClear = studs around the spot that must also be open water (server rays).
 		BottleRange = 140,

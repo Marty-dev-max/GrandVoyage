@@ -196,6 +196,10 @@ VT.Defaults = {
 	riverArea = 26, -- sim cells draining into a cell before it is a river
 	trees = 1, -- density multiplier
 	yield = nil, -- function() called every so often (task.wait in game)
+	-- 0.1.336 sand ramps (owner): { floorY = studs (the game's sea floor), beach = steps above the sea a ramp may climb
+	-- to in front of tall land, extra = studs of sea added round the column grid (a multiple of `cell`: the column
+	-- lattice does not move, so the island itself is unchanged) }; nil = off
+	ramp = nil,
 }
 
 -- ===================================================================== 1-2 mask + uplift
@@ -544,7 +548,10 @@ function VT.Generate(opts)
 
 	-- ---------------- columns
 	local cell, step = o.cell, o.step
-	local N = math.ceil(half * 2 / cell)
+	-- (sand ramps: a wider ring of sea columns; extra is a multiple of cell, so x0 moves by whole cells and every
+	-- column keeps its spot. The sim grid and the prop grid keep `half`.)
+	local rampExtra = o.ramp and math.floor((o.ramp.extra or 0) / cell + 0.5) * cell or 0
+	local N = math.ceil(half * 2 / cell) + 2 * (rampExtra // cell)
 	local x0 = -N * cell / 2 + cell / 2 -- centre of column 0
 	local COUNT = N * N
 	local H = table.create(COUNT, 0) -- surface height in steps (top of the column = H * step + seaY)
@@ -671,6 +678,63 @@ function VT.Generate(opts)
 		end
 	end
 
+	-- ---------------- sand ramps (0.1.336, owner: "a sand slope under every island so people in the water can climb
+	-- out, and ships slow down on it instead of running up onto the island")
+	-- Every sea column becomes part of one slope that climbs one step per column (2 studs over 6 in game: the auto
+	-- step-up walks it, a sinking fruit user too) from the game's sea floor up to the coast. In front of tall land the
+	-- slope keeps climbing above the sea, up to `beach` steps, so a swimmer walks out onto sand instead of a wall.
+	-- R = max over land columns of (min(beach, land height) - distance in columns), a max-plus chamfer (4-neighbours 1,
+	-- diagonals 1.5) in two raster passes: two 4-neighbours never differ by more than one step.
+	local RAMP = {}
+	local rampFloorQ = nil
+	if o.ramp then
+		rampFloorQ = math.floor((o.ramp.floorY - o.seaY) / step)
+		local beach = o.ramp.beach or 3
+		local NEG = -1e9
+		local R = table.create(COUNT, NEG)
+		for idx = 1, COUNT do
+			if H[idx] >= 0 and not WATER[idx] then
+				R[idx] = math.min(beach, H[idx])
+			end
+		end
+		local D1, D2 = 1, 1.5
+		local function pull(idx, n, d)
+			local v = R[n] - d
+			if v > R[idx] then
+				R[idx] = v
+			end
+		end
+		for j = 0, N - 1 do
+			for i = 0, N - 1 do
+				local idx = j * N + i + 1
+				if i > 0 then pull(idx, idx - 1, D1) end
+				if j > 0 then
+					pull(idx, idx - N, D1)
+					if i > 0 then pull(idx, idx - N - 1, D2) end
+					if i < N - 1 then pull(idx, idx - N + 1, D2) end
+				end
+			end
+		end
+		for j = N - 1, 0, -1 do
+			for i = N - 1, 0, -1 do
+				local idx = j * N + i + 1
+				if i < N - 1 then pull(idx, idx + 1, D1) end
+				if j < N - 1 then
+					pull(idx, idx + N, D1)
+					if i < N - 1 then pull(idx, idx + N + 1, D2) end
+					if i > 0 then pull(idx, idx + N - 1, D2) end
+				end
+			end
+		end
+		for idx = 1, COUNT do
+			if H[idx] < 0 and not WATER[idx] and not PAD[idx] then
+				H[idx] = math.max(math.floor(R[idx]), rampFloorQ)
+				RAMP[idx] = true
+			end
+		end
+		yield()
+	end
+
 	-- ---------------- surface (temperature x humidity, marble shade)
 	local function hAt(i, j)
 		if i < 0 or j < 0 or i >= N or j >= N then
@@ -697,8 +761,10 @@ function VT.Generate(opts)
 				kind = o.padGrass and K.Grass or K.Pad
 			elseif WATER[idx] then
 				kind = K.Water
-			elseif (y <= 2 or y <= 6 and COAST[idx] < 0.45) and drop <= 2 then
-				kind = K.Sand -- beach and sea floor (only along the coast, not every low meadow)
+			elseif RAMP[idx] or (y <= 2 or y <= 6 and COAST[idx] < 0.45) and drop <= 2 then
+				-- beach and sea floor (only along the coast, not every low meadow); the sand ramps (never a pad or
+				-- river column) are sand all the way
+				kind = K.Sand
 			elseif temp < 0.06 and drop <= 3 then
 				kind = K.Snow
 			elseif drop >= 3 or (CLIFF[idx] > 0.55 or y > peak * 0.55) and drop >= 2 then
@@ -712,6 +778,9 @@ function VT.Generate(opts)
 			-- shade 1..3: Veloren lerps warm/cold/wet grass by marble noise; we keep 3 steps so blocks merge
 			local s = marble + (humid - 0.5) * 0.4
 			SHADE[idx] = s < 0.4 and 1 or (s < 0.62 and 2 or 3)
+			if RAMP[idx] and hq < 0 then
+				SHADE[idx] = 2 -- one shade under the sea: the ramp's rings merge into fewer, longer blocks
+			end
 		end
 	end
 	yield()
@@ -731,7 +800,7 @@ function VT.Generate(opts)
 				local idx = j * N + i + 1
 				local kind = KIND[idx]
 				local hq = H[idx]
-				local flat = not PAD[idx] -- nothing grows on town ground
+				local flat = not PAD[idx] and not RAMP[idx] -- nothing grows on town ground (or on the sand ramps: the props stay where they were)
 				for d = 1, 8 do
 					if math.abs(hAt(i + DI[d], j + DJ[d]) - hq) > 1 then
 						flat = false
@@ -773,6 +842,8 @@ function VT.Generate(opts)
 		SHADE = SHADE,
 		WATER = WATER,
 		CLIFF = CLIFF,
+		RAMP = RAMP, -- columns of the sand ramps (0.1.336)
+		rampFloorQ = rampFloorQ, -- ramp columns at or under this step are left to the game's sea floor
 		props = props,
 		ranges = ranges,
 		rivers = riverSegs,

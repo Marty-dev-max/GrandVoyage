@@ -293,6 +293,8 @@ add("TokiArmamentOff", "SFX", 0.4, "", { id = "rbxassetid://9125404594", pitch =
 add("TokiObservation", "SFX", 0.65, "", { id = "rbxassetid://9116418035" }) -- Magic Tone Falling Shimmer Flanged 3
 add("TokiSense", "SFX", 0.6, "", { id = "rbxassetid://9125646918", pitch = 1.15 }) -- Magic Whooshes Pass Bys Metallic Shimmering
 add("Evasive", "SFX", 0.7, "", { id = "rbxassetid://9126229255" }) -- Whoosh By Fast Airy Swooshing Whipping Thuds
+-- 0.1.336 sand ramps: a hull grinding over the sand under an island (ShipScrape FX, ShipService shallow water)
+add("ShipScrape", "SFX", 0.75, "", { id = "rbxassetid://9120958412", pitch = 0.75, rolloff = 260 }) -- Wood Scrape Gritty Sliding On Ground Dirt 2 (ProSoundEffects)
 
 -- ===== 0.1.329-remake sound system (owner): keys still waiting for a Creator Store id =====
 -- NEVER guess an id (a made-up number plays nothing or is not allowed in this game). "rbxassetid://0" = not picked yet:

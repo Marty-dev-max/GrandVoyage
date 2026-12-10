@@ -118,10 +118,16 @@ function VI.Build(map, center: Vector3, parent: Instance, opts)
 	end
 
 	-- deep sea columns are left to the game's own sea floor; shallows near the coast are drawn
+	-- (0.1.336: the sand ramps are drawn all the way down to the sea floor, map.rampFloorQ)
 	local deepQ = math.floor(-14 / step)
+	local RAMP, rampFloorQ = map.RAMP or {}, map.rampFloorQ
 	local function keyAt(idx)
 		local h = H[idx]
-		if h < deepQ then
+		if RAMP[idx] and rampFloorQ then
+			if h <= rampFloorQ then
+				return nil
+			end
+		elseif h < deepQ then
 			return nil
 		end
 		return h * 64 + KIND[idx] * 4 + SHADE[idx]
@@ -145,7 +151,12 @@ function VI.Build(map, center: Vector3, parent: Instance, opts)
 		local surf = rgb(pal[kind][shade])
 		-- turf: the surface colour runs down the sides for up to TURF steps (Veloren grass_depth), stone below that
 		local turfBottom = math.max(floor, top - TURF * step)
-		part(Vector3.new(sx, top - turfBottom, sz), Vector3.new(cx, (top + turfBottom) / 2, cz), surf, MATERIAL[kind], "Top", ground)
+		local cap = part(Vector3.new(sx, top - turfBottom, sz), Vector3.new(cx, (top + turfBottom) / 2, cz), surf, MATERIAL[kind], "Top", ground)
+		if RAMP[idx] and h < 0 then
+			-- 0.1.336: the sand ramp under the sea casts no shadow and fires no touches (thousands of small blocks)
+			cap.CastShadow = false
+			cap.CanTouch = false
+		end
 		if floor < turfBottom - 0.01 then
 			local bodyColor, bodyMat
 			if kind == K.Sand or kind == K.Water then

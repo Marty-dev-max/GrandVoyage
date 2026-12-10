@@ -5103,3 +5103,33 @@ New version notes go at the END of the remake section.
     LinearVelocity (ForceLimitMode PerAxis, sideways m x Swim.StrokeAccel 90, up m x 4 g): horizontal = move dir x
     Speed x strokeK (no input: the glide bleeds out at exp(-2.5 t)), vertical = the old float term. Breath bar:
     placeBar divided the screen-px gap by nothing; GrandVoyageUI has a UIScale (~0.69) so offsets are now gap / scale.
+  * 0.1.336-remake (owner: "make a sand slope under each island so people in the water can climb out, and when a
+    ship comes in to dock the sand scrapes it to a stop so it does not run up onto the island"). Map v71.
+    Sand ramps: `Shared/Modules/VoxelTerrain` opt `ramp = { floorY, beach, extra }` (World/VoxelBase.Ramp: floorY =
+    GameConfig.Swim.SeaFloorY / WorldScale + LIFT = the -44 sea floor, beach RAMP_BEACH 3 steps, extra RAMP_EXTRA 80
+    raw studs; `GameConfig.SandRamps = false` turns it off). After the columns: R = max over land columns (H >= 0,
+    not river) of min(beach, H) - distance (max-plus chamfer, 4-neighbours 1, diagonals 1.5, two raster passes), and
+    every sea column (H < 0, not river / pad) becomes max(floor(R), rampFloorQ) and is marked RAMP: one slope that
+    climbs one step (2 studs) per column (6 studs) from the sea floor to the coast, and up to 3 steps (+3.25 studs)
+    of sand beach in front of cliffs. Two 4-neighbours never differ by more than one step, so the auto step-up walks
+    it (sinking fruit users too). RAMP columns are always Sand, one shade under the sea (longer merged blocks), carry
+    no props; VoxelIsland draws them down to the floor (rampFloorQ instead of deepQ), CastShadow / CanTouch off
+    under the sea. The column grid grows by `extra` (a multiple of CELL: x0 moves by whole columns, the sim grid and
+    the prop grid keep `half`, so every island's land is unchanged). VoxelBase warns "[VoxelBase] <id>: the sand
+    ramp is cut by the grid edge" (ConchBay at 64; 80 is clean) and drops layout plants (EnvProp models, not rocks)
+    that now stand on a ramp column under the sea (2 bushes flickered against the water). Parts 163k -> ~196k
+    (ramps ~+33k, all near the islands). Dock tips now sit over 13-37 studs of water, every LaunchCf is still deep;
+    only dock piles stand in the new sand (diag: no hull / building buried).
+    Ships: `ShipService` shoalProbe (every Ship.Shallow.Every 0.1 s): keelOff = root.Y - bottom of the model box
+    (once), rays from SeaLevel + 6 down 70 studs with an Include filter on World.<Island>.Terrain.Ground (refreshed
+    when World changes / every 20 s): clearance under the keel at bow / mid / stern (0.85 x half length). k = 1 -
+    (clearance - Stop) / (Start - Stop) (Start 9, Stop 1.2). In stepShip (after the hazard rocks, NPC ships too):
+    top speed x (1 - 0.9 k), speed bleeds off at Decel 30 x WorldScale x (0.4 + k) /s; an end at Stop is aground:
+    speed toward it = 0 and block() removes any push that way (currents, storm, sling); backing off and turning still
+    work (both ends aground: the deeper one may move, the stern when level). FX `ShipScrape` { pos, k, speed, dir,
+    width } every FxEvery 0.3 s while k > 0.15 and moving > FxMinSpeed 3 x WorldScale, + toast "Sand under the keel"
+    / "Aground on the sand!" (4 s dedupe). Client VFX.handlers.ShipScrape: foam splash + sand blocks off both sides,
+    murky sand smoke under the water, spray pixels; one `ShipScrape` sound per ship kept alive (moved along, volume
+    by k) = ProSoundEffects "Wood Scrape Gritty Sliding On Ground Dirt 2" rbxassetid://9120958412 (pitch 0.75).
+    Helmsman SAIL TO stops at radius + 150, past the ramp (ends ~126 studs out), so it never scrapes.
+    Checks: selene 0 errors, test.luau, zfight audit FLICKER 8 = baseline (same groups), UNDER 0, SLIVER +7, dock/launch depth diag. NOT seen in Studio yet.

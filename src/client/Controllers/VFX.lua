@@ -2552,6 +2552,50 @@ handlers.ShipDebris = function(d)
 	VFX.Splash(Vector3.new(d.pos.X, 0, d.pos.Z), 8)
 	VFX.Smoke(d.pos, Color3.fromRGB(200, 190, 175), 8, 4)
 end
+-- 0.1.336 sand ramps: a hull grinding over the sand under an island (ShipService shallow water, every ~0.3 s while
+-- it moves): foam curls off both sides, wet sand grains fly, a murky sand cloud rises in the water, and one gritty
+-- scrape keeps going per ship (moved along, louder the harder she drags) instead of a new sound every pulse
+local scrapeSound = {} -- ship key -> { sound, att }
+handlers.ShipScrape = function(d)
+	local p = d.pos
+	if typeof(p) ~= "Vector3" then
+		return
+	end
+	local k = math.clamp(tonumber(d.k) or 0.5, 0, 1)
+	local spd = math.clamp((tonumber(d.speed) or 10) / 40, 0.25, 1.5)
+	local dir = typeof(d.dir) == "Vector3" and d.dir.Magnitude > 0.01 and d.dir.Unit or Vector3.zAxis
+	local side = Vector3.new(-dir.Z, 0, dir.X)
+	local w = math.clamp((tonumber(d.width) or 12) * 0.5, 3, 30)
+	local sand = { Color3.fromRGB(222, 204, 150), Color3.fromRGB(190, 166, 116), Color3.fromRGB(160, 136, 96) }
+	for _, sgn in ipairs({ -1, 1 }) do
+		local at = Vector3.new(p.X, 0.3, p.Z) + side * sgn * w * 0.85
+		VFX.Splash(at, 3 + 5 * k * spd)
+		Voxels.Blocks(at, { count = math.floor(3 + 6 * k * spd), colors = sand, size = { 0.3, 0.7 }, speed = 6 + 8 * spd, up = 10 + 8 * k, collide = false, life = 0.7, spread = 1.2, dir = side * sgn * 10 - dir * 4, material = Enum.Material.Sand })
+	end
+	-- the stirred-up sand under the water, and a little spray at the bow
+	VFX.Smoke(p - Vector3.new(0, 2, 0), Color3.fromRGB(200, 182, 136), math.floor(3 + 6 * k), w * 0.7)
+	Voxels.Pixels(p + Vector3.new(0, 0.5, 0), { count = math.floor(10 + 20 * k * spd), colors = { Color3.fromRGB(235, 248, 255), Color3.fromRGB(205, 186, 140) }, size = 0.45, speed = 10 * spd + 4, up = 6, gravity = 26, life = 0.7, spread = w })
+	-- the scrape: one sound per ship (the FX carries no id: key by where it is, ships keep a few studs apart)
+	local key = math.floor(p.X / 40) .. ":" .. math.floor(p.Z / 40)
+	local cur
+	for kk, s in pairs(scrapeSound) do
+		if not s.sound.Parent or not s.sound.IsPlaying then
+			scrapeSound[kk] = nil
+		elseif (s.att.WorldPosition - p).Magnitude < 60 then
+			cur = s
+		end
+	end
+	local vol = 0.45 + 0.55 * k * math.min(spd, 1)
+	if cur then
+		cur.att.WorldPosition = p
+		cur.sound.Volume = math.max(cur.sound.Volume, vol * 0.75)
+	else
+		local s = Audio.Play("ShipScrape", { pos = p, volume = vol, pitch = 0.9 + 0.2 * math.min(spd, 1) })
+		if s and s.Parent and s.Parent:IsA("Attachment") then
+			scrapeSound[key] = { sound = s, att = s.Parent }
+		end
+	end
+end
 handlers.SerpentTail = function(d)
 	local SerpentBody = require(script.Parent.SerpentBody)
 	SerpentBody.TailSlam(d.model, d.time)

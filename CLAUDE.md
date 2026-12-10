@@ -98,7 +98,9 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
   stray NPC/Chest/Dock/Plot-tagged props); plain hand-made parts are kept.
 - Owner decisions on art: voxel style for pets, fruits and monsters; textured (SurfaceAppearance-like) stylized look for the map.
 - Animation = real Roblox animations, never hand-posed joints. v0.13-v0.14 posed Motor6D.C0 / attachments from client
-  scripts and NOTHING moved in the owner's Studio (twice), so do not go back to that. Clips are data in
+  scripts and NOTHING moved in the owner's Studio (twice), so do not go back to that (cause, found 0.1.364: R15 joints
+  are AnimationConstraints from the Avatar Joint Upgrade; the one allowed procedural offset, the owner's body lean in
+  `Controllers/Lean`, multiplies onto `joint.Transform` in client PreSimulation, the Roblox way). Clips are data in
   `Config/AnimClips.lua` (degrees per part, R15 part names for players, voxel part names for monsters), built to
   KeyframeSequence .rbxm by `tools/build_anims.luau` (shared `Modules/AnimBuild`), uploaded as Animation assets owned by
   the owner (`Config/Animations` ids), played through the Animator by `Shared/Modules/Anim` (which falls back to a

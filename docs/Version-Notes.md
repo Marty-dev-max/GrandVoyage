@@ -5416,3 +5416,27 @@ New version notes go at the END of the remake section.
     m1 rhythm no longer calls Combat.RhythmPop("PERFECT" / "FLAWLESS!"). Kept: WeaponInfo.Rhythm bonus (1.2 / 1.5),
     BlkTick sound, the gold/pink PerfectUntil hit flash (VFX), the LINK! pop, the server checks, PERFECT RELOAD! and
     the TimingBar hints.
+  * 0.1.364-remake (owner 11 Dec: characters lean / tilt with the movement, normal run + Shift Lock strafe / backpedal,
+    smoothed, never fighting the walk / run clips, never stuck or snapping back): new `Controllers/Lean`.
+  - WHY the v0.13 / v0.14 joint poses never moved: R15 avatars here have Avatar Joint Upgrade joints (checked in Studio
+    0.1.364: every R15 joint incl. Root is an AnimationConstraint, no Motor6D). v0.13 wrote Motor6D.C0 (none there /
+    errors), v0.14 moved RigAttachments (Roblox best practice: never). Roblox way for both joint kinds: client
+    RunService.PreSimulation (after the Animator wrote the pose) `joint.Transform = offset * joint.Transform`.
+  - Lean: every player character on each client (own = Humanoid.MoveDirection x speed, others = root velocity; no
+    network traffic), on the Root joint (HRP -> LowerTorso, found by what it links, Motor6D or AnimationConstraint).
+    Move read in the body axes (root RightVector / LookVector dot move = the camera dot of the spec in Shift Lock).
+    roll = toward a sideways move + into turns (yaw rate / TurnRate x speed x TurnShare), pitch = forward when moving
+    forward, back when backpedalling; pivot at the feet (offset = C0^-1 * T(feet) R T(-feet) * C0) so feet stay put;
+    exponential lerp (Smooth 8 / ReturnSmooth 6 per s). PreAnimation restores the un-leaned Transform if nothing
+    rewrote it, so a joint no clip touches never accumulates. Upright (eases back): standing, Swimming / Seated /
+    Physics / Ragdoll / FallingDown / GettingUp / Climbing / PlatformStanding / Dead state, Sit, PlatformStand,
+    Downed, root not upright (swim / leap AlignOrientation, ship heel), local Swim / Parkour.Busy / Flight, farther
+    than MaxDistance 250 from the camera, airborne x AirScale 0.5. No write at all once back to 0.
+  - GameConfig.Lean { Enabled, MaxRoll 9, MaxPitch 6, MaxPitchBack 4, Smooth, ReturnSmooth, TurnRate 4, TurnShare 0.8,
+    PivotFeet 1, AirScale 0.5, MaxDistance 250 }. Settings -> Movement -> "Body Lean" (client key leanBody, default
+    true). While on, Locomotion drops its Loco_LeanL / LeanR / LeanF / LeanB clip weights (no double tilt); strafe /
+    back steps and the sprint run clip stay. Lean.Get(char) = current roll, pitch in degrees.
+  - Studio 0.1.364 (Client, user input): normal W then W+D: pitch -6.0 while running, roll +7 / -4 during the turns,
+    0.0 / 0.0 within ~0.6 s of stopping. Shift Lock D: LowerTorso roll -8..-11.5 (lean + the StrafeR clip hips), A:
+    +8..+11.8, S: pitch +4 (back), all back to 0.0. Q dash + jump: no errors. Not checked: other players (needs 2
+    clients), swim / seat neutral, the Settings toggle in game.

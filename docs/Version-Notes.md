@@ -5408,3 +5408,7 @@ New version notes go at the END of the remake section.
       two strokes (dark edge, white inner line) are PxKeep too (no mitred joins): concentric with the segment ring.
       Same trap anywhere else: set PxKeep before Parent.
     - Classes.DualBlade.ringColor = lime (175,225,60) for the Arts orb (class colour itself unchanged).
+  * 0.1.362-remake (owner: split the other close Arts orb pairs; ringColor only, class colours untouched):
+    TriBlade (Phantom Edge) ringColor ghost silver (190,200,225), was violet next to the Navigator; Sniper
+    (Sharpshooter) ringColor emerald (40,190,110), was sky blue next to the Swordsman cyan. The 9 Arts colours now:
+    red, blue, magenta, lime, violet, tan, emerald, cyan, silver.

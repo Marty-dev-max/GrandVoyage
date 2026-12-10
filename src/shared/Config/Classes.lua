@@ -85,6 +85,7 @@ local Classes = {
 		spMod = 0.9,
 		weapons = { "TriSword" },
 		color = Color3.fromRGB(150, 120, 230),
+		ringColor = Color3.fromRGB(190, 200, 225), -- 0.1.362 (owner): Arts orb ghost silver, the violet was too close to the Navigator
 		mtype = "AGI", role = "Three Edges", build = { WPN = 5, VIT = 3, END = 2 },
 		icon = "⚔️",
 		skills = {
@@ -102,6 +103,7 @@ local Classes = {
 		spMod = 1.0,
 		weapons = { "Slingshot" },
 		color = Color3.fromRGB(70, 185, 240), -- v0.25.38: DEX (sky blue; Sea Cook is the deeper blue)
+		ringColor = Color3.fromRGB(40, 190, 110), -- 0.1.362 (owner): Arts orb emerald, the sky blue was too close to the Swordsman cyan
 		mtype = "DEX", role = "Deadeye", build = { WPN = 5, END = 3, WIL = 1 },
 		icon = "🎯",
 		passive = { cannonDamage = 0.15 },

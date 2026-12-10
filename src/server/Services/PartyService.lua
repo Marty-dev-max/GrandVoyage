@@ -156,6 +156,21 @@ function Party.Start()
 		Party.Leave(player)
 		return true
 	end, 0.5)
+	-- GUI v2 phase C (0.1.309): the leader removes a member (KICK on the Crew window's Party tab)
+	Net.Handle("PartyKick", function(player, data)
+		local p = partyOf[player]
+		if not p or p.leader ~= player then
+			return false, "Only the party leader can remove members"
+		end
+		local uid = type(data) == "table" and tonumber(data.userId) or 0
+		local target = Players:GetPlayerByUserId(uid or 0)
+		if not target or target == player or partyOf[target] ~= p then
+			return false, "Not in your party"
+		end
+		Party.Leave(target)
+		Net.Push(target, "Toast", { text = "You were removed from the party", kind = "bad" })
+		return true, target.DisplayName .. " left the party"
+	end, 1)
 end
 
 return Party

@@ -12,7 +12,7 @@ local T = UI.Theme
 local player = Players.LocalPlayer
 local S = 66 -- hex radius (middle to corner), px before the screen scale
 local GAP = 1.07
-local INNER = { "Inventory", "Skills", "Quests", "Guild", "Pets", "PearlShop" } -- the inner ring, clockwise from the top
+local INNER = { "Inventory", "Skills", "Quests", "Crew", "Pets", "PearlShop" } -- the inner ring, clockwise from the top
 
 local gui, scale, closing
 local open = false

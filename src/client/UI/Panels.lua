@@ -29,6 +29,7 @@ local CookUI = require(script.Parent.Cook) -- Mastery v2 M2 cooking at campfires
 local TimingBarUI = require(script.Parent.TimingBar) -- Mastery v2 M4 timed ship repairs
 local CrewFlagUI = require(script.Parent.CrewFlag) -- 0.1.120-remake O9 crew flag editor
 local CrewPanelUI = require(script.Parent.CrewPanel) -- 0.1.144-remake CR1 Sailors window (crew orders)
+local PartyColors = require(script.Parent.PartyColors) -- GUI v2 phase C: one colour per party member
 local MasteryCfg = require(Shared.Config.Mastery)
 local State = require(script.Parent.Parent.State)
 local Audio = require(script.Parent.Parent.Controllers.Audio)
@@ -3554,6 +3555,53 @@ function Panels.FastTravel()
 			con:Disconnect()
 		end)
 	end)
+	-- GUI v2 phase C (0.1.309): you + your party as pins in their PartyColors colour (the HUD party list's dots),
+	-- following them live while the map is open. A member whose character is not loaded here has no pin.
+	pcall(function()
+		local pins = {}
+		local function makePin(uid, name, me)
+			local col = PartyColors.Of(uid)
+			local pin = New("Frame", { Name = me and "YouPin" or "PartyPin", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(me and 18 or 14, me and 18 or 14), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 60, Parent = sea })
+			UI.Stroke(pin, Color3.new(0, 0, 0), 3)
+			UI.Text(pin, me and "YOU" or string.upper(name), 11, col, "Display", { Name = "Tag", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -4), Size = UDim2.fromOffset(160, 12), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.2, TextWrapped = false, ZIndex = 61 })
+			return pin
+		end
+		task.spawn(function()
+			while sea.Parent do
+				local want = {}
+				local members = PartyColors.Members()
+				if #members == 0 then
+					want[player.UserId] = player.DisplayName
+				end
+				for _, m in ipairs(members) do
+					want[m.userId] = tostring(m.name)
+				end
+				for uid, name in pairs(want) do
+					local root = PartyColors.Root(uid)
+					local pin = pins[uid]
+					if root then
+						if not pin then
+							pin = makePin(uid, name, uid == player.UserId)
+							pins[uid] = pin
+						end
+						local mx, my = mapPos(root.Position.X, root.Position.Z)
+						pin.Position = UDim2.fromScale(mx, my)
+						pin.BackgroundColor3 = PartyColors.Of(uid)
+						pin.Visible = true
+					elseif pin then
+						pin.Visible = false
+					end
+				end
+				for uid, pin in pairs(pins) do
+					if not want[uid] then
+						pin:Destroy()
+						pins[uid] = nil
+					end
+				end
+				task.wait(0.5)
+			end
+		end)
+	end)
 	-- v0.25.148 (owner: should look like a stone wall): dark mortar + rows of red stone blocks with offset joints,
 	-- shades from the hash, a lit top edge, the name on a dark plaque
 	-- W1: the wall runs down the WEST (left) side and Backflow Peak rises where it meets the bands at the bottom
@@ -3698,16 +3746,14 @@ end
 
 -- ===================== GUILD =====================
 local crewTab = "crew" -- 0.1.120 O9: "crew" | "flag"
-function Panels.Guild(args)
+local function guildPage(body, args) -- GUI v2 phase C: the Crew tab of the Crew window (was its own "Guild" window)
 	if type(args) == "table" and (args.tab == "crew" or args.tab == "flag") then
 		crewTab = args.tab
 	end
 	-- v0.25.108 (owner): CREW (shipmates). Forming one picks no side; invite online players by name; crewmates share a
 	-- party when they come online. Your own side: Jolly Roger here, Marines at the Marine Registrar (Conch Bay).
 	-- 0.1.120 (O9): tabs Crew | Flag (UI/CrewFlag: the leader paints the flag every crewmate's ship flies)
-	local win = UI.Window("Guild", "Crew", UDim2.fromOffset(820, 580), T.Purple, "🏴")
 	task.spawn(Net.Request, "GuildInfo")
-	local body = win.body
 	local function factionLine(parent)
 		local f = player:GetAttribute("Faction") or "None"
 		local label = f == "Marine" and "⚓ Marine" or (f == "Pirate" and "☠️ Pirate" or "Civilian")
@@ -3732,7 +3778,7 @@ function Panels.Guild(args)
 		end
 		local g = State.guild
 		local function tabs()
-			return UI.TabBar(body, { { "crew", "👥", "Crew", T.Purple }, { "flag", "🏴", "Flag", T.Red } }, crewTab, function(id)
+			return UI.TabBar(body, { { "crew", "👥", "Members", T.Purple }, { "flag", "🏴", "Flag", T.Red } }, crewTab, function(id)
 				if id ~= crewTab then
 					crewTab = id
 					render()
@@ -3859,7 +3905,7 @@ function Panels.Guild(args)
 		end
 	end)
 	local fconn = player:GetAttributeChangedSignal("Faction"):Connect(render)
-	win.frame.Destroying:Connect(function()
+	body.Destroying:Connect(function()
 		conn:Disconnect()
 		fconn:Disconnect()
 	end)
@@ -4092,25 +4138,81 @@ function Panels.Dungeon(args)
 end
 
 -- ===================== PARTY / PLAYERS =====================
-function Panels.Party()
-	local win = UI.Window("Party", "Party & Players", UDim2.fromOffset(660, 560), T.Green, "👥")
-	local body = win.body
+-- GUI v2 phase C (0.1.309): the Party tab of the Crew window. Member cards (colour dot = the same colour as on the
+-- HUD party list and the World Map pins, Lv, HP / SP, how far away), KICK for the leader, invite by name, and the
+-- players in this server with Invite / Duel.
+local function partyPage(body)
+	local live = {} -- userId -> { hp = bar, sp = bar, far = label }
 	local function render()
 		clear(body)
+		live = {}
 		UI.List(body, nil, 6)
-		UI.Section(body, "👥", "Your Party", T.Green, "shared EXP")
-		if #State.party == 0 then
-			UI.Text(body, "You are not in a party.", 16, T.TextSoft, "Semi")
-		else
-			for _, m in ipairs(State.party) do
-				UI.Text(body, (m.leader and "👑 " or "• ") .. m.name, 17, T.Text, "Bold")
+		local members = PartyColors.Members()
+		UI.Section(body, "👥", "Your Party", T.Green, #members > 0 and (#members .. " / 6  shared EXP") or "shared EXP")
+		local meLeader = false
+		for _, m in ipairs(members) do
+			if m.userId == player.UserId and m.leader then
+				meLeader = true
 			end
-			UI.Button(body, "Leave Party", T.Red, UDim2.fromOffset(170, 42), function()
+		end
+		if #members == 0 then
+			UI.Text(body, "You are not in a party. Invite someone below: party members share EXP when they fight close together.", 15, T.TextSoft, "Semi", { Size = UDim2.new(1, -8, 0, 40), TextWrapped = true })
+		else
+			for _, m in ipairs(members) do
+				local col = PartyColors.Of(m.userId)
+				local card = UI.Card(body, UDim2.new(1, -8, 0, 58))
+				card.Name = "Member"
+				local dot = New("Frame", { Name = "Dot", BackgroundColor3 = col, BorderSizePixel = 0, Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(14, 14), Parent = card })
+				UI.Stroke(dot, Color3.new(0, 0, 0), 2)
+				local pl = Players:GetPlayerByUserId(m.userId)
+				local lv = pl and pl:GetAttribute("Level")
+				UI.Text(card, (m.leader and "★ " or "") .. tostring(m.name) .. (m.userId == player.UserId and "  (you)" or ""), 16, m.leader and T.Gold or T.Text, "Bold", { Position = UDim2.fromOffset(32, 6), Size = UDim2.new(0.42, -32, 0, 20), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+				UI.Text(card, lv and ("Lv." .. lv) or "", 13, T.TextSoft, "Semi", { Position = UDim2.fromOffset(32, 30), Size = UDim2.new(0.2, 0, 0, 18), TextWrapped = false })
+				local far = UI.Text(card, "", 13, T.TextSoft, "Semi", { Position = UDim2.new(0.2, 32, 0, 30), Size = UDim2.new(0.22, -32, 0, 18), TextWrapped = false })
+				local hp = UI.Bar(card, Color3.fromRGB(215, 40, 44), UDim2.new(0.34, 0, 0, 16), "", 0)
+				hp.back.Position = UDim2.new(0.42, 0, 0, 8)
+				local sp = UI.Bar(card, Color3.fromRGB(50, 120, 235), UDim2.new(0.34, 0, 0, 16), "", 0)
+				sp.back.Position = UDim2.new(0.42, 0, 0, 32)
+				live[m.userId] = { hp = hp, sp = sp, far = far }
+				if meLeader and m.userId ~= player.UserId then
+					local _, kh = UI.Button(card, "KICK", T.Red, UDim2.fromOffset(84, 36), function()
+						UI.Confirm("Remove " .. tostring(m.name) .. " from the party?", function()
+							req("PartyKick", { userId = m.userId })
+						end)
+					end)
+					kh.AnchorPoint = Vector2.new(1, 0.5)
+					kh.Position = UDim2.new(1, -8, 0.5, 0)
+				end
+			end
+			UI.Button(body, "Leave Party", T.Red, UDim2.fromOffset(170, 40), function()
 				req("PartyLeave")
 			end)
 		end
+		-- invite by name (any player in this server; the first name that starts with what you typed)
+		local inv = New("Frame", { Name = "InviteRow", BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 42), Parent = body })
+		local box = New("TextBox", { Size = UDim2.new(1, -170, 1, 0), PlaceholderText = "Player name", Text = "", ClearTextOnFocus = false, FontFace = UI.Fonts.Bold, TextSize = 18, TextColor3 = T.Text, PlaceholderColor3 = T.TextSoft, BackgroundColor3 = T.PanelDeep, Parent = inv })
+		UI.Corner(box, 6)
+		UI.Stroke(box, T.Edge, 2)
+		local _, ih = UI.Button(inv, "INVITE", T.Green, UDim2.fromOffset(160, 42), function()
+			local q = string.lower(box.Text)
+			if #q < 2 then
+				return
+			end
+			for _, pl in ipairs(Players:GetPlayers()) do
+				if pl ~= player and (string.sub(string.lower(pl.Name), 1, #q) == q or string.sub(string.lower(pl.DisplayName), 1, #q) == q) then
+					local res = req("PartyInvite", { userId = pl.UserId })
+					if res.ok then
+						box.Text = ""
+					end
+					return
+				end
+			end
+			UI.Toast("Nobody by that name in this server", "bad")
+		end)
+		ih.AnchorPoint = Vector2.new(1, 0)
+		ih.Position = UDim2.fromScale(1, 0)
 		UI.Section(body, "🌐", "Players Here", T.Ocean)
-		local list = UI.Scroll(body, UDim2.new(1, 0, 0, 280))
+		local list = UI.Scroll(body, UDim2.new(1, 0, 0, 220))
 		UI.List(list, nil, 4)
 		for _, pl in ipairs(Players:GetPlayers()) do
 			if pl ~= player then
@@ -4135,9 +4237,75 @@ function Panels.Party()
 			render()
 		end
 	end)
-	win.frame.Destroying:Connect(function()
+	body.Destroying:Connect(function()
 		conn:Disconnect()
 	end)
+	-- live HP / SP / distance while the tab is open
+	task.spawn(function()
+		while body.Parent do
+			local myRoot = PartyColors.Root(player.UserId)
+			for uid, w in pairs(live) do
+				local hpK, spK = PartyColors.Vitals(uid)
+				w.hp:Set(hpK, "HP " .. math.floor(hpK * 100 + 0.5) .. "%")
+				w.sp:Set(spK, "SP " .. math.floor(spK * 100 + 0.5) .. "%")
+				local root = PartyColors.Root(uid)
+				if uid == player.UserId then
+					w.far.Text = ""
+				elseif root and myRoot then
+					w.far.Text = math.floor((root.Position - myRoot.Position).Magnitude) .. " m"
+				else
+					w.far.Text = "far away"
+				end
+			end
+			task.wait(0.5)
+		end
+	end)
+end
+
+-- ===================== CREW WINDOW =====================
+-- GUI v2 phase C (0.1.309, owner): Sailors (your NPC crew) + Party + Crew (the player crew / guild) in ONE "Crew"
+-- window with a tab bar. The old window ids open it on their tab: Panels.Sailors / Party / Guild, the Sailors key
+-- (tap) and the menu wheel's Crew tile. The page frame is rebuilt on every tab switch (each page cleans up on Destroying).
+local crewWinTab = "sailors"
+function Panels.Crew(args)
+	args = type(args) == "table" and args or {}
+	if args.tab == "sailors" or args.tab == "party" or args.tab == "guild" then
+		crewWinTab = args.tab
+	end
+	local win = UI.Window("Crew", "Crew", UDim2.fromOffset(900, 680), T.Ocean, "🧑‍✈️")
+	local body = win.body
+	local page, bar
+	local function show(tab)
+		crewWinTab = tab
+		if bar then
+			bar:Destroy()
+		end
+		if page then
+			page:Destroy()
+		end
+		bar = UI.TabBar(body, { { "sailors", "🧑‍✈️", "Sailors" }, { "party", "👥", "Party" }, { "guild", "🏴", "Crew" } }, tab, function(id)
+			if id ~= crewWinTab then
+				show(id)
+			end
+		end)
+		bar.Name = "CrewTabs"
+		local top = bar.Size.Y.Offset + 4
+		page = New("Frame", { Name = "CrewPage", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), Parent = body })
+		if tab == "sailors" then
+			CrewPanelUI.Build(page)
+		elseif tab == "party" then
+			partyPage(page)
+		else
+			guildPage(page, args.guild)
+		end
+	end
+	show(crewWinTab)
+end
+Panels.Party = function()
+	Panels.Crew({ tab = "party" })
+end
+Panels.Guild = function(args)
+	Panels.Crew({ tab = "guild", guild = args })
 end
 
 -- ===================== AUTO BATTLE (v0.25.44, owner: the gear next to the AUTO / MANUAL switch) =====================
@@ -5118,7 +5286,7 @@ function Panels.Settings(args)
 	render()
 end
 
-local windowIds = { Shipwright = "Shipyard", Map = "Map", BossBoard = "Boss", JobMaster = "Job", Refine = "Refine", Blacksmith = "Refine" }
+local windowIds = { Shipwright = "Shipyard", Map = "Map", BossBoard = "Boss", JobMaster = "Job", Refine = "Refine", Blacksmith = "Refine", Sailors = "Crew", Party = "Crew", Guild = "Crew" }
 
 -- ===================== MENU HUB =====================
 -- 0.1.68-remake (owner): the menu is the hexagon wheel on M (UI/MenuWheel), every window in it
@@ -6759,6 +6927,8 @@ Panels.Blacksmith = Panels.Refine
 Panels.Talents = TalentsUI.Open
 Panels.TalentPick = TalentsUI.Pick
 Panels.Cook = CookUI.Open
-Panels.Sailors = CrewPanelUI.Open -- CR1 (UI/CrewPanel)
+Panels.Sailors = function() -- CR1 (UI/CrewPanel), the Sailors tab of the Crew window since GUI v2 phase C
+	Panels.Crew({ tab = "sailors" })
+end
 
 return Panels

@@ -4748,3 +4748,29 @@ New version notes go at the END of the remake section.
   - To check in Studio (combined S2 run): Level orb liquid + EXP orbs flying in + level-up flash; HP bar moves when
     hit; G / J / Ctrl rings drain / refill; left skill list clicks cast; I / K / P etc. do nothing, M opens the
     menu wheel; unspent-points badge on the Level orb; phone layout (orbs top-left at 0.75, Haki above attack).
+  * 0.1.309-remake GUI v2 phase C, the Crew window (owner: "ทำเฟสCต่อเลย"; plan docs/Plan-UI-v2.md; checked offline
+    only: harness PC + phone, renders docs/screenshots/ui-v2/C-*.jpg, test.luau, selene):
+  - Panels.Crew(args) = ONE window "Crew" with a TabBar Sailors | Party | Crew (the player crew, Members / Flag inside).
+    The page frame is rebuilt on each tab switch; every page cleans up on its own Destroying. Old ids redirect:
+    Panels.Sailors / Party / Guild open it on their tab (Guild args go through as args.guild), windowIds map Sailors /
+    Party / Guild -> "Crew" (Toggle closes it). MENU: Sailors + Party tiles removed, the "Guild" tile is "Crew";
+    MenuWheel INNER uses "Crew".
+  - UI/CrewPanel: CP.Open -> CP.Build(page) (no window of its own; the 1.5 s CrewStatus refresh ends with the page).
+    Everything CR2 / CR3 added (POST / ERRAND row, ShipOrders bar, CrewPick pickers) is unchanged inside the tab.
+  - Party tab (Panels partyPage): member cards (PartyColors dot, name, (you), Lv, HP / SP bars live every 0.5 s,
+    distance in m or "far away"), KICK for the leader (new PartyService handler PartyKick: leader only, target in
+    the same party, Party.Leave + a Toast to them), Leave Party, invite by name (first player whose Name /
+    DisplayName starts with the text -> PartyInvite), Players Here with Invite / Duel.
+  - New UI/PartyColors: 6-colour palette by the member's place in the pushed party list (same on every client),
+    PC.Of / Members / Root / Vitals (SP / MaxSP attributes, Humanoid health).
+  - HUD party list: vertical rows (dot, name, HP 6 px red, SP 3 px blue), 210 wide, height from fitParty (HUD.Layout
+    no longer forces 36); below the ChapterCard too; no PARTY button outside a party.
+  - World Map (Panels.FastTravel): YouPin / PartyPin frames in the PartyColors colour, moved every 0.5 s from the
+    member's HumanoidRootPart via mapPos (no pin when the character is not loaded; Origin islands' x is squeezed
+    on the chart, so pins there are approximate).
+  - Owner mid-phase: the skill list moved to the RIGHT edge (bottom-right, AnchorPoint 1,1, mirrored: slot at the
+    row's right end, name plate left of it, right-aligned); style meter goes up to y 0.3 while the list is shown;
+    the loot feed is back over the orb cluster on the left.
+  - tools/ui_harness: party of 3 with userIds (you lead), Players:GetPlayerByUserId returns you; Crew guild tab shot.
+  - To check in Studio (2 players): invite by name, KICK, the same colour dot on the HUD list / Party tab / map,
+    map pins moving, ; opens the Sailors tab, Sailors orders still work, right skill list clicks cast.

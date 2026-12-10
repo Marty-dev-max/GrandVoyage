@@ -13,6 +13,8 @@
 -- while out). A SHIP ORDERS bar over the list: the Helmsman's order (hold course / sail to a visited island / circle
 -- the nearest foe / heave to) and BOARD! / RECALL for the boarding party. Server: CrewPost / HelmOrder / CrewBoard /
 -- CrewErrand (RecruitService).
+-- GUI v2 phase C (0.1.309): no window of its own any more: CP.Build(page) fills the Sailors tab of the merged Crew
+-- window (Panels.Crew: Sailors | Party | Crew); the CrewPick pickers stay their own small windows.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Recruits = require(ReplicatedStorage.Shared.Config.Recruits)
 local Islands = require(ReplicatedStorage.Shared.Config.Islands)
@@ -25,7 +27,6 @@ local State = require(script.Parent.Parent.State)
 local CP = {}
 local T = UI.Theme
 local New = UI.New
-local ID = "Sailors"
 
 CP.Orders = {
 	{ id = "follow", label = "FOLLOW", color = T.Green, tip = "Walks with you and fights beside you" },
@@ -328,23 +329,24 @@ local function shapeContracts(list)
 	return table.concat(parts, ";")
 end
 
-function CP.Open()
+-- GUI v2 phase C (0.1.309): the Sailors TAB of the Crew window (Panels.Crew builds the window + tab bar and hands
+-- its page frame in here; the page is destroyed on a tab switch, which also ends the live refresh below)
+function CP.Build(body)
 	local res = Net.Request("CrewStatus", {})
 	local data = res.ok and type(res.data) == "table" and res.data or { cap = 4, list = {} }
-	local win = UI.Window(ID, "Sailors", UDim2.fromOffset(860, 660), T.Ocean, "🧑‍✈️")
-	UI.List(win.body, nil, 8)
-	local head = UI.Section(win.body, "🧑‍✈️", "Your Sailors", T.Ocean, "")
+	UI.List(body, nil, 8)
+	local head = UI.Section(body, "🧑‍✈️", "Your Sailors", T.Ocean, "")
 	head.LayoutOrder = 1
-	local info = UI.Text(win.body, "", 14, T.TextSoft, "Semi", { Size = UDim2.new(1, -8, 0, 20), LayoutOrder = 2, TextWrapped = false })
+	local info = UI.Text(body, "", 14, T.TextSoft, "Semi", { Size = UDim2.new(1, -8, 0, 20), LayoutOrder = 2, TextWrapped = false })
 	-- owner 7 Dec: a parked ship nobody guards can be sunk (NPC pirates, forts, sea beasts): say so plainly
-	local warnL = UI.Text(win.body, "", 14, T.Red, "Semi", { Size = UDim2.new(1, -8, 0, 20), LayoutOrder = 3, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+	local warnL = UI.Text(body, "", 14, T.Red, "Semi", { Size = UDim2.new(1, -8, 0, 20), LayoutOrder = 3, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 	-- CR2: SHIP ORDERS (the Helmsman's order, the boarding party)
-	local shipBar = New("Frame", { Name = "ShipOrders", BackgroundColor3 = T.Inset or T.PanelDeep, Size = UDim2.new(1, -8, 0, 44), LayoutOrder = 4, Parent = win.body })
+	local shipBar = New("Frame", { Name = "ShipOrders", BackgroundColor3 = T.Inset or T.PanelDeep, Size = UDim2.new(1, -8, 0, 44), LayoutOrder = 4, Parent = body })
 	UI.Corner(shipBar, 10)
-	local scroll = UI.Scroll(win.body, UDim2.new(1, 0, 1, -192))
+	local scroll = UI.Scroll(body, UDim2.new(1, 0, 1, -192))
 	scroll.LayoutOrder = 5
 	UI.List(scroll, nil, 8)
-	UI.Text(win.body, "Hold the Sailors key for quick orders. Loyalty: feed them from the Larder (their favourite most of all) and sail by their Ideal; a Disloyal sailor leaves at the next port.",
+	UI.Text(body, "Hold the Sailors key for quick orders. Loyalty: feed them from the Larder (their favourite most of all) and sail by their Ideal; a Disloyal sailor leaves at the next port.",
 		12, T.TextSoft, "Semi", { Size = UDim2.new(1, -8, 0, 32), LayoutOrder = 6, TextWrapped = true })
 	local barKey
 	local function shipOrders(d, apply)
@@ -520,7 +522,6 @@ function CP.Open()
 			end
 		end
 	end)
-	return win
 end
 
 return CP

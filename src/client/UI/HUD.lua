@@ -21,6 +21,7 @@ local ItemReveal = require(script.Parent.ItemReveal)
 local Orbs = require(script.Parent.Orbs) -- GUI v2 phase B: Level orb + Mastery orbs (replace FruitGauge / TokiGauge tubes)
 local TokiBars = require(script.Parent.TokiBars) -- 0.1.271: Observation (G) / Armament (J) / Evasive (Ctrl) tiles + bars
 local Panels = require(script.Parent.Panels)
+local PartyColors = require(script.Parent.PartyColors) -- GUI v2 phase C
 local State = require(script.Parent.Parent.State)
 local Combat = require(script.Parent.Parent.Controllers.Combat)
 local Hotkeys = require(script.Parent.Parent.Controllers.Hotkeys)
@@ -517,8 +518,11 @@ local function buildStatus()
 	HUD.partyBar = partyBar
 	New("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), Parent = partyBar })
 	local partyRow = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = partyBar })
-	UI.List(partyRow, Enum.FillDirection.Horizontal, 6).VerticalAlignment = Enum.VerticalAlignment.Center
-	local partyHp = {}
+	-- GUI v2 phase C (0.1.309, plan: "party list on the left, a colour dot per member"): one row per other member
+	-- (dot in their PartyColors colour, name, HP + SP bars), stacked; the same dots sit on the World Map
+	UI.List(partyRow, Enum.FillDirection.Vertical, 4)
+	local partyHp = {} -- userId -> { hp = fill, sp = fill }
+	local PARTY_W, PARTY_ROW = 210, 28
 	local function renderParty()
 		for _, c in ipairs(partyRow:GetChildren()) do
 			if c:IsA("GuiObject") then
@@ -536,29 +540,26 @@ local function buildStatus()
 		end
 		partyBar.Visible = others > 0
 		if others == 0 then
-			local b = UI.Button(partyRow, "👥 PARTY", T.Green, UDim2.fromOffset(112, 26), function()
-				Panels.Open("Party")
-			end)
-			b.Parent.LayoutOrder = 1
-			HUD.partyWidth = 130 -- v0.25.30 (owner): just the PARTY button, no hint text
-			partyBar.Size = UDim2.fromOffset(HUD.partyWidth, 36)
-			return
+			return -- (0.1.309: no PARTY button any more, M -> Crew -> Party)
 		end
 		for i, m in ipairs(members) do
 			if type(m) == "table" and m.userId and m.userId ~= player.UserId then
-				local chip = New("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.fromRGB(20, 22, 36), BackgroundTransparency = 0.15, Size = UDim2.fromOffset(94, 28), LayoutOrder = i, Parent = partyRow })
-				UI.Stroke(chip, m.leader and T.Gold or Color3.fromRGB(90, 100, 130), 1.5)
-				UI.Text(chip, (m.leader and "★" or "") .. tostring(m.name or "?"), 11, m.leader and T.Gold or T.Text, "Bold", { Position = UDim2.fromOffset(4, 1), Size = UDim2.new(1, -8, 0, 14), TextWrapped = false })
-				local back = New("Frame", { BackgroundColor3 = Color3.fromRGB(40, 20, 24), BorderSizePixel = 0, Position = UDim2.new(0, 4, 1, -9), Size = UDim2.new(1, -8, 0, 6), Parent = chip })
-				local fill = New("Frame", { BackgroundColor3 = T.Green, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Parent = back })
-				partyHp[m.userId] = fill
-				chip.Activated:Connect(function()
+				local row = New("TextButton", { Name = "Member", Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.fromRGB(14, 14, 22), BackgroundTransparency = 0.25, Size = UDim2.new(1, 0, 0, PARTY_ROW), LayoutOrder = i, Parent = partyRow })
+				local dot = New("Frame", { Name = "Dot", BackgroundColor3 = PartyColors.Of(m.userId), BorderSizePixel = 0, Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(10, 10), Parent = row })
+				UI.Stroke(dot, Color3.new(0, 0, 0), 1.5)
+				UI.Text(row, (m.leader and "★" or "") .. tostring(m.name or "?"), 11, m.leader and T.Gold or T.Text, "Bold", { Position = UDim2.fromOffset(20, 0), Size = UDim2.new(1, -24, 0, 14), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+				local function bar(y, h, col)
+					local back = New("Frame", { BackgroundColor3 = Color3.fromRGB(30, 18, 22), BorderSizePixel = 0, Position = UDim2.new(0, 4, 0, y), Size = UDim2.new(1, -8, 0, h), Parent = row })
+					return New("Frame", { BackgroundColor3 = col, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Parent = back })
+				end
+				partyHp[m.userId] = { hp = bar(15, 6, Color3.fromRGB(215, 40, 44)), sp = bar(22, 3, Color3.fromRGB(50, 120, 235)) }
+				row.Activated:Connect(function()
 					Panels.Open("Party")
 				end)
 			end
 		end
 	end
-	-- (members: one chip each, the strip fits them)
+	-- (members: one row each, the list fits them)
 	local function fitParty()
 		local n = 0
 		for _, c in ipairs(partyRow:GetChildren()) do
@@ -567,8 +568,8 @@ local function buildStatus()
 			end
 		end
 		if n > 0 then
-			HUD.partyWidth = 16 + n * 100
-			partyBar.Size = UDim2.fromOffset(HUD.partyWidth, 36)
+			HUD.partyWidth = PARTY_W
+			partyBar.Size = UDim2.fromOffset(PARTY_W, 8 + n * (PARTY_ROW + 4))
 		end
 	end
 	State.Changed:Connect(function(kind)
@@ -588,6 +589,10 @@ local function buildStatus()
 		if hunt and hunt.Visible then
 			y = math.max(y, hunt.Position.Y.Offset + hunt.Size.Y.Offset + 8)
 		end
+		local chap = UI.Root:FindFirstChild("ChapterCard") -- (0.1.309: the Origin chapter card sits under them too)
+		if chap and chap.Visible then
+			y = math.max(y, chap.Position.Y.Offset + chap.Size.Y.Offset + 8)
+		end
 		if HUD.bottomCard then
 			partyBar.Position = UDim2.fromOffset(16, y)
 			return
@@ -603,15 +608,14 @@ local function buildStatus()
 		HUD.boostRow.Position = UDim2.fromOffset(x, y + 36)
 	end)
 	renderParty()
+	fitParty()
 	task.spawn(function()
 		while true do
 			task.wait(0.5)
-			for uid, fill in pairs(partyHp) do
-				local pl = Players:GetPlayerByUserId(uid)
-				local hum = pl and pl.Character and pl.Character:FindFirstChildOfClass("Humanoid")
-				local k = hum and math.clamp(hum.Health / math.max(1, hum.MaxHealth), 0, 1) or 0
-				fill.Size = UDim2.fromScale(k, 1)
-				fill.BackgroundColor3 = k > 0.5 and T.Green or (k > 0.25 and T.Gold or T.Red)
+			for uid, w in pairs(partyHp) do
+				local hpK, spK = PartyColors.Vitals(uid)
+				w.hp.Size = UDim2.fromScale(hpK, 1)
+				w.sp.Size = UDim2.fromScale(spK, 1)
 			end
 		end
 	end)
@@ -725,9 +729,8 @@ local MENU = {
 	-- 0.1.68 (owner): Stats and Talents are pages of the Skills window (Panels pageTabs); keys Y / T still open them
 	{ "📊", "Stats", T.Purple, "Y", "Stats", page = true, fx = { plus = true, star = 0.9, color = hex("7DFF8E") } },
 	{ "card", "Talents", hex("7A4BC8"), "T", "Talents", page = true, bg = { hex("7A4BC8"), hex("3A1F6B") }, fx = { color = hex("E8C8FF"), star = 0.7 } }, -- remake R3 Talent cards + Field Mastery
-	{ "🏴", "Guild", hex("A44C64"), "G", "Crew", bg = { hex("A44C64"), hex("58293F") }, stripes = hex("FFC6A8"), fx = { icons = { "flag" }, faction = true, color = hex("FFC6A8") } },
-	{ "🧑‍✈️", "Sailors", T.Ocean:Lerp(T.Gold, 0.2), nil, "Sailors", fx = { icons = { "anchor" }, iconFrac = 0.35, color = hex("C8F0FF") } }, -- 0.1.144 CR1: your recruited sailors (UI/CrewPanel); its key (tap / hold = order wheel) lives in Controllers/CrewOrders
-	{ "👥", "Party", T.Green, "P", "Party", fx = { plus = true, star = 0.9, color = hex("C8FFC8") } },
+	{ "🏴", "Crew", hex("A44C64"), nil, "Crew", bg = { hex("A44C64"), hex("58293F") }, stripes = hex("FFC6A8"), fx = { icons = { "flag" }, faction = true, color = hex("FFC6A8") } },
+	-- (GUI v2 phase C, 0.1.309: the Sailors and Party tiles are tabs of the Crew window now)
 	{ "👑", "BossBoard", hex("AC404F"), "B", "Bosses", bg = { hex("AC404F"), hex("541E35") }, fx = { icons = { "skull" }, iconFrac = 0.35, color = hex("FF9373"), star = 0 } },
 	{ "⛵", "Shipwright", T.Ocean:Lerp(T.Green, 0.25), nil, "Ships", fx = { icons = { "ship" }, iconFrac = 0.35, color = hex("C8F0FF") } }, -- 0.1.81 (owner): edit / build ships from anywhere
 	{ "📖", "Index", T.Gold:Lerp(T.Orange, 0.3), nil, "Index", fx = { icons = { "book" }, iconFrac = 0.35, color = hex("FFE7B0") } }, -- v0.25.127 Blade Ledger + Monsters + Bosses
@@ -890,7 +893,8 @@ function HUD.SetSkillList(on)
 		if s.row then
 			s.rowScale.Scale = on and (SKILL_ROW_H - 4) / (SLOT + 4) or 1
 			s.holder.Parent = on and s.row or barRows.second
-			s.holder.Position = UDim2.fromOffset(0, 2)
+			-- 0.1.309 (owner: "put the skill bar on the right"): the slot sits at the row's right end, the name left of it
+			s.holder.Position = on and UDim2.fromOffset(SKILL_ROW_W - math.floor((SLOT + 4) * s.rowScale.Scale), 2) or UDim2.fromOffset(0, 2)
 		end
 	end
 end
@@ -1250,19 +1254,20 @@ local function buildSkillBar()
 			return string.format("<b>%s</b>  %s\n%s\nSP %d  •  Cooldown %ss", sk.name, lvText, sk.desc or "", sk.sp, sk.cd), skillColor(sk)
 		end)
 	end
-	-- GUI v2 phase B (owner rule 9): on PC the skills leave the row above the hotbar and stack in a list on the LEFT:
+	-- GUI v2 phase B (owner rule 9): on PC the skills leave the row above the hotbar and stack in a list (0.1.309, owner:
+	-- on the RIGHT edge, mirrored: name plate then the slot):
 	-- the slot (icon, key cap, cooldown) at 70% + the skill's name on a dark plate. HUD.Layout moves the holders between
 	-- the row (phones / small windows) and this list (HUD.SetSkillList).
-	local list = New("Frame", { Name = "SkillList", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -210), Size = UDim2.fromOffset(SKILL_ROW_W, 1), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Visible = false, Parent = UI.Root })
+	local list = New("Frame", { Name = "SkillList", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -24), Size = UDim2.fromOffset(SKILL_ROW_W, 1), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Visible = false, Parent = UI.Root })
 	local ll = UI.List(list, Enum.FillDirection.Vertical, 4)
 	ll.SortOrder = Enum.SortOrder.LayoutOrder
 	ll.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	HUD.skillList = list
 	for i, s in ipairs(skillSlots) do
 		local r = New("Frame", { Name = "Skill" .. i, LayoutOrder = i, Size = UDim2.fromOffset(SKILL_ROW_W, SKILL_ROW_H), BackgroundTransparency = 1, Visible = false, Parent = list })
-		local plate = New("Frame", { Name = "Plate", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, SKILL_ROW_H - 6, 0.5, 1), Size = UDim2.new(1, -(SKILL_ROW_H - 6), 0, SKILL_ROW_H - 16), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.12, BorderSizePixel = 0, Parent = r })
+		local plate = New("Frame", { Name = "Plate", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(SKILL_ROW_H - 6), 0.5, 1), Size = UDim2.new(1, -(SKILL_ROW_H - 6), 0, SKILL_ROW_H - 16), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.12, BorderSizePixel = 0, Parent = r })
 		UI.CubeFrame(plate, { fill = false, edge = 2 })
-		s.listName = UI.Text(plate, "", 12, Color3.new(1, 1, 1), "Display", { Name = "SkillName", Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -16, 1, 0), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4 })
+		s.listName = UI.Text(plate, "", 12, Color3.new(1, 1, 1), "Display", { Name = "SkillName", Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -16, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4 })
 		s.row = r
 		s.rowScale = New("UIScale", { Scale = 1, Parent = s.holder })
 	end
@@ -2011,10 +2016,9 @@ function HUD.Layout()
 		vitals.bars.Position = UDim2.new(0.5, 0, 1, -barsUp)
 	end
 	HUD.vitalsTop = barsUp + VIT_BAR_H * (bottomCard and 1 or 0.68) -- the Haki icons sit on top of HP / SP
-	-- the skill list (left, PC) stands on the buff / boost rows over the orb cluster
-	local listBottom = 14 + vh + 76
+	-- the skill list (PC) stands in the bottom-right corner (0.1.309, owner; it was over the orb cluster on the left)
 	if HUD.skillList then
-		HUD.skillList.Position = UDim2.new(0, 16, 1, -listBottom)
+		HUD.skillList.Position = UDim2.new(1, -16, 1, -24)
 	end
 	if bottomCard then
 		if vf then
@@ -2055,7 +2059,7 @@ function HUD.Layout()
 	end
 	if HUD.partyBar then
 		HUD.partyBar.Position = UDim2.fromOffset(bottomCard and 16 or 16 + vw + 12, topY + 48)
-		HUD.partyBar.Size = UDim2.fromOffset(HUD.partyWidth or 130, 36)
+		-- (0.1.309: its height follows the member rows, set by fitParty)
 	end
 	-- target frame: narrower on small screens so it clears the status card
 	targetFrame.Size = UDim2.fromOffset(compact and 300 or 380, 70)
@@ -2108,13 +2112,9 @@ function HUD.Layout()
 		end
 	else
 		lootFeed.AnchorPoint = Vector2.new(0, 1)
-		-- GUI v2: on PC the loot lines stack above the left skill list
-		local listH = 0
-		pcall(function()
-			listH = HUD.skillList.AbsoluteSize.Y / sc
-		end)
-		listH = math.max(listH, 6 * (SKILL_ROW_H + 4))
-		lootFeed.Position = bottomCard and UDim2.new(0, 16, 1, -(14 + vh + 76 + listH + 10)) or UDim2.new(0, 16, 1, -24)
+		-- GUI v2: on PC the loot lines stack over the orb cluster, under the party list (0.1.309: the skill list moved
+		-- to the right edge)
+		lootFeed.Position = bottomCard and UDim2.new(0, 16, 1, -(14 + vh + 76)) or UDim2.new(0, 16, 1, -24)
 		if list then
 			list.VerticalAlignment = Enum.VerticalAlignment.Bottom
 		end
@@ -2126,7 +2126,8 @@ function HUD.Layout()
 	if compact then
 		UI.PlaceStyleMeter(UDim2.new(1, -96, 0.46, 0), 0.6) -- v0.25.2: above the touch attack button (it sat behind it)
 	else
-		UI.PlaceStyleMeter(UDim2.new(1, -(menuW + 30), 0.5, 0), 1)
+		-- (0.1.309: higher, the skill list fills the bottom-right corner under it)
+		UI.PlaceStyleMeter(UDim2.new(1, -(menuW + 30), HUD.skillListOn and 0.3 or 0.5, 0), 1)
 	end
 	if attackHolder then
 		attackHolder.Size = UDim2.fromOffset(compact and 120 or 110, compact and 120 or 110)

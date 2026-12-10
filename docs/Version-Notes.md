@@ -4928,3 +4928,14 @@ New version notes go at the END of the remake section.
     AbsoluteWindowSize / AbsoluteCanvasSize change during the first 1.5 s and at 0.5 s / 1 s, until the player
     presses, touches or wheels the tree (`skillsView.touched`). Re-renders after a click still keep the view.
     To check: open Skills on phone + PC: the core is in the middle of the view.
+  * S2 QA (10 Dec, Studio, 0.1.319): skill tree first view centred on the phone sim (zoom 1.35, CanvasPosition =
+    (AbsoluteCanvasSize - AbsoluteWindowSize)/2 exactly, ring 2-3 px off) and on PC tilted (zoom 0.8, 3-4 px off).
+    Helm 0.1.315: VitalBars y414-429 and Haki rings y357-410 sit above ShipHelm y438-518 (Little Dinghy). Combat
+    backlog PASS on a RoninDuelist: 0.1.94 yellow TellGlow on 8/8 MobAttack swings; 0.1.96 Admin hitbox draws parts;
+    0.1.87 dash on the swing = "DODGE", Guard tap = "WHIFF", timed parry = Riposte push + DAZED, the riposte hit
+    "RIPOSTE!" 246 (plain hits ~100) + STAGGERED; 0.1.37/0.1.44 a mob chased a player on a 12-stud pillar with
+    Nav path -> climb and reached the top (d 3) several times. Not checked: 0.1.91 boss move sets (none of
+    AxeCaptain / SilentClaw / ArmadaAdmiral / SawtoothOverlord / MistCommodore was spawned), 0.1.87 Posture bar.
+    Found for the UI lane: Esc from MCP arrives processed=true so UI.CloseTop never ran (tilted Skills stayed open,
+    HUD hidden; X works); a second empty "GVTilt_Skills" SurfaceGui stays in PlayerGui after reopening; at the
+    helm the right SHIP panel (Dock / Stations / Lamps / Round Shot) covers the top skill row of the skill list.

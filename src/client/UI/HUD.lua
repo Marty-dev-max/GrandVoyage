@@ -431,8 +431,22 @@ local function buildVitals()
 	UI.Stroke(b, T.Edge, 2)
 	UI.Text(b, "", 11, Color3.new(1, 1, 1), "Number", { Name = "Label", Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 13 })
 	vitals.tabBadges.MenuHub = b
-	UI.Tooltip(orb.holder, function()
-		return string.format("<b>Lv.%d</b>\n<font color=\"#FFD35A\">EXP %s / %s  (%.1f%%)</font>", player:GetAttribute("Level") or 1, UI.Format(player:GetAttribute("BaseExp") or 0), UI.Format(player:GetAttribute("BaseExpNext") or 1), ring and ring.target.base * 100 or 0), T.Gold
+	-- 0.1.316 (S2 QA, CRITICAL on phones: phase B removed the tab row, the wheel only opened with M): tapping /
+	-- clicking the Level orb opens the menu wheel (where the points badge already sits); touch screens also get a
+	-- MENU tag on the orb so it reads as a button
+	-- (on phones the cluster is drawn at ~70 %: the tap area reaches 16 px past the orb on every side)
+	local pad = UI.IsMobile and 16 or 0
+	local orbBtn = New("TextButton", { Name = "MenuTap", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 2 * pad, 1, 2 * pad), ZIndex = 11, Parent = orb.holder })
+	orbBtn.Activated:Connect(function()
+		Panels.Toggle("MenuHub")
+	end)
+	if UI.IsMobile then
+		local tag = New("Frame", { Name = "MenuTag", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.fromOffset(78, 26), BackgroundColor3 = T.Panel, BorderSizePixel = 0, ZIndex = 12, Parent = orb.holder })
+		UI.CubeFrame(tag, { edge = 2 })
+		UI.Text(tag, "MENU", 15, Color3.new(1, 1, 1), "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 13 })
+	end
+	UI.Tooltip(orbBtn, function()
+		return string.format("<b>Lv.%d</b>\n<font color=\"#FFD35A\">EXP %s / %s  (%.1f%%)</font>\nClick: menu (M)", player:GetAttribute("Level") or 1, UI.Format(player:GetAttribute("BaseExp") or 0), UI.Format(player:GetAttribute("BaseExpNext") or 1), ring and ring.target.base * 100 or 0), T.Gold
 	end)
 	-- the 2x2 Mastery orbs right of it, as tall as the Level orb
 	local x0 = LV_ORB + 10

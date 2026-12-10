@@ -4865,3 +4865,10 @@ New version notes go at the END of the remake section.
     helm height + 12) and the Haki icons follow via HUD.vitalsTop. Phones / small windows put the helm bar at the
     top, so nothing moves there. Not in the harness (no helm seat): check in Studio, sit at the helm of a ship with
     guns: HP / SP + Haki above the HELM bar, back above the hotbar after leaving the wheel.
+  * 0.1.316-remake (S2 QA phone check, CRITICAL): on touch screens nothing opened the menu wheel since phase B (the
+    bottom-left tab row was removed, the wheel only had key M, the HUD menu tiles are hidden while the v2 vitals
+    exist), so Bag / Skills / Stats / Talents / Shop / Settings / Pets / Index / Boss / Ship were unreachable on phones.
+    Now tapping / clicking the Level orb opens the wheel (`Panels.Toggle("MenuHub")`; HUD "MenuTap" TextButton over
+    the orb, the tooltip moved onto it and says "Click: menu (M)"). Touch screens: the tap area reaches 16 px past the
+    orb on every side and a small "MENU" tag (CubeFrame) sits on the orb's bottom edge. The points badge was already
+    on the orb. To check (Device Simulator, phone): tap the orb -> wheel opens, every window reachable from it.

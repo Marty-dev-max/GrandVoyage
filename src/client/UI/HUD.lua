@@ -18,8 +18,7 @@ local Net = require(Shared.Modules.Net)
 local UI = require(script.Parent.UIKit)
 local CardReveal = require(script.Parent.CardReveal)
 local ItemReveal = require(script.Parent.ItemReveal)
-local FruitGauge = require(script.Parent.FruitGauge) -- 0.1.221 Fruits v3: Mastery tube bottom-right
-local TokiGauge = require(script.Parent.TokiGauge) -- 0.1.257 F9: one Toki Mastery tube per kind, left of it
+local Orbs = require(script.Parent.Orbs) -- GUI v2 phase B: Level orb + Mastery orbs (replace FruitGauge / TokiGauge tubes)
 local TokiBars = require(script.Parent.TokiBars) -- 0.1.271: Observation (G) / Armament (J) / Evasive (Ctrl) tiles + bars
 local Panels = require(script.Parent.Panels)
 local State = require(script.Parent.Parent.State)
@@ -200,8 +199,7 @@ local function ringTip(half)
 	if vitals then
 		-- remake HUD: EXP orbs fly into the tip of the EXP bar's fill
 		local ok, p = pcall(function()
-			local f = vitals.exp.fill
-			return (f.AbsolutePosition + Vector2.new(f.AbsoluteSize.X, f.AbsoluteSize.Y / 2)) / UI.GetScale()
+			return vitals.exp.Tip() -- GUI v2: the Level orb's liquid surface
 		end)
 		if ok and p then
 			return p
@@ -230,8 +228,7 @@ local function updateRing(dt)
 		paintHalf(half, cur, half == "base" and T.Green or ring.jobColor)
 	end
 	if vitals then
-		vitals.exp.fill.Size = UDim2.fromScale(ring.shown.base, 1) -- already eased here
-		vitals.exp.label.Text = string.format("%.1f%%", ring.shown.base * 100)
+		vitals.exp:Show(ring.shown.base) -- already eased here (GUI v2: the Level orb's liquid)
 	end
 end
 
@@ -342,26 +339,9 @@ local skillIconId, skillColor = SkillLook.IconId, SkillLook.Color
 -- of colored tab buttons (Menu / Backpack / Party / Quests) that replaces the right-hand tile row (the M wheel
 -- behind "Menu" holds every window). Each bar keeps the :Set(ratio, text) / :SetColor(c) shape of UI.Bar, so
 -- refresh() feeds it unchanged; vitals.exp.fill is driven by updateRing.
-local VIT_W = 322 -- cluster width
-local VIT_TOTAL = 22 + 4 + 26 + 4 + 20 + 8 + 30 -- level + HP + SP bars + tab row
+local VIT_W = 92 + 10 + 42 * 2 + 6 -- cluster width (GUI v2: Level orb + 2x2 Mastery orbs)
+local VIT_TOTAL = 20 + 92 -- "LV n" + the Level orb
 local VIT_H = VIT_TOTAL - 40 -- (Layout adds 40, the old tube layout's badge)
-local HEART = { ".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..." }
-
-local function pixelArt(parent, rows, px, color, props)
-	local f = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(#rows[1] * px, #rows * px), ZIndex = 9, Parent = parent })
-	for y, r in ipairs(rows) do
-		for x = 1, #r do
-			if string.sub(r, x, x) == "X" then
-				New("Frame", { BorderSizePixel = 0, BackgroundColor3 = color, Position = UDim2.fromOffset((x - 1) * px, (y - 1) * px), Size = UDim2.fromOffset(px, px), ZIndex = 9, Parent = f })
-			end
-		end
-	end
-	for k, v in pairs(props or {}) do
-		f[k] = v
-	end
-	return f
-end
-
 local function gbar(parent, color, h, y, inset, name)
 	local back = New("Frame", { Name = name, Position = UDim2.fromOffset(inset, y), Size = UDim2.new(1, -inset, 0, h), BackgroundColor3 = T.PanelDeep, BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 4, Parent = parent })
 	UI.Stroke(back, T.Edge, 1.5).Transparency = 0.2
@@ -407,58 +387,69 @@ local function gbar(parent, color, h, y, inset, name)
 	return t
 end
 
-local TABS = {
-	{ "Menu", "MenuHub", Color3.fromRGB(70, 170, 70) },
-	{ "Backpack", "Inventory", Color3.fromRGB(220, 170, 40) },
-	{ "Party", "Party", Color3.fromRGB(60, 130, 220) },
-	{ "Quests", "Quests", Color3.fromRGB(200, 130, 40) },
-}
+-- GUI v2 phase B (0.1.308, owner 10 Dec 2026, rules 6 + 8): the bottom-left tab row (Menu / Backpack / Party / Quests)
+-- is gone (M opens the menu wheel, window keys were removed). Bottom-left = the yellow Level orb ("LV n" above, "x/y XP"
+-- inside) + the 2x2 Mastery orbs (UI/Orbs). HP / SP = two bars side by side at the bottom centre, above the hotbar
+-- (red / blue, ~82% opacity: they sit in a CanvasGroup). Unspent points show as a red badge on the Level orb.
+local LV_ORB, M_ORB, ORB_GAP = 92, 42, 6
+local VIT_BAR_W, VIT_BAR_H = 230, 22
+
+-- 26000 -> "26K", 1500 -> "1.5K", 2400000 -> "2.4M" (fits inside the Level orb)
+local function tiny(n)
+	n = math.floor(n or 0)
+	for _, u in ipairs({ { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }) do
+		if n >= u[1] then
+			local v = n / u[1]
+			return (v >= 10 and tostring(math.floor(v)) or string.format("%.1f", math.floor(v * 10) / 10)) .. u[2]
+		end
+	end
+	return tostring(n)
+end
 
 local function buildVitals()
 	local frame = New("Frame", { Name = "Vitals", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -14), Size = UDim2.fromOffset(VIT_W, VIT_TOTAL), BackgroundTransparency = 1, ZIndex = 3, Parent = UI.Root })
-	vitals = { frame = frame }
-	-- level badge left of the gold EXP bar
-	local badge = New("Frame", { Size = UDim2.fromOffset(44, 22), BackgroundColor3 = Color3.fromRGB(255, 196, 60), BorderSizePixel = 0, ZIndex = 8, Parent = frame })
-	UI.Stroke(badge, Color3.fromRGB(8, 8, 10), 2)
-	vitals.badge = badge
-	vitals.lvl = UI.Text(badge, "1", 14, Color3.new(1, 1, 1), "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 9 })
-	New("UIStroke", { Color = Color3.fromRGB(8, 8, 10), Thickness = 2, Parent = vitals.lvl })
-	vitals.exp = gbar(frame, Color3.fromRGB(255, 200, 50), 22, 0, 50, "EXP")
-	vitals.exp:Set(0)
-	vitals.hp = gbar(frame, Color3.fromRGB(215, 40, 40), 26, 26, 30, "HP")
-	pixelArt(frame, HEART, 3, Color3.fromRGB(230, 40, 50), { Position = UDim2.fromOffset(3, 30) })
-	vitals.sp = gbar(frame, Color3.fromRGB(50, 120, 230), 20, 56, 30, "SP")
-	UI.Text(frame, "SP", 11, Color3.fromRGB(120, 180, 255), "Display", { Position = UDim2.fromOffset(0, 56), Size = UDim2.fromOffset(26, 20), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 9 })
-	-- tab buttons
-	local row = New("Frame", { Name = "Tabs", Position = UDim2.fromOffset(0, VIT_TOTAL - 30), Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, ZIndex = 4, Parent = frame })
-	UI.List(row, Enum.FillDirection.Horizontal, 6)
-	vitals.tabBadges = {}
-	for i, tb in ipairs(TABS) do
-		local w = #tb[1] * 10 + 18
-		-- 0.1.141 UI cleanup: one navy look for every tab (the four loud fills fought each other); the tab's own color
-		-- is just a 3 px strip along the bottom
-		local btn = New("TextButton", { Name = tb[2], Text = "", AutoButtonColor = false, LayoutOrder = i, Size = UDim2.fromOffset(w, 30), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 5, Parent = row })
-		New("UIGradient", { Color = ColorSequence.new(T.PanelTop, T.PanelDeep), Rotation = 90, Parent = btn })
-		UI.Stroke(btn, T.Edge, 1.5).Transparency = 0.2
-		New("Frame", { Name = "Accent", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = tb[3], BorderSizePixel = 0, ZIndex = 6, Parent = btn })
-		local lbl = UI.Text(btn, tb[1], 11, Color3.new(1, 1, 1), "Display", { Size = UDim2.new(1, 0, 1, -2), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 7 })
-		New("UIStroke", { Color = T.Edge, Thickness = 1.5, Transparency = 0.3, Parent = lbl })
-		local b = New("Frame", { Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, 0, 0, -4), Size = UDim2.fromOffset(22, 18), BackgroundColor3 = T.Red, BorderSizePixel = 0, Visible = false, ZIndex = 9, Parent = btn })
-		UI.Stroke(b, Color3.fromRGB(8, 8, 10), 2)
-		UI.Text(b, "", 11, Color3.new(1, 1, 1), "Number", { Name = "Label", Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 10 })
-		vitals.tabBadges[tb[2]] = b
-		UI.Tactile(btn)
-		btn.Activated:Connect(function()
-			Panels.Toggle(tb[2])
-		end)
-		UI.Tooltip(btn, function()
-			local k = Hotkeys.Label(tb[2])
-			return "<b>" .. tb[1] .. "</b>" .. (k ~= "" and ("  [" .. k .. "]") or ""), tb[3]
-		end)
+	vitals = { frame = frame, tabBadges = {} }
+	-- "LV n" over the orb
+	vitals.lvl = UI.Text(frame, "LV 1", 16, Color3.fromRGB(255, 222, 110), "Display", { Name = "Level", Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(LV_ORB, 20), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 9 })
+	New("UIStroke", { Color = T.Edge, Thickness = 2, Parent = vitals.lvl })
+	local orb = Orbs.Liquid(frame, LV_ORB, Color3.fromRGB(255, 226, 90), Color3.fromRGB(214, 140, 18), { Name = "LevelOrb", Position = UDim2.fromOffset(0, VIT_TOTAL - LV_ORB) })
+	orb.sub.Text = "XP"
+	vitals.badge = orb.holder
+	-- the EXP readout keeps the old bar's shape for updateRing / ringTip (fill + label), plus Show / Tip
+	vitals.exp = { fill = orb.fill, label = orb.label, orb = orb }
+	function vitals.exp.Show(_, ratio)
+		orb:Set(ratio)
+		local be, bn = player:GetAttribute("BaseExp") or 0, player:GetAttribute("BaseExpNext") or 1
+		orb.label.Text = tiny(be) .. "/" .. tiny(bn)
 	end
-	UI.Tooltip(badge, function()
-		return string.format("<b>Lv.%d</b>\n<font color=\"#FFD35A\">EXP %.1f%%</font>", player:GetAttribute("Level") or 1, ring and ring.target.base * 100 or 0), T.Gold
+	function vitals.exp.Tip()
+		return orb:Tip()
+	end
+	-- unspent stat / skill / talent points: red badge on the orb (the Menu tab carried it before)
+	local b = New("Frame", { Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(24, 18), BackgroundColor3 = T.Red, BorderSizePixel = 0, Visible = false, ZIndex = 12, Parent = orb.holder })
+	UI.Stroke(b, T.Edge, 2)
+	UI.Text(b, "", 11, Color3.new(1, 1, 1), "Number", { Name = "Label", Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 13 })
+	vitals.tabBadges.MenuHub = b
+	UI.Tooltip(orb.holder, function()
+		return string.format("<b>Lv.%d</b>\n<font color=\"#FFD35A\">EXP %s / %s  (%.1f%%)</font>", player:GetAttribute("Level") or 1, UI.Format(player:GetAttribute("BaseExp") or 0), UI.Format(player:GetAttribute("BaseExpNext") or 1), ring and ring.target.base * 100 or 0), T.Gold
 	end)
+	-- the 2x2 Mastery orbs right of it, as tall as the Level orb
+	local x0 = LV_ORB + 10
+	local y0 = VIT_TOTAL - LV_ORB + math.floor((LV_ORB - (2 * M_ORB + ORB_GAP)) / 2)
+	vitals.mastery = Orbs.BuildMastery(frame, {
+		UDim2.fromOffset(x0, y0), UDim2.fromOffset(x0 + M_ORB + ORB_GAP, y0),
+		UDim2.fromOffset(x0, y0 + M_ORB + ORB_GAP), UDim2.fromOffset(x0 + M_ORB + ORB_GAP, y0 + M_ORB + ORB_GAP),
+	}, M_ORB)
+	-- HP / SP bottom centre (HUD.Layout places it above the hotbar)
+	local barsFrame = New("CanvasGroup", { Name = "VitalBars", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -160), Size = UDim2.fromOffset(VIT_BAR_W * 2 + 8, VIT_BAR_H), BackgroundTransparency = 1, GroupTransparency = 0.18, ZIndex = 3, Parent = UI.Root })
+	vitals.bars = barsFrame
+	for i, d in ipairs({ { "HP", Color3.fromRGB(215, 40, 44) }, { "SP", Color3.fromRGB(50, 120, 235) } }) do
+		local hold = New("Frame", { Name = d[1] .. "Hold", Position = UDim2.fromOffset((i - 1) * (VIT_BAR_W + 8), 0), Size = UDim2.fromOffset(VIT_BAR_W, VIT_BAR_H), BackgroundTransparency = 1, Parent = barsFrame })
+		local bar = gbar(hold, d[2], VIT_BAR_H, 0, 0, d[1])
+		UI.Stroke(bar.back, T.Edge, 2).Transparency = 0
+		UI.Text(bar.back, d[1], 12, Color3.new(1, 1, 1), "Display", { Name = "Tag", Position = UDim2.fromOffset(6, 0), Size = UDim2.new(0, 30, 1, 0), TextWrapped = false, ZIndex = 8 })
+		vitals[string.lower(d[1])] = bar
+	end
 	return vitals
 end
 
@@ -886,6 +877,23 @@ end
 -- Shared/Modules/Hotbar; was the 6 skill-set buttons), potions F1 F2, ammo; the row above = E R V Z X C, the skills of
 -- the thing in your hands (SkillSets.ForHeld).
 local itemSlots, barRows
+local SKILL_ROW_W, SKILL_ROW_H = 230, 48 -- GUI v2: one row of the left skill list
+-- GUI v2 phase B: put the skill slots in the left list (on) or back in the row above the hotbar (off)
+function HUD.SetSkillList(on)
+	if not HUD.skillList or not skillSlots then
+		return
+	end
+	HUD.skillListOn = on
+	HUD.skillList.Visible = on
+	barRows.second.Visible = not on -- (its spacers would keep an empty row over the hotbar)
+	for _, s in ipairs(skillSlots) do
+		if s.row then
+			s.rowScale.Scale = on and (SKILL_ROW_H - 4) / (SLOT + 4) or 1
+			s.holder.Parent = on and s.row or barRows.second
+			s.holder.Position = UDim2.fromOffset(0, 2)
+		end
+	end
+end
 local setSlots = {} -- the hotbar slots (name kept from the set buttons)
 
 -- a drawn bullet (round pellet with a shine): ammo has no rendered icons
@@ -1241,6 +1249,22 @@ local function buildSkillBar()
 			local lvText = sk.fruit and ("Mastery " .. (p.fruit and p.fruit.mastery or 0)) or ("Lv." .. (p.skills[sk.id] or 0))
 			return string.format("<b>%s</b>  %s\n%s\nSP %d  •  Cooldown %ss", sk.name, lvText, sk.desc or "", sk.sp, sk.cd), skillColor(sk)
 		end)
+	end
+	-- GUI v2 phase B (owner rule 9): on PC the skills leave the row above the hotbar and stack in a list on the LEFT:
+	-- the slot (icon, key cap, cooldown) at 70% + the skill's name on a dark plate. HUD.Layout moves the holders between
+	-- the row (phones / small windows) and this list (HUD.SetSkillList).
+	local list = New("Frame", { Name = "SkillList", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -210), Size = UDim2.fromOffset(SKILL_ROW_W, 1), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Visible = false, Parent = UI.Root })
+	local ll = UI.List(list, Enum.FillDirection.Vertical, 4)
+	ll.SortOrder = Enum.SortOrder.LayoutOrder
+	ll.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	HUD.skillList = list
+	for i, s in ipairs(skillSlots) do
+		local r = New("Frame", { Name = "Skill" .. i, LayoutOrder = i, Size = UDim2.fromOffset(SKILL_ROW_W, SKILL_ROW_H), BackgroundTransparency = 1, Visible = false, Parent = list })
+		local plate = New("Frame", { Name = "Plate", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, SKILL_ROW_H - 6, 0.5, 1), Size = UDim2.new(1, -(SKILL_ROW_H - 6), 0, SKILL_ROW_H - 16), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.12, BorderSizePixel = 0, Parent = r })
+		UI.CubeFrame(plate, { fill = false, edge = 2 })
+		s.listName = UI.Text(plate, "", 12, Color3.new(1, 1, 1), "Display", { Name = "SkillName", Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -16, 1, 0), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4 })
+		s.row = r
+		s.rowScale = New("UIScale", { Scale = 1, Parent = s.holder })
 	end
 	-- a little gap between skills and items
 	New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(8, 4), LayoutOrder = 50, Parent = main })
@@ -1654,7 +1678,9 @@ local function refresh()
 	if hum then
 		local r = hum.Health / math.max(1, hum.MaxHealth)
 		bars.hp:Set(r, UI.Format(hum.Health) .. " / " .. UI.Format(hum.MaxHealth))
-		bars.hp:SetColor(r < 0.3 and T.Red or (r < 0.6 and T.Gold or T.Green))
+		if not vitals then -- GUI v2: HP stays red (rule 2: red / blue bars)
+			bars.hp:SetColor(r < 0.3 and T.Red or (r < 0.6 and T.Gold or T.Green))
+		end
 	end
 	local sp, maxSp = player:GetAttribute("SP") or 0, player:GetAttribute("MaxSP") or 1
 	bars.sp:Set(sp / maxSp, UI.Format(sp) .. " / " .. UI.Format(maxSp))
@@ -1662,7 +1688,7 @@ local function refresh()
 	local je, jn = player:GetAttribute("JobExp") or 0, player:GetAttribute("JobExpNext") or 1
 	ring.target.base = math.clamp(be / math.max(1, bn), 0, 1)
 	ring.target.job = math.clamp(je / math.max(1, jn), 0, 1)
-	ring.lvl.Text = tostring(player:GetAttribute("Level") or 1)
+	ring.lvl.Text = (vitals and "LV " or "") .. tostring(player:GetAttribute("Level") or 1)
 	local faction = player:GetAttribute("Faction") or "None"
 	local clsId = player:GetAttribute("Class") or "Brawler"
 	local cls = Classes[clsId]
@@ -1802,6 +1828,11 @@ local function refresh()
 		-- remake R1: empty skill slots are hidden (the slot keeps its key cap, so E R V... still read right)
 		if s.holder.Visible ~= (skill ~= nil) then
 			s.holder.Visible = skill ~= nil
+		end
+		if s.row then -- GUI v2 left skill list: the name, dimmed while on cooldown
+			s.row.Visible = skill ~= nil
+			s.listName.Text = skill and skill.name or ""
+			s.listName.TextTransparency = (left > 0 or (entry and not entry.ready)) and 0.45 or 0
 		end
 	end
 	-- 0.1.215 PvP pill under the compass: only while PvP matters (FORCED, the OFF countdown, ON); blue in a safe plaza
@@ -1959,6 +1990,32 @@ function HUD.Layout()
 	ring.frame.Visible = false
 	local vh = VIT_H + 40
 	local vf = vitals and vitals.frame
+	-- GUI v2 phase B: the orb cluster shrinks on phones / small windows, HP / SP ride above the hotbar's rows
+	local vScale = bottomCard and 1 or 0.75
+	if vf then
+		local us = vf:FindFirstChildOfClass("UIScale") or New("UIScale", { Parent = vf })
+		us.Scale = vScale
+	end
+	local vw = VIT_W * vScale
+	HUD.SetSkillList(bottomCard) -- (first: it decides whether the hotbar keeps its skill row)
+	local barsUp = 12 + (bottomCard and 1 or 2) * (SLOT + 4) + (bottomCard and 0 or 6) + 16 -- hotbar foot + its rows + a gap (clears the potion "<50%" labels)
+	pcall(function()
+		local h = HUD.hotbar:FindFirstChildOfClass("UIListLayout").AbsoluteContentSize.Y / sc
+		if h > 0 then
+			barsUp = 12 + h + 16
+		end
+	end)
+	if vitals and vitals.bars then
+		local us = vitals.bars:FindFirstChildOfClass("UIScale") or New("UIScale", { Parent = vitals.bars })
+		us.Scale = bottomCard and 1 or 0.68
+		vitals.bars.Position = UDim2.new(0.5, 0, 1, -barsUp)
+	end
+	HUD.vitalsTop = barsUp + VIT_BAR_H * (bottomCard and 1 or 0.68) -- the Haki icons sit on top of HP / SP
+	-- the skill list (left, PC) stands on the buff / boost rows over the orb cluster
+	local listBottom = 14 + vh + 76
+	if HUD.skillList then
+		HUD.skillList.Position = UDim2.new(0, 16, 1, -listBottom)
+	end
 	if bottomCard then
 		if vf then
 			vf.AnchorPoint = Vector2.new(0, 1)
@@ -1987,9 +2044,9 @@ function HUD.Layout()
 			vf.Position = UDim2.fromOffset(16, topY)
 		end
 		buffRow.AnchorPoint = Vector2.zero
-		buffRow.Position = UDim2.fromOffset(16 + VIT_W + 12, topY + 92)
+		buffRow.Position = UDim2.fromOffset(16 + vw + 12, topY + 92)
 		HUD.boostRow.AnchorPoint = Vector2.zero
-		HUD.boostRow.Position = UDim2.fromOffset(16 + VIT_W + 12, topY + 128)
+		HUD.boostRow.Position = UDim2.fromOffset(16 + vw + 12, topY + 128)
 		if HUD.hotbar then
 			HUD.hotbar.AnchorPoint = Vector2.new(0.5, 1)
 			HUD.hotbar.Position = UDim2.new(0.5, 0, 1, -12)
@@ -1997,7 +2054,7 @@ function HUD.Layout()
 		end
 	end
 	if HUD.partyBar then
-		HUD.partyBar.Position = UDim2.fromOffset(bottomCard and 16 or 16 + VIT_W + 12, topY + 48)
+		HUD.partyBar.Position = UDim2.fromOffset(bottomCard and 16 or 16 + vw + 12, topY + 48)
 		HUD.partyBar.Size = UDim2.fromOffset(HUD.partyWidth or 130, 36)
 	end
 	-- target frame: narrower on small screens so it clears the status card
@@ -2038,7 +2095,7 @@ function HUD.Layout()
 	end
 	-- quest tracker sits under the player card
 	if HUD.questFrame then
-		HUD.questFrame.Position = UDim2.fromOffset(bottomCard and 16 or 16 + VIT_W + 12, topY + 8)
+		HUD.questFrame.Position = UDim2.fromOffset(bottomCard and 16 or 16 + vw + 12, topY + 8)
 		HUD.questFrame.Size = UDim2.fromOffset(compact and 320 or 400, HUD.questFrame.Size.Y.Offset) -- 0.1.61: wider, two lines
 	end
 	-- loot feed: bottom-left on PC; on touch screens the thumbstick lives there, so stack it under the tracker
@@ -2051,7 +2108,13 @@ function HUD.Layout()
 		end
 	else
 		lootFeed.AnchorPoint = Vector2.new(0, 1)
-		lootFeed.Position = bottomCard and UDim2.new(0, 16, 1, -(14 + VIT_H + 40 + 84)) or UDim2.new(0, 16, 1, -24)
+		-- GUI v2: on PC the loot lines stack above the left skill list
+		local listH = 0
+		pcall(function()
+			listH = HUD.skillList.AbsoluteSize.Y / sc
+		end)
+		listH = math.max(listH, 6 * (SKILL_ROW_H + 4))
+		lootFeed.Position = bottomCard and UDim2.new(0, 16, 1, -(14 + vh + 76 + listH + 10)) or UDim2.new(0, 16, 1, -24)
 		if list then
 			list.VerticalAlignment = Enum.VerticalAlignment.Bottom
 		end
@@ -2068,19 +2131,16 @@ function HUD.Layout()
 	if attackHolder then
 		attackHolder.Size = UDim2.fromOffset(compact and 120 or 110, compact and 120 or 110)
 	end
-	-- 0.1.221 Fruit Mastery tube: bottom-right corner; touch screens = left of the attack button
+	-- GUI v2 phase B: the Mastery orbs live in the vitals cluster (no tubes bottom-right any more). Haki icons
+	-- (UI/TokiBars) sit centred just above HP / SP; touch screens keep them above the attack button (touch buttons)
 	if UI.IsMobile and attackHolder then
-		FruitGauge.Place(UDim2.new(1, -(24 + attackHolder.Size.X.Offset + 10), 1, -130), 0.8)
-		TokiGauge.Place(UDim2.new(1, -(24 + attackHolder.Size.X.Offset + 10), 1, -130), 0.8, true)
-		TokiBars.Place(UDim2.new(1, -24, 1, -(130 + attackHolder.Size.Y.Offset + 12)), 0.95) -- 0.1.271: touch buttons above the attack button
+		TokiBars.Place(UDim2.new(1, -24, 1, -(130 + attackHolder.Size.Y.Offset + 12)), 0.95, Vector2.new(1, 1)) -- 0.1.271: touch buttons above the attack button
 		if rocketHolder then
-			-- left of the Fruit Mastery tube, level with the attack button's foot
-			rocketHolder.Position = UDim2.new(1, -(24 + attackHolder.Size.X.Offset + 10 + 48 + 10), 1, -130)
+			-- left of the attack button, level with its foot
+			rocketHolder.Position = UDim2.new(1, -(24 + attackHolder.Size.X.Offset + 10), 1, -130)
 		end
 	else
-		FruitGauge.Place(UDim2.new(1, -16, 1, -18), compact and 0.85 or 1)
-		TokiGauge.Place(UDim2.new(1, -16, 1, -18), compact and 0.85 or 1)
-		TokiBars.Place(UDim2.new(1, -16, 1, -(18 + 110 * (compact and 0.85 or 1))), compact and 0.85 or 1) -- 0.1.271: above the Mastery tubes
+		TokiBars.Place(UDim2.new(0.5, 0, 1, -(HUD.vitalsTop + 6)), compact and 0.85 or 1, Vector2.new(0.5, 1))
 	end
 end
 
@@ -2090,9 +2150,7 @@ function HUD.Start()
 	buildSkillBar()
 	buildTarget()
 	buildLoot()
-	pcall(FruitGauge.Build) -- 0.1.221: never blocks the HUD
-	pcall(TokiGauge.Build)
-	pcall(TokiBars.Build) -- 0.1.271
+	pcall(TokiBars.Build) -- 0.1.271 (GUI v2: round Haki icons above HP / SP)
 	HUD.Layout()
 	-- remake HUD (owner): the hotbar fades away after HotbarFade.Calm quiet seconds and comes back on a fight
 	-- (State.lastCombat), a click, any non-movement key, the pointer near the bottom, blocking or low HP.

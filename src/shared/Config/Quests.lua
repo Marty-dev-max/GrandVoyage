@@ -99,14 +99,14 @@ Q.Main = {
 		id = "T06", island = "Daybreak", title = "Train Your Body",
 		dialog = { "You've earned stat points. Vitality keeps you alive, Endurance fuels your dashes and climbs, Willpower steadies the mind. Weaponry, Martial Arts and Fruit Mastery decide how you fight.", "You can't master everything: 300 points is the most any body can hold. Open Stats with Y and spend a few." },
 		goal = { kind = "Stat", count = 3 }, text = "Spend stat points",
-		hint = "Press Y, then + next to a stat, then Apply.",
+		hint = "Press M, open Stats, then + next to a stat, then Apply.",
 		at = { npc = "Guide" }, reward = { beli = 100, exp = 40, job = 30 },
 	},
 	{
 		id = "T07", island = "Daybreak", title = "Dress the Part",
 		dialog = { "Here, take my old bandana. Open your Bag with I and equip it.", "Then follow the trail west out of the jungle: the windmill village is just past the hills." },
 		goal = { kind = "Equip" }, text = "Equip the Bandana",
-		hint = "Press I, click the Bandana, then Equip.",
+		hint = "Press M, open the Bag, click the Bandana, then Equip.",
 		at = { npc = "Guide" }, reward = { beli = 150, exp = 40, job = 30 },
 	},
 	{
@@ -119,9 +119,9 @@ Q.Main = {
 	{
 		id = "T09", island = "Daybreak", title = "Find Your Calling",
 		-- remake 0.1.10 (owner): no Job Master; this step teaches the Talent cards instead (same slot, no save shift)
-		dialog = { "Every time you level up, the sea offers you a Talent card. Press T and pick one of three.", "Repairing, cooking, steering, healing and gunnery all grow too: check the Mastery tab." },
+		dialog = { "Every time you level up, the sea offers you a Talent card. Press M, open Talents and pick one of three.", "Repairing, cooking, steering, healing and gunnery all grow too: check the Mastery tab." },
 		goal = { kind = "Talent", count = 1 }, text = "Pick a Talent card",
-		hint = "Press T (or the Talents button in the menu) and pick 1 of the 3 cards.",
+		hint = "Press M, open Talents and pick 1 of the 3 cards.",
 		reward = { beli = 500, exp = 200, job = 100 },
 	},
 	{

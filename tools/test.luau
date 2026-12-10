@@ -1497,8 +1497,9 @@ do
 	for _, key in ipairs({ "RoarBase", "RoarCowed", "RoarResisted", "RoarPlayer", "ArmamentHit", "ArmamentEvery", "ObservationDodge", "ObservationCounter" }) do
 		check(type(M.Gain[key]) == "number" and M.Gain[key] > 0, "F9: Gain." .. key)
 	end
-	local gauge = place:GetService("StarterPlayer").StarterPlayerScripts.Client.UI:FindFirstChild("TokiGauge")
-	check(gauge ~= nil, "F9: UI/TokiGauge module")
+	-- GUI v2 phase B (0.1.308): the Mastery tubes became the HUD's Mastery orbs (UI/Orbs)
+	local gauge = place:GetService("StarterPlayer").StarterPlayerScripts.Client.UI:FindFirstChild("Orbs")
+	check(gauge ~= nil, "F9: UI/Orbs module (Mastery orbs)")
 	print("  fruits v3 F9 Toki Mastery:", errors == 0)
 end
 -- 0.1.268-remake: Conqueror detail (glare, dome wave + staggered knockout, black lightning, clash, camera)

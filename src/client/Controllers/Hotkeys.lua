@@ -24,11 +24,11 @@ Hotkeys.Actions = {
 	{ "Slot7", "Hotbar 7", "Seven" }, { "Slot8", "Hotbar 8", "Eight" }, { "Slot9", "Hotbar 9", "Nine" },
 	{ "Slot10", "Hotbar 0", "Zero" }, { "Backpack", "Backpack (hotbar items)", "Backquote" },
 	{ "Dash", "Dash", "Q" }, { "Auto", "Auto / Manual", "F10" }, { "Target", "Nearest target", "Tab" }, { "Race", "Race mode", "Minus" }, { "Sling", "Bounce Rocket grab (Bounce fruit)", "U" },
-	{ "Inventory", "Bag", "I" }, { "Skills", "Skills", "K" }, { "Quests", "Quests", "LeftBracket" }, -- 0.1.271: J went to Armament
-	{ "Pets", "Pets", "N" }, { "PearlShop", "Store", "H" }, { "Stats", "Stats", "Y" }, { "Guild", "Crew", "RightBracket" }, -- 0.1.271: G went to Observation
-	{ "Party", "Party", "P" }, { "BossBoard", "Bosses", "B" }, { "Settings", "Settings", "O" }, { "MenuHub", "Menu wheel", "M" }, -- 0.1.68: M = the menu wheel; the map is the Sea Chart in the Basic set
+	-- GUI v2 phase B (owner, 10 Dec 2026): NO window keys any more (Bag I, Skills K, Quests [, Pets N, Store H, Stats Y,
+	-- Crew ], Party P, Bosses B, Settings O, Talents T are gone): M opens the menu wheel, every window is reached from it.
+	-- Old saved overrides for those actions are ignored (decode drops unknown actions).
+	{ "MenuHub", "Menu wheel", "M" }, -- 0.1.68: M = the menu wheel; the map is the Sea Chart in the Basic set
 	{ "SwordStyle", "Next sword style", "Equals" }, -- 0.1.207: was 8 (hotbar now). 0.1.57: cycles the learned sword styles (Config/SwordStyles)
-	{ "Talents", "Talents", "T" }, -- remake R3 (T was Auto Battle, which is off in the remake)
 	{ "PvP", "PvP On / Off", "L" }, -- 0.1.136; 0.1.215: the switch is in Settings > General, the key still toggles it
 	{ "Sailors", "Sailors (tap) / crew orders wheel (hold)", "Semicolon" }, -- 0.1.144 CR1 (Controllers/CrewOrders); L went to PvP
 }

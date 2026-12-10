@@ -4717,3 +4717,34 @@ New version notes go at the END of the remake section.
     Helmsman modes (island arrival, circling an NPC pirate, rocks / islands avoided, taking the wheel back), Lookout
     calls + markers, a boarding fight to the white flag (and being beaten back), errand return after the time
     (also across a rejoin), Scout charting an island name on the maps.
+  * 0.1.308-remake GUI v2 phase B, the HUD (owner, 10 Dec: plan in docs/Plan-UI-v2.md; owner in chat: "no Menu /
+    Backpack / Party / Quests bottom-left, M opens them, take the window hotkeys out" + a pixel-art orb reference;
+    checked offline only: harness PC + phone, renders docs/screenshots/ui-v2/B-*.jpg, test.luau, selene):
+  - Controllers/Hotkeys: window actions removed (Inventory I, Skills K, Quests [, Pets N, PearlShop H, Stats Y,
+    Guild ], Party P, BossBoard B, Settings O, Talents T). Kept: MenuHub M, Backpack ` (hotbar), Sailors ; (crew
+    orders wheel), every combat key. Saved overrides for removed actions are dropped by decode. Quest hints in
+    Config/Quests now say "Press M, open ...".
+  - New `UI/Orbs.lua`: `Orbs.Liquid(parent, size, top, bottom, props)` = a PIXEL-ART liquid orb built from Frames:
+    an N x N grid (23 for the 92 px Level orb, 13 for the 42 px ones), each row painted as runs of one color (pooled
+    Frames, ~80 per big orb), repainted only when the liquid moves a whole pixel / flashes / changes color. Dark
+    outline, liquid shaded light -> deep + a darker lower-right crescent, a darker wavy surface line (dip in the
+    middle), gloss arc top-left, "+" sparkle lower-left, dark tinted glass above the liquid. :Set(ratio) (spring),
+    :Colors, :Dim, :Pop (white flash + scale pop + refill), :Tip (EXP orbs fly to the surface).
+    `Orbs.BuildMastery(parent, cells, size)` = ARM / OBS / CONQ (TokiLv_ / TokiExp_, Config/Toki Mastery.Gauge
+    colors) + MAS (Fruit / FruitMastery / FruitExp, the fruit's colors); not owned = grey + "-".
+    UI/FruitGauge.lua and UI/TokiGauge.lua (the tubes) are deleted; test.luau checks UI/Orbs instead.
+  - HUD buildVitals: bottom-left = "LV n" + Level orb ("26K/45K" inside, "XP" tag; HUD tiny()) + the 2x2 Mastery
+    orbs; the red unspent-points badge sits on the Level orb (vitals.tabBadges.MenuHub). The tab row is gone.
+    vitals.exp keeps fill / label and adds :Show(ratio) (updateRing) + .Tip() (ringTip). HP / SP = two gbars in a
+    CanvasGroup "VitalBars" (GroupTransparency 0.18) bottom centre above the hotbar; HP stays red (no green/gold).
+  - UI/TokiBars: round icons (UICorner with PxKeep) + a ring of 24 pixel segments = the bar (Observation dodges,
+    Armament seconds) or the Evasive cooldown filling back; key under the circle. B.Place(pos, scale, anchor):
+    PC = centred above HP / SP (HUD.vitalsTop), touch = right-aligned above the attack button as before.
+  - Skill list (rule 9): on PC (HUD.bottomCard) HUD.SetSkillList(true) moves the E R V Z X C slot holders from the
+    row above the hotbar into "SkillList" (left, above the orb cluster; slot at ~0.7 scale + the name on a CubeFrame
+    plate, dimmed on cooldown) and hides the hotbar's second row; phones / small windows keep the row. The loot
+    feed moved above the list.
+  - tools/ui_harness hud_toki step also sets Fruit = Blaze (the MAS orb).
+  - To check in Studio (combined S2 run): Level orb liquid + EXP orbs flying in + level-up flash; HP bar moves when
+    hit; G / J / Ctrl rings drain / refill; left skill list clicks cast; I / K / P etc. do nothing, M opens the
+    menu wheel; unspent-points badge on the Level orb; phone layout (orbs top-left at 0.75, Haki above attack).

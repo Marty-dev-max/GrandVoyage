@@ -18,9 +18,9 @@ local New = UI.New
 local player = Players.LocalPlayer
 
 local B = {}
-local TILE = 52
-local BAR_H = 7
-local frame, scale
+local TILE = 46
+local frame, scale, listLayout
+local baseAnchor = Vector2.new(0.5, 1)
 local tiles = {} -- id -> { frame, btn, fill, shade, cd, key, icon, shown }
 local basePos, baseScale = UDim2.new(1, -16, 1, -130), 1
 local ORDER = { "Observation", "Armament", "Evasive" }
@@ -104,34 +104,68 @@ local function tooltip(id)
 	return string.format("<b>Observation Toki</b>  (%s)  %s\nSee auras through walls, dodge blows\n%d / %d dodges left (refills while off)", key, on and "ON" or "OFF", math.floor(bar * max + 0.01), max), colorOf(id)
 end
 
-local function build(id, order)
-	local u = { id = id, shown = 1, last = nil }
-	u.frame = New("Frame", { Name = id, LayoutOrder = order, Size = UDim2.fromOffset(TILE, TILE + BAR_H + 4), BackgroundTransparency = 1, Visible = false, Parent = frame })
-	u.btn = New("TextButton", { Name = "Tile", Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(TILE, TILE), BackgroundColor3 = T.PanelDeep, BackgroundTransparency = 0.12, ZIndex = 2, Parent = u.frame })
-	UI.Corner(u.btn)
-	u.stroke = UI.Stroke(u.btn, T.Edge, 2)
-	u.glow = New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2, Parent = u.btn })
-	if id == "Evasive" then
-		u.icon = figure(u.btn, 30)
-	else
-		u.icon = UI.Icon(u.btn, id == "Armament" and "toki_arm" or "toki_obs", 40, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), ZIndex = 4 })
+-- GUI v2 phase B (0.1.308, owner rule 8): each tile is a ROUND icon with a ring of pixel segments around it: the ring
+-- is the bar (dodges / seconds left) or, for Evasive, the cooldown filling back up. The key sits under the circle.
+local SEGS = 24
+local RING_R = (TILE + 14) / 2 -- segment centres, around the circle
+
+local function round(obj)
+	local c = New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = obj })
+	c:SetAttribute("PxKeep", true)
+	return c
+end
+
+local function paintRing(u, frac, color)
+	local lit = frac * SEGS
+	for i, seg in ipairs(u.segs) do
+		local f = math.clamp(lit - (i - 1), 0, 1)
+		if f >= 1 then
+			seg.BackgroundColor3 = color
+			seg.BackgroundTransparency = 0
+		elseif f > 0 then
+			seg.BackgroundColor3 = color
+			seg.BackgroundTransparency = 1 - f * 0.8
+		else
+			seg.BackgroundColor3 = Color3.fromRGB(40, 40, 48)
+			seg.BackgroundTransparency = 0.2
+		end
 	end
-	-- cooldown shade (Evasive) / "spent" shade (an empty bar)
-	u.shade = New("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.fromRGB(8, 10, 20), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 5, Parent = u.btn })
+end
+
+local function build(id, order)
+	local u = { id = id, shown = 1, last = nil, color = DEFAULT_COLOR[id] }
+	local box = TILE + 20
+	u.frame = New("Frame", { Name = id, LayoutOrder = order, Size = UDim2.fromOffset(box, box + 12), BackgroundTransparency = 1, Visible = false, Parent = frame })
+	u.btn = New("TextButton", { Name = "Tile", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(box / 2, box / 2), Size = UDim2.fromOffset(TILE, TILE), BackgroundColor3 = T.PanelDeep, BackgroundTransparency = 0.1, ZIndex = 2, Parent = u.frame })
+	round(u.btn)
+	u.stroke = New("UIStroke", { Color = T.Edge, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = u.btn })
+	local inner = New("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -4, 1, -4), BackgroundTransparency = 1, ZIndex = 3, Parent = u.btn })
+	round(inner)
+	New("UIStroke", { Color = T.Bevel, Thickness = 1, Transparency = 0.25, Parent = inner })
+	u.glow = New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2, Parent = u.btn })
+	round(u.glow)
+	if id == "Evasive" then
+		u.icon = figure(u.btn, 26)
+	else
+		u.icon = UI.Icon(u.btn, id == "Armament" and "toki_arm" or "toki_obs", 34, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 4 })
+	end
+	-- "spent" / cooldown shade over the circle
+	u.shade = New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 8, 12), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 5, Parent = u.btn })
+	round(u.shade)
 	u.cd = UI.Text(u.btn, "", 16, Color3.new(1, 1, 1), "Number", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 6 })
-	New("UIStroke", { Color = Color3.fromRGB(10, 12, 24), Thickness = 2, Parent = u.cd })
-	-- the key cap (PC)
-	u.key = UI.Text(u.btn, "", 10, Color3.fromRGB(255, 230, 150), "Display", { Position = UDim2.fromOffset(3, 2), Size = UDim2.fromOffset(TILE - 6, 12), TextWrapped = false, ZIndex = 7 })
-	New("UIStroke", { Color = Color3.fromRGB(10, 12, 24), Thickness = 1.5, Parent = u.key })
-	u.onTag = UI.Text(u.btn, "ON", 9, Color3.new(1, 1, 1), "Display", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -3, 1, -2), Size = UDim2.fromOffset(20, 10), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, ZIndex = 7, Visible = false })
-	New("UIStroke", { Color = Color3.fromRGB(10, 12, 24), Thickness = 1.5, Parent = u.onTag })
-	-- the bar
-	u.bar = New("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(TILE, BAR_H), BackgroundColor3 = Color3.fromRGB(14, 16, 30), BackgroundTransparency = 0.1, ClipsDescendants = true, ZIndex = 2, Parent = u.frame })
-	UI.Corner(u.bar)
-	UI.Stroke(u.bar, T.Edge, 1.5)
-	u.fill = New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 3, Parent = u.bar })
-	u.grad = New("UIGradient", { Rotation = 90, Parent = u.fill })
-	New("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 4, Parent = u.fill })
+	New("UIStroke", { Color = T.Edge, Thickness = 2, Parent = u.cd })
+	-- the ring: SEGS small blocks around the circle, filled clockwise from the top
+	u.segs = {}
+	for i = 1, SEGS do
+		local ang = (i - 0.5) / SEGS * math.pi * 2
+		local seg = New("Frame", { Name = "Seg", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(box / 2 + math.sin(ang) * RING_R, box / 2 - math.cos(ang) * RING_R), Size = UDim2.fromOffset(5, 5), Rotation = math.deg(ang), BackgroundColor3 = Color3.fromRGB(40, 40, 48), BorderSizePixel = 0, ZIndex = 3, Parent = u.frame })
+		u.segs[i] = seg
+	end
+	-- the key under the circle (PC) + ON tag
+	u.key = UI.Text(u.frame, "", 11, Color3.new(1, 1, 1), "Display", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(box, 12), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 7 })
+	New("UIStroke", { Color = T.Edge, Thickness = 2, Parent = u.key })
+	u.onTag = UI.Text(u.btn, "ON", 9, Color3.new(1, 1, 1), "Display", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.fromOffset(20, 10), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 7, Visible = false })
+	New("UIStroke", { Color = T.Edge, Thickness = 1.5, Parent = u.onTag })
 	u.btn.Activated:Connect(function()
 		if id == "Evasive" then
 			controls().Evasive()
@@ -144,6 +178,7 @@ local function build(id, order)
 	end)
 	u.scale = New("UIScale", { Parent = u.btn })
 	tiles[id] = u
+	paintRing(u, 1, u.color)
 	return u
 end
 
@@ -168,7 +203,7 @@ local function refresh()
 		any = any or yes
 		if yes then
 			local c = colorOf(id)
-			u.grad.Color = ColorSequence.new(c:Lerp(Color3.new(1, 1, 1), 0.3), c)
+			u.color = c
 			u.key.Text = (not mobile and H) and H.Label(KEY[id]) or ""
 			u.key.Visible = u.key.Text ~= ""
 			if id ~= "Evasive" then
@@ -196,9 +231,9 @@ local function refresh()
 end
 
 function B.Build()
-	frame = New("Frame", { Name = "TokiBars", AnchorPoint = Vector2.new(1, 1), Position = basePos, Size = UDim2.fromOffset(TILE * 3 + 16, TILE + BAR_H + 4), BackgroundTransparency = 1, Visible = false, Parent = UI.Root })
+	frame = New("Frame", { Name = "TokiBars", AnchorPoint = baseAnchor, Position = basePos, Size = UDim2.fromOffset((TILE + 20) * 3 + 16, TILE + 32), BackgroundTransparency = 1, Visible = false, Parent = UI.Root })
 	scale = New("UIScale", { Parent = frame })
-	New("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8), Parent = frame })
+	listLayout = New("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8), Parent = frame })
 	for i, id in ipairs(ORDER) do
 		build(id, i)
 	end
@@ -234,17 +269,17 @@ function B.Build()
 				if id == "Evasive" then
 					local left = controls().EvasiveLeft()
 					local k = math.clamp(left / TokiCfg.Evasive.Cooldown, 0, 1)
-					u.shade.Size = UDim2.fromScale(1, k)
+					u.shade.BackgroundTransparency = k > 0 and 0.4 or 1
 					u.cd.Text = left > 0.05 and string.format(left >= 1 and "%d" or "%.1f", left >= 1 and math.ceil(left) or left) or ""
-					u.fill.Size = UDim2.fromScale(1 - k, 1)
+					paintRing(u, 1 - k, u.color)
 				else
 					local target = player:GetAttribute("TokiBar_" .. id) or 0
 					u.shown += (target - u.shown) * math.min(1, dt * 10)
-					u.fill.Size = UDim2.fromScale(math.clamp(u.shown, 0, 1), 1)
+					paintRing(u, math.clamp(u.shown, 0, 1), u.color)
 					-- spent: too little to switch on (Armament MinOn, Observation < 1 dodge) and off = dimmed
 					local max = player:GetAttribute("TokiMax_" .. id) or 1
 					local spent = player:GetAttribute("TokiOn_" .. id) ~= true and (id == "Armament" and target < TokiCfg.Toggle.Armament.MinOn or (id == "Observation" and target * max < 1))
-					u.shade.Size = UDim2.fromScale(1, spent and 1 or 0)
+					u.shade.BackgroundTransparency = spent and 0.4 or 1
 					u.cd.Text = ""
 				end
 			end
@@ -254,11 +289,14 @@ function B.Build()
 end
 
 -- HUD.Layout
-function B.Place(pos, s)
-	basePos, baseScale = pos, s or 1
+-- anchor (GUI v2): (0.5, 1) = centred above HP / SP (PC), (1, 1) = right-aligned above the touch attack button
+function B.Place(pos, s, anchor)
+	basePos, baseScale, baseAnchor = pos, s or 1, anchor or baseAnchor
 	if frame then
 		frame.Position = basePos
+		frame.AnchorPoint = baseAnchor
 		scale.Scale = baseScale
+		listLayout.HorizontalAlignment = baseAnchor.X >= 1 and Enum.HorizontalAlignment.Right or Enum.HorizontalAlignment.Center
 	end
 end
 

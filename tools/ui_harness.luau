@@ -451,6 +451,13 @@ local function dump(inst)
 end
 
 local UI = mod("UI.UIKit")
+-- 0.1.357: GV_GLOSS=soft|strong renders the bars in that gloss style (before / soft / strong comparison sheets)
+pcall(function()
+	local style = process.env.GV_GLOSS
+	if style and style ~= "" then
+		mod("UI.BarGloss").Style = style
+	end
+end)
 local shots = {}
 -- PixelUI (pixel font sizes x0.82, fixed text -> fit-to-box) runs on DescendantAdded in the game; the harness has no
 -- such events, so it is applied to every object right before a snapshot (0.1.141: renders match the game's sizes)

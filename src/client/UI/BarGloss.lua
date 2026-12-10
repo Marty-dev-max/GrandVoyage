@@ -12,6 +12,9 @@
 -- opts.thin = true: bars ~6 px high or less (overhead mob bars, party bars): a softer band (a full-strength one turned
 -- the whole upper half white) and no 1 px shine line (it would fill the whole band). opts.noLine only drops the line.
 local BarGloss = {}
+-- "soft" (first pass) or "strong" (coordinator / owner: the glass has to read at a glance: near-white top with a
+-- hard-ish edge, saturated middle, clearly darker bottom quarter, bright top shine, dark bottom edge)
+BarGloss.Style = "strong"
 
 local function new(class, props)
 	local inst = Instance.new(class)
@@ -31,6 +34,7 @@ function BarGloss.Apply(fill, opts)
 		return
 	end
 	opts = opts or {}
+	local strong = BarGloss.Style == "strong"
 	local vertical = opts.vertical == true
 	local z = fill.ZIndex + 1
 	if not fill:FindFirstChildOfClass("UIGradient") then
@@ -52,7 +56,7 @@ function BarGloss.Apply(fill, opts)
 		Name = "GlossBand",
 		BackgroundColor3 = WHITE,
 		BorderSizePixel = 0,
-		Size = vertical and UDim2.fromScale(0.45, 1) or UDim2.fromScale(1, 0.5),
+		Size = vertical and UDim2.fromScale(0.45, 1) or UDim2.fromScale(1, strong and 0.45 or 0.5),
 		ZIndex = z,
 		Parent = folder,
 	})
@@ -60,7 +64,15 @@ function BarGloss.Apply(fill, opts)
 		Rotation = vertical and 0 or 90,
 		-- strong at the top, still clearly lit at its lower edge: the hard step to the deeper half below is what reads
 		-- as glass / gel (a soft fade to nothing looked like the plain ramp it replaced)
-		Transparency = opts.thin and NumberSequence.new({
+		Transparency = strong and (opts.thin and NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.18),
+			NumberSequenceKeypoint.new(0.85, 0.32),
+			NumberSequenceKeypoint.new(1, 0.38),
+		}) or NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.04),
+			NumberSequenceKeypoint.new(0.85, 0.2),
+			NumberSequenceKeypoint.new(1, 0.26),
+		})) or opts.thin and NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 0.45),
 			NumberSequenceKeypoint.new(0.7, 0.68),
 			NumberSequenceKeypoint.new(1, 0.78),
@@ -74,12 +86,33 @@ function BarGloss.Apply(fill, opts)
 	if corner then
 		corner:Clone().Parent = band
 	end
+	-- strong: the bottom quarter clearly darker (the "depth" of the gel)
+	if strong then
+		local deep = new("Frame", {
+			Name = "GlossDeep",
+			BackgroundColor3 = Color3.new(0, 0, 0),
+			BorderSizePixel = 0,
+			AnchorPoint = vertical and Vector2.new(1, 0) or Vector2.new(0, 1),
+			Position = vertical and UDim2.fromScale(1, 0) or UDim2.fromScale(0, 1),
+			Size = vertical and UDim2.fromScale(0.28, 1) or UDim2.fromScale(1, 0.28),
+			ZIndex = z,
+			Parent = folder,
+		})
+		new("UIGradient", {
+			Rotation = vertical and 0 or 90,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.78),
+				NumberSequenceKeypoint.new(1, 0.48),
+			}),
+			Parent = deep,
+		})
+	end
 	-- the thin shine line just inside the top edge (left edge on a vertical fill)
 	if not opts.noLine and not opts.thin then
 		new("Frame", {
 			Name = "GlossLine",
 			BackgroundColor3 = WHITE,
-			BackgroundTransparency = 0.25,
+			BackgroundTransparency = strong and 0 or 0.25,
 			BorderSizePixel = 0,
 			Position = vertical and UDim2.fromOffset(1, 2) or UDim2.fromOffset(2, 1),
 			Size = vertical and UDim2.new(0, 1, 1, -4) or UDim2.new(1, -4, 0, 1),
@@ -91,7 +124,7 @@ function BarGloss.Apply(fill, opts)
 	new("Frame", {
 		Name = "GlossEdge",
 		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.6,
+		BackgroundTransparency = strong and 0.3 or 0.6,
 		BorderSizePixel = 0,
 		AnchorPoint = vertical and Vector2.new(1, 0) or Vector2.new(0, 1),
 		Position = vertical and UDim2.fromScale(1, 0) or UDim2.fromScale(0, 1),

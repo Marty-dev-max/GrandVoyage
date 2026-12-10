@@ -4693,6 +4693,47 @@ local function boardStep(ship, dt, now)
 	end
 end
 
+-- 0.1.340 (owner: lag while sailing): NPC ships far from every player were simulated every frame (7 hulls,
+-- 500-2300 welded parts each, 1.8-4.4k studs away: most of the server's broadphase). Past ShipSleep studs from every
+-- player character an NPC ship anchors its root and skips stepShip / npcThink / setAttrs; within ShipWake it sails on.
+-- A ship that is sinking, being boarded or has a target never sleeps.
+local DORM = GameConfig.MobAI.Dormant
+local dormSpots = {}
+local function npcDormancy()
+	table.clear(dormSpots)
+	for _, pl in ipairs(Players:GetPlayers()) do
+		local pr = pl.Character and pl.Character.PrimaryPart
+		if pr then
+			table.insert(dormSpots, pr.Position)
+		end
+	end
+	local wake2, sleep2 = DORM.ShipWake * DORM.ShipWake, DORM.ShipSleep * DORM.ShipSleep
+	for _, ship in pairs(ships) do
+		local root = ship.root
+		if ship.npc and root and root.Parent and not ship.sinking then
+			local p, best = root.Position, math.huge
+			for _, s in ipairs(dormSpots) do
+				local d = p - s
+				best = math.min(best, d.X * d.X + d.Z * d.Z)
+			end
+			if ship.dormant then
+				if best < wake2 then
+					ship.dormant = false
+					root.Anchored = false
+					pcall(function()
+						root:SetNetworkOwner(nil)
+					end)
+				end
+			elseif best > sleep2 and not ship.boarders and not ship.target then
+				ship.dormant = true
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.AssemblyAngularVelocity = Vector3.zero
+				root.Anchored = true
+			end
+		end
+	end
+end
+
 local function stepShip(ship, dt, now)
 	local pos = ship.root.Position
 	local zone, wind = SeaZones.Get(pos)
@@ -5671,7 +5712,7 @@ function Ship.Start()
 	RunService.Heartbeat:Connect(function(dt)
 		local now = os.clock()
 		for _, ship in pairs(ships) do
-			if not ship.sinking and ship.root.Parent then
+			if not ship.sinking and not ship.dormant and ship.root.Parent then
 				local ok, err = pcall(stepShip, ship, dt, now)
 				if not ok then
 					warn("[ShipService]", err)
@@ -5705,8 +5746,9 @@ function Ship.Start()
 			task.wait(0.2)
 			acc += 0.2
 			local now = os.clock()
+			npcDormancy()
 			for _, ship in pairs(ships) do
-				if not ship.sinking then
+				if not ship.sinking and not ship.dormant then
 					if ship.npc then
 						pcall(npcThink, ship, now)
 					end

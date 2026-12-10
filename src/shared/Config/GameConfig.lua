@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.339-remake",
+	Version = "0.1.340-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SandRamps = true, -- 0.1.336-remake: a sand ramp from the sea floor up onto every voxel island (VoxelBase.Ramp; map change = bump WORLD_VERSION)
 	SagaName = "Azure East Saga",
@@ -356,7 +356,9 @@ local GameConfig = {
 		-- 0.1.113 (owner: lag with 2-3 players): a monster with no player within Sleep studs goes dormant (root anchored,
 		-- AI skipped, walk off): no physics, no replication, no AI cost. It wakes when a player comes within Wake studs,
 		-- or the moment it is hit / provoked / knocked back. 157 of 167 monsters were simulating far from anyone.
-		Dormant = { Wake = 330, Sleep = 420 },
+		-- 0.1.340: a sleeping monster also stops its animation loops. ShipWake / ShipSleep = the same for NPC ships
+		-- (ShipService npcDormancy): root anchored, no stepShip / npcThink, while no player is within ShipSleep studs.
+		Dormant = { Wake = 330, Sleep = 420, ShipWake = 1300, ShipSleep = 1600 },
 		-- R6 L3 (0.1.47): Marine and Pirate monsters fight each other on sight (SpotRadius, line of sight, scan every
 		-- ScanEvery s); a faction that likes you (Friendly+) sends its fighters within AssistRadius against the enemy
 		-- faction monster you fight. Leash = how far from home a monster chases a monster foe.

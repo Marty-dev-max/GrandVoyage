@@ -310,6 +310,43 @@ local function r15Loop(hum, key, weight)
 	return tr
 end
 
+-- voxel monsters animate with real animations played here on the server (they replicate to every client):
+-- an idle loop underneath, a walk loop whose weight follows the speed, attack + hit one-shots.
+-- 0.1.340: also called by wake(); sleep() stops every track (172 sleeping monsters kept 529 loops playing)
+function MS.StartLoops(mob)
+	local model, hum = mob.model, mob.hum
+	if mob.dead or mob.dormant or not hum or not model.Parent or not model:GetAttribute("RealModel") then
+		return
+	end
+	if model:GetAttribute("R15Mob") then
+		-- voxel humanoids (v0.25.32): Roblox's default R15 idle / walk, a player clip to attack, Hurt when hit
+		r15Loop(hum, "Idle", 1)
+		mob.walkTrack = r15Loop(hum, "Walk", 0.01)
+		mob.walkRate = 14
+		-- 0.1.327: backpedal while backing off facing the player (the player's Shift Lock back-walk, legs only)
+		if Anim.Playable("Loco_Back") then
+			mob.backTrack = Anim.Play(hum, "Loco_Back", { fade = 0, weight = 0.01 })
+			mob.backRate = 10
+		end
+		mob.attackClip = model:GetAttribute("AttackClip")
+		mob.hitClip = "Hurt"
+		-- 0.1.185: a carry loop over the upper body (rifle monsters hold the musket at port arms)
+		local hold = model:GetAttribute("HoldClip")
+		if hold then
+			Anim.Play(hum, hold, { fade = 0 })
+		end
+	else
+		Anim.Play(hum, "Mon_Idle", { fade = 0 })
+		mob.walkTrack = Anim.Play(hum, "Mon_Walk", { fade = 0, weight = 0.01 })
+		-- 0.1.327: a wary backpedal while backing off facing the player (runtime build in Studio until uploaded)
+		if Anim.Playable("Mon_StepBack") then
+			mob.backTrack = Anim.Play(hum, "Mon_StepBack", { fade = 0, weight = 0.01 })
+			mob.backRate = 6
+		end
+	end
+	mob.walkW = 0
+end
+
 function MS.Spawn(monsterId, position, opts)
 	opts = opts or {}
 	local def = opts.def or Monsters[monsterId]
@@ -369,36 +406,7 @@ function MS.Spawn(monsterId, position, opts)
 	-- an idle loop underneath, a walk loop whose weight follows the speed, attack + hit one-shots
 	if hum and model:GetAttribute("RealModel") then
 		task.defer(function()
-			if mob.dead or not model.Parent then
-				return
-			end
-			if model:GetAttribute("R15Mob") then
-				-- voxel humanoids (v0.25.32): Roblox's default R15 idle / walk, a player clip to attack, Hurt when hit
-				r15Loop(hum, "Idle", 1)
-				mob.walkTrack = r15Loop(hum, "Walk", 0.01)
-				mob.walkRate = 14
-				-- 0.1.327: backpedal while backing off facing the player (the player's Shift Lock back-walk, legs only)
-				if Anim.Playable("Loco_Back") then
-					mob.backTrack = Anim.Play(hum, "Loco_Back", { fade = 0, weight = 0.01 })
-					mob.backRate = 10
-				end
-				mob.attackClip = model:GetAttribute("AttackClip")
-				mob.hitClip = "Hurt"
-				-- 0.1.185: a carry loop over the upper body (rifle monsters hold the musket at port arms)
-				local hold = model:GetAttribute("HoldClip")
-				if hold then
-					Anim.Play(hum, hold, { fade = 0 })
-				end
-			else
-				Anim.Play(hum, "Mon_Idle", { fade = 0 })
-				mob.walkTrack = Anim.Play(hum, "Mon_Walk", { fade = 0, weight = 0.01 })
-				-- 0.1.327: a wary backpedal while backing off facing the player (runtime build in Studio until uploaded)
-				if Anim.Playable("Mon_StepBack") then
-					mob.backTrack = Anim.Play(hum, "Mon_StepBack", { fade = 0, weight = 0.01 })
-					mob.backRate = 6
-				end
-			end
-			mob.walkW = 0
+			MS.StartLoops(mob)
 		end)
 	end
 	Brain.Setup(mob)
@@ -763,15 +771,18 @@ local function sleep(mob)
 	mob.hum:MoveTo(root.Position)
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.Anchored = true
-	if mob.walkTrack then
-		mob.walkW = 0
-		mob.walkTrack:AdjustWeight(0.01, 0.2)
-	end
-	if mob.backTrack then
-		mob.backW = 0
-		mob.backTrack:AdjustWeight(0.01, 0.2)
-	end
 	Brain.FaceFree(mob)
+	-- 0.1.340 (owner: lag while sailing / playing): a sleeping monster plays nothing. Its idle / walk / carry loops
+	-- kept every rig's joints updating on the server AND on every client ("Apply Joint Transforms", ~31 ms of worker
+	-- time per frame for 172 sleepers). wake() starts them again (MS.StartLoops).
+	local animator = Anim.Animator(mob.hum)
+	if animator then
+		for _, tr in ipairs(animator:GetPlayingAnimationTracks()) do
+			tr:Stop(0)
+		end
+	end
+	mob.walkTrack, mob.backTrack = nil, nil
+	mob.walkW, mob.backW = 0, 0
 end
 
 local function wake(mob)
@@ -787,6 +798,7 @@ local function wake(mob)
 		end)
 	end
 	mob.nextWander = os.clock() + math.random() * 3
+	MS.StartLoops(mob)
 end
 MS.Wake = wake
 

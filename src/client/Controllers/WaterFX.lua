@@ -21,6 +21,7 @@ local COOLDOWN = 1.2
 
 local cool = setmetatable({}, { __mode = "k" }) -- assembly root part -> time it may splash again
 local overlap, landRay
+local overlapAt = 0
 local bubblePart, bubbleAtt, bubbles
 local VFX, Wake, Audio
 
@@ -91,7 +92,11 @@ local function scan(now)
 		return
 	end
 	local c = cam.CFrame.Position
-	overlap.FilterDescendantsInstances = excluded()
+	-- 0.1.340 (lag pass): the exclude list is rebuilt every 2 s, not on each of the ~16 scans a second
+	if now >= overlapAt then
+		overlapAt = now + 2
+		overlap.FilterDescendantsInstances = excluded()
+	end
 	local mid = SEA + (BAND_UP - BAND_DOWN) / 2
 	local parts = workspace:GetPartBoundsInBox(CFrame.new(c.X, mid, c.Z), Vector3.new(NEAR * 2, BAND_UP + BAND_DOWN, NEAR * 2), overlap)
 	local seen = {}

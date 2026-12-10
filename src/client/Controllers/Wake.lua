@@ -48,6 +48,21 @@ local function grab()
 	return slot
 end
 
+-- 0.1.340 (owner: lag while sailing): each block keeps Part.Size = 1 and is sized by a BlockMesh Scale (a render-only
+-- change; writing Part.Size on up to 520 parts every frame re-fit their geometry each time), and Transparency is only
+-- written when it moved by more than 0.02.
+local function setLook(s, size, tr)
+	if size then
+		s.mesh.Scale = size
+	end
+	if math.abs(tr - (s.tr or -1)) > 0.02 or tr >= 1 then
+		if s.tr ~= tr then
+			s.tr = tr
+			s.part.Transparency = tr
+		end
+	end
+end
+
 local function spawn(kind, pos, vel, size0, size1, life, color)
 	local s = grab()
 	s.alive = true
@@ -61,8 +76,7 @@ local function spawn(kind, pos, vel, size0, size1, life, color)
 	s.spin = (math.random() - 0.5) * 1.2
 	s.yaw = math.random() * math.pi * 2
 	s.part.Color = color
-	s.part.Transparency = kind == "spray" and 0.05 or 0.15
-	s.part.Size = Vector3.one * size0
+	setLook(s, Vector3.one * size0, kind == "spray" and 0.05 or 0.15)
 	return s
 end
 
@@ -73,7 +87,7 @@ local function spawnWave(pos, vel, dir, len0, len1, height, width, life, color)
 	s.yaw = math.atan2(-dir.X, -dir.Z)
 	s.height = height
 	s.width = width
-	s.part.Transparency = 1
+	setLook(s, nil, 1)
 	return s
 end
 
@@ -241,7 +255,7 @@ local function stepPool(dt, now)
 		local a = s.t / s.life
 		if a >= 1 then
 			s.alive = false
-			s.part.Transparency = 1
+			setLook(s, nil, 1)
 			continue
 		end
 		local y
@@ -252,8 +266,7 @@ local function stepPool(dt, now)
 			-- the ridge swells in the first fifth of its life, then flattens
 			local hk = a < 0.2 and a / 0.2 or 1 - (a - 0.2) / 0.8 * 0.75
 			local h = math.max(0.12, s.height * hk)
-			s.part.Size = Vector3.new(s.width * (1 + a * 0.8), h, len)
-			s.part.Transparency = 0.35 + a * a * 0.65
+			setLook(s, Vector3.new(s.width * (1 + a * 0.8), h, len), 0.35 + a * a * 0.65)
 			table.insert(parts, s.part)
 			table.insert(cfs, CFrame.new(s.pos.X, water(s.pos.X, s.pos.Z, now) + h * 0.3, s.pos.Z) * CFrame.Angles(0, s.yaw, 0))
 			continue
@@ -273,8 +286,7 @@ local function stepPool(dt, now)
 		local size = s.size0 + (s.size1 - s.size0) * math.sqrt(a)
 		-- flat foam slabs (a third as tall as wide), thrown spray stays cubic
 		local h = s.kind == "spray" and size or math.max(0.3, size * 0.32)
-		s.part.Size = Vector3.new(size, h, size)
-		s.part.Transparency = s.kind == "spray" and 0.05 + a * 0.6 or 0.15 + a * a * 0.85
+		setLook(s, Vector3.new(size, h, size), s.kind == "spray" and 0.05 + a * 0.6 or 0.15 + a * a * 0.85)
 		s.yaw += s.spin * dt
 		table.insert(parts, s.part)
 		table.insert(cfs, CFrame.new(s.pos.X, y, s.pos.Z) * CFrame.Angles(0, s.yaw, 0))
@@ -301,8 +313,10 @@ function Wake.Start()
 		p.Transparency = 1
 		p.Size = Vector3.one
 		p.CFrame = CFrame.new(0, -500, 0)
+		local mesh = Instance.new("BlockMesh")
+		mesh.Parent = p
 		p.Parent = folder
-		pool[i] = { part = p, alive = false }
+		pool[i] = { part = p, mesh = mesh, alive = false, tr = 1 }
 	end
 	RunService.RenderStepped:Connect(function(dt)
 		local cam = workspace.CurrentCamera

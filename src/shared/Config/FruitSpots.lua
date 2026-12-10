@@ -9,7 +9,7 @@ S.Daybreak = { center = Vector3.new(22.4, 0.0, -20.2), spots = {
 	{ id = "Daybreak_2", kind = "tree", pos = Vector3.new(270.3, 11.2, -55.2) },
 	{ id = "Daybreak_3", kind = "shore", pos = Vector3.new(-360.0, 7.3, 150.0) },
 } }
-S.ConchBay = { center = Vector3.new(-2267.4, 0.0, -1830.4), spots = {
+S.ConchBay = { center = Vector3.new(-2267.5, 0.0, -1830.3), spots = {
 	{ id = "ConchBay_1", kind = "peak", pos = Vector3.new(-2332.3, 77.3, -1667.7) },
 	{ id = "ConchBay_2", kind = "tree", pos = Vector3.new(-2239.8, 11.2, -1431.0) },
 	{ id = "ConchBay_3", kind = "shore", pos = Vector3.new(-2175.6, 3.3, -1404.3) },
@@ -39,9 +39,9 @@ S.Epilogue = { center = Vector3.new(-12882.9, 0.0, 1594.1), spots = {
 	{ id = "Epilogue_2", kind = "tree", pos = Vector3.new(-12700.1, 13.2, 1912.4) },
 	{ id = "Epilogue_3", kind = "shore", pos = Vector3.new(-12852.5, 3.3, 1113.4) },
 } }
-S.BastionRock = { center = Vector3.new(1234.5, 0.0, -1731.7), spots = {
-	{ id = "BastionRock_1", kind = "peak", pos = Vector3.new(1146.0, 73.3, -1812.9) },
-	{ id = "BastionRock_2", kind = "tree", pos = Vector3.new(1369.5, 33.3, -1857.9) },
+S.BastionRock = { center = Vector3.new(1232.4, 0.0, -1733.7), spots = {
+	{ id = "BastionRock_1", kind = "peak", pos = Vector3.new(1144.7, 73.3, -1821.3) },
+	{ id = "BastionRock_2", kind = "tree", pos = Vector3.new(1369.5, 33.3, -1858.0) },
 	{ id = "BastionRock_3", kind = "shore", pos = Vector3.new(1637.4, 3.3, -1811.5) },
 } }
 S.SmugglersHollow = { center = Vector3.new(1903.0, 0.0, -623.3), spots = {
@@ -59,9 +59,9 @@ S.InkwellIsle = { center = Vector3.new(1262.7, 0.0, 1709.9), spots = {
 	{ id = "InkwellIsle_2", kind = "tree", pos = Vector3.new(1320.6, 31.2, 1701.6) },
 	{ id = "InkwellIsle_3", kind = "shore", pos = Vector3.new(1499.2, 5.3, 1760.8) },
 } }
-S.Whetstone = { center = Vector3.new(-1259.7, 0.0, -235.1), spots = {
+S.Whetstone = { center = Vector3.new(-1259.9, 0.0, -235.4), spots = {
 	{ id = "Whetstone_1", kind = "peak", pos = Vector3.new(-1180.7, 41.3, -208.3) },
-	{ id = "Whetstone_2", kind = "tree", pos = Vector3.new(-1366.9, 27.3, -200.0) },
+	{ id = "Whetstone_2", kind = "tree", pos = Vector3.new(-1366.8, 27.3, -200.0) },
 	{ id = "Whetstone_3", kind = "shore", pos = Vector3.new(-1190.1, 5.3, -479.6) },
 } }
 

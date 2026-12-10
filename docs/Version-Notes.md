@@ -4648,3 +4648,19 @@ New version notes go at the END of the remake section.
   - Not changed yet (later phases): HUD, Crew window, tilted menus, Bag statue / 3D items, full screen mode.
     To check in Studio (combined S2 run): any windows (Bag, Shop, Quests, Settings, Skills, Sailors, Blacksmith):
     black edge + white line visible, buttons readable, brackets on hover / selected item slot, no layout broken.
+
+* 0.1.306-remake (S3 lane; offline + bake only, NOT run in Studio): Whetstone Isle moved next to Daybreak.
+  - Owner answer to Plan-Origins-v2 Q7 (not option ก / ข / ค): "the sword-training island near the start, between
+    Daybreak [and the next island] but shifted left". Config/Islands Whetstone (side island, sword dojo) raw
+    (150, -1400) -> (-840, -170): 40% along the Daybreak -> Conch Bay lane and 400 raw studs to the lane's left
+    (heading NW, left = SW): west-southwest of Daybreak, left of Daybreak on the chart (x east, -z north). ~860 raw
+    from Daybreak's middle (gap ~460 between shores), ~250 raw clear of the lane centre, ~1200 from Conch Bay.
+  - Band 15-25 -> 10-20 (now an early island). RoninDuelist stays Lv 18 (Legends + chapter 2 Bounty Hunter use it);
+    sword styles unlock by Weapon Arts (SwordStyles.ArtsLevel), not base level, so nothing else moves.
+  - Whetstone builds from its own seed (WorldBuilder `fresh = true`, VoxelBase seed), so the shared rng order and
+    every other island stay identical. Yaw (faces Daybreak) and its current to Daybreak are computed from x/z.
+  - WorldBuilder.WORLD_VERSION 69 -> 70. Config/FruitSpots: Whetstone's 3 spots moved by the island's transform
+    (old centre/yaw -> new), then checked against tools/fruit_spots.luau on the new bake.
+  - To check in Studio: the island west of Daybreak's jungle camp, its dock facing Daybreak, the current to
+    Daybreak, the chart position, sailing from Daybreak to Conch Bay not hitting it, the Duelists' Glade spot
+    (Legends / chapter 2 Bounty Hunter), the sword master's Talk.

@@ -5031,3 +5031,7 @@ New version notes go at the END of the remake section.
     AudioPlayer / AudioEmitter API (get_best_practices): the Settings sliders, the underwater EQ and the `warm` EQ all
     ride on SoundGroups / SoundEffects, and Sound is not deprecated. test.luau: every Sounds id is "" / rbxassetid://N,
     placeholders carry `use`, the 10 keys exist. selene + test.luau + ui_harness clean.
+  * 0.1.330-remake (monster AI lane, upload): Mon_StepBack (0.1.327) uploaded as an owner Animation asset
+    (106480527966070, Approved) through Studio MCP open_cloud_invoke after the owner approved this worktree's
+    assets/anims folder; id in Config/Animations + assets/anims/uploaded.json, so live servers play the backpedal
+    too (Anim.Playable is true everywhere now).

@@ -90,6 +90,7 @@ return {
 	Mon_Idle = 138523875386542,
 	Mon_SerpentBite = 127676990905522,
 	Mon_SerpentSpit = 82548201541110,
+	Mon_StepBack = 106480527966070,
 	Mon_Walk = 118967884472792,
 	Parkour_Climb = 113399855892490,
 	Parkour_Hang = 129155769463953,

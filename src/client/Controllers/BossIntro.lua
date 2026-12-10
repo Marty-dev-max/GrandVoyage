@@ -29,6 +29,22 @@ local function play(model)
 	local gui = New("ScreenGui", { Name = "BossIntro", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 40, Parent = Players.LocalPlayer.PlayerGui })
 	local root = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(1, 1), Parent = gui }) -- UIScale shrinks toward the anchor: keep it centered
 	local sc = New("UIScale", { Scale = UI.GetScale and UI.GetScale() or 1, Parent = root })
+	-- 0.1.345 (owner via S2 QA, phone): the boss name + HP bar sat on the quest tracker's 2nd row (top-left on touch
+	-- screens). There they centre in the free strip between the tracker and the right-hand button column instead;
+	-- UI.BossShift (screen px) lets the HUD's damage panel under it follow
+	UI.BossShift = 0
+	if UI.IsMobile then
+		pcall(function()
+			local tracker = UI.Root:FindFirstChild("QuestTracker")
+			local vp = workspace.CurrentCamera.ViewportSize
+			if tracker and tracker.Visible and tracker.AbsoluteSize.X > 0 then
+				local left = tracker.AbsolutePosition.X + tracker.AbsoluteSize.X + 8
+				local right = vp.X - 120 -- (BLOCK / LOCK / Haki / attack column)
+				UI.BossShift = math.max(0, math.floor((left + right) / 2 - vp.X / 2))
+			end
+		end)
+		root.Position = UDim2.new(0.5, UI.BossShift, 0, 0)
+	end
 	local _ = sc
 	-- a dark band behind the name while it sits in the middle
 	local band = New("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.new(1.2, 0, 0, 150), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Parent = root })

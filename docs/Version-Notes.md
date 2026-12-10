@@ -5242,3 +5242,9 @@ New version notes go at the END of the remake section.
     past its time (safety net). A normal Scatter Storm hid 46 blocks and showed them again 2.6 s later. The live
     check: S2 QA PASS (2 Scatter Storms: 46 blocks hidden, all back in ~2.7 s; 2 Rocket Forearms: 4 blocks, back in
     < 1 s; 0 hidden 3 s after the last move). The hung Play start was cleared by F5 in the Studio window.
+  * 0.1.345-remake (owner via S2 QA, phone: the boss HP bar covered the quest tracker's 2nd row during a boss
+    fight): on touch screens Controllers/BossIntro centres its root (name + HP bar) in the free strip between the
+    QuestTracker's right edge (+8) and the right-hand button column (screen width - 120); the shift in screen px is
+    `UI.BossShift`, and HUD.updateBossPanel moves the DAMAGE PROGRESS panel under it by the same amount. PC unchanged.
+    To check (phone sim, boss fight): tracker rows readable, boss name / HP bar / damage panel clear of the tracker
+    and of BLOCK / LOCK.

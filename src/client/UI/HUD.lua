@@ -1624,7 +1624,9 @@ function HUD.updateBossPanel(tgt, underIntro)
 	local n = math.max(#drops, math.min(6, #share), 1)
 	bf.Size = UDim2.fromOffset(bf.Size.X.Offset, 48 + n * 19)
 	-- under the boss intro bar (its box ends at 192 in its own scaled frame) or under the HUD target bar
-	bf.Position = underIntro and UDim2.new(0.5, 0, 0, 200) or UDim2.new(0.5, 0, 0, targetFrame.Position.Y.Offset + targetFrame.Size.Y.Offset + 6)
+	-- (0.1.345: on phones the boss intro bar moves right of the quest tracker by UI.BossShift screen px: follow it)
+	local shift = (underIntro and UI.BossShift or 0) / math.max(0.01, UI.GetScale and UI.GetScale() or 1)
+	bf.Position = underIntro and UDim2.new(0.5, shift, 0, 200) or UDim2.new(0.5, 0, 0, targetFrame.Position.Y.Offset + targetFrame.Size.Y.Offset + 6)
 end
 
 local function buildTarget()

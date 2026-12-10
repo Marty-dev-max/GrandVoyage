@@ -5323,3 +5323,8 @@ New version notes go at the END of the remake section.
     femFit still cut shirt pieces and push them out over the curve. ~+60 parts per female character.
     Preview: `lune run tools/export_char.luau x.rbxlx out.json bust [close]` (every female body front + side + 12
     shirts; close = 2 bodies front / side / 3/4), render with render_parts.py.
+  * 0.1.353-remake (coordinator review of 0.1.352: the bust front showed concentric rectangle rings + a centre box):
+    the bust is a height field now. Each BUST.cell column gets its own depth in BUST.dz (0.02) steps, FV.Put at z 0
+    with value k; FV.Mesh merges equal-k columns (its callback's 7th arg = value) into one box from the chest out to
+    k * dz (no stacked layers). BUST.round .42 -> .6 = no flat plateau on top. ~+117 parts per female character vs
+    0.1.352. Previews docs/screenshots/bust353_*.

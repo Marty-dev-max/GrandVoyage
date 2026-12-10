@@ -396,12 +396,12 @@ end
 -- build every block of a look. place(partName) -> CFrame, Size of that body part; emit(block, partName, cframe)
 VC.Rest = REST -- limb rest poses (tools/export_char.luau dresses previews with Accessory.Build)
 -- 0.1.350 female bust (owner: a soft round "water balloon", not stacked slabs): one teardrop per side on a fine grid.
--- cell = voxel size (studs); cx / rx = lobe centre / half width (x torso width); tc = centre height (0 = top of the
+-- cell = column size (studs), dz = depth step; cx / rx = lobe centre / half width (x torso width); tc = centre height (0 = top of the
 -- UpperTorso, 1 = bottom), up / down = how far it reaches above / below the centre (x torso height; a long gentle
 -- slope above, a short round bottom); depth = studs out at the fullest point; slope < 2 makes the top a straight-ish
 -- slope into the chest; narrow = how much narrower the top is; round < 0.5 = a fuller, rounder front;
 -- bands = slices that shirt pieces are cut at to ride the curve.
-local BUST = { cell = 0.045, cx = 0.215, rx = 0.215, tc = 0.38, up = 0.21, down = 0.15, depth = 0.3, slope = 1.55, narrow = 0.2, round = 0.42, bands = 7 }
+local BUST = { cell = 0.045, dz = 0.02, cx = 0.215, rx = 0.215, tc = 0.38, up = 0.21, down = 0.15, depth = 0.3, slope = 1.55, narrow = 0.2, round = 0.6, bands = 7 }
 -- female limbs: { width scale, outward shift (studs) }
 local FEMALE_LIMBS = {
 	LeftUpperArm = { 0.78, -0.06 }, RightUpperArm = { 0.78, -0.06 }, LeftLowerArm = { 0.76, -0.04 }, RightLowerArm = { 0.76, -0.04 },
@@ -576,7 +576,10 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 			end
 			return BUST.depth * (1 - e) ^ BUST.round
 		end
-		local BCell = BUST.cell
+		-- a height field: each BCell x BCell column of the front gets its own depth in BUST.dz steps (finer than the
+		-- cell, so the front reads as one smooth dome instead of a few wide terraces), and columns of the same depth
+		-- merge into one box that runs from the chest out to that depth (no stacked layers behind it)
+		local BCell, dz = BUST.cell, BUST.dz
 		local nx, nUp, nDown = math.ceil(rx / BCell), math.ceil(rUp / BCell), math.ceil(rDown / BCell)
 		for _, sx in ipairs({ -1, 1 }) do
 			local cells = FV.Set()
@@ -584,16 +587,17 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 				for ix = -nx, nx - 1 do
 					local dx = (ix + 0.5) * BCell
 					if (sx * cx + dx) * sx > 0.012 then -- each side stays on its own half: a clean cleavage line
-						local k = math.floor(depthAt(dx, (iy + 0.5) * BCell) / BCell + 0.5)
-						for iz = 0, k - 1 do
-							FV.Put(cells, ix, iy, iz, 1)
+						local k = math.floor(depthAt(dx, (iy + 0.5) * BCell) / dz + 0.5)
+						if k > 0 then
+							FV.Put(cells, ix, iy, 0, k)
 						end
 					end
 				end
 			end
-			FV.Mesh(cells, function(X0, X1, Y0, Y1, Z0, Z1)
-				local size = Vector3.new((X1 - X0 + 1) * BCell + 0.004, (Y1 - Y0 + 1) * BCell + 0.004, (Z1 - Z0 + 1) * BCell + 0.004)
-				local rel = CFrame.new(sx * cx + (X0 + X1 + 1) / 2 * BCell, yc + (Y0 + Y1 + 1) / 2 * BCell, face + 0.03 - (Z0 + Z1 + 1) / 2 * BCell)
+			FV.Mesh(cells, function(X0, X1, Y0, Y1, _, _, k)
+				local out = k * dz
+				local size = Vector3.new((X1 - X0 + 1) * BCell + 0.004, (Y1 - Y0 + 1) * BCell + 0.004, out + 0.034)
+				local rel = CFrame.new(sx * cx + (X0 + X1 + 1) / 2 * BCell, yc + (Y0 + Y1 + 1) / 2 * BCell, face + 0.03 - out / 2 - 0.002)
 				fineBlock("UpperTorso", size, rel, torsoC, "Bust")
 			end)
 		end

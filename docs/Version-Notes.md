@@ -5306,3 +5306,8 @@ New version notes go at the END of the remake section.
     wind-up), Tac break / feint swings. Fighter.Skill plants the feet (knockUntil) for the wind-up. MobAttack FX now
     carries clip / speed / combo / fin: client VFX times the impact + tell glow on that clip's strike, finisher = hand
     charge (VFX.Charge). Bosses still never guard (MobBrain uses() excludes them). Non-humanoid monsters unchanged.
+  * 0.1.351-remake (owner 11 Dec: "Gems = Robux price", old items stay on sale): Config/Store `gems` = `robux` for all
+    15 Benefits + Boosts (Fruit Remover 300->99, Reset Stats 200->79, Talent Reset 300->99, Legend Rewind 250->79, Boss Respawn 400->149, Conqueror Toki Color 320->129, Armament Toki Color 200->79, Observation Toki Color 200->79, Fruit Notifier 1h 250->99, 2x EXP 15 min 80->29, 2x EXP 30 min 150->49, 2x EXP 1 hour 280->89, 2x Drop 30 min 150->49, 2x Drop 1 hour 280->89, 2x Drop 2 hours 500->149).
+    Gem packs stay Robux-only. Every Gem charge of these items reads it.gems (StoreService StoreBuyGems; UI: Store
+    panel, Toki color panel, boss respawn board), so nothing else changed; the Stats window Reset Stats button is the
+    Robux prompt only. Gem-shop items in Config/Pearls (Gems only, no Robux) are not part of this.

@@ -5259,3 +5259,8 @@ New version notes go at the END of the remake section.
     which keeps its layout height. Checks: selene 0 errors, test.luau (build), zfight FLICKER 6 = the v74 baseline
     groups exactly (Marmalade Part | Ground and Daybreak Palm groups come from v74, not this change). Screenshots: the
     menu camera overrides a camera set from execute_luau, so the check is the height grid.
+  * 0.1.347-remake (owner: "measure from the text width"): the phone boss-bar shift (`UI.BossShift`, 0.1.345) is
+    measured from the right end of the widest visible text line in the QuestTracker (TextBounds, by TextXAlignment;
+    hidden rows skipped), not the frame edge (the text overflowed it: frame 270, text 287), + 12 px gap. BossIntro
+    re-measures every 0.2 s while its bar stays up (`placeShift`), so a new or longer quest title moves the boss name /
+    HP bar / damage panel along. PC unchanged. To check (phone sim, boss fight, long quest title): no overlap.

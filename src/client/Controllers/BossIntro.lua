@@ -33,18 +33,55 @@ local function play(model)
 	-- screens). There they centre in the free strip between the tracker and the right-hand button column instead;
 	-- UI.BossShift (screen px) lets the HUD's damage panel under it follow
 	UI.BossShift = 0
-	if UI.IsMobile then
+	-- 0.1.347 (owner: "measure from the text width"): the tracker's text overflowed its frame (frame edge 270, text
+	-- to 287), so the free strip starts at the right end of the widest visible text line (TextBounds), not at the
+	-- frame edge; re-measured every 0.2 s while the bar stays up, so a new / longer quest title moves it along
+	local function placeShift()
+		if not UI.IsMobile then
+			return
+		end
+		local shift = 0
 		pcall(function()
 			local tracker = UI.Root:FindFirstChild("QuestTracker")
 			local vp = workspace.CurrentCamera.ViewportSize
 			if tracker and tracker.Visible and tracker.AbsoluteSize.X > 0 then
-				local left = tracker.AbsolutePosition.X + tracker.AbsoluteSize.X + 8
+				local edge = tracker.AbsolutePosition.X + tracker.AbsoluteSize.X
+				for _, d in ipairs(tracker:GetDescendants()) do
+					if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text ~= "" and d.TextTransparency < 1 then
+						local shown = true
+						local a = d
+						while a and a ~= tracker do
+							if a:IsA("GuiObject") and not a.Visible then
+								shown = false
+								break
+							end
+							a = a.Parent
+						end
+						if shown then
+							local w = math.min(d.TextBounds.X, d.TextWrapped and d.AbsoluteSize.X or math.huge)
+							local x = d.AbsolutePosition.X
+							if d.TextXAlignment == Enum.TextXAlignment.Center then
+								x += (d.AbsoluteSize.X + w) / 2
+							elseif d.TextXAlignment == Enum.TextXAlignment.Right then
+								x += d.AbsoluteSize.X
+							else
+								x += w
+							end
+							edge = math.max(edge, x)
+						end
+					end
+				end
+				local left = edge + 12
 				local right = vp.X - 120 -- (BLOCK / LOCK / Haki / attack column)
-				UI.BossShift = math.max(0, math.floor((left + right) / 2 - vp.X / 2))
+				shift = math.max(0, math.floor((left + right) / 2 - vp.X / 2))
 			end
 		end)
-		root.Position = UDim2.new(0.5, UI.BossShift, 0, 0)
+		if shift ~= UI.BossShift or root.Position.X.Offset ~= shift then
+			UI.BossShift = shift
+			root.Position = UDim2.new(0.5, shift, 0, 0)
+		end
 	end
+	placeShift()
 	local _ = sc
 	-- a dark band behind the name while it sits in the middle
 	local band = New("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.new(1.2, 0, 0, 150), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Parent = root })
@@ -140,6 +177,7 @@ local function play(model)
 		if away >= 3 then
 			break
 		end
+		placeShift()
 		task.wait(0.2)
 	end
 	if State.bossBar == model then

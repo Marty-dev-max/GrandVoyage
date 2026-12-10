@@ -5095,3 +5095,11 @@ New version notes go at the END of the remake section.
   * 0.1.334-remake (water lane, upload): SwimStroke (0.1.331) uploaded as an owner Animation asset (139416861138299,
     Approved) through Studio MCP open_cloud_invoke; id in Config/Animations + assets/anims/uploaded.json, so
     Swim.StrokeClip() picks SwimStroke on live servers too (no more fallback to the Swim crawl outside Studio).
+  * 0.1.335-remake (water lane, S2 QA on 0.1.331 / 0.1.333, slot 3 no fruit): SwimTilt itself PASS (flat, no jitter,
+    upright when idle), but the tilted Humanoid sat in GettingUp (111) / Freefall (91) / Swimming (7) samples, stopped
+    driving MoveDirection (speed flat at 12.9 while WalkSpeed pulsed 25.8 / 9.7) and jumped under water (vy 57.7).
+    Fix: Swim.lockStates switches GettingUp / FallingDown / Ragdoll / Jumping / Freefall / Running / Landed / Climbing
+    off while swimming (old flags restored on exit, reset on CharacterAdded), and SwimFloat is now a Vector
+    LinearVelocity (ForceLimitMode PerAxis, sideways m x Swim.StrokeAccel 90, up m x 4 g): horizontal = move dir x
+    Speed x strokeK (no input: the glide bleeds out at exp(-2.5 t)), vertical = the old float term. Breath bar:
+    placeBar divided the screen-px gap by nothing; GrandVoyageUI has a UIScale (~0.69) so offsets are now gap / scale.

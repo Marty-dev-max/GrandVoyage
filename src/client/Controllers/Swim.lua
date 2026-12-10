@@ -149,7 +149,10 @@ local function placeBar()
 		local rootTop, rootH = UI.Root.AbsolutePosition.Y, UI.Root.AbsoluteSize.Y
 		local top = toki.AbsolutePosition.Y - rootTop
 		if top > rootH * 0.4 then -- only when the tiles sit in the bottom part of the screen
-			y = math.min(y, -(rootH - top) - 8)
+			-- offsets are in unscaled UI px, Absolute* in screen px (0.1.335: GrandVoyageUI has a UIScale ~0.69)
+			local sc = UI.Root:FindFirstChildOfClass("UIScale")
+			local k = sc and sc.Scale > 0 and sc.Scale or 1
+			y = math.min(y, -(rootH - top) / k - 8)
 		end
 	end
 	barPos = UDim2.new(0.5, 0, 1, y)
@@ -167,6 +170,32 @@ local function flatLook(cf)
 	return l.Magnitude > 0.05 and l.Unit or Vector3.new(0, 0, -1)
 end
 
+-- 0.1.335 (S2 QA on 0.1.331: the tilted body read as "fallen over", the Humanoid sat in GettingUp / Freefall instead
+-- of Swimming, stopped driving MoveDirection and jumped under water): while swimming these states are switched off
+-- (their old enabled flags come back on exit), and SwimFloat drives the horizontal stroke speed itself
+local LOCKED_STATES = {
+	Enum.HumanoidStateType.GettingUp, Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll,
+	Enum.HumanoidStateType.Jumping, Enum.HumanoidStateType.Freefall, Enum.HumanoidStateType.Running,
+	Enum.HumanoidStateType.Landed, Enum.HumanoidStateType.Climbing,
+}
+local savedStates
+local function lockStates(hum, on)
+	if on then
+		savedStates = savedStates or {}
+		for _, st in ipairs(LOCKED_STATES) do
+			if savedStates[st] == nil then
+				savedStates[st] = hum:GetStateEnabled(st)
+			end
+			hum:SetStateEnabled(st, false)
+		end
+	elseif savedStates then
+		for st, was in pairs(savedStates) do
+			hum:SetStateEnabled(st, was)
+		end
+		savedStates = nil
+	end
+end
+
 local function setSwimming(on, root, hum)
 	if on == swimming then
 		return
@@ -177,13 +206,14 @@ local function setSwimming(on, root, hum)
 		hum.WalkSpeed = CFG.Speed * favorSwim()
 		depth = math.clamp(GameConfig.SeaLevel - CFG.SurfaceOffset - root.Position.Y, 0, CFG.MaxDepth)
 		local att = rootAttachment(root)
+		local m = root.AssemblyMass
 		float = New("LinearVelocity", {
 			Name = "SwimFloat",
 			Attachment0 = att,
-			VelocityConstraintMode = Enum.VelocityConstraintMode.Line,
-			LineDirection = Vector3.yAxis,
-			LineVelocity = 0,
-			MaxForce = root.AssemblyMass * workspace.Gravity * 4,
+			VelocityConstraintMode = Enum.VelocityConstraintMode.Vector,
+			ForceLimitMode = Enum.ForceLimitMode.PerAxis,
+			MaxAxesForce = Vector3.new(m * CFG.StrokeAccel, m * workspace.Gravity * 4, m * CFG.StrokeAccel),
+			VectorVelocity = Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z),
 			RelativeTo = Enum.ActuatorRelativeTo.World,
 			Parent = root,
 		})
@@ -203,6 +233,7 @@ local function setSwimming(on, root, hum)
 			Parent = root,
 		})
 		hum.AutoRotate = false
+		lockStates(hum, true)
 		pcall(function()
 			hum:ChangeState(Enum.HumanoidStateType.Swimming)
 		end)
@@ -221,6 +252,7 @@ local function setSwimming(on, root, hum)
 			tilt:Destroy()
 			tilt = nil
 		end
+		lockStates(hum, false)
 		if not root:FindFirstChild("LeapTilt") then
 			hum.AutoRotate = true
 		end
@@ -522,7 +554,11 @@ function Swim.Start()
 			local offset = CFG.SurfaceOffset + (CFG.ProneOffset - CFG.SurfaceOffset) * flatK
 			local bob = depth < 0.5 and math.sin(os.clock() * 2) * 0.15 or 0
 			local targetY = surface - offset - depth + bob
-			float.LineVelocity = math.clamp((targetY - root.Position.Y) * 6, -30, 30)
+			-- the stroke drives the body itself (the Humanoid's walk force is unreliable while tilted): kick burst,
+			-- glide down, and with no input the glide just bleeds out
+			local hv = root.AssemblyLinearVelocity
+			local horiz = moving and flat.Unit * (CFG.Speed * favorSwim() * k) or Vector3.new(hv.X, 0, hv.Z) * math.exp(-2.5 * dt)
+			float.VectorVelocity = Vector3.new(horiz.X, math.clamp((targetY - root.Position.Y) * 6, -30, 30), horiz.Z)
 			acc += dt
 			if acc > 0.4 then
 				acc = 0
@@ -618,6 +654,7 @@ function Swim.Start()
 	end)
 	player.CharacterAdded:Connect(function()
 		swimming, sinking = false, false
+		savedStates = nil -- a new Humanoid starts with every state on
 		float, tilt, sinkForce = nil, nil, nil
 		breath = maxBreath()
 		depth, seaTime, outOfBreath, diveHeld = 0, 0, false, false

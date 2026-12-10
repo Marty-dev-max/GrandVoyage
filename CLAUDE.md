@@ -327,7 +327,9 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
   use it). Owner exception (7 Dec 2026, 0.1.186): the world's ruling power is the **World Government**, the authority
   above the Navy / Marines (it ordered the Inkwell archive raid to erase the old history, Relic Seeker); the owner chose
   it after being warned it is a One Piece name. Owner exception (8 Dec 2026): the fruit lines use the source-story names
-  **Paramecia / Logia / Zoan** (`Config/Fruits` `F.LineNames`), chosen after the same warning. Everything else stays under the IP rule. Skill Tree: 4-6 nodes per skill in sea 1, more nodes in seas 2-3.
+  **Paramecia / Logia / Zoan** (`Config/Fruits` `F.LineNames`), chosen after the same warning. Owner exception (10 Dec 2026):
+  the armada boss (was Iron Armada Admiral / Don Gorrack) is named **Don Kriex**, chosen after being warned it is one
+  letter from a One Piece character. Everything else stays under the IP rule. Skill Tree: 4-6 nodes per skill in sea 1, more nodes in seas 2-3.
 - Monetization: both cosmetics and convenience. Friend playtest target: by the end of November 2026.
 
 ## Status

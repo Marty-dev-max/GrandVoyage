@@ -5076,3 +5076,14 @@ New version notes go at the END of the remake section.
     clamp line sat on the TokiBars tiles, so skulls covered the Observation / Armament rings above the HP bar; the
     "CTL" ring is TokiBars Evasive (kept). Kept on purpose: QuestPath pin over the objective when it is on screen
     + the path arrow, BountyHunt WANTED tag, LegendCompass dial. Checks: selene 0 errors, test.luau, ui_harness clean.
+  * S2 QA (10 Dec, Studio, 0.1.327-0.1.332): 0.1.327 PASS: a 10 Hz server sampler on 6 R15 ClownGrunts recorded
+    325 samples of backing away with FaceLock on and facing the player vs 23 back-turned (0.1.326 baseline: 51 vs 10),
+    203 face-locked circling samples, Loco_Back weight > 0.3 in 204; a CircusLion at 24% HP retreats with the lock off
+    (turns and runs); Mon_StepBack plays on the voxel lions, no "[Anim] could not build". ClownGrunt packs surrender
+    instead of retreating (allies within 10 studs, so the run-to-ally path never starts). 0.1.328 PASS (phone: BLOCK
+    y23-59, LOCK 67-103, Haki 110-151, attack 158-224, Jump 233-303, CurrencyRow -51..-28). 0.1.329 PASS (no Audio /
+    VFX / Combat / FruitEat errors, id-0 keys silent). 0.1.332 PASS (no edge arrows, compass keeps scroll / skulls /
+    island, pin + QuestPath.QuestArrow present). 0.1.331 partial: fruit-user sinking, 5-chunk breath, DROWNING!, HP
+    drain only at 0 and refill after respawn PASS; swim strokes / SwimTilt / leap / splash / wake NOT checked (the
+    owner's character has a fruit). The breath bar covers the G / J / CTL labels under the Haki tiles. Pitfall: a Play
+    started right after git pull can run the previous build (Rojo not synced yet): check the Edit GameConfig Version first.

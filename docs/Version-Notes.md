@@ -4971,3 +4971,8 @@ New version notes go at the END of the remake section.
     Not changed: the hotbar's first slot touches the thumbstick ring by ~2 px (tap still works); ConchBay's Blacksmith
     prompt is Enabled = false (tap-to-talk); Tilted Menus ON did not stick across a new Studio Play (Studio profile
     save not confirmed; the key is saved by SaveClientSettings like the other settings).
+  * 0.1.324-remake (S2 QA on 0.1.323: attack button clears Jump by 9 px, but now LOCK covered its top-left 60x23 px):
+    the touch LOCK (Controllers/ShiftLock "ShiftLockButton") and BLOCK (Controllers/Guard "GuardButton") ScreenGuis
+    keep fixed pixel offsets, the attack button scales with the UI. HUD now stacks them above the attack button from
+    its live AbsolutePosition / AbsoluteSize (8 px gaps, right edges lined up): BLOCK -> LOCK -> attack -> Jump, on
+    every attack-button move / resize and once both guis exist. To check (phone sim): no overlap in that column.

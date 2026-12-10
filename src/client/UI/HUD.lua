@@ -1448,6 +1448,38 @@ local function buildSkillBar()
 		atk.Parent.Position = UDim2.new(1, -24, 1, -180) -- (0.1.323, S2 QA: at -130 it sat 18 px over Roblox's Jump button)
 		attackHolder = atk.Parent
 		HUD.attackBtn = atk -- C3 Controllers/TutorialHints pulses it
+		-- 0.1.324 (S2 QA phone check: the attack button moved up over the LOCK button): the touch LOCK (ShiftLock) and
+		-- BLOCK (Guard) buttons live in their own ScreenGuis at fixed pixels; stack them above the attack button from
+		-- its real screen box, right edges lined up: BLOCK -> LOCK -> attack -> Jump
+		local function stackSide()
+			local okA, top, right = pcall(function()
+				return atk.AbsolutePosition.Y, atk.AbsolutePosition.X + atk.AbsoluteSize.X
+			end)
+			local cam = workspace.CurrentCamera
+			if not okA or not cam or atk.AbsoluteSize.Y < 1 then
+				return
+			end
+			local vp = cam.ViewportSize
+			local y = vp.Y - top + 8 -- (attack top -> gap; the side guis keep the top-bar inset, both reach the screen bottom)
+			for _, name in ipairs({ "ShiftLockButton", "GuardButton" }) do
+				local g = player.PlayerGui:FindFirstChild(name)
+				local holder = g and g:FindFirstChildWhichIsA("GuiObject")
+				if holder then
+					holder.AnchorPoint = Vector2.new(1, 1)
+					holder.Position = UDim2.new(1, -math.max(4, vp.X - right), 1, -y)
+					y += holder.AbsoluteSize.Y + 8
+				end
+			end
+		end
+		atk:GetPropertyChangedSignal("AbsolutePosition"):Connect(stackSide)
+		atk:GetPropertyChangedSignal("AbsoluteSize"):Connect(stackSide)
+		task.spawn(function()
+			for _, name in ipairs({ "ShiftLockButton", "GuardButton" }) do
+				player.PlayerGui:WaitForChild(name, 20)
+			end
+			task.wait(0.2)
+			stackSide()
+		end)
 		atk.TextScaled = false
 		atk.TextSize = 46
 		-- 0.1.227 (owner): the Bounce Rocket on touch. With the Bounce fruit in hand a ROCKET button shows by the attack

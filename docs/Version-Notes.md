@@ -5361,3 +5361,9 @@ New version notes go at the END of the remake section.
     at the sternum, teardrop side (flat at the collarbone, fullest at `peak`, rounds under, lower under each side).
     Single shirt colour, no band parts. The thin lines seen in 3x close-ups are the voxel depth steps; coarser grids
     (0.1-0.14) were tried and read blockier, so 0.07 stays. Shirt pieces still cut per bust row (femFit SLABS).
+  * 0.1.358-remake (Studio check of 0.1.357, slot 3): SCARS tab tiles show their scar (ViewportFrames fill in after
+    the models load; the harness PNG shows them black), + ADD -> second layer, ANGLE / WIDTH / POS Y / OPACITY drags
+    move only their own value. Bug: the creator's big preview did not change with scars, Menu `lookKey` (the preview
+    cache key) still listed the old `scar` field; it now adds every layer's t.x.y.r.w.l.o. In game a body-2 look with
+    2 layers applied on the server (VoxelChar.Apply, not saved): one-form bust (75 Bust parts) + both scar decals,
+    console clean (only the old rbxassetid://203785492 type warning).

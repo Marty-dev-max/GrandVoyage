@@ -297,6 +297,9 @@ local function lookKey(look, heritage, variant)
 	for _, k in ipairs(Looks.ColorKeys) do
 		table.insert(parts, tostring(look[k]))
 	end
+	for _, s in ipairs(look.scars or {}) do -- 0.1.357: scar layers (a slider move must rebuild the preview)
+		table.insert(parts, string.format("s%d.%d.%d.%d.%d.%d.%d", s.t, s.x, s.y, s.r, s.w, s.l, s.o))
+	end
 	return table.concat(parts, ",")
 end
 

@@ -5388,3 +5388,15 @@ New version notes go at the END of the remake section.
       at 0.75, tracker / party list shift with vw, no overlap.
     - Harness: "bars" shot = UI.Bar gallery + three mock mob plates (blue / green / red) dressed by
       CreatureAnim.JuiceBar (exported for it).
+  * 0.1.360-remake (owner on 0.1.359: "no green: red = monster / person HP, light blue = Crew bots; Arts Lv ring
+    should change colour with the Art in use"):
+    - Overhead bars: every MonsterService plate (monsters, NPC enemies, bosses) is red again; the Disposition / Angry
+      attributes of 0.1.359 are removed (nothing else read them). Crew sailors (RecruitService "CrewHp", tag
+      CrewFollower) are blue (64,150,240), square, 5 px (was green, red under 30 %); fill named "Fill",
+      CreatureAnim.DressCrewBar adds the dark outline + thin gloss on the client. Players have no overhead HP bars
+      (Titles nameplates are text only), so allies / party members show none.
+    - Arts orb liquid = the Weapon Art in use: Classes[player "Class"] ringColor or color (the old ring's rule; Class
+      follows the equipped weapon, PlayerService.FollowWeapon), live on "Class" change; a weapon switch that swaps
+      the Arts level does not play the level-up pop. Text stays white with the dark outline on every colour.
+    - Harness "bars" = boar + duelist (red) + crew sailor (blue); new "arts_colors" shot = the orb in all 9 tier-1 art
+      colours.

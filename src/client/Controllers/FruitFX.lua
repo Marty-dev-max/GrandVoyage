@@ -1231,7 +1231,27 @@ local function skinOf(char)
 end
 FX.SkinOf = skinOf
 -- hide the voxel blocks welded to a forearm / hand for `seconds` (overlapping hides: the latest wins; 0 = show now)
-local hiddenUntil = setmetatable({}, { __mode = "k" })
+-- 0.1.344 (owner: "Captain Confetti's body is gone"): a STRONG table. It was weak-keyed, and an Instance's Lua
+-- wrapper can be collected while the part lives on: the entry vanished mid-hide, the delayed restore found nothing
+-- and the blocks stayed hidden for good (the boss after a Split move, a Split user's own limbs). The RenderStepped
+-- loop in FruitFX.Start also shows any block whose time is up and drops destroyed ones, so nothing leaks or sticks.
+local hiddenUntil = {}
+local hiddenDecals = {} -- blocks whose decals limbPieces hid too (face plates), shown again with the block
+local function showBlock(b)
+	hiddenUntil[b] = nil
+	local decals = hiddenDecals[b]
+	hiddenDecals[b] = nil
+	if b.Parent then
+		b.LocalTransparencyModifier = 0
+		if decals then
+			for _, dcl in ipairs(b:GetChildren()) do
+				if dcl:IsA("Decal") then
+					dcl.LocalTransparencyModifier = 0
+				end
+			end
+		end
+	end
+end
 local function hideArm(char, side, seconds)
 	local body = voxBody(char)
 	if not body then
@@ -1243,8 +1263,7 @@ local function hideArm(char, side, seconds)
 		local w = b:FindFirstChildOfClass("WeldConstraint")
 		if w and w.Part0 and (w.Part0 == lower or w.Part0 == hand) then
 			if seconds <= 0 then -- show it again now (the arm snapped back early)
-				hiddenUntil[b] = nil
-				b.LocalTransparencyModifier = 0
+				showBlock(b)
 			else
 				hiddenUntil[b] = math.max(hiddenUntil[b] or 0, untilT)
 				b.LocalTransparencyModifier = 1
@@ -1257,10 +1276,7 @@ local function hideArm(char, side, seconds)
 	task.delay(seconds + 0.02, function()
 		for b, t in pairs(hiddenUntil) do
 			if os.clock() >= t then
-				hiddenUntil[b] = nil
-				if b.Parent then
-					b.LocalTransparencyModifier = 0
-				end
+				showBlock(b)
 			end
 		end
 	end)
@@ -1738,6 +1754,7 @@ local function limbPieces(char, limbs, seconds, pivotCF)
 				table.insert(g.rel, pivotCF:ToObjectSpace(b.CFrame))
 			end
 			hiddenUntil[b] = math.max(hiddenUntil[b] or 0, untilT)
+			hiddenDecals[b] = true
 			b.LocalTransparencyModifier = 1
 			for _, dcl in ipairs(b:GetChildren()) do
 				if dcl:IsA("Decal") then
@@ -1750,15 +1767,7 @@ local function limbPieces(char, limbs, seconds, pivotCF)
 		for _, bb in ipairs(body:GetChildren()) do
 			local t = hiddenUntil[bb]
 			if t and os.clock() >= t then
-				hiddenUntil[bb] = nil
-				if bb.Parent then
-					bb.LocalTransparencyModifier = 0
-					for _, dcl in ipairs(bb:GetChildren()) do
-						if dcl:IsA("Decal") then
-							dcl.LocalTransparencyModifier = 0
-						end
-					end
-				end
+				showBlock(bb)
 			end
 		end
 	end)
@@ -2531,8 +2540,12 @@ function FX.Start()
 	game:GetService("RunService").RenderStepped:Connect(function()
 		local now = os.clock()
 		for b, t in pairs(hiddenUntil) do
-			if now < t and b.Parent then
+			if not b.Parent then
+				hiddenUntil[b], hiddenDecals[b] = nil, nil -- destroyed (a dead monster, a respawned body)
+			elseif now < t then
 				b.LocalTransparencyModifier = 1
+			elseif now >= t + 0.25 then
+				showBlock(b) -- 0.1.344: safety net, its own delayed restore should already have run
 			end
 		end
 		for _, st in pairs(fireDressed) do

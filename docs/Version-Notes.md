@@ -4872,3 +4872,14 @@ New version notes go at the END of the remake section.
     the orb, the tooltip moved onto it and says "Click: menu (M)"). Touch screens: the tap area reaches 16 px past the
     orb on every side and a small "MENU" tag (CubeFrame) sits on the orb's bottom edge. The points badge was already
     on the orb. To check (Device Simulator, phone): tap the orb -> wheel opens, every window reachable from it.
+  * S2 QA phone check (no code change; Studio Device Simulator iPhone 17 Pro landscape on 0.1.313 + `ui_harness phone`
+    on 0.1.315: 72 snapshots, no runtime errors). Touch works: title PLAY, QuestTracker tap -> Quests, window X, tabs,
+    SAILORS -> Crew, hotbar slot tap, attack button, BLOCK hold / release, Bag item -> ItemPopup, wheel hex taps, skill
+    tree finger pan. Windows open flat and fit the phone. BLOCKER (sent to the UI lane): no touch way to open the menu
+    wheel since GUI v2 phase B (bottom-left tab row removed, M only; HUD hides the menu column when vitals exist), so
+    Bag / Skills / Stats / Talents / Shop / Settings / Pets / Index / Boss / Ship cannot be opened on a phone. Smaller:
+    window tops + X and the Skills/Stats/Talents tab strip sit inside the top-bar inset next to Roblox's chat button;
+    skill-tree upgrade nodes ~20 px and the finger pan runs ~2-3x the finger; Blacksmith side tabs stick out of the
+    window; ItemPopup X ~14 px, slots 34 px; Settings > Hotkeys shown on phones. Studio MCP note: in the simulator a
+    click lands at touch position = click - (62, 20) (Studio viewport offset), in the AbsolutePosition space of
+    GrandVoyageUI; clicks at the very top edge arrive as Keyboard input, so the top MENU button could not be tapped.

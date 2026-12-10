@@ -4846,3 +4846,12 @@ New version notes go at the END of the remake section.
     Notes: Legends HUD tracker showed Ch1b "The Wreck on the Rocks" while the Legends tab said Ch3 was active
     (Castaway, after `chapter 2:4`); Bag offers Sell + confirm on an EQUIPPED item (server keeps it: Remove never
     takes equipped items); HP/SP bars overlap the ship gun panel at sea.
+
+* 0.1.314-remake (S3 lane; offline only, NOT run in Studio): Origin chapter tracker picks the newest open chapter.
+  - S2 QA (0.1.313): after Dev `chapter 2:4` on the Castaway track the HUD chapter card showed Ch1b "The Wreck on the
+    Rocks" while the Legends tab led with chapter 3. Cause: OriginChapterService.View listed open chapters in book order
+    (Ch1b, Ch2, Ch3) and the HUD card (UI/Quest.lua) + its tooltip show `active[1]`.
+  - Fix: View inserts open chapters newest first (`table.insert(v.active, 1, ...)`), so the HUD card, its tooltip and the
+    first card of the Legends tab "Your Origin" section all show the latest chapter; an unfinished 1b sits below.
+    Finished chapters stay in book order. tools/test.luau checks the order with Ch1b + Ch3 open.
+  - To check in Studio: Castaway with Ch1b and Ch3 both open -> HUD card reads CH 3, tooltip too.

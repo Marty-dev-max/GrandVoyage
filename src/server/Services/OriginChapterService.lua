@@ -56,7 +56,9 @@ function OCS.View(p)
 					choices = choices or {}
 					table.insert(choices, { id = c.id, label = c.label })
 				end
-				table.insert(v.active, { id = id, n = ch.label or ch.n, name = ch.name, icon = ch.icon, tier = ch.tier, intro = ch.intro, text = st.text,
+				-- 0.1.314: newest chapter first (book order is 1b, 2, 3): the HUD tracker shows active[1], and after a jump
+				-- to chapter 3 it showed a still-open chapter 1b while the Legends tab led with chapter 3 (S2 QA)
+				table.insert(v.active, 1, { id = id, n = ch.label or ch.n, name = ch.name, icon = ch.icon, tier = ch.tier, intro = ch.intro, text = st.text,
 					step = a.step, steps = #ch.steps, have = a.n, need = st.goal and (st.goal.count or 1), choices = choices })
 			elseif s.done[id] then
 				local e = ch.endings[s.done[id]]

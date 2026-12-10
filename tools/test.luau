@@ -1128,6 +1128,12 @@ do
 		check(#OCS.Unlocks(cp) == 0, "chapter 3 opened under Lv 45")
 		cp.baseLevel = 45
 		check(OCS.Unlocks(cp)[1] == "Ch3_Outlaw", "chapter 3 did not open at Lv 45 after chapter 2")
+		-- 0.1.314: with 1b still open the view (HUD tracker = active[1]) leads with the newest chapter
+		local had1b = st.active.Ch1_Outlaw
+		st.active.Ch1_Outlaw = st.active.Ch1_Outlaw or { step = 1, n = 0 }
+		local ov = OCS.View(cp)
+		check(ov.active[1] and ov.active[1].id == "Ch3_Outlaw" and ov.active[#ov.active].id == "Ch1_Outlaw", "chapter view does not lead with the newest chapter")
+		st.active.Ch1_Outlaw = had1b
 		st.done.Ch3_Outlaw = "done"
 		st.active.Ch3_Outlaw = nil
 		check(OC.FinalDone(cp), "FinalDone after chapter 3")

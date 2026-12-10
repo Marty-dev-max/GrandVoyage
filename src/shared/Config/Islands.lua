@@ -241,7 +241,10 @@ local Islands = {
 		minis = { { offset = Vector2.new(76, -58), radius = 4, monster = "TombDigger" } }, -- in the middle of the dig
 	},
 	-- ===== 0.1.57-remake (owner): a SIDE island off the route =====
-	-- Whetstone Isle, north of Daybreak: the sword dojo. Its master teaches the sword STYLES (Config/SwordStyles): every
+	-- Whetstone Isle, the sword dojo. 0.1.306 (owner, Plan-Origins-v2 Q7: "near the start, between Daybreak [and the
+	-- next island], shifted left"): moved from north of Daybreak (150, -1400) to 40% along the Daybreak -> Conch Bay
+	-- lane, 400 studs (raw) to the lane's left = west-southwest of Daybreak, left of it on the chart; band 15-25 -> 10-20.
+	-- It has its own build seed (`fresh`), so no other island moves. Its master teaches the sword STYLES (Config/SwordStyles): every
 	-- swordsman starts with one blade, learns Twin Blades here, then Phantom Edge. `side` = off the story route like the
 	-- Origin islands (no sea segment, faces Daybreak, a current to Daybreak). Kept last for the world random stream.
 	{
@@ -250,9 +253,9 @@ local Islands = {
 		name = "Whetstone Isle",
 		subtitle = "Sword Dojo",
 		layout = "Whetstone",
-		x = 150, z = -1400, -- 0.1.64: was 300, -1000 (it nearly touched Bastion Rock)
+		x = -840, z = -170, -- 0.1.306: was 150, -1400 (0.1.64: 300, -1000)
 		radius = 150,
-		levels = { 15, 25 },
+		levels = { 10, 20 },
 		palette = { sand = Color3.fromRGB(232, 222, 196), grass = Color3.fromRGB(112, 186, 98), dirt = Color3.fromRGB(150, 122, 96), accent = Color3.fromRGB(190, 60, 60), wall = Color3.fromRGB(238, 230, 214) },
 		theme = "Dojo",
 		townRadius = 50,

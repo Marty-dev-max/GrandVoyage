@@ -59,10 +59,10 @@ S.InkwellIsle = { center = Vector3.new(1262.7, 0.0, 1709.9), spots = {
 	{ id = "InkwellIsle_2", kind = "tree", pos = Vector3.new(1320.6, 31.2, 1701.6) },
 	{ id = "InkwellIsle_3", kind = "shore", pos = Vector3.new(1499.2, 5.3, 1760.8) },
 } }
-S.Whetstone = { center = Vector3.new(205.2, 0.0, -2097.9), spots = {
-	{ id = "Whetstone_1", kind = "peak", pos = Vector3.new(185.9, 41.3, -2016.7) },
-	{ id = "Whetstone_2", kind = "tree", pos = Vector3.new(160.3, 27.3, -2201.3) },
-	{ id = "Whetstone_3", kind = "shore", pos = Vector3.new(455.1, 5.3, -2051.2) },
+S.Whetstone = { center = Vector3.new(-1259.7, 0.0, -235.1), spots = {
+	{ id = "Whetstone_1", kind = "peak", pos = Vector3.new(-1180.7, 41.3, -208.3) },
+	{ id = "Whetstone_2", kind = "tree", pos = Vector3.new(-1366.9, 27.3, -200.0) },
+	{ id = "Whetstone_3", kind = "shore", pos = Vector3.new(-1190.1, 5.3, -479.6) },
 } }
 
 -- hand-placed spots (map lane): { island = "Daybreak", kind = "peak", pos = Vector3.new(x, y, z) }

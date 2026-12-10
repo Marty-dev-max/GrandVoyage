@@ -190,15 +190,12 @@ function F.Windup(mob, clip, t)
 		end
 		local pos = tr.TimePosition
 		local need = strike - pos
-		local want
-		if need <= 0.01 then
-			want = creep -- already on the strike frame: wait for the hit
-		elseif left <= need / rel then
+		-- creep = the anticipation hold (or already on the strike frame: wait for the hit)
+		local want = creep
+		if need > 0.01 and left <= need / rel then
 			want = math.clamp(need / left, rel, 4) -- the release
-		elseif pos < pre then
+		elseif need > 0.01 and pos < pre then
 			want = 1 -- the wind-up
-		else
-			want = creep -- the anticipation hold
 		end
 		if math.abs(want - last) > 0.02 then
 			last = want

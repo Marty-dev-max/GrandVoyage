@@ -5334,3 +5334,9 @@ New version notes go at the END of the remake section.
     checked over the remote (boss already up, unknown island, boss on another item, non-string: nothing spent). Fix:
     BossBoards toasts only refusals (success was shown twice: server Notify + client toast). Robux receipt path and
     the phone layout not run live (no real purchase dialog clicked).
+  * 0.1.355-remake (Studio check of 0.1.350): RoninDuelist pack at Whetstone swung Sword_Slash / Backhand / Slash /
+    Thrust strings with Sword_Stance + StanceLegs, raised Guard_Block after a finisher and as a reflex on a player hit
+    (client got Guard "block" FX). Fixes: a clip's first play on a rig starts late while its asset loads, so
+    Fighter.Windup now follows the track's real TimePosition every Heartbeat (run to Hold x strike, creep, release at
+    the speed that reaches the strike frame on the deadline) instead of fixed timers, and Fighter.Setup preloads the
+    fighter's combo / stance / skill / Guard_Block tracks (Anim.Track). Fighter.Hold 0.7 -> 0.5 (longer release).

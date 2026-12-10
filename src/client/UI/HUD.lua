@@ -1142,7 +1142,9 @@ local function buildSkillBar()
 		end)
 	end
 	Hotkeys.On("PvP", togglePvP)
-	local pvpPill = New("Frame", { Name = "PvPPill", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 78), Size = UDim2.fromOffset(0, 24),
+	-- (0.1.342, owner: the boss HP panel covered it: y 78 -> 56, right under the compass ornament (ends at 54) and clear
+	-- of the target / boss bar that starts at 88)
+	local pvpPill = New("Frame", { Name = "PvPPill", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 56), Size = UDim2.fromOffset(0, 24),
 		AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(150, 32, 38), BackgroundTransparency = 0.08, Visible = false, Parent = UI.Root })
 	UI.Corner(pvpPill, 12)
 	UI.Stroke(pvpPill, Color3.fromRGB(70, 10, 14), 2)
@@ -2257,6 +2259,12 @@ function HUD.Layout()
 	else
 		TokiBars.Place(UDim2.new(0.5, 0, 1, -(HUD.vitalsTop + 6)), compact and 0.85 or 1, Vector2.new(0.5, 1))
 	end
+	-- 0.1.342 (owner: "IN COMBAT covers the Toki bar"): the tag rides above the Haki rings on PC (they sit on HP / SP),
+	-- above HP / SP on touch screens (the rings are on the right there); it was fixed at 80 % height
+	HUD.combatTagY = UI.IsMobile and (HUD.vitalsTop + 8) or (HUD.vitalsTop + 6 + (46 + 32) * (compact and 0.85 or 1) + 6)
+	if HUD.combatTag then
+		HUD.combatTag.Position = UDim2.new(0.5, 0, 1, -HUD.combatTagY)
+	end
 end
 
 function HUD.Start()
@@ -2329,10 +2337,11 @@ function HUD.Start()
 	end)
 	-- 0.1.44 (owner): "IN COMBAT" at the bottom while you hit or get hit (monsters or players; VFX sets State.lastCombat)
 	local combatTag = UI.Text(UI.Root, "IN COMBAT", 20, Color3.fromRGB(255, 90, 80), "Display", {
-		Name = "InCombat", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.8, 0),
+		Name = "InCombat", AnchorPoint = Vector2.new(0.5, 1), Position = HUD.combatTagY and UDim2.new(0.5, 0, 1, -HUD.combatTagY) or UDim2.new(0.5, 0, 0.8, 0),
 		Size = UDim2.fromOffset(260, 26), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false,
 		TextTransparency = 1, ZIndex = 40,
 	})
+	HUD.combatTag = combatTag -- (HUD.Layout places it above the Haki rings)
 	local combatStroke = combatTag:FindFirstChildOfClass("UIStroke")
 	local combatShown = 0
 	RunService.RenderStepped:Connect(function(dt)

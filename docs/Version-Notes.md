@@ -5193,3 +5193,9 @@ New version notes go at the END of the remake section.
     FLICKER 7 (was 8; all Ground Top | RiverWater / known groups, ShackleReef gone, one at Mikan), UNDER 0.
     Note: the Studio place keeps World v61, so Play rebuilds at runtime and its map differs from the Lune bake at
     the same spots (Daybreak east: bake 5 -> 7, runtime 5 -> 9; likely the bake's Random shim): judge in Studio Play.
+  * 0.1.342-remake (owner, PC: "move IN COMBAT up, it covers the Toki bar; the PVP ON tag is covered by the boss
+    HP, move it up a bit"): the "IN COMBAT" tag (HUD combatTag) was fixed at 80 % height, on the Haki rings; HUD.Layout
+    now places it above them on PC (vitalsTop + 6 + ring row 78 x scale + 6) and above HP / SP on touch screens
+    (`HUD.combatTagY`). The PvP pill moved from y 78 to y 56: under the compass ornament (ends at 54), clear of the
+    BossIntro name (starts ~87 at its 0.55 scale) and of the target / boss bar (88). To check (PC): IN COMBAT above
+    the Haki rings while fighting; PVP ON and a boss bar both readable in a boss fight.

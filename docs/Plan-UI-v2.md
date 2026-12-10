@@ -112,4 +112,5 @@ So each tilted window lives in a **SurfaceGui** on an invisible local Part:
 
 Each phase: UI harness (PC + phone) with no runtime errors, PNG renders before / after in
 `docs/screenshots/ui-v2/`, test.luau + selene, a progress.md row "⏳ รอเทสรวม", a Version-Notes entry, push to
-`remake`. Studio checks go through S2 QA. When D is done, the UI rules in CLAUDE.md are rewritten for v2.
+`remake`. Studio checks go through S2 QA. When D is done, the UI rules in CLAUDE.md are rewritten for v2 (done 10 Dec,
+after 0.1.310).

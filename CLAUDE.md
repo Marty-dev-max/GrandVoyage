@@ -125,14 +125,13 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
   server helpers `PS.BarAdd` / `PS.BarRemoveIf` keep slot positions; each class keeps its own bar (`p.classBars`).
   Set up in Skills -> Loadout (tap skill/item, then slot; tap two slots to swap; green tick = Auto Battle may use it;
   per-player Auto Battle search range `settings.autoRadius`, read with `State.SearchRadius()`).
-- Big windows (Bag, Skills, Quests, Map, Pets, Shop) open full screen with a button next to the X to shrink them:
-  `UI.Window(id, title, size, color, icon, { fullscreen = true })`, layouts must stretch (scale sizes) and can listen to
-  `win.resized`. The Pearl shop is labelled "Shop" (owner). Coin/hit sounds were lowered in pitch (owner found them
+- No full-screen windows (GUI v2 phase D, 0.1.310): `opts.fullscreen` is ignored, every window opens framed at its
+  `UI.FitSize`; `win.full` is always nil (`UI.FullPref` / `win.resized` only kept for old callers). Layouts still use
+  scale sizes. The Pearl shop is labelled "Shop" (owner). Coin/hit sounds were lowered in pitch (owner found them
   shrill); kill streaks raise the coin / death pitch.
-- Full screen mode (owner's reference clip): the window covers the screen edge to edge with a slim title bar, X and
-  the shrink button top-right; shrunk it is a framed window again (`UI.Window` opts.fullscreen, `win.resized`).
 - Bag = character statue (`UI.CharacterView`: a still clone of your avatar holding the equipped weapon, drag to turn)
-  with gear slots around it; double-click gear with card slots -> Blacksmith Insert Card. Stats = same layout, plan
+  with gear slots around it, the item grid on the right; picking an item opens the "ItemPopup" card over the grid
+  (preview, details, Equip / Use / Cards / Sell, own X); double-click gear with card slots -> Blacksmith Insert Card. Stats = same layout, plan
   points with -/+ then Apply (`AllocateStats`, all-or-nothing). Blacksmith (Panels.Refine) = sidebar Forge / Insert Card,
   gear list, item on a stage; Forge plays the anvil animation (3 hammer strikes, `AnvilClang` sound) and reveals the
   server result after it.
@@ -151,7 +150,7 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
   (plain jab-cross for every class until a weapon is equipped, owner's rule); ClassWeapon = the class style (worn gear).
 - Q = Dash (client-side LinearVelocity burst, server checks `GameConfig.Dash.Cooldown`, `Dash` FX). Hotbar order:
   Dash, skills 1-6, F1-F4, expand, [ammo], AUTO. Stats is a main menu tile with a red points badge (no long button).
-- Window buttons (X + full screen) sit in one holder frame that we move (UI.Tactile remembers button positions), windows
+- The window X sits in a holder frame ("WindowButtons") that we move (UI.Tactile remembers button positions), windows
   are capped to the screen (`UI.FitSize`), and tall columns scroll. Loadout supports drag and drop.
 - Sea Cook = taekwondo (ready stance; front -> side -> spinning back -> axe kick combo; flying side kick skill).
   Doctor (renamed from Ship Doctor) throws medicinal powders (Powder Pouch weapon line, dust-cloud VFX), not a med kit.
@@ -242,17 +241,34 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
 - Client controllers start through the protected `start()` in `init.client.lua` (core UI first, visuals in parallel):
   a controller that errors or yields must never block the others (it hid the quest tracker in v0.13.0).
 - Windows close only with their red X or Esc; the dim backdrop just blocks clicks (owner request).
+- Tilted menus (GUI v2 phase D, `UI/Tilt.lua`, docs/Plan-UI-v2.md sec 4a): on PC the windows listed in `Tilt.SIDE`
+  (right: Inventory, Stats, Skills, Talents, PearlShop, Settings, Refine; left: Quests, Crew, Pets, Index, Boss, Job)
+  are moved by UI.Window into a SurfaceGui (AlwaysOnTop, FixedSize canvas = frame + 40 px) on an invisible Part under
+  the camera, re-placed every RenderStepped 4 studs ahead, sized from the live FOV x UI scale, turned 16 degrees on
+  the edge at the screen side. A ScreenGui always draws over SurfaceGuis, so the main gui (HUD) is disabled while a
+  tilted window is open (`UI.SetHudHidden`); tooltips and flat windows opened meanwhile go to the overlay ScreenGui
+  `UI.Overlay` ("GrandVoyageOverlay", DisplayOrder 60). Never tilt World Map, Shipyard, confirm boxes, Card reveal,
+  cutscenes. Phones and Settings "Tilted Menus" off = flat. Popups inside a tilted window must be parented INSIDE
+  the window frame (AbsolutePosition maths and the dim veil do not work in a SurfaceGui). The harness cannot tilt:
+  it marks the frame with a TiltLeft / TiltRight Folder and tools/ui_render.luau draws a CSS perspective.
 - Fruit users in the sea drown (HP drains, `Fruits.DrownPerSecond`) instead of being washed ashore (owner request).
 - UI is built only from `src/client/UI/UIKit.lua` helpers (Window, Section, TabBar, IconChip, Button, Bar, Card, Toast, Notice...).
   Hover makes buttons "jump"; keep that for new buttons by using `UI.Button` / `UI.Tactile`.
-  0.1.141 UI rules (owner: "clean and easy to read"): navy + gold tokens in the UIKit theme (Inset, Line, Focus,
-  TextBody, TextMeta, TextReq, Positive, Info, Secondary); no thick black borders (`UI.Stroke(x, T.Edge)` turns into a
-  thin Line inside windows by itself; a UIStroke on a TextLabel/TextButton needs ApplyStrokeMode Border or it outlines
-  the text); button variants `primary` (one per group) / `gold` / `secondary` / `danger` (Sell, Reset) / `ghost`
-  instead of picking a bright color; text through `UI.Label(parent, text, style)`; grid cells are `UI.ItemSlot`
-  (icon + badges, NO name labels: the name goes in the tooltip and the details pane), selection = `UI.SlotSelect`.
-  0.1.150: inside windows T.Green / T.Orange / T.Red buttons become primary / gold / danger by themselves, the open
-  tab of every TabBar is gold, and the dark Settings palette (`UI.Dark`) is navy. Check UI changes with the harness + `lune run tools/ui_render.luau build/ui [bg] [shot]` (headless Edge, PNGs).
+  GUI v2 rules (owner, 10 Dec 2026; docs/Plan-UI-v2.md, replaces the 0.1.141 navy + gold look): Cube-World-style
+  pixel UI. Every window / panel / button = `UI.CubeFrame` (black outer edge 2 px, a thin white line inside it, a
+  near-black fill at BackgroundTransparency 0.1, corners 4 px; PixelUI keeps 4 px corners). Bright colour ONLY on
+  status bars, skill icons and rarity. Text white, values cyan (`T.Value`); labels / numbers / buttons in the pixel
+  font, body text Builder Sans. Selection / hover = white L-shaped corner brackets (`UI.Brackets`, via `UI.SlotSelect`),
+  never a gold rim. Spacing `UI.Gap` (6 px). Button variants: `primary` (the ONE light button of a group, near-white
+  fill + black text; also the open TabBar tab) / `gold` / `secondary` (dark) / `danger` (dark + red text: Sell, Reset,
+  KICK) / `ghost`; inside windows T.Green / T.Orange / T.Red become primary / gold / danger by themselves (do not pass
+  a `variant` field in the props table: props are set on the button). No thick strokes (`UI.Stroke(x, T.Edge)` turns
+  into a thin Line inside windows; a UIStroke on a TextLabel/TextButton needs ApplyStrokeMode Border or it outlines
+  the text). Text through `UI.Label(parent, text, style)`; grid cells are `UI.ItemSlot` (icon + badges, NO name
+  labels: the name goes in the tooltip and the details popup). HUD v2 (0.1.308-0.1.309): Level liquid orb + 2x2
+  mastery orbs bottom-left (`UI/Orbs`), HP / SP bottom centre, round Haki ring icons above them, skill list on the
+  RIGHT edge, party list top-left with colour dots (`UI/PartyColors`, same dots on the World Map), no window hotkeys
+  except M; Sailors + Party + Crew = one "Crew" window (tabs). Studio layouts can copy `StarterGui.UITemplates.CubeFrame`. Check UI changes with the harness + `lune run tools/ui_render.luau build/ui [bg] [shot]` (headless Edge, PNGs).
 
 - **Per-version notes (v0.24 voxel overhaul .. v0.25.160 and every 0.1.x-remake version)** live in
   `docs/Version-Notes.md`: before touching a system, grep it there for the module name (they record owner decisions,

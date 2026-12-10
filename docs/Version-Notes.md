@@ -5087,3 +5087,8 @@ New version notes go at the END of the remake section.
     drain only at 0 and refill after respawn PASS; swim strokes / SwimTilt / leap / splash / wake NOT checked (the
     owner's character has a fruit). The breath bar covers the G / J / CTL labels under the Haki tiles. Pitfall: a Play
     started right after git pull can run the previous build (Rojo not synced yet): check the Edit GameConfig Version first.
+  * 0.1.333-remake (water lane, S2 QA on 0.1.331): fruit-user sinking PASS in Studio (SeaSink ~3.3 studs/s, SeaBreath
+    chunks to 0, only then HP, reset after respawn). The breath bar (bottom centre, y -128) covered the G / J / Ctrl key
+    labels under the Haki tiles: Swim.placeBar puts it 8 px above the TokiBars frame (PC only, when that frame is in
+    the lower 60% of the screen), every frame the bar shows; the gulp shake rides on the moved spot. Strokes / tilt /
+    leap / splash / wake still unchecked (the owner's save has a fruit).

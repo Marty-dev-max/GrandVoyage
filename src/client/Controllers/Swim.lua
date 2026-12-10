@@ -139,6 +139,25 @@ local function buildBar()
 	end
 end
 
+-- 0.1.333 (S2 QA: the bar covered the G / J / Ctrl key labels under the Haki tiles): sit just above the TokiBars
+-- frame when it is on screen, else the old spot; re-placed every frame the bar shows (HUD.Layout may move the tiles)
+local shaking = false
+local function placeBar()
+	local y = -128
+	local toki = UI.Root:FindFirstChild("TokiBars")
+	if not UI.IsMobile and toki and toki:IsA("GuiObject") and toki.Visible and toki.AbsoluteSize.Y > 0 then -- phones keep the tiles at the right edge
+		local rootTop, rootH = UI.Root.AbsolutePosition.Y, UI.Root.AbsoluteSize.Y
+		local top = toki.AbsolutePosition.Y - rootTop
+		if top > rootH * 0.4 then -- only when the tiles sit in the bottom part of the screen
+			y = math.min(y, -(rootH - top) - 8)
+		end
+	end
+	barPos = UDim2.new(0.5, 0, 1, y)
+	if not shaking then
+		bar.Position = barPos
+	end
+end
+
 local function rootAttachment(root)
 	return root:FindFirstChild("RootAttachment") or New("Attachment", { Name = "RootAttachment", Parent = root })
 end
@@ -271,11 +290,13 @@ local function gulp(from, to)
 		flash:Destroy()
 	end)
 	task.spawn(function()
+		shaking = true
 		for i = 1, 6 do
 			bar.Position = barPos + UDim2.fromOffset(math.random(-9, 9) * (1 - i / 7), math.random(-4, 4) * (1 - i / 7))
 			task.wait(0.03)
 		end
 		bar.Position = barPos
+		shaking = false
 	end)
 	UI.Bounce(bar)
 	local head = player.Character and player.Character:FindFirstChild("Head")
@@ -400,6 +421,9 @@ function Swim.Start()
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		if not root or not hum or hum.Health <= 0 then
 			return
+		end
+		if bar.Visible then
+			placeBar()
 		end
 		local surface = GameConfig.SeaLevel
 		-- deep enough counts as water even right above a reef or an island slope

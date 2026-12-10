@@ -50,6 +50,7 @@ function Locomotion.Start()
 	local Swim = require(script.Parent.Swim)
 	local Flight = require(script.Parent.Flight)
 	local VFX = require(script.Parent.VFX)
+	local Lean = require(script.Parent.Lean)
 	local st
 	local function onChar(char)
 		st = { lean = 0, leanL = 0, leanR = 0, yaw = nil, minVy = 0, running = false, air = false, sR = 0, sL = 0, sB = 0, pF = 0, pB = 0 }
@@ -160,11 +161,13 @@ function Locomotion.Start()
 				end
 			end
 		end
+		-- 0.1.364: the procedural lean (Controllers/Lean) replaces the old lean clips while it is on (no double tilt)
+		local clipLean = Lean.On() and 0 or 1
 		if st.pF > 0.01 or tracks.Loco_LeanF then
-			weight(h, "Loco_LeanF", st.pF)
+			weight(h, "Loco_LeanF", st.pF * clipLean)
 		end
 		if st.pB > 0.01 or tracks.Loco_LeanB then
-			weight(h, "Loco_LeanB", st.pB)
+			weight(h, "Loco_LeanB", st.pB * clipLean)
 		end
 		-- the sprint: our run (leaning hard) over the walk, at the tempo Animate gave it before (speed / 16)
 		weight(h, "Loco_Run", st.lean)
@@ -174,8 +177,8 @@ function Locomotion.Start()
 		end
 		-- turn leans share the Movement layer: keep them small while sprinting so the forward lean stays
 		local tk = 1 - 0.6 * st.lean
-		weight(h, "Loco_LeanL", st.leanL * tk)
-		weight(h, "Loco_LeanR", st.leanR * tk)
+		weight(h, "Loco_LeanL", st.leanL * tk * clipLean)
+		weight(h, "Loco_LeanR", st.leanR * tk * clipLean)
 
 		-- landing by height (fall speed at touchdown)
 		if not onGround and not busy then

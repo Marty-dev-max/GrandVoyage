@@ -27,6 +27,7 @@ Settings.Values = {
 	rangeRings = true,
 	navGuide = true,
 	activeSet = 3, -- v0.25.71 (new players start on Basic: Heavy Attack is ready from Lv1): the skill set the hotbar shows (keys 1-6, Shared/Modules/SkillSets)
+	leanBody = true, -- 0.1.364 (owner): characters lean with their movement (Controllers/Lean); off = upright
 	autoRun = false, -- 0.1.198 (owner): run whenever you move, no double-tap W (Controllers/Sprint)
 	-- GUI v2 phase D (0.1.310) leaned the main menu windows in 3D (UI/Tilt). 0.1.322 (owner: "make the UI straight
 	-- again, tilted is hard to read"): flat by default, opt-in only; a new key so old saved "tiltMenus = true" is ignored

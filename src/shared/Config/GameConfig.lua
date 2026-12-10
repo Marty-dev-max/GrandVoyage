@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.363-remake",
+	Version = "0.1.364-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SandRamps = true, -- 0.1.336-remake: a sand ramp from the sea floor up onto every voxel island (VoxelBase.Ramp; map change = bump WORLD_VERSION)
 	SagaName = "Azure East Saga",
@@ -220,6 +220,14 @@ local GameConfig = {
 		LeashRadius = 160,
 	},
 	-- Dash (Q): a quick burst in the direction you move (or face); the server enforces the cooldown
+	-- 0.1.364 (owner): procedural body lean (Controllers/Lean) on every player's Root joint, on each client.
+	-- Degrees; Smooth / ReturnSmooth = lerp rate per second (higher = snappier); TurnRate = rad/s of yaw for a full
+	-- turn lean; TurnShare = how much of MaxRoll a turn may take; PivotFeet 1 = tilt about the feet (0 = the hips);
+	-- AirScale = lean while airborne; MaxDistance = characters farther from the camera ease upright.
+	Lean = {
+		Enabled = true, MaxRoll = 9, MaxPitch = 6, MaxPitchBack = 4, Smooth = 8, ReturnSmooth = 6,
+		TurnRate = 4, TurnShare = 0.8, PivotFeet = 1, AirScale = 0.5, MaxDistance = 250,
+	},
 	Dash = { Cooldown = 1.0, Speed = 120, Duration = 0.14 }, -- v0.25.26: faster, shorter burst; remake R1: 1 s cooldown, stamina (Stamina.Dash) is the real limit
 	-- v0.25.89 (owner): double-tap W to run (Controllers/Sprint): WalkSpeed = BaseSpeed x Mult while W stays held
 	-- 0.1.198 (owner): Settings -> Auto Run (client setting autoRun) runs whenever you move, no double-tap (stick and

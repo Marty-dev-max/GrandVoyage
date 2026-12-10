@@ -221,6 +221,7 @@ R.IdealEvents = {
 	Storm = { Horizon = 6 },
 	Voyage = { Horizon = 2 },
 	Idle = { Horizon = -4 },
+	Boarding = { Glory = 5, Freedom = 2 }, -- CR2: the boarding party took a ship
 }
 R.IdealOnce = { Discover = true, Boss = true, WorldFirst = true, Voyage = true, Idle = true, Storm = true, Flee = true, CrewLost = true, Feast = true }
 
@@ -342,6 +343,118 @@ end
 R.FleetCaptain = function(seed)
 	local rng = Random.new((seed or 0) + 61)
 	return "Capt. " .. R.First[rng:NextInteger(1, #R.First)] .. " " .. R.Last[rng:NextInteger(1, #R.Last)]
+end
+
+-- ===== CR2 (docs/Plan-CrewOrders.md sec 4): ship posts, Helmsman, Lookout, Boarding Party =====
+-- p.recruits[i].post = where the sailor stands on YOUR ship (Guard Ship sailors, and followers who board with you).
+-- "auto" = by job (the old rule: Gunners at the guns, Rowers at the oars, the rest on deck). Helm and Lookout take
+-- one sailor each. The job bonus (R.Effects) counts wherever they stand.
+R.Posts = {
+	auto = { label = "AUTO", icon = "⚓", desc = "Picks a spot by their job" },
+	gunL = { label = "PORT GUNS", icon = "💣", desc = "Behind a cannon on the left (port) side" },
+	gunR = { label = "STARBOARD GUNS", icon = "💣", desc = "Behind a cannon on the right (starboard) side" },
+	oars = { label = "OARS", icon = "🚣", desc = "At an oar bench" },
+	below = { label = "REPAIRS", icon = "🔨", desc = "Amidships by the hatch, close to the leaks" },
+	galley = { label = "GALLEY", icon = "🍖", desc = "By the Galley Stove (else aft by the helm)" },
+	helm = { label = "HELMSMAN", icon = "🧭", one = true,
+		desc = "Takes the wheel when you leave it: holds course, sails to an island or a spot, circles a target or heaves to" },
+	lookout = { label = "LOOKOUT", icon = "🔭", one = true,
+		desc = "Up the mast: calls out enemy ships, sea beasts and storms long before you see them" },
+	boarding = { label = "BOARDING", icon = "⚔️",
+		desc = "Waits at the rail. Order BOARD! when your hull is alongside an enemy ship: they jump across and fight her crew" },
+}
+R.PostOrder = { "auto", "gunL", "gunR", "oars", "below", "galley", "helm", "lookout", "boarding" }
+
+-- Helmsman orders (ShipService.AutoHelm, while the captain is away from the wheel)
+R.Helm = {
+	Modes = { course = "Holding course", island = "Sailing to", point = "Steering there", circle = "Circling", stop = "Hove to" },
+	Throttle = 0.85, -- sails out (of 1) on the way to a spot
+	Arrive = 90, -- studs from a spot = arrived (heave to)
+	IslandStop = 150, -- studs outside an island's radius = arrived
+	PointRange = 1600, -- how far away "Steer there" may point
+	Orbit = 150, -- studs: circling radius (broadside range)
+	OrbitFind = 650, -- no target given: the nearest hostile ship / sea beast this close
+	OrbitThrottle = 0.7,
+	Gain = 2, -- steer = heading error x Gain (like NPC ships)
+	IslandPad = 90, WallPad = 300, HazardPad = 40, -- keep off islands, the wall and rocks (like NPC ships)
+}
+
+-- Lookout (RecruitService lookoutTick: ShipService.LookoutScan every Every s while you sail your ship)
+R.Lookout = {
+	Every = 3, -- s between scans
+	Range = 650, RangePerStar = 90, -- studs
+	Repeat = 75, -- s before the same contact is called again
+	MarkFor = 14, -- s the marker stays over the contact (client CrewOrders)
+	Near = 220, -- contacts nearer than this are not called (you can see them)
+}
+
+-- Boarding Party (RecruitService boarding: "CrewBoard" board / recall)
+R.Boarding = {
+	Reach = 16, -- studs between the hulls (hull radii added) to jump across
+	Return = 450, -- studs: further than this from your ship = they come back (swim / boat)
+	Walk = 9, -- studs/s over the enemy deck
+	Strike = 5, -- studs: in reach of a deckhand
+	AtkK = 1.15, -- their blows hit this much harder than on land (a short, savage fight)
+	Every = 1.1, -- s between blows
+}
+
+-- ===== CR3: errands (real time, offline too) =====
+-- A sailor sent on an errand leaves (no ship bonus, not in the world) and comes back after the time with loot.
+-- Loot units = blocks of 15 min x (0.6 + 0.4 x stars) x Skill x loyalty tier mult, x Fit when their job suits it.
+-- Owner question 4 (how much; may Scout chart "???" islands) is still open: modest amounts (a side source, not a
+-- farm) and Scout charts the name of one island you have not found yet (p.scouted: the name only, no fast travel).
+R.Errands = {
+	forage = { label = "FORAGE", icon = "🪵", prof = "Carpenter", desc = "Cuts ship timber and sail cloth ashore",
+		loot = { { id = "Wood", per = 3 }, { id = "SailCloth", per = 1 } } },
+	hunt = { label = "HUNT", icon = "🍖", prof = "Cook", desc = "Hunts in the hills: meat and sea spice",
+		loot = { { id = "RawMeat", per = 2 }, { id = "Spice", per = 0.5 } } },
+	fish = { label = "FISH", icon = "🐟", prof = "Rower", desc = "Takes a skiff out with nets",
+		loot = { { id = "FreshFish", per = 2.5 } } },
+	salvage = { label = "SALVAGE", icon = "💣", prof = "Gunner", desc = "Picks over wrecks on the reefs: powder and iron",
+		loot = { { id = "Gunpowder", per = 1 }, { id = "IronIngot", per = 0.35 } } },
+	trade = { label = "TRADE", icon = "🪙", desc = "Sells odds and ends in port", coins = 90 },
+	scout = { label = "SCOUT", icon = "🧭", desc = "Sails out to chart an island you have not found (its name shows on your maps)",
+		chance = { [15] = 0.4, [30] = 0.75, [60] = 1 }, chancePerStar = 0.05, coins = 40 },
+}
+R.ErrandOrder = { "forage", "hunt", "fish", "salvage", "trade", "scout" }
+R.ErrandTimes = { 15, 30, 60 } -- minutes
+R.ErrandFit = 1.5 -- x loot when the job suits the errand
+R.ErrandRefuse = 20 -- loyalty under this: "not running errands for you"
+R.ErrandIdeal = { scout = "Horizon", trade = "Gold" } -- that Ideal likes being sent (+ErrandLike loyalty on return)
+R.ErrandLike = 3
+
+-- loot units for a sailor on an errand of `mins` minutes (the server rolls the item counts from it)
+function R.ErrandUnits(c, kind, mins)
+	local e = R.Errands[kind]
+	if not e then
+		return 0
+	end
+	local units = (mins / 15) * (0.6 + 0.4 * (c.stars or 1)) * ((c.skill or 100) / 100)
+	units *= R.LoyaltyTier(R.LoyaltyOf(c)).mult
+	if e.prof and e.prof == c.prof then
+		units *= R.ErrandFit
+	end
+	return units
+end
+
+-- what the Sailors window promises (about; the server rolls the fractions). nameOf(id) -> item name (optional)
+function R.ErrandPreview(c, kind, mins, nameOf)
+	local e = R.Errands[kind]
+	if not e then
+		return ""
+	end
+	local u = R.ErrandUnits(c, kind, mins)
+	if e.loot then
+		local parts = {}
+		for _, l in ipairs(e.loot) do
+			table.insert(parts, "~" .. math.max(0, math.floor(l.per * u + 0.5)) .. " " .. (nameOf and nameOf(l.id) or l.id))
+		end
+		return table.concat(parts, ", ")
+	elseif kind == "scout" then
+		local ch = math.min(1, (e.chance[mins] or 0.4) + e.chancePerStar * ((c.stars or 1) - 1))
+		return math.floor(ch * 100) .. "% to chart an island"
+	end
+	return "~" .. math.floor((e.coins or 0) * u) .. " coins"
 end
 
 -- the saved record of a recruit (p.recruits entries, Crew Contract items)

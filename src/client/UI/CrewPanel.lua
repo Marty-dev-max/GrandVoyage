@@ -8,12 +8,19 @@
 -- tier: Devoted x1.2 / Content / Grumbling x0.5 / Disloyal = no work, leaves at the next port), their IDEAL (likes /
 -- hates in the tooltip), favourite dish and mood, and a CONTRACT button; Crew Contracts in the bag are cards below
 -- the sailors (face, stats, the loyalty they would start with) with SIGN.
+-- CR2 / CR3 (owner: ship posts, Helmsman / Lookout / boarding party, errands): every card has a POST button (where
+-- they stand on your ship: picker of Config/Recruits R.Posts) and an ERRAND button (kind, then 15 / 30 / 60 min; RECALL
+-- while out). A SHIP ORDERS bar over the list: the Helmsman's order (hold course / sail to a visited island / circle
+-- the nearest foe / heave to) and BOARD! / RECALL for the boarding party. Server: CrewPost / HelmOrder / CrewBoard /
+-- CrewErrand (RecruitService).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Recruits = require(ReplicatedStorage.Shared.Config.Recruits)
+local Islands = require(ReplicatedStorage.Shared.Config.Islands)
 local Net = require(ReplicatedStorage.Shared.Modules.Net)
 local ItemDB = require(ReplicatedStorage.Shared.Modules.ItemDB)
 local VoxelChar = require(ReplicatedStorage.Shared.Modules.VoxelChar)
 local UI = require(script.Parent.UIKit)
+local State = require(script.Parent.Parent.State)
 
 local CP = {}
 local T = UI.Theme
@@ -76,6 +83,69 @@ local function choiceRow(parent, y, title, opts, current, onPick)
 	end
 end
 
+-- CR2 / CR3: a small window of choices. opts = { { label, variant, tip, fn } }; a pick closes it, then runs fn
+local function picker(title, text, opts, cols)
+	cols = cols or 3
+	local rows = math.ceil(#opts / cols)
+	local win = UI.Window("CrewPick", title, UDim2.fromOffset(cols * 196 + 40, 140 + rows * 52), T.Ocean, "🧭")
+	UI.Text(win.body, text, 15, T.TextSoft, "Semi", { Size = UDim2.new(1, -8, 0, 40), TextWrapped = true })
+	local grid = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 46), Size = UDim2.new(1, 0, 1, -46), Parent = win.body })
+	New("UIGridLayout", { CellSize = UDim2.fromOffset(186, 44), CellPadding = UDim2.fromOffset(10, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
+	for i, o in ipairs(opts) do
+		local btn, h = UI.Button(grid, o[1], o[2] or "secondary", UDim2.fromOffset(186, 44), function()
+			win:Destroy()
+			if o[4] then
+				o[4]()
+			end
+		end)
+		h.LayoutOrder = i
+		UI.ButtonTextMax(btn, 13)
+		if o[3] then
+			UI.Tooltip(btn, function()
+				return o[3], T.Gold
+			end)
+		end
+	end
+	return win
+end
+
+local function postPicker(s, apply)
+	local opts = {}
+	for _, id in ipairs(Recruits.PostOrder) do
+		local p = Recruits.Posts[id]
+		table.insert(opts, { p.icon .. " " .. p.label, id == s.post and "gold" or "secondary", "<b>" .. p.label .. "</b>  " .. p.desc, function()
+			if id ~= s.post then
+				apply("CrewPost", { seed = s.seed, post = id })
+			end
+		end })
+	end
+	picker("Post: " .. (s.name or ""), "Where " .. (s.name or "they") .. " stands on your ship. Their job bonus counts at any post.", opts, 3)
+end
+
+local function errandPicker(s, apply)
+	local opts = {}
+	for _, kind in ipairs(Recruits.ErrandOrder) do
+		local e = Recruits.Errands[kind]
+		local fit = e.prof and e.prof == s.prof
+		table.insert(opts, { e.icon .. " " .. e.label, fit and "gold" or "secondary", "<b>" .. e.label .. "</b>  " .. e.desc
+			.. (fit and "\n" .. (Recruits.Professions[s.prof] or {}).name .. ": x" .. Recruits.ErrandFit .. " loot" or ""), function()
+			local times = {}
+			for _, m in ipairs(Recruits.ErrandTimes) do
+				table.insert(times, { m .. " MIN", "secondary", Recruits.ErrandPreview(s, kind, m, function(id)
+					local d = ItemDB.Get(id)
+					return d and d.name or id
+				end), function()
+					apply("CrewErrand", { seed = s.seed, kind = kind, mins = m })
+				end })
+			end
+			picker(e.label .. ": how long?", "Real time: they come back even while you are offline. Hover a time to see what they may bring.", times, 3)
+		end })
+	end
+	picker("Errand: " .. (s.name or ""), "Send " .. (s.name or "them") .. " off on an errand. While away they give no ship bonus and don't fight.", opts, 3)
+end
+
+CP.PostPicker, CP.ErrandPicker = postPicker, errandPicker -- (tools/ui_harness snapshots them)
+
 -- N6: a head-and-shoulders portrait of the sailor (still), built from the look the server sent; false if none
 local function facePortrait(stage, s, size)
 	if type(s.look) ~= "table" then
@@ -130,7 +200,7 @@ end
 local function card(parent, order, s, apply)
 	local prof = Recruits.Professions[s.prof] or {}
 	local tier = Recruits.Tier(s)
-	local row = New("Frame", { Name = "Sailor_" .. tostring(s.seed), BackgroundColor3 = T.PanelDeep, Size = UDim2.new(1, -10, 0, 226), LayoutOrder = order, Parent = parent })
+	local row = New("Frame", { Name = "Sailor_" .. tostring(s.seed), BackgroundColor3 = T.PanelDeep, Size = UDim2.new(1, -10, 0, 268), LayoutOrder = order, Parent = parent })
 	UI.Corner(row, 10)
 	UI.Stroke(row, tier.color:Lerp(T.Edge, 0.5), 2)
 	New("Frame", { BackgroundColor3 = tier.color, BorderSizePixel = 0, Size = UDim2.new(0, 6, 1, 0), Parent = row })
@@ -181,6 +251,32 @@ local function card(parent, order, s, apply)
 	UI.ButtonTextMax(cbtn, 12)
 	ch.Name = "Contract"
 	ch.Position = UDim2.fromOffset(14, 160)
+	-- CR2: POST (where they stand on your ship); CR3: ERRAND (send off / recall)
+	local post = Recruits.Posts[s.post or "auto"] or Recruits.Posts.auto
+	UI.Text(row, "POST", 12, T.TextSoft, "Display", { Position = UDim2.fromOffset(146, 228), Size = UDim2.fromOffset(72, 18), TextWrapped = false })
+	local pbtn, ph = UI.Button(row, post.icon .. " " .. post.label, (s.post or "auto") == "auto" and "secondary" or "gold", UDim2.fromOffset(238, 34), function()
+		postPicker(s, apply)
+	end)
+	UI.ButtonTextMax(pbtn, 14)
+	ph.Name = "Post"
+	ph.Position = UDim2.fromOffset(222, 220)
+	UI.Tooltip(pbtn, function()
+		return "<b>Post: " .. post.label .. "</b>  " .. post.desc .. "\nClick to change", T.Gold
+	end)
+	UI.Text(row, "ERRAND", 12, T.TextSoft, "Display", { Position = UDim2.fromOffset(476, 228), Size = UDim2.fromOffset(72, 18), TextWrapped = false })
+	local out = s.order == "errand" and s.errand
+	local ebtn, eh = UI.Button(row, out and "RECALL" or "SEND OFF", out and "danger" or "secondary", UDim2.fromOffset(180, 34), function()
+		if out then
+			UI.Confirm("Call " .. (s.name or "them") .. " back now? They drop the errand and bring nothing.", function()
+				apply("CrewErrand", { seed = s.seed, cmd = "recall" })
+			end, nil, "RECALL", "LET THEM GO ON")
+		else
+			errandPicker(s, apply)
+		end
+	end)
+	UI.ButtonTextMax(ebtn, 14)
+	eh.Name = "Errand"
+	eh.Position = UDim2.fromOffset(556, 220)
 	return { bar = bar, where = where, order = s.order, stance = s.stance, loyalty = lbar }
 end
 
@@ -219,7 +315,8 @@ end
 local function shape(list)
 	local parts = {}
 	for _, s in ipairs(list) do
-		table.insert(parts, tostring(s.seed) .. s.order .. s.stance .. tostring(s.model ~= nil) .. Recruits.LoyaltyTier(tonumber(s.loyalty) or 60).id)
+		table.insert(parts, tostring(s.seed) .. s.order .. s.stance .. tostring(s.model ~= nil) .. Recruits.LoyaltyTier(tonumber(s.loyalty) or 60).id
+			.. tostring(s.post) .. (s.errand and s.errand.kind or ""))
 	end
 	return table.concat(parts, ";")
 end
@@ -241,11 +338,77 @@ function CP.Open()
 	local info = UI.Text(win.body, "", 14, T.TextSoft, "Semi", { Size = UDim2.new(1, -8, 0, 20), LayoutOrder = 2, TextWrapped = false })
 	-- owner 7 Dec: a parked ship nobody guards can be sunk (NPC pirates, forts, sea beasts): say so plainly
 	local warnL = UI.Text(win.body, "", 14, T.Red, "Semi", { Size = UDim2.new(1, -8, 0, 20), LayoutOrder = 3, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
-	local scroll = UI.Scroll(win.body, UDim2.new(1, 0, 1, -140))
-	scroll.LayoutOrder = 4
+	-- CR2: SHIP ORDERS (the Helmsman's order, the boarding party)
+	local shipBar = New("Frame", { Name = "ShipOrders", BackgroundColor3 = T.Inset or T.PanelDeep, Size = UDim2.new(1, -8, 0, 44), LayoutOrder = 4, Parent = win.body })
+	UI.Corner(shipBar, 10)
+	local scroll = UI.Scroll(win.body, UDim2.new(1, 0, 1, -192))
+	scroll.LayoutOrder = 5
 	UI.List(scroll, nil, 8)
 	UI.Text(win.body, "Hold the Sailors key for quick orders. Loyalty: feed them from the Larder (their favourite most of all) and sail by their Ideal; a Disloyal sailor leaves at the next port.",
-		12, T.TextSoft, "Semi", { Size = UDim2.new(1, -8, 0, 32), LayoutOrder = 5, TextWrapped = true })
+		12, T.TextSoft, "Semi", { Size = UDim2.new(1, -8, 0, 32), LayoutOrder = 6, TextWrapped = true })
+	local barKey
+	local function shipOrders(d, apply)
+		local key = d.helm and (d.helm.mode .. d.helm.text) or "-"
+		key ..= tostring(d.boarding) .. tostring(d.ship) .. tostring(d.lookout)
+		if key == barKey then
+			return
+		end
+		barKey = key
+		for _, c in ipairs(shipBar:GetChildren()) do
+			if c:IsA("GuiObject") then
+				c:Destroy()
+			end
+		end
+		local look = d.lookout and ("  •  🔭 " .. d.lookout) or ""
+		local text = d.helm and ("🧭 " .. d.helm.name .. ": " .. d.helm.text .. look)
+			or (d.ship and ("🧭 No Helmsman: POST a sailor to the helm" .. look) or "🧭 Ship orders: launch your ship first")
+		UI.Text(shipBar, text, 13, d.helm and T.Gold or T.TextSoft, "Semi", { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -600, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false })
+		local x = -10
+		local function btn(label, variant, tip, fn)
+			local b, h = UI.Button(shipBar, label, variant, UDim2.fromOffset(108, 34), fn)
+			UI.ButtonTextMax(b, 12)
+			h.AnchorPoint = Vector2.new(1, 0.5)
+			h.Position = UDim2.new(1, x, 0.5, 0)
+			x -= 114
+			UI.Tooltip(b, function()
+				return tip, T.Gold
+			end)
+		end
+		if d.ship then
+			btn(d.boarding and "RECALL" or "BOARD!", d.boarding and "secondary" or "danger", d.boarding and "Call the boarding party back aboard"
+				or "Boarding party (POST: BOARDING) jumps onto the enemy ship alongside and fights her crew", function()
+				apply("CrewBoard", { cmd = d.boarding and "recall" or "board" })
+			end)
+		end
+		if d.helm then
+			local cur = d.helm.mode
+			btn("HEAVE TO", cur == "stop" and "gold" or "secondary", "The Helmsman stops the ship", function()
+				apply("HelmOrder", { mode = "stop" })
+			end)
+			btn("CIRCLE FOE", cur == "circle" and "gold" or "secondary", "Circles the nearest enemy ship or sea beast, broadside on", function()
+				apply("HelmOrder", { mode = "circle" })
+			end)
+			btn("SAIL TO...", cur == "island" and "gold" or "secondary", "Sails to an island you have been to", function()
+				local opts = {}
+				local p = State.profile
+				for _, isl in ipairs(Islands.List or Islands.Route or {}) do
+					if p and p.unlocked and p.unlocked[isl.id] then
+						table.insert(opts, { isl.name, "secondary", nil, function()
+							apply("HelmOrder", { mode = "island", island = isl.id })
+						end })
+					end
+				end
+				if #opts == 0 then
+					UI.Toast("No island visited yet", "bad")
+					return
+				end
+				picker("Sail to", "The Helmsman sets course and heaves to off the island. Take the wheel any time.", opts, 3)
+			end)
+			btn("HOLD COURSE", cur == "course" and "gold" or "secondary", "Keeps the ship on her present heading (steers round islands and rocks)", function()
+				apply("HelmOrder", { mode = "course" })
+			end)
+		end
+	end
 	local live, built = {}, nil
 	local function render(d)
 		data = d or data
@@ -262,6 +425,12 @@ function CP.Open()
 			warnL.Text = "No ship out: Guard Ship sailors board when you uncork it."
 			warnL.TextColor3 = T.TextSoft
 		end
+		pcall(shipOrders, data, function(action, payload)
+			local r = req(action, payload)
+			if r.ok and type(r.data) == "table" then
+				render(r.data)
+			end
+		end)
 		local fsh = {}
 		for _, f in ipairs(data.fleet or {}) do
 			table.insert(fsh, f.seed .. ":" .. f.loyalty)

@@ -473,7 +473,7 @@ function FS.Rumor(player, islandId)
 	local Charts = require(Shared.Modules.Charts)
 	local isl = active.island
 	local name
-	if p and Charts.Known(isl.id, p.unlocked, p.quest and p.quest.step) then
+	if p and Charts.Known(isl.id, p.unlocked, p.quest and p.quest.step, p.scouted) then
 		name = isl.name
 	else
 		local here = Islands.ById[islandId or ""]

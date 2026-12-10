@@ -3,6 +3,9 @@
 -- (UI/CrewPanel), HOLD = the quick command wheel (UI/Wheel): Attack My Target, Fall Back, Hold Here, Stand Down,
 -- Help Up (server: RecruitService "CrewCommand"). Phones: a small SAILORS button on the left edge does the same
 -- (tap = window, hold + drag onto a slice = command). Started from Controllers/RecruitLife.
+-- CR2: two more slices: BOARD! (the boarding party jumps onto the enemy ship alongside; RECALL while across) and
+-- STEER THERE (the Helmsman circles your target, else sails to the spot you point at). The Lookout's calls (Push
+-- "Lookout") put a marker over the contact for a few seconds.
 local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
@@ -23,7 +26,10 @@ CrewOrders.Commands = {
 	{ id = "hold", label = "Hold Here", icon = "⚓", color = T.Gold, sub = "Your followers hold the spot you point at" },
 	{ id = "standdown", label = "Stand Down", icon = "🏳", color = T.Grey, sub = "Nobody attacks for a while" },
 	{ id = "helpup", label = "Help Up", icon = "💉", color = T.Green, sub = "Stand up the knocked-out sailors" },
+	{ id = "board", label = "Board!", icon = "💥", color = T.Orange, sub = "Boarding party onto the enemy ship alongside" },
+	{ id = "steer", label = "Steer There", icon = "🧭", color = T.Ocean, sub = "Helmsman: circle your target, or sail to the spot" },
 }
+CrewOrders.boarding = false -- last known (CrewBoard answers): the Board slice reads Recall while true
 
 local function panels()
 	return require(script.Parent.Parent.UI.Panels)
@@ -68,7 +74,18 @@ local function attackTarget(screen)
 end
 
 function CrewOrders.Send(cmd, target, pos)
-	local res = Net.Request("CrewCommand", { cmd = cmd, target = target, pos = pos })
+	local res
+	if cmd == "board" then
+		res = Net.Request("CrewBoard", { cmd = CrewOrders.boarding and "recall" or "board" })
+		if type(res.data) == "table" then
+			CrewOrders.boarding = res.data.boarding == true
+		end
+	elseif cmd == "steer" then
+		local payload = target and { mode = "circle", target = target } or (pos and { mode = "point", pos = pos }) or { mode = "course" }
+		res = Net.Request("HelmOrder", payload)
+	else
+		res = Net.Request("CrewCommand", { cmd = cmd, target = target, pos = pos })
+	end
 	if res.msg and not res.throttled then
 		UI.Toast(res.msg, res.ok and "good" or "bad")
 	end
@@ -82,13 +99,20 @@ function CrewOrders.Wheel(held, touch)
 		screen, aimPos = nil, nil
 	end
 	local target = attackTarget(screen)
+	local items = {}
+	for _, it in ipairs(CrewOrders.Commands) do
+		if it.id == "board" and CrewOrders.boarding then
+			it = { id = "board", label = "Recall", icon = it.icon, color = T.Grey, sub = "Boarders, back aboard!" }
+		end
+		table.insert(items, it)
+	end
 	require(script.Parent.Parent.UI.Wheel).Open({
 		title = "Sailors",
-		items = CrewOrders.Commands,
+		items = items,
 		held = held,
 		touch = touch,
 		onPick = function(id)
-			CrewOrders.Send(id, id == "attack" and target or nil, id == "hold" and aimPos or nil)
+			CrewOrders.Send(id, (id == "attack" or id == "steer") and target or nil, (id == "hold" or id == "steer") and aimPos or nil)
 		end,
 	})
 end
@@ -148,7 +172,70 @@ local function mobileButton()
 	end)
 end
 
+-- CR2 Lookout: a marker over the contact (ship / sea beast: follows it; storm: a fixed spot) for data.t seconds
+local LOOK_COLOR = { ship = Color3.fromRGB(255, 120, 100), beast = Color3.fromRGB(255, 190, 90), storm = Color3.fromRGB(150, 200, 255) }
+local function lookoutMark(data)
+	if type(data) ~= "table" then
+		return
+	end
+	local adornee = typeof(data.part) == "Instance" and data.part:IsA("BasePart") and data.part or nil
+	local anchor
+	if not adornee and typeof(data.pos) == "Vector3" then
+		anchor = Instance.new("Part")
+		anchor.Name = "LookoutMark"
+		anchor.Anchored, anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = true, false, false, false
+		anchor.Transparency = 1
+		anchor.Size = Vector3.one
+		anchor.Position = data.pos + Vector3.new(0, 30, 0)
+		anchor.Parent = workspace.CurrentCamera
+		adornee = anchor
+	end
+	if not adornee then
+		return
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "LookoutMark"
+	gui.Adornee = adornee
+	gui.AlwaysOnTop = true
+	gui.Size = UDim2.fromOffset(200, 48)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, anchor and 0 or 26, 0)
+	gui.MaxDistance = 3000
+	local color = LOOK_COLOR[data.kind] or T.Gold
+	local lbl = Instance.new("TextLabel")
+	lbl.BackgroundColor3 = Color3.fromRGB(16, 24, 44)
+	lbl.BackgroundTransparency = 0.25
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.Font = Enum.Font.FredokaOne
+	lbl.TextScaled = true
+	lbl.TextColor3 = color
+	lbl.Text = "🔭 " .. tostring(data.text or "?")
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = lbl
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = color
+	stroke.Thickness = 2
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = lbl
+	lbl.Parent = gui
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local life = math.clamp(tonumber(data.t) or 14, 2, 60)
+	task.spawn(function()
+		local t0 = os.clock()
+		while gui.Parent and os.clock() - t0 < life do
+			-- blink for the first seconds so the eye finds it
+			lbl.BackgroundTransparency = (os.clock() - t0 < 3 and math.floor((os.clock() - t0) * 4) % 2 == 0) and 0 or 0.25
+			task.wait(0.25)
+		end
+		gui:Destroy()
+		if anchor then
+			anchor:Destroy()
+		end
+	end)
+end
+
 function CrewOrders.Start()
+	Net.OnPush("Lookout", lookoutMark)
 	local down, release = false, nil
 	Hotkeys.On("Sailors", function()
 		if down then

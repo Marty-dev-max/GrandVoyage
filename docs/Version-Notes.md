@@ -4664,3 +4664,56 @@ New version notes go at the END of the remake section.
   - To check in Studio: the island west of Daybreak's jungle camp, its dock facing Daybreak, the current to
     Daybreak, the chart position, sailing from Daybreak to Conch Bay not hitting it, the Duelists' Glade spot
     (Legends / chapter 2 Bounty Hunter), the sword master's Talk.
+
+* 0.1.307-remake (Crew Orders lane; offline only: selene, tools/test.luau, UI harness. NOT run in Studio): Crew
+  Orders CR2 + CR3 (owner: "Crew Orders: CR2 ตำแหน่งบนเรือ + Helmsman / Lookout / ทีมบุก -> CR3 Errand";
+  docs/Plan-CrewOrders.md sec 4 / 7).
+  - POSTS (`p.recruits[i].post`, Config/Recruits `R.Posts` / `PostOrder`): auto (= by job, the old rule) / port guns
+    / starboard guns / oars / repairs (by the Hatch, else amidships) / galley (by the GalleyStove, else by the helm)
+    / HELMSMAN / LOOKOUT (one sailor each: picking a new one sets the old one back to auto) / BOARDING (at the rails).
+    ShipService.addRecruits places the deck figures by post (cannon side = dot with the root's RightVector, lookout
+    = top of the first Rig model's bounding box), with fallbacks when a ship has no such spot; the nameplate shows
+    the post. The job bonus counts at any post (no change to Recruits.Bonus). syncDeck's signature now carries the
+    posts, and sets `ship.helmsman` / `ship.lookout` (the record) from who is aboard and standing.
+  - HELMSMAN (ShipService helmThink, `ship.helmOrder`): while the captain is aboard but NOT in the helm seat, the
+    old `steer = 0` becomes autopilot: course (keep the heading at the order) / island (visited only, heaves to
+    Helm.IslandStop outside its radius) / point (sea spot within Helm.PointRange, wheel slice) / circle (a ship or
+    sea beast picked, else the nearest within Helm.OrbitFind; broadside orbit at Helm.Orbit) / stop. Same steering
+    and avoidance as NPC ships (Doldrums, wall, islands, ShipHazard rocks). Taking the wheel clears the order; no
+    Helmsman aboard clears it too. Request `HelmOrder { mode, island | pos | target }`.
+  - LOOKOUT (RecruitService lookoutTick, every Lookout.Every s while the captain is aboard): ShipService.LookoutScan
+    = hostile NPC ships, sea monsters / sea beasts, storms + whirlpools within Range + RangePerStar x (stars - 1).
+    Contacts nearer than Lookout.Near are not called; each contact once per Lookout.Repeat s, max 2 per scan.
+    Toast with the bearing ("off the port bow", "on the starboard beam", "astern" ...) + `Lookout` push: the client
+    (Controllers/CrewOrders) puts a blinking billboard over the contact (follows a ship / beast) for MarkFor s.
+  - BOARDING PARTY (`CrewBoard { cmd = board | recall }`): needs the captain aboard and a hostile NPC ship with crew
+    whose hull is within Boarding.Reach (hull radii subtracted). Sailors posted BOARDING who are aboard and up jump
+    across: ShipService.BoardersOn = figures welded to HER root (DeckWeld), walked over her deck by boardStep
+    (Boarding.Walk), blows every Boarding.Every s (crew attack x AtkK, through MonsterService.Damage as the captain).
+    Her crew (crewStep) go for the nearest boarder unless the player they fight stands on her deck; their blows
+    hurt the sailor's vitals (knocked out = dragged back aboard). All her crew down = Ship.StrikeColours (white flag,
+    ROB / RELEASE / RECRUIT prompt as before) + deed `Boarding` (Glory 5, Freedom 2). Ends on recall, all boarders
+    down, her sinking / yielding, or your ship more than Boarding.Return away. RS.Aboard leaves boarders out while
+    across (their deck figures come back when they return); a leaving player's boarders are removed.
+  - ERRANDS (CR3, `CrewErrand { seed, kind, mins }` / `{ seed, cmd = "recall" }`): order "errand" + `r.errand =
+    { kind, mins, endsAt = os.time(), from }`, real time (offline too: the next login's tick settles it). Kinds
+    (Config/Recruits `R.Errands`): forage (Wood + SailCloth, Carpenter fits), hunt (RawMeat + Spice, Cook), fish
+    (FreshFish, Rower), salvage (Gunpowder + IronIngot, Gunner), trade (coins), scout (40 / 75 / 100% for 15 / 30 /
+    60 min, +5% per star over 1: charts the first island along Islands.Route you do not know -> `p.scouted`, name
+    only, no fast travel; Charts.Known takes it as a 4th arg, ChartsView + FruitService pass it, the profile sync
+    sends it). Loot = blocks of 15 min x (0.6 + 0.4 x stars) x Skill x loyalty tier mult (x ErrandFit 1.5 when the
+    job fits). Refused under loyalty ErrandRefuse 20, while knocked out or boarding. Away = no ship bonus, no
+    Ideal reactions, not in the world. Back = the old order (Follow only if there is room, else Guard Ship); Horizon
+    likes Scout, Gold likes Trade (+ErrandLike). Recall early = nothing brought.
+    Owner question 4 (how big; may Scout chart "???") was not answered: these are the defaults (modest, a side
+    source; Scout charts names). Tune `R.Errands` / `R.ErrandTimes` when the owner answers.
+  - UI (kept small: the UI lane merges Sailors + Crew + Party into one Crew window): each Sailors card got a POST
+    button (picker window "CrewPick" with the 9 posts) and an ERRAND button (kind, then 15 / 30 / 60 min with the
+    expected loot in the tooltip; RECALL while out), card height 226 -> 268; a SHIP ORDERS bar above the list
+    (Helmsman + order + Lookout name; HOLD COURSE / SAIL TO... / CIRCLE FOE / HEAVE TO; BOARD! / RECALL). The
+    Sailors wheel got BOARD! (Recall while across) and STEER THERE (circle the pointed target, else sail to the
+    pointed spot).
+  - To check in Studio (S2 QA): posts on a Sloop / Galleon (each spot, lookout up the mast, nothing in the water),
+    Helmsman modes (island arrival, circling an NPC pirate, rocks / islands avoided, taking the wheel back), Lookout
+    calls + markers, a boarding fight to the white flag (and being beaten back), errand return after the time
+    (also across a rejoin), Scout charting an island name on the maps.

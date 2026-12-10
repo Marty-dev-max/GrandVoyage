@@ -2761,23 +2761,39 @@ function addRecruits(ship, list) -- (forward-declared above Ship.Launch)
 		return
 	end
 	local root = ship.root
-	local posts = { Gunner = {}, Rower = {}, deck = {} }
+	-- CR2: posts by p.recruits[i].post (Config/Recruits R.Posts); "auto" = by job, as before. gunL / gunR = the
+	-- cannons on each side, helm = beside the wheel, lookout = up the first mast, galley = by the stove, below = by
+	-- the hatch / amidships, boarding = at the rails
+	local posts = { gunL = {}, gunR = {}, oars = {}, deck = {}, helm = {}, galley = {}, below = {}, lookout = {}, boarding = {} }
 	local deckY = root.Position.Y
+	local right = root.CFrame.RightVector
 	for _, child in ipairs(ship.model:GetChildren()) do
 		local main = child:IsA("Model") and child.PrimaryPart
 		if main then
 			if child.Name == "Helm" then
 				deckY = main.Position.Y - G * SCALE / 2
 				for _, sx in ipairs({ -1, 1 }) do
-					table.insert(posts.deck, { pos = main.Position + root.CFrame.RightVector * sx * 3.5 + root.CFrame.LookVector * 2, face = root.CFrame.LookVector, y = deckY })
+					table.insert(posts.helm, { pos = main.Position + right * sx * 3.5 + root.CFrame.LookVector * 2, face = root.CFrame.LookVector, y = deckY })
 				end
 			elseif (ShipParts[child.Name] and ShipParts[child.Name].cannon) then
 				local look = main.CFrame.LookVector
-				table.insert(posts.Gunner, { pos = main.Position - Vector3.new(look.X, 0, look.Z).Unit * 3.2, face = look, y = main.Position.Y - G * SCALE / 2 })
+				local side = (main.Position - root.Position):Dot(right) < 0 and posts.gunL or posts.gunR
+				table.insert(side, { pos = main.Position - Vector3.new(look.X, 0, look.Z).Unit * 3.2, face = look, y = main.Position.Y - G * SCALE / 2 })
 			elseif child.Name == "OarBench" and not child:FindFirstChild("HelmSeat") then -- R5: the captain rows that one
-				table.insert(posts.Rower, { pos = main.Position, face = root.CFrame.LookVector, y = main.Position.Y - G * SCALE / 2 })
+				table.insert(posts.oars, { pos = main.Position, face = root.CFrame.LookVector, y = main.Position.Y - G * SCALE / 2 })
+			elseif child.Name == "GalleyStove" then
+				table.insert(posts.galley, { pos = main.Position - root.CFrame.LookVector * 2.5, face = root.CFrame.LookVector, y = main.Position.Y - G * SCALE / 2 })
+			elseif child.Name == "Hatch" then
+				table.insert(posts.below, { pos = main.Position + right * 2.5, face = -right, y = main.Position.Y })
 			end
 		end
+	end
+	local rig = ship.sec and ship.sec.Rig
+	local mast = rig and rig.models and rig.models[1]
+	if mast and mast.Parent then
+		local cf, size = mast:GetBoundingBox()
+		local top = cf.Position + Vector3.new(0, size.Y / 2 - 3, 0)
+		table.insert(posts.lookout, { pos = top + root.CFrame.LookVector * 0.8, face = root.CFrame.LookVector, y = top.Y })
 	end
 	-- extra deck spots along the middle line, bow to stern
 	-- 0.1.292 (Sloop / Galleon x1.5): spread over the deck by the ship's size, off the centre line (masts, hatch,
@@ -2789,13 +2805,43 @@ function addRecruits(ship, list) -- (forward-declared above Ship.Launch)
 		local pos = root.Position + root.CFrame.LookVector * k * stepZ + root.CFrame.RightVector * ((k % 2 == 0) and offX or -offX)
 		table.insert(posts.deck, { pos = pos, face = -root.CFrame.RightVector, y = inWorld and deckAt(ship, pos) or deckY })
 	end
+	-- CR2: rail spots for a boarding party (both sides, facing out), the hatch spot falls back to amidships, the
+	-- galley to aft by the helm
+	local railX = math.max(1.5, (ship.width or 6) / 2 - 1.2)
+	for k = -1, 1 do
+		for _, sx in ipairs({ -1, 1 }) do
+			local pos = root.Position + root.CFrame.LookVector * k * stepZ * 1.2 + right * sx * railX
+			table.insert(posts.boarding, { pos = pos, face = right * sx, y = inWorld and deckAt(ship, pos) or deckY })
+		end
+	end
+	if #posts.below == 0 then
+		local pos = root.Position + right * 0.8
+		table.insert(posts.below, { pos = pos, face = -right, y = inWorld and deckAt(ship, pos) or deckY })
+	end
+	local function take(key)
+		return table.remove(posts[key] or {}, 1)
+	end
+	local AUTO = { Gunner = { "gunL", "gunR" }, Rower = { "oars" } }
+	local FALLBACK = { gunL = { "gunR" }, gunR = { "gunL" }, galley = { "helm" }, helm = { "deck" }, lookout = { "helm" } }
 	local folder = Instance.new("Model")
 	folder.Name = "Recruits"
 	for i, r in ipairs(list) do
 		if i > 10 then
 			break
 		end
-		local spot = table.remove(posts[r.prof] or posts.deck, 1) or table.remove(posts.deck, 1)
+		local post = Recruits.Posts[r.post] and r.post or "auto"
+		local spot
+		if post == "auto" then
+			for _, key in ipairs(AUTO[r.prof] or {}) do
+				spot = spot or take(key)
+			end
+		else
+			spot = take(post)
+			for _, key in ipairs(FALLBACK[post] or {}) do
+				spot = spot or take(key)
+			end
+		end
+		spot = spot or take("deck") or take("helm") or take("boarding")
 		if not spot then
 			break
 		end
@@ -2839,7 +2885,8 @@ function addRecruits(ship, list) -- (forward-declared above Ship.Launch)
 		t.TextScaled = true
 		t.TextStrokeTransparency = 0.3
 		t.TextColor3 = Color3.fromRGB(255, 230, 170)
-		t.Text = r.name .. " - " .. (prof and prof.name or "")
+		local pinfo = post ~= "auto" and Recruits.Posts[post]
+		t.Text = r.name .. " - " .. (prof and prof.name or "") .. (pinfo and (" / " .. pinfo.label) or "")
 		t.Parent = tag
 		fig.Parent = folder
 	end
@@ -4060,7 +4107,7 @@ local function crewStep(ship, dt, now)
 	end
 	local caller = ship.provoker or fight
 	ship.provoker = nil
-	ship.boarded = caller ~= nil
+	ship.boarded = caller ~= nil or ship.boarders ~= nil -- CR2: a boarding party on deck counts too
 	for _, c in ipairs(ship.crew) do
 		local mob = c.mob
 		if not mob.dead and c.weld.Parent then
@@ -4071,6 +4118,32 @@ local function crewStep(ship, dt, now)
 			local proot = pl and R.PlayerService.Root(pl)
 			local here = c.at.Position
 			local goal, faceTo = c.home.Position, nil
+			-- CR2: a boarding party on deck comes first (unless the player they fight stands on this deck too)
+			local onDeck = proot and flat(proot.Position, root.Position) <= (ship.radius or 20) and math.abs(proot.Position.Y - root.Position.Y) < 16
+			local bd = not onDeck and ship.boarders and Ship.NearestBoarder(ship, here)
+			if bd then
+				local bl = bd.at.Position
+				local to = Vector3.new(bl.X - here.X, 0, bl.Z - here.Z)
+				local reach = (mob.def.attackRange or 5) * 0.7
+				local nextPos = here
+				if to.Magnitude > reach then
+					nextPos = here + to.Unit * math.min(to.Magnitude - reach * 0.5, CREW_SPEED * dt)
+				end
+				local cf = to.Magnitude > 0.3 and CFrame.lookAt(nextPos, Vector3.new(bl.X, nextPos.Y, bl.Z)) or (c.at.Rotation + nextPos)
+				c.at = cf
+				c.weld.C0 = cf
+				if to.Magnitude <= (mob.def.attackRange or 5) + 1 and now - (mob.lastAttack or 0) >= mob.def.attackSpeed then
+					mob.lastAttack = now
+					local wto = root.CFrame:PointToWorldSpace(bl)
+					Net.FX("MobAttack", { model = mob.model, to = wto, ranged = false, from = mob.root.Position }, mob.root.Position, 200)
+					task.delay(0.3, function()
+						if not mob.dead and bd.fig.Parent then
+							bd.cb.hurt(bd, mob)
+						end
+					end)
+				end
+				continue
+			end
 			if proot then
 				local l = root.CFrame:PointToObjectSpace(proot.Position)
 				local hx, hz = math.max(1, ship.width / 2 - 1.5), math.max(1, ship.length / 2 - 1.5)
@@ -4146,6 +4219,399 @@ local function hazardList()
 	return hazards
 end
 
+-- ===== CR2 Helmsman (docs/Plan-CrewOrders.md sec 4) =====
+-- A sailor posted at the helm (RecruitService sets ship.helmsman) takes the wheel while the captain is aboard but
+-- not at it: ship.helmOrder = { mode = course | island | point | circle | stop, dir, pos, island, target }.
+-- Same steering as NPC ships (steer = heading error x Gain), and the same care: off islands, the wall, the
+-- Doldrums and rocks. Arriving = heave to (throttle 0) and tell the captain.
+local HELM = Recruits.Helm
+local function helmTarget(o)
+	local t = o.target
+	if type(t) == "table" and t.root then -- a ship
+		if t.sinking or not ships[t.id] or t.yielded then
+			return nil
+		end
+		return t.root.Position
+	elseif type(t) == "table" and t.model then -- a monster (sea beast)
+		if t.dead or not t.root then
+			return nil
+		end
+		return t.root.Position
+	end
+	return nil
+end
+
+local function helmFindFoe(ship, pos)
+	local best, bestD = nil, HELM.OrbitFind
+	for _, s in pairs(ships) do
+		if s ~= ship and s.npc and not s.sinking and not s.yielded and s.root and hostile(ship, s) then
+			local d = flat(s.root.Position, pos)
+			if d < bestD then
+				best, bestD = s, d
+			end
+		end
+	end
+	if best then
+		return best
+	end
+	for _, m in ipairs(R.MonsterService.InRadius(pos, HELM.OrbitFind)) do
+		if m.root and not m.dead and (m.sea or m.seaBeast) then
+			return m
+		end
+	end
+	return nil
+end
+
+local function helmThink(ship, now)
+	local o = ship.helmOrder
+	local pos = ship.root.Position
+	local fwd = Vector3.new(-math.sin(ship.yaw), 0, -math.cos(ship.yaw))
+	local desired, throttle = nil, ship.throttle or 0
+	local function arrived(text)
+		o.mode = "stop"
+		toast(ship.owner, "🧭 " .. (ship.helmsman and ship.helmsman.name or "Helmsman") .. ": " .. text, "good", "helm")
+	end
+	if o.mode == "stop" then
+		ship.steer, ship.throttle = 0, 0
+		return
+	elseif o.mode == "course" then
+		desired = o.dir or fwd
+	elseif o.mode == "island" or o.mode == "point" then
+		local goal = o.pos
+		local isl = o.island and Islands.ById[o.island]
+		if isl then
+			goal = Vector3.new(isl.x, 0, isl.z or 0)
+		end
+		if not goal then
+			o.mode = "course"
+			return helmThink(ship, now)
+		end
+		local d = flat(goal, pos)
+		local stop = isl and (isl.radius or 200) + HELM.IslandStop or HELM.Arrive
+		if d <= stop then
+			arrived(isl and ("We're off " .. isl.name .. ", captain. Heaving to.") or "We're there, captain. Heaving to.")
+			ship.steer, ship.throttle = 0, 0
+			return
+		end
+		desired = Vector3.new(goal.X - pos.X, 0, goal.Z - pos.Z).Unit
+		throttle = math.max(HELM.Throttle, math.min(1, throttle))
+	elseif o.mode == "circle" then
+		local tp = helmTarget(o)
+		if not tp then
+			o.target = helmFindFoe(ship, pos)
+			tp = helmTarget(o)
+		end
+		if not tp then
+			o.mode, o.dir = "course", fwd
+			toast(ship.owner, "🧭 Helmsman: nothing left to circle. Holding course.", "info", "helm")
+			return helmThink(ship, now)
+		end
+		local to = Vector3.new(tp.X - pos.X, 0, tp.Z - pos.Z)
+		local d = to.Magnitude
+		if d < 1 then
+			desired = fwd
+		elseif d > HELM.Orbit + 70 then
+			desired, throttle = to.Unit, 1
+		elseif d < HELM.Orbit - 60 then
+			desired, throttle = -to.Unit, 1
+		else
+			local perp = Vector3.new(-to.Z, 0, to.X).Unit
+			desired = fwd:Dot(perp) >= 0 and perp or -perp
+			-- pull back onto the circle
+			desired = (desired + to.Unit * ((d - HELM.Orbit) / HELM.Orbit)).Unit
+			throttle = HELM.OrbitThrottle
+		end
+	end
+	desired = desired or fwd
+	-- keep off the Doldrums, the wall, islands and rocks (like NPC ships)
+	if pos.Z > WorldShape.BeltN - 260 then
+		desired = (desired + Vector3.new(0, 0, -2)).Unit
+	end
+	if WorldShape.WallDist(pos.X, pos.Z) < HELM.WallPad then
+		local cx, cz = WorldShape.ClampSea1(pos.X, pos.Z, 700)
+		desired = (desired + Vector3.new(cx - pos.X, 0, cz - pos.Z).Unit * 2).Unit
+	end
+	local island, idist = SeaZones.NearestIsland(pos)
+	if island and idist < island.radius + HELM.IslandPad then
+		local away = Vector3.new(pos.X - island.x, 0, pos.Z - (island.z or 0)).Unit
+		desired = (desired + away * 2).Unit
+	end
+	for _, h in ipairs(hazardList()) do
+		local d = flat(h.pos, pos)
+		if d < h.r + HELM.HazardPad + (ship.radius or 20) then
+			desired = (desired + Vector3.new(pos.X - h.pos.X, 0, pos.Z - h.pos.Z).Unit * 2).Unit
+		end
+	end
+	local desiredYaw = math.atan2(-desired.X, -desired.Z)
+	ship.steer = math.clamp(-wrapAngle(desiredYaw - ship.yaw) * HELM.Gain, -1, 1)
+	ship.throttle = throttle
+end
+
+-- HelmOrder request (Sailors window / wheel): validates and sets ship.helmOrder; returns ok, text
+function Ship.HelmOrder(player, data)
+	local ship = Ship.GetShipOf(player)
+	if not ship or ship.sinking or not ship.root then
+		return false, "You have no ship at sea"
+	end
+	if not ship.helmsman then
+		return false, "Nobody is posted at the helm (Sailors window: POST -> HELMSMAN)"
+	end
+	if type(data) ~= "table" or type(data.mode) ~= "string" or not HELM.Modes[data.mode] then
+		return false
+	end
+	local pos = ship.root.Position
+	local o = { mode = data.mode }
+	local who = ship.helmsman.name
+	if data.mode == "course" then
+		o.dir = Vector3.new(-math.sin(ship.yaw), 0, -math.cos(ship.yaw))
+		ship.helmOrder = o
+		return true, who .. ": holding this course"
+	elseif data.mode == "stop" then
+		ship.helmOrder = o
+		return true, who .. ": heaving to"
+	elseif data.mode == "island" then
+		local isl = type(data.island) == "string" and Islands.ById[data.island]
+		local p = R.DataService.Get(player)
+		if not isl or not (p and p.unlocked and p.unlocked[isl.id]) then
+			return false, "Pick an island you have been to"
+		end
+		o.island = isl.id
+		ship.helmOrder = o
+		return true, who .. ": setting course for " .. isl.name
+	elseif data.mode == "point" then
+		local at = data.pos
+		if typeof(at) ~= "Vector3" or at.X ~= at.X or at.Z ~= at.Z or flat(at, pos) > HELM.PointRange then
+			return false, "Point at the sea closer than " .. HELM.PointRange .. " studs"
+		end
+		o.pos = Vector3.new(at.X, 0, at.Z)
+		ship.helmOrder = o
+		return true, who .. ": steering there"
+	elseif data.mode == "circle" then
+		local tgt
+		if typeof(data.target) == "Instance" then
+			for _, s in pairs(ships) do
+				if s ~= ship and s.model and (data.target == s.model or data.target:IsDescendantOf(s.model)) then
+					tgt = s
+				end
+			end
+			if not tgt then
+				local m = R.MonsterService.FromInstance(data.target)
+				tgt = m and not m.dead and m.root and m or nil
+			end
+		end
+		tgt = tgt or helmFindFoe(ship, pos)
+		if not tgt or flat(tgt.root.Position, pos) > HELM.OrbitFind * 1.5 then
+			return false, "Nothing to circle nearby"
+		end
+		o.target = tgt
+		ship.helmOrder = o
+		return true, who .. ": bringing her round, guns to bear"
+	end
+	return false
+end
+
+-- what the Sailors window shows about the helm
+function Ship.HelmInfo(player)
+	local ship = Ship.GetShipOf(player)
+	if not ship or not ship.helmsman then
+		return nil
+	end
+	local o = ship.helmOrder or { mode = "course" }
+	local text = HELM.Modes[o.mode] or ""
+	if o.mode == "island" and Islands.ById[o.island] then
+		text ..= " " .. Islands.ById[o.island].name
+	elseif o.mode == "circle" and type(o.target) == "table" then
+		text ..= " " .. (o.target.npc and shipName(o.target) or (o.target.def and o.target.def.name) or "the target")
+	end
+	return { name = ship.helmsman.name, mode = o.mode, text = text }
+end
+
+-- ===== CR2 Lookout =====
+-- contacts within `range` of the ship: hostile NPC ships, sea beasts / sea monsters, storms (whirlpools too).
+-- { key, kind = ship | beast | storm, pos, part (to mark), name }
+function Ship.LookoutScan(ship, range)
+	local out = {}
+	if not Ship.Alive(ship) then
+		return out
+	end
+	local pos = ship.root.Position
+	for _, s in pairs(ships) do
+		if s ~= ship and s.npc and not s.sinking and not s.yielded and s.root and hostile(ship, s) and flat(s.root.Position, pos) <= range then
+			table.insert(out, { key = "s" .. tostring(s.id), kind = "ship", pos = s.root.Position, part = s.root, name = shipName(s) })
+		end
+	end
+	for _, m in ipairs(R.MonsterService.InRadius(pos, range)) do
+		if m.root and not m.dead and (m.sea or m.seaBeast) then
+			table.insert(out, { key = "m" .. tostring(m.uid or m.root), kind = "beast", pos = m.root.Position, part = m.root,
+				name = m.def and m.def.name or "Sea beast" })
+		end
+	end
+	for _, w in ipairs(weatherList) do
+		local at = Vector3.new(w.x, pos.Y, w.z)
+		if flat(at, pos) - (w.r or 0) <= range then
+			table.insert(out, { key = "w" .. tostring(w.id), kind = "storm", pos = at, name = w.kind == "W" and "Whirlpool" or "Storm", r = w.r })
+		end
+	end
+	return out
+end
+
+-- ===== CR2 Boarding Party =====
+-- The captain's boarders jump onto a hostile NPC ship alongside: figures welded to HER root (like her own crew),
+-- walked over her deck here (boardStep). Her crew turn on them (crewStep), damage goes through the callbacks
+-- RecruitService gives (`cb.strike(b, mob)`, `cb.hurt(b, dmg)`, `cb.down(b)` -> true when knocked out).
+-- All her crew down = she strikes her colours (ROB / RELEASE / RECRUIT as usual).
+function Ship.BoardTarget(player)
+	local ship = Ship.GetShipOf(player)
+	if not Ship.Alive(ship) then
+		return nil, "You have no ship at sea"
+	end
+	local pos = ship.root.Position
+	local best, bestGap
+	for _, s in pairs(ships) do
+		if s ~= ship and s.npc and not s.sinking and not s.yielded and s.root and s.crew and hostile(ship, s) then
+			local gap = flat(s.root.Position, pos) - (s.radius or 20) - (ship.radius or 20)
+			if gap <= Recruits.Boarding.Reach and (not best or gap < bestGap) then
+				best, bestGap = s, gap
+			end
+		end
+	end
+	if not best then
+		return nil, "Bring your hull alongside an enemy ship first"
+	end
+	return best
+end
+
+function Ship.BoardersOn(enemy, owner, list, cb)
+	local root = enemy and enemy.root
+	if not root or enemy.sinking or not enemy.model.Parent then
+		return {}
+	end
+	local mine = Ship.GetShipOf(owner)
+	local from = mine and mine.root and mine.root.Position or root.Position
+	local l = root.CFrame:PointToObjectSpace(from)
+	local hx, hz = math.max(1, enemy.width / 2 - 1.5), math.max(1, enemy.length / 2 - 1.5)
+	local out = {}
+	enemy.boarders = enemy.boarders or {}
+	for i, r in ipairs(list) do
+		local fig = VoxelChar.Preview(Recruits.Look(r), r.race, r.variant, nil, { lite = true })
+		fig.Name = "Boarder"
+		fig:SetAttribute("BoarderOf", owner.UserId)
+		local spot = Vector3.new(math.clamp(l.X, -hx, hx), 0, math.clamp(l.Z + (i - (#list + 1) / 2) * 2.4, -hz, hz))
+		local world = root.CFrame:PointToWorldSpace(spot)
+		local base = Vector3.new(world.X, deckAt(enemy, world), world.Z)
+		local face = (root.Position - base) * Vector3.new(1, 0, 1)
+		fig:PivotTo(CFrame.lookAt(base, base + (face.Magnitude > 0.01 and face.Unit or Vector3.zAxis)))
+		local main = fig.PrimaryPart
+		for _, d in ipairs(fig:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.Massless = false, false, false, false, true
+				if d ~= main then
+					local w = Instance.new("WeldConstraint")
+					w.Part0, w.Part1, w.Parent = main, d, d
+				end
+			end
+		end
+		local weld = Instance.new("Weld")
+		weld.Name = "DeckWeld"
+		weld.Part0 = root
+		weld.Part1 = main
+		weld.C0 = root.CFrame:ToObjectSpace(main.CFrame)
+		weld.Parent = main
+		fig.Parent = enemy.model
+		Net.FX("Splash", { pos = base, radius = 3 }, base, 300)
+		local b = { fig = fig, weld = weld, at = weld.C0, r = r, seed = r.seed, owner = owner, cb = cb, nextHit = 0, ship = enemy }
+		table.insert(enemy.boarders, b)
+		table.insert(out, b)
+	end
+	enemy.boarded = true
+	return out
+end
+
+function Ship.BoardersOff(enemy, owner, seed)
+	if not (enemy and enemy.boarders) then
+		return
+	end
+	for i = #enemy.boarders, 1, -1 do
+		local b = enemy.boarders[i]
+		if b.owner == owner and (seed == nil or b.seed == seed) then
+			if b.fig.Parent then
+				b.fig:Destroy()
+			end
+			table.remove(enemy.boarders, i)
+		end
+	end
+	if #enemy.boarders == 0 then
+		enemy.boarders = nil
+	end
+end
+
+-- the boarders took her: she strikes her colours (ROB / RELEASE / RECRUIT prompt by her helm)
+function Ship.StrikeColours(ship)
+	if ship and ship.npc and not ship.yielded and not ship.yieldDone and not ship.sinking and ship.root then
+		strikeColours(ship, os.clock())
+		return true
+	end
+	return false
+end
+
+-- her crew still standing (boarders win when none are)
+function Ship.CrewLeft(ship)
+	local n = 0
+	for _, c in ipairs(ship and ship.crew or {}) do
+		n += (c.mob and not c.mob.dead) and 1 or 0
+	end
+	return n
+end
+
+function Ship.NearestBoarder(ship, here)
+	local best, bestD
+	for _, b in ipairs(ship.boarders or {}) do
+		if b.fig.Parent and not b.cb.down(b) then
+			local d = (b.at.Position - here) * Vector3.new(1, 0, 1)
+			if not best or d.Magnitude < bestD then
+				best, bestD = b, d.Magnitude
+			end
+		end
+	end
+	return best, bestD
+end
+
+local function boardStep(ship, dt, now)
+	local B = Recruits.Boarding
+	local root = ship.root
+	for _, b in ipairs(ship.boarders) do
+		if b.fig.Parent and not b.cb.down(b) then
+			local here = b.at.Position
+			local foe, foeAt
+			local bestD = math.huge
+			for _, c in ipairs(ship.crew or {}) do
+				if c.mob and not c.mob.dead then
+					local d = ((c.at.Position - here) * Vector3.new(1, 0, 1)).Magnitude
+					if d < bestD then
+						foe, foeAt, bestD = c.mob, c.at.Position, d
+					end
+				end
+			end
+			if foe then
+				local to = Vector3.new(foeAt.X - here.X, 0, foeAt.Z - here.Z)
+				local nextPos = here
+				if to.Magnitude > B.Strike * 0.7 then
+					nextPos = here + to.Unit * math.min(to.Magnitude - B.Strike * 0.5, B.Walk * dt)
+				end
+				local cf = (to.Magnitude > 0.3) and CFrame.lookAt(nextPos, Vector3.new(foeAt.X, nextPos.Y, foeAt.Z)) or (b.at.Rotation + nextPos)
+				b.at = cf
+				b.weld.C0 = cf
+				if to.Magnitude <= B.Strike + 1 and now >= b.nextHit then
+					b.nextHit = now + Recruits.Boarding.Every
+					local wpos = root.CFrame:PointToWorldSpace(nextPos)
+					Net.FX("CrewShot", { from = wpos + Vector3.new(0, 3, 0), to = foe.root and foe.root.Position or wpos }, wpos, 200)
+					b.cb.strike(b, foe)
+				end
+			end
+		end
+	end
+end
+
 local function stepShip(ship, dt, now)
 	local pos = ship.root.Position
 	local zone, wind = SeaZones.Get(pos)
@@ -4218,7 +4684,15 @@ local function stepShip(ship, dt, now)
 		-- 0.1.47 (owner): the captain leaving the helm lets go of the wheel only; the sails stay as they were
 		local hum = R.PlayerService.Humanoid(ship.owner)
 		if not ship.seat or not hum or ship.seat.Occupant ~= hum then
-			ship.steer = 0
+			-- CR2: a Helmsman at their post steers by the captain's helm order while the captain is aboard
+			if ship.helmsman and Ship.IsAboard(ship.owner, ship) then
+				ship.helmOrder = ship.helmOrder or { mode = "course", dir = bow }
+				helmThink(ship, now)
+			else
+				ship.steer = 0
+			end
+		elseif ship.helmOrder then
+			ship.helmOrder = nil -- the captain took the wheel back
 		end
 		if (ship.panicUntil or 0) > now then
 			ship.steer = ship.panicSteer or 0 -- R6 L4: a panicking crew yanks the wheel
@@ -5069,6 +5543,12 @@ function Ship.Start()
 				if ship.sailLevel ~= lvl then
 					ship.sailLevel = lvl
 					ship.model:SetAttribute("Sails", lvl)
+				end
+				if ship.boarders then
+					local okB, errB = pcall(boardStep, ship, dt, now)
+					if not okB then
+						warn("[ShipService] boarders:", errB)
+					end
 				end
 				if ship.crew then
 					local okC, errC = pcall(crewStep, ship, dt, now)

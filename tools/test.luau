@@ -2057,6 +2057,63 @@ do
 	end
 	print("  galley stove + larder (N5):", errors == before)
 end
+-- CR2 / CR3 crew orders: ship posts, Helmsman, Lookout, Boarding Party, errands (Config/Recruits)
+do
+	local before = errors
+	local Rc = req(Shared.Config.Recruits)
+	local IDB = req(Shared.Modules.ItemDB)
+	local Ch = req(Shared.Modules.Charts)
+	local Isl = req(Shared.Config.Islands)
+	local seen, ones = 0, {}
+	for _, id in ipairs(Rc.PostOrder) do
+		local p = Rc.Posts[id]
+		check(p and type(p.label) == "string" and type(p.icon) == "string" and type(p.desc) == "string", "CR2: post " .. tostring(id))
+		seen += 1
+		if p and p.one then
+			table.insert(ones, id)
+		end
+	end
+	local n = 0
+	for _ in pairs(Rc.Posts) do
+		n += 1
+	end
+	check(seen == n and Rc.Posts.auto ~= nil, "CR2: PostOrder lists every post (and auto)")
+	check(#ones == 2 and table.find(ones, "helm") and table.find(ones, "lookout"), "CR2: only Helmsman + Lookout are one-sailor posts")
+	for _, m in ipairs({ "course", "island", "point", "circle", "stop" }) do
+		check(type(Rc.Helm.Modes[m]) == "string", "CR2: helm mode " .. m)
+	end
+	check(Rc.Helm.Orbit > 0 and Rc.Helm.OrbitFind > Rc.Helm.Orbit and Rc.Helm.Arrive > 0 and Rc.Helm.PointRange > 0, "CR2: helm numbers")
+	check(Rc.Lookout.Range > Rc.Lookout.Near and Rc.Lookout.Every > 0 and Rc.Lookout.Repeat > Rc.Lookout.Every, "CR2: lookout numbers")
+	check(Rc.Boarding.Reach > 0 and Rc.Boarding.Return > Rc.Boarding.Reach and Rc.Boarding.Every > 0 and Rc.Boarding.Walk > 0, "CR2: boarding numbers")
+	check(Rc.IdealEvents.Boarding ~= nil, "CR2: Boarding deed")
+	local kinds = 0
+	for _ in pairs(Rc.Errands) do
+		kinds += 1
+	end
+	check(kinds == #Rc.ErrandOrder, "CR3: ErrandOrder lists every errand")
+	local c = { seed = 7, prof = "Carpenter", stars = 2, skill = 100, loyalty = 60 }
+	for _, kind in ipairs(Rc.ErrandOrder) do
+		local e = Rc.Errands[kind]
+		check(e and type(e.label) == "string" and type(e.icon) == "string" and (e.loot or e.coins), "CR3: errand " .. kind)
+		for _, l in ipairs(e and e.loot or {}) do
+			check(IDB.Get(l.id) ~= nil and l.per > 0, "CR3: errand loot item " .. tostring(l.id))
+		end
+		if e and e.prof then
+			check(Rc.Professions[e.prof] ~= nil, "CR3: errand job " .. e.prof)
+		end
+		for _, m in ipairs(Rc.ErrandTimes) do
+			check(Rc.ErrandUnits(c, kind, m) > 0 and Rc.ErrandPreview(c, kind, m) ~= "", "CR3: errand " .. kind .. " " .. m .. " min")
+			if kind == "scout" then
+				check(type(e.chance[m]) == "number", "CR3: scout chance for " .. m .. " min")
+			end
+		end
+	end
+	check(Rc.ErrandUnits(c, "forage", 15) > Rc.ErrandUnits(c, "hunt", 15), "CR3: a fitting job brings more")
+	check(Rc.ErrandUnits(c, "forage", 60) > Rc.ErrandUnits(c, "forage", 15), "CR3: longer errands bring more")
+	local far = Isl.Route[#Isl.Route]
+	check(far and not Ch.Known(far.id, {}, 1) and Ch.Known(far.id, {}, 1, { [far.id] = true }), "CR3: scouted islands count as charted")
+	print("  crew orders CR2 / CR3:", errors == before)
+end
 -- 0.1.289 Ships v3 N6: crew loyalty (food + Ideals, no wages)
 do
 	local before = errors

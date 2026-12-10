@@ -372,6 +372,7 @@ local function sync(player)
 		crew = p.crew,
 		recruits = p.recruits,
 		unlocked = p.unlocked,
+		scouted = p.scouted, -- CR3: islands crew Scout errands charted (Shared/Modules/Charts)
 		chests = p.chests,
 		classProgress = p.classProgress,
 		fruit = p.fruit,

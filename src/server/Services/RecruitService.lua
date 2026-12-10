@@ -16,6 +16,8 @@ local VoxelChar = require(ReplicatedStorage.Shared.Modules.VoxelChar)
 local ModelFactory = require(script.Parent.Parent.World.ModelFactory)
 local Formulas = require(ReplicatedStorage.Shared.Modules.Formulas)
 local Reach = require(ReplicatedStorage.Shared.Modules.Reach)
+local Islands = require(ReplicatedStorage.Shared.Config.Islands)
+local Charts = require(ReplicatedStorage.Shared.Modules.Charts)
 
 local RS = {}
 local R
@@ -195,7 +197,7 @@ local FORM = {
 	Vector3.new(-9, 0, 4), Vector3.new(9, 0, 4), Vector3.new(-3, 0, 12), Vector3.new(3, 0, 12),
 	Vector3.new(-9, 0, 12), Vector3.new(9, 0, 12),
 }
-local ORDERS = { follow = true, guard = true, hold = true, rest = true }
+local ORDERS = { follow = true, guard = true, hold = true, rest = true, errand = true } -- errand: CR3 (CrewErrand only)
 local STANCES = { aggressive = true, defensive = true, passive = true }
 local followFolder
 local followers = {} -- player -> { [seed] = { model, pos, r, kind, nextHit, bar, path, wi, pathGoal, pathAt } } (land: follow + hold)
@@ -209,6 +211,8 @@ local calmUntil = setmetatable({}, weak) -- player -> os.clock() (CrewCommand st
 local helpUntil = setmetatable({}, weak) -- player -> os.clock() (CrewCommand helpup)
 -- N7: player -> a mutiny in progress { phase = "warn" | "fight", ship, list, seeds, mobs, subdued, endsAt, tried }
 local mutiny = setmetatable({}, weak)
+-- CR2: player -> the boarding party across { enemy = NPC ship, units = { [seed] = boarder } }
+local boarding = setmetatable({}, weak)
 
 -- fills in order / stance for old saves and new hires; keeps the follow cap. Returns true when it changed anything.
 local function normalize(p)
@@ -217,9 +221,23 @@ local function normalize(p)
 		return false
 	end
 	local changed, n = false, 0
+	local single = {}
 	for _, r in ipairs(list) do
 		if r.order == "hold" and not (type(r.holdAt) == "table" and type(r.holdAt[1]) == "number") then
 			r.order = nil
+		end
+		-- CR3: an errand needs its record (kind, minutes, end time)
+		if r.order == "errand" and not (type(r.errand) == "table" and Recruits.Errands[r.errand.kind] and type(r.errand.endsAt) == "number") then
+			r.order, r.errand = nil, nil
+			changed = true
+		end
+		-- CR2: ship post ("auto" = by job); Helmsman and Lookout take one sailor each
+		if not Recruits.Posts[r.post] or (Recruits.Posts[r.post].one and single[r.post]) then
+			r.post = "auto"
+			changed = true
+		end
+		if Recruits.Posts[r.post].one then
+			single[r.post] = true
 		end
 		if r.order == "follow" then
 			n += 1
@@ -521,7 +539,9 @@ local function hurtCrew(player, f, v, dmg)
 	if v.hp <= 0 then
 		v.downUntil = os.clock() + CREW.DownTime
 		f.path = nil
-		if f.guard then
+		if f.boarder then
+			R.PlayerService.Notify(player, f.r.name .. " is knocked out and dragged back aboard (" .. CREW.DownTime .. " s)", "bad")
+		elseif f.guard then
 			-- a ship figure is welded to the hull (never PivotTo it): the aboard sync takes them below deck
 			R.PlayerService.Notify(player, f.r.name .. " is knocked out and carried below deck (" .. CREW.DownTime .. " s)", "bad")
 		else
@@ -716,8 +736,9 @@ function RS.Aboard(player, withFollowers)
 	end
 	normalize(p)
 	local list = {}
+	local across = boarding[player] and boarding[player].units or {}
 	for _, r in ipairs(p.recruits or {}) do
-		if r.order == "guard" or (withFollowers and r.order == "follow") then
+		if (r.order == "guard" or (withFollowers and r.order == "follow")) and not across[r.seed] then
 			table.insert(list, r)
 		end
 	end
@@ -776,6 +797,19 @@ end
 -- captain is ashore, Gunners on Guard Ship fire the ship's guns at hostile NPC ships / sea monsters (ShipService.GuardFire).
 local function syncDeck(player, ship, captainAboard)
 	local list, sig = RS.Aboard(player, captainAboard)
+	-- CR2: posts change where they stand (the signature carries them)
+	local posts = {}
+	local helm, look
+	for _, r in ipairs(list) do
+		table.insert(posts, r.post or "auto")
+		helm = helm or (r.post == "helm" and r or nil)
+		look = look or (r.post == "lookout" and r or nil)
+	end
+	sig ..= "|" .. table.concat(posts, ",")
+	if ship.helmsman and not helm then
+		ship.helmOrder = nil
+	end
+	ship.helmsman, ship.lookout = helm, look
 	if ship.crewSig ~= sig then
 		ship.crewSig = sig
 		R.ShipService.SetRecruits(ship, list)
@@ -894,6 +928,9 @@ local function landList(p, onLand, rootPos)
 	return out
 end
 
+-- CR2 / CR3 ticks (defined with the orders below)
+local lookoutTick, boardTick, errandTick, endBoarding
+
 local function followTick(dt)
 	local ignore = { followFolder }
 	for _, pl in ipairs(Players:GetPlayers()) do
@@ -918,6 +955,12 @@ local function followTick(dt)
 	for player in pairs(vitals) do
 		if not player.Parent then
 			vitals[player] = nil
+		end
+	end
+	for player, st in pairs(boarding) do
+		if not player.Parent then
+			boarding[player] = nil
+			R.ShipService.BoardersOff(st.enemy, player)
 		end
 	end
 	local now = os.clock()
@@ -949,12 +992,25 @@ local function followTick(dt)
 			local ok, err = pcall(function()
 				local aboard = syncDeck(player, ship, captainAboard)
 				deckTick(player, ship, aboard, captainAboard, now)
+				if captainAboard then
+					lookoutTick(player, ship, now) -- CR2
+				end
 			end)
 			if not ok then
 				warn("[RecruitService] deck:", err)
 			end
 		else
 			deck[player] = nil
+		end
+		if boarding[player] then
+			local okB, errB = pcall(boardTick, player, ship, now)
+			if not okB then
+				warn("[RecruitService] boarding:", errB)
+				endBoarding(player)
+			end
+		end
+		if p then
+			errandTick(player, p, now) -- CR3
 		end
 		-- 0.1.192: a captain who goes down keeps the crew where they are (they no longer vanish and reappear by the new
 		-- spawn); after the respawn they walk back to you
@@ -1250,7 +1306,7 @@ function RS.Ideal(player, deed)
 	end
 	local liked, disliked = 0, 0
 	for _, r in ipairs(p.recruits or {}) do
-		if r.order ~= "rest" then
+		if r.order ~= "rest" and r.order ~= "errand" then
 			local ideal = Recruits.IdealOf(r)
 			local d = ev[ideal]
 			if d and d ~= 0 then
@@ -1790,7 +1846,306 @@ local function followCount(p, except)
 	return n
 end
 
-local ORDER_TEXT = { follow = "follows you", guard = "guards your ship", hold = "holds that spot", rest = "rests at the tavern" }
+-- ===== CR2: Lookout, Boarding Party (docs/Plan-CrewOrders.md sec 4) =====
+local LOOK = Recruits.Lookout
+local BOARD = Recruits.Boarding
+local lookoutAt = setmetatable({}, weak) -- player -> os.clock() of the next scan
+local called = setmetatable({}, weak) -- player -> { [contact key] = os.clock() }
+
+-- "off the port bow" etc.: where `pos` lies seen from the ship (root LookVector = the bow)
+local function bearing(ship, pos)
+	local l = ship.root.CFrame:PointToObjectSpace(pos)
+	local a = math.deg(math.atan2(l.X, -l.Z))
+	local side = a < 0 and "port" or "starboard"
+	a = math.abs(a)
+	if a < 20 then
+		return "dead ahead"
+	elseif a > 160 then
+		return "astern"
+	elseif a < 70 then
+		return "off the " .. side .. " bow"
+	elseif a < 110 then
+		return "on the " .. side .. " beam"
+	end
+	return "off the " .. side .. " quarter"
+end
+RS.Bearing = bearing
+
+local KIND_TEXT = { ship = "Sail ho! ", beast = "Something big in the water! ", storm = "Storm brewing! " }
+function lookoutTick(player, ship, now)
+	local r = ship.lookout
+	if not r or now < (lookoutAt[player] or 0) then
+		return
+	end
+	lookoutAt[player] = now + LOOK.Every
+	local range = LOOK.Range + LOOK.RangePerStar * ((r.stars or 1) - 1)
+	local seen = called[player] or {}
+	called[player] = seen
+	local n = 0
+	for _, c in ipairs(R.ShipService.LookoutScan(ship, range)) do
+		local d = ((c.pos - ship.root.Position) * Vector3.new(1, 0, 1)).Magnitude - (c.r or 0)
+		if n < 2 and d > LOOK.Near and now - (seen[c.key] or -math.huge) >= LOOK.Repeat then
+			seen[c.key] = now
+			n += 1
+			local text = KIND_TEXT[c.kind] .. c.name .. " " .. bearing(ship, c.pos) .. ", " .. math.floor(d) .. " studs"
+			R.PlayerService.Notify(player, "🔭 " .. r.name .. ": " .. text, c.kind == "storm" and "info" or "bad")
+			Net.Push(player, "Lookout", { part = c.part, pos = c.pos, kind = c.kind, text = c.name, t = LOOK.MarkFor })
+			local m = modelOf(player, r.seed)
+			if m then
+				RS.SayOver(m, "🔭 " .. KIND_TEXT[c.kind], Color3.fromRGB(255, 230, 150))
+			end
+		end
+	end
+end
+
+function endBoarding(player, text, kind)
+	local st = boarding[player]
+	if not st then
+		return
+	end
+	boarding[player] = nil
+	R.ShipService.BoardersOff(st.enemy, player)
+	local ship = R.ShipService.GetShipOf(player)
+	if ship then
+		ship.crewSig = nil -- they stand at their posts again
+	end
+	if text then
+		R.PlayerService.Notify(player, text, kind or "info")
+	end
+end
+RS.EndBoarding = endBoarding
+
+local function boardCallbacks(player)
+	local cb = {}
+	function cb.down(b)
+		local v = vitals[player] and vitals[player][b.seed]
+		return v ~= nil and os.clock() < v.downUntil
+	end
+	function cb.strike(b, mob)
+		local atk = crewAtk(player, b.r) * BOARD.AtkK
+		task.delay(0.2, function()
+			if not mob.dead then
+				R.MonsterService.Damage(mob, (Formulas.Damage(atk, mob.def.def or 0, 1, 5)), player, false)
+			end
+		end)
+		local v = vitalOf(player, b.r)
+		v.lastFight = os.clock()
+	end
+	function cb.hurt(b, mob)
+		local lvl = player:GetAttribute("Level") or 1
+		local def = CREW.DefBase + lvl * CREW.DefPerLevel
+		local f = { model = b.fig, pos = b.fig.PrimaryPart and b.fig.PrimaryPart.Position or Vector3.zero, r = b.r, boarder = true }
+		hurtCrew(player, f, vitalOf(player, b.r), (Formulas.Damage(mob.def.atk, def, 1, 0)))
+	end
+	return cb
+end
+
+function boardTick(player, ship, now)
+	local st = boarding[player]
+	if not st then
+		return
+	end
+	local enemy = st.enemy
+	if not enemy.root or not enemy.root.Parent or enemy.sinking then
+		return endBoarding(player, "⚔️ She's going down! The boarders swim back aboard", "info")
+	end
+	if enemy.yielded then
+		return endBoarding(player, "⚔️ The boarders come back aboard", "good")
+	end
+	if not ship or ship.sinking or not ship.root or ((ship.root.Position - enemy.root.Position) * Vector3.new(1, 0, 1)).Magnitude > BOARD.Return then
+		return endBoarding(player, "⚔️ Your ship left them behind: the boarders swim back", "bad")
+	end
+	local standing = 0
+	for seed, b in pairs(st.units) do
+		local v = vitals[player] and vitals[player][seed]
+		if v and now < v.downUntil then
+			R.ShipService.BoardersOff(enemy, player, seed) -- knocked out: dragged back to your ship
+			st.units[seed] = nil
+			ship.crewSig = nil
+		elseif b.fig.Parent then
+			standing += 1
+		end
+	end
+	if standing == 0 then
+		return endBoarding(player, "⚔️ The boarding party was beaten back!", "bad")
+	end
+	if R.ShipService.CrewLeft(enemy) == 0 then
+		R.ShipService.StrikeColours(enemy)
+		task.defer(RS.Ideal, player, "Boarding")
+		return endBoarding(player, "⚔️ Your boarders took her! She strikes her colours", "good")
+	end
+end
+
+-- CrewBoard request: { cmd = "board" | "recall" }
+local function boardOrder(player, data)
+	local cmd = type(data) == "table" and data.cmd
+	if cmd == "recall" then
+		if not boarding[player] then
+			return false, "No boarding party is across"
+		end
+		endBoarding(player, "⚔️ Boarders, back aboard!", "info")
+		return true
+	elseif cmd ~= "board" then
+		return false
+	end
+	if boarding[player] then
+		return false, "The boarding party is already across"
+	end
+	local ship = R.ShipService.GetShipOf(player)
+	if not ship or not R.ShipService.IsAboard(player, ship) then
+		return false, "Be aboard your ship to order a boarding"
+	end
+	if mutiny[player] then
+		return false, "Not with a mutiny on deck!"
+	end
+	local list = {}
+	for _, r in ipairs((RS.Aboard(player, true))) do
+		if r.post == "boarding" then
+			table.insert(list, r)
+		end
+	end
+	if #list == 0 then
+		return false, "Nobody is posted to the boarding party (Sailors: POST -> BOARDING)"
+	end
+	local enemy, why = R.ShipService.BoardTarget(player)
+	if not enemy then
+		return false, why
+	end
+	local units = R.ShipService.BoardersOn(enemy, player, list, boardCallbacks(player))
+	if #units == 0 then
+		return false
+	end
+	local st = { enemy = enemy, units = {} }
+	for _, b in ipairs(units) do
+		st.units[b.seed] = b
+	end
+	boarding[player] = st
+	ship.crewSig = nil
+	Net.FX("Miss", { pos = enemy.root.Position + Vector3.new(0, 14, 0), text = "BOARD!", color = Color3.fromRGB(255, 200, 90) }, enemy.root.Position, 500)
+	return true, "⚔️ Boarders away! (" .. #units .. ")"
+end
+
+-- ===== CR3: errands (real time; they come back even while you are offline: the next login settles it) =====
+local errandAt = setmetatable({}, weak)
+
+-- a Scout errand charts the first island along the route you do not know yet
+local function scoutIsland(p)
+	for _, isl in ipairs(Islands.Route or {}) do
+		if not Charts.Known(isl.id, p.unlocked, p.quest and p.quest.step, p.scouted) then
+			return isl
+		end
+	end
+	return nil
+end
+
+local function errandReturn(player, p, r)
+	local e = r.errand
+	local def = Recruits.Errands[e.kind]
+	local units = Recruits.ErrandUnits(r, e.kind, e.mins)
+	local got = {}
+	if def.loot then
+		for _, l in ipairs(def.loot) do
+			local n = math.floor(l.per * units + math.random())
+			if n > 0 and R.InventoryService.AddItem(player, l.id, n) then
+				local idef = ItemDB.Get(l.id)
+				table.insert(got, n .. " " .. (idef and idef.name or l.id))
+			end
+		end
+	end
+	if def.coins then
+		local c = math.floor(def.coins * units)
+		if c > 0 then
+			R.PlayerService.AddBeli(player, c)
+			table.insert(got, c .. " coins")
+		end
+	end
+	if e.kind == "scout" then
+		local ch = math.min(1, (def.chance[e.mins] or 0.4) + def.chancePerStar * ((r.stars or 1) - 1))
+		local isl = math.random() < ch and scoutIsland(p)
+		if isl then
+			p.scouted = type(p.scouted) == "table" and p.scouted or {}
+			p.scouted[isl.id] = true
+			table.insert(got, "charted " .. isl.name)
+		end
+	end
+	if Recruits.ErrandIdeal[e.kind] == Recruits.IdealOf(r) then
+		RS.Loyalty(player, r, Recruits.ErrandLike)
+	end
+	-- back to what they did before (Follow only if there is room)
+	local back = e.from
+	if back == "follow" and followCount(p, r) >= CREW.Follow then
+		back = "guard"
+	end
+	r.order = (back == "follow" or back == "guard" or back == "rest") and back or "guard"
+	r.errand = nil
+	R.PlayerService.MarkDirty(player)
+	R.PlayerService.Notify(player, def.icon .. " " .. r.name .. " is back from " .. def.label:lower() .. ": "
+		.. (#got > 0 and table.concat(got, ", ") or "came back empty-handed"), #got > 0 and "good" or "info")
+end
+
+function errandTick(player, p, now)
+	if now < (errandAt[player] or 0) then
+		return
+	end
+	errandAt[player] = now + 2
+	local t = os.time()
+	for _, r in ipairs(p.recruits or {}) do
+		if r.order == "errand" and r.errand and t >= r.errand.endsAt then
+			local ok, err = pcall(errandReturn, player, p, r)
+			if not ok then
+				warn("[RecruitService] errand:", err)
+				r.order, r.errand = "guard", nil
+			end
+		end
+	end
+end
+
+-- CrewErrand request: { seed, kind, mins } sends a sailor off; { seed, cmd = "recall" } calls them back early (no loot)
+local function errandOrder(player, data)
+	local p = R.DataService.Get(player)
+	normalize(p)
+	local r = type(data) == "table" and recruitOf(p, data.seed)
+	if not r then
+		return false
+	end
+	if data.cmd == "recall" then
+		if r.order ~= "errand" then
+			return false
+		end
+		r.order = (r.errand and r.errand.from == "rest") and "rest" or "guard"
+		r.errand = nil
+		R.PlayerService.MarkDirty(player)
+		return true, r.name .. " drops the errand and comes back (nothing brought)"
+	end
+	local def = Recruits.Errands[data.kind]
+	local mins = tonumber(data.mins)
+	if not def or not mins or not table.find(Recruits.ErrandTimes, mins) then
+		return false
+	end
+	if r.order == "errand" then
+		return false, r.name .. " is already out on an errand"
+	end
+	if Recruits.LoyaltyOf(r) < Recruits.ErrandRefuse then
+		return false, r.name .. " won't run errands for you (loyalty too low)"
+	end
+	local v = vitalOf(player, r)
+	if os.clock() < v.downUntil then
+		return false, r.name .. " is knocked out"
+	end
+	if boarding[player] and boarding[player].units[r.seed] then
+		return false, r.name .. " is across with the boarding party"
+	end
+	if data.kind == "scout" and not scoutIsland(p) then
+		return false, "There is nothing left to chart"
+	end
+	r.errand = { kind = data.kind, mins = mins, endsAt = os.time() + mins * 60, from = r.order }
+	r.order = "errand"
+	r.holdAt = nil
+	R.PlayerService.MarkDirty(player)
+	return true, def.icon .. " " .. r.name .. " sets off to " .. def.label:lower() .. " (" .. mins .. " min)"
+end
+
+local ORDER_TEXT = { follow = "follows you", guard = "guards your ship", hold = "holds that spot", rest = "rests at the tavern", errand = "is out on an errand" }
 
 -- what the Sailors window shows: every sailor with order, stance, HP and where they are now
 local function status(player)
@@ -1806,7 +2161,14 @@ local function status(player)
 			f = nil -- (just ordered away: the land unit leaves on the next follow tick)
 		end
 		local where
-		if r.order == "rest" then
+		local errand
+		if r.order == "errand" and r.errand then
+			local e = Recruits.Errands[r.errand.kind]
+			errand = { kind = r.errand.kind, mins = r.errand.mins, left = math.max(0, r.errand.endsAt - os.time()) }
+			where = (e and e.label or "Errand") .. ": back in " .. math.ceil(errand.left / 60) .. " min"
+		elseif boarding[player] and boarding[player].units[r.seed] then
+			where = "Across with the boarding party!"
+		elseif r.order == "rest" then
 			where = "Resting at the tavern"
 		elseif down then
 			where = "Knocked out (" .. math.ceil(v.downUntil - os.clock()) .. " s)"
@@ -1827,6 +2189,7 @@ local function status(player)
 			loyalty = Recruits.LoyaltyOf(r), ideal = Recruits.IdealOf(r), fav = Recruits.FavDish(r), variant = r.variant,
 			look = Recruits.Look(r), -- N6: the Sailors window draws their face (Look walks pairs: server only)
 			model = f and f.model or nil,
+			post = r.post or "auto", errand = errand, -- CR2 / CR3
 		})
 	end
 	local guards = ship and #RS.Aboard(player, false) or 0
@@ -1853,7 +2216,9 @@ local function status(player)
 			loyalty = math.floor(tonumber(rec.loyalty) or Recruits.Fleet.Start) })
 	end
 	return { cap = CREW.Follow, list = out, ship = ship ~= nil, guards = guards, aboard = aboard, contracts = contracts, fleet = fleet,
-		hull = ship and ship.maxHp and math.floor(100 * math.max(0, ship.hp) / math.max(1, ship.maxHp)) or nil }
+		hull = ship and ship.maxHp and math.floor(100 * math.max(0, ship.hp) / math.max(1, ship.maxHp)) or nil,
+		helm = R.ShipService.HelmInfo(player), boarding = boarding[player] ~= nil, -- CR2
+		lookout = ship and ship.lookout and ship.lookout.name or nil }
 end
 
 local function bindOrders()
@@ -1866,8 +2231,11 @@ local function bindOrders()
 		normalize(p)
 		local r = recruitOf(p, data.seed)
 		local order = data.order
-		if not r or type(order) ~= "string" or not ORDERS[order] then
+		if not r or type(order) ~= "string" or not ORDERS[order] or order == "errand" then
 			return false
+		end
+		if r.order == "errand" then
+			return false, r.name .. " is out on an errand (RECALL them first)"
 		end
 		if order == "follow" and r.order ~= "follow" and followCount(p, r) >= CREW.Follow then
 			return false, "Only " .. CREW.Follow .. " sailors can follow you. Set one of them to Guard Ship or Rest first."
@@ -1885,6 +2253,50 @@ local function bindOrders()
 		R.PlayerService.MarkDirty(player)
 		return true, r.name .. " " .. ORDER_TEXT[r.order], status(player)
 	end, 0.25)
+
+	-- CR2: where a sailor stands on your ship (Config/Recruits R.Posts); Helmsman / Lookout move the one there before
+	Net.Handle("CrewPost", function(player, data)
+		local p = R.DataService.Get(player)
+		normalize(p)
+		local r = recruitOf(p, data.seed)
+		local post = data.post
+		if not r or type(post) ~= "string" or not Recruits.Posts[post] then
+			return false
+		end
+		local moved
+		if Recruits.Posts[post].one then
+			for _, o in ipairs(p.recruits) do
+				if o ~= r and o.post == post then
+					o.post = "auto"
+					moved = o.name
+				end
+			end
+		end
+		r.post = post
+		R.PlayerService.MarkDirty(player)
+		local ship = R.ShipService.GetShipOf(player)
+		if ship then
+			ship.crewSig = nil
+		end
+		local info = Recruits.Posts[post]
+		return true, r.name .. ": " .. info.label .. (moved and (" (" .. moved .. " goes back to AUTO)") or ""), status(player)
+	end, 0.25)
+
+	Net.Handle("CrewBoard", function(player, data)
+		local ok, text = boardOrder(player, data)
+		return ok, text, status(player)
+	end, 0.5)
+
+	Net.Handle("HelmOrder", function(player, data)
+		local ok, text = R.ShipService.HelmOrder(player, data)
+		return ok, text, status(player)
+	end, 0.3)
+
+	-- CR3
+	Net.Handle("CrewErrand", function(player, data)
+		local ok, text = errandOrder(player, data)
+		return ok, text, status(player)
+	end, 0.3)
 
 	Net.Handle("CrewStance", function(player, data)
 		local p = R.DataService.Get(player)

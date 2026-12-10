@@ -13,7 +13,7 @@ end
 
 function ChartsView.Known(islandId)
 	local p = State.profile
-	return Charts.Known(islandId, p and p.unlocked, step())
+	return Charts.Known(islandId, p and p.unlocked, step(), p and p.scouted)
 end
 
 function ChartsView.Name(isl)

@@ -763,13 +763,31 @@ do
 	fakeResponses.CrewStatus = { ok = true, data = { cap = 4, ship = true, list = {
 		{ seed = 101, name = "Moss Harlan", race = "Human", prof = "Gunner", stars = 3, skill = 112, order = "follow", stance = "defensive", hp = 310, max = 420, down = false, where = "Following you" },
 		{ seed = 102, name = "Pell Quarry", race = "Fishfolk", prof = "Carpenter", stars = 2, skill = 96, order = "guard", stance = "aggressive", hp = 0, max = 300, down = true, where = "Knocked out (32 s)" },
-		{ seed = 103, name = "Ivy Sorrel", race = "Human", prof = "Cook", stars = 1, skill = 88, order = "rest", stance = "passive", hp = 180, max = 260, down = false, where = "Resting at the tavern" },
-	} } }
+		{ seed = 103, name = "Ivy Sorrel", race = "Human", prof = "Cook", stars = 1, skill = 88, order = "rest", stance = "passive", hp = 180, max = 260, down = false, where = "Resting at the tavern", post = "lookout" },
+		-- CR3: one out on an errand
+		{ seed = 104, name = "Wren Tidewell", race = "Human", prof = "Rower", stars = 2, skill = 104, order = "errand", stance = "defensive", hp = 300, max = 300, down = false,
+			where = "FISH: back in 23 min", post = "oars", errand = { kind = "fish", mins = 30, left = 1380 } },
+	}, helm = { name = "Moss Harlan", mode = "circle", text = "Circling Black Gull" }, lookout = "Ivy Sorrel", boarding = false } }
+	fakeResponses.CrewStatus.data.list[1].post = "helm"
 	step("CloseAll", UI.CloseAll)
 	if step("Panel Sailors", function()
 		Panels.Open("Sailors")
 	end) then
 		snapshot("panel_Sailors")
+	end
+	-- CR2 / CR3: the POST and ERRAND pickers
+	local CP = mod("UI.CrewPanel")
+	local sample = fakeResponses.CrewStatus.data.list[1]
+	if step("Crew PostPicker", function()
+		CP.PostPicker(sample, function() end)
+	end) then
+		snapshot("crew_post_picker")
+	end
+	step("CloseAll", UI.CloseAll)
+	if step("Crew ErrandPicker", function()
+		CP.ErrandPicker(sample, function() end)
+	end) then
+		snapshot("crew_errand_picker")
 	end
 	step("CloseAll", UI.CloseAll)
 	local CO = mod("Controllers.CrewOrders")

@@ -19,11 +19,15 @@ for i, s in ipairs(Quests.Main) do
 end
 Charts.RevealStep = revealAt
 
-function Charts.Known(islandId, unlocked, questStep)
+-- CR3 (crew errands): `scouted` = p.scouted, islands a sailor on a Scout errand charted for you (name only: no fast travel)
+function Charts.Known(islandId, unlocked, questStep, scouted)
 	if islandId == Islands.StartIsland then
 		return true
 	end
 	if unlocked and unlocked[islandId] then
+		return true
+	end
+	if type(scouted) == "table" and scouted[islandId] then
 		return true
 	end
 	local at = revealAt[islandId]
@@ -39,8 +43,8 @@ function Charts.RevealedBy(step)
 	return nil
 end
 
-function Charts.Name(isl, unlocked, questStep)
-	return Charts.Known(isl.id, unlocked, questStep) and isl.name or Charts.Unknown
+function Charts.Name(isl, unlocked, questStep, scouted)
+	return Charts.Known(isl.id, unlocked, questStep, scouted) and isl.name or Charts.Unknown
 end
 
 return Charts

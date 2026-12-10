@@ -12,6 +12,9 @@ local Rarity = require(ReplicatedStorage.Shared.Modules.Rarity)
 local Audio = require(script.Parent.Parent.Controllers.Audio)
 
 local UI = {}
+-- GUI v2 phase D (0.1.310): tilted 3D windows (UI/Tilt)
+local Tilt = require(script.Parent.Tilt)
+UI.Tilt = Tilt
 UI.Rarity = Rarity
 
 -- v0.25.28 (owner reference "Pixel UI & Icons"): 16-bit fantasy RPG frames: deep indigo panels, a dark outer edge,
@@ -97,6 +100,32 @@ UI.Root = gui
 
 local rootScale = Instance.new("UIScale")
 rootScale.Parent = gui
+Tilt.Init(UI)
+-- GUI v2 phase D: the overlay ScreenGui (tooltips, and flat windows opened while a tilted one hides the HUD gui)
+local overGui = Instance.new("ScreenGui")
+overGui.Name = "GrandVoyageOverlay"
+overGui.ResetOnSpawn = false
+overGui.IgnoreGuiInset = true
+overGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+overGui.DisplayOrder = 60
+overGui.Parent = gui.Parent
+local overScale = Instance.new("UIScale")
+overScale.Parent = overGui
+rootScale:GetPropertyChangedSignal("Scale"):Connect(function()
+	overScale.Scale = rootScale.Scale
+end)
+UI.Overlay = overGui
+-- a ScreenGui always draws over SurfaceGuis: while a tilted window is open the HUD gui hides (UI/Tilt calls this)
+function UI.SetHudHidden(on)
+	gui.Enabled = not on
+end
+-- the offline harness has no layout sizes (and no camera to tilt against)
+local function headless()
+	local ok, vp = pcall(function()
+		return gui.AbsoluteSize
+	end)
+	return not ok or not vp or vp.X < 10
+end
 UI.UserScale = 1
 local function rescale()
 	local cam = workspace.CurrentCamera
@@ -2101,6 +2130,7 @@ local function restack()
 		if w.frame and w.frame.Parent then
 			w.frame.ZIndex = top and 20 or math.clamp(18 - (n - 1 - i), 16, 18)
 		end
+		Tilt.Order(w.id, i)
 	end
 	veil.Visible = n >= 2
 	Tween(veil, 0.2, { BackgroundTransparency = n >= 2 and 0.45 or 1 })
@@ -2144,10 +2174,9 @@ local function refreshDim()
 end
 -- the dim backdrop only blocks clicks: windows close with their red X (or Esc), never by a stray click (owner request)
 
--- windows that can fill the screen (opts.fullscreen): they open full screen and a button next to the X shrinks them
--- back to a normal window (and back); the choice is remembered per window for this session
+-- (until 0.1.309 windows with opts.fullscreen opened full screen with a shrink button next to the X; GUI v2 phase D
+-- dropped full screen: UI.FullPref stays only for old callers)
 UI.FullPref = {}
-local FULL_FIRST = { PearlShop = true, Inventory = true, Skills = true }
 -- a window never sticks out of the screen: offsets are capped to the visible canvas (small screens / Studio panes)
 function UI.FitSize(size)
 	local okSize, vp = pcall(function()
@@ -2232,7 +2261,7 @@ function UI.Window(id, title, size, color, icon, opts)
 	tab.ClipsDescendants = false
 	-- X (and the full-screen button) live in one holder: we move the holder, never the buttons, because the hover
 	-- "jump" (UI.Tactile) remembers a button's position and used to snap it back to its old place
-	local ctrl = New("Frame", { Name = "WindowButtons", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 12, 0, -12), Size = UDim2.fromOffset(opts.fullscreen and 100 or 46, 46), ZIndex = 24, Parent = header })
+	local ctrl = New("Frame", { Name = "WindowButtons", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 12, 0, -12), Size = UDim2.fromOffset(46, 46), ZIndex = 24, Parent = header })
 	local close = New("TextButton", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, 0, 0, 0),
@@ -2275,114 +2304,24 @@ function UI.Window(id, title, size, color, icon, opts)
 
 	local windowSize = size or UDim2.fromOffset(560, 520)
 	local restPos = UDim2.fromScale(0.5, 0.53)
-	if opts.fullscreen then
-		if UI.FullPref[id] == nil then
-			-- v0.25.126 (owner): other big windows open framed; 0.1.262 (owner): the Bag and Skills open full screen too
-			UI.FullPref[id] = FULL_FIRST[id] == true
-		end
-		local maxBtn = New("TextButton", {
-			AnchorPoint = Vector2.new(0, 0),
-			Position = UDim2.fromOffset(0, 0),
-			Size = UDim2.fromOffset(46, 46),
-			BackgroundColor3 = T.Secondary,
-			Text = "",
-			AutoButtonColor = false,
-			ZIndex = 24,
-			Parent = ctrl,
-		})
-		UI.Corner(maxBtn, 8)
-		New("UIStroke", { Color = T.Line, Thickness = 2, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = maxBtn }) -- 0.1.141: slate, not a second loud button next to X
-		UI.Tactile(maxBtn)
-		-- drawn icon: one big square = "make it full screen", two stacked squares = "back to a window"
-		local big = New("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(22, 18), BackgroundTransparency = 1, ZIndex = 25, Parent = maxBtn })
-		New("UIStroke", { Color = T.TextBody, Thickness = 2.5, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = big })
-		local back = New("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 4, 0.5, -4), Size = UDim2.fromOffset(16, 13), BackgroundTransparency = 1, ZIndex = 25, Parent = maxBtn })
-		New("UIStroke", { Color = T.TextBody, Thickness = 2.5, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = back })
-		-- full screen (like big games' codex/menus): the window covers the whole screen edge to edge, the big title tab
-		-- turns into a slim title bar, X and this button sit in the top-right corner; shrunk, it is a framed window again
-		local frameCorner = frame:FindFirstChildOfClass("UICorner")
-		local frameStroke = frame:FindFirstChildOfClass("UIStroke")
-		local slim = New("Frame", { Name = "SlimBar", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.55, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 56), Visible = false, ZIndex = 20, Parent = frame })
-		New("UIGradient", { Color = ColorSequence.new(color:Lerp(T.PanelDeep, 0.35), T.PanelDeep), Rotation = 0, Parent = slim })
-		local slimTitle = UI.Text(slim, string.upper(title), 26, Color3.new(1, 1, 1), "Display", { Position = UDim2.fromOffset(200, 0), Size = UDim2.new(1, -330, 1, 0), TextWrapped = false, ZIndex = 22 })
-		if icon then
-			local sc2 = UI.IconChip(slim, icon, color:Lerp(T.Gold, 0.35), 40)
-			sc2.AnchorPoint = Vector2.new(0, 0.5)
-			sc2.Position = UDim2.new(0, 152, 0.5, 0)
-			win.slimChip = sc2
-			for _, d in ipairs(sc2:GetDescendants()) do
-				if d:IsA("GuiObject") then
-					d.ZIndex = 23
-				end
-			end
-			sc2.ZIndex = 23
-		end
-		local function apply(animate)
-			local full = UI.FullPref[id]
-			local inset = 0
-			pcall(function()
-				inset = game:GetService("GuiService").TopbarInset.Max.Y / math.max(0.01, rootScale.Scale)
-			end)
-			local top = math.max(inset, 44) + 12
-			local target = full and UDim2.fromScale(1, 1) or windowSize
-			restPos = full and UDim2.fromScale(0.5, 0.5) or UDim2.fromScale(0.5, 0.53)
-			win.full = full
-			-- chrome
-			slim.Size = UDim2.new(1, 0, 0, top)
-			slim.Visible = full
-			tab.Visible = not full
-			rim.Visible = not full
-			if frameCorner then
-				frameCorner.CornerRadius = UDim.new(0, full and 0 or 20)
-			end
-			if frameStroke then
-				frameStroke.Enabled = not full
-			end
-			ctrl.Position = full and UDim2.new(1, -12, 0, (top - 46) / 2) or UDim2.new(1, 12, 0, -12)
-			-- the slim title starts right after Roblox's own top-left buttons (they are bigger on small screens)
-			local left = 150
-			pcall(function()
-				left = game:GetService("GuiService").TopbarInset.Min.X / math.max(0.01, rootScale.Scale) + 14
-			end)
-			left = math.max(left, 60)
-			if win.slimChip then
-				win.slimChip.Position = UDim2.new(0, left, 0.5, 0)
-			end
-			slimTitle.Position = UDim2.fromOffset(left + (win.slimChip and 50 or 0), 0)
-			slimTitle.Size = UDim2.new(1, -(left + 180), 1, 0)
-			target = full and target or UI.FitSize(windowSize)
-			body.Position = full and UDim2.fromOffset(20, top + 10) or UDim2.fromOffset(16, 46)
-			local k = 1
-			if full then
-				pcall(function()
-					local vs = workspace.CurrentCamera.ViewportSize / math.max(0.01, rootScale.Scale)
-					local design = UI.FitSize(windowSize)
-					k = math.clamp(math.min((vs.X - 40) / math.max(1, design.X.Offset - 32), (vs.Y - top - 22) / math.max(1, design.Y.Offset - 60)), 1, 1.6)
-				end)
-			end
-			bodyScale.Scale = k
-			body.Size = full and UDim2.new(1 / k, -40 / k, 1 / k, -(top + 22) / k) or UDim2.new(1, -32, 1, -60)
-			big.Size = full and UDim2.fromOffset(16, 13) or UDim2.fromOffset(22, 18)
-			big.Position = full and UDim2.new(0.5, -3, 0.5, 3) or UDim2.fromScale(0.5, 0.5)
-			back.Visible = full
-			if animate then
-				Tween(frame, 0.22, { Size = target, Position = restPos })
-				task.delay(0.24, function()
-					win.resized:Fire(full)
-				end)
-			else
-				frame.Size = target
-			end
-		end
-		apply(false)
-		maxBtn.Activated:Connect(function()
-			UI.FullPref[id] = not UI.FullPref[id]
-			apply(true)
+	-- GUI v2 phase D (0.1.310, plan rule 4): no full-screen windows any more (opts.fullscreen is ignored: every window
+	-- opens framed at its size, capped to the screen by UI.FitSize). Main menu windows tilt in 3D on PC (UI/Tilt).
+	local tiltSide = Tilt.SideOf(id)
+	if tiltSide and headless() then
+		-- (harness: flat, at its side, with a marker tools/ui_render.luau turns into a CSS perspective)
+		New("Folder", { Name = tiltSide == "left" and "TiltLeft" or "TiltRight", Parent = frame })
+		local w = frame.Size.X.Offset
+		restPos = tiltSide == "left" and UDim2.new(0, 20 + w / 2, 0.53, 0) or UDim2.new(1, -(20 + w / 2), 0.53, 0)
+	elseif tiltSide then
+		local rp = Tilt.Attach(id, frame, tiltSide, function()
+			return rootScale.Scale
 		end)
-		UI.Tooltip(maxBtn, function()
-			return UI.FullPref[id] and "Shrink to a window" or "Full screen", T.Gold
-		end)
-		win.maxBtn = maxBtn
+		if rp then
+			restPos = rp
+			win.tilted = tiltSide
+		end
+	elseif Tilt.Any() then
+		frame.Parent = overGui -- (the HUD gui is hidden while a tilted window is open)
 	end
 	function win:Destroy()
 		if openWindows[id] == win then
@@ -2453,7 +2392,7 @@ end
 -- ===== Tooltip =====
 -- 0.1.141: a dark inset card with a thin rim in the item's / button's color; readable body text (the first line is
 -- usually the <b>name</b>, drawn white; the rest in the soft body grey)
-local tip = New("Frame", { Name = "Tooltip", BackgroundColor3 = T.Inset, BackgroundTransparency = 0.04, Size = UDim2.fromOffset(290, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 60, Parent = gui })
+local tip = New("Frame", { Name = "Tooltip", BackgroundColor3 = T.Inset, BackgroundTransparency = 0.04, Size = UDim2.fromOffset(290, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 60, Parent = overGui }) -- (0.1.310: overlay, over tilted windows too)
 tip:SetAttribute("UIWin", true) -- window text rules inside (no black outline)
 UI.Corner(tip, 10)
 local tipStroke = New("UIStroke", { Color = T.Gold, Thickness = 1.5, Transparency = 0.15, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = tip })

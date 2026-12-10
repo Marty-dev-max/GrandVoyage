@@ -28,6 +28,7 @@ Settings.Values = {
 	navGuide = true,
 	activeSet = 3, -- v0.25.71 (new players start on Basic: Heavy Attack is ready from Lv1): the skill set the hotbar shows (keys 1-6, Shared/Modules/SkillSets)
 	autoRun = false, -- 0.1.198 (owner): run whenever you move, no double-tap W (Controllers/Sprint)
+	tiltMenus = not isMobile, -- GUI v2 phase D (0.1.310): main menu windows lean in 3D (UI/Tilt); phones stay flat
 	shipEasy = false, -- v0.25.155 (Plan-Ships-v2 #23): Easy ship physics = the hull stays level (ShipService reads it)
 	keys = "", -- rebound hotkeys (Controllers/Hotkeys), "Action=Key;..."
 	mapSeen = "", -- 0.1.68: sea cells you have sailed through (Controllers/HeldMap clears their cloud), hex bits
@@ -122,6 +123,7 @@ function Settings.Apply()
 	local UI = require(script.Parent.Parent.UI.UIKit)
 	UI.UserScale = v.uiScale
 	UI.Rescale()
+	UI.Tilt.SetEnabled(v.tiltMenus) -- (windows opened from now on)
 end
 
 function Settings.Set(key, value)

@@ -356,10 +356,15 @@ function Panels.Inventory(args)
 	local win = UI.Window("Inventory", "Inventory", UDim2.fromOffset(1180, 600), T.Ocean, "🎒", { fullscreen = true })
 	-- left: your character wearing your gear, with the equipment slots around it (tap a slot to inspect it)
 	local charPanel = UI.Card(win.body, UDim2.new(0.36, -10, 1, 0), T.PanelDeep)
-	local left = New("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0.36, 0, 0, 0), Size = UDim2.new(0.38, -10, 1, 0), Parent = win.body })
-	-- v0.25.68 (owner: the stall button rode above the title bar on big screens): it sits under the detail card now
-	local right = UI.Card(win.body, UDim2.new(0.26, 0, 1, -60))
-	right.Position = UDim2.new(0.74, 0, 0, 0)
+	-- GUI v2 phase D (0.1.310, plan rule 4): the item grid takes the whole right side; a picked item opens a small
+	-- POPUP card over the grid's right edge (the 3D item on its glow, details, EQUIP / USE / CARDS / SELL) with its own X
+	local left = New("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0.36, 0, 0, 0), Size = UDim2.new(0.64, 0, 1, -56), Parent = win.body })
+	local right = UI.Card(win.body, UDim2.new(0.3, 0, 1, -4))
+	right.Name = "ItemPopup"
+	right.AnchorPoint = Vector2.new(1, 0)
+	right.Position = UDim2.new(1, -2, 0, 0)
+	right.ZIndex = 40
+	right.Visible = false
 	-- the statue fills the panel (behind the gear slots) so there is plenty of room to drag it round, even on phones
 	local stage = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 1, -110), Parent = charPanel })
 	local refreshChar, setStageClass = classStage(charPanel, stage, { zoomStart = 1.25 }) -- smaller: the gear tiles covered the head
@@ -483,25 +488,33 @@ function Panels.Inventory(args)
 			table.insert(cellsByUid[uid], cell)
 		end
 	end
+	-- nothing picked: the popup closes (and the gold frame leaves the cell)
 	local function placeholder()
 		clear(right)
-		UI.List(right, nil, 8, Enum.HorizontalAlignment.Center)
-		New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 120), Parent = right })
-		local chip = UI.IconChip(right, "🔍", T.Ocean, 72)
-		chip.Rotation = -6
-		UI.Text(right, "SELECT AN ITEM", 18, T.Text, "Display", { TextXAlignment = Enum.TextXAlignment.Center })
-		UI.Text(right, "Tap an item to see its stats and use, equip or sell it.", 16, T.TextBody, "Semi", { TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 44) })
+		right.Visible = false
+		selectedUid = nil
+		for _, cells in pairs(cellsByUid) do
+			for _, c in ipairs(cells) do
+				if c.Parent then
+					UI.SlotSelect(c, false)
+				end
+			end
+		end
 	end
 	placeholder()
 
 	local function detail(entry, def)
 		clear(right)
+		if not right.Visible then
+			right.Visible = true
+			UI.Pop(right, 0.25)
+		end
 		local oldList = right:FindFirstChildOfClass("UIListLayout")
 		if oldList then
 			oldList:Destroy() -- (the empty-state placeholder stacks with a list; the detail view places things itself)
 		end
 		selectedUid = entry.uid
-		for uid, cells in pairs(cellsByUid) do
+		for _, cells in pairs(cellsByUid) do
 			for _, c in ipairs(cells) do
 				if c.Parent then
 					UI.SlotSelect(c, uid == selectedUid)
@@ -673,6 +686,12 @@ function Panels.Inventory(args)
 				cap.MaxTextSize = a[2] == "primary" and 22 or 18
 			end
 		end
+		-- the popup's own X (top-right corner of the preview)
+		local _, xh = UI.Button(right, "X", "danger", UDim2.fromOffset(36, 36), placeholder)
+		xh.Name = "PopupClose"
+		xh.AnchorPoint = Vector2.new(1, 0)
+		xh.Position = UDim2.new(1, -6, 0, 6)
+		xh.ZIndex = 10
 	end
 
 	-- an equipment slot around the character: the item's icon, or a faded hint of what goes there
@@ -914,14 +933,14 @@ function Panels.Inventory(args)
 		setStageClass(State.profile and State.profile.class)
 	end)
 	-- the stall: a labelled button under the detail card (the market stall icon + OPEN STALL)
-	local stallBtn, h = UI.Button(win.body, "🏪 Open Stall", "secondary", UDim2.new(0.26, 0, 0, 48), function()
+	local stallBtn, h = UI.Button(win.body, "🏪 Open Stall", "secondary", UDim2.fromOffset(240, 48), function()
 		Panels.StallSetup()
 	end)
 	UI.Tooltip(stallBtn, function()
 		return "Open Stall: sell your items to other players", T.Orange
 	end)
-	h.AnchorPoint = Vector2.new(0, 1)
-	h.Position = UDim2.new(0.74, 0, 1, 0)
+	h.AnchorPoint = Vector2.new(1, 1) -- (0.1.310: under the grid, bottom-right; the item popup covers it while open)
+	h.Position = UDim2.new(1, 0, 1, 0)
 end
 
 -- ===================== SKILLS / STATS / TALENTS = one window =====================
@@ -4977,6 +4996,11 @@ function Panels.Settings(args)
 			UI.DarkToggle(list, "Navigation Guide", v.navGuide, function(on)
 				Settings.Set("navGuide", on)
 			end, "Dotted line to the next island while sailing")
+			if not UI.IsMobile then
+				UI.DarkToggle(list, "Tilted Menus", v.tiltMenus, function(on)
+					Settings.Set("tiltMenus", on)
+				end, "Menus lean in 3D at the side of the screen. Off = flat in the middle")
+			end
 			UI.DarkToggle(list, "Easy Ship Physics", v.shipEasy, function(on)
 				Settings.Set("shipEasy", on)
 			end, "Your ship stays level: no heeling, gun ports never shut")

@@ -178,6 +178,14 @@ render = function(n, parentLayout, ppad)
 		if n.Rotation and n.Rotation ~= 0 then
 			table.insert(tf, "rotate(" .. n.Rotation .. "deg)")
 		end
+		-- GUI v2 phase D (0.1.310): a tilted window (UI/Tilt marks it with a TiltLeft / TiltRight child in the harness)
+		for _, c in ipairs(type(n.children) == "table" and n.children or {}) do
+			if c.name == "TiltLeft" or c.name == "TiltRight" then
+				table.insert(tf, 1, "perspective(1600px)")
+				table.insert(tf, string.format("rotateY(%ddeg)", c.name == "TiltLeft" and 16 or -16))
+				push(c.name == "TiltLeft" and "transform-origin:0% 50%" or "transform-origin:100% 50%") -- (turns on its near edge, like UI/Tilt)
+			end
+		end
 		if mods.scale and mods.scale ~= 1 then
 			table.insert(tf, "scale(" .. mods.scale .. ")")
 		end

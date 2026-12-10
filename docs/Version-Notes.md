@@ -4774,3 +4774,29 @@ New version notes go at the END of the remake section.
   - tools/ui_harness: party of 3 with userIds (you lead), Players:GetPlayerByUserId returns you; Crew guild tab shot.
   - To check in Studio (2 players): invite by name, KICK, the same colour dot on the HUD list / Party tab / map,
     map pins moving, ; opens the Sailors tab, Sailors orders still work, right skill list clicks cast.
+  * 0.1.310-remake GUI v2 phase D, tilted menus (owner: "ทำเฟสDต่อเลย"; plan docs/Plan-UI-v2.md sec 4a):
+  - New UI/Tilt: on PC the main menu windows lean in 3D at one side of the screen. UI.Window builds the frame as
+    before, then Tilt.Attach moves it into a SurfaceGui (FixedSize canvas = frame + 40 px margin, AlwaysOnTop,
+    LightInfluence 0, Face Back) on an invisible local Part under the camera. RenderStepped re-places the part
+    4 studs in front of the camera, sized from the live FOV (studs per px = 2 d tan(fov/2) / viewport Y) times the
+    UI scale, turned 16 degrees on its NEAR edge (the screen-side edge stays full size 20 px from the side, the far
+    edge recedes: a wide window never grows off the screen). ZOffset follows the window stack (UI restack).
+  - Sides (Tilt.SIDE): right = Inventory, Stats, Skills, Talents, PearlShop, Settings, Refine; left = Quests, Crew,
+    Pets, Index, Boss, Job. Everything else (World Map, Shipyard, confirm boxes, Card reveal, cutscenes) stays flat.
+  - A ScreenGui always draws over SurfaceGuis, so while a tilted window is open the main gui (HUD) is disabled
+    (UI.SetHudHidden). New overlay ScreenGui "GrandVoyageOverlay" (DisplayOrder 60, same UI scale): the tooltip
+    lives there now, and a flat window opened while a tilted one is up is parented there.
+  - No full-screen mode any more: the opts.fullscreen block in UI.Window is gone (no slim bar, no shrink button,
+    WindowButtons holds the X only); every window opens framed at its UI.FitSize. UI.FullPref / win.resized stay
+    for old callers (win.full is always nil now).
+  - Bag (Panels.Inventory): the item grid takes the right 64 %; the detail card is now a POPUP ("ItemPopup", 30 %
+    wide, over the grid's right edge, UI.Pop in) shown when an item is picked, with its own X (PopupClose) that
+    clears the selection. Actions unchanged (Equip / Unequip / Use / Cards / Sell...). Open Stall sits bottom-right.
+  - Settings -> Interface -> "Tilted Menus" (settings.tiltMenus, default on for PC, off and hidden on touch
+    screens): applies to windows opened after the change.
+  - Harness: no camera, so a tilted window opens flat at its side with a TiltLeft / TiltRight Folder;
+    tools/ui_render.luau turns it into perspective(1600px) rotateY(+-16deg) with the origin on the near edge.
+  - To check in Studio (PC): windows readable and clickable while tilted (buttons, scroll, grid cells, Loadout
+    drag in Skills = UIDragDetector inside a SurfaceGui), HUD hidden while one is open and back after closing,
+    tooltips over tilted windows, a confirm box (Sell) shows over the Bag, camera zoom / FOV kick does not move the
+    window, Settings toggle off = flat centred windows. Phone: windows flat as before.

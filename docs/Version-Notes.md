@@ -4607,3 +4607,20 @@ New version notes go at the END of the remake section.
     chapters (Castaway choice, their secrets) can be run without a new character. Dev tab Origin Chapters: Origin:
     Castaway / Origin: Marine Cadet buttons. A wrong id answers with the current Origin and the list.
   - Admin `trials` "step:<QuestId>": put the main story back (e.g. "step:T05") after "open" jumped it to E05.
+
+* 0.1.304-remake (S3 lane; offline only, NOT run in Studio): chapter 1 split in two + the armada boss renamed.
+  - Plan-Origins-v2 Q6, the plan's proposal: chapter 1 part 1 = the prologue on the home island (C3 Tutorial +
+    mini boss, then sail to Daybreak, unchanged); part 2 = chapter "1b" in `Config/OriginChapters` (`Ch1_<Origin>`,
+    `n = 1`, `label = "1b"`): 4-5 short steps back on the home island, unlock Lv 10 + main step T13 ("Next Port:
+    Conch Bay", i.e. Daybreak's training done) and not in the prologue (`unlock.where` = the locked text). Endings: a
+    Rare Special title (ShellBearer, AcademyGraduate, FirstPoster, RumholdNewblood, PageFinder), supplies, small rep for
+    Cadet / Outlaw. Chapter 2 does not wait for 1b. `ch.label or ch.n` is what the view, banners and tracker show.
+  - `Config/BossNames`: `N.ArmadaAdmiral = { full, short }` is the only place the Iron Armada boss is named; Monsters,
+    Items (cape, maul desc), Legends (#21 name + hints + steps), Quests (Iron Tide trial) and Titles (FleetBreaker)
+    build their text from it. Now "Don Kriex" / "Kriex" (owner exception recorded in CLAUDE.md, 10 Dec). Id
+    `ArmadaAdmiral` unchanged.
+  - Admin `chapter` takes 1 / 1:last / 1:reset; Dev grid buttons added. test.luau "origin chapters" = 15 chapters,
+    walks Ch1_Outlaw to its end, checks the Lv 10 + prologue gates.
+  - Still open: Plan-Origins-v2 Q7 (sea-1 structure: swap order / re-theme / boss traits), waiting for the owner's pick.
+  - To check in Studio: 1b unlock banner after Daybreak's training at Lv 10 (each Origin), its steps on the home island
+    (Outlaw: BlackMarket + PirateChief talks count), the boss name on the Barracuda boss, cape and Legend #21.

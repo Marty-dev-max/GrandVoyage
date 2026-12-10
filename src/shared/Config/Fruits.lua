@@ -322,7 +322,7 @@ F.Slingshot = { Range = 70, MinDist = 8, Cooldown = 2.5, Speed = 95, GrabSeconds
 -- Fruit users sink: they last this long in the sea before the waves drag them ashore
 F.SinkSeconds = 1.5
 F.DrownPerSecond = 0.07 -- fraction of max HP a fruit user loses every second once its breath is gone (no wash-ashore)
--- 0.1.326 (owner: "drain strength, sink slowly, the breath bar drops in gulps, THEN the HP"): a fruit user in the sea
+-- 0.1.331 (owner: "drain strength, sink slowly, the breath bar drops in gulps, THEN the HP"): a fruit user in the sea
 -- loses its strength (WalkSpeed x Strength, no swimming) and sinks at SinkSpeed studs/s; its breath (PlayerService,
 -- player attribute SeaBreath 0..1) drops by 1/Chunks every ChunkEvery seconds, and only at 0 does DrownPerSecond
 -- start. Out of the sea the breath comes back at RefillPerSecond (fraction of full per second).

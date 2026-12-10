@@ -1,4 +1,4 @@
--- WaterFX (0.1.326, owner: "a splash whenever something goes into the water"). Client-only and cosmetic, so every
+-- WaterFX (0.1.331, owner: "a splash whenever something goes into the water"). Client-only and cosmetic, so every
 -- client sees every splash without a network message:
 --  * a scan every SCAN s finds loose (unanchored) parts near the camera crossing the sea surface on the way down
 --    (players, monsters, NPCs, crates, ship debris...), one splash per assembly (cooldown), sized by fall speed and

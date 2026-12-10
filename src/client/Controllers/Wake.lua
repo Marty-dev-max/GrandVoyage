@@ -4,7 +4,7 @@
 --    trail opens into a V behind a fast ship and stays a narrow ribbon behind a slow one;
 --  * churned water straight behind the stern (bigger, slower blocks);
 --  * bow spray above SPRAY_SPEED: small blocks thrown up and out from the bow, falling back with gravity.
---  * 0.1.326 (owner: "the boat leaves a wake of WAVES"): raised water-coloured wave crests, a Kelvin-like echelon
+--  * 0.1.331 (owner: "the boat leaves a wake of WAVES"): raised water-coloured wave crests, a Kelvin-like echelon
 --    that rolls outward from both quarters (divergent crests) + crests across the track behind the stern
 --    (transverse); count, height and spread grow with speed. A rowed dinghy makes them too (any ship in
 --    workspace.Ships), and every oar stroke rings a ripple (Wake.Ripple, called by Controllers/Rowing).
@@ -188,7 +188,7 @@ local function stepShips(dt, now, cam)
 				spawn("churn", p, back * st.speed * 0.08, sz, sz * 1.6, 1.6 + math.random() * k, CHURN)
 			end
 		end
-		-- wave crests (0.1.326): divergent echelons from both quarters + transverse crests across the track
+		-- wave crests (0.1.331): divergent echelons from both quarters + transverse crests across the track
 		local fwd = -back
 		st.waveAcc += st.speed * dt
 		local wn = 0

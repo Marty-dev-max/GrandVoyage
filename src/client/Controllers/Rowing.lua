@@ -128,7 +128,7 @@ local function step(dt)
 			local k = 1 - math.exp(-EASE * dt)
 			st.lift += (want - st.lift) * k
 			st.turn += ((want == 1 and 1 or 0) - st.turn) * k
-			-- 0.1.326: each catch (blade dips in) rings a ripple + a little froth at both blades
+			-- 0.1.331: each catch (blade dips in) rings a ripple + a little froth at both blades
 			if want == 1 and not st.dug then
 				st.dug = true
 				st.ripple = true

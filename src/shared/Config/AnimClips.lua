@@ -721,7 +721,7 @@ end
 C.SwimIdle = { rig = "R15", loop = true, priority = "Action", length = 1.6, keys = {
 	{ t = 0, pose = tread(1) }, { t = 0.8, pose = tread(-1) }, { t = 1.6, pose = tread(1) },
 } }
--- 0.1.326 (owner: "kick the water, then glide and slow down, in a rhythm"): one breaststroke cycle for a body that
+-- 0.1.331 (owner: "kick the water, then glide and slow down, in a rhythm"): one breaststroke cycle for a body that
 -- Controllers/Swim lays along the way it swims (so "overhead" points ahead). t 0 = legs drawn in, t 0.1 = the KICK
 -- (legs snap straight together, arms shoot forward), glide in a streamline, then the arms sweep out and back in while
 -- the knees draw up for the next kick. Swim restarts the track at every kick (its speed pulse peaks at t 0.1), so keep

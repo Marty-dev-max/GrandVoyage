@@ -3,7 +3,7 @@
 -- swim up, let go and you drift back up slowly. Breath only runs out under the surface; out of breath you are pushed
 -- up. Swimming on top is limited too (Swim.SeaSeconds) so the sea is crossed by ship. The server (PlayerService)
 -- enforces both limits independently. The underwater look and sound are in Controllers/Underwater.
--- 0.1.326 (owner: "kick, then glide and slow down, in a rhythm; the body points where it swims; a trail of bubbles at
+-- 0.1.331 (owner: "kick, then glide and slow down, in a rhythm; the body points where it swims; a trail of bubbles at
 -- every kick; leap and burst out of the water; fruit users lose their strength, sink slowly, the breath bar drops in
 -- gulps, then the HP"):
 --  * strokes: every Stroke.Period s a kick (speed ramps to Peak x, then glides down toward Glide x); the SwimStroke
@@ -64,7 +64,7 @@ local outOfBreath = false
 local float, tilt, sinkForce, normalSpeed
 local bar, barFill, barText, diveBtn, ticks
 local barPos = UDim2.new(0.5, 0, 1, -128)
--- strokes + tilt (0.1.326)
+-- strokes + tilt (0.1.331)
 local strokeT = 99 -- seconds since the last kick
 local stroking = false
 local pitch = 0 -- body pitch: 0 upright, pi/2 flat, pi head-down

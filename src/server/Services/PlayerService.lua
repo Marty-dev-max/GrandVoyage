@@ -1490,7 +1490,7 @@ function PS.Start()
 		return false
 	end
 	local underTime = {}
-	local seaBreath, gulpAt = {}, {} -- fruit users in the sea (0.1.326)
+	local seaBreath, gulpAt = {}, {} -- fruit users in the sea (0.1.331)
 	Players.PlayerRemoving:Connect(function(pl)
 		swimTime[pl] = nil
 		underTime[pl] = nil
@@ -1526,7 +1526,7 @@ function PS.Start()
 			local sank = root and hum and hum.Health > 0 and root.Position.Y < GameConfig.SeaLevel - SWIM.MaxDepth - 12 and not onShip
 			-- Cursed Fruit users cannot swim: the sea drags them under and they DROWN (HP drains) until they get out or die
 			local drowning = player:GetAttribute("Fruit") ~= nil and inSea and root.Position.Y < GameConfig.SeaLevel - 1 and swimTime[player] >= FruitsCfg.SinkSeconds
-			-- 0.1.326 (owner): the sea drains a fruit user's breath in gulps (1/Chunks every ChunkEvery s, player
+			-- 0.1.331 (owner): the sea drains a fruit user's breath in gulps (1/Chunks every ChunkEvery s, player
 			-- attribute SeaBreath 0..1 drawn by Controllers/Swim); HP only drains once the breath is gone
 			local DR = FruitsCfg.Drown
 			if drowning then

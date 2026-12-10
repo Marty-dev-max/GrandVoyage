@@ -5035,3 +5035,36 @@ New version notes go at the END of the remake section.
     (106480527966070, Approved) through Studio MCP open_cloud_invoke after the owner approved this worktree's
     assets/anims folder; id in Config/Animations + assets/anims/uploaded.json, so live servers play the backpedal
     too (Anim.Playable is true everywhere now).
+  * 0.1.331-remake (water lane; owner: "a wave wake behind rowed / sailed boats, a splash when anything goes in, kick
+    then glide in a rhythm, the body points where it swims, bubble trails at every kick, leap out of the water with a
+    camera punch, fruit users lose strength, sink slowly, the breath bar drops in gulps, THEN the HP"):
+    `Controllers/Wake` adds kind "wave" (raised CREST-coloured slabs that swell then flatten): divergent crests from
+    both stern quarters every CREST_SPACING studs travelled (swept ~55 deg off the track, rolling outward) + transverse
+    crests across the track; height / length / life scale with speed (k). Pool 320 -> 520. `Wake.Ripple(pos, radius,
+    height)` = expanding ring of crests, `Wake.Froth(pos, n, spread)`. `Controllers/Rowing`: every catch (blade dips
+    in) rings a ripple + froth (within 260 studs). New `Controllers/WaterFX` (client, cosmetic, no network): every
+    0.06 s GetPartBoundsInBox in a slab around SeaLevel near the camera (Exclude World / Ships / FX folders), any
+    unanchored assembly falling faster than 15 studs/s over open water (raycast Include World / Handmade: Ocean or
+    nothing = water) splashes once per 1.2 s: VFX.Splash + Wake.Ripple (+ a 2nd ring when big) + froth + bubbles +
+    Splash / WaterPlunge sound; power from fall speed x mass^0.35. `WaterFX.Splash(pos, power)`,
+    `WaterFX.Bubbles(pos, n, spread)` (one pooled ParticleEmitter, Tex.bubble). Swim no longer plays Splash itself.
+    `Controllers/Swim`: GameConfig.Swim.Stroke {Period 0.95, Peak 1.8, Glide 0.62, Decay 3.6}: a kick every Period
+    while moving / diving / rising, WalkSpeed and dive / rise speed x strokeK (ramp to Peak in 0.08 s, exp decay to
+    Glide, mean ~0.95). New clip `SwimStroke` (AnimClips, length = Period, kick at t 0.1, restarted at each kick via
+    track.TimePosition); NOT uploaded: Swim.StrokeClip() = SwimStroke when Animations has its id or in Studio, else the
+    old Swim crawl. Tilt: AlignOrientation `SwimTilt` (MaxTorque 1e7, Resp 14) + Humanoid.AutoRotate false while
+    swimming; pitch = atan2(horizontal, vertical intent), capped 78 deg at the surface, 150 deg diving, 0.1 rad when
+    treading; Shift Lock faces the camera. Root float target lerps SurfaceOffset -> ProneOffset 0.45 by sin(pitch).
+    Kick = 3 bubble puffs from the feet (root-space down) over 0.2 s, + froth + small ripple at the surface. Leap: a
+    rise that started >= LeapMinDepth 5 deep reaching depth 0.6 -> setSwimming(false), leapGuard 0.35 s, velocity
+    up min(34 + depth x 0.9, 62) + 16 ahead, AlignOrientation `LeapTilt` head-up then rolled head-first (destroyed at
+    1.1 s or when swimming restarts), WaterFX.Splash + CharAnim.Shake(0.55) (new export `CharAnim.Shake`). Space at
+    the surface still jumps out (now with a ripple). Fruit users: `Fruits.Drown` {Chunks 5, ChunkEvery 1.6,
+    RefillPerSecond 0.35, SinkSpeed 3.2, Strength 0.25}. Client: setSinking = LinearVelocity `SeaSink` (Line -3.2,
+    force 1.6 g) + WalkSpeed x 0.25, Swimming state, SwimIdle at 0.5 speed (CharAnim), Sprint blocked
+    (Swim.IsSinking). Server (PlayerService overboard loop): while drowning, SeaBreath (player attribute 0..1) drops
+    1/Chunks every ChunkEvery s; DrownPerSecond HP only at 0; out of the sea it refills (full after a respawn) and
+    the attribute clears at 1. The bar shows SeaBreath with chunk dividers; each drop = the lost piece falls off,
+    shake + flash + bounce, bubbles from the mouth, WaterSurface pitch 1.45, small shake; at 0 "DROWNING!" blinks.
+    Checks: selene (no new warnings), test.luau, ui_harness clean. NOT seen in Studio yet (lock held by S2 QA):
+    first thing to look at is whether the Humanoid in Swimming state fights SwimTilt (jitter / stays upright).

@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.330-remake",
+	Version = "0.1.331-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -434,7 +434,7 @@ local GameConfig = {
 		SeaFloorY = -44, -- the island bases reach down to here
 		SurfaceOffset = 1.4, -- root part sits this far below the sea surface (head above water)
 		JumpOutVelocity = 58, -- enough to climb onto a dock
-		-- 0.1.326 (owner): strokes in a rhythm, not a constant speed. Every Period s a kick: speed ramps to Peak x in
+		-- 0.1.331 (owner): strokes in a rhythm, not a constant speed. Every Period s a kick: speed ramps to Peak x in
 		-- 0.08 s, then glides down toward Glide x (Decay per second). Average ~0.95 x Speed. Clip SwimStroke.
 		Stroke = { Period = 0.95, Peak = 1.8, Glide = 0.62, Decay = 3.6 },
 		-- swim up fast (rise from LeapMinDepth or deeper) and you burst out of the water: LeapVelocity up (+ depth x

@@ -116,7 +116,7 @@ local function addShake(amount)
 	local k = tonumber(require(script.Parent.Settings).Values.screenShake) or 1
 	shake = math.min(1.2, shake + amount * math.clamp(k, 0, 1))
 end
-CharAnim.Shake = addShake -- 0.1.326: Swim's leap out of the water punches the camera
+CharAnim.Shake = addShake -- 0.1.331: Swim's leap out of the water punches the camera
 
 -- hitstop: freeze my swing for a beat when it connects (at the strike frame)
 local function hitstop(dur)
@@ -228,7 +228,7 @@ function CharAnim.Start()
 		elseif hum and hum.Health > 0 and Flight.IsFlying() then
 			want = v.Magnitude > 6 and "Fly" or "FlyIdle"
 		elseif hum and hum.Health > 0 and Swim.IsSwimming() then
-			-- 0.1.326: kick-glide strokes (Swim restarts the clip at every kick), also when diving / rising straight
+			-- 0.1.331: kick-glide strokes (Swim restarts the clip at every kick), also when diving / rising straight
 			want = (Swim.IsStroking() or Vector3.new(v.X, 0, v.Z).Magnitude > 2) and Swim.StrokeClip() or "SwimIdle"
 		elseif hum and hum.Health > 0 and Swim.IsSinking() then
 			want = "SwimIdle" -- a fruit user in the sea: weak, slow flailing

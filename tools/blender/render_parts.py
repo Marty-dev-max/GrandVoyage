@@ -97,7 +97,11 @@ for k, p in enumerate(images):
     mix.inputs[2].default_value = (c[0] ** 2.2, c[1] ** 2.2, c[2] ** 2.2, 1)
     t.links.new(tex.outputs["Color"], mix.inputs[1])
     t.links.new(mix.outputs[0], bs.inputs["Base Color"])
-    t.links.new(tex.outputs["Alpha"], bs.inputs["Alpha"])
+    am = t.nodes.new("ShaderNodeMath")  # decal opacity (0.1.357 scar layers)
+    am.operation = "MULTIPLY"
+    am.inputs[1].default_value = p.get("a", 1)
+    t.links.new(tex.outputs["Alpha"], am.inputs[0])
+    t.links.new(am.outputs[0], bs.inputs["Alpha"])
     bs.inputs["Roughness"].default_value = 0.9
     m.materials.append(mt)
 
@@ -155,6 +159,7 @@ cam.clip_end = 2000
 scene.camera = co
 scene.render.engine = "CYCLES"
 scene.cycles.samples = 24
+scene.cycles.transparent_max_bounces = 32  # stacked face layers (eyes x4, mouth, scar layers) went black at 8
 scene.cycles.device = "CPU"
 scene.render.resolution_x, scene.render.resolution_y = W, H
 scene.render.filepath = out

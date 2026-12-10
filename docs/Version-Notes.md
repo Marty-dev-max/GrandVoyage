@@ -5344,3 +5344,20 @@ New version notes go at the END of the remake section.
     console errors. Bug found: Sword_StanceLegs restarted every ~0.43 s on a mob being nudged (speed hovering at the
     single 1.5 threshold). MobFighter.Step now uses hysteresis (moving above 3 studs/s, still below 1, keep the
     previous state between) and changes the leg loop at most every 0.5 s (mob.legsAt).
+  * 0.1.357-remake (owner feedback 11 Dec: scars too geometric + sliders per layer; bust as one form):
+    Scars v2 (tools/gen_scars.py): 14 organic PNGs (bent tapered cuts, ragged edges, shadow / rim / core / highlight,
+    irregular stitches, zigzag, burn blotches, scrape streaks), uploaded to FaceImages scar2..15. Looks: `look.scars` =
+    up to `Looks.ScarLayers` (3) layers {t, x, y, r, w, l, o}; `Looks.ScarTypes[t]` = default {x, y, r, bw, bl},
+    `Looks.ScarSliders` ranges (x/y -50..50, r 0..359, w/l 25..250 %, o 10..100 %), `Looks.ScarLayer(t)` defaults,
+    Sanitize converts the old `look.scar` via `Looks.OldScars` (mirrored types); Limits.scar removed. VoxelChar draws
+    each layer as its own decal plate on the head front, turned by CFrame.Angles(0, 0, r), clamped to the face, decal
+    tint = skin lerp (198,132,124) 0.35, Transparency 1 - o/100, z just behind the eye layers (Faces.lua only touches
+    eye* / mouth* plates). SurfaceGui + Rotation was not used: SurfaceGuis do not draw in ViewportFrame tiles.
+    Creator: SCARS tab swaps the colour panel for the layer panel (SCAR 1-3 / + ADD, 6 drag sliders, RESET, REMOVE);
+    a tile sets the selected layer's type (None removes it); `Menu.EditPick(key, n)` = tile pick for tests (harness
+    snapshot menu_edit_scars). ModelFactory NPC scars = one default layer. Tools: export_char `scardemo` mode,
+    decal alpha exported + multiplied in render_parts (transparent_max_bounces 32: stacked face layers went black).
+    Bust (VoxelChar BUST): one height field across the chest, cell 0.07 / depth step 0.03 (was 0.045 / 0.02), valley
+    at the sternum, teardrop side (flat at the collarbone, fullest at `peak`, rounds under, lower under each side).
+    Single shirt colour, no band parts. The thin lines seen in 3x close-ups are the voxel depth steps; coarser grids
+    (0.1-0.14) were tried and read blockier, so 0.07 stays. Shirt pieces still cut per bust row (femFit SLABS).

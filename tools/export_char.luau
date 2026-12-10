@@ -54,7 +54,7 @@ local function dump(model, offset)
 			local dec = d:FindFirstChild("FaceDecal")
 			if dec then
 				local tc = dec.Color3
-				table.insert(out.parts, { img = "assets/faces/" .. dec:GetAttribute("Img") .. ".png", cf = cfArr(cf * roblox.CFrame.new(0, 0, -0.012)), size = { d.Size.X, d.Size.Y, 0 }, color = { tc.R, tc.G, tc.B } })
+				table.insert(out.parts, { img = "assets/faces/" .. dec:GetAttribute("Img") .. ".png", cf = cfArr(cf * roblox.CFrame.new(0, 0, -0.012)), size = { d.Size.X, d.Size.Y, 0 }, color = { tc.R, tc.G, tc.B }, a = 1 - dec.Transparency })
 			end
 		end
 	end
@@ -262,6 +262,46 @@ elseif mode == "bust" then
 		end
 	end
 	print("bodies", table.concat(bodies, ","))
+elseif mode == "scardemo" then
+	-- 0.1.357: scar layers with slider settings, heads only, front + 3/4 (lune run ... out.json scardemo)
+	local L = Looks.ScarLayer
+	local function with(t, k)
+		local s = L(t)
+		for key, v in k or {} do
+			s[key] = v
+		end
+		return s
+	end
+	local demos = {
+		{ "F6D0AA", { L(2) } },
+		{ "C68C62", { L(5), with(6, { x = -28, y = -18 }), with(9, { o = 70 }) } },
+		{ "7C5236", { with(2, { x = 0, y = -5, r = 45, w = 180, l = 150 }), with(15, { x = -30, y = 30 }) } },
+		{ "EABE96", { L(3), with(10, { o = 55 }), with(12, { x = 24, r = 20 }) } },
+		{ "A06C48", { with(4, { x = 26, y = 26, r = 30, w = 70, l = 70 }), with(14, { o = 40 }), L(11) } },
+	}
+	for i, d in demos do
+		local look = Looks.Default()
+		look.skin, look.hair, look.hair1 = d[1], 3, "1C1A22"
+		look.scars = d[2]
+		for vi, yaw in { 0, 0.6 } do
+			local m = VC.Preview(look, "Islander", 1)
+			local drop = {}
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") and p:GetAttribute("Limb") ~= "Head" and p.Name ~= "Root" then
+					table.insert(drop, p)
+				end
+			end
+			for _, p in drop do
+				p:Destroy()
+			end
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.CFrame = roblox.CFrame.Angles(0, -yaw, 0) * p.CFrame
+				end
+			end
+			dump(m, roblox.Vector3.new(-((i - 1) * 2 + (vi - 1)) * 2.6, -4.2, 0))
+		end
+	end
 elseif mode == "tile" then
 	-- 0.1.63: one creator option tile (Menu TILE_VIEW numbers, kept in step by hand): args category, option index
 	local TORSO = { UpperTorso = true, LowerTorso = true, LeftUpperArm = true, RightUpperArm = true, LeftLowerArm = true, RightLowerArm = true, LeftHand = true, RightHand = true }
@@ -276,6 +316,9 @@ elseif mode == "tile" then
 	local v = VIEW[cat]
 	local look = Looks.Random(rng(4))
 	look[cat] = n
+	if cat == "scar" then
+		look.scars = { Looks.ScarLayer(n) }
+	end
 	local m = VC.Preview(look, "Islander", 1)
 	if v[3] then
 		local drop = {}
@@ -307,6 +350,9 @@ elseif mode == "heads" then
 		n += 1
 		local look = Looks.Default()
 		look[cat] = i
+		if cat == "scar" then -- 0.1.357: scars are layers
+			look.scars = { Looks.ScarLayer(i) }
+		end
 		look.hair1 = tints[(i % #tints) + 1]
 		look.hair2 = tints[((i + 3) % #tints) + 1]
 		look.skin = skins[(i % #skins) + 1]
@@ -344,7 +390,7 @@ elseif mode == "heads" then
 					local dec = d:FindFirstChild("FaceDecal")
 					if dec then
 						local tc = dec.Color3
-						table.insert(out.parts, { img = "assets/faces/" .. dec:GetAttribute("Img") .. ".png", cf = cfArr(cf * roblox.CFrame.new(0, 0, -0.012)), size = { d.Size.X, d.Size.Y, 0 }, color = { tc.R, tc.G, tc.B } })
+						table.insert(out.parts, { img = "assets/faces/" .. dec:GetAttribute("Img") .. ".png", cf = cfArr(cf * roblox.CFrame.new(0, 0, -0.012)), size = { d.Size.X, d.Size.Y, 0 }, color = { tc.R, tc.G, tc.B }, a = 1 - dec.Transparency })
 					end
 				end
 			end

@@ -547,7 +547,7 @@ function MF.NPC(name, color, hatKind)
 			elseif k == "beard" then
 				look.beard = idx(Looks.Beards, v) -- 0.1.237
 			elseif k == "scar" then
-				look.scar = idx(Looks.Scars, v)
+				look.scars = { Looks.ScarLayer(idx(Looks.Scars, v)) } -- 0.1.357: one scar layer at its default place
 			elseif k == "hat" then
 				hatKind = v
 			elseif k ~= "mark" and k ~= "race" and k ~= "variant" then

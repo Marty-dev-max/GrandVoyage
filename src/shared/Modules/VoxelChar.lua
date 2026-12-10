@@ -395,13 +395,12 @@ end
 
 -- build every block of a look. place(partName) -> CFrame, Size of that body part; emit(block, partName, cframe)
 VC.Rest = REST -- limb rest poses (tools/export_char.luau dresses previews with Accessory.Build)
--- 0.1.350 female bust (owner: a soft round "water balloon", not stacked slabs): one teardrop per side on a fine grid.
--- cell = column size (studs), dz = depth step; cx / rx = lobe centre / half width (x torso width); tc = centre height (0 = top of the
--- UpperTorso, 1 = bottom), up / down = how far it reaches above / below the centre (x torso height; a long gentle
--- slope above, a short round bottom); depth = studs out at the fullest point; slope < 2 makes the top a straight-ish
--- slope into the chest; narrow = how much narrower the top is; round < 0.5 = a fuller, rounder front;
--- bands = slices that shirt pieces are cut at to ride the curve.
-local BUST = { cell = 0.045, dz = 0.02, cx = 0.215, rx = 0.215, tc = 0.38, up = 0.21, down = 0.15, depth = 0.3, slope = 1.55, narrow = 0.2, round = 0.6, bands = 7 }
+-- 0.1.357 female bust (owner: one natural form across the chest, sloping down from the collarbone, a calmer grid):
+-- cell = column size, dz = depth step (studs); cx = where each side is fullest, rx = how far it rounds off past
+-- that (x torso width); top / peak / bottom = where it starts under the collarbone, is fullest and ends (0 = top of
+-- the UpperTorso, 1 = bottom); depth = studs out at the fullest point; slope > 1 = a longer flat start before the
+-- slope; valley = how deep the dip at the sternum is (0 none, 1 down to the chest).
+local BUST = { cell = 0.07, dz = 0.03, cx = 0.19, rx = 0.17, top = 0.1, peak = 0.4, bottom = 0.56, depth = 0.3, slope = 1.5, valley = 0.28 }
 -- female limbs: { width scale, outward shift (studs) }
 local FEMALE_LIMBS = {
 	LeftUpperArm = { 0.78, -0.06 }, RightUpperArm = { 0.78, -0.06 }, LeftLowerArm = { 0.76, -0.04 }, RightLowerArm = { 0.76, -0.04 },
@@ -558,59 +557,62 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 			local h = (r[2] - r[1]) * Hh
 			block("UpperTorso", Vector3.new(W * r[3] + 0.02, h + 0.02, D * r[4] + 0.04), CFrame.new(0, Hh / 2 - (r[1] + r[2]) / 2 * Hh, 0), torsoC, i == 1 and "UpperTorso" or "Waist")
 		end
-		-- bust (0.1.350, owner: "it reads as several long slabs stuck together; make it look like a soft water balloon,
-		-- sculpted in finer voxels"): each side is a soft teardrop sculpted on a fine grid (BUST.cell studs), fuller and
-		-- round low down, sloping smoothly into the chest above, narrower at the top in the front view, with a cleavage
-		-- line at the middle. The cells are merged into boxes (FV.Mesh) and kept out of Coplanar like the fine hair.
-		-- It is always clothed: every cell takes the shirt's torso colour.
+		-- bust (0.1.357, owner: "not two separate blocky spheres: one natural bust that blends into the shirt, a gradual
+		-- slope down from the collarbone (teardrop from the side), connected across the sternum, voxel grid like the rest
+		-- of the body"): ONE form across the chest on a coarser grid than 0.1.353 (BUST.cell, closer to the body's step).
+		-- From the side: it starts flat under the collarbone (BUST.top), slopes down evenly to the fullest point
+		-- (BUST.peak) and rounds back under (BUST.bottom, lower under each side than at the middle). From the front: full
+		-- over each side, a shallow valley at the sternum (BUST.valley, none at the collarbone), round at the outer edges.
+		-- Always clothed (torsoC).
 		local face = -(D / 2)
-		local rx, cx = W * BUST.rx, W * BUST.cx
-		local yc = Hh / 2 - BUST.tc * Hh
-		local rUp, rDown = BUST.up * Hh, BUST.down * Hh
-		local function depthAt(dx, dy) -- studs out of the chest at (dx from the lobe centre, dy up from it); 0 = off it
-			local ry = dy > 0 and rUp or rDown
-			local wx = rx * (dy > 0 and (1 - BUST.narrow * math.min(1, dy / ry)) or 1)
-			local e = (math.abs(dx) / wx) ^ 2 + (dy > 0 and (dy / ry) ^ BUST.slope or (-dy / ry) ^ 2.2)
-			if e >= 1 then
+		local cx, rx = W * BUST.cx, W * BUST.rx
+		local function across(x, valley, reach) -- 0..1 over the width (reach scales how far it rounds off past cx)
+			local a = math.abs(x)
+			if a <= cx then
+				return 1 - valley * (1 - a / cx) ^ 2
+			end
+			local u = (a - cx) / (rx * reach)
+			return u < 1 and math.sqrt(1 - u * u) or 0
+		end
+		local function depthAt(x, t) -- studs out of the chest at x (from the middle), t (0 = top of the UpperTorso)
+			if t < BUST.top then
 				return 0
 			end
-			return BUST.depth * (1 - e) ^ BUST.round
+			if t <= BUST.peak then -- the slope from the collarbone: narrower and shallower going up
+				local u = (t - BUST.top) / (BUST.peak - BUST.top)
+				return BUST.depth * across(x, BUST.valley * u, 0.55 + 0.45 * u) * math.sin(u * math.pi / 2) ^ BUST.slope
+			end
+			-- under the fullest point each side rounds off on its own: lowest under its middle, higher at the sternum
+			local side = math.abs(x) <= cx and cx or rx
+			local w = math.max(0, 1 - (math.abs(math.abs(x) - cx) / side) ^ 2)
+			local bottom = BUST.peak + (BUST.bottom - BUST.peak) * (0.3 + 0.7 * w)
+			local v = (t - BUST.peak) / (bottom - BUST.peak)
+			return v < 1 and BUST.depth * across(x, BUST.valley, 1) * math.sqrt(1 - v * v) or 0
 		end
-		-- a height field: each BCell x BCell column of the front gets its own depth in BUST.dz steps (finer than the
-		-- cell, so the front reads as one smooth dome instead of a few wide terraces), and columns of the same depth
-		-- merge into one box that runs from the chest out to that depth (no stacked layers behind it)
+		-- a height field on BUST.cell columns: each column stands out by its own depth in BUST.dz steps; columns of the
+		-- same depth merge into one box from the chest out (FV.Mesh), so the steps stay few and soft
 		local BCell, dz = BUST.cell, BUST.dz
-		local nx, nUp, nDown = math.ceil(rx / BCell), math.ceil(rUp / BCell), math.ceil(rDown / BCell)
-		for _, sx in ipairs({ -1, 1 }) do
-			local cells = FV.Set()
-			for iy = -nDown, nUp - 1 do
-				for ix = -nx, nx - 1 do
-					local dx = (ix + 0.5) * BCell
-					if (sx * cx + dx) * sx > 0.012 then -- each side stays on its own half: a clean cleavage line
-						local k = math.floor(depthAt(dx, (iy + 0.5) * BCell) / dz + 0.5)
-						if k > 0 then
-							FV.Put(cells, ix, iy, 0, k)
-						end
-					end
+		local nx, ny = math.ceil((cx + rx) / BCell), math.ceil((BUST.bottom - BUST.top) * Hh / BCell)
+		local y0 = Hh / 2 - BUST.top * Hh
+		local cells = FV.Set()
+		for iy = 0, ny - 1 do
+			for ix = -nx, nx - 1 do
+				local k = math.floor(depthAt((ix + 0.5) * BCell, BUST.top + (iy + 0.5) * BCell / Hh) / dz + 0.5)
+				if k > 0 then
+					FV.Put(cells, ix, iy, 0, k)
 				end
 			end
-			FV.Mesh(cells, function(X0, X1, Y0, Y1, _, _, k)
-				local out = k * dz
-				local size = Vector3.new((X1 - X0 + 1) * BCell + 0.004, (Y1 - Y0 + 1) * BCell + 0.004, out + 0.034)
-				local rel = CFrame.new(sx * cx + (X0 + X1 + 1) / 2 * BCell, yc + (Y0 + Y1 + 1) / 2 * BCell, face + 0.03 - out / 2 - 0.002)
-				fineBlock("UpperTorso", size, rel, torsoC, "Bust")
-			end)
 		end
-		-- the bands shirt pieces are cut at and ride on (t0, t1, depth out, lobe width x W), sampled from the shape
+		FV.Mesh(cells, function(X0, X1, Y0, Y1, _, _, k)
+			local out = k * dz
+			fineBlock("UpperTorso", Vector3.new((X1 - X0 + 1) * BCell + 0.004, (Y1 - Y0 + 1) * BCell + 0.004, out + 0.034),
+				CFrame.new((X0 + X1 + 1) / 2 * BCell, y0 - (Y0 + Y1 + 1) / 2 * BCell, face + 0.03 - out / 2 - 0.002), torsoC, "Bust")
+		end)
+		-- the bands shirt pieces are cut at and ride on (t0, t1, depth out, width x W): one per row of the bust
 		local SLABS = {}
-		local tTop, tBot = BUST.tc - BUST.up, BUST.tc + BUST.down
-		for i = 0, BUST.bands - 1 do
-			local t0, t1 = tTop + (tBot - tTop) * i / BUST.bands, tTop + (tBot - tTop) * (i + 1) / BUST.bands
-			local deep = 0
-			for k = 0, 4 do
-				deep = math.max(deep, depthAt(0, (BUST.tc - (t0 + (t1 - t0) * k / 4)) * Hh))
-			end
-			table.insert(SLABS, { t0, t1, deep, BUST.rx * 2 })
+		for iy = 0, ny - 1 do
+			local t0 = BUST.top + iy * BCell / Hh
+			table.insert(SLABS, { t0, t0 + BCell / Hh, depthAt(cx, t0 + 0.5 * BCell / Hh), (BUST.cx + BUST.rx) * 2 })
 		end
 		-- shirt pieces drawn after this (vest panels, jackets, stripes, plates, buttons...) are cut at the same slice
 		-- lines: wraps shrink to the slice, side panels slide in with the side, front pieces sit on the bust
@@ -957,11 +959,38 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 	faceLayer(e .. "_iris2", 0.04, 0.24, 0.92, 0.46, C("eyes2"), 3)
 	faceLayer(e .. "_over", 0.04, 0.24, 0.92, 0.46, nil, 4)
 	faceLayer("mouth" .. look.mouth, 0.27, 0.64, 0.46, 0.23, nil, 5)
-	-- 0.1.350 (owner: scars as a picture on the face, not voxel plates): one full-face image per Looks.Scars entry
-	-- (tools/gen_scars.py), BEHIND the eye / mouth layers (z 0) so a cut across the eye leaves the eye readable. The
-	-- image is light: Color3 multiplies it into a scar tone made from the skin, so it fits every skin colour.
-	if (look.scar or 1) > 1 then
-		faceLayer("scar" .. look.scar, 0, 0, 1, 1, skin:Lerp(Color3.fromRGB(214, 116, 120), 0.55), 0)
+	-- scars (0.1.350 face images; 0.1.357 layers the player places with sliders, Looks.ScarSliders): each layer is
+	-- its own plate in front of the face, turned / stretched / faded as set, BEHIND the eye and mouth layers so a cut
+	-- across the eye leaves the eye readable. A plate never leaves the face: one larger than the face shrinks to fit
+	-- and its centre is clamped so its turned box stays on the face. The images are light: Color3 multiplies them
+	-- into a muted pinkish-brown made from the skin, so they blend with every skin colour.
+	local scarTint = skin:Lerp(Color3.fromRGB(198, 132, 124), 0.35)
+	for i, s in ipairs(look.scars or {}) do
+		local def, id = Looks.ScarTypes[s.t], FaceImages["scar" .. tostring(s.t)]
+		if def and id then
+			local sw, sl = def[4] * s.w / 100 * H, def[5] * s.l / 100 * H
+			local a = math.rad(s.r)
+			local hx = math.abs(sw / 2 * math.cos(a)) + math.abs(sl / 2 * math.sin(a))
+			local hy = math.abs(sw / 2 * math.sin(a)) + math.abs(sl / 2 * math.cos(a))
+			local fitS = math.min(1, H / 2 / hx, H / 2 / hy)
+			sw, sl, hx, hy = sw * fitS, sl * fitS, hx * fitS, hy * fitS
+			local px = math.clamp(s.x / 100 * H, -(H / 2 - hx), H / 2 - hx)
+			local py = math.clamp(s.y / 100 * H, -(H / 2 - hy), H / 2 - hy)
+			local plate = newBlock(Vector3.new(sw, sl, 0.02), WHITE, "FaceLayer")
+			plate.Transparency = 1
+			plate.CastShadow = false
+			local d = Instance.new("Decal")
+			d.Name = "FaceDecal"
+			d.Face = Enum.NormalId.Front
+			d.Texture = id
+			d.Color3 = scarTint
+			d.Transparency = 1 - s.o / 100
+			d.ZIndex = 0
+			d:SetAttribute("Img", "scar" .. s.t)
+			d.Parent = plate
+			-- the head's front is -Z and screen-left is +X; turning about +Z reads clockwise from the front
+			emit(plate, "Head", headCF * CFrame.new(-px, py, -H / 2 - 0.0122 - i * 0.001) * CFrame.Angles(0, 0, a), hsize)
+		end
 	end
 	if type(look.mark) == "string" then
 		faceLayer("mark" .. look.mark, 0, 0, 1, 1, nil, 6) -- v0.25.91: monster face marks (scar, stubble, clown paint ...)

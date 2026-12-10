@@ -756,6 +756,7 @@ local function buildEdit()
 	screens.edit = f
 	local category = "hair"
 	local target = "hair1"
+	local scarSel = 1 -- 0.1.357: the scar layer the SCARS tab and its sliders edit
 
 	-- ===== left: category sidebar + options grid (0.1.62, owner ref: a clear creator; every option named in a tile) =====
 	-- dark backing plates so the text reads over the 3D scene
@@ -826,7 +827,11 @@ local function buildEdit()
 				if vp then
 					vp:ClearAllChildren()
 					local look = table.clone(base)
-					look[cat.key] = n
+					if cat.key == "scar" then -- 0.1.357: a tile shows its scar alone, at its default place
+						look.scars = n > 1 and { Looks.ScarLayer(n) } or {}
+					else
+						look[cat.key] = n
+					end
 					local ok, model = pcall(VoxelChar.Preview, look, her, var, nil, { lite = cat.key ~= "hair" })
 					if ok and model then
 						if view.limbs then
@@ -868,6 +873,30 @@ local function buildEdit()
 			end
 		end)
 	end
+	local function pickOption(cat, n)
+		if cat.key == "scar" then
+			-- 0.1.357: the tile sets the selected layer's type (at that type's place, keeping its size and
+			-- opacity); None removes the layer
+			local scars = editing.look.scars or {}
+			editing.look.scars = scars
+			local cur = scars[scarSel]
+			if n == 1 then
+				if cur then
+					table.remove(scars, scarSel)
+				end
+			else
+				local layer = Looks.ScarLayer(n)
+				if cur then
+					layer.w, layer.l, layer.o = cur.w, cur.l, cur.o
+				end
+				scars[math.min(scarSel, #scars + 1)] = layer
+			end
+			scarSel = math.clamp(scarSel, 1, math.max(1, math.min(Looks.ScarLayers, #scars + (n == 1 and 0 or 1))))
+		else
+			editing.look[cat.key] = n
+		end
+		refreshEdit()
+	end
 	local function buildGrid(cat)
 		gridCat = cat
 		for _, t in ipairs(tiles) do
@@ -891,8 +920,7 @@ local function buildEdit()
 			t.Activated:Connect(function()
 				if editing then
 					Audio.Play("BlkTick", { volume = 0.5 })
-					editing.look[cat.key] = n
-					refreshEdit()
+					pickOption(cat, n)
 				end
 			end)
 			tiles[n] = t
@@ -913,6 +941,11 @@ local function buildEdit()
 		for k in pairs(Looks.Limits) do
 			if k ~= gridCat.key then
 				table.insert(parts, k .. tostring(look[k]))
+			end
+		end
+		if gridCat.key ~= "scar" then
+			for _, s in ipairs(look.scars or {}) do
+				table.insert(parts, string.format("s%d.%d.%d.%d.%d.%d.%d", s.t, s.x, s.y, s.r, s.w, s.l, s.o))
 			end
 		end
 		local key = table.concat(parts, ",")
@@ -990,6 +1023,114 @@ local function buildEdit()
 	local lockNote = label(panel, "", 9, Color3.fromRGB(255, 160, 90), { Position = UDim2.fromOffset(14, 120), Size = UDim2.fromOffset(302, 40), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 5, Visible = false })
 	local presets = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 346), Size = UDim2.fromOffset(300, 116), Parent = panel })
 	New("UIGridLayout", { CellSize = UDim2.fromOffset(42, 26), CellPadding = UDim2.fromOffset(6, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = presets })
+
+	-- 0.1.357 (owner: sliders per scar layer): in the SCARS tab the color panel gives way to the layer panel: layer
+	-- buttons, then POS X / POS Y / ANGLE / WIDTH / LENGTH / OPACITY sliders (Looks.ScarSliders), RESET / REMOVE
+	local scarPanel = pixelFrame(right, { LayoutOrder = 4, Size = UDim2.fromOffset(330, 470), BackgroundColor3 = Color3.fromRGB(10, 10, 16), Visible = false })
+	local layerRow = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 14), Size = UDim2.fromOffset(302, 36), Parent = scarPanel })
+	UI.List(layerRow, Enum.FillDirection.Horizontal, 8)
+	local layerBtns = {}
+	for k = 1, Looks.ScarLayers do
+		local b = pixelButton(layerRow, "SCAR " .. k, PIXEL.panelHi, UDim2.fromOffset(95, 34), function()
+			local n = editing and #(editing.look.scars or {}) or 0
+			if k <= n + 1 then
+				scarSel = k
+				refreshEdit()
+			end
+		end, { LayoutOrder = k })
+		b.TextSize = 10
+		layerBtns[k] = b
+	end
+	local scarHint = label(scarPanel, "", 10, PIXEL.gold, { Position = UDim2.fromOffset(14, 60), Size = UDim2.fromOffset(302, 26), TextWrapped = true })
+	local scarRows = {}
+	local dragScar
+	local function layerNow()
+		return editing and editing.look.scars and editing.look.scars[scarSel]
+	end
+	local function setScar(sl, input)
+		local s, row = layerNow(), scarRows[sl.key]
+		if not s or not row then
+			return
+		end
+		local inset = GuiService:GetGuiInset()
+		local x = (input.Position.X + inset.X - row.bar.AbsolutePosition.X) / math.max(1, row.bar.AbsoluteSize.X)
+		local v = math.floor(sl.min + math.clamp(x, 0, 1) * (sl.max - sl.min) + 0.5)
+		if v ~= s[sl.key] then
+			s[sl.key] = v
+			refreshEdit()
+		end
+	end
+	for i, sl in ipairs(Looks.ScarSliders) do
+		local y = 92 + (i - 1) * 52
+		local name = label(scarPanel, sl.label, 10, PIXEL.cream, { Position = UDim2.fromOffset(18, y), Size = UDim2.fromOffset(150, 16), TextWrapped = false })
+		local value = label(scarPanel, "", 10, Color3.fromRGB(120, 220, 255), { Position = UDim2.fromOffset(162, y), Size = UDim2.fromOffset(150, 16), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+		local bar = New("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = PIXEL.panelHi, BorderSizePixel = 0, Position = UDim2.fromOffset(24, y + 24), Size = UDim2.fromOffset(282, 12), Parent = scarPanel })
+		New("UIStroke", { Color = PIXEL.edge, Thickness = 2, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = bar })
+		local fill = New("Frame", { BackgroundColor3 = PIXEL.line, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), Parent = bar })
+		local knob = New("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.fromOffset(12, 22), Position = UDim2.fromScale(0, 0.5), Parent = bar })
+		New("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Parent = knob })
+		bar.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragScar = sl
+				setScar(sl, input)
+			end
+		end)
+		scarRows[sl.key] = { name = name, value = value, bar = bar, fill = fill, knob = knob, sl = sl }
+	end
+	UserInputService.InputChanged:Connect(function(input)
+		if dragScar and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			setScar(dragScar, input)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragScar = nil
+		end
+	end)
+	local resetBtn, resetHolder = pixelButton(scarPanel, "RESET", PIXEL.panelHi, UDim2.fromOffset(140, 36), function()
+		local s = layerNow()
+		if s then
+			editing.look.scars[scarSel] = Looks.ScarLayer(s.t)
+			Audio.Play("BlkTick", { volume = 0.5 })
+			refreshEdit()
+		end
+	end, { Position = UDim2.fromOffset(16, 414) })
+	resetBtn.TextSize = 11
+	local removeBtn, removeHolder = pixelButton(scarPanel, "REMOVE", PIXEL.panelHi, UDim2.fromOffset(140, 36), function()
+		if layerNow() then
+			table.remove(editing.look.scars, scarSel)
+			scarSel = math.max(1, math.min(scarSel, #editing.look.scars))
+			Audio.Play("BlkTick", { volume = 0.5 })
+			refreshEdit()
+		end
+	end, { Position = UDim2.fromOffset(172, 414) })
+	removeBtn.TextSize = 11
+	removeBtn.TextColor3 = Color3.fromRGB(255, 120, 110)
+	local function refreshScars(look)
+		local scars = look.scars or {}
+		scarSel = math.clamp(scarSel, 1, math.min(Looks.ScarLayers, #scars + 1))
+		for k, b in ipairs(layerBtns) do
+			local on, open = k == scarSel, k <= #scars + 1
+			b.Text = (not scars[k] and k == #scars + 1) and "+ ADD" or ("SCAR " .. k)
+			b.BackgroundColor3 = on and PIXEL.cream or PIXEL.panelHi
+			b.TextColor3 = on and Color3.fromRGB(30, 26, 40) or (open and Color3.new(1, 1, 1) or Color3.fromRGB(110, 116, 150))
+		end
+		local s = scars[scarSel]
+		scarHint.Text = s and ("SCAR " .. scarSel .. ": " .. string.upper(Looks.Scars[s.t] or "")) or "PICK A SCAR ON THE LEFT"
+		for _, row in pairs(scarRows) do
+			local sl = row.sl
+			row.bar.Visible = s ~= nil
+			row.name.TextTransparency = s and 0 or 0.6
+			row.value.Text = s and (tostring(s[sl.key]) .. (sl.unit == "%" and "%" or (sl.unit == "deg" and " DEG" or ""))) or ""
+			if s then
+				local a = (s[sl.key] - sl.min) / (sl.max - sl.min)
+				row.fill.Size = UDim2.fromScale(a, 1)
+				row.knob.Position = UDim2.fromScale(a, 0.5)
+			end
+		end
+		resetHolder.Visible = s ~= nil
+		removeHolder.Visible = s ~= nil
+	end
 
 	local hsv = { 0, 0, 1 }
 	local function locked()
@@ -1112,7 +1253,13 @@ local function buildEdit()
 			grid.CanvasPosition = Vector2.zero
 		end
 		previewsFollow(look)
-		local pickedN = catDef and look[catDef.key] or 0
+		local isScar = catDef ~= nil and catDef.key == "scar"
+		if isScar then
+			refreshScars(look)
+		end
+		scarPanel.Visible = isScar
+		local layer = isScar and look.scars and look.scars[scarSel]
+		local pickedN = isScar and (layer and layer.t or 1) or (catDef and look[catDef.key] or 0)
 		gridHead.Text = catDef and catDef.list and string.format("%s  %d/%d", catDef.label, pickedN, #catDef.list) or ""
 		for n, t in ipairs(tiles) do
 			local on = n == pickedN
@@ -1133,7 +1280,7 @@ local function buildEdit()
 		spinBtn.Text = total > 0 and "ROLL RACE" or "NO ROLLS"
 		-- color targets for this category
 		local colors = catDef and catDef.colors or {}
-		colorTitle.Text = (catDef and catDef.label or "") .. " COLOR"
+		colorTitle.Text = isScar and "SCAR LAYERS" or ((catDef and catDef.label or "") .. " COLOR")
 		for i, b in ipairs(targetBtns) do
 			local key = colors[i]
 			b.Parent.Visible = key ~= nil
@@ -1176,6 +1323,18 @@ local function buildEdit()
 		end
 		showPreview(editing.look, editing.heritage, editing.variant)
 	end
+	-- (tests / tools: switch the creator to a category and pick an option there as a tile click does)
+	Menu.EditPick = function(key, n)
+		for _, c in ipairs(Looks.Categories) do
+			if c.key == key then
+				category = key
+				refreshEdit()
+				if n and editing then
+					pickOption(c, n)
+				end
+			end
+		end
+	end
 end
 
 -- ===== actions =====
@@ -1184,7 +1343,7 @@ function Menu.Edit(i)
 	local s = slots[i]
 	editing = {
 		slot = i,
-		look = s and table.clone(s.look) or Looks.Random(),
+		look = s and Looks.Sanitize(s.look) or Looks.Random(), -- (a fresh copy: the scar layers are tables too)
 		heritage = s and s.heritage or "Islander",
 		variant = s and s.variant or 1,
 		spins = s and s.spins or Looks.Spins,

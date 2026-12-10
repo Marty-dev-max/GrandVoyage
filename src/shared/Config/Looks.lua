@@ -55,17 +55,77 @@ L.Mouths = {
 }
 
 -- 0.1.237 (owner: "facial hair and scars in Edit Character"): voxel blocks on the fine grid (VoxelChar BEARDS / SCARS).
--- Facial hair takes its own color (beard1); a look without one follows Hair Color 1. Scars are thin skin-tone blocks
--- over the face; one-sided scars come as a left and a right entry (as seen in the tile, facing you).
+-- Facial hair takes its own color (beard1); a look without one follows Hair Color 1. Scars: see L.Scars below
+-- (face images in layers since 0.1.357).
 L.Beards = {
 	"None", "Stubble", "Pencil Mustache", "Curled Mustache", "Bushy Mustache", "Goatee", "Circle Beard", "Full Beard",
 	"Long Beard", "Mutton Chops", "Chin Strap", "Braided Beard", "Soul Patch", "Dagger Beard", "Wild Beard",
 }
+-- 0.1.357 (owner: "scars too geometric and too few; organic shapes, more distinct types, and sliders to place
+-- each one"): scars are face images (tools/gen_scars.py), up to L.ScarLayers of them per look in `look.scars`
+-- = { { t = type, x, y = centre (% of the face, x to the viewer's right, y up), r = angle (degrees clockwise),
+-- w, l = width / length (% of the type's base plate), o = opacity (%) }, ... }. The creator's SCARS tab picks the
+-- type of the selected layer; its sliders set the rest (L.ScarSliders). An old save's single `look.scar` (the
+-- 0.1.237 list with (L) / (R) entries) is turned into one layer (L.OldScars).
 L.Scars = {
-	"None", "Eye Slash (L)", "Eye Slash (R)", "Cheek Cut (L)", "Cheek Cut (R)", "Cross Scar (L)", "Cross Scar (R)",
-	"Stitched (L)", "Stitched (R)", "Claw Marks (L)", "Claw Marks (R)", "Nose Bridge", "Chin Nick", "Lip Scar",
-	"Forehead Scar",
+	"None", "Slash", "Jagged Slash", "Cross Scar", "Stitched Wound", "Claw Marks", "Twin Cuts", "Chin Nick", "Burn Patch",
+	"Scrape", "Split Lip", "Brow Notch", "Hook Scar", "Forehead Gash", "Puncture",
 }
+-- per type: default x, y, r (face fractions, degrees clockwise) and the base plate bw x bl (face widths; the images
+-- are drawn on that aspect, keep in step with gen_scars.py PLATES)
+L.ScarTypes = {
+	[2] = { -0.22, 0.02, -12, 0.2, 0.72 }, [3] = { 0, -0.08, 72, 0.22, 0.62 }, [4] = { -0.3, -0.24, 8, 0.32, 0.32 },
+	[5] = { 0.24, 0.04, 14, 0.3, 0.74 }, [6] = { -0.28, -0.16, -14, 0.36, 0.46 }, [7] = { 0.32, -0.22, -58, 0.22, 0.3 },
+	[8] = { 0.05, -0.42, 12, 0.1, 0.16 }, [9] = { 0.27, -0.2, 0, 0.36, 0.34 }, [10] = { -0.3, -0.24, -24, 0.28, 0.26 },
+	[11] = { 0.08, -0.26, -6, 0.08, 0.2 }, [12] = { -0.24, 0.2, -18, 0.08, 0.16 }, [13] = { 0.3, -0.14, 0, 0.2, 0.36 },
+	[14] = { 0, 0.34, 90, 0.16, 0.56 }, [15] = { 0.3, -0.16, 0, 0.16, 0.16 },
+}
+L.ScarLayers = 3
+L.ScarSliders = {
+	{ key = "x", label = "POS X", min = -50, max = 50 }, { key = "y", label = "POS Y", min = -50, max = 50 },
+	{ key = "r", label = "ANGLE", min = 0, max = 359, unit = "deg" }, { key = "w", label = "WIDTH", min = 25, max = 250, unit = "%" },
+	{ key = "l", label = "LENGTH", min = 25, max = 250, unit = "%" }, { key = "o", label = "OPACITY", min = 10, max = 100, unit = "%" },
+}
+-- a layer of type t at its default place
+function L.ScarLayer(t)
+	local d = L.ScarTypes[t]
+	if not d then
+		return nil
+	end
+	return { t = t, x = math.floor(d[1] * 100 + 0.5), y = math.floor(d[2] * 100 + 0.5), r = d[3] % 360, w = 100, l = 100, o = 100 }
+end
+-- the 0.1.237 list -> { type, mirrored }
+L.OldScars = { [2] = { 2 }, [3] = { 2, true }, [4] = { 7, true }, [5] = { 7 }, [6] = { 4 }, [7] = { 4, true }, [8] = { 5, true },
+	[9] = { 5 }, [10] = { 6 }, [11] = { 6, true }, [12] = { 3 }, [13] = { 8 }, [14] = { 11 }, [15] = { 14 } }
+local function cleanScars(look)
+	local out = {}
+	if type(look.scars) == "table" then
+		for i = 1, math.min(#look.scars, L.ScarLayers) do
+			local s = look.scars[i]
+			local t = type(s) == "table" and tonumber(s.t)
+			if t and L.ScarTypes[math.floor(t)] then
+				local layer = L.ScarLayer(math.floor(t))
+				for _, sl in ipairs(L.ScarSliders) do
+					local v = tonumber(s[sl.key])
+					if v and v == v then
+						layer[sl.key] = math.clamp(math.floor(v + 0.5), sl.min, sl.max)
+					end
+				end
+				table.insert(out, layer)
+			end
+		end
+	else
+		local old = L.OldScars[tonumber(look.scar) or 1]
+		if old then
+			local layer = L.ScarLayer(old[1])
+			if old[2] then
+				layer.x, layer.r = -layer.x, (360 - layer.r) % 360
+			end
+			out[1] = layer
+		end
+	end
+	return out
+end
 
 -- Heritages (the game's own peoples): rolled with spins on the server. Each has looks VARIANTS rolled with it
 -- (weights; rarer variants exist) and small perks (Formulas.Compute). Cinderwing (0.1%) is special: its look is
@@ -201,14 +261,14 @@ L.ColorLabels = {
 }
 
 local STYLE_LIMITS = { body = #L.Bodies, hair = #L.Hair, eyes = #L.Eyes, mouth = #L.Mouths, shirt = #L.Shirts, pants = #L.Pants, shoes = #L.Shoes }
--- 0.1.237: beard / scar (1 = none) are kept apart so Random's draw order (seeded recruits) stays the same
+-- 0.1.237: beard (1 = none) is kept apart so Random's draw order (seeded recruits) stays the same; scars are
+-- layers (look.scars, cleanScars) since 0.1.357
 L.Limits = table.clone(STYLE_LIMITS)
 L.Limits.beard = #L.Beards
-L.Limits.scar = #L.Scars
 
 function L.Default()
 	return {
-		body = 1, hair = 1, eyes = 1, mouth = 1, shirt = 1, pants = 1, shoes = 1, beard = 1, scar = 1,
+		body = 1, hair = 1, eyes = 1, mouth = 1, shirt = 1, pants = 1, shoes = 1, beard = 1, scars = {},
 		hair1 = "462C1E", hair2 = "7A4A28", eyes1 = "3880EC", eyes2 = "243A96", shirt1 = "F4F4F4", shirt2 = "243A96",
 		pants1 = "243A96", pants2 = "181F46", shoes1 = "462C1E", shoes2 = "1C1A22", skin = "F6D0AA",
 	}
@@ -261,6 +321,7 @@ function L.Sanitize(look)
 			out[new] = L.Presets[n]
 		end
 	end
+	out.scars = cleanScars(look)
 	return out
 end
 
@@ -288,13 +349,13 @@ function L.Random(rng, classic)
 		look.hair2 = L.Hex(L.FromHex(look.hair1):Lerp(Color3.new(1, 1, 1), 0.25))
 	end
 	-- 0.1.237: now and then a beard (in the hair color) or a scar
-	look.beard, look.scar = 1, 1
+	look.beard, look.scars = 1, {}
 	if not classic then
 		if rng:NextNumber() < 0.3 then
 			look.beard = rng:NextInteger(2, #L.Beards)
 		end
 		if rng:NextNumber() < 0.15 then
-			look.scar = rng:NextInteger(2, #L.Scars)
+			look.scars = { L.ScarLayer(rng:NextInteger(2, #L.Scars)) }
 		end
 	end
 	return look

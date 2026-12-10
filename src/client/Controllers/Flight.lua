@@ -145,7 +145,11 @@ function Flight.Start()
 		local jumpHeld = UserInputService:IsKeyDown(Enum.KeyCode.Space) or UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonA) or h.Jump
 		if not flying then
 			local airborne = h.FloorMaterial == Enum.Material.Air
-			if Flight.CanFly() and airborne and jumpHeld then
+			-- 0.1.337 (S2 QA: Space held to swim up / leap turned a Cinderwing into flight under water): no takeoff while
+			-- swimming or sinking, nor after a leap out of the sea until Jump is let go
+			local Swim = require(script.Parent.Swim)
+			local wet = Swim.IsSwimming() or Swim.IsSinking() or Swim.LeapHeld()
+			if Flight.CanFly() and airborne and jumpHeld and not wet then
 				holdStart = holdStart or os.clock()
 				if os.clock() - holdStart >= TAKEOFF_HOLD then
 					holdStart = nil

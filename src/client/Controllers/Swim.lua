@@ -72,6 +72,7 @@ local face = Vector3.new(0, 0, -1)
 local riseFrom -- depth the current rise started at
 local leapGuard = 0 -- just leapt: not swimming yet even though still at the surface
 local lastSeaBreath = 1
+local leapHeld = false -- 0.1.337: leapt out with Jump held; Flight waits until it is let go
 
 local function shake(amount)
 	local ok, CharAnim = pcall(require, script.Parent.CharAnim)
@@ -390,6 +391,7 @@ local function leap(root, hum, from)
 	local up = math.min(CFG.LeapVelocity + from * CFG.LeapPerDepth, CFG.LeapMax)
 	local dir = face
 	leapGuard = os.clock() + 0.35
+	leapHeld = true
 	setSwimming(false, root, hum)
 	pcall(function()
 		hum:ChangeState(Enum.HumanoidStateType.Freefall)
@@ -436,6 +438,9 @@ end
 Swim.StrokeClip = function()
 	return STROKE_CLIP
 end
+Swim.LeapHeld = function()
+	return leapHeld
+end
 Swim.Depth = function()
 	return depth
 end
@@ -456,6 +461,9 @@ function Swim.Start()
 		end
 		if bar.Visible then
 			placeBar()
+		end
+		if leapHeld and os.clock() > leapGuard and not (UserInputService:IsKeyDown(Enum.KeyCode.Space) or UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonA) or hum.Jump) then
+			leapHeld = false
 		end
 		local surface = GameConfig.SeaLevel
 		-- deep enough counts as water even right above a reef or an island slope
@@ -655,6 +663,7 @@ function Swim.Start()
 	player.CharacterAdded:Connect(function()
 		swimming, sinking = false, false
 		savedStates = nil -- a new Humanoid starts with every state on
+		leapHeld = false
 		float, tilt, sinkForce = nil, nil, nil
 		breath = maxBreath()
 		depth, seaTime, outOfBreath, diveHeld = 0, 0, false, false

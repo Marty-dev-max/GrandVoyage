@@ -5133,3 +5133,8 @@ New version notes go at the END of the remake section.
     by k) = ProSoundEffects "Wood Scrape Gritty Sliding On Ground Dirt 2" rbxassetid://9120958412 (pitch 0.75).
     Helmsman SAIL TO stops at radius + 150, past the ramp (ends ~126 studs out), so it never scrapes.
     Checks: selene 0 errors, test.luau, zfight audit FLICKER 8 = baseline (same groups), UNDER 0, SLIVER +7, dock/launch depth diag. NOT seen in Studio yet.
+  * 0.1.337-remake (water lane, S2 QA on 0.1.335: states 114/114 Swimming, strokes 22-25 -> ~9.8 every 0.95 s, tilt
+    -78 no jitter, dive, breath bar 6 px above TokiBars, splash + WaterPlunge: PASS). Conflict: a flyer (Cinderwing /
+    Blaze / Haze FruitSpace) holding Space to rise or through a leap hit Flight's TAKEOFF_HOLD under water (PlatformStand
+    blips while rising, a leap turned into flight). Flight now refuses takeoff while Swim.IsSwimming / IsSinking or
+    Swim.LeapHeld() (set by the leap, cleared once Jump is released after the 0.35 s leap guard).

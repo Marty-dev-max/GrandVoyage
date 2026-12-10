@@ -735,6 +735,15 @@ local function stroke(arm, armZ, elbow, thigh, thighZ, knee, head)
 		UpperTorso = { 0, 0, 0 }, Head = { head, 0, 0 },
 	}
 end
+-- 0.1.339 (owner: "Q at the surface dives under"): duck dive, played once over SwimStroke (Action2) while Swim
+-- tips the body head-first: jackknife at the waist with the arms reaching down, then the legs swing up and the
+-- body straightens into a streamline
+C.SwimDive = { rig = "R15", loop = false, priority = "Action2", length = 0.6, keys = {
+	{ t = 0, pose = { RightUpperArm = { 160, 0, 10 }, LeftUpperArm = { 160, 0, -10 }, UpperTorso = { -10, 0, 0 }, Head = { -10, 0, 0 }, RightUpperLeg = { 10, 0, 0 }, LeftUpperLeg = { 10, 0, 0 } } },
+	{ t = 0.15, pose = { RightUpperArm = { 178, 0, 4 }, LeftUpperArm = { 178, 0, -4 }, UpperTorso = { -45, 0, 0 }, Head = { -20, 0, 0 }, RightUpperLeg = { 50, 0, 0 }, LeftUpperLeg = { 50, 0, 0 } } },
+	{ t = 0.35, pose = { RightUpperArm = { 178, 0, 2 }, LeftUpperArm = { 178, 0, -2 }, UpperTorso = { -15, 0, 0 }, Head = { -10, 0, 0 }, RightUpperLeg = { -15, 0, 0 }, LeftUpperLeg = { -15, 0, 0 }, RightLowerLeg = { -20, 0, 0 }, LeftLowerLeg = { -20, 0, 0 } } },
+	{ t = 0.6, pose = { RightUpperArm = { 178, 0, 2 }, LeftUpperArm = { 178, 0, -2 }, UpperTorso = { 0, 0, 0 }, Head = { -6, 0, 0 }, RightUpperLeg = { -4, 0, 0 }, LeftUpperLeg = { -4, 0, 0 }, RightLowerLeg = { 0, 0, 0 }, LeftLowerLeg = { 0, 0, 0 } } },
+} }
 C.SwimStroke = { rig = "R15", loop = true, priority = "Action", length = 0.95, keys = {
 	{ t = 0, pose = stroke(135, 18, 95, 42, 22, -105, 14) }, -- knees drawn in, hands at the chin
 	{ t = 0.1, pose = stroke(176, 6, 0, -6, 2, 0, -6) }, -- KICK: legs snap shut, arms shoot ahead

@@ -126,6 +126,7 @@ return {
 	Swim = 91099400179029,
 	SwimIdle = 115305803147236,
 	SwimStroke = 139416861138299,
+	SwimDive = 122252221818217,
 	Sword_Backhand = 99445270243006,
 	Sword_Slash = 132980425071665,
 	Sword_Stance = 115582854767950,

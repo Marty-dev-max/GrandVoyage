@@ -1491,6 +1491,7 @@ local function overShip(sh, pos, extra)
 end
 
 -- v0.25.155 (#29): what a special weapon does to a ship it hits
+local ROW_COAST = 2.5 -- 0.1.339: studs/s^2 a rowed boat slows by once nobody rows it
 local HARPOON_SLOW, HARPOON_SECONDS, FIRE_SECONDS = 0.45, 6, 8
 local TEST_RADIUS = 380 -- v0.25.155 (#21): how far a test sail may go from its launch spot
 local function specialHit(gun, s, damage, srcShip, player)
@@ -4786,6 +4787,14 @@ local function stepShip(ship, dt, now)
 	ship.maxSpeed = maxSpeed
 	local targetSpeed = ship.throttle >= 0 and ship.throttle * maxSpeed or ship.throttle * math.min(maxSpeed, 10 * SCALE)
 	local accel = (targetSpeed > ship.speed and 9 or 14) * SCALE
+	-- 0.1.339 (owner: "jump out while rowing and the boat slowly stops, nobody rows it"): a ship steered from an
+	-- oar bench with that seat empty coasts down to a stop (ROW_COAST studs/s^2); the throttle is kept, so sitting
+	-- back down rows on. Sailing ships keep their sails as before (0.1.47).
+	local helmSeat = ship.seat
+	if not ship.npc and helmSeat and not helmSeat.Occupant and ship.model and ship.model:GetAttribute("RowHelm") then
+		targetSpeed = 0
+		accel = ROW_COAST * SCALE
+	end
 	if ship.speed < targetSpeed then
 		ship.speed = math.min(targetSpeed, ship.speed + accel * dt)
 	else

@@ -1080,6 +1080,12 @@ function Combat.Dash()
 	if not r or not h or h.Health <= 0 or os.clock() < Combat.dashReadyAt then
 		return
 	end
+	-- 0.1.339 (owner): Q in the water = a duck dive at the surface / a burst kick under water (Controllers/Swim)
+	local Swim = require(script.Parent.Swim)
+	if Swim.IsSwimming() then
+		Swim.DiveDash()
+		return
+	end
 	if h.Sit or h:GetState() == Enum.HumanoidStateType.Swimming or h:GetAttribute("Stunned") or (h.Parent and h.Parent:GetAttribute("Downed")) then
 		return -- 0.1.100 (owner): no dash while knocked down
 	end

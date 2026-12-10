@@ -5153,3 +5153,12 @@ New version notes go at the END of the remake section.
     blocks (lower 2 studs covered) + BastionRock HarborWorks piles under water; no building / NPC buried.
     Dock LaunchCf offsets (99 / 116 studs from the markers, QA question) are identical in v70: not from the ramp.
     NOT seen in Studio yet.
+  * 0.1.339-remake (water lane, owner): (1) breath and swim time come back gradually: GameConfig.Swim.Recover
+    { BreathSurface 2.5, BreathLand 4, SeaLand 7 } per second; Swim.lua no longer zeroes seaTime on leaving the water,
+    the bar stays up on land as "CATCHING BREATH" (min of breath and swim) until full; PlayerService swimTime /
+    underTime drain at the same rates. (2) Q while swimming: Combat.Dash hands it to Swim.DiveDash (Swim.DiveDash
+    config: Depth 8 at Speed 24, burst up to 1.9x for 0.55 s, Cooldown 1): near the surface a duck dive (pitch 140,
+    SwimDive clip 122252221818217, Action2, small splash), under water just the burst kick. (3) Interact turns
+    ProximityPromptService.Enabled off while Humanoid.SeatPart is set (oar bench, helm, any Seat). (4) ShipService: a
+    player ship with RowHelm (captain rows from the oar bench) and an empty HelmSeat coasts to 0 at ROW_COAST 2.5
+    studs/s^2 x SCALE; throttle is kept so sitting back down rows on. Sailing ships unchanged (0.1.47).

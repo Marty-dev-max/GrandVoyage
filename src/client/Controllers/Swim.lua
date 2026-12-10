@@ -72,6 +72,13 @@ local face = Vector3.new(0, 0, -1)
 local riseFrom -- depth the current rise started at
 local leapGuard = 0 -- just leapt: not swimming yet even though still at the surface
 local lastSeaBreath = 1
+-- 0.1.339 (owner: "Q at the surface dives under"): dive dash state
+local DD = CFG.DiveDash
+local diveUntil, diveTarget, burstUntil, diveReady = 0, 0, 0, 0
+local restShown = false -- the bar shows a breath / swim refill on land
+local function seaMax()
+	return CFG.SeaSeconds * (1 + (player:GetAttribute("SeaTimeBonus") or 0)) -- + Long Swell
+end
 local leapHeld = false -- 0.1.337: leapt out with Jump held; Flight waits until it is let go
 
 local function shake(amount)
@@ -261,8 +268,7 @@ local function setSwimming(on, root, hum)
 			hum.WalkSpeed = player:GetAttribute("BaseSpeed") or normalSpeed -- not a sprint speed caught on the way in
 		end
 		bar.Visible = false
-		depth = 0
-		seaTime = 0
+		depth = 0 -- 0.1.339: seaTime is NOT reset here; it recovers slowly on land (Recover.SeaLand)
 		stroking = false
 		riseFrom = nil
 		if diveBtn then
@@ -425,6 +431,32 @@ local function leap(root, hum, from)
 	shake(0.55)
 end
 
+-- Q while swimming (Combat.Dash hands it over): at / near the surface a duck dive (plunge DD.Depth studs down,
+-- head-first, SwimDive clip, a small splash), under water a strong kick; both burst ahead for DD.Time s
+function Swim.DiveDash()
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not swimming or not root or not hum or os.clock() < diveReady or outOfBreath then
+		return false
+	end
+	local now = os.clock()
+	diveReady = now + DD.Cooldown
+	burstUntil = now + DD.Time
+	if depth < 1.5 then
+		diveUntil = now + DD.Time
+		diveTarget = math.min(maxDepthHere(root, hum), depth + DD.Depth)
+		pitch = math.max(pitch, math.rad(100)) -- snap toward head-down, the AlignOrientation does the rest
+		if Anim.Playable("SwimDive") then
+			Anim.Play(hum, "SwimDive", { fade = 0.08 })
+		end
+		waterFX().Splash(root.Position, 0.35)
+		shake(0.1)
+	end
+	kick(root, hum, depth > 1.2)
+	return true
+end
+
 Swim.IsSwimming = function()
 	return swimming
 end
@@ -503,14 +535,19 @@ function Swim.Start()
 			local diving = diveHeld and not rising and not outOfBreath and depth < maxD - 0.05
 			local climbing = (rising or outOfBreath) and depth > 0.05
 			-- strokes: a kick every Period while moving; speed bursts and then glides down
-			stroking = moving or diving or (climbing and not outOfBreath)
+			local now = os.clock()
+			local dashing = now < burstUntil
+			local plunging = now < diveUntil
+			stroking = moving or diving or dashing or (climbing and not outOfBreath)
 			strokeT += dt
 			if stroking and strokeT >= SK.Period then
 				kick(root, hum, depth > 1.2)
 			end
 			local k = stroking and strokeK(strokeT) or 1
 			hum.WalkSpeed = CFG.Speed * favorSwim() * k
-			if outOfBreath then
+			if plunging and not outOfBreath then
+				depth = math.min(diveTarget, depth + DD.Speed * dt)
+			elseif outOfBreath then
 				depth = math.max(0, depth - CFG.RiseSpeed * 1.4 * dt)
 			elseif diveHeld and not rising then
 				depth = math.min(maxD, depth + CFG.DiveSpeed * favorSwim() * k * dt)
@@ -555,6 +592,9 @@ function Swim.Start()
 			else
 				want = 0.1 -- treading water, upright
 			end
+			if plunging then
+				want = math.rad(140) -- duck dive: head-first down
+			end
 			pitch += (want - pitch) * (1 - math.exp(-6 * dt))
 			tilt.CFrame = CFrame.lookAt(Vector3.zero, face) * CFrame.Angles(-pitch, 0, 0)
 			-- float: lying flat at the surface lifts the root a little so the head stays above water
@@ -565,7 +605,16 @@ function Swim.Start()
 			-- the stroke drives the body itself (the Humanoid's walk force is unreliable while tilted): kick burst,
 			-- glide down, and with no input the glide just bleeds out
 			local hv = root.AssemblyLinearVelocity
-			local horiz = moving and flat.Unit * (CFG.Speed * favorSwim() * k) or Vector3.new(hv.X, 0, hv.Z) * math.exp(-2.5 * dt)
+			local push = k
+			if dashing then
+				push = math.max(k, 1 + (DD.Burst - 1) * (burstUntil - now) / DD.Time)
+			end
+			local horiz
+			if moving or dashing then
+				horiz = (moving and flat.Unit or face) * (CFG.Speed * favorSwim() * push)
+			else
+				horiz = Vector3.new(hv.X, 0, hv.Z) * math.exp(-2.5 * dt)
+			end
 			float.VectorVelocity = Vector3.new(horiz.X, math.clamp((targetY - root.Position.Y) * 6, -30, 30), horiz.Z)
 			acc += dt
 			if acc > 0.4 then
@@ -585,24 +634,28 @@ function Swim.Start()
 					UI.Notice("🫧 OUT OF BREATH! SWIM UP!", T.Red)
 				end
 			else
-				breath = math.min(maxBreath(), breath + dt * 6)
+				-- 0.1.339 (owner: "breath and swim come back slowly, like catching your breath"): treading water
+				breath = math.min(maxBreath(), breath + CFG.Recover.BreathSurface * dt)
 				if breath >= maxBreath() * 0.5 then
 					outOfBreath = false
 				end
 			end
 			-- one bar: breath while under (or refilling), otherwise how long you can keep swimming
 			ticks.Visible = false
+			restShown = false
 			local kk, label
 			if submerged or breath < maxBreath() - 0.05 then
 				kk, label = breath / maxBreath(), "🫧 BREATH"
 			else
-				kk, label = math.max(0, 1 - seaTime / (CFG.SeaSeconds * (1 + (player:GetAttribute("SeaTimeBonus") or 0)))), "🏊 SWIM" -- + Long Swell
+				kk, label = math.max(0, 1 - seaTime / seaMax()), "🏊 SWIM"
 			end
 			barFill.Size = UDim2.fromScale(kk, 1)
 			barText.Text = kk < 0.25 and (submerged and "🫧 OUT OF BREATH!" or "🏊 TIRED: GET OUT!") or label
 			barText.TextColor3 = kk < 0.25 and Color3.fromRGB(255, 120, 120) or Color3.new(1, 1, 1)
 		else
-			breath = math.min(maxBreath(), breath + dt * 6)
+			-- 0.1.339: on land breath and swim time come back gradually (Recover), the bar shows it filling
+			breath = math.min(maxBreath(), breath + CFG.Recover.BreathLand * dt)
+			seaTime = math.max(0, seaTime - CFG.Recover.SeaLand * dt)
 			outOfBreath = false
 			-- a fruit user just pulled out: the server refills the breath, the bar shows it, then goes away
 			local sb = player:GetAttribute("SeaBreath")
@@ -613,9 +666,17 @@ function Swim.Start()
 				barFill.Size = UDim2.fromScale(sb, 1)
 				barText.Text = "🫧 CATCHING BREATH"
 				barText.TextColor3 = Color3.new(1, 1, 1)
-			elseif ticks.Visible then
+			elseif not player:GetAttribute("Fruit") and (breath < maxBreath() - 0.05 or seaTime > 0.05) then
+				bar.Visible = true
+				ticks.Visible = false
+				restShown = true
+				barFill.Size = UDim2.fromScale(math.clamp(math.min(breath / maxBreath(), 1 - seaTime / seaMax()), 0, 1), 1)
+				barText.Text = "🫧 CATCHING BREATH"
+				barText.TextColor3 = Color3.new(1, 1, 1)
+			elseif ticks.Visible or restShown then
 				ticks.Visible = false
 				bar.Visible = false
+				restShown = false
 				lastSeaBreath = 1
 			end
 		end
@@ -664,6 +725,7 @@ function Swim.Start()
 		swimming, sinking = false, false
 		savedStates = nil -- a new Humanoid starts with every state on
 		leapHeld = false
+		diveUntil, burstUntil, restShown = 0, 0, false
 		float, tilt, sinkForce = nil, nil, nil
 		breath = maxBreath()
 		depth, seaTime, outOfBreath, diveHeld = 0, 0, false, false

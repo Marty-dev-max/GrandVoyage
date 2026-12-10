@@ -265,6 +265,19 @@ function Interact.Start()
 		end
 	end)
 	ProximityPromptService.PromptHidden:Connect(hidePrompt)
+	-- 0.1.339 (owner: the "E SIT Bench seat" card sat over the boat while rowing): no prompt cards while seated
+	-- (oar bench, helm, any Seat); they come back when you stand up (jump off)
+	task.spawn(function()
+		while true do
+			local char = player.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local seated = hum ~= nil and hum.SeatPart ~= nil
+			if ProximityPromptService.Enabled == seated then
+				ProximityPromptService.Enabled = not seated
+			end
+			task.wait(0.15)
+		end
+	end)
 	for _, m in ipairs(CollectionService:GetTagged("NPC")) do
 		styleNameplate(m)
 	end

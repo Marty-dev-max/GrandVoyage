@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.338-remake",
+	Version = "0.1.339-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SandRamps = true, -- 0.1.336-remake: a sand ramp from the sea floor up onto every voxel island (VoxelBase.Ramp; map change = bump WORLD_VERSION)
 	SagaName = "Azure East Saga",
@@ -445,6 +445,12 @@ local GameConfig = {
 		-- 0.1.331 (owner): strokes in a rhythm, not a constant speed. Every Period s a kick: speed ramps to Peak x in
 		-- 0.08 s, then glides down toward Glide x (Decay per second). Average ~0.95 x Speed. Clip SwimStroke.
 		Stroke = { Period = 0.95, Peak = 1.8, Glide = 0.62, Decay = 3.6 },
+		-- 0.1.339 (owner: "breath and swim come back slowly, like catching your breath"): per second, breath seconds
+		-- treading water at the surface / on land, and swim (SeaSeconds) seconds on land. PlayerService mirrors it.
+		Recover = { BreathSurface = 2.5, BreathLand = 4, SeaLand = 7 },
+		-- 0.1.339 (owner: "Q at the surface dives under"): duck dive Depth studs at Speed studs/s, head-first, a burst
+		-- ahead up to Burst x Speed fading over Time s (under water Q is just the burst kick)
+		DiveDash = { Depth = 8, Speed = 24, Time = 0.55, Burst = 1.9, Cooldown = 1 },
 		StrokeAccel = 90, -- 0.1.335: studs/s^2 the SwimFloat force can push sideways (kick burst / glide follow it)
 		-- swim up fast (rise from LeapMinDepth or deeper) and you burst out of the water: LeapVelocity up (+ depth x
 		-- LeapPerDepth, capped LeapMax) and LeapForward ahead, with a splash and a camera punch

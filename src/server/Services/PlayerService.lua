@@ -1519,10 +1519,12 @@ function PS.Start()
 					p.lastPos = { math.floor(at.X * 10) / 10, math.floor(at.Y * 10) / 10, math.floor(at.Z * 10) / 10 }
 				end
 			end
-			swimTime[player] = inSea and (swimTime[player] or 0) + 0.5 or 0
+			-- 0.1.339 (owner): swim time and breath come back gradually (GameConfig.Swim.Recover), as on the client
+			local REC = SWIM.Recover
+			swimTime[player] = inSea and (swimTime[player] or 0) + 0.5 or math.max(0, (swimTime[player] or 0) - REC.SeaLand * 0.5)
 			-- diving (v0.22.4): breath only drains with the head under water, and refills fast at the surface
 			local under = inSea and root.Position.Y < GameConfig.SeaLevel - SWIM.SurfaceOffset - 2
-			underTime[player] = under and (underTime[player] or 0) + 0.5 or math.max(0, (underTime[player] or 0) - 3)
+			underTime[player] = under and (underTime[player] or 0) + 0.5 or math.max(0, (underTime[player] or 0) - (inSea and REC.BreathSurface or REC.BreathLand) * 0.5)
 			local sank = root and hum and hum.Health > 0 and root.Position.Y < GameConfig.SeaLevel - SWIM.MaxDepth - 12 and not onShip
 			-- Cursed Fruit users cannot swim: the sea drags them under and they DROWN (HP drains) until they get out or die
 			local drowning = player:GetAttribute("Fruit") ~= nil and inSea and root.Position.Y < GameConfig.SeaLevel - 1 and swimTime[player] >= FruitsCfg.SinkSeconds

@@ -29,7 +29,8 @@ end
 
 local function blocked(char)
 	local ok, swimming = pcall(function()
-		return require(script.Parent.Swim).IsSwimming()
+		local Swim = require(script.Parent.Swim)
+		return Swim.IsSwimming() or Swim.IsSinking() -- 0.1.326: a fruit user sinking has no strength to run
 	end)
 	local okF, flying = pcall(function()
 		return require(script.Parent.Flight).IsFlying()

@@ -4,6 +4,12 @@
 --    trail opens into a V behind a fast ship and stays a narrow ribbon behind a slow one;
 --  * churned water straight behind the stern (bigger, slower blocks);
 --  * bow spray above SPRAY_SPEED: small blocks thrown up and out from the bow, falling back with gravity.
+--  * 0.1.326 (owner: "the boat leaves a wake of WAVES"): raised water-coloured wave crests, a Kelvin-like echelon
+--    that rolls outward from both quarters (divergent crests) + crests across the track behind the stern
+--    (transverse); count, height and spread grow with speed. A rowed dinghy makes them too (any ship in
+--    workspace.Ships), and every oar stroke rings a ripple (Wake.Ripple, called by Controllers/Rowing).
+--  * `Wake.Ripple(pos, radius, height)` = an expanding ring of crests (splashes, oar strokes, swim kicks);
+--    `Wake.Froth(pos, n, spread)` = a puff of foam blocks on the surface. Controllers/WaterFX + Swim use both.
 -- Blocks ride the same wave surface VoxelSea draws (Shared/Modules/Waves) or the flat sea on Low. One pool of parts,
 -- moved with BulkMoveTo; the oldest block is reused when the pool is full.
 local RunService = game:GetService("RunService")
@@ -14,12 +20,14 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Wake = {}
 
 local SEA = GameConfig.SeaLevel
-local POOL = 320
+local POOL = 520
 local WAKE_NEAR = 520
 local MIN_SPEED = 3 -- studs/s before any foam shows
 local SPRAY_SPEED = 22
 local FOAM = Color3.fromRGB(240, 250, 252)
 local CHURN = Color3.fromRGB(196, 236, 240)
+local CREST = Color3.fromRGB(150, 222, 232) -- wave ridges: lighter than the sea, not foam-white
+local CREST_SPACING = 4.2 -- studs travelled per pair of divergent crests
 
 local folder
 local pool = {} -- { part, alive, t, life, pos, vel, size0, size1, kind, spin }
@@ -55,6 +63,49 @@ local function spawn(kind, pos, vel, size0, size1, life, color)
 	s.part.Color = color
 	s.part.Transparency = kind == "spray" and 0.05 or 0.15
 	s.part.Size = Vector3.one * size0
+	return s
+end
+
+-- a wave crest: a long low slab (len along dir) riding the surface, rising then flattening out as it fades
+local function spawnWave(pos, vel, dir, len0, len1, height, width, life, color)
+	local s = spawn("wave", pos, vel, len0, len1, life, color or CREST)
+	s.spin = 0
+	s.yaw = math.atan2(-dir.X, -dir.Z)
+	s.height = height
+	s.width = width
+	s.part.Transparency = 1
+	return s
+end
+
+function Wake.Ripple(pos, radius, height)
+	if #pool == 0 then
+		return
+	end
+	radius = math.max(radius or 6, 2)
+	height = height or 0.35
+	local n = math.clamp(math.floor(radius * 1.4), 8, 20)
+	local life = 0.9 + radius * 0.06
+	local r0 = math.max(0.6, radius * 0.22)
+	local a0 = math.random() * math.pi * 2
+	for i = 1, n do
+		local a = a0 + i / n * math.pi * 2
+		local out = Vector3.new(math.cos(a), 0, math.sin(a))
+		local tangent = Vector3.new(-out.Z, 0, out.X)
+		local p = Vector3.new(pos.X, 0, pos.Z) + out * r0
+		spawnWave(p, out * ((radius - r0) / life) * 1.5, tangent, 2 * math.pi * r0 / n * 1.25, 2 * math.pi * radius / n * 1.1, height, 0.35 + height * 0.6, life, CREST)
+	end
+end
+
+function Wake.Froth(pos, n, spread)
+	if #pool == 0 then
+		return
+	end
+	spread = spread or 1.5
+	for _ = 1, n or 4 do
+		local off = Vector3.new((math.random() - 0.5) * 2 * spread, 0, (math.random() - 0.5) * 2 * spread)
+		local sz = 0.35 + math.random() * 0.5
+		spawn("foam", Vector3.new(pos.X, 0, pos.Z) + off, off * 1.2, sz, sz * 2, 0.9 + math.random() * 0.8, FOAM)
+	end
 end
 
 local function shapeOf(model, root)
@@ -89,6 +140,8 @@ local function stepShips(dt, now, cam)
 			st.dir = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
 			st.acc = 0
 			st.sprayAcc = 0
+			st.waveAcc = 0
+			st.crossAcc = 0
 			ships[model] = st
 			model.Destroying:Connect(function()
 				ships[model] = nil
@@ -135,6 +188,29 @@ local function stepShips(dt, now, cam)
 				spawn("churn", p, back * st.speed * 0.08, sz, sz * 1.6, 1.6 + math.random() * k, CHURN)
 			end
 		end
+		-- wave crests (0.1.326): divergent echelons from both quarters + transverse crests across the track
+		local fwd = -back
+		st.waveAcc += st.speed * dt
+		local wn = 0
+		while st.waveAcc >= CREST_SPACING and wn < 3 do
+			st.waveAcc -= CREST_SPACING
+			wn += 1
+			local h = 0.22 + 0.42 * k
+			for _, side in ipairs({ -1, 1 }) do
+				-- crest lies swept back ~55 deg off the track and rolls outward
+				local dir = (back * 0.58 + right * side * 0.82).Unit
+				local p = stern + right * side * st.width * 0.75 + back * (math.random() * 1.5)
+				local len = (st.width * 0.55 + 2) * (0.7 + 0.35 * k)
+				local vel = right * side * (st.speed * 0.2 + 1.5) + fwd * st.speed * 0.04
+				spawnWave(p, vel, dir, len * 0.6, len * (1.6 + 0.5 * k), h, 0.6 + 0.5 * k, 2.4 + 1.2 * k, CREST)
+			end
+		end
+		st.crossAcc += st.speed * dt
+		if st.crossAcc >= CREST_SPACING * 1.6 then
+			st.crossAcc = 0
+			local p = stern + back * (1.5 + math.random())
+			spawnWave(p, back * st.speed * 0.06, right, st.width * 0.8, st.width * (1.5 + 0.4 * k), 0.16 + 0.3 * k, 0.8 + 0.4 * k, 1.8 + k, CREST)
+		end
 		-- bow spray
 		if st.speed > SPRAY_SPEED then
 			st.sprayAcc += dt * (st.speed - SPRAY_SPEED) * 0.9
@@ -169,7 +245,19 @@ local function stepPool(dt, now)
 			continue
 		end
 		local y
-		if s.kind == "spray" then
+		if s.kind == "wave" then
+			s.vel *= math.exp(-0.9 * dt)
+			s.pos += s.vel * dt
+			local len = s.size0 + (s.size1 - s.size0) * math.sqrt(a)
+			-- the ridge swells in the first fifth of its life, then flattens
+			local hk = a < 0.2 and a / 0.2 or 1 - (a - 0.2) / 0.8 * 0.75
+			local h = math.max(0.12, s.height * hk)
+			s.part.Size = Vector3.new(s.width * (1 + a * 0.8), h, len)
+			s.part.Transparency = 0.35 + a * a * 0.65
+			table.insert(parts, s.part)
+			table.insert(cfs, CFrame.new(s.pos.X, water(s.pos.X, s.pos.Z, now) + h * 0.3, s.pos.Z) * CFrame.Angles(0, s.yaw, 0))
+			continue
+		elseif s.kind == "spray" then
 			s.vel += Vector3.new(0, -workspace.Gravity * 0.35 * dt, 0)
 			s.pos += s.vel * dt
 			local wy = water(s.pos.X, s.pos.Z, now)

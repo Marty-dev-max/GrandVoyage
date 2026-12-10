@@ -116,6 +116,7 @@ local function addShake(amount)
 	local k = tonumber(require(script.Parent.Settings).Values.screenShake) or 1
 	shake = math.min(1.2, shake + amount * math.clamp(k, 0, 1))
 end
+CharAnim.Shake = addShake -- 0.1.326: Swim's leap out of the water punches the camera
 
 -- hitstop: freeze my swing for a beat when it connects (at the strike frame)
 local function hitstop(dur)
@@ -227,18 +228,21 @@ function CharAnim.Start()
 		elseif hum and hum.Health > 0 and Flight.IsFlying() then
 			want = v.Magnitude > 6 and "Fly" or "FlyIdle"
 		elseif hum and hum.Health > 0 and Swim.IsSwimming() then
-			want = Vector3.new(v.X, 0, v.Z).Magnitude > 2 and "Swim" or "SwimIdle"
+			-- 0.1.326: kick-glide strokes (Swim restarts the clip at every kick), also when diving / rising straight
+			want = (Swim.IsStroking() or Vector3.new(v.X, 0, v.Z).Magnitude > 2) and Swim.StrokeClip() or "SwimIdle"
+		elseif hum and hum.Health > 0 and Swim.IsSinking() then
+			want = "SwimIdle" -- a fruit user in the sea: weak, slow flailing
 		end
 		-- safety net (v0.25.27): neither flying nor swimming = no fly / swim clip may still be running
 		if not want and hum and os.clock() > sweepAt then
 			sweepAt = os.clock() + 0.5
-			for _, n in ipairs({ "Fly", "FlyIdle", "Swim", "SwimIdle", "Row", "RowIdle" }) do
+			for _, n in ipairs({ "Fly", "FlyIdle", "Swim", "SwimStroke", "SwimIdle", "Row", "RowIdle" }) do
 				Anim.Stop(hum, n, 0.2)
 			end
 		end
 		if want ~= swimClip then
 			if hum then -- all of them: a quick Fly <-> FlyIdle flip could leave one running
-				for _, n in ipairs({ "Fly", "FlyIdle", "Swim", "SwimIdle", "Row", "RowIdle" }) do
+				for _, n in ipairs({ "Fly", "FlyIdle", "Swim", "SwimStroke", "SwimIdle", "Row", "RowIdle" }) do
 					if n ~= want then
 						Anim.Stop(hum, n, 0.3)
 					end
@@ -246,7 +250,7 @@ function CharAnim.Start()
 			end
 			swimClip = want
 			if want then
-				play(want, { fade = 0.3, speed = want == "Row" and rowSpeed or nil })
+				play(want, { fade = 0.3, speed = want == "Row" and rowSpeed or (want == "SwimIdle" and Swim.IsSinking() and 0.5) or nil })
 			end
 		end
 	end)

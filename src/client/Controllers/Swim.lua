@@ -3,14 +3,34 @@
 -- swim up, let go and you drift back up slowly. Breath only runs out under the surface; out of breath you are pushed
 -- up. Swimming on top is limited too (Swim.SeaSeconds) so the sea is crossed by ship. The server (PlayerService)
 -- enforces both limits independently. The underwater look and sound are in Controllers/Underwater.
+-- 0.1.326 (owner: "kick, then glide and slow down, in a rhythm; the body points where it swims; a trail of bubbles at
+-- every kick; leap and burst out of the water; fruit users lose their strength, sink slowly, the breath bar drops in
+-- gulps, then the HP"):
+--  * strokes: every Stroke.Period s a kick (speed ramps to Peak x, then glides down toward Glide x); the SwimStroke
+--    clip restarts at each kick so the legs snap on the speed burst. Dive / rise speeds pulse the same way.
+--  * tilt: AlignOrientation "SwimTilt" (AutoRotate off while swimming) turns the body along the way it swims: flat
+--    at the surface, head-down diving, head-up rising, upright when treading water. The float target rises a little
+--    when lying flat (ProneOffset) so the head stays out at the surface.
+--  * every kick: a short trail of bubbles from the feet (WaterFX.Bubbles); at the surface also froth + a ripple ring.
+--  * leap: swim up from LeapMinDepth or deeper and you burst out (splash + camera punch), arcing over head-first.
+--  * fruit users: no swimming. They sink at Drown.SinkSpeed with their walk speed x Drown.Strength; the bar shows the
+--    server's SeaBreath (PlayerService), split into Drown.Chunks segments; each lost chunk = a gulp (the piece drops
+--    off the bar, it shakes and flashes, bubbles out of the mouth); at 0 the bar reads DROWNING and the HP drains.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local FruitsCfg = require(ReplicatedStorage.Shared.Config.Fruits)
+local Anim = require(ReplicatedStorage.Shared.Modules.Anim)
 local UI = require(script.Parent.Parent.UI.UIKit)
 local Audio = require(script.Parent.Audio)
-local FAVOR = require(ReplicatedStorage.Shared.Config.Fruits).Favor
+local FAVOR = FruitsCfg.Favor
+local DROWN = FruitsCfg.Drown
+local okIds, AnimIds = pcall(require, ReplicatedStorage.Shared.Config.Animations)
+if not okIds then
+	AnimIds = {}
+end
 -- 0.1.234 F5a: Sea's Favor swims and dives this much faster
 local function favorSwim()
 	local me = Players.LocalPlayer
@@ -20,10 +40,15 @@ end
 local Swim = {}
 local player = Players.LocalPlayer
 local CFG = GameConfig.Swim
+local SK = CFG.Stroke
 local T = UI.Theme
 local New = UI.New
 
-local swimming = false
+-- the kick-glide clip until it is uploaded plays from a runtime build, which only works in Studio: a live server
+-- without its id keeps the old front crawl
+local STROKE_CLIP = (AnimIds.SwimStroke or RunService:IsStudio()) and "SwimStroke" or "Swim"
+
+local swimming, sinking = false, false
 local sinkWarned = false
 local function maxBreath()
 	-- Tidekin heritage breathes 60% longer (server mirrors it in PlayerService)
@@ -36,14 +61,36 @@ local depth = 0 -- studs below the normal floating height
 local diveHeld = false
 local riseUntil = 0
 local outOfBreath = false
-local float, normalSpeed
-local bar, barFill, barText, diveBtn
+local float, tilt, sinkForce, normalSpeed
+local bar, barFill, barText, diveBtn, ticks
+local barPos = UDim2.new(0.5, 0, 1, -128)
+-- strokes + tilt (0.1.326)
+local strokeT = 99 -- seconds since the last kick
+local stroking = false
+local pitch = 0 -- body pitch: 0 upright, pi/2 flat, pi head-down
+local face = Vector3.new(0, 0, -1)
+local riseFrom -- depth the current rise started at
+local leapGuard = 0 -- just leapt: not swimming yet even though still at the surface
+local lastSeaBreath = 1
+
+local function shake(amount)
+	local ok, CharAnim = pcall(require, script.Parent.CharAnim)
+	if ok and CharAnim.Shake then
+		CharAnim.Shake(amount)
+	end
+end
+local function waterFX()
+	return require(script.Parent.WaterFX)
+end
+local function wake()
+	return require(script.Parent.Wake)
+end
 
 local function rayParams()
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local world = workspace:FindFirstChild("World")
-	params.FilterDescendantsInstances = { player.Character, world and world:FindFirstChild("Ocean"), workspace:FindFirstChild("ReadabilityFX"), workspace:FindFirstChild("ClientFX"), workspace:FindFirstChild("GVUnderwaterFX") }
+	params.FilterDescendantsInstances = { player.Character, world and world:FindFirstChild("Ocean"), workspace:FindFirstChild("ReadabilityFX"), workspace:FindFirstChild("ClientFX"), workspace:FindFirstChild("GVUnderwaterFX"), workspace:FindFirstChild("GVWake"), workspace:FindFirstChild("VoxelFX") }
 	params.RespectCanCollide = true
 	return params
 end
@@ -62,12 +109,17 @@ local function maxDepthHere(root, hum)
 end
 
 local function buildBar()
-	bar = New("Frame", { Name = "Breath", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -128), Size = UDim2.fromOffset(300, 26), BackgroundColor3 = T.PanelDeep, Visible = false, Parent = UI.Root })
+	bar = New("Frame", { Name = "Breath", AnchorPoint = Vector2.new(0.5, 1), Position = barPos, Size = UDim2.fromOffset(300, 26), BackgroundColor3 = T.PanelDeep, Visible = false, Parent = UI.Root })
 	UI.Corner(bar, 13)
 	UI.Stroke(bar, T.Edge, 3)
 	barFill = New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), Parent = bar })
 	UI.Corner(barFill, 13)
 	UI.Gradient(barFill, Color3.fromRGB(150, 230, 255), Color3.fromRGB(40, 140, 230), 90)
+	-- fruit users' breath comes in Drown.Chunks gulps: thin dividers show the segments
+	ticks = New("Frame", { Name = "Ticks", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 2, Parent = bar })
+	for i = 1, DROWN.Chunks - 1 do
+		New("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(i / DROWN.Chunks, 0.5), Size = UDim2.new(0, 3, 1, -6), BackgroundColor3 = T.PanelDeep, BorderSizePixel = 0, ZIndex = 2, Parent = ticks })
+	end
 	barText = UI.Text(bar, "🫧 BREATH", 16, Color3.new(1, 1, 1), "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
 	-- phones: hold to dive (the jump button swims up)
 	if UI.IsMobile then
@@ -87,6 +139,15 @@ local function buildBar()
 	end
 end
 
+local function rootAttachment(root)
+	return root:FindFirstChild("RootAttachment") or New("Attachment", { Name = "RootAttachment", Parent = root })
+end
+
+local function flatLook(cf)
+	local l = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+	return l.Magnitude > 0.05 and l.Unit or Vector3.new(0, 0, -1)
+end
+
 local function setSwimming(on, root, hum)
 	if on == swimming then
 		return
@@ -96,7 +157,7 @@ local function setSwimming(on, root, hum)
 		normalSpeed = hum.WalkSpeed
 		hum.WalkSpeed = CFG.Speed * favorSwim()
 		depth = math.clamp(GameConfig.SeaLevel - CFG.SurfaceOffset - root.Position.Y, 0, CFG.MaxDepth)
-		local att = root:FindFirstChild("RootAttachment") or New("Attachment", { Name = "RootAttachment", Parent = root })
+		local att = rootAttachment(root)
 		float = New("LinearVelocity", {
 			Name = "SwimFloat",
 			Attachment0 = att,
@@ -107,10 +168,26 @@ local function setSwimming(on, root, hum)
 			RelativeTo = Enum.ActuatorRelativeTo.World,
 			Parent = root,
 		})
+		local old = root:FindFirstChild("LeapTilt")
+		if old then
+			old:Destroy()
+		end
+		face = flatLook(root.CFrame)
+		pitch = math.clamp(pitch, 0, math.pi * 0.85)
+		tilt = New("AlignOrientation", {
+			Name = "SwimTilt",
+			Attachment0 = att,
+			Mode = Enum.OrientationAlignmentMode.OneAttachment,
+			MaxTorque = 1e7,
+			Responsiveness = 14,
+			CFrame = CFrame.lookAt(Vector3.zero, face) * CFrame.Angles(-pitch, 0, 0),
+			Parent = root,
+		})
+		hum.AutoRotate = false
 		pcall(function()
 			hum:ChangeState(Enum.HumanoidStateType.Swimming)
 		end)
-		Audio.Play("Splash", { pos = root.Position })
+		strokeT = 99
 		bar.Visible = true
 		UI.Pop(bar, 0.7)
 		if diveBtn then
@@ -121,22 +198,197 @@ local function setSwimming(on, root, hum)
 			float:Destroy()
 			float = nil
 		end
+		if tilt then
+			tilt:Destroy()
+			tilt = nil
+		end
+		if not root:FindFirstChild("LeapTilt") then
+			hum.AutoRotate = true
+		end
 		if normalSpeed then
 			hum.WalkSpeed = player:GetAttribute("BaseSpeed") or normalSpeed -- not a sprint speed caught on the way in
 		end
 		bar.Visible = false
 		depth = 0
 		seaTime = 0
+		stroking = false
+		riseFrom = nil
 		if diveBtn then
 			diveBtn.Visible = false
 		end
 	end
 end
+
+-- fruit user in the sea: no strength to swim, sinks slowly
+local function setSinking(on, root, hum)
+	if on == sinking then
+		return
+	end
+	sinking = on
+	if on then
+		normalSpeed = hum.WalkSpeed
+		hum.WalkSpeed = (player:GetAttribute("BaseSpeed") or normalSpeed) * DROWN.Strength
+		sinkForce = New("LinearVelocity", {
+			Name = "SeaSink",
+			Attachment0 = rootAttachment(root),
+			VelocityConstraintMode = Enum.VelocityConstraintMode.Line,
+			LineDirection = Vector3.yAxis,
+			LineVelocity = -DROWN.SinkSpeed,
+			MaxForce = root.AssemblyMass * workspace.Gravity * 1.6,
+			RelativeTo = Enum.ActuatorRelativeTo.World,
+			Parent = root,
+		})
+		pcall(function()
+			hum:ChangeState(Enum.HumanoidStateType.Swimming)
+		end)
+		lastSeaBreath = player:GetAttribute("SeaBreath") or 1
+		bar.Visible = true
+		ticks.Visible = true
+		UI.Pop(bar, 0.7)
+	else
+		if sinkForce then
+			sinkForce:Destroy()
+			sinkForce = nil
+		end
+		if normalSpeed then
+			hum.WalkSpeed = player:GetAttribute("BaseSpeed") or normalSpeed
+		end
+	end
+end
+
+-- a lost chunk of breath: the piece drops off the bar, the bar shakes and flashes, bubbles out of the mouth
+local function gulp(from, to)
+	local piece = New("Frame", { Position = UDim2.new(to, 0, 0, 0), Size = UDim2.new(from - to, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(110, 200, 255), ZIndex = 4, Parent = bar })
+	UI.Corner(piece, 6)
+	UI.Tween(piece, 0.5, { Position = UDim2.new(to, 0, 1.8, 0), BackgroundTransparency = 1, Rotation = math.random(-25, 25) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	task.delay(0.55, function()
+		piece:Destroy()
+	end)
+	local flash = New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 0.15, ZIndex = 5, Parent = bar })
+	UI.Corner(flash, 13)
+	UI.Tween(flash, 0.35, { BackgroundTransparency = 1 })
+	task.delay(0.4, function()
+		flash:Destroy()
+	end)
+	task.spawn(function()
+		for i = 1, 6 do
+			bar.Position = barPos + UDim2.fromOffset(math.random(-9, 9) * (1 - i / 7), math.random(-4, 4) * (1 - i / 7))
+			task.wait(0.03)
+		end
+		bar.Position = barPos
+	end)
+	UI.Bounce(bar)
+	local head = player.Character and player.Character:FindFirstChild("Head")
+	if head then
+		waterFX().Bubbles(head.Position + head.CFrame.LookVector * 0.6, 16, 25)
+	end
+	Audio.Play("WaterSurface", { volume = 0.55, pitch = 1.45 })
+	shake(0.12)
+end
+
+local function drawSinkBar()
+	local b = player:GetAttribute("SeaBreath") or 1
+	if b < lastSeaBreath - 0.01 then
+		gulp(lastSeaBreath, b)
+	end
+	lastSeaBreath = b
+	barFill.Size = UDim2.fromScale(b, 1)
+	if b <= 0 then
+		barText.Text = "💀 DROWNING!"
+		barText.TextColor3 = (os.clock() % 0.5 < 0.25) and Color3.fromRGB(255, 90, 90) or Color3.fromRGB(255, 200, 200)
+	else
+		barText.Text = b < 0.45 and "🫧 NO AIR! GET OUT!" or "🍎 SINKING: BREATH"
+		barText.TextColor3 = b < 0.45 and Color3.fromRGB(255, 120, 120) or Color3.new(1, 1, 1)
+	end
+end
+
+local function strokeK(t)
+	if t < 0.08 then
+		return SK.Glide + (SK.Peak - SK.Glide) * (t / 0.08)
+	end
+	return SK.Glide + (SK.Peak - SK.Glide) * math.exp(-SK.Decay * (t - 0.08))
+end
+
+-- a kick: restart the stroke clip (legs snap on the speed burst), leave a trail of bubbles from the feet
+local function kick(root, hum, under)
+	strokeT = 0
+	local tr = Anim.Track(hum, STROKE_CLIP)
+	if tr and tr.IsPlaying and STROKE_CLIP == "SwimStroke" then
+		tr.TimePosition = 0
+	end
+	local WaterFX = waterFX()
+	for i = 0, 2 do
+		task.delay(0.06 + i * 0.07, function()
+			if root.Parent then
+				-- body-down is toward the feet whatever the tilt
+				local feet = root.CFrame * Vector3.new(0, -2.4, 0.3)
+				WaterFX.Bubbles(feet, 4, 30)
+			end
+		end)
+	end
+	if not under then
+		local feet = root.CFrame * Vector3.new(0, -2.4, 0.3)
+		wake().Froth(feet, 3, 0.7)
+		wake().Ripple(feet, 2.4, 0.22)
+	end
+end
+
+local function leap(root, hum, from)
+	local up = math.min(CFG.LeapVelocity + from * CFG.LeapPerDepth, CFG.LeapMax)
+	local dir = face
+	leapGuard = os.clock() + 0.35
+	setSwimming(false, root, hum)
+	pcall(function()
+		hum:ChangeState(Enum.HumanoidStateType.Freefall)
+	end)
+	root.AssemblyLinearVelocity = Vector3.new(dir.X * CFG.LeapForward, up, dir.Z * CFG.LeapForward)
+	-- the arc: burst out head-up, then roll over head-first for the way back in
+	local ao = New("AlignOrientation", {
+		Name = "LeapTilt",
+		Attachment0 = rootAttachment(root),
+		Mode = Enum.OrientationAlignmentMode.OneAttachment,
+		MaxTorque = 1e7,
+		Responsiveness = 9,
+		CFrame = CFrame.lookAt(Vector3.zero, dir) * CFrame.Angles(-0.35, 0, 0),
+		Parent = root,
+	})
+	hum.AutoRotate = false
+	task.delay(0.3, function()
+		if ao.Parent then
+			ao.CFrame = CFrame.lookAt(Vector3.zero, dir) * CFrame.Angles(-1.9, 0, 0)
+		end
+	end)
+	task.delay(1.1, function()
+		if ao.Parent then
+			ao:Destroy()
+			if not swimming then
+				hum.AutoRotate = true
+			end
+		end
+	end)
+	waterFX().Splash(root.Position, 0.6 + math.min(from, 30) / 30)
+	shake(0.55)
+end
+
 Swim.IsSwimming = function()
 	return swimming
 end
+Swim.IsSinking = function()
+	return sinking
+end
+-- moving through the water (horizontally or diving / rising): the stroke clip plays
+Swim.IsStroking = function()
+	return swimming and stroking
+end
+Swim.StrokeClip = function()
+	return STROKE_CLIP
+end
 Swim.Depth = function()
 	return depth
+end
+
+local function shiftLocked()
+	return UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
 end
 
 function Swim.Start()
@@ -153,15 +405,22 @@ function Swim.Start()
 		-- deep enough counts as water even right above a reef or an island slope
 		-- (0.1.283: below deck in a Cargo Hold the floor is under the waterline, but you are dry: InHold, ShipHomeService)
 		local inWater = root.Position.Y < surface + 0.5 and not hum.Sit and not char:GetAttribute("InHold") and (not groundBelow(root, hum) or root.Position.Y < surface - 3)
+		if os.clock() < leapGuard then
+			inWater = false -- bursting out: the first frames are still at the surface
+		end
 		if inWater and player:GetAttribute("Fruit") then
-			-- Cursed Fruit users sink like a stone and drown (the server drains their HP)
+			-- Cursed Fruit users cannot swim: the sea drains their strength, they sink, gulp for air, then drown
 			if not sinkWarned then
 				sinkWarned = true
-				UI.Notice("🍎 FRUIT USERS CAN'T SWIM! YOU'RE DROWNING!", T.Red)
-				Audio.Play("Splash", { pos = root.Position })
+				UI.Notice("🍎 FRUIT USERS CAN'T SWIM! THE SEA DRAINS YOUR STRENGTH!", T.Red)
 			end
 			setSwimming(false, root, hum)
+			setSinking(true, root, hum)
+			drawSinkBar()
 			return
+		end
+		if sinking then
+			setSinking(false, root, hum)
 		end
 		sinkWarned = false
 		setSwimming(inWater, root, hum)
@@ -174,18 +433,71 @@ function Swim.Start()
 		if swimming then
 			local maxD = maxDepthHere(root, hum)
 			local rising = os.clock() < riseUntil or UserInputService:IsKeyDown(Enum.KeyCode.Space)
+			local md = hum.MoveDirection
+			local flat = Vector3.new(md.X, 0, md.Z)
+			local moving = flat.Magnitude > 0.1
+			local diving = diveHeld and not rising and not outOfBreath and depth < maxD - 0.05
+			local climbing = (rising or outOfBreath) and depth > 0.05
+			-- strokes: a kick every Period while moving; speed bursts and then glides down
+			stroking = moving or diving or (climbing and not outOfBreath)
+			strokeT += dt
+			if stroking and strokeT >= SK.Period then
+				kick(root, hum, depth > 1.2)
+			end
+			local k = stroking and strokeK(strokeT) or 1
+			hum.WalkSpeed = CFG.Speed * favorSwim() * k
 			if outOfBreath then
 				depth = math.max(0, depth - CFG.RiseSpeed * 1.4 * dt)
 			elseif diveHeld and not rising then
-				depth = math.min(maxD, depth + CFG.DiveSpeed * favorSwim() * dt)
+				depth = math.min(maxD, depth + CFG.DiveSpeed * favorSwim() * k * dt)
 			elseif rising then
-				depth = math.max(0, depth - CFG.RiseSpeed * favorSwim() * dt)
+				depth = math.max(0, depth - CFG.RiseSpeed * favorSwim() * k * dt)
 			else
 				depth = math.max(0, depth - CFG.Buoyancy * dt)
 			end
 			depth = math.min(depth, maxD)
+			-- leap: a fast rise from deep enough bursts out of the water
+			if rising and not outOfBreath and (riseFrom or depth > 0.6) then
+				riseFrom = riseFrom or depth
+				if depth <= 0.6 then
+					local from = riseFrom
+					riseFrom = nil
+					if from >= CFG.LeapMinDepth then
+						leap(root, hum, from)
+						return
+					end
+				end
+			else
+				riseFrom = nil
+			end
+			-- tilt: the body points the way it swims
+			if shiftLocked() then
+				face = flatLook(workspace.CurrentCamera.CFrame)
+			elseif moving then
+				face = face:Lerp(flat.Unit, 1 - math.exp(-10 * dt))
+				face = Vector3.new(face.X, 0, face.Z).Magnitude > 0.05 and Vector3.new(face.X, 0, face.Z).Unit or flat.Unit
+			end
+			local vy = (climbing and 1 or 0) - (diving and 1 or 0)
+			local want
+			if moving or vy ~= 0 then
+				want = math.atan2(moving and 1 or 0, vy * (moving and 0.75 or 1))
+				if not moving and vy > 0 then
+					want = 0.15
+				end
+				if depth < 0.6 and vy >= 0 then
+					want = math.min(want, math.rad(78)) -- at the surface: flat, chin up
+				end
+				want = math.clamp(want, 0, math.rad(150))
+			else
+				want = 0.1 -- treading water, upright
+			end
+			pitch += (want - pitch) * (1 - math.exp(-6 * dt))
+			tilt.CFrame = CFrame.lookAt(Vector3.zero, face) * CFrame.Angles(-pitch, 0, 0)
+			-- float: lying flat at the surface lifts the root a little so the head stays above water
+			local flatK = math.clamp(math.sin(pitch), 0, 1)
+			local offset = CFG.SurfaceOffset + (CFG.ProneOffset - CFG.SurfaceOffset) * flatK
 			local bob = depth < 0.5 and math.sin(os.clock() * 2) * 0.15 or 0
-			local targetY = surface - CFG.SurfaceOffset - depth + bob
+			local targetY = surface - offset - depth + bob
 			float.LineVelocity = math.clamp((targetY - root.Position.Y) * 6, -30, 30)
 			acc += dt
 			if acc > 0.4 then
@@ -211,18 +523,33 @@ function Swim.Start()
 				end
 			end
 			-- one bar: breath while under (or refilling), otherwise how long you can keep swimming
-			local k, label
+			ticks.Visible = false
+			local kk, label
 			if submerged or breath < maxBreath() - 0.05 then
-				k, label = breath / maxBreath(), "🫧 BREATH"
+				kk, label = breath / maxBreath(), "🫧 BREATH"
 			else
-				k, label = math.max(0, 1 - seaTime / (CFG.SeaSeconds * (1 + (player:GetAttribute("SeaTimeBonus") or 0)))), "🏊 SWIM" -- + Long Swell
+				kk, label = math.max(0, 1 - seaTime / (CFG.SeaSeconds * (1 + (player:GetAttribute("SeaTimeBonus") or 0)))), "🏊 SWIM" -- + Long Swell
 			end
-			barFill.Size = UDim2.fromScale(k, 1)
-			barText.Text = k < 0.25 and (submerged and "🫧 OUT OF BREATH!" or "🏊 TIRED: GET OUT!") or label
-			barText.TextColor3 = k < 0.25 and Color3.fromRGB(255, 120, 120) or Color3.new(1, 1, 1)
+			barFill.Size = UDim2.fromScale(kk, 1)
+			barText.Text = kk < 0.25 and (submerged and "🫧 OUT OF BREATH!" or "🏊 TIRED: GET OUT!") or label
+			barText.TextColor3 = kk < 0.25 and Color3.fromRGB(255, 120, 120) or Color3.new(1, 1, 1)
 		else
 			breath = math.min(maxBreath(), breath + dt * 6)
 			outOfBreath = false
+			-- a fruit user just pulled out: the server refills the breath, the bar shows it, then goes away
+			local sb = player:GetAttribute("SeaBreath")
+			if sb and player:GetAttribute("Fruit") then
+				bar.Visible = true
+				ticks.Visible = true
+				lastSeaBreath = sb
+				barFill.Size = UDim2.fromScale(sb, 1)
+				barText.Text = "🫧 CATCHING BREATH"
+				barText.TextColor3 = Color3.new(1, 1, 1)
+			elseif ticks.Visible then
+				ticks.Visible = false
+				bar.Visible = false
+				lastSeaBreath = 1
+			end
 		end
 	end)
 	-- dive: Ctrl (either), gamepad L2
@@ -254,6 +581,8 @@ function Swim.Start()
 		end
 		local v = root.AssemblyLinearVelocity
 		root.AssemblyLinearVelocity = Vector3.new(v.X, CFG.JumpOutVelocity, v.Z)
+		wake().Ripple(root.Position, 3, 0.3)
+		wake().Froth(root.Position, 4, 1)
 		if float then
 			float.Enabled = false
 			task.delay(0.6, function()
@@ -264,12 +593,14 @@ function Swim.Start()
 		end
 	end)
 	player.CharacterAdded:Connect(function()
-		swimming = false
-		float = nil
+		swimming, sinking = false, false
+		float, tilt, sinkForce = nil, nil, nil
 		breath = maxBreath()
 		depth, seaTime, outOfBreath, diveHeld = 0, 0, false, false
+		strokeT, stroking, pitch, riseFrom, leapGuard, lastSeaBreath = 99, false, 0, nil, 0, 1
 		if bar then
 			bar.Visible = false
+			ticks.Visible = false
 		end
 		if diveBtn then
 			diveBtn.Visible = false

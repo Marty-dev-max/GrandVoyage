@@ -128,6 +128,13 @@ local function step(dt)
 			local k = 1 - math.exp(-EASE * dt)
 			st.lift += (want - st.lift) * k
 			st.turn += ((want == 1 and 1 or 0) - st.turn) * k
+			-- 0.1.326: each catch (blade dips in) rings a ripple + a little froth at both blades
+			if want == 1 and not st.dug then
+				st.dug = true
+				st.ripple = true
+			elseif want == 0 then
+				st.dug = false
+			end
 		end
 		for tag, pair in pairs(st.held) do
 			local at = main:FindFirstChild("Oarlock" .. tag)
@@ -158,8 +165,15 @@ local function step(dt)
 				pair.shaft.CFrame = cf
 				-- square in the water, flat (feathered) on the way back
 				pair.blade.CFrame = cf * CFrame.new(0, 0, -pair.len / 2 + pair.blade.Size.Z / 2) * CFrame.Angles(0, 0, st.turn * math.pi / 2)
+				local cam = workspace.CurrentCamera
+				if st.ripple and cam and (pair.blade.Position - cam.CFrame.Position).Magnitude < 260 then
+					local Wake = require(script.Parent.Wake)
+					Wake.Ripple(pair.blade.Position, 3.2, 0.3)
+					Wake.Froth(pair.blade.Position, 3, 0.8)
+				end
 			end
 		end
+		st.ripple = false
 	end
 end
 

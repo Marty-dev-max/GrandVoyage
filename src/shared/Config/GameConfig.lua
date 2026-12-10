@@ -434,6 +434,13 @@ local GameConfig = {
 		SeaFloorY = -44, -- the island bases reach down to here
 		SurfaceOffset = 1.4, -- root part sits this far below the sea surface (head above water)
 		JumpOutVelocity = 58, -- enough to climb onto a dock
+		-- 0.1.326 (owner): strokes in a rhythm, not a constant speed. Every Period s a kick: speed ramps to Peak x in
+		-- 0.08 s, then glides down toward Glide x (Decay per second). Average ~0.95 x Speed. Clip SwimStroke.
+		Stroke = { Period = 0.95, Peak = 1.8, Glide = 0.62, Decay = 3.6 },
+		-- swim up fast (rise from LeapMinDepth or deeper) and you burst out of the water: LeapVelocity up (+ depth x
+		-- LeapPerDepth, capped LeapMax) and LeapForward ahead, with a splash and a camera punch
+		LeapMinDepth = 5, LeapVelocity = 34, LeapPerDepth = 0.9, LeapMax = 62, LeapForward = 16,
+		ProneOffset = 0.45, -- root under the surface when lying flat (SurfaceOffset is for treading upright)
 	},
 
 	RespawnTime = 5,

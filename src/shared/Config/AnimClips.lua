@@ -721,6 +721,28 @@ end
 C.SwimIdle = { rig = "R15", loop = true, priority = "Action", length = 1.6, keys = {
 	{ t = 0, pose = tread(1) }, { t = 0.8, pose = tread(-1) }, { t = 1.6, pose = tread(1) },
 } }
+-- 0.1.326 (owner: "kick the water, then glide and slow down, in a rhythm"): one breaststroke cycle for a body that
+-- Controllers/Swim lays along the way it swims (so "overhead" points ahead). t 0 = legs drawn in, t 0.1 = the KICK
+-- (legs snap straight together, arms shoot forward), glide in a streamline, then the arms sweep out and back in while
+-- the knees draw up for the next kick. Swim restarts the track at every kick (its speed pulse peaks at t 0.1), so keep
+-- the length = GameConfig.Swim.Stroke.Period.
+local function stroke(arm, armZ, elbow, thigh, thighZ, knee, head)
+	return {
+		RightUpperArm = { arm, 0, armZ }, LeftUpperArm = { arm, 0, -armZ },
+		RightLowerArm = { elbow, 0, 0 }, LeftLowerArm = { elbow, 0, 0 },
+		RightUpperLeg = { thigh, 0, thighZ }, LeftUpperLeg = { thigh, 0, -thighZ },
+		RightLowerLeg = { knee, 0, 0 }, LeftLowerLeg = { knee, 0, 0 },
+		UpperTorso = { 0, 0, 0 }, Head = { head, 0, 0 },
+	}
+end
+C.SwimStroke = { rig = "R15", loop = true, priority = "Action", length = 0.95, keys = {
+	{ t = 0, pose = stroke(135, 18, 95, 42, 22, -105, 14) }, -- knees drawn in, hands at the chin
+	{ t = 0.1, pose = stroke(176, 6, 0, -6, 2, 0, -6) }, -- KICK: legs snap shut, arms shoot ahead
+	{ t = 0.5, pose = stroke(178, 4, 0, -4, 0, -4, -8) }, -- glide (streamline)
+	{ t = 0.68, pose = stroke(100, 62, 35, 0, 4, -10, 6) }, -- arms sweep out and back
+	{ t = 0.84, pose = stroke(118, 22, 100, 30, 18, -80, 14) }, -- hands in, knees draw up
+	{ t = 0.95, pose = stroke(135, 18, 95, 42, 22, -105, 14) },
+} }
 
 -- R5 rowing (owner ref: a rowing dinghy): seated on the oar bench, facing the bow, the rower PUSHES the oars:
 -- t 0 = catch (hands pulled in at the chest, leaning back, blades forward in the water), t 0.88 = finish (arms out,

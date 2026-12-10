@@ -1490,9 +1490,12 @@ function PS.Start()
 		return false
 	end
 	local underTime = {}
+	local seaBreath, gulpAt = {}, {} -- fruit users in the sea (0.1.326)
 	Players.PlayerRemoving:Connect(function(pl)
 		swimTime[pl] = nil
 		underTime[pl] = nil
+		seaBreath[pl] = nil
+		gulpAt[pl] = nil
 		rejoined[pl] = nil
 	end)
 	local acc = 0
@@ -1523,14 +1526,37 @@ function PS.Start()
 			local sank = root and hum and hum.Health > 0 and root.Position.Y < GameConfig.SeaLevel - SWIM.MaxDepth - 12 and not onShip
 			-- Cursed Fruit users cannot swim: the sea drags them under and they DROWN (HP drains) until they get out or die
 			local drowning = player:GetAttribute("Fruit") ~= nil and inSea and root.Position.Y < GameConfig.SeaLevel - 1 and swimTime[player] >= FruitsCfg.SinkSeconds
+			-- 0.1.326 (owner): the sea drains a fruit user's breath in gulps (1/Chunks every ChunkEvery s, player
+			-- attribute SeaBreath 0..1 drawn by Controllers/Swim); HP only drains once the breath is gone
+			local DR = FruitsCfg.Drown
 			if drowning then
-				hum.Health = math.max(0, hum.Health - hum.MaxHealth * FruitsCfg.DrownPerSecond * 0.5)
+				local b = seaBreath[player] or 1
+				gulpAt[player] = (gulpAt[player] or 0) + 0.5
+				if gulpAt[player] >= DR.ChunkEvery and b > 0 then
+					gulpAt[player] = 0
+					b = math.max(0, b - 1 / DR.Chunks)
+					if b < 1e-3 then
+						b = 0
+					end
+				end
+				seaBreath[player] = b
+				player:SetAttribute("SeaBreath", b)
+				if b <= 0 then
+					hum.Health = math.max(0, hum.Health - hum.MaxHealth * FruitsCfg.DrownPerSecond * 0.5)
+				end
 				if not player:GetAttribute("Drowning") then
 					player:SetAttribute("Drowning", true)
 					PS.Notify(player, "You're drowning! Cursed Fruit users can't swim - get out of the water!", "bad")
 				end
 			else
 				player:SetAttribute("Drowning", nil)
+				gulpAt[player] = 0
+				local b = seaBreath[player]
+				if b then
+					b = (hum and hum.Health > 0) and math.min(1, b + DR.RefillPerSecond * 0.5) or 1 -- full again after a respawn
+					seaBreath[player] = b < 1 and b or nil
+					player:SetAttribute("SeaBreath", b < 1 and b or nil)
+				end
 			end
 			if not drowning and (sank or swimTime[player] > SWIM.SeaSeconds * (1 + (player:GetAttribute("SeaTimeBonus") or 0)) + 3 or (underTime[player] or 0) > SWIM.BreathSeconds * (player:GetAttribute("Heritage") == "Tidekin" and 1.6 or 1) * (player:GetAttribute("SeaFavor") and FruitsCfg.Favor.Breath or 1) * (1 + (player:GetAttribute("BreathBonus") or 0)) + 3) then
 				local p = PS.Profile(player)

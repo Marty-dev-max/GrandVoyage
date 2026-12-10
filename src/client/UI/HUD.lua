@@ -1471,7 +1471,13 @@ local function buildSkillBar()
 					end
 				end
 			end
-			local y = vp.Y - top + 8 -- (attack top -> gap; the side guis keep the top-bar inset, both reach the screen bottom)
+			-- (0.1.328, S2 QA: the stack sat 65 px too high: AbsolutePosition is in GUI space (top-bar inset excluded,
+			-- even in IgnoreGuiInset guis), so the distance to the screen bottom is (viewport - inset) - top)
+			local inset = 0
+			pcall(function()
+				inset = GuiService:GetGuiInset().Y
+			end)
+			local y = vp.Y - inset - top + 8
 			for _, name in ipairs({ "ShiftLockButton", "GuardButton" }) do
 				local g = player.PlayerGui:FindFirstChild(name)
 				local holder = g and g:FindFirstChildWhichIsA("GuiObject")

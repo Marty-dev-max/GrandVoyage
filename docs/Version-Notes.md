@@ -5006,3 +5006,9 @@ New version notes go at the END of the remake section.
     from playing it (the mob then backpedals with the normal walk loop). To ship: upload Mon_StepBack (owner Animation
     asset) and put the id in Config/Animations + uploaded.json. test.luau "back-off facing the player". Offline only
     (selene + test.luau); Studio check queued with S2 QA.
+  * 0.1.328-remake (S2 QA on 0.1.326: no change, BLOCK still 7 px over the CurrencyRow; the TokiBars frame and its
+    rings share the same top, so 0.1.326's "taller frame" reading was wrong): the real cause was the space mix-up in
+    HUD stackSide: AbsolutePosition is in GUI space (top-bar inset excluded, even inside an IgnoreGuiInset gui; the
+    CurrencyRow reads y -51), but the bottom offset used the full ViewportSize. The distance to the screen bottom is
+    now (viewport - GuiService:GetGuiInset().Y) - top + 8: the stack drops by the inset (58 px on the phone sim).
+    Expected (iPhone 17 Pro landscape, GUI y): LOCK ~66-102, BLOCK ~22-58.

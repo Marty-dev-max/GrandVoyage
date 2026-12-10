@@ -1292,6 +1292,26 @@ local function skillTreeCanvas(left, p, list, core, onPick)
 			sc.CanvasPosition = skillsView.scroll -- keep the view where it was after a click re-renders
 		else
 			fit(true)
+			-- 0.1.319 (S2 QA: still 47-66 px off on PC and phone): the first centring ran while the window was still
+			-- growing / shrinking into place (open tween, FitSize), so it centres again whenever the scroll window or
+			-- canvas changes size during the first 1.5 s, and once more after the tween, until the player touches it
+			local settleUntil = os.clock() + 1.5
+			local function recentre()
+				if os.clock() < settleUntil and sc.Parent and not skillsView.touched then
+					fit(true)
+				end
+			end
+			skillsView.touched = false
+			sc:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(recentre)
+			sc:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(recentre)
+			task.delay(0.5, recentre)
+			task.delay(1, recentre)
+			sc.InputBegan:Connect(function(io)
+				local t = io.UserInputType
+				if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseWheel then
+					skillsView.touched = true
+				end
+			end)
 		end
 		sc:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
 			skillsView.scroll = sc.CanvasPosition

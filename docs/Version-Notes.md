@@ -4922,3 +4922,9 @@ New version notes go at the END of the remake section.
     one flanker stays behind at dot -1.0 / 6 studs and swings freely, the rest circle at 10-13 studs, at most 2 others
     swing at once, turns rotate ~3 s). Tally: shooting drove Leap + Deflect, parries drove Feint. Note: a slingshot
     in the remake fires Musket Balls (Ammo_Musket); hold it with Hold key "w:<uid>". No script errors in the log.
+  * 0.1.319-remake (S2 QA on 0.1.318: the tree now shows its core but still sits 62,66 px (phone) / 47,42 px (PC,
+    tilted) right-down of the view centre): the centring ran while the scroll window was still changing size (open
+    tween / FitSize: back-solved 385x357 -> final 257x222 on the phone). The first open now centres again on every
+    AbsoluteWindowSize / AbsoluteCanvasSize change during the first 1.5 s and at 0.5 s / 1 s, until the player
+    presses, touches or wheels the tree (`skillsView.touched`). Re-renders after a click still keep the view.
+    To check: open Skills on phone + PC: the core is in the middle of the view.

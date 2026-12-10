@@ -5340,3 +5340,7 @@ New version notes go at the END of the remake section.
     Fighter.Windup now follows the track's real TimePosition every Heartbeat (run to Hold x strike, creep, release at
     the speed that reaches the strike frame on the deadline) instead of fixed timers, and Fighter.Setup preloads the
     fighter's combo / stance / skill / Guard_Block tracks (Anim.Track). Fighter.Hold 0.7 -> 0.5 (longer release).
+  * 0.1.356-remake (Studio re-test of 0.1.355): combos still step 1 -> 2 -> 3 across the Whetstone Ronins, no
+    console errors. Bug found: Sword_StanceLegs restarted every ~0.43 s on a mob being nudged (speed hovering at the
+    single 1.5 threshold). MobFighter.Step now uses hysteresis (moving above 3 studs/s, still below 1, keep the
+    previous state between) and changes the leg loop at most every 0.5 s (mob.legsAt).

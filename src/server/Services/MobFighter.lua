@@ -281,8 +281,16 @@ function F.Step(mob, busy)
 	if not want then
 		return
 	end
+	-- Hysteresis: a mob nudged by a player or its separation offset hovers around one speed,
+	-- and a single threshold flipped the leg loop on/off every step (seen in Studio, 0.1.355).
 	local v = mob.root.AssemblyLinearVelocity
-	local moving = Vector3.new(v.X, 0, v.Z).Magnitude > 1.5
+	local speed = Vector3.new(v.X, 0, v.Z).Magnitude
+	local moving = mob.stanceMoving == true
+	if speed > 3 then
+		moving = true
+	elseif speed < 1 then
+		moving = false
+	end
 	if moving ~= mob.stanceMoving then
 		mob.stanceMoving = moving
 		local tr = Anim.Track(hum, cfg.stance)
@@ -292,8 +300,10 @@ function F.Step(mob, busy)
 	end
 	if cfg.stanceLegs then
 		local legs = not moving and hum.FloorMaterial ~= Enum.Material.Air
-		if legs ~= (mob.legsOn == true) then
+		local now = os.clock()
+		if legs ~= (mob.legsOn == true) and now - (mob.legsAt or 0) >= 0.5 then
 			mob.legsOn = legs
+			mob.legsAt = now
 			if legs then
 				Anim.Play(hum, cfg.stanceLegs, { fade = 0.2 })
 			else

@@ -221,6 +221,47 @@ elseif mode == "body" then
 			dump(m, roblox.Vector3.new(-(b - 1) * 6.4, 0, row * 10)) -- negative x: the front camera mirrors
 		end
 	end
+elseif mode == "bust" then
+	-- 0.1.350: every female body (Looks.Bodies 2 + the female shapes) front + side (turned 90 deg), then body 2 in a row
+	-- of shirts (do the clothes still fit over the bust?): lune run tools/export_char.luau x.rbxlx out.json bust
+	local look = Looks.Random(rng(21))
+	look.shirt, look.pants, look.hair = 1, 1, 3
+	local bodies = {}
+	for b = 1, #Looks.Bodies do
+		local sh = Looks.BodyShapes and Looks.BodyShapes[b]
+		if b == 2 or (sh and sh.female) then
+			table.insert(bodies, b)
+		end
+	end
+	local function turned(m, deg)
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CFrame = roblox.CFrame.Angles(0, math.rad(deg), 0) * p.CFrame
+			end
+		end
+		return m
+	end
+	if process.args[4] == "close" then
+		-- close-up: body 2 + the first female shape, front / side / 3/4 (render with a tall narrow frame)
+		for i, b in { 2, bodies[2] } do
+			look.body = b
+			for j, deg in { 0, -90, -35 } do
+				dump(turned(VC.Preview(look, "Islander", 1), deg), roblox.Vector3.new(-((i - 1) * 3 + j - 1) * 3.4, 0, 0))
+			end
+		end
+	else
+		for i, b in bodies do
+			look.body = b
+			dump(VC.Preview(look, "Islander", 1), roblox.Vector3.new(-(i - 1) * 7, 0, 0))
+			dump(turned(VC.Preview(look, "Islander", 1), -90), roblox.Vector3.new(-(i - 1) * 7 - 3, 0, 0))
+		end
+		look.body = 2
+		for s = 1, math.min(#Looks.Shirts, 12) do
+			look.shirt = s
+			dump(VC.Preview(look, "Islander", 1), roblox.Vector3.new(-(s - 1) * 4, -7, 0))
+		end
+	end
+	print("bodies", table.concat(bodies, ","))
 elseif mode == "tile" then
 	-- 0.1.63: one creator option tile (Menu TILE_VIEW numbers, kept in step by hand): args category, option index
 	local TORSO = { UpperTorso = true, LowerTorso = true, LeftUpperArm = true, RightUpperArm = true, LeftLowerArm = true, RightLowerArm = true, LeftHand = true, RightHand = true }

@@ -5311,3 +5311,15 @@ New version notes go at the END of the remake section.
     Gem packs stay Robux-only. Every Gem charge of these items reads it.gems (StoreService StoreBuyGems; UI: Store
     panel, Toki color panel, boss respawn board), so nothing else changed; the Stats window Reset Stats button is the
     Robux prompt only. Gem-shop items in Config/Pearls (Gems only, no Robux) are not part of this.
+  * 0.1.352-remake (owner 11 Dec: "scars as a picture on the face, not voxel plates"; "female chest like a water
+    balloon, finer voxels, not long stacked slabs"): scars = full-face images `scar2..scar15` (tools/gen_scars.py, light
+    texture with dark rim, (R) = mirrored (L); ids in Config/FaceImages) on a VoxelChar faceLayer at z 0 (behind eyes /
+    mouth), Decal Color3 = skin:Lerp(214,116,120, .55). FV.SCARS + the scar line/stitch/mirror code are gone (stubble
+    keeps its plates). Faces.lua only scans eye*/mouth* keys, so scar layers are never swapped by expressions.
+    Female bust: the 6 SLABS became one teardrop per side (VoxelChar `BUST` table: cell 0.045 studs, cx/rx .215 W,
+    centre tc .38, up .21 / down .15 Hh, depth .3, slope 1.55, narrow .2, round .42), filled per column on a fine grid,
+    merged with FV.Mesh, emitted through `fineBlock` (emit fine=true: skips Coplanar), cleavage gap 0.012 each side of
+    the middle, always torsoC. SLABS is now derived from the shape in BUST.bands (7) slices so bustAt / overBust /
+    femFit still cut shirt pieces and push them out over the curve. ~+60 parts per female character.
+    Preview: `lune run tools/export_char.luau x.rbxlx out.json bust [close]` (every female body front + side + 12
+    shirts; close = 2 bodies front / side / 3/4), render with render_parts.py.

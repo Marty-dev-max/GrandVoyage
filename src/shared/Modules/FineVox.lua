@@ -5,7 +5,8 @@
 --    hanging ends jagged into strand tips, strand streaks + highlights per fine column) and the new styles
 --    (Looks.Hair 29+) are drawn on it directly (FV.HAIR)
 --  * facial hair (Looks.Beards, FV.BEARDS): fine blocks on the jaw, chin and upper lip, never inside the hair
---  * scars + stubble (Looks.Scars, FV.SCARS): thin plates on a 32-grid over the face, in front of the face decals
+--  * stubble (FV.Stubble): thin plates on a 32-grid over the face, in front of the face decals
+--    (scars were plates here too until 0.1.350; now they are face images, tools/gen_scars.py)
 -- Cells: X 0..15 left -> right as seen from the FRONT (screen-left = model +X), Y 0..15 bottom -> top, Z 0..15 front
 -- -> back; the head cube fills 0..15 on every axis. FV.Mesh merges same-colored cells into as few boxes as it can.
 local FV = {}
@@ -752,93 +753,9 @@ FV.BEARDS = {
 	end,
 }
 
--- ===== painted marks on a 32-grid (scars, stubble) =====
+-- ===== painted marks on a 32-grid (stubble) =====
 -- cells: P 0..31 left -> right (facing the head), Q 0..31 bottom -> top. Eyes ~ (8.6 | 23.4, 15.8), mouth (16, 7.8).
-local function line(out, x0, y0, x1, y1, w, v)
-	local n = math.max(math.abs(x1 - x0), math.abs(y1 - y0))
-	for i = 0, n do
-		local t = n > 0 and i / n or 0
-		local x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-		for a = 0, w - 1 do
-			local px, py = math.floor(x + 0.5), math.floor(y + 0.5)
-			if math.abs(x1 - x0) >= math.abs(y1 - y0) then
-				py += a
-			else
-				px += a
-			end
-			if px >= 0 and px <= 31 and py >= 0 and py <= 31 then
-				local k = px + py * 32
-				if out[k] ~= 2 then
-					out[k] = v
-				end
-			end
-		end
-	end
-end
--- stitches: short ticks across the line every `every` cells
-local function stitches(out, x0, y0, x1, y1, every)
-	local n = math.max(math.abs(x1 - x0), math.abs(y1 - y0))
-	local len = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
-	local nx, ny = -(y1 - y0) / len, (x1 - x0) / len
-	for i = every, n - every // 2, every do
-		local t = i / n
-		local x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-		line(out, x - nx * 1.5, y - ny * 1.5, x + nx * 2.5, y + ny * 2.5, 1, 2)
-	end
-end
-local function mirror(out)
-	local m = {}
-	for k, v in pairs(out) do
-		local px, py = k % 32, k // 32
-		m[(31 - px) + py * 32] = v
-	end
-	return m
-end
--- index = Looks.Scars index -> { [P + Q * 32] = 1 (scar) | 2 (dark) }
-local SCAR_L = {
-	[2] = function(o) -- Eye Slash: a straight cut down through the eye
-		line(o, 7, 28, 11, 5, 2, 1)
-	end,
-	[4] = function(o) -- Cheek Cut
-		line(o, 3, 11, 10, 8, 2, 1)
-	end,
-	[6] = function(o) -- Cross Scar on the cheek
-		line(o, 3, 10, 9, 4, 2, 1)
-		line(o, 3, 4, 9, 10, 2, 1)
-	end,
-	[8] = function(o) -- Stitched: a long cut from the brow down across the eye, sewn shut
-		line(o, 4, 29, 13, 6, 2, 1)
-		stitches(o, 4, 29, 13, 6, 4)
-	end,
-	[10] = function(o) -- Claw Marks: three parallel rakes on the cheek
-		line(o, 1, 17, 4, 5, 1, 1)
-		line(o, 4, 18, 7, 5, 1, 1)
-		line(o, 7, 17, 10, 6, 1, 1)
-	end,
-}
-FV.SCARS = {}
-for i, fn in pairs(SCAR_L) do
-	local o = {}
-	fn(o)
-	FV.SCARS[i] = o
-	FV.SCARS[i + 1] = mirror(o) -- the (R) entry right after the (L) one
-end
-do
-	local o = {}
-	line(o, 11, 14, 20, 17, 2, 1) -- Nose Bridge
-	FV.SCARS[12] = o
-	o = {}
-	line(o, 17, 5, 15, 0, 2, 1) -- Chin Nick
-	FV.SCARS[13] = o
-	o = {}
-	line(o, 19, 12, 18, 5, 1, 1) -- Lip Scar
-	line(o, 20, 12, 19, 5, 1, 2)
-	FV.SCARS[14] = o
-	o = {}
-	line(o, 8, 26, 15, 24, 2, 1) -- Forehead Scar (a jagged line)
-	line(o, 15, 24, 23, 26, 2, 1)
-	FV.SCARS[15] = o
-end
+-- (0.1.350: the voxel scar marks that lived here became face images, tools/gen_scars.py)
 
 -- stubble: a shadow over the jaw (front + both sides), the lips kept clear, a soft ragged top edge
 function FV.Stubble()

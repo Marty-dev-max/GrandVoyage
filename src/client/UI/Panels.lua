@@ -668,7 +668,14 @@ function Panels.Inventory(args)
 			end)
 		end
 		act("Sell", "danger", function()
-			req("ShopSell", { uid = entry.uid, qty = entry.qty or 1 }, "Coin")
+			-- 0.1.312 (owner, after S2 QA sold a test axe by accident): ask first. The price shown is the server's
+			-- (InventoryService ShopSell: half the item's price, capped by sellCap, times the count)
+			local qty = entry.qty or 1
+			local each = math.floor(math.min((def.price or 0) * 0.5, def.sellCap or math.huge))
+			local what = (qty > 1 and (qty .. "x ") or "") .. (def.name or "item")
+			UI.Confirm("Sell " .. what .. " for " .. UI.Format(each * qty) .. " Doubloons?\nThis cannot be undone.", function()
+				req("ShopSell", { uid = entry.uid, qty = qty }, "Coin")
+			end, nil, "Sell", "Cancel")
 		end)
 		local bar = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 56), Parent = right })
 		UI.List(bar, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center)

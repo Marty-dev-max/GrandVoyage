@@ -4821,3 +4821,8 @@ New version notes go at the END of the remake section.
   - To check in Studio: drag-pan the skill tree inside the tilted Skills window, clicks on overlapping tilted
     windows go to the one on top, click a back window = it comes to the front, no phantom tips, tips near the right
     edge stay on screen, Bag tab switch closes the popup, the picked cell shows its brackets.
+  * 0.1.312-remake (owner: "Add a confirm"): Bag ItemPopup Sell asks first (UI.Confirm "Sell [n x] <name> for <coins>
+    Doubloons? This cannot be undone." Sell / Cancel; the price is the server's rule: floor(min(price * 0.5, sellCap))
+    x count). It sold at once before (old Bag too); S2 QA sold a test axe that way. The Confirm window is flat (goes
+    to the overlay gui over a tilted Bag). To check in Studio: Sell -> box shows over the Bag, Cancel keeps the item,
+    Sell sells it and the coins match.

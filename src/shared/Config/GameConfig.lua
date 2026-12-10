@@ -344,7 +344,16 @@ local GameConfig = {
 		-- for Time s (clip Mon_StepBack / R15 Loco_Back), then holds its ground Hold s before it closes in again.
 		-- A low-HP retreat to an ally and a broken monster's flight still turn and run.
 		BackStep = { Speed = 0.6, Time = 1.0, Hold = 0.35, Turn = 18 },
-		Block = { Chance = 0.3, Time = 1.2, Mult = 0.3, PostureMax = 60, PostureHit = 22, BreakStun = 1.4, Cooldown = 4 }, -- PostureHit: flat posture per blocked blow (3 quick blows break it)
+		Block = { Chance = 0.3, Time = 1.2, Mult = 0.3, PostureMax = 60, PostureHit = 22, BreakStun = 1.4, Cooldown = 4, -- PostureHit: flat posture per blocked blow (3 quick blows break it)
+			-- 0.1.347 (owner: NPCs block like players): a free humanoid that takes a plain front blow may throw its guard
+			-- up (React chance) and block the rest of the string; heavy blows / finishers still break it
+			React = 0.35 },
+		-- 0.1.347 (owner: combat NPCs fight like players): Services/MobFighter. Humanoid melee monsters swing their
+		-- weapon's player combo (AnimClips.Weapons) in strings: Quick x attackSpeed between hits 1-4, Rest x attackSpeed
+		-- after the finisher (same average rate as before: 3 x Quick + Rest = 4). Reset = a gap longer than this x
+		-- attackSpeed starts a new string. Hitstop = clip slow-down on the strike frame. Hold = share of the strike the
+		-- wind-up plays before a skill's anticipation hold; Release = clip speed into the strike after the hold.
+		Fighter = { Quick = 0.75, Rest = 1.75, Reset = 2.2, Hitstop = 0.06, Hold = 0.7, Release = 1.3 },
 		Morale = { Start = 100, AllyDied = 30, LeaderDied = 70, LowHp = 25, Outclassed = 30, OutclassRatio = 2.2, Recover = 5, LeaderRadius = 150,
 			-- 0.1.43: a blow that would kill a humanoid may make it yield instead (once per life): base chance, + when the
 			-- player outclasses it (Power ratio > OutclassRatio), + when its morale is already under half

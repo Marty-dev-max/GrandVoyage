@@ -652,7 +652,7 @@ function B.AfterSwing(mob, troot, now)
 			-- 0.1.327 (owner): it used to turn its back, walk off and turn round again (read as walking in circles).
 			-- Now, once the swing's strike is out, it backpedals facing the player, then holds before it closes in.
 			local BS = A.BackStep
-			local strike = Anim.Strike(mob.attackClip or "Mon_Attack")
+			local strike = mob.swingStrike or Anim.Strike(mob.attackClip or "Mon_Attack") -- 0.1.347: the clip just swung
 			mob.backUntil = now + strike + BS.Time + BS.Hold
 			mob.backHoldAt = now + strike + BS.Time
 			B.FaceLock(mob, troot, now, strike + BS.Time + BS.Hold)
@@ -668,16 +668,46 @@ function B.AfterSwing(mob, troot, now)
 			end)
 		end
 	elseif now >= (mob.blockReadyAt or 0) and math.random() < G.Chance then
-		local start = now + 0.6 -- after the swing's strike
+		local after = math.max(0.6, (mob.swingStrike or 0) + 0.15) -- after the swing's strike
+		local start = now + after
 		mob.blockStart, mob.blockUntil = start, start + G.Time
 		mob.blockReadyAt = start + G.Time + G.Cooldown
 		mob.posture = 0
-		task.delay(0.6, function()
+		task.delay(after, function()
 			if not mob.dead and mob.blockStart == start and mob.hum then
 				Anim.Play(mob.hum, "Guard_Block", { fade = 0.1 })
 			end
 		end)
 	end
+end
+
+-- 0.1.347 (owner: "when it blocks, let me see it"): a reflex guard like a player's. A free humanoid fighter that takes
+-- a plain blow from the front may throw its guard up right away (Block.React): the rest of the string is blocked
+-- (BLOCK sparks + ShieldBlock sound, Guard FX) until a heavy blow / finisher breaks it. Not mid-swing, staggered or open.
+local function reactGuard(mob, attacker, heavy, now)
+	local G = A.Block
+	if heavy or not G.React or not canGuard(mob) or mob.state ~= "fight" or mob.dead or not mob.root then
+		return
+	end
+	if now < (mob.blockReadyAt or 0) or now < (mob.swingUntil or 0) or now < (mob.knockUntil or 0)
+		or now < (mob.staggerUntil or 0) or now < (mob.openUntil or 0) or math.random() > G.React then
+		return
+	end
+	local aroot = R.PlayerService.Root(attacker)
+	if not aroot then
+		return
+	end
+	local to = flat(aroot.Position - mob.root.Position)
+	local look = flat(mob.root.CFrame.LookVector)
+	if to.Magnitude < 0.1 or look.Magnitude < 0.1 or to.Unit:Dot(look.Unit) < 0.2 then
+		return
+	end
+	mob.blockStart, mob.blockUntil = now, now + G.Time
+	mob.blockReadyAt = now + G.Time + G.Cooldown
+	mob.posture = 0
+	mob.comboN = nil -- the guard breaks its own string off
+	mob.hum:MoveTo(mob.root.Position)
+	Anim.Play(mob.hum, "Guard_Block", { fade = 0.06 })
 end
 
 local function guardBreak(mob, at)
@@ -696,6 +726,7 @@ end
 function B.Guard(mob, attacker, dmg, heavy)
 	local now = os.clock()
 	if not mob.blockStart or now < mob.blockStart or now > mob.blockUntil or mob.dead or not mob.root then
+		pcall(reactGuard, mob, attacker, heavy, now) -- this blow lands; the guard is up for the next ones
 		return dmg
 	end
 	local aroot = R.PlayerService.Root(attacker)

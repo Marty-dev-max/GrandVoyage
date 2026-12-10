@@ -21,6 +21,7 @@ local Nav = require(script.Parent.MobNav) -- remake: shortcut / path / stuck / s
 local Tac = require(script.Parent.MobTactics) -- U2: guard break, feint, leap, deflect, pack turns
 local Life = require(script.Parent.MobLife) -- U6 Legends: camp routines, alarm whistle, Elite Commander, skirmishes
 local Moves = require(script.Parent.BossMoves) -- C3: named boss moves with frame data (Config/BossMoves)
+local Fighter = require(script.Parent.MobFighter) -- 0.1.347: humanoids swing player combos, stance, skill wind-ups
 local HitboxDebug = require(script.Parent.HitboxDebug) -- 0.1.96: Dev tab Hitboxes
 local Shots = require(script.Parent.Shots) -- 0.1.133: ranged attacks fly real projectiles (stop on walls)
 local ProjCfg = require(Shared.Config.Projectiles)
@@ -330,6 +331,7 @@ function MS.StartLoops(mob)
 		end
 		mob.attackClip = model:GetAttribute("AttackClip")
 		mob.hitClip = "Hurt"
+		Fighter.Setup(mob) -- 0.1.347: melee humanoids fight with their weapon's player combo + stance
 		-- 0.1.185: a carry loop over the upper body (rifle monsters hold the musket at port arms)
 		local hold = model:GetAttribute("HoldClip")
 		if hold then
@@ -1180,6 +1182,7 @@ local function bossCharge(mob, troot)
 	Net.FX("MobAlert", { model = mob.model }, center, 250)
 	mob.knockUntil = os.clock() + 1.6 -- hold still while winding up and running
 	mob.root.CFrame = CFrame.lookAt(center, center + dir)
+	Fighter.Skill(mob, "Dash", 1.1) -- 0.1.347: humanoids crouch into the dash clip, released as the run starts
 	task.delay(1.1, function()
 		if mob.dead or not mob.root then
 			return
@@ -1212,11 +1215,12 @@ end
 local function bossSlam(mob, radius, mult)
 	local center = mob.root.Position
 	Net.FX("Telegraph", { dodge = true, pos = center, radius = radius, time = 1.2, model = mob.model }, center, 300)
+	Fighter.Skill(mob, "AoE", 1.2) -- 0.1.347: humanoids wind up their weapon's AoE clip onto the slam
 	task.delay(1.2, function()
 		if mob.dead then
 			return
 		end
-		Net.FX("Slam", { pos = mob.root.Position, radius = radius }, center, 300)
+		Net.FX("Slam",{ pos = mob.root.Position, radius = radius }, center, 300)
 		for _, pl in ipairs(Players:GetPlayers()) do
 			local root = R.PlayerService.Root(pl)
 			if root and Reach.Gap(root.Position, mob.model) <= radius then
@@ -1759,20 +1763,31 @@ end
 function MS.Swing(mob, toPos, onStrike, delay, targetModel)
 	local ranged = mob.def.attackRange > 15
 	delay = not ranged and delay or 0
-	Net.FX("MobAttack", { model = mob.model, to = toPos, ranged = ranged, from = mob.root.Position, delay = delay > 0 and delay or nil }, mob.root.Position, 200)
-	local clip = mob.attackClip or "Mon_Attack"
-	local strike = Anim.Strike(clip)
-	if mob.walkTrack then
-		local tr = Anim.Play(mob.hum, clip, { fade = 0.05 })
-		if tr and delay > 0 and strike > 0 then
-			tr:AdjustSpeed(strike / (strike + delay))
-			task.delay(strike + delay, function()
-				if tr.IsPlaying then
-					tr:AdjustSpeed(1)
-				end
-			end)
+	-- 0.1.347: humanoid fighters swing their weapon's player combo (Services/MobFighter); the FX names the clip + speed
+	-- so every client times the impact on the same strike frame
+	local clip, speed, n = Fighter.Pick(mob, delay > 0 and "break" or nil)
+	Net.FX("MobAttack", { model = mob.model, to = toPos, ranged = ranged, from = mob.root.Position, delay = delay > 0 and delay or nil,
+		clip = clip, speed = speed ~= 1 and speed or nil, combo = n, fin = n ~= nil and n >= #mob.fighter.list or nil }, mob.root.Position, 200)
+	local strike
+	if mob.fighter then
+		strike = Fighter.Play(mob, clip, speed, delay) -- seconds to the strike frame (delay included)
+		delay = 0
+	else
+		strike = Anim.Strike(clip)
+		if mob.walkTrack then
+			local tr = Anim.Play(mob.hum, clip, { fade = 0.05 })
+			if tr and delay > 0 and strike > 0 then
+				tr:AdjustSpeed(strike / (strike + delay))
+				task.delay(strike + delay, function()
+					if tr.IsPlaying then
+						tr:AdjustSpeed(1)
+					end
+				end)
+			end
 		end
 	end
+	mob.swingStrike = strike + delay -- MobBrain.AfterSwing: the back-step starts after this
+	mob.swingUntil = os.clock() + strike + delay + 0.15 -- MobBrain.Guard: no reflex guard mid-swing
 	if ranged then
 		-- 0.1.133: a monster's shot is a real projectile too (Services/Shots): it leaves 0.3 s in, flies toward the
 		-- target's body as it is THEN, and stops on the first wall (no hit through walls); the client draws MobShot
@@ -1845,6 +1860,9 @@ local function step(mob, now)
 			end
 		end
 	end
+	if mob.fighter then
+		Fighter.Step(mob, Brain.Busy(mob)) -- 0.1.347: weapon stance while it has a target
+	end
 	-- remake R6: surrendering / fleeing / leaving monsters only do that
 	if Brain.Busy(mob) then
 		Brain.BusyStep(mob, now)
@@ -1916,7 +1934,7 @@ local function step(mob, now)
 			if (look - mob.root.Position).Magnitude > 0.5 then
 				mob.root.CFrame = CFrame.lookAt(mob.root.Position, look)
 			end
-			if now - mob.lastAttack >= def.attackSpeed then
+			if now - mob.lastAttack >= Fighter.Gap(mob, def.attackSpeed) then -- 0.1.347: quick strings, rest after the finisher
 				mob.lastAttack = now
 				local target = mob.target
 				-- U2: a player turtling behind a guard gets a guard break, one parrying everything gets a feint
@@ -1944,7 +1962,9 @@ local function step(mob, now)
 				if sw and sw.delay then
 					mob.lastAttack = now + sw.delay -- the slow swing counts toward the next one
 				end
-				pcall(Brain.AfterSwing, mob, troot, now) -- remake R6: humanoids step back or raise a guard
+				if Fighter.StringDone(mob) then -- 0.1.347: never in the middle of a combo string
+					pcall(Brain.AfterSwing, mob, troot, now) -- remake R6: humanoids step back or raise a guard
+				end
 			end
 		end
 		if def.isBoss and now >= mob.nextSpecial and Moves.Has(mob) then

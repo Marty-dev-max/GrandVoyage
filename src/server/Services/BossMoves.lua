@@ -6,6 +6,7 @@ local Cfg = require(ReplicatedStorage.Shared.Config.BossMoves)
 local Net = require(ReplicatedStorage.Shared.Modules.Net)
 local Anim = require(ReplicatedStorage.Shared.Modules.Anim)
 local Reach = require(ReplicatedStorage.Shared.Modules.Reach)
+local Fighter = require(script.Parent.MobFighter)
 
 local BM = {}
 BM.Cfg = Cfg
@@ -78,8 +79,16 @@ local function telegraph(move, d, at, time)
 end
 
 -- the boss's attack clip slowed so its strike frame lands `t` seconds from now (the wind-up reads as one motion)
-local function windupClip(mob, t)
+-- 0.1.347: a humanoid boss winds up its weapon's skill clip instead (MobFighter: hold at the top, fast release)
+local SHAPE_KIND = { front = "Melee", spin = "AoE", leap = "AoE", line = "Melee", dashes = "Dash" }
+local function windupClip(mob, t, move)
 	if not mob.walkTrack then
+		return
+	end
+	local kind = move and (move.dash and "Dash" or SHAPE_KIND[move.shape]) or "Melee"
+	if Fighter.SkillClip(mob, kind) then
+		Fighter.Windup(mob, Fighter.SkillClip(mob, kind), t)
+		mob.comboN = nil
 		return
 	end
 	local clip = mob.attackClip or "Mon_Attack"
@@ -215,7 +224,7 @@ function BM.Try(mob, troot, now)
 	mob.root.CFrame = CFrame.lookAt(center, center + dir)
 	say(mob, move.name)
 	Net.FX("MobTell", { model = mob.model, kind = move.color, time = hitAt }, center, 300)
-	windupClip(mob, hitAt)
+	windupClip(mob, hitAt, move)
 
 	local function front()
 		local reach = move.range or 14
@@ -250,6 +259,7 @@ function BM.Try(mob, troot, now)
 				telegraph(move, { kind = "line", from = f, to = f + d * len, width = move.width }, p, move.gap)
 				if i > 1 then
 					Net.FX("MobTell", { model = mob.model, kind = move.color, time = move.gap }, p, 300)
+					windupClip(mob, move.gap, move) -- 0.1.347: every dash gets its own wind-up + strike
 				end
 				task.wait(move.gap)
 				if broken(mob) then

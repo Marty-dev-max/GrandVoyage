@@ -2071,9 +2071,19 @@ handlers.Reflect = function(d)
 	end
 end
 handlers.MobAttack = function(d)
-	tellGlow(d.model, Color3.fromRGB(255, 235, 120), d.ranged and 0.3 or strikeOf("Mon_Attack") + (tonumber(d.delay) or 0), false)
+	-- 0.1.347: the server names the clip it swung (humanoids: their weapon's player combo) and its speed
+	local clip = type(d.clip) == "string" and d.clip or "Mon_Attack"
+	local strike = strikeOf(clip) / math.clamp(tonumber(d.speed) or 1, 0.2, 3) + (tonumber(d.delay) or 0)
+	tellGlow(d.model, Color3.fromRGB(255, 235, 120), d.ranged and 0.3 or strike, false)
+	-- the string's finisher winds up like a player's: energy pours into the striking hand
+	if d.fin and not d.ranged and typeof(d.model) == "Instance" and strike > 0.08 then
+		local hand = d.model:FindFirstChild(clip:find("Kick") and "RightFoot" or "RightHand")
+		if hand then
+			VFX.Charge(hand, Color3.fromRGB(255, 200, 150), strike)
+		end
+	end
 	if not d.ranged then -- (0.1.133: a ranged monster's shot flies in its own MobShot FX, on the server's path)
-		task.delay(strikeOf("Mon_Attack") + (tonumber(d.delay) or 0), function() -- delay: U2 slow wind-up (guard break / feint)
+		task.delay(strike, function() -- delay: U2 slow wind-up (guard break / feint)
 			VFX.Impact(d.to, Color3.fromRGB(255, 150, 150), 3)
 			VFX.Sparks(d.to, Color3.fromRGB(255, 200, 200), 4, 6)
 		end)

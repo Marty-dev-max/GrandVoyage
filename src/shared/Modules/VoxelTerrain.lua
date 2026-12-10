@@ -782,12 +782,30 @@ function VT.Generate(opts)
 					raisedBeds += 1
 				end
 			end
+			-- 0.1.346: where a stream runs out over lower ground (its mouth on a beach) the dry side sat 2+ steps under
+			-- the bed: dry non-pad ground rises to the bed - 1 step per column (raised only; never above the bank cap)
+			local Q = table.create(COUNT, NEG)
+			for idx in pairs(WATER) do
+				Q[idx] = H[idx]
+			end
+			chamfer(Q)
+			for idx = 1, COUNT do
+				local h = H[idx]
+				if not WATER[idx] and not PAD[idx] and h >= 0 then
+					local v = math.floor(Q[idx])
+					if v > h then
+						H[idx] = v
+						raisedBeds += 1
+					end
+				end
+			end
 		end
 		riverStats = { lowered = lowered, beds = raisedBeds, maxCut = maxCut }
 		-- the sea: one slope from the sea floor up to the coast (and up to `beach` steps in front of tall land)
 		local R = table.create(COUNT, NEG)
 		for idx = 1, COUNT do
-			if H[idx] >= 0 and not WATER[idx] then
+			-- 0.1.346: a stream bed above the sea counts too (the ramp climbs to a river mouth instead of a 2-step lip)
+			if H[idx] >= 0 then
 				R[idx] = math.min(beach, H[idx])
 			end
 		end

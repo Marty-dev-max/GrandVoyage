@@ -5248,3 +5248,14 @@ New version notes go at the END of the remake section.
     `UI.BossShift`, and HUD.updateBossPanel moves the DAMAGE PROGRESS panel under it by the same amount. PC unchanged.
     To check (phone sim, boss fight): tracker rows readable, boss name / HP bar / damage panel clear of the tracker
     and of BLOCK / LOCK.
+  * 0.1.346-remake (follow-up to 0.1.341, map v75). Studio check of World v74 at Daybreak east (Play, server Ground +
+    RiverWater grid x264..324 z120..180): the stream banks step 2 studs (z150: 9 7 5~ 3~ 1~ -1~), but where the stream
+    runs out onto the beach its bed sat 4 studs above the dry column beside it (x300 7~ -> x306 3 at z144): the
+    0.1.341 bank pass only capped dry ground ABOVE the water. VoxelTerrain bank block now also raises dry non-PAD
+    ground (H >= 0) to floor(max-plus chamfer of the WATER bed heights) = bed - 1 step per column (raised only; it
+    stays under the 0.1.341 bank cap), and the sea ramp's R sources include river beds (H >= 0), so the ramp climbs to
+    a river mouth. Offline (Lune bake, |bed - dry| >= 2 next to water, ramp columns included): ConchBay 28 -> 15,
+    ShackleReef 19 -> 7, Mikan 15 -> 10, Daybreak 0; every one left is a PAD column (quay / plaza next to a river),
+    which keeps its layout height. Checks: selene 0 errors, test.luau (build), zfight FLICKER 6 = the v74 baseline
+    groups exactly (Marmalade Part | Ground and Daybreak Palm groups come from v74, not this change). Screenshots: the
+    menu camera overrides a camera set from execute_luau, so the check is the height grid.

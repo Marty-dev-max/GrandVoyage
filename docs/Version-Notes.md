@@ -4826,3 +4826,23 @@ New version notes go at the END of the remake section.
     x count). It sold at once before (old Bag too); S2 QA sold a test axe that way. The Confirm window is flat (goes
     to the overlay gui over a tilted Bag). To check in Studio: Sell -> box shows over the Bag, Cancel keeps the item,
     Sell sells it and the coins match.
+  * 0.1.313-remake (S2 QA Studio pass on 0.1.311-0.1.312): `ShipService.IsAboard(player, ship)` now measures the
+    player against THAT ship (flat distance <= ship.radius + 4, Y -12..80) instead of `shipUnder(player) == ship`.
+    shipUnder returns the first ship in `ships` whose circle holds you, so right alongside a bigger NPC hull (16 studs,
+    boarding range) the enemy's circle covered your deck: BOARD! said "Be aboard your ship to order a boarding" and
+    every IsAboard caller (captainAboard morale, crew guard, coast batteries, Legends) thought you had left. 36 studs
+    off it worked. S2 results the same pass (Studio, owner save, solo):
+    PASS Castaway Ch2 choice buttons (3 endings; "own course" = title + Ch3 opens + map item), Trials board
+    (open / pass 1/6 / reset + step:T05), Marine cuffs solo (cuffme: walk 7, Break Cuffs prompt, 20 s -> jail cell,
+    free), phase D fix: skill tree drag-pan, Crew Orders: POST picker (9 posts), Helmsman bar (Holding course /
+    Hove to), SAIL TO list (7 known islands; sails ~20 studs/s, stops off the island), Lookout toasts ("Sail ho!
+    Night Cat Dinghy dead ahead, 472 studs", "Storm brewing! Whirlpool on the starboard beam") + edge markers,
+    BOARD! + RECALL, a 1-sailor party knocked out (beaten back), Errand SCOUT 15 min (picker 6 kinds x 15/30/60,
+    "back in 15 min", RECALL button, survives Stop/Play, comes back to Follow), Bag Sell confirm (Cancel keeps the
+    item, Sell pays the quoted 15,000).
+    NOT CHECKED: white flag after a won boarding (1 sailor only), Sloop/Galleon post figures (Dinghy only), CIRCLE FOE,
+    `;` hold Steer There, PvP / bounty hunt / cuff rescue by another player (needs 2 real accounts), Scout's
+    "charted <island>" line (toast gone before read; no error in the log), mobile (after GUI v2).
+    Notes: Legends HUD tracker showed Ch1b "The Wreck on the Rocks" while the Legends tab said Ch3 was active
+    (Castaway, after `chapter 2:4`); Bag offers Sell + confirm on an EQUIPPED item (server keeps it: Remove never
+    takes equipped items); HP/SP bars overlap the ship gun panel at sea.

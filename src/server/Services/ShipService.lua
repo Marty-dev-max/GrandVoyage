@@ -2566,8 +2566,16 @@ function Ship.RepairOwned(player, pct, plug)
 end
 
 -- standing on (or seated in) that ship
+-- 0.1.313: measured against THIS ship, not "the first ship whose circle holds you": alongside a bigger hull
+-- (boarding range) the enemy's circle covers your deck too and shipUnder could return it (BOARD! then said
+-- "Be aboard your ship", and the crew thought the captain had left).
 function Ship.IsAboard(player, ship)
-	return ship ~= nil and shipUnder(player) == ship
+	if not ship or ship.sinking or not ship.root then
+		return false
+	end
+	local root = R.PlayerService.Root(player)
+	return root ~= nil and flat(root.Position, ship.root.Position) <= ship.radius + 4
+		and root.Position.Y > -12 and root.Position.Y < 80
 end
 
 -- ===== NPC ships =====

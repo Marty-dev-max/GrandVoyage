@@ -5092,3 +5092,6 @@ New version notes go at the END of the remake section.
     labels under the Haki tiles: Swim.placeBar puts it 8 px above the TokiBars frame (PC only, when that frame is in
     the lower 60% of the screen), every frame the bar shows; the gulp shake rides on the moved spot. Strokes / tilt /
     leap / splash / wake still unchecked (the owner's save has a fruit).
+  * 0.1.334-remake (water lane, upload): SwimStroke (0.1.331) uploaded as an owner Animation asset (139416861138299,
+    Approved) through Studio MCP open_cloud_invoke; id in Config/Animations + assets/anims/uploaded.json, so
+    Swim.StrokeClip() picks SwimStroke on live servers too (no more fallback to the Swim crawl outside Studio).

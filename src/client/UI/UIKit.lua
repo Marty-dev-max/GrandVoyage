@@ -23,24 +23,31 @@ UI.Rarity = Rarity
 --     numbers in the pixel font, bright Positive green / Info blue; requirements TextReq yellow (Red when unmet).
 --   * buttons: ONE "primary" per group, the rest "secondary" (slate) or "danger" (dark, red text, red on hover).
 --   * grids: icon + badges only (equipped E, count, refine, rarity edge); names live in the tooltip / details pane.
+-- GUI v2 (0.1.305, owner; docs/Plan-UI-v2.md): the navy + gold look is replaced by a Cube-World-style pixel UI:
+--   * every window / panel = UI.CubeFrame: black outer edge 2 px, a thin white line just inside it, a near-black fill
+--     at ~90 % opacity, corners 4 px. Bright colour only on status bars, skill icons and rarity.
+--   * text white, values cyan (T.Value); selection / hover = white L-shaped corner brackets (UI.Brackets), not a gold rim.
+--   * buttons: dark with white text; "primary" = the one light button of a group (near-white fill, black text).
+--   * spacing: UI.Gap (6 px) between slots and to the window edge.
 UI.Theme = {
-	Panel = Color3.fromRGB(33, 38, 74),
-	PanelTop = Color3.fromRGB(47, 54, 100),
-	PanelDeep = Color3.fromRGB(21, 25, 50),
-	Edge = Color3.fromRGB(9, 11, 26),
-	Bevel = Color3.fromRGB(104, 118, 186), -- inner light rim of frames
-	Inset = Color3.fromRGB(22, 27, 46), -- #161B2E: slots, grid cells, wells
-	InsetHover = Color3.fromRGB(32, 39, 66),
-	Card = Color3.fromRGB(26, 31, 60), -- a card on a window: a shade darker than the panel
-	Line = Color3.fromRGB(78, 90, 140), -- thin light borders / dividers (use with ~0.4 transparency)
-	Focus = Color3.fromRGB(255, 212, 92), -- selection / focus frame (bold)
-	TextBody = Color3.fromRGB(197, 203, 227), -- #C5CBE3 descriptions
-	TextMeta = Color3.fromRGB(134, 143, 180), -- small print: value, hints, counts
+	Panel = Color3.fromRGB(20, 20, 25),
+	PanelTop = Color3.fromRGB(30, 30, 37),
+	PanelDeep = Color3.fromRGB(12, 12, 16),
+	Edge = Color3.fromRGB(0, 0, 0),
+	Bevel = Color3.fromRGB(232, 232, 238), -- the white line inside the black edge
+	Inset = Color3.fromRGB(11, 11, 14), -- slots, grid cells, wells
+	InsetHover = Color3.fromRGB(36, 36, 44),
+	Card = Color3.fromRGB(28, 28, 34), -- a card on a window: a shade lighter than the panel
+	Line = Color3.fromRGB(200, 200, 212), -- thin light borders / dividers (use with ~0.5 transparency)
+	Focus = Color3.fromRGB(255, 255, 255), -- selection / focus (corner brackets)
+	TextBody = Color3.fromRGB(222, 224, 232), -- descriptions
+	TextMeta = Color3.fromRGB(150, 152, 168), -- small print: value, hints, counts
 	TextReq = Color3.fromRGB(255, 226, 140), -- requirements (Red when not met)
 	Positive = Color3.fromRGB(118, 236, 148), -- stat numbers, bonuses
-	Info = Color3.fromRGB(122, 190, 255),
-	Secondary = Color3.fromRGB(52, 62, 104), -- secondary button fill
-	Trim = Color3.fromRGB(232, 190, 92), -- gold rivets / plaque trim
+	Info = Color3.fromRGB(110, 224, 255),
+	Value = Color3.fromRGB(110, 224, 255), -- GUI v2: values next to white labels (image 5: RACE  UNDEAD)
+	Secondary = Color3.fromRGB(38, 38, 46), -- secondary button fill
+	Trim = Color3.fromRGB(232, 232, 238), -- plaque trim / headings (was gold)
 	Accent = Color3.fromRGB(156, 84, 255),
 	AccentHot = Color3.fromRGB(230, 90, 255),
 	Text = Color3.fromRGB(255, 255, 255),
@@ -129,9 +136,13 @@ function UI.Tween(inst, t, props, style, dir)
 end
 local Tween = UI.Tween
 
+-- GUI v2 spacing token: between slots and to a window's edge
+UI.Gap = 6
+UI.CORNER = 4
+
 function UI.Corner(parent, _r)
-	-- voxel UI (v0.24.0): square corners everywhere
-	return New("UICorner", { CornerRadius = UDim.new(0, 0), Parent = parent })
+	-- voxel UI (v0.24.0): square corners everywhere; GUI v2 (0.1.305): a small 4 px round on every frame
+	return New("UICorner", { CornerRadius = UDim.new(0, UI.CORNER), Parent = parent })
 end
 
 -- 0.1.141: true when obj sits inside a window (UI.Window frames are named Win_<id>; other panels can set the
@@ -269,6 +280,116 @@ function UI.Bevel(frame, color, inset, transparency)
 	local st = UI.Stroke(b, color or T.Bevel, inWin and 1 or 1.5)
 	st.Transparency = math.max(transparency or 0.2, inWin and 0.7 or 0)
 	return b
+end
+
+-- GUI v2 (0.1.305): the Cube-World frame every window / panel / button is built on. 3 layers:
+--   outer black edge (UIStroke, `edge` px, default 2), a light line just inside it (`line` px, default 1, colour
+--   `lineColor`, transparency `lineT`), the dark fill (`fill`, BackgroundTransparency `alpha`, default 0.1); corner 4 px.
+-- The light line is a child frame inside a Folder ("CubeHolder") so list / grid layouts never lay it out; a UIPadding
+-- on the frame is compensated (UIPadding moves child frames too). Calling it again restyles the same frame.
+-- A copy of the frame ships in StarterGui.UITemplates.CubeFrame for laying out UI in Studio.
+function UI.CubeFrame(f, opts)
+	opts = opts or {}
+	if opts.fill ~= false then
+		f.BackgroundColor3 = opts.fill or T.Panel
+		f.BackgroundTransparency = opts.alpha or 0.1
+	end
+	f.BorderSizePixel = 0
+	local corner = f:FindFirstChildOfClass("UICorner") or New("UICorner", { Parent = f })
+	corner.CornerRadius = UDim.new(0, opts.corner or UI.CORNER)
+	local edge = f:FindFirstChild("CubeEdge") or f:FindFirstChild("Edge")
+	if not (edge and edge:IsA("UIStroke")) then
+		edge = nil
+		-- one UIStroke per object renders: an older Border stroke on the frame becomes the cube edge
+		for _, s in ipairs(f:GetChildren()) do
+			if s:IsA("UIStroke") and s.ApplyStrokeMode == Enum.ApplyStrokeMode.Border then
+				edge = s
+				break
+			end
+		end
+		edge = edge or New("UIStroke", { Parent = f })
+		if edge.Name ~= "Edge" then -- (UI.Button's "Edge" keeps its name: SetButtonColor looks it up)
+			edge.Name = "CubeEdge"
+		end
+	end
+	edge.Color = opts.edgeColor or Color3.new(0, 0, 0)
+	edge.Thickness = opts.edge or 2
+	edge.Transparency = opts.edgeT or 0
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.LineJoinMode = Enum.LineJoinMode.Round
+	edge.Enabled = (opts.edge or 2) > 0
+	local holder = f:FindFirstChild("CubeHolder") or New("Folder", { Name = "CubeHolder", Parent = f })
+	local inner = holder:FindFirstChild("CubeInner")
+	if not inner then
+		inner = New("Frame", { Name = "CubeInner", BackgroundTransparency = 1, Active = false, ZIndex = f.ZIndex, Parent = holder })
+		New("UICorner", { CornerRadius = UDim.new(0, math.max(0, (opts.corner or UI.CORNER) - 1)), Parent = inner })
+		New("UIStroke", { Name = "CubeLine", ApplyStrokeMode = Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Round, Parent = inner })
+		local function fit()
+			local p = f:FindFirstChildOfClass("UIPadding")
+			local l, r, t, b = 0, 0, 0, 0
+			if p then
+				l, r, t, b = p.PaddingLeft.Offset, p.PaddingRight.Offset, p.PaddingTop.Offset, p.PaddingBottom.Offset
+			end
+			local w = inner:GetAttribute("W") or 1
+			inner.Position = UDim2.fromOffset(w - l, w - t)
+			inner.Size = UDim2.new(1, l + r - 2 * w, 1, t + b - 2 * w)
+		end
+		inner:SetAttribute("W", opts.line or 1)
+		fit()
+		f.ChildAdded:Connect(function(c)
+			if c:IsA("UIPadding") then
+				fit()
+				for _, prop in ipairs({ "PaddingLeft", "PaddingRight", "PaddingTop", "PaddingBottom" }) do
+					c:GetPropertyChangedSignal(prop):Connect(fit)
+				end
+			end
+		end)
+	end
+	local line = inner.CubeLine
+	line.Color = opts.lineColor or T.Bevel
+	line.Thickness = opts.line or 1
+	line.Transparency = opts.lineT or 0.15
+	line.Enabled = (opts.line or 1) > 0
+	inner.ZIndex = f.ZIndex
+	return f
+end
+
+-- GUI v2 (0.1.305): white L-shaped brackets on the 4 corners of a slot / button / tab (image 5: the selected slot).
+-- UI.Brackets(obj, true) shows them (snapping in from a little further out), false hides them. `color` optional.
+function UI.Brackets(obj, on, color)
+	local holder = obj:FindFirstChild("BracketHolder")
+	local br = holder and holder:FindFirstChild("Brackets")
+	if not on then
+		if br then
+			br.Visible = false
+		end
+		return br
+	end
+	if not br then
+		holder = holder or New("Folder", { Name = "BracketHolder", Parent = obj })
+		br = New("Frame", { Name = "Brackets", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 8, 1, 8), ZIndex = obj.ZIndex + 6, Parent = holder })
+		br:SetAttribute("PxKeep", true)
+		local ARM, W = 9, 3
+		for _, c in ipairs({ Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1) }) do
+			for _, sz in ipairs({ UDim2.fromOffset(ARM, W), UDim2.fromOffset(W, ARM) }) do
+				local arm = New("Frame", { Name = "Arm", BackgroundColor3 = color or T.Focus, BorderSizePixel = 0, AnchorPoint = c, Position = UDim2.fromScale(c.X, c.Y), Size = sz, ZIndex = obj.ZIndex + 6, Parent = br })
+				New("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 1, Transparency = 0.2, Parent = arm })
+			end
+		end
+	end
+	for _, a in ipairs(br:GetChildren()) do
+		if a:IsA("Frame") then
+			a.BackgroundColor3 = color or T.Focus
+			a.ZIndex = obj.ZIndex + 6
+		end
+	end
+	if not br.Visible or not br:GetAttribute("Shown") then
+		br.Size = UDim2.new(1, 18, 1, 18)
+		Tween(br, 0.12, { Size = UDim2.new(1, 8, 1, 8) }, Enum.EasingStyle.Back)
+	end
+	br:SetAttribute("Shown", true)
+	br.Visible = true
+	return br
 end
 
 -- ===== animated gradients (rarity shine / rainbow) =====
@@ -410,8 +531,11 @@ function UI.SlotSelect(b, on)
 	if not rim then
 		return
 	end
+	-- GUI v2 (0.1.305): selected = white corner brackets + a white rim (was a gold rim)
+	b:SetAttribute("Selected", on and true or nil)
+	UI.Brackets(b, on)
 	if on then
-		rim.Color, rim.Thickness, rim.Transparency = T.Focus, 2.5, 0
+		rim.Color, rim.Thickness, rim.Transparency = T.Focus, 1.5, 0.1
 	else
 		rim.Color, rim.Thickness, rim.Transparency = b:GetAttribute("RimColor") or T.Line, 1, b:GetAttribute("RimT") or 0.6
 	end
@@ -496,9 +620,13 @@ function UI.ItemSlot(parent, def, opts)
 	-- hover: the cell lights up a little (plus the usual hop)
 	b.MouseEnter:Connect(function()
 		b.BackgroundColor3 = T.InsetHover
+		UI.Brackets(b, true) -- GUI v2: hover = the corner brackets too
 	end)
 	b.MouseLeave:Connect(function()
 		b.BackgroundColor3 = T.Inset
+		if not b:GetAttribute("Selected") then
+			UI.Brackets(b, false)
+		end
 	end)
 	UI.Tactile(b)
 	if opts.tooltip then
@@ -620,12 +748,16 @@ end
 
 -- 0.1.141 button variants (see the design rules above UI.Theme)
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+-- GUI v2 (0.1.305): every button is a small Cube frame (black edge + light inner line). `line` = the inner line
+-- colour, `lineT` its transparency. primary = the ONE light button of a group (near-white, black text); gold = a dark
+-- button with gold text (an important second action / the open tab); secondary = dark, white text; danger = dark,
+-- red text (red fill on hover); ghost = no fill.
 local VARIANT = {
-	primary = { fill = Color3.fromRGB(62, 190, 100), text = WHITE, edge = Color3.fromRGB(26, 92, 50), tstroke = Color3.fromRGB(18, 70, 36) },
-	gold = { fill = Color3.fromRGB(244, 188, 56), text = Color3.fromRGB(52, 32, 8), edge = Color3.fromRGB(128, 84, 18), tstroke = Color3.fromRGB(255, 236, 170), tstrokeT = 0.6 },
-	secondary = { fill = T.Secondary, text = Color3.fromRGB(226, 230, 248), edge = T.Line, tstroke = T.Edge, flat = true },
-	danger = { fill = Color3.fromRGB(52, 32, 50), text = Color3.fromRGB(255, 120, 130), edge = Color3.fromRGB(128, 56, 72), tstroke = T.Edge, flat = true },
-	ghost = { fill = T.Panel, text = T.TextBody, edge = T.Line, tstroke = T.Edge, flat = true },
+	primary = { fill = Color3.fromRGB(236, 236, 240), text = Color3.fromRGB(14, 14, 18), edge = BLACK, tstroke = WHITE, tstrokeT = 1, line = WHITE, lineT = 0.2, flat = true },
+	gold = { fill = Color3.fromRGB(40, 36, 26), text = Color3.fromRGB(255, 214, 100), edge = BLACK, tstroke = BLACK, tstrokeT = 0.4, line = Color3.fromRGB(255, 214, 100), lineT = 0.35, flat = true },
+	secondary = { fill = T.Secondary, text = Color3.fromRGB(238, 238, 244), edge = BLACK, tstroke = BLACK, tstrokeT = 0.5, line = T.Bevel, lineT = 0.55, flat = true },
+	danger = { fill = Color3.fromRGB(44, 22, 26), text = Color3.fromRGB(255, 116, 126), edge = BLACK, tstroke = BLACK, tstrokeT = 0.5, line = Color3.fromRGB(255, 116, 126), lineT = 0.6, flat = true },
+	ghost = { fill = T.Panel, text = T.TextBody, edge = BLACK, tstroke = BLACK, tstrokeT = 0.6, line = T.Line, lineT = 0.7, flat = true },
 }
 UI.ButtonVariants = VARIANT
 local function buttonLook(c)
@@ -635,7 +767,7 @@ local function buttonLook(c)
 	if c == T.Grey then
 		return VARIANT.secondary -- grey = inactive / not available: the calm slate look
 	end
-	return { fill = c, text = WHITE, edge = c:Lerp(BLACK, 0.55), tstroke = c:Lerp(BLACK, 0.62) }
+	return { fill = c, text = WHITE, edge = BLACK, tstroke = c:Lerp(BLACK, 0.62), line = WHITE, lineT = 0.55 }
 end
 UI.ButtonLook = buttonLook
 
@@ -650,6 +782,9 @@ function UI.SetButtonColor(btn, c)
 			c = "gold"
 		elseif c == T.Red then
 			c = "danger"
+		else
+			-- GUI v2 (0.1.305): bright colour only on bars and skill icons: every other legacy colour is a calm button
+			c = "secondary"
 		end
 	end
 	local look = buttonLook(c)
@@ -664,11 +799,12 @@ function UI.SetButtonColor(btn, c)
 	local edge = btn:FindFirstChild("Edge")
 	if edge and edge:IsA("UIStroke") then
 		edge.Color = look.edge
-		edge.Transparency = look.flat and 0.2 or 0
+		edge.Transparency = 0
 	end
-	local gloss = btn:FindFirstChild("Gloss")
-	if gloss then
-		gloss.BackgroundTransparency = look.flat and 0.9 or 0.55
+	local inner = btn:FindFirstChild("CubeHolder") and btn.CubeHolder:FindFirstChild("CubeInner")
+	if inner and inner:FindFirstChild("CubeLine") then
+		inner.CubeLine.Color = look.line or WHITE
+		inner.CubeLine.Transparency = look.lineT or 0.5
 	end
 	local shadow = btn.Parent and btn.Parent:FindFirstChild("Shadow")
 	if shadow then
@@ -682,7 +818,8 @@ end
 function UI.Button(parent, text, color, size, onClick, props)
 	color = color or T.Ocean
 	local holder = New("Frame", { BackgroundTransparency = 1, Size = size or UDim2.fromOffset(150, 48), Parent = parent })
-	local shadow = New("Frame", { Name = "Shadow", BackgroundColor3 = BLACK, Size = UDim2.new(1, 0, 1, 0), Position = UDim2.fromOffset(0, 4), Parent = holder })
+	-- GUI v2: flat cube buttons, no drop shadow (kept invisible: callers look it up)
+	local shadow = New("Frame", { Name = "Shadow", BackgroundColor3 = BLACK, BackgroundTransparency = 1, Visible = false, Size = UDim2.new(1, 0, 1, 0), Position = UDim2.fromOffset(0, 4), Parent = holder })
 	UI.Corner(shadow, 14)
 	local btn = New("TextButton", {
 		BackgroundColor3 = WHITE,
@@ -698,10 +835,12 @@ function UI.Button(parent, text, color, size, onClick, props)
 	New("UIGradient", { Name = "Fill", Rotation = 90, Parent = btn })
 	-- 0.1.141: the edge is a darker shade of the button's own color (no black outline); the label outline uses the
 	-- built-in text stroke (only one UIStroke per object renders)
-	New("UIStroke", { Name = "Edge", Thickness = 2, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = btn })
-	-- pixel bevel: a bright line along the top, a dark lip along the bottom
-	New("Frame", { Name = "Gloss", BackgroundColor3 = WHITE, BackgroundTransparency = 0.55, BorderSizePixel = 0, Size = UDim2.new(1, -4, 0, 2), Position = UDim2.fromOffset(2, 2), ZIndex = btn.ZIndex + 1, Parent = btn })
-	New("Frame", { Name = "Lip", BackgroundColor3 = BLACK, BackgroundTransparency = 0.7, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Size = UDim2.new(1, 0, 0, 3), Position = UDim2.fromScale(0, 1), ZIndex = btn.ZIndex + 1, Parent = btn })
+	New("UIStroke", { Name = "Edge", Thickness = 2, LineJoinMode = Enum.LineJoinMode.Round, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = btn })
+	-- GUI v2: the cube frame's light inner line (UI.CubeFrame keeps the fill; SetButtonColor colours the line)
+	UI.CubeFrame(btn, { fill = false })
+	-- (the old gloss / lip bevel stays as hidden frames: older code looks them up)
+	New("Frame", { Name = "Gloss", BackgroundColor3 = WHITE, BackgroundTransparency = 1, Visible = false, BorderSizePixel = 0, Size = UDim2.new(1, -4, 0, 2), Position = UDim2.fromOffset(2, 2), ZIndex = btn.ZIndex + 1, Parent = btn })
+	New("Frame", { Name = "Lip", BackgroundColor3 = BLACK, BackgroundTransparency = 1, Visible = false, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Size = UDim2.new(1, 0, 0, 3), Position = UDim2.fromScale(0, 1), ZIndex = btn.ZIndex + 1, Parent = btn })
 	UI.SetButtonColor(btn, color)
 	if color == "ghost" then
 		btn.BackgroundTransparency = 1
@@ -875,9 +1014,11 @@ end
 function UI.Card(parent, size, color)
 	local f = New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), Size = size or UDim2.new(1, 0, 0, 60), Parent = parent })
 	UI.Corner(f, 12)
-	local base = (color == nil or color == T.Panel) and T.Card or (color == T.PanelDeep and T.Inset or color:Lerp(T.Card, 0.35))
-	New("UIGradient", { Name = "CardGradient", Color = ColorSequence.new(base:Lerp(Color3.new(1, 1, 1), 0.04), base:Lerp(Color3.new(0, 0, 0), 0.12)), Rotation = 90, Parent = f })
-	New("UIStroke", { Name = "CardLine", Color = T.Line, Thickness = 1, Transparency = 0.55, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
+	-- GUI v2 (0.1.305): a card is a flat dark tile (a tinted card keeps only a hint of its colour) with one thin light
+	-- line; the window around it carries the black + white cube frame
+	local base = (color == nil or color == T.Panel) and T.Card or (color == T.PanelDeep and T.Inset or color:Lerp(T.Card, 0.8))
+	New("UIGradient", { Name = "CardGradient", Color = ColorSequence.new(base, base), Rotation = 90, Parent = f })
+	New("UIStroke", { Name = "CardLine", Color = T.Line, Thickness = 1, Transparency = 0.7, LineJoinMode = Enum.LineJoinMode.Round, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
 	return f
 end
 
@@ -1796,9 +1937,10 @@ function UI.Section(parent, icon, title, color, rightText)
 	local chip = UI.IconChip(f, icon, color, 34)
 	chip.Position = UDim2.fromOffset(0, 1)
 	-- 0.1.141: heading = pixel caps in the section's color over a 1 px fading rule (was white + a 4 px bar)
-	UI.Text(f, string.upper(title), 18, UI.Shade(color, 0.25), "Display", { Position = UDim2.fromOffset(44, 4), Size = UDim2.new(1, -44, 0, 24), TextWrapped = false })
+	-- GUI v2 (0.1.305): white caps over a white fading rule (the icon keeps its colour)
+	UI.Text(f, string.upper(title), 18, T.Text, "Display", { Position = UDim2.fromOffset(44, 4), Size = UDim2.new(1, -44, 0, 24), TextWrapped = false })
 	local rule = New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Position = UDim2.fromOffset(44, 32), Size = UDim2.new(1, -44, 0, 1), Parent = f })
-	New("UIGradient", { Color = ColorSequence.new(color, color), Transparency = NumberSequence.new(0.3, 1), Parent = rule })
+	New("UIGradient", { Color = ColorSequence.new(T.Line, T.Line), Transparency = NumberSequence.new(0.35, 1), Parent = rule })
 	local right = UI.Text(f, rightText or "", 15, T.TextBody, "Display", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 6), Size = UDim2.new(0.5, 0, 0, 22), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
 	return f, right
 end
@@ -1816,7 +1958,8 @@ function UI.TabBar(parent, tabs, current, onPick, height)
 		local w = (t[2] ~= "" and 42 or 20) + utf8.len(t[3]) * tsz -- icon 30 + padding 8 + slack
 		total += w
 		-- 0.1.150 UI cleanup: the open tab is gold in every window (they each used their own loud color)
-		local btn, holder = UI.Button(bar, t[2] ~= "" and (t[2] .. " " .. t[3]) or t[3], on and "gold" or T.Grey, UDim2.fromOffset(w, height), function()
+		-- GUI v2 (0.1.305): the open tab is the light one (primary) in every window, the others dark
+		local btn, holder = UI.Button(bar, t[2] ~= "" and (t[2] .. " " .. t[3]) or t[3], on and "primary" or T.Grey, UDim2.fromOffset(w, height), function()
 			onPick(t[1])
 		end)
 		holder.LayoutOrder = i
@@ -1824,7 +1967,7 @@ function UI.TabBar(parent, tabs, current, onPick, height)
 		btn.TextSize = tsz -- (pixel font: PixelUI.TEXT_SCALE, set after PixelUI ran)
 		btn:SetAttribute("PxDone", true) -- (already final: PixelUI must not scale it again)
 		if not on then
-			btn.TextColor3 = Color3.fromRGB(215, 212, 235)
+			btn.TextColor3 = T.TextMeta:Lerp(T.Text, 0.4)
 		end
 	end
 	-- v0.25.110 (owner: tabs ran off the panel): shrink the whole row to fit its parent's width
@@ -1862,8 +2005,8 @@ function UI.Scroll(parent, size, key)
 		Size = size or UDim2.new(1, 0, 1, 0),
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollBarThickness = 7,
-		ScrollBarImageColor3 = T.Gold,
+		ScrollBarThickness = 6,
+		ScrollBarImageColor3 = T.Line, -- GUI v2: a light grey bar (was gold)
 		BorderSizePixel = 0,
 		Parent = parent,
 	})
@@ -2023,11 +2166,12 @@ function UI.FitSize(size)
 end
 -- 0.1.77 dark menu palette (GPO-style reference): charcoal panel, near-black edges, red OFF / green ON pills
 -- 0.1.150 UI cleanup: the dark menu (Settings) wears the navy palette too (it was the only neutral-grey window)
+-- GUI v2 (0.1.305): black / dark grey like every other window
 local DARK = {
-	panelTop = Color3.fromRGB(38, 44, 82), panel = Color3.fromRGB(24, 28, 54), edge = Color3.fromRGB(9, 11, 26), tab = Color3.fromRGB(46, 54, 96),
-	line = Color3.fromRGB(70, 80, 126), text = Color3.fromRGB(240, 242, 250), soft = Color3.fromRGB(160, 168, 200), pill = Color3.fromRGB(16, 19, 38),
-	on = Color3.fromRGB(58, 160, 84), off = Color3.fromRGB(150, 40, 52), track = Color3.fromRGB(92, 102, 148), knob = Color3.fromRGB(210, 214, 232),
-	gold = Color3.fromRGB(255, 196, 60), x = Color3.fromRGB(150, 36, 36),
+	panelTop = Color3.fromRGB(30, 30, 37), panel = Color3.fromRGB(20, 20, 25), edge = Color3.fromRGB(0, 0, 0), tab = Color3.fromRGB(34, 34, 42),
+	line = Color3.fromRGB(110, 110, 124), text = Color3.fromRGB(240, 240, 246), soft = Color3.fromRGB(160, 162, 178), pill = Color3.fromRGB(11, 11, 14),
+	on = Color3.fromRGB(58, 160, 84), off = Color3.fromRGB(150, 40, 52), track = Color3.fromRGB(90, 90, 104), knob = Color3.fromRGB(226, 226, 234),
+	gold = Color3.fromRGB(255, 214, 100), x = Color3.fromRGB(120, 30, 38),
 }
 UI.Dark = DARK
 
@@ -2047,21 +2191,20 @@ function UI.Window(id, title, size, color, icon, opts)
 		Parent = gui,
 	})
 	UI.Corner(frame, 20)
-	New("UIGradient", { Color = ColorSequence.new(T.Panel:Lerp(Color3.new(1, 1, 1), 0.03), T.PanelDeep), Rotation = 90, Parent = frame })
-	New("UIStroke", { Color = T.Edge, Thickness = 2.5, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = frame })
-	-- 0.1.141 (owner: "clean, easy to read"): one thin gold trim line inside the dark edge (the bevel ring, the colored
-	-- second ring and the corner rivets were three more outlines around every window)
+	-- GUI v2 (0.1.305): the Cube frame: black edge 3 px, white line inside, near-black fill at 90 % (the world shows
+	-- through a little); the old gold trim ring is gone (rim stays as an empty frame: full screen toggles it)
+	New("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(1, 1, 1)), Rotation = 90, Parent = frame })
+	New("UIStroke", { Color = T.Edge, Thickness = 3, LineJoinMode = Enum.LineJoinMode.Round, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = frame })
+	UI.CubeFrame(frame, { fill = T.Panel, alpha = 0.08, edge = 3, line = 1, lineT = 0.05 })
 	local rim = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -8, 1, -8), Position = UDim2.fromOffset(4, 4), Parent = frame, ZIndex = 20 })
 	UI.Corner(rim, 18)
-	New("UIStroke", { Color = T.Trim, Thickness = 1, Transparency = 0.55, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = rim })
 	local header = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), Parent = frame, ZIndex = 21 })
 	-- the title plaque on the top border: its width is worked out from the text (the pixel font is ~1 em per letter)
 	-- instead of AutomaticSize + UIPadding, so it is the same size everywhere (and in the offline renders)
 	local TITLE_SIZE = 22
-	local titleW = utf8.len(string.upper(title)) * math.floor(TITLE_SIZE * 0.82 + 0.5) + 6
+	local titleW = utf8.len(string.upper(title)) * math.floor(TITLE_SIZE * 0.88 + 0.5) + 6
 	local tab = New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(titleW + (icon and 58 or 0) + 40, 42), ZIndex = 22, Parent = header })
-	New("UIGradient", { Color = ColorSequence.new(T.PanelTop, T.PanelDeep), Rotation = 90, Parent = tab })
-	New("UIStroke", { Color = T.Trim, Thickness = 2, Transparency = 0.1, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = tab })
+	UI.CubeFrame(tab, { fill = T.PanelDeep, alpha = 0, edge = 3, line = 1, lineT = 0.05 }) -- GUI v2: a solid cube plaque
 	local titleLabel = New("TextLabel", {
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(icon and 66 or 20, 0),
@@ -2074,8 +2217,7 @@ function UI.Window(id, title, size, color, icon, opts)
 		ZIndex = 23,
 		Parent = tab,
 	})
-	New("UIStroke", { Color = T.Edge, Thickness = 2, Transparency = 0.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Parent = titleLabel })
-	New("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(255, 226, 150)), Rotation = 90, Parent = titleLabel })
+	New("UIStroke", { Color = T.Edge, Thickness = 2, Transparency = 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Parent = titleLabel })
 	if icon then
 		local chip = UI.IconChip(tab, icon, color:Lerp(T.Gold, 0.25), 44)
 		chip.AnchorPoint = Vector2.new(0, 0.5)
@@ -2095,7 +2237,7 @@ function UI.Window(id, title, size, color, icon, opts)
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, 0, 0, 0),
 		Size = UDim2.fromOffset(46, 46),
-		BackgroundColor3 = T.Red,
+		BackgroundColor3 = Color3.fromRGB(120, 30, 38), -- GUI v2: a muted red cube (bright colour stays for bars / icons)
 		Text = "X",
 		FontFace = F.Display,
 		TextSize = 28,
@@ -2107,34 +2249,23 @@ function UI.Window(id, title, size, color, icon, opts)
 		Parent = ctrl,
 	})
 	UI.Corner(close, 8)
-	New("UIStroke", { Color = Color3.fromRGB(120, 24, 40), Thickness = 2, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = close })
-	close.TextStrokeColor3 = Color3.fromRGB(110, 20, 36)
+	UI.CubeFrame(close, { fill = false, edge = 2, line = 1, lineT = 0.3 })
+	close.TextStrokeColor3 = Color3.new(0, 0, 0)
 	UI.Tactile(close)
 	if opts.dark then
 		-- 0.1.77 (owner reference: GPO-style menus): a plain charcoal panel, a dark title tab on its top-left corner,
 		-- no rivets / glows / sparkles. The controls that go with it: UI.DarkSection / DarkToggle / DarkSlider / DarkChoice
-		frame:FindFirstChildOfClass("UIGradient").Color = ColorSequence.new(DARK.panelTop, DARK.panel)
-		frame.BackgroundTransparency = 0.04
-		frame:FindFirstChildOfClass("UIStroke").Color = DARK.edge
-		frame:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 6)
+		frame.BackgroundColor3 = DARK.panel
+		frame.BackgroundTransparency = 0.06
 		rim.Visible, tab.Visible = false, false
 		local dt = New("Frame", { Name = "DarkTitle", BackgroundColor3 = DARK.tab, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromOffset(-8, 10),
 			Size = UDim2.fromOffset(#title * 22 + 70, 48), Rotation = -1.2, ZIndex = 22, Parent = header })
-		UI.Stroke(dt, DARK.edge, 3)
+		UI.CubeFrame(dt, { fill = DARK.tab, alpha = 0, edge = 3 })
 		New("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 0), Size = UDim2.new(1, -16, 1, 0), Text = title, FontFace = F.Display, TextSize = 26,
 			TextColor3 = Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 23, Parent = dt })
 		close.BackgroundColor3 = DARK.x
-	else
-		-- v0.25.13 (owner: flat backgrounds): soft colored glows in two corners + floating pixel sparkles
-		local texCfg = require(ReplicatedStorage.Shared.Config.Textures)
-		local glowClip = New("Frame", { Name = "BgGlow", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 20, Parent = frame })
-		for _, g in ipairs({ { Vector2.new(1, 0), UDim2.new(1, 60, 0, -60), color }, { Vector2.new(0, 1), UDim2.new(0, -80, 1, 80), T.Gold } }) do
-			New("ImageLabel", { BackgroundTransparency = 1, Image = texCfg.glow, ImageColor3 = g[3], ImageTransparency = 0.82, AnchorPoint = g[1], Position = g[2],
-				Size = UDim2.fromScale(0.75, 0.75), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 20, Parent = glowClip })
-		end
-		-- 0.1.141: a few faint motes only (44 bright ones drifted behind every line of text)
-		UI.Sparkles(frame, color:Lerp(Color3.new(1, 1, 1), 0.5), 10, { float = true, z = 20, star = 0.4, alpha = 0.4 })
 	end
+	-- GUI v2 (0.1.305): plain dark panels: the corner glows and floating motes of v0.25.13 are gone
 	local body = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, opts.dark and 22 or 46), Size = UDim2.new(1, -32, 1, opts.dark and -38 or -60), Parent = frame, ZIndex = 21 })
 	-- v0.25.36 (owner: full screen looked tiny): in full screen the body keeps the framed window's layout and is
 	-- scaled up to fill the screen (fonts, tiles, buttons grow together)

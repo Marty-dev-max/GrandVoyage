@@ -1,0 +1,63 @@
+{
+  "ClassName": "Frame",
+  "Properties": {
+    "BackgroundColor3": [0.0784, 0.0784, 0.098],
+    "BackgroundTransparency": 0.1,
+    "BorderSizePixel": 0,
+    "Size": {"UDim2": [[0, 320], [0, 200]]},
+    "Visible": false
+  },
+  "Attributes": {
+    "About": "GUI v2 (0.1.305) Cube frame template: outer black 2 px (CubeEdge), light line 1 px just inside (CubeHolder/CubeInner/CubeLine), dark fill at BackgroundTransparency 0.1, corners 4 px. In code use UI.CubeFrame(frame, opts) from src/client/UI/UIKit.lua."
+  },
+  "Children": [
+    {
+      "Name": "UICorner",
+      "ClassName": "UICorner",
+      "Properties": { "CornerRadius": {"UDim": [0, 4]} }
+    },
+    {
+      "Name": "CubeEdge",
+      "ClassName": "UIStroke",
+      "Properties": {
+        "Color": [0, 0, 0],
+        "Thickness": 2,
+        "ApplyStrokeMode": "Border",
+        "LineJoinMode": "Round"
+      }
+    },
+    {
+      "Name": "CubeHolder",
+      "ClassName": "Folder",
+      "Children": [
+        {
+          "Name": "CubeInner",
+          "ClassName": "Frame",
+          "Properties": {
+            "BackgroundTransparency": 1,
+            "Position": {"UDim2": [[0, 1], [0, 1]]},
+            "Size": {"UDim2": [[1, -2], [1, -2]]}
+          },
+          "Children": [
+            {
+              "Name": "UICorner",
+              "ClassName": "UICorner",
+              "Properties": { "CornerRadius": {"UDim": [0, 3]} }
+            },
+            {
+              "Name": "CubeLine",
+              "ClassName": "UIStroke",
+              "Properties": {
+                "Color": [0.91, 0.91, 0.933],
+                "Thickness": 1,
+                "Transparency": 0.15,
+                "ApplyStrokeMode": "Border",
+                "LineJoinMode": "Round"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

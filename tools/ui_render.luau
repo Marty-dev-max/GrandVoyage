@@ -121,6 +121,13 @@ render = function(n, parentLayout, ppad)
 			mods.scale = c.scale
 		elseif c.cls == "UITextSizeConstraint" then
 			mods.max = c.max
+		elseif c.cls == "Folder" then
+			-- (GUI v2: UI.CubeFrame / UI.Brackets keep their frames in a Folder: drawn like the parent's own children,
+			-- but outside any list / grid layout, as in the game)
+			for _, fc in (type(c.children) == "table" and c.children or {}) do
+				fc.__free = true
+				table.insert(kids, fc)
+			end
 		else
 			table.insert(kids, c)
 		end
@@ -332,7 +339,7 @@ render = function(n, parentLayout, ppad)
 	local childLayout = layoutKind == "grid" and { cell = mods.grid.cell, cellScale = mods.grid.cellScale } or layoutKind
 	local myPad = mods.pad and { mods.pad[1], mods.pad[2], mods.pad[3], mods.pad[4] } or nil
 	for _, c in kids do
-		table.insert(inner, render(c, childLayout, myPad))
+		table.insert(inner, render(c, (not c.__free) and childLayout or nil, myPad))
 	end
 	return string.format('<div data-name="%s" style="%s">%s</div>', string.gsub(n.name or "", '"', ""), table.concat(st, ";"), table.concat(inner))
 end

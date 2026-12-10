@@ -11,8 +11,9 @@ local PixelUI = {}
 -- v0.24.6 (owner: text looked too small, and out of proportion when the UI scale changes): fixed-size text becomes
 -- "fit to its box" (TextScaled with a size cap at TEXT_SCALE x the old size), so it is as big as the box allows at
 -- every UI scale and never spills out of it. Auto-sized labels keep a plain scaled TextSize.
-PixelUI.TEXT_SCALE = 0.82 -- v0.25.6 (owner: Bag/Skills text hard to read): 0.74 -> 0.82, min 10 -> 12
-PixelUI.MIN_TEXT = 12
+PixelUI.TEXT_SCALE = 0.88 -- v0.25.6 (owner: Bag/Skills text hard to read): 0.74 -> 0.82, min 10 -> 12; GUI v2 (0.1.305, owner: "big, readable in a split second"): 0.88, min 13
+PixelUI.MIN_TEXT = 13
+local CORNER = 4 -- GUI v2: UIKit UI.CORNER
 PixelUI.Font = Font.fromEnum(Enum.Font.Arcade) -- Press Start 2P
 
 local function keep(obj)
@@ -57,8 +58,10 @@ function PixelUI.Apply(obj)
 		-- pixel fonts look best with a hard 1px dark outline instead of a soft stroke
 		obj.LineHeight = math.max(obj.LineHeight, 1.15)
 	elseif obj:IsA("UICorner") then
+		-- GUI v2 (0.1.305, owner rule 10): every frame gets the same small 4 px round (was square); circles and other
+		-- deliberate shapes opt out with PxKeep
 		if not keep(obj) then
-			obj.CornerRadius = UDim.new(0, 0)
+			obj.CornerRadius = UDim.new(0, CORNER)
 		end
 	elseif obj:IsA("UIStroke") then
 		-- (a mitred stroke fills the corners of a round frame: round pieces opt out with PxKeep)
@@ -136,8 +139,8 @@ function PixelUI.Watch(container)
 	container.DescendantAdded:Connect(function(d)
 		if d:IsA("UICorner") then
 			d:GetPropertyChangedSignal("CornerRadius"):Connect(function()
-				if d.CornerRadius ~= UDim.new(0, 0) and not keep(d) then
-					d.CornerRadius = UDim.new(0, 0)
+				if d.CornerRadius ~= UDim.new(0, CORNER) and not keep(d) then
+					d.CornerRadius = UDim.new(0, CORNER)
 				end
 			end)
 		end

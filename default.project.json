@@ -12,6 +12,11 @@
         "$path": "src/server"
       }
     },
+    "StarterGui": {
+      "UITemplates": {
+        "$path": "src/startergui"
+      }
+    },
     "StarterPlayer": {
       "$properties": {
         "CameraMaxZoomDistance": 120

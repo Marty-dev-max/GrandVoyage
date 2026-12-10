@@ -4624,3 +4624,27 @@ New version notes go at the END of the remake section.
   - Still open: Plan-Origins-v2 Q7 (sea-1 structure: swap order / re-theme / boss traits), waiting for the owner's pick.
   - To check in Studio: 1b unlock banner after Daybreak's training at Lv 10 (each Origin), its steps on the home island
     (Outlaw: BlackMarket + PirateChief talks count), the boss name on the Barracuda boss, cape and Legend #21.
+  * 0.1.305-remake GUI v2 phase A (owner, 10 Dec: "redo the GUI of EVERY window", style of a pixel-UI voxel RPG;
+    plan, reference notes and the open points in docs/Plan-UI-v2.md; checked offline only: UI harness PC + phone,
+    renders, test.luau, selene):
+  - UIKit theme: Panel / Card / Inset near-black, Edge pure black, Bevel = the white inner line, Line light grey,
+    Focus white, Trim white (headings), new T.Value cyan; UI.Gap = 6, UI.CORNER = 4.
+  - `UI.CubeFrame(frame, opts)`: the 3-layer frame (black UIStroke edge, a light 1 px line on a child frame in a
+    "CubeHolder" Folder, dark fill at BackgroundTransparency 0.1, corner 4). opts: fill (false = keep), alpha, edge,
+    edgeColor, line, lineColor, lineT, corner. It reuses an existing Border stroke (UI.Button's "Edge" keeps its name)
+    and compensates a UIPadding on the frame. UI.Window (edge 3), the title plaque, the X, every UI.Button and the
+    Settings dark window use it; StarterGui.UITemplates.CubeFrame (src/startergui, new project mapping) is the
+    same frame for Studio layout.
+  - `UI.Brackets(obj, on, color)`: white L-shaped corner brackets (Folder "BracketHolder"), snap in with a tween.
+    UI.SlotSelect and ItemSlot hover use them (attribute Selected keeps them on after hover).
+  - Buttons: variants restyled (primary = near-white fill + black text, gold = dark + gold text, secondary dark,
+    danger dark + red text); no drop shadow / gloss / lip (kept as hidden frames: older code looks them up). Inside
+    windows every legacy Color3 that is not Green / Orange / Gold / Red now becomes secondary.
+  - UI.TabBar open tab = primary; UI.Card flat dark + faint line; UI.Section heading white; scroll bars light grey;
+    window corner glows + motes removed; UI.Dark palette black.
+  - PixelUI: UICorner -> 4 px (was 0) unless PxKeep; TEXT_SCALE 0.82 -> 0.88, MIN_TEXT 12 -> 13.
+  - tools/ui_render.luau draws Folder children (outside layouts). Note: its own Edge spawn wrote no PNG on this PC
+    while the owner's Edge was open: the HTML files it writes were screenshotted from PowerShell instead.
+  - Not changed yet (later phases): HUD, Crew window, tilted menus, Bag statue / 3D items, full screen mode.
+    To check in Studio (combined S2 run): any windows (Bag, Shop, Quests, Settings, Skills, Sailors, Blacksmith):
+    black edge + white line visible, buttons readable, brackets on hover / selected item slot, no layout broken.

@@ -4855,3 +4855,13 @@ New version notes go at the END of the remake section.
     first card of the Legends tab "Your Origin" section all show the latest chapter; an unfinished 1b sits below.
     Finished chapters stay in book order. tools/test.luau checks the order with Ch1b + Ch3 open.
   - To check in Studio: Castaway with Ch1b and Ch3 both open -> HUD card reads CH 3, tooltip too.
+  * 0.1.315-remake GUI v2 fixes from S2 QA's 0.1.313 run:
+  - Bag ItemPopup: worn gear (def.slot + equippedUid) shows Sell as a grey secondary button that only toasts "Unequip
+    it first to sell it" (no confirm box any more; the server refused it silently before: ShopSell's RemoveUid fails on
+    equipped items).
+  - At sea: HP / SP sat on the ship's HELM bar (Sailing "ShipHelm", bottom centre on PC, where the hotbar hides at
+    the helm). HUD's helm watcher (the hotbar fade RenderStepped) re-runs HUD.Layout when the helm bar appears, goes
+    or changes height (HUD.helmKey / HUD.atHelm); Layout then puts HP / SP 12 px above the helm bar (barsUp = 14 +
+    helm height + 12) and the Haki icons follow via HUD.vitalsTop. Phones / small windows put the helm bar at the
+    top, so nothing moves there. Not in the harness (no helm seat): check in Studio, sit at the helm of a ship with
+    guns: HP / SP + Haki above the HELM bar, back above the hotbar after leaving the wheel.

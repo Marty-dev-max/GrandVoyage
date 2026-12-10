@@ -667,7 +667,13 @@ function Panels.Inventory(args)
 				Panels.Refine({ tab = "Cards", uid = entry.uid })
 			end)
 		end
-		act("Sell", "danger", function()
+		-- 0.1.315 (S2 QA): worn gear cannot be sold (the server refuses it): no Sell until it is unequipped
+		local worn = def.slot ~= nil and equippedUid(entry.uid)
+		act("Sell", worn and "secondary" or "danger", function()
+			if worn then
+				UI.Toast("Unequip it first to sell it", "bad")
+				return
+			end
 			-- 0.1.312 (owner, after S2 QA sold a test axe by accident): ask first. The price shown is the server's
 			-- (InventoryService ShopSell: half the item's price, capped by sellCap, times the count)
 			local qty = entry.qty or 1

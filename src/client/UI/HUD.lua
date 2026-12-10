@@ -2010,6 +2010,12 @@ function HUD.Layout()
 			barsUp = 12 + h + 16
 		end
 	end)
+	-- 0.1.315 (S2 QA: at sea HP / SP sat on the ship's HELM bar): at the helm the hotbar hides and the HELM bar
+	-- (Sailing "ShipHelm", bottom centre on PC) takes its place: HP / SP (and the Haki icons on them) go above it
+	local helmBar = HUD.atHelm and UI.Root:FindFirstChild("ShipHelm")
+	if helmBar and helmBar.Visible and helmBar.AnchorPoint.Y == 1 and helmBar.AbsoluteSize.Y > 0 then
+		barsUp = 14 + helmBar.AbsoluteSize.Y / sc + 12
+	end
 	if vitals and vitals.bars then
 		local us = vitals.bars:FindFirstChildOfClass("UIScale") or New("UIScale", { Parent = vitals.bars })
 		us.Scale = bottomCard and 1 or 0.68
@@ -2184,6 +2190,14 @@ function HUD.Start()
 		local atHelm = seat ~= nil and seat.Name == "HelmSeat"
 		if bar.Visible == atHelm then
 			bar.Visible = not atHelm
+		end
+		-- 0.1.315: HP / SP step above the HELM bar while it shows (re-laid out when it appears, goes or changes height)
+		local helmBar = atHelm and UI.Root:FindFirstChild("ShipHelm")
+		local helmKey = (helmBar and helmBar.Visible) and math.floor(helmBar.AbsoluteSize.Y) or -1
+		if helmKey ~= HUD.helmKey then
+			HUD.helmKey = helmKey
+			HUD.atHelm = atHelm
+			pcall(HUD.Layout)
 		end
 		local now = os.clock()
 		local awake = now - math.max(lastActive, State.lastCombat or -99) < fadeCfg.Calm or State.blocking

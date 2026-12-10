@@ -5229,3 +5229,15 @@ New version notes go at the END of the remake section.
     then keeps the World (Build only rebuilds when WorldVersion differs) and skips the ~40 s rebuild.
     Pitfalls: in Studio, require() of a cloned ModuleScript needs the clone parented (script.Parent); execute_luau
     on the Server is unreachable while the server is inside the 40 s build.
+  * 0.1.344-remake (lag lane, owner: "Captain Confetti's body is gone"; boss panel and HP fine, only the body missing,
+    Clown adds visible): NOT from 0.1.340 dormancy. Studio repro: on the server the boss stood on the big-top floor
+    (y 12, nothing overlapping, 54 of 76 parts visible); on the client all 46 VoxelBody blocks had
+    LocalTransparencyModifier 1, while the R15 limbs and accessories were untouched. That is exactly the set FruitFX
+    `limbPieces` hides for the Split moves (Scatter Storm = F_SplitFestival, Rocket Forearm = F_SplitCannon,
+    MonsterService confettiSpecial). Cause: `hiddenUntil` was weak-keyed by Instance. A part's Lua wrapper can be
+    garbage-collected while the part still exists, so an entry could vanish mid-hide, and the delayed restore found
+    `t = nil` and never showed the block. It is random (depends on GC), and a Split-fruit player could lose their own
+    limbs the same way. Fix: strong `hiddenUntil` + `hiddenDecals`, one `showBlock` used by hideArm / limbPieces /
+    the delayed restores, and the FruitFX.Start RenderStepped loop drops destroyed blocks and shows any block 0.25 s
+    past its time (safety net). A normal Scatter Storm hid 46 blocks and showed them again 2.6 s later. The live
+    check of 0.1.344 is not done yet: Studio's Play start hung ("Start play hasn't finished yet").

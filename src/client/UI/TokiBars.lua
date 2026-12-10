@@ -109,10 +109,24 @@ end
 local SEGS = 24
 local RING_R = (TILE + 14) / 2 -- segment centres, around the circle
 
+-- 0.1.361 (owner: the white frame inside the ring was a SQUARE): PxKeep must be set BEFORE the corner is parented.
+-- PixelUI squares every UICorner on DescendantAdded (synchronously, at parenting), so the attribute set afterwards
+-- came too late and every "round" piece here was drawn as a 4 px rounded square. The harness pixelizes after the
+-- fact, so its renders showed circles.
 local function round(obj)
-	local c = New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = obj })
+	local c = New("UICorner", { CornerRadius = UDim.new(1, 0) })
 	c:SetAttribute("PxKeep", true)
+	c.Parent = obj
 	return c
+end
+-- a stroke on a circle: kept round too (PixelUI would mitre its joins)
+local function roundStroke(props)
+	local parent = props.Parent
+	props.Parent = nil
+	local s = New("UIStroke", props)
+	s:SetAttribute("PxKeep", true)
+	s.Parent = parent
+	return s
 end
 
 local function paintRing(u, frac, color)
@@ -138,10 +152,10 @@ local function build(id, order)
 	u.frame = New("Frame", { Name = id, LayoutOrder = order, Size = UDim2.fromOffset(box, box + 12), BackgroundTransparency = 1, Visible = false, Parent = frame })
 	u.btn = New("TextButton", { Name = "Tile", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(box / 2, box / 2), Size = UDim2.fromOffset(TILE, TILE), BackgroundColor3 = T.PanelDeep, BackgroundTransparency = 0.1, ZIndex = 2, Parent = u.frame })
 	round(u.btn)
-	u.stroke = New("UIStroke", { Color = T.Edge, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = u.btn })
+	u.stroke = roundStroke({ Color = T.Edge, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = u.btn })
 	local inner = New("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -4, 1, -4), BackgroundTransparency = 1, ZIndex = 3, Parent = u.btn })
 	round(inner)
-	New("UIStroke", { Color = T.Bevel, Thickness = 1, Transparency = 0.25, Parent = inner })
+	roundStroke({ Color = T.Bevel, Thickness = 1, Transparency = 0.25, Parent = inner })
 	u.glow = New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2, Parent = u.btn })
 	round(u.glow)
 	if id == "Evasive" then

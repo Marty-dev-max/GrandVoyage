@@ -5400,3 +5400,11 @@ New version notes go at the END of the remake section.
       the Arts level does not play the level-up pop. Text stays white with the dark outline on every colour.
     - Harness "bars" = boar + duelist (red) + crew sailor (blue); new "arts_colors" shot = the orb in all 9 tier-1 art
       colours.
+  * 0.1.361-remake (owner: "make the white frame in Obs / Arm / Evasion a circle with the ring around it"; Twin Blades
+    vs Swordsman orb colours too close):
+    - TokiBars: round() set PxKeep AFTER parenting the UICorner, but PixelUI squares every UICorner synchronously on
+      DescendantAdded, so the tile, its white inner line, the glow and the shade were 4 px rounded squares in game
+      (the harness pixelizes later, so its renders showed circles). round() now sets PxKeep before parenting, and the
+      two strokes (dark edge, white inner line) are PxKeep too (no mitred joins): concentric with the segment ring.
+      Same trap anywhere else: set PxKeep before Parent.
+    - Classes.DualBlade.ringColor = lime (175,225,60) for the Arts orb (class colour itself unchanged).

@@ -65,6 +65,7 @@ local Classes = {
 		spMod = 0.9,
 		weapons = { "DualSword" },
 		color = Color3.fromRGB(60, 205, 175),
+		ringColor = Color3.fromRGB(175, 225, 60), -- 0.1.361 (owner): Arts orb lime, the teal was too close to the Swordsman cyan
 		mtype = "AGI", role = "Twin Edge", build = { WPN = 5, END = 3, VIT = 2 },
 		icon = "⚔️",
 		skills = {

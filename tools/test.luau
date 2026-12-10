@@ -2371,6 +2371,20 @@ do
 	end
 	local Snd = req(Shared.Config.Sounds)
 	check(Snd[LWc.Shanty.Music] ~= nil, "shanty music is in Config/Sounds")
+	-- 0.1.329 sound system: ids are "" (built-in fallback), a real rbxassetid, or the "rbxassetid://0" placeholder
+	-- the owner fills from docs/Sound-Keywords.md; every placeholder says what to search for (`use` 2D / 3D)
+	for key, def in pairs(Snd) do
+		if type(def) == "table" then
+			local id = def.id or ""
+			check(id == "" or string.match(id, "^rbxassetid://%d+$") ~= nil, "sound id format: " .. key .. " = " .. tostring(id))
+			if id == "rbxassetid://0" then
+				check(def.use == "2D" or def.use == "3D", "placeholder sound has use 2D/3D: " .. key)
+			end
+		end
+	end
+	for _, key in ipairs({ "ParryClash", "FruitCharge", "FireRelease", "IceRelease", "LightningRelease", "LightRelease", "GroundSlam", "Dash", "SkyStep", "FruitEat" }) do
+		check(Snd[key] ~= nil, "sound key exists: " .. key)
+	end
 	local topics = {}
 	for _, o in ipairs({ { enemy = true }, { hpShare = 0.2 }, { storm = 0.8 }, { morale = 10 }, { nearLand = true }, { night = true }, {} }) do
 		for _, roll in ipairs({ 0.1, 0.9 }) do

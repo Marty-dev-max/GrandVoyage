@@ -67,9 +67,9 @@ add("AnvilClang", "SFX", 0.6, "rbxasset://sounds/clickfast.wav", { pitch = 0.9 }
 -- Combat
 add("Hit", "SFX", 0.42, HIT, { pitch = 0.82 })
 -- impact pack (v0.21): the hit you hear depends on the weapon that landed it
-add("PunchHit", "SFX", 0.55, HIT) -- ElevenLabs (v0.25.6)
-add("PunchHeavy", "SFX", 0.65, HIT) -- ElevenLabs (v0.25.6)
-add("SliceHit", "SFX", 0.5, SWORD) -- ElevenLabs (v0.25.6)
+add("PunchHit", "SFX", 0.55, HIT, { vary = 0.08 }) -- ElevenLabs (v0.25.6)
+add("PunchHeavy", "SFX", 0.65, HIT, { vary = 0.07 }) -- ElevenLabs (v0.25.6)
+add("SliceHit", "SFX", 0.5, SWORD, { vary = 0.08 }) -- ElevenLabs (v0.25.6)
 add("ShotHit", "SFX", 0.5, HIT) -- ElevenLabs (v0.25.6)
 add("ZapHit", "SFX", 0.45, PING)
 -- v0.25.16 (owner): weightier hits + footsteps by ground (ElevenLabs)
@@ -89,8 +89,8 @@ add("CardFlip", "SFX", 0.55, CLICK)
 add("CardChime", "SFX", 0.65, PING)
 add("Crit", "SFX", 0.55, HIT) -- ElevenLabs (v0.25.6)
 add("MobAlert", "SFX", 0.6, PING) -- a monster startles when you attack it ("!" over its head) -- ElevenLabs (v0.25.6)
-add("Slash", "SFX", 0.45, SWORD)
-add("Whoosh", "SFX", 0.4, "rbxasset://sounds/swordlunge.wav") -- ElevenLabs (v0.25.6)
+add("Slash", "SFX", 0.45, SWORD, { vary = 0.08 })
+add("Whoosh", "SFX", 0.4, "rbxasset://sounds/swordlunge.wav", { vary = 0.08 }) -- ElevenLabs (v0.25.6)
 add("MagicCast", "SFX", 0.5, PING, { pitch = 0.7 })
 add("Heal", "SFX", 0.5, PING) -- ElevenLabs (v0.25.6)
 add("BlkMobPop", "SFX", 0.55, "rbxasset://sounds/splat.wav")
@@ -145,7 +145,7 @@ add("FruitHum", "SFX", 0.5, "", { looped = true, id = "rbxassetid://9116396987" 
 -- v0.25.77 (owner: Blaze flight should sound like a soft crackling campfire / fireplace)
 -- v0.25.77 (owner: blades did not sound like cutting, the hammer had no weight, the cannonball no blast): licensed
 -- ProSoundEffects layers on top of the old hits
-add("SliceCut", "SFX", 0.6, "", { id = "rbxassetid://9116197246" }) -- Knife Slashing Rope 1
+add("SliceCut", "SFX", 0.6, "", { id = "rbxassetid://9116197246", vary = 0.07 }) -- Knife Slashing Rope 1
 add("HammerThud", "SFX", 0.8, "", { id = "rbxassetid://9114757499", rolloff = 260 }) -- Sledgehammer Impacts 5
 add("CannonBlast", "SFX", 0.9, "", { id = "rbxassetid://9117876319", rolloff = 700 }) -- Power Explosions Big Heavy Searing Boom 1
 add("MusketShot", "SFX", 0.7, "", { id = "rbxassetid://9112912191", rolloff = 500 }) -- ProSoundEffects 12 Gauge Shotgun 2 (v0.25.80 Sharpshooter musket)
@@ -293,5 +293,26 @@ add("TokiArmamentOff", "SFX", 0.4, "", { id = "rbxassetid://9125404594", pitch =
 add("TokiObservation", "SFX", 0.65, "", { id = "rbxassetid://9116418035" }) -- Magic Tone Falling Shimmer Flanged 3
 add("TokiSense", "SFX", 0.6, "", { id = "rbxassetid://9125646918", pitch = 1.15 }) -- Magic Whooshes Pass Bys Metallic Shimmering
 add("Evasive", "SFX", 0.7, "", { id = "rbxassetid://9126229255" }) -- Whoosh By Fast Airy Swooshing Whipping Thuds
+
+-- ===== 0.1.329-remake sound system (owner): keys still waiting for a Creator Store id =====
+-- NEVER guess an id (a made-up number plays nothing or is not allowed in this game). "rbxassetid://0" = not picked yet:
+-- Audio skips it silently, and the caller keeps playing the old sound meanwhile (Audio.Pick). To fill one: Studio ->
+-- Toolbox -> Audio (or create.roblox.com/store/audio), search the keywords below, play it, copy its id, replace the 0.
+-- Full list with Thai notes: docs/Sound-Keywords.md. `use` = 2D (UI, heard everywhere) or 3D (at a character / skill).
+local TODO = "rbxassetid://0"
+-- Combat + Toki
+add("ParryClash", "SFX", 0.85, "", { id = TODO, vary = 0.06, rolloff = 220, use = "3D" }) -- search: "sword clash metal parry" / "blade clang ring"; replaces ShieldBlock on a PARRY
+-- Fruits (one release sound per element; GroundSlam layers under ground blasts)
+add("FruitCharge", "SFX", 0.6, "", { id = TODO, use = "3D" }) -- search: "power charge up energy" / "magic charge rising"; while a fruit skill is held
+add("FireRelease", "SFX", 0.75, "", { id = TODO, vary = 0.05, rolloff = 320, use = "3D" }) -- search: "fire burst whoosh" / "flame blast"; Blaze skills
+add("IceRelease", "SFX", 0.75, "", { id = TODO, vary = 0.05, rolloff = 320, use = "3D" }) -- search: "ice freeze crack" / "frost magic burst"; no ice fruit yet (ready for one)
+add("LightningRelease", "SFX", 0.8, "", { id = TODO, vary = 0.05, rolloff = 450, use = "3D" }) -- search: "electric zap lightning strike" / "thunder bolt magic"; lightning skills (weather thunder keeps ThunderCrack)
+add("LightRelease", "SFX", 0.7, "", { id = TODO, vary = 0.05, rolloff = 320, use = "3D" }) -- search: "light beam laser shimmer" / "holy magic shine"; Ward's Prism Lance
+add("GroundSlam", "SFX", 0.85, "", { id = TODO, vary = 0.05, rolloff = 420, use = "3D" }) -- search: "ground slam impact explosion" / "earth smash heavy"; fruit ground blasts
+-- Movement
+add("Dash", "SFX", 0.45, "", { id = TODO, vary = 0.06, rolloff = 160, use = "3D" }) -- search: "fast whoosh dash" / "quick swoosh air"; Q dash (Whoosh until filled)
+add("SkyStep", "SFX", 0.5, "", { id = TODO, vary = 0.06, rolloff = 160, use = "3D" }) -- search: "air jump puff" / "double jump whoosh"; a mid-air step (no air-step move yet)
+-- UI + system
+add("FruitEat", "SFX", 0.6, "", { id = TODO, use = "3D" }) -- search: "eating fruit bite crunch" / "apple bite chew"; eating a Cursed Fruit (bite layer)
 
 return S

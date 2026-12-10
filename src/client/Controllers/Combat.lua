@@ -1535,6 +1535,9 @@ local function stopAim()
 	if holding.ballStop then
 		holding.ballStop()
 	end
+	if holding.chargeSnd then
+		holding.chargeSnd:Destroy()
+	end
 	local h = hum()
 	if holding.chargeAnim and h then
 		-- the release clip (skill `anim`) starts from the same wind-up pose, so a short fade blends straight into it
@@ -1610,6 +1613,10 @@ local function startAim(id, slot, src)
 			-- v0.25.81 Ward Pistol: a glass ball grows round the fist while you hold
 			local ok, stopOrb = pcall(require(script.Parent.FruitFX).HoldOrb, c)
 			hold.ballStop = ok and stopOrb or nil
+		end
+		-- 0.1.329: a fruit charge-up hum at the hand while held (Config/Sounds FruitCharge; silent until its id is pasted)
+		if skill.fruit then
+			hold.chargeSnd = require(script.Parent.Audio).Play3D("FruitCharge", hand or c, { life = 12 })
 		end
 		if skill.chargeAnim == "Bounce_WindBoth" or skill.chargeAnim == "Blaze_BallCharge" then -- both hands gather power
 			pcall(require(script.Parent.VFX).Charge, c and c:FindFirstChild("LeftHand"), col, chargeTime(id) + 0.2)

@@ -52,7 +52,9 @@ function FruitEat.Play(d)
 		local at = mouth(char)
 		if at then
 			Voxels.Pixels(at, { count = 10, colors = { color, color:Lerp(Color3.new(1, 1, 1), 0.35) }, size = 0.16, speed = 5, up = 4, gravity = 30, life = 0.6, spread = 0.3 })
-			Audio.Play("PunchHit", { pos = at, pitch = 1.9, volume = 0.35 })
+			-- 0.1.329: a real bite recording once FruitEat has an id (Config/Sounds), the pitched-up punch until then
+			local bite, has = Audio.Pick("FruitEat", "PunchHit")
+			Audio.Play3D(bite, at, { pitch = has and 1 or 1.9, volume = has and 1 or 0.35 })
 		end
 	end)
 	-- the bitter shudder: grey "yuck" pixels puff off the head

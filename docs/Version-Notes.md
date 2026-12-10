@@ -5012,3 +5012,22 @@ New version notes go at the END of the remake section.
     CurrencyRow reads y -51), but the bottom offset used the full ViewportSize. The distance to the screen bottom is
     now (viewport - GuiService:GetGuiInset().Y) - top + 8: the stack drops by the inset (58 px on the phone sim).
     Expected (iPhone 17 Pro landscape, GUI y): LOCK ~66-102, BLOCK ~22-58.
+  * 0.1.329-remake (sound lane; owner: "a sound system, never invent SoundIds, 0 + search keywords so I can fill
+    them from the Creator Store"): `Controllers/Audio` is the SoundManager (no parallel module): `Audio.Play2D`,
+    `Audio.Play3D(key, at)` (at = Vector3, or a BasePart / Attachment / Model the Sound rides on, nothing if it is
+    gone), `Audio.PlayVaried(key, range)`, `Audio.Has` / `Audio.Pick(new, old)`; `Audio.Play` takes `opts.at` and a
+    `vary` pitch range (Config/Sounds field or opts; default +-3% as before; PunchHit / PunchHeavy / SliceHit / Slash /
+    Whoosh / SliceCut 0.07-0.08). `rbxassetid://0` (and "") count as no id: `source()` falls through to alias /
+    fallback, Play returns nil, no warn. New placeholder keys (Config/Sounds bottom block, `local TODO`, each with a
+    `-- search: "..."` comment and `use = "2D" | "3D"`): ParryClash, FruitCharge, FireRelease, IceRelease,
+    LightningRelease, LightRelease, GroundSlam, Dash, SkyStep, FruitEat. Callers keep the old sound until the id is
+    pasted (Audio.Pick): parry (VFX Guard) ShieldBlock, Dash FX Whoosh, fruit-eat bite PunchHit (pitch 1.9), Skill FX:
+    ThunderCall / Lightning -> LightningRelease else ThunderCrack; fruit skills by `d.skill` (lazy map from
+    Config/Fruits.List: Blaze -> FireRelease, F_PrismLance -> LightRelease) else MagicCast; GroundAoE fruit skills add
+    GroundSlam only once it has an id. Combat hold-charge of a fruit skill plays FruitCharge on the hand (destroyed in
+    stopAim). IceRelease (no ice fruit) and SkyStep (no air-step move) are registered only. Everything that already
+    had an id (punch, slash, TokiArmament, TokiObservation, Evasive, ChargeUp, UI click / open / close, LevelUp) is
+    unchanged. Owner list (Thai, keywords, key, 2D/3D): docs/Sound-Keywords.md. Kept `Sound` instead of the new
+    AudioPlayer / AudioEmitter API (get_best_practices): the Settings sliders, the underwater EQ and the `warm` EQ all
+    ride on SoundGroups / SoundEffects, and Sound is not deprecated. test.luau: every Sounds id is "" / rbxassetid://N,
+    placeholders carry `use`, the 10 keys exist. selene + test.luau + ui_harness clean.

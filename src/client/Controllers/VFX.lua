@@ -1407,7 +1407,9 @@ handlers.Guard = function(d)
 		VFX.Burst(pos, 3.5, gold, 0.3)
 		VFX.Sparks(pos, Color3.new(1, 1, 1), 18, 16)
 		VFX.Number(pos + Vector3.new(0, 1.5, 0), "PARRY!", Color3.fromRGB(255, 220, 90), true)
-		Audio.Play("ShieldBlock", { pos = pos, pitch = 1.3, volume = 0.9 })
+		-- 0.1.329: the real clash recording once its id is in Config/Sounds (ParryClash), the pitched shield clang until then
+		local clash, has = Audio.Pick("ParryClash", "ShieldBlock")
+		Audio.Play3D(clash, pos, { pitch = has and 1 or 1.3, volume = has and 1 or 0.9 })
 		Audio.Play("Crit", { pos = pos, pitch = 1.2, volume = 0.5 })
 		if mine then
 			VFX.ImpactFrame()
@@ -2656,6 +2658,34 @@ handlers.Repair = function(d)
 	VFX.Ring(d.pos + Vector3.new(0, 4, 0), d.radius or 15, Color3.fromRGB(120, 255, 160), 0.6, 0.4)
 end
 
+-- 0.1.329 fruit skill id -> its element release key (Config/Sounds). Blaze = fire, Ward's Prism Lance = light;
+-- IceRelease waits for an ice fruit. Ground-blast kinds (GroundAoE) also get the GroundSlam layer.
+local FRUIT_ELEMENT = { Blaze = "FireRelease" }
+local SKILL_ELEMENT = { F_PrismLance = "LightRelease" }
+local fruitSkillInfo
+local function skillInfo(id)
+	if not fruitSkillInfo then
+		fruitSkillInfo = {}
+		local ok, Fruits = pcall(require, ReplicatedStorage.Shared.Config.Fruits)
+		for _, f in ipairs(ok and Fruits.List or {}) do
+			for _, sk in ipairs(f.skills or {}) do
+				if type(sk) == "table" and sk.id then
+					fruitSkillInfo[sk.id] = { key = SKILL_ELEMENT[sk.id] or FRUIT_ELEMENT[f.id], kind = sk.kind }
+				end
+			end
+		end
+	end
+	return type(id) == "string" and fruitSkillInfo[id] or nil
+end
+local function fruitSkillSound(id)
+	local info = skillInfo(id)
+	return info and info.key
+end
+local function groundSkill(id)
+	local info = skillInfo(id)
+	return info ~= nil and info.kind == "GroundAoE"
+end
+
 -- Sounds tied to effects (3D positioned)
 local fxSounds = {
 	Damage = function(d)
@@ -2703,7 +2733,16 @@ local fxSounds = {
 			return nil -- the gunshot comes with the shot (SkillFX.Musket*)
 		end
 		if d.fx == "ThunderCall" or d.fx == "Lightning" then
-			return "ThunderCrack", d.to or d.from
+			return Audio.Pick("LightningRelease", "ThunderCrack"), d.to or d.from
+		end
+		-- 0.1.329 fruit skills: an element release sound (Config/Sounds, filled by the owner) + a slam under ground blasts;
+		-- until an id is pasted the old MagicCast plays, exactly as before
+		local fruitKey = fruitSkillSound(d.skill)
+		if fruitKey then
+			if Audio.Has("GroundSlam") and groundSkill(d.skill) then
+				Audio.Play3D("GroundSlam", typeof(d.to) == "Vector3" and d.to or d.from)
+			end
+			return Audio.Pick(fruitKey, "MagicCast"), d.from
 		end
 		if d.fx == "CycloneCall" or d.fx == "Tornado" or d.fx == "Wind" then
 			return "WindGust", d.from
@@ -2735,7 +2774,8 @@ local fxSounds = {
 		return "Cannon", d.from
 	end,
 	Dash = function(d)
-		return "Whoosh", d.from, 1.15
+		local key, has = Audio.Pick("Dash", "Whoosh")
+		return key, d.from, has and 1 or 1.15
 	end,
 	WeaponDraw = function(d)
 		return d.weapon == "StormBaton" and "AnvilClang" or "Equip", d.pos, d.weapon == "StormBaton" and 1.7 or 1

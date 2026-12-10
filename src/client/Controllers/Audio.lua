@@ -1,4 +1,12 @@
 -- Audio: plays UI / SFX / music with per-group volume (Settings) and 3D positional sounds.
+-- This is the game's SoundManager (0.1.329-remake): every sound key lives in Config/Sounds.
+--   Audio.Play2D(key, opts)           UI / notifications (no position)
+--   Audio.Play3D(key, at, opts)       at = Vector3 (fixed spot) | BasePart / Attachment / Model (follows it)
+--   Audio.PlayVaried(key, range, opts) random pitch +-range so repeats differ (keys with `vary` do it on every Play)
+--   Audio.Has(key) / Audio.Pick(new, old)  true / the new key once it has a real id, else the old one
+-- A key whose id is "rbxassetid://0" (not picked yet, see docs/Sound-Keywords.md) plays nothing, silently.
+-- Why Sound and not the new AudioPlayer/AudioEmitter API: the Settings sliders, the underwater muffle and the warm EQ
+-- all ride on SoundGroups + SoundEffects; Sound is not deprecated, so the working pipeline stays.
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
@@ -28,21 +36,38 @@ anchor.Parent = workspace
 local master = 1
 local lastPlayed = {}
 
+-- a usable asset id: not empty and not the "rbxassetid://0" placeholder (a key still waiting for its Creator Store id)
+local function real(id)
+	return type(id) == "string" and id ~= "" and id ~= "rbxassetid://0" and id ~= "0"
+end
 local function source(def)
 	-- `prefer` = another sound's file wins when it is uploaded (it is then played at its own pitch, see Audio.Play)
 	local pref = def.prefer and Sounds[def.prefer]
-	if pref and pref.id and pref.id ~= "" then
+	if pref and real(pref.id) then
 		return pref.id, pref
 	end
-	if def.id and def.id ~= "" then
+	if real(def.id) then
 		return def.id
 	end
 	-- `alias` = reuse another sound's uploaded file (played with this one's pitch/volume)
 	local other = def.alias and Sounds[def.alias]
-	if other and other.id and other.id ~= "" then
+	if other and real(other.id) then
 		return other.id
 	end
-	return def.fallback
+	return real(def.fallback) and def.fallback or nil
+end
+
+-- true once the key has a real id of its own (placeholders "rbxassetid://0" do not count)
+function Audio.Has(name)
+	local def = Sounds[name]
+	return def ~= nil and real(def.id)
+end
+-- the new key once its id is pasted in, else the old key that played there before (so nothing goes quiet meanwhile)
+function Audio.Pick(new, old)
+	if Audio.Has(new) then
+		return new, true
+	end
+	return old, false
 end
 
 function Audio.SetVolume(group, v)
@@ -60,7 +85,21 @@ function Audio.SetVolume(group, v)
 	end
 end
 
--- opts: { pos = Vector3, pitch = n, volume = n }
+-- the part a 3D sound should ride on: a BasePart / Attachment as is, a Model by its root
+local function carrier(at)
+	if typeof(at) ~= "Instance" or not at.Parent then
+		return nil
+	end
+	if at:IsA("BasePart") or at:IsA("Attachment") then
+		return at
+	end
+	if at:IsA("Model") then
+		return at.PrimaryPart or at:FindFirstChild("HumanoidRootPart")
+	end
+	return nil
+end
+
+-- opts: { pos = Vector3, at = BasePart | Attachment | Model (sound follows it), pitch = n, volume = n, vary = n }
 function Audio.Play(name, opts)
 	local def = Sounds[name]
 	if not def then
@@ -82,7 +121,9 @@ function Audio.Play(name, opts)
 	local s = Instance.new("Sound")
 	s.SoundId = id
 	s.Volume = (opts.volume or 1) * def.volume
-	s.PlaybackSpeed = (opts.pitch or 1) * (def.pitch or 1) * (1 + (math.random() - 0.5) * 0.06)
+	-- every sound wobbles +-3%; punches / slashes (`vary` in Config/Sounds, or opts.vary) wobble wider so repeats differ
+	local vary = opts.vary or def.vary or 0.03
+	s.PlaybackSpeed = (opts.pitch or 1) * (def.pitch or 1) * (1 + (math.random() * 2 - 1) * vary)
 	s.SoundGroup = groups[def.group]
 	if def.warm then
 		-- v0.25.54: soften bright jingles (owner found the reward sounds shrill)
@@ -90,7 +131,13 @@ function Audio.Play(name, opts)
 		eq.HighGain, eq.MidGain, eq.LowGain = -14, -2, 2
 		eq.Parent = s
 	end
-	if opts.pos then
+	local ride = opts.at and carrier(opts.at)
+	if ride then
+		s.RollOffMaxDistance = def.rolloff or 260
+		s.RollOffMinDistance = 12
+		s.Parent = ride
+		Debris:AddItem(s, math.max(6, opts.life or 0))
+	elseif opts.pos then
 		local att = Instance.new("Attachment")
 		att.WorldPosition = opts.pos
 		att.Parent = anchor
@@ -104,6 +151,34 @@ function Audio.Play(name, opts)
 	end
 	s:Play()
 	return s
+end
+
+-- 2D: UI clicks, menus, notifications (heard the same everywhere, no position)
+function Audio.Play2D(name, opts)
+	local o = table.clone(opts or {})
+	o.pos, o.at = nil, nil
+	return Audio.Play(name, o)
+end
+
+-- 3D at a character / skill origin: `at` = Vector3 (a fixed spot) or a BasePart / Attachment / Model the sound follows.
+-- Nothing plays when the instance is already gone (no sound from the middle of the map).
+function Audio.Play3D(name, at, opts)
+	local o = table.clone(opts or {})
+	if typeof(at) == "Vector3" then
+		o.pos, o.at = at, nil
+	elseif carrier(at) then
+		o.at, o.pos = at, nil
+	else
+		return nil
+	end
+	return Audio.Play(name, o)
+end
+
+-- a random pitch +-range (0.1 = +-10%) on top of the key's own pitch: punches, slashes, footsteps
+function Audio.PlayVaried(name, range, opts)
+	local o = table.clone(opts or {})
+	o.vary = range or 0.1
+	return Audio.Play(name, o)
 end
 
 -- a looping sound fixed to a part in the world (v0.25.34: the hum of a spawned Cursed Fruit); destroyed with the part

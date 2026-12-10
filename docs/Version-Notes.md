@@ -4939,3 +4939,12 @@ New version notes go at the END of the remake section.
     Found for the UI lane: Esc from MCP arrives processed=true so UI.CloseTop never ran (tilted Skills stayed open,
     HUD hidden; X works); a second empty "GVTilt_Skills" SurfaceGui stays in PlayerGui after reopening; at the
     helm the right SHIP panel (Dock / Stations / Lamps / Round Shot) covers the top skill row of the skill list.
+  * 0.1.320-remake (S2 QA after the 0.1.319 PASS, 3 UI finds):
+  - Esc closes the top window again: the HUD handler skipped processed input and Esc arrives processed (Roblox's
+    own menu takes it), so tilted windows stayed open with the HUD hidden. Now only a focused TextBox blocks it.
+  - Tilt leak: a reopen / re-render while the old window frame still existed took over `active[id]` and left the old
+    Part + an empty "GVTilt_<id>" SurfaceGui behind. Tilt.Attach drops the old pair first.
+  - At the helm the skill list hides (like the hotbar; skills do not fire from the helm): the SHIP panel
+    (ShipActions, right edge) covered its top rows on PC.
+  - To check: Esc closes tilted + flat windows one at a time (not while typing in a TextBox); close + reopen Skills
+    leaves one GVTilt_Skills; at the helm no skill list, back when you leave the wheel.

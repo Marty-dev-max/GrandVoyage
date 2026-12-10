@@ -850,7 +850,9 @@ local function buildMenu()
 		Panels.Toggle("MenuHub")
 	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.Escape then
+		-- 0.1.320 (S2 QA): Esc comes in as processed (Roblox's own menu takes it), so it closed nothing; only a
+		-- focused TextBox (typing) keeps Esc from closing the top window
+		if input.KeyCode == Enum.KeyCode.Escape and not UserInputService:GetFocusedTextBox() then
 			UI.CloseTop() -- 0.1.262: one layer at a time (the newest window first)
 		end
 	end)
@@ -2017,6 +2019,11 @@ function HUD.Layout()
 	end
 	local vw = VIT_W * vScale
 	HUD.SetSkillList(bottomCard) -- (first: it decides whether the hotbar keeps its skill row)
+	-- 0.1.320 (S2 QA: at the helm the SHIP panel covered the list's top rows): skills do not fire from the helm, so the
+	-- list hides there like the hotbar does
+	if HUD.atHelm and HUD.skillList then
+		HUD.skillList.Visible = false
+	end
 	local barsUp = 12 + (bottomCard and 1 or 2) * (SLOT + 4) + (bottomCard and 0 or 6) + 16 -- hotbar foot + its rows + a gap (clears the potion "<50%" labels)
 	pcall(function()
 		local h = HUD.hotbar:FindFirstChildOfClass("UIListLayout").AbsoluteContentSize.Y / sc

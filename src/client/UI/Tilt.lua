@@ -128,6 +128,16 @@ function Tilt.Attach(id, frame, side, scale)
 	if w < 10 or h < 10 then
 		return nil
 	end
+	-- 0.1.320 (S2 QA: two "GVTilt_Skills" after close + reopen): a reopen while the old frame is still closing took
+	-- over active[id] and left the old part + SurfaceGui behind; drop them now (the old frame was going anyway)
+	local old = active[id]
+	if old and old.frame ~= frame then
+		active[id] = nil
+		pcall(function()
+			old.part:Destroy()
+			old.sg:Destroy()
+		end)
+	end
 	local part = Instance.new("Part")
 	part.Name = "GVTiltWin_" .. id
 	part.Anchored = true

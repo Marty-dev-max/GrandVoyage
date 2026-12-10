@@ -51,6 +51,7 @@ local function close()
 		end
 	end
 	TweenService:Create(gui.Dim, TweenInfo.new(0.15), { BackgroundTransparency = 1 }):Play()
+	UI.SetHudHidden(false, "wheel")
 	task.delay(0.16, function()
 		gui:Destroy()
 		gui, open, closing = nil, false, false
@@ -65,6 +66,11 @@ function MenuWheel.Toggle(items, onPick)
 		return
 	end
 	open = true
+	-- 0.1.322 (S2 QA phone check): on a phone the wheel's bottom hexes sat over the hotbar's skill row: the HUD hides
+	-- while the wheel is open there (it comes back on close)
+	if UI.IsMobile then
+		UI.SetHudHidden(true, "wheel")
+	end
 	gui = Instance.new("ScreenGui")
 	gui.Name = "MenuWheel"
 	gui.IgnoreGuiInset = true

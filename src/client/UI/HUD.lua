@@ -2032,7 +2032,14 @@ function HUD.Layout()
 	if HUD.atHelm and HUD.skillList then
 		HUD.skillList.Visible = false
 	end
-	local barsUp = 12 + (bottomCard and 1 or 2) * (SLOT + 4) + (bottomCard and 0 or 6) + 16 -- hotbar foot + its rows + a gap (clears the potion "<50%" labels)
+	-- 0.1.322 (S2 QA phone check, owner): on touch screens the slots drew ~34 px (UI scale 0.55): the hotbar is
+	-- scaled up 1.3x there (~44 px, a fingertip) and everything above it reads its real height below
+	local hotScale = UI.IsMobile and 1.3 or 1
+	if HUD.hotbar then
+		local hs = HUD.hotbar:FindFirstChild("TouchScale") or New("UIScale", { Name = "TouchScale", Parent = HUD.hotbar })
+		hs.Scale = hotScale
+	end
+	local barsUp = 12 + ((bottomCard and 1 or 2) * (SLOT + 4) + (bottomCard and 0 or 6)) * hotScale + 16 -- hotbar foot + its rows + a gap (clears the potion "<50%" labels)
 	pcall(function()
 		local h = HUD.hotbar:FindFirstChildOfClass("UIListLayout").AbsoluteContentSize.Y / sc
 		if h > 0 then

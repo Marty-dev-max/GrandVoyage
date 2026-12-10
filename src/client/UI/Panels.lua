@@ -2401,7 +2401,8 @@ function Panels.Refine(opts)
 		end
 		-- sidebar
 		UI.List(side, nil, 10)
-		for i, it in ipairs({ { "Forge", "🔨", "Forge" }, { "Cards", "🃏", "Insert Card" }, { "Enchant", "✨", "Enchant" } }) do
+		-- (0.1.322, S2 QA phone check: "Insert Card" did not fit the 154 px tab in the pixel font: "Cards")
+		for i, it in ipairs({ { "Forge", "🔨", "Forge" }, { "Cards", "🃏", "Cards" }, { "Enchant", "✨", "Enchant" } }) do
 			local _, h = UI.Button(side, it[2] .. " " .. it[3], tab == it[1] and T.Orange or T.Grey, UDim2.new(1, -6, 0, 50), function()
 				tab = it[1]
 				pickingSlot = nil
@@ -5066,8 +5067,8 @@ function Panels.Settings(args)
 				Settings.Set("navGuide", on)
 			end, "Dotted line to the next island while sailing")
 			if not UI.IsMobile then
-				UI.DarkToggle(list, "Tilted Menus", v.tiltMenus, function(on)
-					Settings.Set("tiltMenus", on)
+				UI.DarkToggle(list, "Tilted Menus", v.tiltMenus3d, function(on)
+					Settings.Set("tiltMenus3d", on)
 				end, "Menus lean in 3D at the side of the screen. Off = flat in the middle")
 			end
 			UI.DarkToggle(list, "Easy Ship Physics", v.shipEasy, function(on)

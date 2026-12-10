@@ -241,7 +241,8 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
 - Client controllers start through the protected `start()` in `init.client.lua` (core UI first, visuals in parallel):
   a controller that errors or yields must never block the others (it hid the quest tracker in v0.13.0).
 - Windows close only with their red X or Esc; the dim backdrop just blocks clicks (owner request).
-- Tilted menus (GUI v2 phase D, `UI/Tilt.lua`, docs/Plan-UI-v2.md sec 4a): on PC the windows listed in `Tilt.SIDE`
+- Tilted menus (GUI v2 phase D, `UI/Tilt.lua`, docs/Plan-UI-v2.md sec 4a; OFF by default since 0.1.322, owner: "tilted is
+  hard to read", opt-in Settings key `tiltMenus3d`): when on, on PC the windows listed in `Tilt.SIDE`
   (right: Inventory, Stats, Skills, Talents, PearlShop, Settings, Refine; left: Quests, Crew, Pets, Index, Boss, Job)
   are moved by UI.Window into a SurfaceGui (AlwaysOnTop, FixedSize canvas = frame + 40 px) on an invisible Part under
   the camera, re-placed every RenderStepped 4 studs ahead, sized from the live FOV x UI scale, turned 16 degrees on

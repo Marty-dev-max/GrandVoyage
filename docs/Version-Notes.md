@@ -4953,3 +4953,15 @@ New version notes go at the END of the remake section.
     frame, GetFocusedTextBox() is already nil), so HUD notes the time typing stopped and an Esc within 0.1 s of it
     closes nothing (pcall around the connect: the headless harness has no such event). Known, CoreGui: each Esc also
     opens Roblox's own menu (cannot be blocked from a game). To check: Esc in a focused TextBox keeps the window open.
+  * 0.1.322-remake (owner: "do the 3 remaining phone items, and make the UI straight again: tilted is hard to read"):
+  - Tilted windows are OFF by default: Tilt starts disabled and Settings uses a new key `tiltMenus3d` (default false)
+    so old saves with `tiltMenus = true` do not bring the tilt back; Settings -> Tilted Menus still turns it on (PC).
+  - Phone hotbar: a "TouchScale" UIScale 1.3 on the hotbar CanvasGroup on touch screens (slots ~44 px instead of
+    ~34 at UI scale 0.55); HUD.Layout's barsUp fallback multiplies by it (the measured AbsoluteContentSize already
+    includes it).
+  - Blacksmith tab "Insert Card" -> "Cards" (did not fit the 154 px tab in the pixel font).
+  - Menu wheel on phones hides the HUD while open (`UI.SetHudHidden(on, why)` now keeps reasons: "tilt" / "wheel"),
+    so its bottom hexes no longer sit over the skill row.
+  - To check (Device Simulator phone): hotbar slots big and tappable, nothing overlapping the attack button or the
+    thumbstick side; Blacksmith tabs readable; menu wheel over a clean screen, HUD back after closing or picking.
+    PC: windows open flat in the middle; Settings -> Tilted Menus still tilts when switched on.

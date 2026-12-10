@@ -116,8 +116,11 @@ rootScale:GetPropertyChangedSignal("Scale"):Connect(function()
 end)
 UI.Overlay = overGui
 -- a ScreenGui always draws over SurfaceGuis: while a tilted window is open the HUD gui hides (UI/Tilt calls this)
-function UI.SetHudHidden(on)
-	gui.Enabled = not on
+-- (0.1.322: per reason, "tilt" = a tilted window is open, "wheel" = the menu wheel on a phone; any one hides it)
+local hudHiddenBy = {}
+function UI.SetHudHidden(on, why)
+	hudHiddenBy[why or "tilt"] = on and true or nil
+	gui.Enabled = next(hudHiddenBy) == nil
 end
 -- the offline harness has no layout sizes (and no camera to tilt against)
 local function headless()

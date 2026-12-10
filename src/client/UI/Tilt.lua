@@ -38,7 +38,7 @@ Tilt.SIDE = {
 
 local active = {} -- id -> { part, sg, frame, side, scale }
 local UI -- UIKit, set by Tilt.Init
-local enabled = true
+local enabled = false -- (0.1.322: flat unless Settings -> Tilted Menus turns it on)
 
 function Tilt.Init(uiKit)
 	UI = uiKit

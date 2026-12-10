@@ -5138,3 +5138,18 @@ New version notes go at the END of the remake section.
     Blaze / Haze FruitSpace) holding Space to rise or through a leap hit Flight's TAKEOFF_HOLD under water (PlatformStand
     blips while rising, a leap turned into flight). Flight now refuses takeoff while Swim.IsSwimming / IsSinking or
     Swim.LeapHeld() (set by the leap, cleared once Jump is released after the 0.35 s leap guard).
+  * 0.1.338-remake (S2 QA on 0.1.336: A = 4-stud sand-to-grass step behind the Daybreak east beach, B = a pit at the
+    Daybreak cliff foot ~x-266 z-272, C = a full-speed Dinghy went 32 -> 0 in 0.5 s). Map v72.
+    VoxelTerrain ramp pass first runs a coastal land fill: L = max-plus chamfer of min(ramp.land (6), H) over land
+    columns (H >= 0, not river); a land column with 0 <= H < 6, not river, not PAD, COAST < 0.7 is raised to floor(L)
+    (raised only), so low coastal ground climbs one step per column toward taller land. Pad blend columns may rise
+    too (B was one: excluding them left the pit). Then the sea ramp as in 0.1.336. Probe: B now 1 -> 3 -> 7 -> 9
+    (was 1 -> -1 -> 5); A's Ground already climbs -1 1 3 5 7 in 2-stud steps (QA's 4-stud reading was not a
+    Terrain.Ground part). Remaining 2-3 step edges near the sea are the sand beach (max +3 steps) in front of cliffs:
+    out of the water, the cliff is a wall (as designed). Offline check of VT.Generate alone: the only 2-step edges at
+    H 0..2 are river banks. Ship.Shallow.Start 9 -> 22: the drag starts ~60 studs out on the ramp (C).
+    Checks: selene 0 errors, test.luau (build), zfight FLICKER 8 = same groups as 0.1.336, UNDER 0, SLIVER 4510;
+    no "ramp is cut" warning; ground rose under 184 non-prop parts, all island-level voxel wedge steps / shore
+    blocks (lower 2 studs covered) + BastionRock HarborWorks piles under water; no building / NPC buried.
+    Dock LaunchCf offsets (99 / 116 studs from the markers, QA question) are identical in v70: not from the ramp.
+    NOT seen in Studio yet.

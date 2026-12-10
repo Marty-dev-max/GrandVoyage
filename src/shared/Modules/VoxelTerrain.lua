@@ -691,41 +691,66 @@ function VT.Generate(opts)
 		rampFloorQ = math.floor((o.ramp.floorY - o.seaY) / step)
 		local beach = o.ramp.beach or 3
 		local NEG = -1e9
+		local D1, D2 = 1, 1.5
+		-- R[idx] = max over sources of (value - chamfer distance)
+		local function chamfer(R)
+			local function pull(idx, n, d)
+				local v = R[n] - d
+				if v > R[idx] then
+					R[idx] = v
+				end
+			end
+			for j = 0, N - 1 do
+				for i = 0, N - 1 do
+					local idx = j * N + i + 1
+					if i > 0 then pull(idx, idx - 1, D1) end
+					if j > 0 then
+						pull(idx, idx - N, D1)
+						if i > 0 then pull(idx, idx - N - 1, D2) end
+						if i < N - 1 then pull(idx, idx - N + 1, D2) end
+					end
+				end
+			end
+			for j = N - 1, 0, -1 do
+				for i = N - 1, 0, -1 do
+					local idx = j * N + i + 1
+					if i < N - 1 then pull(idx, idx + 1, D1) end
+					if j < N - 1 then
+						pull(idx, idx + N, D1)
+						if i < N - 1 then pull(idx, idx + N + 1, D2) end
+						if i > 0 then pull(idx, idx + N - 1, D2) end
+					end
+				end
+			end
+		end
+		-- 0.1.338 (S2 QA: a 4-stud sand-to-grass step behind the Daybreak beach, a 2-step pit at a cliff foot): the low
+		-- coastal land fills up the same way, up to `land` steps, so the walk from the water goes on one step at a time
+		-- (raised only: never a pad or a river: the ground blending into a pad may rise (the pit at the Daybreak cliff foot was one); only in the coastal band COAST < 0.7)
+		local landCap = o.ramp.land or 6
+		local L = table.create(COUNT, NEG)
+		for idx = 1, COUNT do
+			if H[idx] >= 0 and not WATER[idx] then
+				L[idx] = math.min(landCap, H[idx])
+			end
+		end
+		chamfer(L)
+		for idx = 1, COUNT do
+			local h = H[idx]
+			if h >= 0 and h < landCap and not WATER[idx] and not PAD[idx] and COAST[idx] < 0.7 then
+				local v = math.floor(L[idx])
+				if v > h then
+					H[idx] = v
+				end
+			end
+		end
+		-- the sea: one slope from the sea floor up to the coast (and up to `beach` steps in front of tall land)
 		local R = table.create(COUNT, NEG)
 		for idx = 1, COUNT do
 			if H[idx] >= 0 and not WATER[idx] then
 				R[idx] = math.min(beach, H[idx])
 			end
 		end
-		local D1, D2 = 1, 1.5
-		local function pull(idx, n, d)
-			local v = R[n] - d
-			if v > R[idx] then
-				R[idx] = v
-			end
-		end
-		for j = 0, N - 1 do
-			for i = 0, N - 1 do
-				local idx = j * N + i + 1
-				if i > 0 then pull(idx, idx - 1, D1) end
-				if j > 0 then
-					pull(idx, idx - N, D1)
-					if i > 0 then pull(idx, idx - N - 1, D2) end
-					if i < N - 1 then pull(idx, idx - N + 1, D2) end
-				end
-			end
-		end
-		for j = N - 1, 0, -1 do
-			for i = N - 1, 0, -1 do
-				local idx = j * N + i + 1
-				if i < N - 1 then pull(idx, idx + 1, D1) end
-				if j < N - 1 then
-					pull(idx, idx + N, D1)
-					if i < N - 1 then pull(idx, idx + N + 1, D2) end
-					if i > 0 then pull(idx, idx + N - 1, D2) end
-				end
-			end
-		end
+		chamfer(R)
 		for idx = 1, COUNT do
 			if H[idx] < 0 and not WATER[idx] and not PAD[idx] then
 				H[idx] = math.max(math.floor(R[idx]), rampFloorQ)

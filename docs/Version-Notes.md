@@ -4948,3 +4948,8 @@ New version notes go at the END of the remake section.
     (ShipActions, right edge) covered its top rows on PC.
   - To check: Esc closes tilted + flat windows one at a time (not while typing in a TextBox); close + reopen Skills
     leaves one GVTilt_Skills; at the helm no skill list, back when you leave the wheel.
+  * 0.1.321-remake (S2 QA on 0.1.320: Esc close, tilt leak and helm skill list PASS; FAIL: Esc while typing still
+    closed the window): Esc releases the TextBox first (TextBoxFocusReleased fires before InputBegan in the same
+    frame, GetFocusedTextBox() is already nil), so HUD notes the time typing stopped and an Esc within 0.1 s of it
+    closes nothing (pcall around the connect: the headless harness has no such event). Known, CoreGui: each Esc also
+    opens Roblox's own menu (cannot be blocked from a game). To check: Esc in a focused TextBox keeps the window open.

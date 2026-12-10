@@ -849,10 +849,18 @@ local function buildMenu()
 	Hotkeys.On("MenuHub", function()
 		Panels.Toggle("MenuHub")
 	end)
+	-- 0.1.321 (S2 QA): Esc first releases a focused TextBox (TextBoxFocusReleased fires before InputBegan, and
+	-- GetFocusedTextBox() is already nil there), so remember when typing stopped and let that Esc close nothing
+	local typingEnded = -1
+	pcall(function() -- (pcall: the headless UI harness has no such event)
+		UserInputService.TextBoxFocusReleased:Connect(function()
+			typingEnded = os.clock()
+		end)
+	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		-- 0.1.320 (S2 QA): Esc comes in as processed (Roblox's own menu takes it), so it closed nothing; only a
 		-- focused TextBox (typing) keeps Esc from closing the top window
-		if input.KeyCode == Enum.KeyCode.Escape and not UserInputService:GetFocusedTextBox() then
+		if input.KeyCode == Enum.KeyCode.Escape and not UserInputService:GetFocusedTextBox() and os.clock() - typingEnded > 0.1 then
 			UI.CloseTop() -- 0.1.262: one layer at a time (the newest window first)
 		end
 	end)

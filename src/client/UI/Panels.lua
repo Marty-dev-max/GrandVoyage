@@ -700,7 +700,9 @@ function Panels.Inventory(args)
 			end
 		end
 		-- the popup's own X (top-right corner of the preview)
-		local _, xh = UI.Button(right, "X", "danger", UDim2.fromOffset(36, 36), placeholder)
+		-- (0.1.317: 64 px on touch screens, S2 QA: 36 drew ~14 px on a phone)
+		local xs = UI.IsMobile and 64 or 36
+		local _, xh = UI.Button(right, "X", "danger", UDim2.fromOffset(xs, xs), placeholder)
 		xh.Name = "PopupClose"
 		xh.AnchorPoint = Vector2.new(1, 0)
 		xh.Position = UDim2.new(1, -6, 0, 6)
@@ -1238,7 +1240,9 @@ end
 -- Skills tab: tiers (Basic / class / Cursed Fruit / next job) as a grid of skill nodes, the picked skill's details on the
 -- right with Learn. Skill Sets tab (v0.25.71): the 6 hotbar sets (keys 1-6) with their skills and an Auto switch each.
 local SkillLook = require(script.Parent.SkillLook)
-local skillsView = { side = "Skills", tier = nil, pick = nil, node = nil, zoom = 0.8 }
+-- 0.1.317 (S2 QA phone check: upgrade nodes ~20 px, too small to tap): phones start zoomed in and may zoom further
+local skillsView = { side = "Skills", tier = nil, pick = nil, node = nil, zoom = UI.IsMobile and 1.35 or 0.8 }
+local ZOOM_MIN, ZOOM_MAX = 0.45, UI.IsMobile and 2.2 or 1.4
 local SkillTree = require(Shared.Config.SkillTree)
 local skillNode -- defined below (big skill node)
 
@@ -1261,7 +1265,8 @@ local function skillTreeCanvas(left, p, list, core, onPick)
 	UI.Corner(holder, 12)
 	UI.Stroke(holder, T.Edge, 2)
 	local sc = New("ScrollingFrame", {
-		BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ScrollBarThickness = 6,
+		-- (0.1.317: the right 60 px is the zoom column, so the - / + buttons never cover a node)
+		BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, -60, 1, 0), ScrollBarThickness = 6,
 		ScrollingDirection = Enum.ScrollingDirection.XY, ElasticBehavior = Enum.ElasticBehavior.Never, Parent = holder,
 	})
 	local world = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(TREE_SIZE, TREE_SIZE), Parent = sc })
@@ -1302,6 +1307,11 @@ local function skillTreeCanvas(left, p, list, core, onPick)
 			return UI.Tilt.CanvasPoint(holder, UIS:GetMouseLocation()) -- (nil = off the window's plane)
 		end
 		local c1 = UIS.InputBegan:Connect(function(io)
+			-- 0.1.317 (S2 QA: a finger drag panned 2-3x too far): on touch screens the ScrollingFrame's own touch
+			-- scroll pans; the custom drag (for the mouse) would add a second pan on the emulated mouse events
+			if UI.IsMobile then
+				return
+			end
 			if io.UserInputType == Enum.UserInputType.MouseButton1 and holder.Parent and holder.Visible then
 				local pt = mouseGui()
 				local sg = holder:FindFirstAncestorOfClass("SurfaceGui")
@@ -1352,11 +1362,11 @@ local function skillTreeCanvas(left, p, list, core, onPick)
 			return pick(...)
 		end
 	end
-	local zooms = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(100, 44), ZIndex = 20, Parent = holder })
-	UI.List(zooms, Enum.FillDirection.Horizontal, 8)
+	local zooms = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(44, 100), ZIndex = 20, Parent = holder })
+	UI.List(zooms, Enum.FillDirection.Vertical, 8)
 	for i, z in ipairs({ { "-", -0.15 }, { "+", 0.15 } }) do
 		local _, h = UI.Button(zooms, z[1], T.Grey, UDim2.fromOffset(44, 44), function()
-			skillsView.zoom = math.clamp(skillsView.zoom + z[2], 0.45, 1.4)
+			skillsView.zoom = math.clamp(skillsView.zoom + z[2], ZOOM_MIN, ZOOM_MAX)
 			skillsView.scroll = nil
 			fit(true)
 		end)
@@ -4931,7 +4941,11 @@ function Panels.Settings(args)
 	-- (---- GRAPHICS ----, AUDIO, INTERFACE) with OFF / ON pills and slider bars; Hotkeys and Developer on tabs above
 	local win = UI.Window("Settings", "Settings", UDim2.fromOffset(660, 620), T.Accent, nil, { dark = true })
 	local D = UI.Dark
-	local cats = { "General", "Hotkeys" }
+	-- 0.1.317 (S2 QA phone check): keyboard hotkeys mean nothing on a touch screen: no Hotkeys tab there
+	local cats = UI.IsMobile and { "General" } or { "General", "Hotkeys" }
+	if UI.IsMobile and settingsCategory == "Hotkeys" then
+		settingsCategory = "General"
+	end
 	if CouncilCtl.Role() then -- 0.1.129: the Sovereign and the Elder seats
 		table.insert(cats, "Council")
 	end

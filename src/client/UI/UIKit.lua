@@ -2209,8 +2209,29 @@ function UI.FitSize(size)
 	pcall(function()
 		inset = game:GetService("GuiService").TopbarInset.Max.Y
 	end)
-	local maxW, maxH = vp.X / sc - 40, (vp.Y - inset) / sc - 40
+	-- (0.1.317: 64 = 32 px top + bottom: the title plaque / page tabs stick 20 px above the frame, the X 12 px)
+	local maxW, maxH = vp.X / sc - 40, (vp.Y - inset) / sc - 64
 	return UDim2.new(size.X.Scale, math.min(size.X.Offset, maxW), size.Y.Scale, math.min(size.Y.Offset, maxH))
+end
+-- 0.1.317 (S2 QA phone check: window tops, page tabs and the X sat in Roblox's top bar next to the chat button): a
+-- window whose top would reach into GuiService.TopbarInset is centred in the space BELOW the inset instead
+function UI.RestPos(frame)
+	local okSize, vp = pcall(function()
+		return gui.AbsoluteSize
+	end)
+	if not okSize or not vp or vp.X < 10 then
+		return UDim2.fromScale(0.5, 0.53)
+	end
+	local sc = math.max(0.01, rootScale.Scale)
+	local inset = 0
+	pcall(function()
+		inset = game:GetService("GuiService").TopbarInset.Max.Y
+	end)
+	local h = frame.Size.Y.Offset
+	if 0.53 * vp.Y / sc - h / 2 >= inset / sc + 30 then
+		return UDim2.fromScale(0.5, 0.53)
+	end
+	return UDim2.new(0.5, 0, 0.5, inset / (2 * sc))
 end
 -- 0.1.77 dark menu palette (GPO-style reference): charcoal panel, near-black edges, red OFF / green ON pills
 -- 0.1.150 UI cleanup: the dark menu (Settings) wears the navy palette too (it was the only neutral-grey window)
@@ -2322,7 +2343,7 @@ function UI.Window(id, title, size, color, icon, opts)
 	local win = { frame = frame, body = body, id = id, header = header, resized = Instance.new("BindableEvent"), seq = stackSeq }
 
 	local windowSize = size or UDim2.fromOffset(560, 520)
-	local restPos = UDim2.fromScale(0.5, 0.53)
+	local restPos = UI.RestPos(frame)
 	-- GUI v2 phase D (0.1.310, plan rule 4): no full-screen windows any more (opts.fullscreen is ignored: every window
 	-- opens framed at its size, capped to the screen by UI.FitSize). Main menu windows tilt in 3D on PC (UI/Tilt).
 	local tiltSide = Tilt.SideOf(id)

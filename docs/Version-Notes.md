@@ -4883,3 +4883,18 @@ New version notes go at the END of the remake section.
     window; ItemPopup X ~14 px, slots 34 px; Settings > Hotkeys shown on phones. Studio MCP note: in the simulator a
     click lands at touch position = click - (62, 20) (Studio viewport offset), in the AbsolutePosition space of
     GrandVoyageUI; clicks at the very top edge arrive as Keyboard input, so the top MENU button could not be tapped.
+  * 0.1.317-remake phone fixes from the S2 QA phone check (Device Simulator iPhone landscape + phone harness):
+  - Windows stay below Roblox's top bar: `UI.RestPos(frame)` centres a window in the space under
+    GuiService.TopbarInset when its top (incl. the 20 px title plaque / page tabs and the X) would reach into it;
+    UI.FitSize keeps 32 px above + below (maxH = (viewport - inset) / scale - 64, was - 40). PC windows that fit keep
+    their usual 0.53 centre. The headless harness cannot show this (no layout sizes).
+  - Skill tree: phones start at zoom 1.35 (PC 0.8) and may zoom to 2.2 (PC 1.4) so the CD / PWR / MOD nodes are
+    tappable; the - / + buttons are a vertical column in a 60 px strip right of the ScrollingFrame (they no longer
+    cover nodes, PC too); the custom click-drag pan is off on touch screens (the ScrollingFrame's touch scroll pans;
+    both together moved the tree 2-3x the finger).
+  - Bag ItemPopup X: 64 px on touch screens (36 drew ~14 px). Settings: no Hotkeys tab on touch screens.
+  - Not changed: Blacksmith side tabs (inside the window in the phone harness; "Insert Card" text is clipped),
+    hotbar / skill slots 34 px (a bigger phone hotbar = its own layout pass), the menu wheel's bottom hexes over
+    the skill row (cosmetic). Client log "The Parent property of Wedge_Step is locked" is not from the UI.
+  - To check (Device Simulator phone): Bag / Skills / Settings tops + X below the top bar and tappable, skill tree
+    nodes tappable and a finger drag pans 1:1, popup X easy to hit, no Hotkeys tab.

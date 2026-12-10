@@ -5240,4 +5240,5 @@ New version notes go at the END of the remake section.
     limbs the same way. Fix: strong `hiddenUntil` + `hiddenDecals`, one `showBlock` used by hideArm / limbPieces /
     the delayed restores, and the FruitFX.Start RenderStepped loop drops destroyed blocks and shows any block 0.25 s
     past its time (safety net). A normal Scatter Storm hid 46 blocks and showed them again 2.6 s later. The live
-    check of 0.1.344 is not done yet: Studio's Play start hung ("Start play hasn't finished yet").
+    check: S2 QA PASS (2 Scatter Storms: 46 blocks hidden, all back in ~2.7 s; 2 Rocket Forearms: 4 blocks, back in
+    < 1 s; 0 hidden 3 s after the last move). The hung Play start was cleared by F5 in the Studio window.

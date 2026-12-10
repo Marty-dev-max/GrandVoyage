@@ -345,7 +345,7 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
   a separate ledger DataStore for every Pearl change, auto-freeze on abnormal earn rates, idempotent `ProcessReceipt`.
   Real Game Passes are Robux-only; offer "Pearl versions" of the same perks instead.
 - Owner exception (4 Dec 2026): the Bounce fruit's forms may be named **Gear 2 / Gear 3 / Gear 4** (owner: other games
-  use it). Owner exception (7 Dec 2026, 0.1.186): the world's ruling power is the **World Government**, the authority
+  use it); **Gear 5** too (owner, 11 Dec 2026: "ชื่อ Gear 5 จะใช้ด้วย"). Owner exception (7 Dec 2026, 0.1.186): the world's ruling power is the **World Government**, the authority
   above the Navy / Marines (it ordered the Inkwell archive raid to erase the old history, Relic Seeker); the owner chose
   it after being warned it is a One Piece name. Owner exception (8 Dec 2026): the fruit lines use the source-story names
   **Paramecia / Logia / Zoan** (`Config/Fruits` `F.LineNames`), chosen after the same warning. Owner exception (10 Dec 2026):

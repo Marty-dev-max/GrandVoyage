@@ -5287,3 +5287,22 @@ New version notes go at the END of the remake section.
     (usable from the Store = all-boss respawn). The Store tile itself still respawns every down boss.
     Bay Serpent (boss.sea, no arena; buoys + sign were removed v0.25.113) gets NO board. Armada Admiral (atSea deck)
     gets one on its deck (ground raycast).
+  * 0.1.350-remake (owner 11 Dec: "ทำ Combat NPC ให้เหมือนผู้เล่น: M1 animation, block ให้เห็น, ต่อสู้ + สกิลลื่นไหลเหมือนผู้เล่น"):
+    `Services/MobFighter` (plain module, MonsterService + BossMoves require it). Humanoid voxel monsters (R15Mob) that
+    fight in melee (attackRange <= 15) get mob.fighter from their MonsterLooks `attack` clip (or a new optional
+    `weapon` field): Brawler_Hook -> Knuckles, Sword_Slash -> Sword, Hammer_Smash -> Hammer, Cook_FrontKick -> Shoes.
+    MS.Swing plays that weapon's PLAYER combo (AnimClips.Weapons combo) hit by hit (Fighter.Pick: string resets after
+    Reset x attackSpeed / new target / after the finisher; break + feint swings = the finisher), crossfaded like
+    CharAnim (fade 0.1/speed), speed fitted to the next gap, hitstop 0.06 s on the strike frame; damage still lands
+    on that clip's strike (strike/speed + delay). Rhythm (GameConfig.MobAI.Fighter): Quick 0.75 x attackSpeed between
+    hits, Rest 1.75 after the finisher (same average rate). Brain.AfterSwing (back-step / guard) only after a
+    finisher (Fighter.StringDone) and uses mob.swingStrike. Stance: Fighter.Step from MS step = weapon stance loop
+    while it has a target (weight 0.45 moving), stanceLegs when standing still. Guard: MobBrain reactGuard (Block.React
+    0.35) = a plain front blow on a free fighter (not mid-swing / knocked / staggered / open, cooldown) raises
+    Guard_Block at once; that blow lands, the rest of the string is BLOCKED (Guard FX block = sparks + ShieldBlock,
+    same as players); heavy / finisher blows still break it. Skills: Fighter.Windup(mob, clip, t) = wind-up to
+    Hold x strike, creeping hold, Release 1.3x into the strike exactly t s later + hitstop; used by bossSlam (AoE clip),
+    bossCharge (Dash clip), BossMoves windupClip (front/line = Melee, spin/leap = AoE, dashes = Dash, each dash its own
+    wind-up), Tac break / feint swings. Fighter.Skill plants the feet (knockUntil) for the wind-up. MobAttack FX now
+    carries clip / speed / combo / fin: client VFX times the impact + tell glow on that clip's strike, finisher = hand
+    charge (VFX.Charge). Bosses still never guard (MobBrain uses() excludes them). Non-humanoid monsters unchanged.

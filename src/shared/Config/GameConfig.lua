@@ -4,18 +4,18 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.349-remake",
+	Version = "0.1.350-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SandRamps = true, -- 0.1.336-remake: a sand ramp from the sea floor up onto every voxel island (VoxelBase.Ramp; map change = bump WORLD_VERSION)
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
 	UpdateNotes = {
+		"FIGHTERS FIGHT LIKE YOU: pirates, Marines and bosses swing their weapon's full 4-hit combo, stand in a fighting stance, throw their guard up when you hit them (BLOCK, break it with a heavy blow) and wind up their big moves before they let go",
 		"HOTBAR: keys 1-0 pick what is in your hands (fists, weapons, fruit, Ship in a Bottle, Sea Chart), the same key puts it away. New things land in the next free slot; one melee and one ranged weapon fit on the bar (another of a kind swaps it out); press ` for the Backpack to drag things on and off the bar. PvP ON / OFF is in Settings now (key L still switches it)",
 		"SKILL EFFECTS remade: a build-up before the hit, a fuller impact and dust that fades out slowly (smash, burst, heal, tornado, smoke, auras...)",
 		"BOUNCE ROCKET: holding the Bounce fruit, hold right mouse to aim (pink marker), left click to grab: a quick click pulls you onto the spot, hold left to soar far past it (U = grab at the screen centre; phones: the ROCKET button)",
 		"CHARGED SLINGSHOT: hold the mouse to stretch the band, let go to shoot at the crosshair. A longer stretch flies faster, straighter, farther and hits harder. On a phone: hold a finger still on the screen (or hold the attack button), let go to shoot",
 		"WHETSTONE ISLE: a sword dojo north of Daybreak. Its master teaches Twin Blades and Phantom Edge (two swords + a floating third); every swordsman starts with one blade. Key = switches styles",
-		"FACTIONS REMEMBER YOU: Marines, pirates and townsfolk keep score of who you fight, spare or rob. Friends leave you alone, enemies attack on sight, and the townsfolk set your shop prices (Talents > Standing)",
 	},
 	DataStoreName = "GV_Player_r1",
 	GuildStoreName = "GV_Guild_r1",

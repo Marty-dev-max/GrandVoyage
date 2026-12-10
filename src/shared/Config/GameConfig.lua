@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.331-remake",
+	Version = "0.1.332-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
@@ -469,6 +469,10 @@ GameConfig.ShipHome = {
 -- Ship's Cook on post at the stove. The Larder (= the hold's Provisions shelf, every ship has one) feeds the crew
 -- (recruits aboard): 1 cooked dish every MealEvery s (one in-game day) -> MealMorale[stars] morale; none = -Hungry
 GameConfig.Galley = { CookGreen = 1.5, MealEvery = 24 * 60, MealMorale = { 5, 10, 15 }, Hungry = 5 }
+-- 0.1.332 (owner): no floating screen-edge pointers (quest scroll, island, live-boss skull, ship icons that slid to
+-- the screen edge with a little arrow toward an off-screen target). The top compass strip already shows the same
+-- targets. true = bring them back (Controllers/Readability).
+GameConfig.EdgeArrows = false
 do
 	local S = GameConfig.WorldScale
 	GameConfig.Lane.EdgeWidth *= S

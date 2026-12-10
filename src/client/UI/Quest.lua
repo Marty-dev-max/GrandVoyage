@@ -1,5 +1,5 @@
 -- Quest UI: the quest tracker (left side, under the player card), NPC dialog box (bottom center, typewriter text),
--- the quest marker target used by Readability (compass mark + edge arrow + light beam), and chest visuals.
+-- the quest marker target used by Readability (compass mark; edge arrow only with GameConfig.EdgeArrows), and chest visuals.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")

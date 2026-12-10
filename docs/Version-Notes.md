@@ -5068,3 +5068,11 @@ New version notes go at the END of the remake section.
     shake + flash + bounce, bubbles from the mouth, WaterSurface pitch 1.45, small shake; at 0 "DROWNING!" blinks.
     Checks: selene (no new warnings), test.luau, ui_harness clean. NOT seen in Studio yet (lock held by S2 QA):
     first thing to look at is whether the Humanoid in Swimming state fights SwimTilt (jitter / stays upright).
+  * 0.1.332-remake (owner: "the skull / quest scroll / island icons that pop up to make you turn that way are not
+    needed, the compass has them"): `Controllers/Readability` updateNav no longer draws the screen-edge arrows
+    (round tiles clamped to a box inside the screen, l/r 230, top 330, bottom vp.Y - 150 in UI scale, with a
+    little pointer) for the quest target, next island / Backflow Peak, live bosses and ships within 700 studs.
+    Flag `GameConfig.EdgeArrows` (false; true brings them back). The compass strip keeps every target. The bottom
+    clamp line sat on the TokiBars tiles, so skulls covered the Observation / Armament rings above the HP bar; the
+    "CTL" ring is TokiBars Evasive (kept). Kept on purpose: QuestPath pin over the objective when it is on screen
+    + the path arrow, BountyHunt WANTED tag, LegendCompass dial. Checks: selene 0 errors, test.luau, ui_harness clean.

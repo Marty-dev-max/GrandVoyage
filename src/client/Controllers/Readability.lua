@@ -2,7 +2,7 @@
 --  * range ring under the player (attack range, or the hovered skill's range)
 --  * target ring under the selected enemy, "!" over enemies targeting you
 --  * enemy nameplates colored by level difference (green easy -> red deadly)
---  * compass strip with markers + screen-edge arrows (next island, live bosses, hostile ships)
+--  * compass strip with markers (next island, live bosses, hostile ships); screen-edge arrows only with GameConfig.EdgeArrows
 --  * dotted navigation line + distance to the next island while sailing
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -14,6 +14,7 @@ local WorldShape = require(Shared.Modules.WorldShape)
 local Monsters = require(Shared.Config.Monsters)
 local ClassesCfg = require(Shared.Config.Classes)
 local Rarity = require(Shared.Modules.Rarity)
+local GameConfig = require(Shared.Config.GameConfig)
 local State = require(script.Parent.Parent.State)
 local Settings = require(script.Parent.Settings)
 local UI = require(script.Parent.Parent.UI.UIKit)
@@ -400,11 +401,12 @@ local function updateNav()
 			m.Position = UDim2.new(0.5 + rel / math.pi, 0, 0.5, 0)
 		end
 	end
-	-- screen-edge arrows for off-screen targets
+	-- screen-edge arrows for off-screen targets (0.1.332, owner: off by default, GameConfig.EdgeArrows; the compass
+	-- strip above already shows every target)
 	local vp = cam.ViewportSize
 	local scale = UI.Root:FindFirstChildOfClass("UIScale").Scale
 	local ai = 0
-	for _, t in ipairs(targets) do
+	for _, t in ipairs(GameConfig.EdgeArrows and targets or {}) do
 		local sp, onScreen = cam:WorldToViewportPoint(t.pos + Vector3.new(0, 10, 0))
 		if not onScreen then
 			ai += 1

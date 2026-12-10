@@ -5367,3 +5367,24 @@ New version notes go at the END of the remake section.
     cache key) still listed the old `scar` field; it now adds every layer's t.x.y.r.w.l.o. In game a body-2 look with
     2 layers applied on the server (VoxelChar.Apply, not saved): one-form bust (75 Bust parts) + both scar decals,
     console clean (only the old rbxassetid://203785492 type warning).
+  * 0.1.359-remake (owner, Cube World reference; picked SOFT over STRONG from a before / soft / strong sheet):
+    - Glossy bars: `UI/BarGloss.lua` = `UI.Gloss(fill, { vertical, thin, noLine })`: white highlight band over the top
+      half (UIGradient transparency), 1 px shine line, a deeper bottom (GlossShade UIGradient when the fill has none),
+      dark bottom edge; `thin` (<= 6 px bars) = softer band, no line. `BarGloss.Style` = "soft" (owner's pick) |
+      "strong" (near-white band, dark bottom 28 %, GlossDeep frame); harness env GV_GLOSS=soft|strong renders either.
+      On: UI.Bar, HUD HP/SP, party HP/SP, BossIntro bar, ShipBars, Swim breath bar, style-meter liquid (vertical),
+      mob overhead bars. The Level / Mastery pixel orbs already had their own glass, unchanged.
+    - Mob overhead HP bar: square, 6 px (was a rounded 11 px pill), near-black outline + light inner rim, pale drain
+      chunk, hit flash / shake / punch kept. Colour by disposition (owner's ref): blue = friendly (def.friendly, none
+      yet), green = neutral (no def.aggro), red = hostile (def.aggro). MonsterService sets model attrs `Disposition`
+      and `Angry` (has a target): a provoked neutral mob shows red until it calms down; CreatureAnim.paintBar.
+      Per-player reputation hostility (MobBrain rep <= -1) only shows once the mob targets you.
+    - No emoji over mobs: the WeakChip / ResistChip damage-type icon chips are gone; the skull after "Lv." for mobs
+      9+ levels above you is now "!!" (Readability). The red "!" aggro mark + MobAlert stay.
+    - Arts Lv orb (owner: "make Arts LV clear"): a purple 69 px liquid orb right of the XP orb (HUD buildVitals,
+      `vitals.arts`): level number + "ARTS", liquid = JobExp / JobExpNext, Pop on level up, tooltip with exact EXP;
+      ARTS EXP fly-in orbs land in it (ringTip "job"). VIT_W grew by 77 (Level orb + Arts orb + 2x2 Mastery); the old
+      ring's purple Arts half was already hidden (GUI v2 phase B), nothing removed. Phone: the cluster is 58 px wider
+      at 0.75, tracker / party list shift with vw, no overlap.
+    - Harness: "bars" shot = UI.Bar gallery + three mock mob plates (blue / green / red) dressed by
+      CreatureAnim.JuiceBar (exported for it).

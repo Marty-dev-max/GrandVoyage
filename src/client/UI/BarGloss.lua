@@ -14,7 +14,7 @@
 local BarGloss = {}
 -- "soft" (first pass) or "strong" (coordinator / owner: the glass has to read at a glance: near-white top with a
 -- hard-ish edge, saturated middle, clearly darker bottom quarter, bright top shine, dark bottom edge)
-BarGloss.Style = "strong"
+BarGloss.Style = "soft"
 
 local function new(class, props)
 	local inst = Instance.new(class)

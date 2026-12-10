@@ -487,6 +487,29 @@ end
 
 -- overhead HP bars (made on the server): drain smoothly with a red chunk of what was lost, and punch on big hits
 local barState = setmetatable({}, { __mode = "k" })
+-- 0.1.357 (owner's ref): blue = friendly (always passive), green = neutral (fights back when provoked), red = hostile
+-- (attacks on sight). A provoked neutral mob ("Angry", set by MonsterService) shows red while it fights.
+local DISPOSITION = {
+	friendly = Color3.fromRGB(64, 150, 240),
+	neutral = Color3.fromRGB(80, 200, 72),
+	hostile = Color3.fromRGB(232, 52, 52),
+}
+local function barColor(model)
+	local d = model:GetAttribute("Disposition")
+	if d == "neutral" and model:GetAttribute("Angry") then
+		d = "hostile"
+	end
+	return DISPOSITION[d] or DISPOSITION.hostile
+end
+local function paintBar(model)
+	local back = model:FindFirstChild("HPBack", true)
+	local fill = back and back:FindFirstChild("Fill")
+	if fill then
+		local c = barColor(model)
+		fill.BackgroundColor3 = c
+		back.BackgroundColor3 = c:Lerp(Color3.fromRGB(10, 8, 12), 0.82)
+	end
+end
 local function juiceBar(model)
 	local hp, max = model:GetAttribute("HP"), model:GetAttribute("MaxHP")
 	local back = model:FindFirstChild("HPBack", true)
@@ -497,8 +520,8 @@ local function juiceBar(model)
 	local st = barState[model]
 	local ratio = math.clamp(hp / math.max(1, max), 0, 1)
 	if not st then
-		-- 0.1.357 (owner, Cube World reference): a thin square red bar with a glass / gel gloss (was a fat rounded
-		-- green pill). The lost part drains as a pale chunk (red on red would not show).
+		-- 0.1.357 (owner, Cube World reference): a thin square bar with a glass / gel gloss (was a fat rounded
+		-- green pill), coloured by disposition (paintBar). The lost part drains as a pale chunk (red on red would not show).
 		for _, d in ipairs(back:GetDescendants()) do
 			if d:IsA("UICorner") then
 				d:Destroy()
@@ -512,10 +535,9 @@ local function juiceBar(model)
 		chunk.ZIndex = 0
 		chunk.Parent = back
 		fill.ZIndex = 1
-		fill.BackgroundColor3 = Color3.fromRGB(232, 52, 52)
 		local sc = Instance.new("UIScale")
 		sc.Parent = back
-		back.BackgroundColor3 = Color3.fromRGB(40, 14, 18)
+		paintBar(model)
 		back.Size = UDim2.new(back.Size.X.Scale, back.Size.X.Offset, 0, 6)
 		back.Position = UDim2.new(back.Position.X.Scale, back.Position.X.Offset, 1, back.Parent:FindFirstChild("StanceBack") and -13 or -9) -- 0.1.87: room for the stance bar
 		-- a light rim inside a near-black outline (the reference's framed bar)
@@ -598,6 +620,12 @@ local function watchMob(model)
 	juiceBar(model)
 	model:GetAttributeChangedSignal("HP"):Connect(function()
 		juiceBar(model)
+	end)
+	model:GetAttributeChangedSignal("Disposition"):Connect(function()
+		paintBar(model)
+	end)
+	model:GetAttributeChangedSignal("Angry"):Connect(function()
+		paintBar(model)
 	end)
 end
 

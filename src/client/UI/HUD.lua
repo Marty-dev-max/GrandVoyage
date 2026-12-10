@@ -200,6 +200,9 @@ local function ringTip(half)
 	if vitals then
 		-- remake HUD: EXP orbs fly into the tip of the EXP bar's fill
 		local ok, p = pcall(function()
+			if half == "job" and vitals.arts then
+				return vitals.arts:Tip() -- 0.1.357: ARTS EXP flies into the Arts orb
+			end
 			return vitals.exp.Tip() -- GUI v2: the Level orb's liquid surface
 		end)
 		if ok and p then
@@ -278,7 +281,7 @@ function HUD.ExpGain(d)
 	local now = os.clock()
 	local groups = {
 		{ half = "base", n = orbCount(d.base or 0), color = T.Green, label = "+" .. UI.Format(d.base or 0) .. " EXP" },
-		{ half = "job", n = vitals and 0 or orbCount(d.job or 0), color = ring.jobColor, label = "+" .. UI.Format(d.job or 0) .. " JOB" },
+		{ half = "job", n = (vitals and not vitals.arts) and 0 or orbCount(d.job or 0), color = vitals and T.Purple or ring.jobColor, label = "+" .. UI.Format(d.job or 0) .. (vitals and " ARTS" or " JOB") },
 	}
 	for gi, g in ipairs(groups) do
 		local to = ringTip(g.half)
@@ -340,7 +343,7 @@ local skillIconId, skillColor = SkillLook.IconId, SkillLook.Color
 -- of colored tab buttons (Menu / Backpack / Party / Quests) that replaces the right-hand tile row (the M wheel
 -- behind "Menu" holds every window). Each bar keeps the :Set(ratio, text) / :SetColor(c) shape of UI.Bar, so
 -- refresh() feeds it unchanged; vitals.exp.fill is driven by updateRing.
-local VIT_W = 92 + 10 + 42 * 2 + 6 -- cluster width (GUI v2: Level orb + 2x2 Mastery orbs)
+local VIT_W = 92 + 8 + 69 + 8 + 42 * 2 + 6 -- cluster width (GUI v2: Level orb + Arts orb (0.1.357) + 2x2 Mastery orbs)
 local VIT_TOTAL = 20 + 92 -- "LV n" + the Level orb
 local VIT_H = VIT_TOTAL - 40 -- (Layout adds 40, the old tube layout's badge)
 local function gbar(parent, color, h, y, inset, name)
@@ -393,6 +396,7 @@ end
 -- inside) + the 2x2 Mastery orbs (UI/Orbs). HP / SP = two bars side by side at the bottom centre, above the hotbar
 -- (red / blue, ~82% opacity: they sit in a CanvasGroup). Unspent points show as a red badge on the Level orb.
 local LV_ORB, M_ORB, ORB_GAP = 92, 42, 6
+local ARTS_ORB = 69 -- 0.1.357: 23 x 3 px pixels (the Mastery orbs' pixel size)
 local VIT_BAR_W, VIT_BAR_H = 230, 22
 
 -- 26000 -> "26K", 1500 -> "1.5K", 2400000 -> "2.4M" (fits inside the Level orb)
@@ -452,8 +456,38 @@ local function buildVitals()
 			return string.format("<b>Lv.%d</b>\n<font color=\"#FFD35A\">EXP %s / %s  (%.1f%%)</font>\nClick: menu (M)", player:GetAttribute("Level") or 1, UI.Format(player:GetAttribute("BaseExp") or 0), UI.Format(player:GetAttribute("BaseExpNext") or 1), ring and ring.target.base * 100 or 0), T.Gold
 		end)
 	end
+	-- 0.1.357 (owner: "make Arts LV clear"): the Arts level as its own purple liquid orb right of the XP orb (level
+	-- inside, ARTS EXP % as the liquid). Arts Lv used to be the purple half of the old level ring, hidden since GUI v2
+	-- phase B (only tooltips showed it).
+	local ax = LV_ORB + 8
+	local arts = Orbs.Liquid(frame, ARTS_ORB, Color3.fromRGB(206, 150, 255), Color3.fromRGB(104, 44, 184), { Name = "ArtsOrb", Position = UDim2.fromOffset(ax, VIT_TOTAL - LV_ORB + math.floor((LV_ORB - ARTS_ORB) / 2)) })
+	arts.sub.Text = "ARTS"
+	-- (a 69 px orb: the big-orb text rows overlapped, the level sits higher and the tag under it)
+	arts.label.Position = UDim2.fromScale(0.5, 0.42)
+	arts.label.TextSize = 18
+	arts.sub.Position = UDim2.fromScale(0.5, 0.72)
+	vitals.arts = arts
+	local function artsRatio()
+		return math.clamp((player:GetAttribute("JobExp") or 0) / math.max(1, player:GetAttribute("JobExpNext") or 1), 0, 1)
+	end
+	local function refreshArts()
+		local lv = player:GetAttribute("JobLevel") or 1
+		arts:Set(artsRatio())
+		arts.label.Text = tostring(lv)
+		if arts.lastLv and lv > arts.lastLv then
+			arts:Pop()
+		end
+		arts.lastLv = lv
+	end
+	for _, a in ipairs({ "JobLevel", "JobExp", "JobExpNext" }) do
+		player:GetAttributeChangedSignal(a):Connect(refreshArts)
+	end
+	refreshArts()
+	UI.Tooltip(arts.holder, function()
+		return string.format("<b>Arts Lv.%d</b>\nARTS EXP %s / %s  (%.1f%%)", player:GetAttribute("JobLevel") or 1, UI.Format(player:GetAttribute("JobExp") or 0), UI.Format(player:GetAttribute("JobExpNext") or 1), artsRatio() * 100), T.Purple
+	end)
 	-- the 2x2 Mastery orbs right of it, as tall as the Level orb
-	local x0 = LV_ORB + 10
+	local x0 = ax + ARTS_ORB + 8
 	local y0 = VIT_TOTAL - LV_ORB + math.floor((LV_ORB - (2 * M_ORB + ORB_GAP)) / 2)
 	vitals.mastery = Orbs.BuildMastery(frame, {
 		UDim2.fromOffset(x0, y0), UDim2.fromOffset(x0 + M_ORB + ORB_GAP, y0),

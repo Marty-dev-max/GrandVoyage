@@ -611,18 +611,23 @@ do
 		-- 35 %, so the drain chunk shows); drawn at 2x so the thin bar reads in the render
 		local ok, CreatureAnim = pcall(mod, "Controllers.CreatureAnim")
 		if ok and CreatureAnim.JuiceBar then
-			local plate = UI.New("Frame", { Name = "MobPlate", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 236 + 10), Size = UDim2.fromOffset(170, 85), BackgroundTransparency = 1, ZIndex = 51, Parent = gallery })
-			UI.New("UIScale", { Scale = 2, Parent = plate })
-			UI.Text(plate, "Wandering Duelist", 13, Color3.fromRGB(255, 90, 80), "Display", { Size = UDim2.new(1, 0, 0, 22), TextWrapped = false, ZIndex = 52 })
-			UI.Text(plate, "Lv.18  !!", 11, Color3.fromRGB(255, 90, 80), "Display", { Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 18), TextWrapped = false, ZIndex = 52 })
-			local back = UI.New("Frame", { Name = "HPBack", Size = UDim2.new(0.8, 0, 0, 5), Position = UDim2.new(0.1, 0, 1, -12), BackgroundColor3 = Color3.fromRGB(40, 14, 18), BorderSizePixel = 0, ZIndex = 52, Parent = plate })
-			UI.New("Frame", { Name = "Fill", Size = UDim2.fromScale(0.6, 1), BackgroundColor3 = Color3.fromRGB(232, 52, 52), BorderSizePixel = 0, ZIndex = 52, Parent = back })
-			plate:SetAttribute("MaxHP", 1000)
-			plate:SetAttribute("HP", 600)
-			CreatureAnim.JuiceBar(plate)
-			plate:SetAttribute("HP", 350)
-			CreatureAnim.JuiceBar(plate)
-			gallery.Size = UDim2.fromOffset(560, 236 + 190)
+			-- 0.1.357: one plate per disposition (blue friendly / green neutral / red hostile), drawn at 1.25x
+			local plates = { { "friendly", "Harbor Guard", "Lv.12" }, { "neutral", "Meadow Boar", "Lv.6" }, { "hostile", "Wandering Duelist", "Lv.18  !!" } }
+			for i, pd in ipairs(plates) do
+				local plate = UI.New("Frame", { Name = "MobPlate", Position = UDim2.fromOffset(6 + (i - 1) * 184, 236 + 8), Size = UDim2.fromOffset(140, 70), BackgroundTransparency = 1, ZIndex = 51, Parent = gallery })
+				UI.New("UIScale", { Scale = 1.25, Parent = plate })
+				UI.Text(plate, pd[2], 10, Color3.new(1, 1, 1), "Display", { Size = UDim2.new(1, 0, 0, 18), TextWrapped = false, ZIndex = 52 })
+				UI.Text(plate, pd[3], 9, Color3.new(1, 1, 1), "Display", { Position = UDim2.fromOffset(0, 20), Size = UDim2.new(1, 0, 0, 15), TextWrapped = false, ZIndex = 52 })
+				local back = UI.New("Frame", { Name = "HPBack", Size = UDim2.new(0.8, 0, 0, 5), Position = UDim2.new(0.1, 0, 1, -12), BackgroundColor3 = Color3.fromRGB(40, 14, 18), BorderSizePixel = 0, ZIndex = 52, Parent = plate })
+				UI.New("Frame", { Name = "Fill", Size = UDim2.fromScale(0.6, 1), BackgroundColor3 = Color3.fromRGB(232, 52, 52), BorderSizePixel = 0, ZIndex = 52, Parent = back })
+				plate:SetAttribute("Disposition", pd[1])
+				plate:SetAttribute("MaxHP", 1000)
+				plate:SetAttribute("HP", 600)
+				CreatureAnim.JuiceBar(plate)
+				plate:SetAttribute("HP", 350)
+				CreatureAnim.JuiceBar(plate)
+			end
+			gallery.Size = UDim2.fromOffset(560, 236 + 130)
 		end
 	end)
 	snapshot("bars")

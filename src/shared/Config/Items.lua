@@ -1,6 +1,7 @@
 -- Items: weapons, armor, consumables and materials.
 -- Weapon grades: Plain -> Keen -> Masterwork -> Grandmaster -> Supreme (Supreme = Grand Current only)
 -- Every item has a rarity (see Modules/Rarity) used for colors, glows and drop announcements.
+local BOSS = require(script.Parent.BossNames) -- display names still open with the owner
 local Grades = {
 	{ id = "Plain", name = "Plain", mult = 1.0, slots = 0, rarity = "Common" },
 	{ id = "Keen", name = "Keen", mult = 1.25, slots = 1, rarity = "Rare" },
@@ -231,7 +232,7 @@ add("CapeNavy", { name = "Navy Captain's Cape", kind = "Accessory", slot = "acce
 add("CapeGold", { name = "Ringmaster's Cape", kind = "Accessory", slot = "accessory", WIL = 4, WPN = 2, reqLevel = 28, slots = 1, price = 28000, rarity = "Epic" })
 add("CapePurple", { name = "Confetti Cape", kind = "Accessory", slot = "accessory", WIL = 5, reqLevel = 30, slots = 1, price = 30000, rarity = "Epic" })
 add("CapeShadow", { name = "Shadow Cape", kind = "Accessory", slot = "accessory", END = 6, reqLevel = 40, slots = 1, price = 50000, rarity = "Epic" })
-add("CapeCrimson", { name = "Gorrack's Crimson Cape", kind = "Accessory", slot = "accessory", WPN = 6, VIT = 3, reqLevel = 50, slots = 1, price = 110000, rarity = "Legendary" })
+add("CapeCrimson", { name = BOSS.ArmadaAdmiral.short .. "'s Crimson Cape", kind = "Accessory", slot = "accessory", WPN = 6, VIT = 3, reqLevel = 50, slots = 1, price = 110000, rarity = "Legendary" })
 add("CapeSlate", { name = "Mist Cape", kind = "Accessory", slot = "accessory", WIL = 5, VIT = 5, reqLevel = 58, slots = 1, price = 150000, rarity = "Legendary" })
 add("ChiefFurMantle", { name = "Chief's Fur Mantle", desc = "Worn by Bandit Chief Ragmaw.", kind = "Accessory", slot = "accessory", WPN = 3, VIT = 2, reqLevel = 10, slots = 1, price = 4000, rarity = "Rare" })
 -- O6 (0.1.298): chapter 3 of each Origin's own story (Config/OriginChapters) gives its keepsake. Not sold, not dropped.
@@ -261,7 +262,7 @@ add("StalkerGarb", { name = "Nightstalker Garb", desc = "Silent Claw set.", kind
 add("SawfinHelm", { name = "Sawfin Helm", desc = "Sawtooth set.", kind = "Headgear", slot = "headgear", def = 12, WPN = 5, reqLevel = 60, slots = 1, price = 130000, refinable = true, rarity = "Legendary" })
 add("MistTricorn", { name = "Mistborne Tricorn", desc = "Mist Commodore set.", kind = "Headgear", slot = "headgear", def = 14, WIL = 6, WPN = 4, reqLevel = 70, slots = 1, price = 160000, refinable = true, rarity = "Legendary" })
 -- 0.1.88 (owner): more boss signature pieces. `bonus` = extra Formulas keys (C2 play styles: Parry / Heavy)
-add("Hammer_ArmadaMaul", { name = "Armada Maul", desc = "Don Gorrack's boarding maul. Heavy style: hits break a monster's stance 25% faster.", kind = "Weapon", slot = "weapon", weaponType = "Hammer", typeLabel = "Hammer", grade = "Grand", rarity = "Rare", atk = 80, matk = 0, reqLevel = 45, slots = 3, price = 150000, refinable = true, VIT = 4, WPN = 2, bonus = { postureDmg = 0.25 },
+add("Hammer_ArmadaMaul", { name = "Armada Maul", desc = BOSS.ArmadaAdmiral.full .. "'s boarding maul. Heavy style: hits break a monster's stance 25% faster.", kind = "Weapon", slot = "weapon", weaponType = "Hammer", typeLabel = "Hammer", grade = "Grand", rarity = "Rare", atk = 80, matk = 0, reqLevel = 45, slots = 3, price = 150000, refinable = true, VIT = 4, WPN = 2, bonus = { postureDmg = 0.25 },
 	blade = { form = "Maul", blade = "8A96A6", edge = "C9D2DC", guard = "2A2E38", wrap = "5A3A22", wrap2 = "1E2A4A", pommel = "D9A441" } }) -- 0.1.97: its own model (BladeModel Maul)
 add("ArmadaPlate", { name = "Armada Plate", desc = "Iron Armada set. Gilded plate off the flagship's own hull. Posture fills 10% slower.", kind = "Armor", slot = "armor", def = 34, VIT = 4, reqLevel = 50, slots = 1, price = 120000, refinable = true, rarity = "Rare", bonus = { postureCut = 0.1 } })
 add("HushglassSpecs", { name = "Silent Specs", desc = "Silent Claw set. Pushed up with the palm, never a finger.", kind = "Headgear", slot = "headgear", def = 5, WPN = 4, END = 4, reqLevel = 40, slots = 1, price = 45000, refinable = true, rarity = "Rare" })

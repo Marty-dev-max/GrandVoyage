@@ -13,6 +13,7 @@
 --
 -- need = { level = n } | { bounty = n } | { merit = n } | { job = n, class = id } | { mastery = n, fruit = id }
 --      | { achievement = id } | { granted = true }
+local BOSS = require(script.Parent.BossNames) -- display names still open with the owner
 local T = { List = {}, ById = {} }
 
 local function add(id, name, tier, category, need, desc, extra)
@@ -96,6 +97,12 @@ add("SecondChances", "Second Chances", "Epic", "Special", { granted = true }, "H
 add("OutlawsMentor", "Outlaw's Mentor", "Epic", "Special", { granted = true }, "Taught a runaway bandit to fight.")
 add("Boarbreaker", "Boarbreaker", "Epic", "Special", { granted = true }, "Parried the meadow herd into respect.")
 -- O4 / O6 (0.1.298) Origin chapters (Config/OriginChapters): chapter 2 = Epic, chapter 3 = Legendary
+-- 0.1.304 Origin chapter 1b "Homecoming" (Config/OriginChapters)
+add("ShellBearer", "Shell Bearer", "Rare", "Special", { granted = true }, "Found the blanket with their shell crest in the wreck on Daybreak.")
+add("AcademyGraduate", "Academy Graduate", "Rare", "Special", { granted = true }, "Passed out of the Branch 167 academy.")
+add("FirstPoster", "First Poster", "Rare", "Special", { granted = true }, "Cashed in their first wanted poster on Smuggler's Hollow.")
+add("RumholdNewblood", "Rumhold Newblood", "Rare", "Special", { granted = true }, "Freed the runaways and met the Chief of Rumhold.")
+add("PageFinder", "Page Finder", "Rare", "Special", { granted = true }, "Brought the torn pages of the tide-script primer home.")
 add("SwornToTheAnchor", "Sworn to the Anchor", "Epic", "Special", { granted = true }, "A castaway who chose the Navy's letter.")
 add("UnderTheBlackFlag", "Under the Black Flag", "Epic", "Special", { granted = true }, "A castaway who chose the pirate letter.")
 add("OwnCourse", "My Own Course", "Epic", "Special", { granted = true }, "A castaway who burned both letters.")
@@ -134,7 +141,7 @@ add("QuietFist", "Quiet Fist", "Legendary", "Special", { granted = true }, "Beat
 add("MercyCook", "Mercy Cook", "Epic", "Special", { granted = true }, "Fed the starving pirates of the bistro instead of robbing them.")
 add("Gourmet", "Gourmet of the Sea", "Epic", "Special", { granted = true }, "Brought Gusto the four flavours of the sea.")
 add("Misfire", "Misfire", "Epic", "Special", { granted = true }, "Rushed the gun deck faster than powder burns.")
-add("FleetBreaker", "Fleetbreaker", "Legendary", "Special", { granted = true }, "Beat Don Gorrack and scattered his second fleet.")
+add("FleetBreaker", "Fleetbreaker", "Legendary", "Special", { granted = true }, "Beat " .. BOSS.ArmadaAdmiral.full .. " and scattered his second fleet.")
 add("GroveGuardian", "Grove Guardian", "Epic", "Special", { granted = true }, "Gave the grove farmers their tribute back.")
 add("TattooReader", "Tattoo Reader", "Rare", "Special", { granted = true }, "Followed the map on Granny Rind's hand.")
 add("Reefbrawler", "Reefbrawler", "Epic", "Special", { granted = true }, "Beat the Sharkfolk fin against fist.")

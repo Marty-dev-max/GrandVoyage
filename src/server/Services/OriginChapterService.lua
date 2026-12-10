@@ -56,11 +56,11 @@ function OCS.View(p)
 					choices = choices or {}
 					table.insert(choices, { id = c.id, label = c.label })
 				end
-				table.insert(v.active, { id = id, n = ch.n, name = ch.name, icon = ch.icon, tier = ch.tier, intro = ch.intro, text = st.text,
+				table.insert(v.active, { id = id, n = ch.label or ch.n, name = ch.name, icon = ch.icon, tier = ch.tier, intro = ch.intro, text = st.text,
 					step = a.step, steps = #ch.steps, have = a.n, need = st.goal and (st.goal.count or 1), choices = choices })
 			elseif s.done[id] then
 				local e = ch.endings[s.done[id]]
-				table.insert(v.done, { id = id, n = ch.n, name = ch.name, icon = ch.icon, text = e and e.text, title = e and e.title })
+				table.insert(v.done, { id = id, n = ch.label or ch.n, name = ch.name, icon = ch.icon, text = e and e.text, title = e and e.title })
 			end
 		end
 	end
@@ -122,7 +122,7 @@ local function grant(player, p, id, endingId)
 	if pay then
 		Net.Push(player, "Loot", { beli = e.beli, items = got })
 	end
-	Net.Push(player, "ChapterEnd", { id = id, n = ch.n, name = ch.name, icon = ch.icon, text = e.text })
+	Net.Push(player, "ChapterEnd", { id = id, n = ch.label or ch.n, name = ch.name, icon = ch.icon, text = e.text })
 	task.defer(function()
 		pcall(R.QuestService.Check, player) -- chapter 3 = the trial "Origin's Call"
 	end)
@@ -163,7 +163,7 @@ function OCS.Tick(player, p)
 	end
 	for _, id in ipairs(opened) do
 		local ch = Chapters.Chapters[id]
-		Net.Push(player, "ChapterUnlock", { id = id, n = ch.n, name = ch.name, icon = ch.icon, intro = ch.intro })
+		Net.Push(player, "ChapterUnlock", { id = id, n = ch.label or ch.n, name = ch.name, icon = ch.icon, intro = ch.intro })
 	end
 	R.PlayerService.MarkDirty(player)
 	push(player, p)

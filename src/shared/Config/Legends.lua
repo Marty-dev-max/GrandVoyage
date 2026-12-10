@@ -42,6 +42,7 @@
 -- at      = the spot where the story starts (L.Spots): Rowan's Old Compass points at it while the story is hidden
 -- A story with a choice step can be chosen again with a Legend Rewind (Store, Gems): the old ending's title, flag and
 -- reputation are taken back; the items / beli of an ending are paid only the first time you reach it.
+local BOSS = require(script.Parent.BossNames) -- display names still open with the owner
 local Islands = require(script.Parent.Islands)
 
 local L = {}
@@ -562,15 +563,15 @@ L.Scenarios = {
 			done = { text = "The last gunner's powder flashes in the pan. Misfire. You keep his whole kit.", title = "Misfire", items = { { "Gunpowder", 10 }, { "IronIngot", 5 } }, beli = 4000 },
 		},
 	},
-	-- catalog #21: Don Gorrack's second fleet hunts the convoys
+	-- catalog #21: the Iron Armada boss's second fleet hunts the convoys (name: Config/BossNames)
 	AdmiralSecondFleet = {
-		name = "The Admiral's Second Fleet", island = "Barracuda", tier = 3, icon = "⚓",
-		hints = { "Don Gorrack boasts he has a second fleet. Beat him clean and you'll find out if he's lying.", "Old Gorrack drinks his courage. So should you? Better not." },
-		clues = { "Sink Don Gorrack without drinking a single potion in the fight. Then watch the merchant lanes." },
+		name = BOSS.ArmadaAdmiral.short .. "'s Second Fleet", island = "Barracuda", tier = 3, icon = "⚓",
+		hints = { BOSS.ArmadaAdmiral.full .. " boasts he has a second fleet. Beat him clean and you'll find out if he's lying.", "Old " .. BOSS.ArmadaAdmiral.short .. " drinks his courage. So should you? Better not." },
+		clues = { "Sink " .. BOSS.ArmadaAdmiral.full .. " without drinking a single potion in the fight. Then watch the merchant lanes." },
 		trigger = { { kind = "Kill", target = "ArmadaAdmiral", noPotion = true } },
-		intro = "Don Gorrack goes down cursing: 'My second fleet will hunt every merchant on this sea!' He wasn't lying.",
+		intro = BOSS.ArmadaAdmiral.full .. " goes down cursing: 'My second fleet will hunt every merchant on this sea!' He wasn't lying.",
 		steps = {
-			{ text = "Gorrack's second fleet is hunting the convoys: save 2 merchant convoys at sea",
+			{ text = BOSS.ArmadaAdmiral.short .. "'s second fleet is hunting the convoys: save 2 merchant convoys at sea",
 				goal = { kind = "Defend", target = "Convoy", count = 2 } },
 		},
 		endings = {

@@ -5,7 +5,7 @@
 -- They run on the Legends engine (Services/LegendService: LS.Apply with this book, the same step goals, choices,
 -- endings and secret mini bosses of Legends.Secrets). Server: Services/OriginChapterService. Save: p.chapters.
 --
--- A chapter = { origin, n (2 | 3), name, icon, tier (1-3, card color), intro,
+-- A chapter = { origin, n (1 | 2 | 3), label (shown instead of n: "1b"), name, icon, tier (1-3, card color), intro,
 --   unlock = { level = n, main = Quests.Main step id that must be reached (not during the prologue), after = chapter id },
 --   steps  = Legends steps ({ text, goal } or { text, choice }); a step may add
 --            `done = { speaker, { lines } }`: said in the dialog box the moment that step's goal is met (the NPC you
@@ -20,6 +20,107 @@ local Quests = require(script.Parent.Quests)
 local C = {}
 
 C.Chapters = {
+	-- ============================ Chapter 1b "Homecoming" (0.1.304, Plan-Origins-v2 sec 7 Q6) ============================
+	-- Chapter 1 in two parts: part 1 = the prologue on the home island (Tutorial + mini boss, then sail to Daybreak,
+	-- ~15-20 min), part 2 = these short "back home" steps once Daybreak's training is behind you (Lv 10), 3-6 minutes
+	-- each, saved every step. They close the home-island story before chapter 2 (which does not wait for them).
+	Ch1_Castaway = {
+		origin = "Castaway", n = 1, label = "1b", name = "The Wreck on the Rocks", icon = "🐚", tier = 1,
+		unlock = { level = 10, main = "T13", where = "finish Daybreak's training" },
+		intro = "Rowan has news: a storm tide washed planks of a burned ship onto the lighthouse rocks, the same rocks where he found you.",
+		steps = {
+			{ text = "Talk to Rowan on Daybreak about the burned planks", goal = { kind = "Talk", target = "Guide", island = "Daybreak" },
+				done = { "Rowan", { "Planks with the name burned off, right where I pulled you out of the surf. Go and look. Maybe something jogs your memory." } } },
+			{ text = "Search the lighthouse rocks", goal = { kind = "Arrive", target = "Daybreak:Lighthouse" },
+				done = { "", { "(Charred planks, a cracked lantern with green glass... and drag marks. Something hauled a sea chest inland, toward the boar meadow.)" } } },
+			{ text = "Drive off 6 Wild Boars rooting around the sea chest", goal = { kind = "Kill", target = "WildBoar", count = 6 } },
+			{ text = "Find the sea chest in Boar Meadow", goal = { kind = "Arrive", target = "Daybreak:BoarMeadow" },
+				done = { "", { "(The chest is smashed open. Inside, only a child's blanket stitched with a shell, the same shell as on your necklace.)" } } },
+			{ text = "Bring the blanket to Rowan", goal = { kind = "Talk", target = "Guide", island = "Daybreak" },
+				done = { "Rowan", { "A shell crest... I don't know that flag. But someone sailed with you once. Keep the blanket. One day it'll mean something." } } },
+		},
+		endings = {
+			done = { text = "Part of the wreck is yours again: a blanket with your shell crest. Whoever sailed with you, they meant to keep you warm.",
+				title = "ShellBearer", items = { { "TangerineJuice", 3 }, { "MeatOnBone", 5 } }, beli = 1500 },
+		},
+	},
+	Ch1_MarineCadet = {
+		origin = "MarineCadet", n = 1, label = "1b", name = "Last Day at the Academy", icon = "🎓", tier = 1,
+		unlock = { level = 10, main = "T13", where = "finish Daybreak's training" },
+		intro = "Branch 167 holds its passing-out parade, and Instructor Halyard wants every cadet home for it, you included.",
+		steps = {
+			{ text = "Report to Instructor Halyard on Bastion Rock", goal = { kind = "Talk", target = "Guide", island = "BastionRock" },
+				done = { "Instructor Halyard", { "Back from Daybreak in one piece. Good. Before the parade, one last drill: the real kind.", "Line up at the academy gate first." } } },
+			{ text = "Line up at the academy gate", goal = { kind = "Arrive", target = "BastionRock:AcademyGate" },
+				done = { "", { "(A bell rings. A runner shouts: Gull Thieves are back at the supply sheds, during the parade of all days.)" } } },
+			{ text = "Capture drill: defeat 8 Gull Thieves", goal = { kind = "Kill", target = "GullThief", count = 8 } },
+			{ text = "Check the supply sheds are clear", goal = { kind = "Arrive", target = "BastionRock:SupplySheds" } },
+			{ text = "Report the drill to Instructor Halyard", goal = { kind = "Talk", target = "Guide", island = "BastionRock" },
+				done = { "Instructor Halyard", { "Eight thieves, one cadet, no missing crates. That's how the Navy ends a parade.", "You graduate today. Wear the anchor with pride, and keep your eyes open: not every officer does." } } },
+		},
+		endings = {
+			done = { text = "You passed out of the Branch 167 academy. The anchor on your collar is real now.", title = "AcademyGraduate",
+				rep = { Marine = 4 }, items = { { "TangerineJuice", 3 }, { "MeatOnBone", 5 } }, beli = 1500 },
+		},
+	},
+	Ch1_BountyHunter = {
+		origin = "BountyHunter", n = 1, label = "1b", name = "The First Poster", icon = "📜", tier = 1,
+		unlock = { level = 10, main = "T13", where = "finish Daybreak's training" },
+		intro = "Old Gaff kept your first wanted poster, the one you were too green for. He says the wharf has a fresh job with your name on it.",
+		steps = {
+			{ text = "Read the Bounty Board on Smuggler's Hollow", goal = { kind = "Talk", target = "BossBoard", island = "SmugglersHollow" },
+				done = { "", { "(Under Ragmaw's old poster, a new one: 'Wharf rats are back. Clear the back wharf. Paid per tail.' Someone has already scrawled your name on it.)" } } },
+			{ text = "Clear 8 Dock Rats from the wharf", goal = { kind = "Kill", target = "DockRat", count = 8 } },
+			{ text = "Check the back wharf is quiet", goal = { kind = "Arrive", target = "SmugglersHollow:BackWharf" },
+				done = { "", { "(Quiet. On a crate lies a ledger page: names of hunters, and next to each, a price. Not their bounties. Their price.)" } } },
+			{ text = "Collect your pay from Old Gaff", goal = { kind = "Talk", target = "Guide", island = "SmugglersHollow" },
+				done = { "Old Gaff", { "A price on hunters? Burn that page, kid, and forget you saw it.", "...No. Keep it. One day you'll be big enough to ask who wrote it." } } },
+		},
+		endings = {
+			done = { text = "Your first poster paid out, and you kept a page someone wanted lost.", title = "FirstPoster",
+				items = { { "TangerineJuice", 3 }, { "MeatOnBone", 5 } }, beli = 2000 },
+		},
+	},
+	Ch1_Outlaw = {
+		origin = "Outlaw", n = 1, label = "1b", name = "Welcome to Rumhold", icon = "🏴", tier = 1,
+		unlock = { level = 10, main = "T13", where = "finish Daybreak's training" },
+		intro = "Rattle Jack sent word by gull: the jailers are hunting runaways again, and Rumhold wants to see the one who beat the Warden.",
+		steps = {
+			{ text = "Meet Rattle Jack on Rumhold", goal = { kind = "Talk", target = "Guide", island = "ShackleReef" },
+				done = { "Rattle Jack", { "You came back! Bad timing. The jailers crawled out of the hulk again and they're dragging people back in chains." } } },
+			{ text = "Beat back 8 Hulk Jailers", goal = { kind = "Kill", target = "HulkJailer", count = 8 } },
+			{ text = "Free the chained runaways at the wreck", goal = { kind = "Arrive", target = "ShackleReef:Wreck" },
+				done = { "", { "(You kick the chains open. The runaways scatter toward town, shouting your name.)" } } },
+			{ text = "Rattle Jack's dealer at the Black Market wants a word", goal = { kind = "Talk", target = "BlackMarket", island = "ShackleReef" },
+				done = { "Black Market", { "So you're the Warden-breaker. Fine. You buy here now, same as any Rumhold blade." } } },
+			{ text = "Present yourself to Chief Harrow Vane", goal = { kind = "Talk", target = "PirateChief", island = "ShackleReef" },
+				done = { "Chief Harrow Vane", { "Freed my people and didn't ask for a coin. I like that. Grow some teeth and come back. I'll have work for you." } } },
+		},
+		endings = {
+			done = { text = "Rumhold knows your face now, and this time it's not on a poster.", title = "RumholdNewblood",
+				rep = { Pirate = 4 }, items = { { "TangerineJuice", 3 }, { "MeatOnBone", 5 } }, beli = 1500 },
+		},
+	},
+	Ch1_RelicSeeker = {
+		origin = "RelicSeeker", n = 1, label = "1b", name = "The Overdue Book", icon = "📚", tier = 1,
+		unlock = { level = 10, main = "T13", where = "finish Daybreak's training" },
+		intro = "The Inkwell librarian sends a stern note: you still have a book out, and its last pages were torn away the night of the raid.",
+		steps = {
+			{ text = "Answer the librarian's note on Inkwell Isle", goal = { kind = "Talk", target = "Shop", island = "InkwellIsle" },
+				done = { "Librarian", { "The tide-script primer. Overdue, and the last pages ripped out. I saw a raider run into the Ink Woods with paper in his fist." } } },
+			{ text = "Search the Ink Woods", goal = { kind = "Arrive", target = "InkwellIsle:InkWoods" },
+				done = { "", { "(Torn pages nailed to a tree, and boot prints. The Navy left a rear guard to burn what it missed.)" } } },
+			{ text = "Defeat 6 Navy Raiders of the rear guard", goal = { kind = "Kill", target = "NavyRaider", count = 6 } },
+			{ text = "Match the pages against the old ruins", goal = { kind = "Arrive", target = "InkwellIsle:OldRuins" },
+				done = { "", { "(The tide-script on the pages and on the ruin stones line up: the same hand wrote both.)" } } },
+			{ text = "Bring the pages to Professor Quill", goal = { kind = "Talk", target = "Guide", island = "InkwellIsle" },
+				done = { "Professor Quill", { "Whoever carved these ruins also wrote our primer. The history they wanted erased is still here, in pieces. Keep collecting them." } } },
+		},
+		endings = {
+			done = { text = "The primer is whole again, and the ruins have a voice.", title = "PageFinder",
+				items = { { "TangerineJuice", 3 }, { "MeatOnBone", 5 } }, beli = 1500 },
+		},
+	},
 	-- ===================================================== Castaway =====================================================
 	Ch2_Castaway = {
 		origin = "Castaway", n = 2, name = "Which Flag?", icon = "🧭", tier = 2,
@@ -226,10 +327,10 @@ C.Chapters = {
 	},
 }
 
--- order in the Legends tab (and in LegendService.Apply): every Origin, chapter 2 then 3
+-- order in the Legends tab (and in LegendService.Apply): every Origin, chapter 1b, 2, then 3
 C.Order = {}
 for _, o in ipairs(Origins.Order or {}) do
-	for n = 2, 3 do
+	for n = 1, 3 do
 		local id = "Ch" .. n .. "_" .. o
 		if C.Chapters[id] then
 			table.insert(C.Order, id)
@@ -283,15 +384,15 @@ function C.NextLockedText(p, done, active) -- 0.1.302: `active` (optional) = ope
 			local u = ch.unlock or {}
 			local parts = {}
 			if u.after and not done[u.after] then
-				table.insert(parts, "finish chapter " .. (ch.n - 1))
+				table.insert(parts, "finish chapter " .. (C.Chapters[u.after].label or C.Chapters[u.after].n))
 			end
 			if u.main then
-				table.insert(parts, "reach Marmalade in the main story")
+				table.insert(parts, u.where or "reach Marmalade in the main story")
 			end
 			if u.level then
 				table.insert(parts, "Lv " .. u.level)
 			end
-			return "Chapter " .. ch.n .. ": " .. ch.name .. " opens at " .. table.concat(parts, " + ")
+			return "Chapter " .. (ch.label or ch.n) .. ": " .. ch.name .. " opens at " .. table.concat(parts, " + ")
 		end
 	end
 	return nil
@@ -306,7 +407,7 @@ for _, o in ipairs(Origins.Order or {}) do
 end
 for id, ch in pairs(C.Chapters) do
 	assert(Origins.List[ch.origin], "OriginChapters " .. id .. ": unknown origin")
-	assert(ch.name and ch.intro and (ch.n == 2 or ch.n == 3) and #ch.steps > 0, "OriginChapters " .. id .. ": incomplete")
+	assert(ch.name and ch.intro and (ch.n == 1 or ch.n == 2 or ch.n == 3) and #ch.steps > 0, "OriginChapters " .. id .. ": incomplete")
 	assert(not ch.trigger, "OriginChapters " .. id .. ": chapters unlock by `unlock`, not a trigger")
 	local u = ch.unlock or {}
 	assert(u.main == nil or Quests.ById[u.main], "OriginChapters " .. id .. ": unknown main step " .. tostring(u.main))

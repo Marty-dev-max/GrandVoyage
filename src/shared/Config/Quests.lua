@@ -32,6 +32,7 @@
 -- kit = completing it hands over the Sea Chart + Ship in a Bottle (new characters start without them, p.kitPending)
 -- speaker: who says the dialog (default: the island's Guide). originDialog[originId]: lines that replace `dialog`
 -- for players of that Origin (Quests.DialogFor).
+local BOSS = require(script.Parent.BossNames) -- display names still open with the owner
 local Q = {}
 
 Q.Guide = {
@@ -590,7 +591,7 @@ Q.HardHuntLevel = 45
 Q.TrialJobShare = 0.6
 Q.Trials = {
 	{ id = "IronTide", name = "Iron Tide", icon = "⚓", kind = "Boss", targets = { "ArmadaAdmiral", "DepthsWarden", "SawtoothOverlord" }, distinct = true, count = 2,
-		text = "Defeat 2 of the great Lv 50+ bosses: Don Gorrack of the Iron Armada, Depths Warden, Sawtooth. A share of the damage counts.",
+		text = "Defeat 2 of the great Lv 50+ bosses: " .. BOSS.ArmadaAdmiral.full .. " of the Iron Armada, Depths Warden, Sawtooth. A share of the damage counts.",
 		reward = { exp = 300000, beli = 25000, items = { { "SteelOre", 6 } } } },
 	{ id = "StormBreaker", name = "Storm Breaker", icon = "⛈️", kind = "Boss", targets = { "MistCommodore" }, count = 1,
 		text = "Bring down the Mist Commodore (Lv 72), master of the fog over Epilogue Town.",

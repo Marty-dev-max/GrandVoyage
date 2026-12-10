@@ -1083,16 +1083,25 @@ do
 				return req(m)
 			end }, { __index = getfenv() }) })()
 		local e0 = errors
-		check(#OC.Order == 10, "10 Origin chapters (5 Origins x 2)")
+		check(#OC.Order == 15, "15 Origin chapters (5 Origins x 1b / 2 / 3)")
+		local function has(list, id)
+			return table.find(list, id) ~= nil
+		end
 		local M01 = Quests.ById.M01.index
 		local cp = { origin = "Outlaw", baseLevel = 12, quest = { step = M01 - 1 } }
-		check(#OCS.Unlocks(cp) == 0, "chapter 2 opened before Marmalade")
+		check(not has(OCS.Unlocks(cp), "Ch2_Outlaw"), "chapter 2 opened before Marmalade")
+		check(cp.chapters.active.Ch1_Outlaw ~= nil, "chapter 1b did not open at Lv 12 after Daybreak's training")
 		cp.quest.step = M01
 		cp.quest.pro = { step = 1 }
-		check(#OCS.Unlocks(cp) == 0, "chapter 2 opened in the prologue")
+		check(not has(OCS.Unlocks(cp), "Ch2_Outlaw"), "chapter 2 opened in the prologue")
 		cp.quest.pro = nil
 		cp.baseLevel = 11
-		check(#OCS.Unlocks(cp) == 0, "chapter 2 opened under Lv 12")
+		check(not has(OCS.Unlocks(cp), "Ch2_Outlaw"), "chapter 2 opened under Lv 12")
+		local c9 = { origin = "Outlaw", baseLevel = 9, quest = { step = M01 } }
+		check(#OCS.Unlocks(c9) == 0, "chapter 1b opened under Lv 10")
+		c9.baseLevel = 10
+		c9.quest.pro = { step = 1 }
+		check(#OCS.Unlocks(c9) == 0, "chapter 1b opened in the prologue")
 		cp.baseLevel = 50
 		local op = OCS.Unlocks(cp)
 		check(#op == 1 and op[1] == "Ch2_Outlaw", "Lv 50 Outlaw at Marmalade opens only Ch2_Outlaw (" .. table.concat(op, ",") .. ")")
@@ -1122,6 +1131,15 @@ do
 		st.done.Ch3_Outlaw = "done"
 		st.active.Ch3_Outlaw = nil
 		check(OC.FinalDone(cp), "FinalDone after chapter 3")
+		-- chapter 1b walked to its end (the Outlaw homecoming)
+		ev("Talk", "Guide", { island = "ShackleReef" })
+		for _ = 1, 8 do
+			ev("Kill", "HulkJailer")
+		end
+		ev("Arrive", "ShackleReef:Wreck")
+		ev("Talk", "BlackMarket", { island = "ShackleReef" })
+		ev("Talk", "PirateChief", { island = "ShackleReef" })
+		check(st.done.Ch1_Outlaw == "done", "Ch1_Outlaw did not end (" .. tostring(st.active.Ch1_Outlaw and st.active.Ch1_Outlaw.step) .. ")")
 		-- the Castaway's choice + every chapter's secret / title / item
 		local cw = { origin = "Castaway", chapters = { active = { Ch2_Castaway = { step = #OC.Chapters.Ch2_Castaway.steps, n = 0 } }, done = {}, counters = {}, paid = {} } }
 		local cst = cw.chapters.active.Ch2_Castaway

@@ -760,9 +760,9 @@ function GW.Start()
 				R.PlayerService.MarkDirty(player)
 				return true, "Haven line " .. (p.conchHaven and "on" or "off")
 			end
-			local n, arg = v:match("^([23]):?(%w*)$")
+			local n, arg = v:match("^([123]):?(%w*)$") -- 1 = chapter 1b (0.1.304)
 			if not n then
-				return false, "use 2, 3, 2:4, 3:last, 2:reset or haven"
+				return false, "use 1, 2, 3, 2:4, 3:last, 2:reset or haven"
 			end
 			local id = "Ch" .. n .. "_" .. p.origin
 			if arg == "last" then

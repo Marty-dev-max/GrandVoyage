@@ -5412,3 +5412,7 @@ New version notes go at the END of the remake section.
     TriBlade (Phantom Edge) ringColor ghost silver (190,200,225), was violet next to the Navigator; Sniper
     (Sharpshooter) ringColor emerald (40,190,110), was sky blue next to the Swordsman cyan. The 9 Arts colours now:
     red, blue, magenta, lime, violet, tan, emerald, cyan, silver.
+  * 0.1.363-remake (owner: "no PERFECT / FLAWLESS when punching in rhythm, just take the text out first"): Combat.lua
+    m1 rhythm no longer calls Combat.RhythmPop("PERFECT" / "FLAWLESS!"). Kept: WeaponInfo.Rhythm bonus (1.2 / 1.5),
+    BlkTick sound, the gold/pink PerfectUntil hit flash (VFX), the LINK! pop, the server checks, PERFECT RELOAD! and
+    the TimingBar hints.

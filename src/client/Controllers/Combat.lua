@@ -114,7 +114,7 @@ local function m1Swing(interval)
 	if perfect then
 		pcall(function()
 			require(script.Parent.Audio).Play("BlkTick", { volume = 0.7, pitch = 1.2 + m1.n * 0.12 })
-			Combat.RhythmPop(flawless and "FLAWLESS!" or "PERFECT", flawless and Color3.fromRGB(255, 120, 230) or Color3.fromRGB(255, 220, 90))
+			-- 0.1.363 owner: no PERFECT / FLAWLESS words on screen (sound, gold/pink flash and bonus stay)
 		end)
 	end
 	return perfect, flawless

@@ -611,21 +611,26 @@ do
 		-- 35 %, so the drain chunk shows); drawn at 2x so the thin bar reads in the render
 		local ok, CreatureAnim = pcall(mod, "Controllers.CreatureAnim")
 		if ok and CreatureAnim.JuiceBar then
-			-- 0.1.357: one plate per disposition (blue friendly / green neutral / red hostile), drawn at 1.25x
-			local plates = { { "friendly", "Harbor Guard", "Lv.12" }, { "neutral", "Meadow Boar", "Lv.6" }, { "hostile", "Wandering Duelist", "Lv.18  !!" } }
+			-- 0.1.360: a monster and an enemy person (red), a crew sailor (blue, RecruitService "CrewHp"), drawn at 1.25x
+			local plates = { { "mob", "Meadow Boar", "Lv.6" }, { "mob", "Wandering Duelist", "Lv.18  !!" }, { "crew", "Salty Pete", "Gunner" } }
 			for i, pd in ipairs(plates) do
 				local plate = UI.New("Frame", { Name = "MobPlate", Position = UDim2.fromOffset(6 + (i - 1) * 184, 236 + 8), Size = UDim2.fromOffset(140, 70), BackgroundTransparency = 1, ZIndex = 51, Parent = gallery })
 				UI.New("UIScale", { Scale = 1.25, Parent = plate })
 				UI.Text(plate, pd[2], 10, Color3.new(1, 1, 1), "Display", { Size = UDim2.new(1, 0, 0, 18), TextWrapped = false, ZIndex = 52 })
 				UI.Text(plate, pd[3], 9, Color3.new(1, 1, 1), "Display", { Position = UDim2.fromOffset(0, 20), Size = UDim2.new(1, 0, 0, 15), TextWrapped = false, ZIndex = 52 })
-				local back = UI.New("Frame", { Name = "HPBack", Size = UDim2.new(0.8, 0, 0, 5), Position = UDim2.new(0.1, 0, 1, -12), BackgroundColor3 = Color3.fromRGB(40, 14, 18), BorderSizePixel = 0, ZIndex = 52, Parent = plate })
-				UI.New("Frame", { Name = "Fill", Size = UDim2.fromScale(0.6, 1), BackgroundColor3 = Color3.fromRGB(232, 52, 52), BorderSizePixel = 0, ZIndex = 52, Parent = back })
-				plate:SetAttribute("Disposition", pd[1])
-				plate:SetAttribute("MaxHP", 1000)
-				plate:SetAttribute("HP", 600)
-				CreatureAnim.JuiceBar(plate)
-				plate:SetAttribute("HP", 350)
-				CreatureAnim.JuiceBar(plate)
+				if pd[1] == "crew" then
+					local back = UI.New("Frame", { Name = "CrewHp", Size = UDim2.new(0.7, 0, 0, 5), Position = UDim2.new(0.15, 0, 1, -12), BackgroundColor3 = Color3.fromRGB(12, 24, 44), BorderSizePixel = 0, ZIndex = 52, Parent = plate })
+					UI.New("Frame", { Name = "Fill", Size = UDim2.fromScale(0.7, 1), BackgroundColor3 = Color3.fromRGB(64, 150, 240), BorderSizePixel = 0, ZIndex = 52, Parent = back })
+					CreatureAnim.DressCrewBar(plate)
+				else
+					local back = UI.New("Frame", { Name = "HPBack", Size = UDim2.new(0.8, 0, 0, 5), Position = UDim2.new(0.1, 0, 1, -12), BackgroundColor3 = Color3.fromRGB(40, 14, 18), BorderSizePixel = 0, ZIndex = 52, Parent = plate })
+					UI.New("Frame", { Name = "Fill", Size = UDim2.fromScale(0.6, 1), BackgroundColor3 = Color3.fromRGB(232, 52, 52), BorderSizePixel = 0, ZIndex = 52, Parent = back })
+					plate:SetAttribute("MaxHP", 1000)
+					plate:SetAttribute("HP", 600)
+					CreatureAnim.JuiceBar(plate)
+					plate:SetAttribute("HP", 350)
+					CreatureAnim.JuiceBar(plate)
+				end
 			end
 			gallery.Size = UDim2.fromOffset(560, 236 + 130)
 		end
@@ -633,6 +638,38 @@ do
 	snapshot("bars")
 	if gallery then
 		gallery:Destroy()
+	end
+	-- 0.1.360: the Arts orb in every Weapon Art's colour (HUD refreshArts: class ringColor or color)
+	local artsGallery
+	step("ArtsGallery", function()
+		local Orbs = mod("UI.Orbs")
+		local Classes = req(Shared.Config.Classes).Classes
+		local list = {}
+		for id, c in pairs(Classes) do
+			if c.tier == 1 then
+				table.insert(list, { id = id, c = c })
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.id < b.id
+		end)
+		artsGallery = UI.New("Frame", { Name = "ArtsGallery", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 260), Size = UDim2.fromOffset(#list * 96 + 12, 130), BackgroundColor3 = Color3.fromRGB(16, 16, 20), ZIndex = 50, Parent = UI.Root })
+		for i, e in ipairs(list) do
+			local col = e.c.ringColor or e.c.color
+			local o = Orbs.Liquid(artsGallery, 69, col:Lerp(Color3.new(1, 1, 1), 0.3), col:Lerp(Color3.new(0, 0, 0), 0.45), { Name = "Arts_" .. e.id, Position = UDim2.fromOffset(12 + (i - 1) * 96 + 6, 12), ZIndex = 51 })
+			o.sub.Text = "ARTS"
+			o.label.Position = UDim2.fromScale(0.5, 0.42)
+			o.label.TextSize = 18
+			o.sub.Position = UDim2.fromScale(0.5, 0.72)
+			o.label.Text = tostring(10 + i * 3)
+			o.target, o.shown = 0.35 + (i % 4) * 0.15, 0.35 + (i % 4) * 0.15
+			o:Paint()
+			UI.Text(artsGallery, e.c.name or e.id, 9, Color3.new(1, 1, 1), "Display", { Position = UDim2.fromOffset(12 + (i - 1) * 96 - 6, 92), Size = UDim2.fromOffset(92, 16), TextWrapped = false, ZIndex = 52 })
+		end
+	end)
+	snapshot("arts_colors")
+	if artsGallery then
+		artsGallery:Destroy()
 	end
 end
 -- the ammo picker builds without errors (it closes itself on the next refresh: the test hero is no slingshot user)

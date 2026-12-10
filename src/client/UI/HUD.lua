@@ -281,7 +281,7 @@ function HUD.ExpGain(d)
 	local now = os.clock()
 	local groups = {
 		{ half = "base", n = orbCount(d.base or 0), color = T.Green, label = "+" .. UI.Format(d.base or 0) .. " EXP" },
-		{ half = "job", n = (vitals and not vitals.arts) and 0 or orbCount(d.job or 0), color = vitals and T.Purple or ring.jobColor, label = "+" .. UI.Format(d.job or 0) .. (vitals and " ARTS" or " JOB") },
+		{ half = "job", n = (vitals and not vitals.arts) and 0 or orbCount(d.job or 0), color = ring.jobColor, label = "+" .. UI.Format(d.job or 0) .. (vitals and " ARTS" or " JOB") },
 	}
 	for gi, g in ipairs(groups) do
 		local to = ringTip(g.half)
@@ -456,7 +456,7 @@ local function buildVitals()
 			return string.format("<b>Lv.%d</b>\n<font color=\"#FFD35A\">EXP %s / %s  (%.1f%%)</font>\nClick: menu (M)", player:GetAttribute("Level") or 1, UI.Format(player:GetAttribute("BaseExp") or 0), UI.Format(player:GetAttribute("BaseExpNext") or 1), ring and ring.target.base * 100 or 0), T.Gold
 		end)
 	end
-	-- 0.1.357 (owner: "make Arts LV clear"): the Arts level as its own purple liquid orb right of the XP orb (level
+	-- 0.1.357 (owner: "make Arts LV clear"): the Arts level as its own liquid orb right of the XP orb (level
 	-- inside, ARTS EXP % as the liquid). Arts Lv used to be the purple half of the old level ring, hidden since GUI v2
 	-- phase B (only tooltips showed it).
 	local ax = LV_ORB + 8
@@ -470,21 +470,30 @@ local function buildVitals()
 	local function artsRatio()
 		return math.clamp((player:GetAttribute("JobExp") or 0) / math.max(1, player:GetAttribute("JobExpNext") or 1), 0, 1)
 	end
+	-- 0.1.360 (owner): the liquid takes the colour of the Weapon Art in use (its class: ringColor or color, as the old
+	-- ring's Arts half did); "Class" follows the equipped weapon (PlayerService.FollowWeapon)
+	local function artsColor()
+		local cls = Classes[player:GetAttribute("Class") or "Brawler"]
+		return cls and (cls.ringColor or cls.color) or T.Purple
+	end
 	local function refreshArts()
 		local lv = player:GetAttribute("JobLevel") or 1
+		local c = artsColor()
+		arts:Colors(c:Lerp(Color3.new(1, 1, 1), 0.3), c:Lerp(Color3.new(0, 0, 0), 0.45))
 		arts:Set(artsRatio())
 		arts.label.Text = tostring(lv)
-		if arts.lastLv and lv > arts.lastLv then
+		local cls = player:GetAttribute("Class")
+		if arts.lastLv and lv > arts.lastLv and cls == arts.lastCls then -- (a weapon switch swaps the Arts level: no pop)
 			arts:Pop()
 		end
-		arts.lastLv = lv
+		arts.lastLv, arts.lastCls = lv, cls
 	end
-	for _, a in ipairs({ "JobLevel", "JobExp", "JobExpNext" }) do
+	for _, a in ipairs({ "JobLevel", "JobExp", "JobExpNext", "Class" }) do
 		player:GetAttributeChangedSignal(a):Connect(refreshArts)
 	end
 	refreshArts()
 	UI.Tooltip(arts.holder, function()
-		return string.format("<b>Arts Lv.%d</b>\nARTS EXP %s / %s  (%.1f%%)", player:GetAttribute("JobLevel") or 1, UI.Format(player:GetAttribute("JobExp") or 0), UI.Format(player:GetAttribute("JobExpNext") or 1), artsRatio() * 100), T.Purple
+		return string.format("<b>Arts Lv.%d</b>\nARTS EXP %s / %s  (%.1f%%)", player:GetAttribute("JobLevel") or 1, UI.Format(player:GetAttribute("JobExp") or 0), UI.Format(player:GetAttribute("JobExpNext") or 1), artsRatio() * 100), artsColor()
 	end)
 	-- the 2x2 Mastery orbs right of it, as tall as the Level orb
 	local x0 = ax + ARTS_ORB + 8

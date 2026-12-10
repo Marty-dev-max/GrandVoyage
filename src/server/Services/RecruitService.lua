@@ -299,7 +299,7 @@ end
 local function paintHp(f, v)
 	if f.bar then
 		f.bar.Size = UDim2.fromScale(math.clamp(v.hp / v.max, 0, 1), 1)
-		f.bar.BackgroundColor3 = v.hp / v.max < 0.3 and Color3.fromRGB(230, 70, 60) or Color3.fromRGB(90, 220, 110)
+		f.bar.BackgroundColor3 = Color3.fromRGB(64, 150, 240) -- 0.1.360 (owner): crew = blue (was green, red when low)
 	end
 	local down = os.clock() < v.downUntil
 	f.model:SetAttribute("Down", down or nil)
@@ -338,11 +338,13 @@ local function spawnFollower(player, r, pos)
 	back.Name = "CrewHp"
 	back.AnchorPoint = Vector2.new(0.5, 0)
 	back.Position = UDim2.new(0.5, 0, 1, 2)
-	back.Size = UDim2.new(0.7, 0, 0, 6)
-	back.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+	back.Size = UDim2.new(0.7, 0, 0, 5)
+	back.BackgroundColor3 = Color3.fromRGB(12, 24, 44) -- 0.1.360 (owner): crew bars are blue, square (client adds the gloss)
 	back.BorderSizePixel = 0
 	back.Parent = bb
 	local bar = Instance.new("Frame")
+	bar.Name = "Fill"
+	bar.BackgroundColor3 = Color3.fromRGB(64, 150, 240)
 	bar.BorderSizePixel = 0
 	bar.Size = UDim2.fromScale(1, 1)
 	bar.Parent = back

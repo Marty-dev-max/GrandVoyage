@@ -149,11 +149,8 @@ local function makeBar(mob)
 	back.BackgroundColor3 = Color3.fromRGB(40, 14, 18)
 	back.BorderSizePixel = 0
 	back.Parent = bb
-	-- 0.1.357 (owner, Cube World reference): square corners, thin (was rounded green / gold). Colour by disposition
-	-- (owner's ref: blue = friendly, always passive / green = neutral, fights back when provoked / red = hostile,
-	-- attacks on sight): the model carries "Disposition" and, while it has a target, "Angry" (a provoked neutral mob
-	-- turns red); Controllers/CreatureAnim paints the bar from them. def.friendly marks a never-attacking unit.
-	mob.model:SetAttribute("Disposition", mob.def.friendly and "friendly" or mob.def.aggro and "hostile" or "neutral")
+	-- 0.1.357 (owner, Cube World reference): square corners, thin (was rounded green / gold). 0.1.360 (owner): red for
+	-- every monster / enemy person; blue is only for your crew's sailors (RecruitService "CrewHp")
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.Size = UDim2.new(1, 0, 1, 0)
@@ -1781,12 +1778,6 @@ end
 local function step(mob, now)
 	if mob.dead or not mob.root or not mob.root.Parent or mob.def.static or mob.opts.static then
 		return
-	end
-	-- 0.1.357: "Angry" (has a target) turns a neutral mob's overhead bar red until it calms down
-	local angry = mob.target ~= nil
-	if mob.angry ~= angry then
-		mob.angry = angry
-		mob.model:SetAttribute("Angry", angry)
 	end
 	if (mob.stance or 0) > 0 and now - (mob.stanceAt or 0) > ST.DrainDelay then
 		mob.stance = math.max(0, mob.stance - ST.Drain * 0.2) -- one AI step = 0.2 s

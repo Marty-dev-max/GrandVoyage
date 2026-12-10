@@ -487,29 +487,9 @@ end
 
 -- overhead HP bars (made on the server): drain smoothly with a red chunk of what was lost, and punch on big hits
 local barState = setmetatable({}, { __mode = "k" })
--- 0.1.357 (owner's ref): blue = friendly (always passive), green = neutral (fights back when provoked), red = hostile
--- (attacks on sight). A provoked neutral mob ("Angry", set by MonsterService) shows red while it fights.
-local DISPOSITION = {
-	friendly = Color3.fromRGB(64, 150, 240),
-	neutral = Color3.fromRGB(80, 200, 72),
-	hostile = Color3.fromRGB(232, 52, 52),
-}
-local function barColor(model)
-	local d = model:GetAttribute("Disposition")
-	if d == "neutral" and model:GetAttribute("Angry") then
-		d = "hostile"
-	end
-	return DISPOSITION[d] or DISPOSITION.hostile
-end
-local function paintBar(model)
-	local back = model:FindFirstChild("HPBack", true)
-	local fill = back and back:FindFirstChild("Fill")
-	if fill then
-		local c = barColor(model)
-		fill.BackgroundColor3 = c
-		back.BackgroundColor3 = c:Lerp(Color3.fromRGB(10, 8, 12), 0.82)
-	end
-end
+-- 0.1.360 (owner): every monster / enemy person bar is red (0.1.359's blue / green / red by disposition is gone);
+-- blue is only your crew's sailors (RecruitService "CrewHp", glossed in dressCrewBar below)
+local MOB_RED = Color3.fromRGB(232, 52, 52)
 local function juiceBar(model)
 	local hp, max = model:GetAttribute("HP"), model:GetAttribute("MaxHP")
 	local back = model:FindFirstChild("HPBack", true)
@@ -521,7 +501,7 @@ local function juiceBar(model)
 	local ratio = math.clamp(hp / math.max(1, max), 0, 1)
 	if not st then
 		-- 0.1.357 (owner, Cube World reference): a thin square bar with a glass / gel gloss (was a fat rounded
-		-- green pill), coloured by disposition (paintBar). The lost part drains as a pale chunk (red on red would not show).
+			-- green pill). The lost part drains as a pale chunk (red on red would not show).
 		for _, d in ipairs(back:GetDescendants()) do
 			if d:IsA("UICorner") then
 				d:Destroy()
@@ -537,7 +517,8 @@ local function juiceBar(model)
 		fill.ZIndex = 1
 		local sc = Instance.new("UIScale")
 		sc.Parent = back
-		paintBar(model)
+			fill.BackgroundColor3 = MOB_RED
+		back.BackgroundColor3 = Color3.fromRGB(40, 14, 18)
 		back.Size = UDim2.new(back.Size.X.Scale, back.Size.X.Offset, 0, 6)
 		back.Position = UDim2.new(back.Position.X.Scale, back.Position.X.Offset, 1, back.Parent:FindFirstChild("StanceBack") and -13 or -9) -- 0.1.87: room for the stance bar
 		-- a light rim inside a near-black outline (the reference's framed bar)
@@ -613,6 +594,21 @@ end
 
 CreatureAnim.JuiceBar = juiceBar -- (the UI harness dresses a mock plate with it: tools/ui_harness.luau bar gallery)
 
+-- 0.1.360: a crew sailor's overhead bar (RecruitService, blue) gets the same square framed look + gloss
+local function dressCrewBar(model)
+	local back = model:FindFirstChild("CrewHp", true)
+	local fill = back and back:FindFirstChild("Fill")
+	if not fill or fill:FindFirstChild("Gloss") then
+		return
+	end
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(14, 10, 16)
+	stroke.Thickness = 1.5
+	stroke.Parent = back
+	BarGloss.Apply(fill, { thin = true })
+end
+CreatureAnim.DressCrewBar = dressCrewBar
+
 local function watchMob(model)
 	if not model:IsA("Model") then
 		return
@@ -620,12 +616,6 @@ local function watchMob(model)
 	juiceBar(model)
 	model:GetAttributeChangedSignal("HP"):Connect(function()
 		juiceBar(model)
-	end)
-	model:GetAttributeChangedSignal("Disposition"):Connect(function()
-		paintBar(model)
-	end)
-	model:GetAttributeChangedSignal("Angry"):Connect(function()
-		paintBar(model)
 	end)
 end
 
@@ -660,6 +650,19 @@ function CreatureAnim.Start()
 			watchMob(m)
 		end)
 	end)
+	-- 0.1.360: crew sailors' blue bars (RecruitService tags them CrewFollower)
+	local CollectionService = game:GetService("CollectionService")
+	local function crew(m)
+		task.delay(0.2, function() -- let its nameplate replicate
+			if m.Parent then
+				dressCrewBar(m)
+			end
+		end)
+	end
+	for _, m in ipairs(CollectionService:GetTagged("CrewFollower")) do
+		crew(m)
+	end
+	CollectionService:GetInstanceAddedSignal("CrewFollower"):Connect(crew)
 end
 
 -- Dev tab: how many monsters nearby have joints and are playing animations right now

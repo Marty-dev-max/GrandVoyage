@@ -5162,3 +5162,19 @@ New version notes go at the END of the remake section.
     ProximityPromptService.Enabled off while Humanoid.SeatPart is set (oar bench, helm, any Seat). (4) ShipService: a
     player ship with RowHelm (captain rows from the oar bench) and an empty HelmSeat coasts to 0 at ROW_COAST 2.5
     studs/s^2 x SCALE; throttle is kept so sitting back down rows on. Sailing ships unchanged (0.1.47).
+  * 0.1.340-remake (lag lane, owner: "lag often while sailing and while playing"): read-only profile of the owner's
+    0.1.337 Play found server 36 Hz / physics 18 ms, MicroProfiler "Apply Joint Transforms" ~31 ms of worker time:
+    the 0.1.113 dormant monsters still had ~520 animation tracks playing on ~2,200 joints, and every NPC ship (7, 7k
+    parts, 1.8-4.4 km away) stayed unanchored and simulated. (1) MonsterService: the deferred loop start moved into
+    `MS.StartLoops(mob)`; `sleep()` frees the face lock and stops every playing track (walkTrack/backTrack nil),
+    `wake()` restarts the loops. (2) ShipService `npcDormancy()` (0.2 s AI loop, NPC ships only): no player character
+    within MobAI.Dormant.ShipSleep 1600 and no boarders / target = velocities zeroed + root anchored, skipped by
+    stepShip and npcThink; back under ShipWake 1300 = unanchored + server-owned again. Player ships never sleep
+    (a rowed boat drifting empty still coasts to 0, 0.1.339). (3) Wake: pool parts keep Size 1 and are sized by a
+    BlockMesh.Scale, Transparency only written when it moves > 0.02 (Ripple / Froth unchanged). (4) WaterFX rebuilds
+    its OverlapParams filter every 2 s, not every scan. Studio solo, rowing the Dinghy, before (0.1.339) -> after:
+    server 22.5 -> 58-59 Hz, Heartbeat median 42 -> 16 ms, p95 53 -> 27-30 ms, physics 12.7 -> 2.6-2.9 ms, mob tracks
+    playing 514 -> 3; island fight (39 awake mobs, 6 in melee) 60 Hz, physics 3.2 ms. Client: a same-Play A/B on
+    0.1.339 showed the wake blocks cost ~8 ms a frame (27 -> 36 Hz with GVWake removed); the after A/B could not show
+    it because Studio throttled the unfocused window to ~15 Hz in every case. If the owner still feels sailing lag
+    on the client, next step = fewer wake blocks (POOL 520, crest rate) with the water lane.

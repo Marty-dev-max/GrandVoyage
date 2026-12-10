@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Net = require(ReplicatedStorage.Shared.Modules.Net)
 local Voxels = require(script.Parent.Voxels)
+local BarGloss = require(script.Parent.Parent.UI.BarGloss)
 
 local CreatureAnim = {}
 
@@ -496,30 +497,46 @@ local function juiceBar(model)
 	local st = barState[model]
 	local ratio = math.clamp(hp / math.max(1, max), 0, 1)
 	if not st then
+		-- 0.1.357 (owner, Cube World reference): a thin square red bar with a glass / gel gloss (was a fat rounded
+		-- green pill). The lost part drains as a pale chunk (red on red would not show).
+		for _, d in ipairs(back:GetDescendants()) do
+			if d:IsA("UICorner") then
+				d:Destroy()
+			end
+		end
 		local chunk = Instance.new("Frame")
 		chunk.Name = "Chunk"
-		chunk.BackgroundColor3 = Color3.fromRGB(255, 60, 60)
+		chunk.BackgroundColor3 = Color3.fromRGB(255, 226, 160)
 		chunk.BorderSizePixel = 0
 		chunk.Size = UDim2.new(ratio, 0, 1, 0)
 		chunk.ZIndex = 0
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(1, 0)
-		c.Parent = chunk
 		chunk.Parent = back
 		fill.ZIndex = 1
+		fill.BackgroundColor3 = Color3.fromRGB(232, 52, 52)
 		local sc = Instance.new("UIScale")
 		sc.Parent = back
-		-- dress the plain server bar like our HUD bars: thicker, dark outline, glossy gradient, a white hit flash
-		back.Size = UDim2.new(back.Size.X.Scale, back.Size.X.Offset, 0, 11)
-		back.Position = UDim2.new(back.Position.X.Scale, back.Position.X.Offset, 1, back.Parent:FindFirstChild("StanceBack") and -15 or -9) -- 0.1.87: room for the stance bar
+		back.BackgroundColor3 = Color3.fromRGB(40, 14, 18)
+		back.Size = UDim2.new(back.Size.X.Scale, back.Size.X.Offset, 0, 6)
+		back.Position = UDim2.new(back.Position.X.Scale, back.Position.X.Offset, 1, back.Parent:FindFirstChild("StanceBack") and -13 or -9) -- 0.1.87: room for the stance bar
+		-- a light rim inside a near-black outline (the reference's framed bar)
 		local stroke = Instance.new("UIStroke")
-		stroke.Color = Color3.fromRGB(24, 20, 36)
-		stroke.Thickness = 2
+		stroke.Color = Color3.fromRGB(14, 10, 16)
+		stroke.Thickness = 1.5
 		stroke.Parent = back
-		local g = Instance.new("UIGradient")
-		g.Color = ColorSequence.new(fill.BackgroundColor3:Lerp(Color3.new(1, 1, 1), 0.35), fill.BackgroundColor3:Lerp(Color3.new(0, 0, 0), 0.2))
-		g.Rotation = 90
-		g.Parent = fill
+		local rim = Instance.new("Frame")
+		rim.Name = "Rim"
+		rim.BackgroundTransparency = 1
+		rim.Position = UDim2.fromOffset(1, 1) -- (a Border stroke draws outside its frame: inset 1 px, it lands on the bar's edge pixels)
+		rim.Size = UDim2.new(1, -2, 1, -2)
+		rim.ZIndex = 4
+		local rs = Instance.new("UIStroke")
+		rs.Color = Color3.fromRGB(235, 225, 225)
+		rs.Thickness = 1
+		rs.Transparency = 0.45
+		rs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		rs.Parent = rim
+		rim.Parent = back
+		BarGloss.Apply(fill, { thin = true })
 		local flashF = Instance.new("Frame")
 		flashF.Name = "HitFlash"
 		flashF.BackgroundColor3 = Color3.new(1, 1, 1)
@@ -527,10 +544,15 @@ local function juiceBar(model)
 		flashF.BorderSizePixel = 0
 		flashF.Size = UDim2.fromScale(1, 1)
 		flashF.ZIndex = 3
-		local fc = Instance.new("UICorner")
-		fc.CornerRadius = UDim.new(1, 0)
-		fc.Parent = flashF
 		flashF.Parent = back
+		local sback = back.Parent:FindFirstChild("StanceBack")
+		if sback then
+			for _, d in ipairs(sback:GetDescendants()) do
+				if d:IsA("UICorner") then
+					d:Destroy()
+				end
+			end
+		end
 		st = { ratio = ratio, chunk = chunk, scale = sc, token = 0, flash = flashF, back = back, home = back.Position }
 		barState[model] = st
 		return
@@ -566,6 +588,8 @@ local function juiceBar(model)
 	end
 	st.ratio = ratio
 end
+
+CreatureAnim.JuiceBar = juiceBar -- (the UI harness dresses a mock plate with it: tools/ui_harness.luau bar gallery)
 
 local function watchMob(model)
 	if not model:IsA("Model") then

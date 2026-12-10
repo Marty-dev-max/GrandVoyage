@@ -349,7 +349,7 @@ local function gbar(parent, color, h, y, inset, name)
 	local chunk = New("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(255, 235, 235), BorderSizePixel = 0, ZIndex = 5, Parent = back })
 	local fill = New("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 6, Parent = back })
 	local g = New("UIGradient", { Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.25), color:Lerp(Color3.new(0, 0, 0), 0.2)), Rotation = 90, Parent = fill })
-	New("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 7, Parent = fill })
+	UI.Gloss(fill) -- 0.1.357: glass / gel look (replaced the plain 2 px top line)
 	local txt = UI.Text(back, "", h >= 24 and 14 or 12, Color3.new(1, 1, 1), "Display", { Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -12, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, ZIndex = 8 })
 	New("UIStroke", { Color = Color3.fromRGB(8, 8, 10), Thickness = 2, Parent = txt })
 	local t = { back = back, fill = fill, label = txt, ratio = -1, color = color, text = "", token = 0 }
@@ -568,7 +568,9 @@ local function buildStatus()
 				UI.Text(row, (m.leader and "★" or "") .. tostring(m.name or "?"), 11, m.leader and T.Gold or T.Text, "Bold", { Position = UDim2.fromOffset(20, 0), Size = UDim2.new(1, -24, 0, 14), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 				local function bar(y, h, col)
 					local back = New("Frame", { BackgroundColor3 = Color3.fromRGB(30, 18, 22), BorderSizePixel = 0, Position = UDim2.new(0, 4, 0, y), Size = UDim2.new(1, -8, 0, h), Parent = row })
-					return New("Frame", { BackgroundColor3 = col, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Parent = back })
+					local f = New("Frame", { BackgroundColor3 = col, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Parent = back })
+					UI.Gloss(f, { thin = true }) -- 0.1.357
+					return f
 				end
 				partyHp[m.userId] = { hp = bar(15, 6, Color3.fromRGB(215, 40, 44)), sp = bar(22, 3, Color3.fromRGB(50, 120, 235)) }
 				row.Activated:Connect(function()

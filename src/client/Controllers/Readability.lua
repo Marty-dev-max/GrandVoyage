@@ -169,7 +169,7 @@ local function updateMobs()
 				if sub then
 					sub.TextColor3 = col
 					local d = lvl - myLevel
-					sub.Text = "Lv." .. lvl .. (d >= 9 and "  ☠" or (d >= 4 and "  !" or ""))
+					sub.Text = "Lv." .. lvl .. (d >= 9 and "  !!" or (d >= 4 and "  !" or "")) -- (0.1.357: "!!" replaced the skull glyph, owner: no emoji)
 					local of = m:GetAttribute("VeteranOf")
 					if vet then
 						sub.Text ..= of and ("  - killed " .. of) or "  - RED TIDE"

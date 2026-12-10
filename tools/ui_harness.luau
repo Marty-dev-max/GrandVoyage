@@ -584,6 +584,45 @@ step("UI.ComboHit", function()
 	end
 end)
 snapshot("hud_combo")
+-- 0.1.357 bar gallery (owner: glossy bars, before / after): UI.Bar in the HP / SP / EXP / green colours at several
+-- levels, on a dark panel at the top of the screen, so a render shows the fill look up close
+do
+	local gallery
+	step("BarGallery", function()
+		gallery = UI.New("Frame", { Name = "BarGallery", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 230), Size = UDim2.fromOffset(560, 236), BackgroundColor3 = Color3.fromRGB(16, 16, 20), ZIndex = 50, Parent = UI.Root })
+		local rows = {
+			{ Color3.fromRGB(232, 52, 52), 0.72, "324 / 450" },
+			{ Color3.fromRGB(70, 140, 255), 0.55, "110 / 200" },
+			{ Color3.fromRGB(255, 196, 60), 0.38, "17K / 45K" },
+			{ Color3.fromRGB(90, 220, 110), 0.9, "90%" },
+		}
+		for i, r in rows do
+			local bar = UI.Bar(gallery, r[1], UDim2.fromOffset(520, i <= 2 and 26 or 18), r[3], r[2])
+			bar.back.Position = UDim2.fromOffset(20, 16 + (i - 1) * 52)
+		end
+		-- a monster plate shaped like MonsterService.makeBar builds it, dressed by CreatureAnim (after a hit: 60 % ->
+		-- 35 %, so the drain chunk shows); drawn at 2x so the thin bar reads in the render
+		local ok, CreatureAnim = pcall(mod, "Controllers.CreatureAnim")
+		if ok and CreatureAnim.JuiceBar then
+			local plate = UI.New("Frame", { Name = "MobPlate", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 236 + 10), Size = UDim2.fromOffset(170, 85), BackgroundTransparency = 1, ZIndex = 51, Parent = gallery })
+			UI.New("UIScale", { Scale = 2, Parent = plate })
+			UI.Text(plate, "Wandering Duelist", 13, Color3.fromRGB(255, 90, 80), "Display", { Size = UDim2.new(1, 0, 0, 22), TextWrapped = false, ZIndex = 52 })
+			UI.Text(plate, "Lv.18  !!", 11, Color3.fromRGB(255, 90, 80), "Display", { Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 18), TextWrapped = false, ZIndex = 52 })
+			local back = UI.New("Frame", { Name = "HPBack", Size = UDim2.new(0.8, 0, 0, 5), Position = UDim2.new(0.1, 0, 1, -12), BackgroundColor3 = Color3.fromRGB(40, 14, 18), BorderSizePixel = 0, ZIndex = 52, Parent = plate })
+			UI.New("Frame", { Name = "Fill", Size = UDim2.fromScale(0.6, 1), BackgroundColor3 = Color3.fromRGB(232, 52, 52), BorderSizePixel = 0, ZIndex = 52, Parent = back })
+			plate:SetAttribute("MaxHP", 1000)
+			plate:SetAttribute("HP", 600)
+			CreatureAnim.JuiceBar(plate)
+			plate:SetAttribute("HP", 350)
+			CreatureAnim.JuiceBar(plate)
+			gallery.Size = UDim2.fromOffset(560, 236 + 190)
+		end
+	end)
+	snapshot("bars")
+	if gallery then
+		gallery:Destroy()
+	end
+end
 -- the ammo picker builds without errors (it closes itself on the next refresh: the test hero is no slingshot user)
 step("HUD.AmmoPicker", function()
 	HUD.ToggleAmmoPicker()

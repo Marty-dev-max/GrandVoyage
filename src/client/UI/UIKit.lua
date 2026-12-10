@@ -14,6 +14,7 @@ local Audio = require(script.Parent.Parent.Controllers.Audio)
 local UI = {}
 -- GUI v2 phase D (0.1.310): tilted 3D windows (UI/Tilt)
 local Tilt = require(script.Parent.Tilt)
+local BarGloss = require(script.Parent.BarGloss)
 UI.Tilt = Tilt
 UI.Rarity = Rarity
 
@@ -967,6 +968,9 @@ function UI.CountBadge(parent, n, z)
 	return b
 end
 
+-- 0.1.357 (owner, Cube World "Glossy Gradient"): glass / clear gel look on a bar fill (UI/BarGloss)
+UI.Gloss = BarGloss.Apply
+
 -- start (optional): the ratio it starts at (progress bars pass 0 so they fill up instead of draining in red)
 function UI.Bar(parent, color, size, label, start)
 	local back = New("Frame", { BackgroundColor3 = T.PanelDeep:Lerp(Color3.new(0, 0, 0), 0.35), Size = size or UDim2.new(1, 0, 0, 16), Parent = parent })
@@ -981,6 +985,7 @@ function UI.Bar(parent, color, size, label, start)
 	local g = New("UIGradient", { Color = UI.RichFill(color), Rotation = 90, Parent = fill })
 	local hi = New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.55, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 2), Position = UDim2.fromOffset(0, 2), Parent = fill }) -- (1,-4 on an empty bar = a stray 4 px dash)
 	UI.Corner(hi, 6)
+	UI.Gloss(fill)
 	-- segment ticks (every 10%) give the bar its "gauge" detail
 	for i = 1, 9 do
 		New("Frame", { BackgroundColor3 = T.Edge, BackgroundTransparency = 0.7, BorderSizePixel = 0, Position = UDim2.new(i / 10, 0, 0, 3), Size = UDim2.new(0, 1, 1, -6), ZIndex = 2, Parent = back })
@@ -3013,6 +3018,7 @@ local barStroke = UI.Stroke(comboBar, T.Edge, 3)
 local comboFill = New("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 3, Parent = comboBar })
 UI.Corner(comboFill, 13)
 local fillGrad = New("UIGradient", { Rotation = 90, Parent = comboFill })
+UI.Gloss(comboFill, { vertical = true })
 -- glossy stripe down the tube
 local gloss = New("Frame", { Position = UDim2.new(0, 5, 0, 6), Size = UDim2.new(0, 5, 1, -12), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.6, ZIndex = 5, Parent = comboBar })
 UI.Corner(gloss, 3)

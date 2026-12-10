@@ -122,6 +122,7 @@ local function buildBar()
 	UI.Stroke(bar, T.Edge, 3)
 	barFill = New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), Parent = bar })
 	UI.Corner(barFill, 13)
+	UI.Gloss(barFill) -- 0.1.357
 	UI.Gradient(barFill, Color3.fromRGB(150, 230, 255), Color3.fromRGB(40, 140, 230), 90)
 	-- fruit users' breath comes in Drown.Chunks gulps: thin dividers show the segments
 	ticks = New("Frame", { Name = "Ticks", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 2, Parent = bar })

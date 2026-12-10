@@ -8,6 +8,7 @@
 -- HELM OUT / GUNS <working>/<all> (model attributes Rig / Helm / Guns / GunsDown, ShipService.setAttrs).
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local BarGloss = require(script.Parent.Parent.UI.BarGloss)
 
 local ShipBars = {}
 local player = Players.LocalPlayer
@@ -67,6 +68,7 @@ local function build(ship)
 	local fill = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(90, 220, 110), BorderSizePixel = 0, ZIndex = 2, Parent = back })
 	corner(fill)
 	new("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 190, 190)), Rotation = 90, Parent = fill })
+	BarGloss.Apply(fill) -- 0.1.357: glass / gel look
 	local flash = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 4, Parent = back })
 	corner(flash)
 	local label = new("TextLabel", {

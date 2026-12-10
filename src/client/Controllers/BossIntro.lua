@@ -120,6 +120,7 @@ local function play(model)
 	UI.Stroke(barBox, T.Edge, 3)
 	local fill = New("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(235, 60, 60), BorderSizePixel = 0, Parent = barBox })
 	UI.Gradient(fill, Color3.fromRGB(255, 120, 110), Color3.fromRGB(190, 30, 40), 90)
+	UI.Gloss(fill) -- 0.1.357
 	local maxHp = model:GetAttribute("MaxHP") or 1
 	local num = UI.Text(barBox, "0 / " .. UI.Format(maxHp), 16, Color3.new(1, 1, 1), "Number", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
 	New("UIStroke", { Color = T.Edge, Thickness = 2, Parent = num })

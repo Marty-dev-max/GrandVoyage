@@ -5,7 +5,6 @@ local Shared = ReplicatedStorage.Shared
 local Reach = require(Shared.Modules.Reach)
 local Monsters = require(Shared.Config.Monsters)
 local DamageTypes = require(Shared.Config.DamageTypes)
-local Icons = require(Shared.Config.Icons)
 local GameConfig = require(Shared.Config.GameConfig)
 local TokiGain = require(Shared.Config.Toki).Mastery.Gain -- F9 Toki Mastery EXP
 local Islands = require(Shared.Config.Islands)
@@ -118,8 +117,6 @@ local function shareUpdate(mob)
 	mob.model:SetAttribute("DmgShare", table.concat(parts, ";"))
 end
 
--- top share of a monster plate kept for the damage-type chips (remake)
-local CHIP_ROW = 0.27
 local function makeBar(mob)
 	if mob.def.isBoss then
 		pcall(bossAttrs, mob)
@@ -128,57 +125,12 @@ local function makeBar(mob)
 	local elite = mob.def.mini ~= nil -- v0.25.148 mini boss: gold ELITE plate, no boss intro / music
 	local bb = ModelFactory.Billboard(root, mob.def.name, (elite and "ELITE  " or "") .. "Lv." .. mob.def.level .. "  " .. string.rep("★", mob.def.stars or 1),
 		mob.def.isBoss and Color3.fromRGB(255, 90, 90) or elite and Color3.fromRGB(255, 205, 70) or Color3.new(1, 1, 1), 3 + (mob.def.style.scale or 1) * 2.5)
-	-- remake damage types (Config/DamageTypes): a pair of chips centered above the name, weak (green, "+") left and
-	-- resist (red, "-") right, each showing its type's icon. Sized from the plate height (the client rescales plates).
-	local res, weak = DamageTypes.Pair(mob.def.id)
-	local function chip(name, dtype, side, rim, sign)
-		local info = DamageTypes.Info[dtype]
-		local f = Instance.new("Frame")
-		f.Name = name
-		f.AnchorPoint = Vector2.new(side < 0 and 1 or 0, 1)
-		f.Position = UDim2.new(0.5, side * 3, CHIP_ROW, -1)
-		f.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		f.Size = UDim2.fromScale(CHIP_ROW - 0.04, CHIP_ROW - 0.04)
-		f.BackgroundColor3 = Color3.fromRGB(24, 22, 34)
-		f.BackgroundTransparency = 0.15
-		f.BorderSizePixel = 0
-		f.Parent = bb
-		local st = Instance.new("UIStroke")
-		st.Thickness = 2
-		st.Color = rim
-		st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		st.Parent = f
-		local img = Instance.new("ImageLabel")
-		img.BackgroundTransparency = 1
-		img.Size = UDim2.fromScale(0.86, 0.86)
-		img.Position = UDim2.fromScale(0.07, 0.07)
-		img.Image = Icons[info.icon] or ""
-		img.ResampleMode = Enum.ResamplerMode.Pixelated
-		img.ImageTransparency = sign == "-" and 0.25 or 0
-		img.Parent = f
-		local s = Instance.new("TextLabel")
-		s.BackgroundTransparency = 1
-		s.AnchorPoint = Vector2.new(1, 1)
-		s.Position = UDim2.new(1, 4, 1, 4)
-		s.Size = UDim2.fromScale(0.55, 0.55)
-		s.Font = Enum.Font.Arcade
-		s.TextScaled = true
-		s.Text = sign
-		s.TextColor3 = rim
-		s.TextStrokeTransparency = 0
-		s.Parent = f
-	end
-	if weak then
-		chip("WeakChip", weak, -1, Color3.fromRGB(110, 235, 120), "+")
-	end
-	if res then
-		chip("ResistChip", res, 1, Color3.fromRGB(235, 80, 80), "-")
-	end
+	-- 0.1.357 (owner: "no emoji"): the weak / resist damage-type chips (fist / blade icons above the name) are gone
 	-- the plate grows a row on top for the chips (a BillboardGui clips everything outside its box); 0.1.107 (S2 QA):
 	-- the bottom BAR_ROOM px belong to the HP + stance bars (CreatureAnim moves the HP bar to -15, stance at -4), the
 	-- name and "Lv." stay above them (the bar used to cover the level line)
 	local BAR_ROOM = 17
-	local top = (weak or res) and CHIP_ROW or 0
+	local top = 0
 	local title, sub = bb:FindFirstChild("Title"), bb:FindFirstChild("Subtitle")
 	if title then
 		title.Position = UDim2.fromScale(0, top)
@@ -192,21 +144,18 @@ local function makeBar(mob)
 	bb.MaxDistance = mob.def.isBoss and 260 or elite and 160 or 110
 	local back = Instance.new("Frame")
 	back.Name = "HPBack"
-	back.Size = UDim2.new(0.8, 0, 0, 8)
+	back.Size = UDim2.new(0.8, 0, 0, 5)
 	back.Position = UDim2.new(0.1, 0, 1, -12)
-	back.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+	back.BackgroundColor3 = Color3.fromRGB(40, 14, 18)
 	back.BorderSizePixel = 0
 	back.Parent = bb
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(1, 0)
-	c.Parent = back
+	-- 0.1.357 (owner, Cube World reference): square corners, thin, red for every monster (was rounded green / gold)
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.Size = UDim2.new(1, 0, 1, 0)
-	fill.BackgroundColor3 = mob.def.isBoss and Color3.fromRGB(255, 70, 70) or elite and Color3.fromRGB(255, 190, 50) or Color3.fromRGB(110, 230, 110)
+	fill.BackgroundColor3 = Color3.fromRGB(232, 52, 52)
 	fill.BorderSizePixel = 0
 	fill.Parent = back
-	c:Clone().Parent = fill
 	mob.hpFill = fill
 	-- 0.1.87 Stance (yellow, under the HP bar, hidden while empty): full = STAGGERED (MS.AddStance)
 	local sback = Instance.new("Frame")
@@ -217,14 +166,12 @@ local function makeBar(mob)
 	sback.BorderSizePixel = 0
 	sback.Visible = false
 	sback.Parent = bb
-	c:Clone().Parent = sback
 	local sfill = Instance.new("Frame")
 	sfill.Name = "Fill"
 	sfill.Size = UDim2.fromScale(0, 1)
 	sfill.BackgroundColor3 = Color3.fromRGB(255, 205, 50)
 	sfill.BorderSizePixel = 0
 	sfill.Parent = sback
-	c:Clone().Parent = sfill
 	mob.stanceFill = sfill
 end
 

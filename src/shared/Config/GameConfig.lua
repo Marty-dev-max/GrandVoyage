@@ -353,7 +353,7 @@ local GameConfig = {
 		-- after the finisher (same average rate as before: 3 x Quick + Rest = 4). Reset = a gap longer than this x
 		-- attackSpeed starts a new string. Hitstop = clip slow-down on the strike frame. Hold = share of the strike the
 		-- wind-up plays before a skill's anticipation hold; Release = clip speed into the strike after the hold.
-		Fighter = { Quick = 0.75, Rest = 1.75, Reset = 2.2, Hitstop = 0.06, Hold = 0.7, Release = 1.3 },
+		Fighter = { Quick = 0.75, Rest = 1.75, Reset = 2.2, Hitstop = 0.06, Hold = 0.5, Release = 1.3 },
 		Morale = { Start = 100, AllyDied = 30, LeaderDied = 70, LowHp = 25, Outclassed = 30, OutclassRatio = 2.2, Recover = 5, LeaderRadius = 150,
 			-- 0.1.43: a blow that would kill a humanoid may make it yield instead (once per life): base chance, + when the
 			-- player outclasses it (Power ratio > OutclassRatio), + when its morale is already under half

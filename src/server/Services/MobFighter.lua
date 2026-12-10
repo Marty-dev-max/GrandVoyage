@@ -11,6 +11,7 @@
 --     anticipation hold, then a fast release into the strike frame (F.Windup) instead of one slowed-down swing.
 -- All clips are real animations played through the Animator on the server (they replicate to every client).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage.Shared
 local Anim = require(Shared.Modules.Anim)
 local Clips = require(Shared.Config.AnimClips)
@@ -64,6 +65,22 @@ function F.Setup(mob)
 	mob.fighter = cfg and { w = w, cfg = cfg, list = cfg.combo } or nil
 	mob.stanceOn, mob.stanceMoving, mob.legsOn = nil, nil, nil
 	mob.action = nil
+	-- load every clip it may swing now (Studio check: a clip's first play on a rig starts late while the asset loads,
+	-- so the first swing / skill reached its strike frame after the hit had landed)
+	if cfg and mob.hum then
+		local names = { "Guard_Block" }
+		for _, k in ipairs({ "stance", "stanceLegs", "Melee", "AoE", "Dash" }) do
+			if cfg[k] then
+				table.insert(names, cfg[k])
+			end
+		end
+		for _, c in ipairs(cfg.combo) do
+			table.insert(names, c)
+		end
+		for _, n in ipairs(names) do
+			Anim.Track(mob.hum, n)
+		end
+	end
 end
 
 -- the clip for the next swing: clip, speed, combo step (nil = not a fighter). kind = nil | "break" | "feint"
@@ -153,20 +170,40 @@ function F.Windup(mob, clip, t)
 		end)
 		return tr
 	end
+	-- driven by the track's real TimePosition every frame (Studio check: a clip's first play on a rig starts late
+	-- while the asset loads, and fixed timers then struck ~0.15 s after the hit): run to the top of the wind-up,
+	-- creep there, then release at whatever speed reaches the strike frame on the deadline
 	local pre, rel, creep = strike * FC.Hold, FC.Release, 0.03
-	local hold = math.max(0, (t - pre - (strike - pre) / rel) / (1 - creep / rel))
-	task.delay(pre, function()
-		if mob.action == tr and tr.IsPlaying then
-			tr:AdjustSpeed(creep)
+	local deadline = os.clock() + t
+	local last = 1
+	local conn
+	conn = RunService.Heartbeat:Connect(function()
+		if mob.action ~= tr or not tr.IsPlaying or mob.dead then
+			conn:Disconnect()
+			return
 		end
-	end)
-	task.delay(pre + hold, function()
-		if mob.action == tr and tr.IsPlaying then
-			tr:AdjustSpeed(rel)
+		local left = deadline - os.clock()
+		if left <= 0 then
+			conn:Disconnect()
+			hitstop(mob, tr, 1)
+			return
 		end
-	end)
-	task.delay(t, function()
-		hitstop(mob, tr, 1)
+		local pos = tr.TimePosition
+		local need = strike - pos
+		local want
+		if need <= 0.01 then
+			want = creep -- already on the strike frame: wait for the hit
+		elseif left <= need / rel then
+			want = math.clamp(need / left, rel, 4) -- the release
+		elseif pos < pre then
+			want = 1 -- the wind-up
+		else
+			want = creep -- the anticipation hold
+		end
+		if math.abs(want - last) > 0.02 then
+			last = want
+			tr:AdjustSpeed(want)
+		end
 	end)
 	return tr
 end

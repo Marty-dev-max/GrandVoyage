@@ -1463,7 +1463,13 @@ local function buildSkillBar()
 			-- (0.1.325, S2 QA: the Haki row sits right above the attack button on touch: LOCK / BLOCK go above it)
 			local toki = UI.Root:FindFirstChild("TokiBars")
 			if toki and toki.Visible and toki.AbsoluteSize.Y > 0 then
-				top = math.min(top, toki.AbsolutePosition.Y)
+				-- (0.1.326, S2 QA: the TokiBars frame is ~60 px taller than its rings, BLOCK went up into the currency
+				-- row: use the top of the visible ring frames inside it)
+				for _, c in ipairs(toki:GetChildren()) do
+					if c:IsA("GuiObject") and c.Visible and c.AbsoluteSize.Y > 0 then
+						top = math.min(top, c.AbsolutePosition.Y)
+					end
+				end
 			end
 			local y = vp.Y - top + 8 -- (attack top -> gap; the side guis keep the top-bar inset, both reach the screen bottom)
 			for _, name in ipairs({ "ShiftLockButton", "GuardButton" }) do
@@ -1484,6 +1490,16 @@ local function buildSkillBar()
 				toki:GetPropertyChangedSignal("Visible"):Connect(stackSide)
 				toki:GetPropertyChangedSignal("AbsolutePosition"):Connect(stackSide)
 				toki:GetPropertyChangedSignal("AbsoluteSize"):Connect(stackSide)
+				local function watch(c) -- (a ring showing / hiding moves the row's top)
+					if c:IsA("GuiObject") then
+						c:GetPropertyChangedSignal("Visible"):Connect(stackSide)
+						c:GetPropertyChangedSignal("AbsolutePosition"):Connect(stackSide)
+					end
+				end
+				for _, c in ipairs(toki:GetChildren()) do
+					watch(c)
+				end
+				toki.ChildAdded:Connect(watch)
 			end
 		end)
 		task.spawn(function()

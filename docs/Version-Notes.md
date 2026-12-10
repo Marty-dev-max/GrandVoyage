@@ -4982,3 +4982,7 @@ New version notes go at the END of the remake section.
     button's old -130 foot; both follow -180 now (Haki row 12 above the attack button, rocket level with its foot), and
     the LOCK / BLOCK stack starts above the Haki row when it is visible (re-stacked on its Visible / move / resize).
     Right column on a phone, top to bottom: BLOCK, LOCK, Haki row, attack, Jump.
+  * 0.1.326-remake (S2 QA on 0.1.325: Haki row clear of the attack button, but the LOCK / BLOCK stack went 65 px too
+    high and BLOCK sat 7 px over the CurrencyRow): the stack read the TokiBars frame top, which is ~60 px above its
+    rings (bottom-aligned list in a taller frame). It now uses the top of the visible ring frames inside TokiBars and
+    re-stacks when a ring shows / hides / moves. Expected (iPhone 17 Pro landscape): LOCK ~y66-102, BLOCK ~y22-58.

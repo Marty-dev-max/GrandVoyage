@@ -5328,3 +5328,9 @@ New version notes go at the END of the remake section.
     with value k; FV.Mesh merges equal-k columns (its callback's 7th arg = value) into one box from the chest out to
     k * dz (no stacked layers). BUST.round .42 -> .6 = no flat plateau on top. ~+117 parts per female character vs
     0.1.352. Previews docs/screenshots/bust353_*.
+  * 0.1.354-remake: boss respawn board checked in Studio (0.1.351 build): 6 boards at server start (Bay Serpent none),
+    ghost 9 studs + "Mist Commodore / Respawns in: / 02:35" counting, E opens the choice (💎 149 / R$ 149 / Cancel),
+    Gems buy -149 and the boss spawns at once, its board is removed, a natural spawn removes its board too; refusals
+    checked over the remote (boss already up, unknown island, boss on another item, non-string: nothing spent). Fix:
+    BossBoards toasts only refusals (success was shown twice: server Notify + client toast). Robux receipt path and
+    the phone layout not run live (no real purchase dialog clicked).

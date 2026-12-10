@@ -97,8 +97,9 @@ local function choose(prompt)
 	local buttons = {
 		{ PearlsCfg.Icon .. " " .. item.gems, "primary", function()
 			local res = Net.Request("StoreBuyGems", { id = item.id, boss = island })
-			if res.msg and not res.throttled then
-				UI.Toast(res.msg, res.ok and "good" or "bad")
+			-- success is already notified by the server (StoreService grant -> PlayerService.Notify): only show refusals
+			if res.msg and not res.ok and not res.throttled then
+				UI.Toast(res.msg, "bad")
 			end
 			if res.ok then
 				Audio.Play("Purchase")

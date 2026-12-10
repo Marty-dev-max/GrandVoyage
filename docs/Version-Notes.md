@@ -5269,3 +5269,21 @@ New version notes go at the END of the remake section.
     max(|speed|, 2 x SCALE) / ROW_COAST is fixed once and the boat slows linearly to 0 (cleared when someone sits).
     WaterFX.openWater casts from SEA+12 down 14 against World / Handmade / VoxelTerrainTest / Ships and treats a
     ship hit as "not water": a character or crew placed on a deck at launch no longer fires a splash.
+  * 0.1.349-remake (owner 11 Dec: "boss face after death + Respawn In + press Respawn boss"): BossService puts a
+    RESPAWN BOARD at every island boss spawn spot while that boss is down (also at server start, before the first
+    spawn): Model `BossRespawn_<islandId>` in workspace.BossRespawnBoards, tagged "BossRespawnBoard", attrs Island /
+    BossName / Level / NextSpawn (os.time, updated by setNext, also by RespawnAllNow). Inside: "Ghost" = ModelFactory
+    .Monster(def) stripped (no Humanoid/scripts/FX), anchored, no collide/query, transparency 0.55+, tinted pale blue,
+    ScaleTo max 9 studs on the ground; invisible "Base" part (attr GhostHeight) with ProximityPrompt "Respawn Boss"
+    (E, hold 0, range 16, attr BossRespawn = island id; styled by Interact like every prompt, tap works on phones).
+    spawnBoss destroys the board. Client `Controllers/BossBoards`: BillboardGui over the ghost (name, "Respawns in:",
+    mm:ss from NextSpawn vs workspace:GetServerTimeNow(), 0.2 s tick; "any moment..." at 0) and on PromptTriggered
+    UI.Choose: Gems (400) / R$ (only if productId ~= 0) / Cancel -> StoreBuyGems / StoreBuyRobux { id = "BossRespawn",
+    boss = islandId }. StoreService: bossOf validates data.boss (string, a known boss island, only for BossRespawn;
+    forces recipient = buyer), uselessNow refuses when THAT boss is up, Gems ledger reason store:BossRespawn:<island>;
+    Robux keeps pendingBoss[buyer] (cleared on cancel / leave / any non-board Robux buy, 600 s max), Receipt passes it
+    to grant (receipts stay idempotent via p.receipts). grant -> BossService.RespawnNow(island) = spawn right now +
+    announce "<player> called <boss> back!"; if it came back meanwhile the purchase becomes a storeTokens.BossRespawn
+    (usable from the Store = all-boss respawn). The Store tile itself still respawns every down boss.
+    Bay Serpent (boss.sea, no arena; buoys + sign were removed v0.25.113) gets NO board. Armada Admiral (atSea deck)
+    gets one on its deck (ground raycast).

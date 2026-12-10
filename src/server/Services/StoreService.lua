@@ -22,6 +22,8 @@ for _, list in ipairs({ StoreCfg.Benefits, StoreCfg.Boosts }) do
 	end
 end
 local pendingGift = {} -- buyer -> { id, to (Player), t }
+-- 0.1.349-remake: Boss Respawn bought from a boss's respawn board targets that boss (buyer -> { boss = islandId, t })
+local pendingBoss = {}
 
 local BOOST_ATTR = { exp = "BoostExp", drop = "BoostDrop", fruit = "BoostFruit" }
 
@@ -73,8 +75,9 @@ local function resetStats(player, p)
 	return refund
 end
 
--- apply an item to `to`. Returns ok, message for the recipient
-local function grant(to, it, fromName)
+-- apply an item to `to`. Returns ok, message for the recipient. `boss` = island id when Boss Respawn came from
+-- that boss's respawn board (only that boss comes back)
+local function grant(to, it, fromName, boss)
 	local p = R.DataService.Get(to)
 	if not p then
 		return false, "Player is not in the game"
@@ -116,6 +119,16 @@ local function grant(to, it, fromName)
 		p.tokiColorPick[it.tokiColor] = true
 		msg = it.name .. " unlocked: pick it in Stats (palette button)"
 		Net.Push(to, "OpenPanel", { name = "TokiColor", args = { kind = it.tokiColor } })
+	elseif it.id == "BossRespawn" and boss then
+		local name = R.BossService.NameOf(boss)
+		if R.BossService.RespawnNow(boss) then
+			Net.PushAll("Announce", { text = "👑 " .. to.DisplayName .. " called " .. name .. " back!", rarity = "Legendary" })
+			msg = name .. " is back!"
+		else
+			-- it respawned between the prompt and the receipt: keep it for later (Store -> Benefits)
+			p.storeTokens.BossRespawn = (p.storeTokens.BossRespawn or 0) + 1
+			msg = name .. " is already up: Boss Respawn saved, use it from the Store later"
+		end
 	elseif it.id == "BossRespawn" then
 		local n = R.BossService.RespawnAllNow and R.BossService.RespawnAllNow() or 0
 		if n > 0 then
@@ -138,7 +151,10 @@ local function grant(to, it, fromName)
 end
 
 -- an item that would do nothing right now (v0.24.9: Boss Respawn with every boss alive wasted the purchase)
-local function uselessNow(it, to)
+local function uselessNow(it, to, boss)
+	if it.id == "BossRespawn" and boss and not R.BossService.IsDown(boss) then
+		return R.BossService.NameOf(boss) .. " is already up"
+	end
 	if it.id == "BossRespawn" and R.BossService.DownCount and R.BossService.DownCount() == 0 then
 		return "Every boss is already up: buy it when one is defeated"
 	end
@@ -165,6 +181,17 @@ local function uselessNow(it, to)
 		end
 	end
 	return nil
+end
+
+-- data.boss (respawn board): an island id with a boss, only for Boss Respawn. nil = none given, false = invalid
+local function bossOf(it, data)
+	if data.boss == nil then
+		return nil
+	end
+	if it.id ~= "BossRespawn" or type(data.boss) ~= "string" or #data.boss > 40 or R.BossService.IsDown(data.boss) == nil then
+		return false
+	end
+	return data.boss
 end
 
 local function recipientOf(player, toUserId)
@@ -199,8 +226,11 @@ function Store.Receipt(info)
 		to = pend.to
 	end
 	pendingGift[buyer] = nil
+	local pb = pendingBoss[buyer]
+	local boss = it.id == "BossRespawn" and to == buyer and pb and os.clock() - pb.t < 600 and pb.boss or nil
+	pendingBoss[buyer] = nil
 	p.receipts[info.PurchaseId] = true
-	local ok = grant(to, it, to ~= buyer and buyer.DisplayName or nil)
+	local ok = grant(to, it, to ~= buyer and buyer.DisplayName or nil, boss)
 	if not ok and to ~= buyer then
 		grant(buyer, it)
 	end
@@ -225,6 +255,7 @@ function Store.Start()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		pendingGift[player] = nil
+		pendingBoss[player] = nil
 	end)
 	-- a cancelled Robux prompt must not leave the gift target behind (the next own purchase would go to them)
 	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, productId, purchased)
@@ -232,6 +263,9 @@ function Store.Start()
 		local pend = buyer and pendingGift[buyer]
 		if pend and not purchased and byProduct[productId] and byProduct[productId].id == pend.id then
 			pendingGift[buyer] = nil
+		end
+		if buyer and not purchased and byProduct[productId] and byProduct[productId].id == "BossRespawn" then
+			pendingBoss[buyer] = nil
 		end
 	end)
 	-- boost timers run out: clear the attributes (the HUD timer reads them)
@@ -254,18 +288,22 @@ function Store.Start()
 		if not it or not it.gems then
 			return false, "Unknown item"
 		end
-		local to = recipientOf(player, data.to)
+		local boss = bossOf(it, data)
+		if boss == false then
+			return false, "Unknown boss"
+		end
+		local to = boss and player or recipientOf(player, data.to)
 		if not to then
 			return false, "That player is not here"
 		end
-		local why = uselessNow(it, to)
+		local why = uselessNow(it, to, boss)
 		if why then
 			return false, why
 		end
-		if not R.PearlService.Spend(player, it.gems, "store:" .. it.id .. (to ~= player and (":gift:" .. to.UserId) or ""), true) then
+		if not R.PearlService.Spend(player, it.gems, "store:" .. it.id .. (boss and (":" .. boss) or "") .. (to ~= player and (":gift:" .. to.UserId) or ""), true) then
 			return false, "Not enough Gems"
 		end
-		local ok, msg = grant(to, it, to ~= player and player.DisplayName or nil)
+		local ok, msg = grant(to, it, to ~= player and player.DisplayName or nil, boss)
 		if to ~= player then
 			return ok, "🎁 Gift sent to " .. to.DisplayName
 		end
@@ -280,15 +318,20 @@ function Store.Start()
 		if not it.productId or it.productId == 0 then
 			return false, "Robux purchase coming soon (use Gems)"
 		end
-		local to = recipientOf(player, data.to)
+		local boss = bossOf(it, data)
+		if boss == false then
+			return false, "Unknown boss"
+		end
+		local to = boss and player or recipientOf(player, data.to)
 		if not to then
 			return false, "That player is not here"
 		end
-		local why = uselessNow(it, to)
+		local why = uselessNow(it, to, boss)
 		if why then
 			return false, why
 		end
 		pendingGift[player] = to ~= player and { id = it.id, to = to, t = os.clock() } or nil
+		pendingBoss[player] = boss and { boss = boss, t = os.clock() } or nil
 		MarketplaceService:PromptProductPurchase(player, it.productId)
 		return true
 	end, 1)

@@ -164,6 +164,13 @@ CHAINS.Arrive = function(step)
 	end
 	return nil
 end
+-- 0.1.430 (owner): "Set Sail!" left the chain, so "Reach Conch Bay" (T13) frames the Ship in a Bottle until it is out
+CHAINS.Reach = function(step)
+	if step.id == "T13" then
+		return bottleChain()
+	end
+	return nil
+end
 
 -- ===== finding targets =====
 -- on screen: in an enabled ScreenGui, every ancestor visible, a real size, not scrolled out of a clipping parent

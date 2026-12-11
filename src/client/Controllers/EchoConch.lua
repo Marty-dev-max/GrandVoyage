@@ -4,7 +4,8 @@
 --    (Config/EchoConch HideChat); you talk only through this window, one sailor at a time (type the name), no channels
 --  * Talk tab: sailors on this sea who carry a conch (tap = call them, BLOCK = no more calls from them), the thread with
 --    the one you are calling, a line to type in + SEND (the server filters it for the receiver)
---  * Shop tab: potions + ammo delivered anywhere (+10%, not right after being hit)
+--  * Shop tab: the General Store delivered anywhere (+10%, not right after being hit); 0.1.430: townsfolk Hated = the
+--    Black Market instead (pricier, cargo gull)
 --  * Haven tab (O5, 0.1.298, attribute ConchHaven): the Black Market of Rumhold by cargo gull (+15%, Pirates price,
 --    not in Marine harbors); FX "GullDrop" = the gull flies over and drops the parcel
 --  * a call comes in: a ring, the shell on your shoulder shakes and glows, the message pops up beside it (only you see
@@ -243,12 +244,20 @@ local function renderTalk(body)
 	h.Position = UDim2.fromScale(1, 0)
 end
 
+local renderHaven -- (set below)
+
+-- 0.1.430 (owner): the SHOP tab rings the General Store (its whole stock); when the townsfolk refuse you
+-- (Config/EchoConch LineOf) it rings the Black Market instead, pricier, by cargo gull
 local function renderShop(body)
-	UI.Text(body, "Delivered anywhere by the crab: +" .. math.floor((Cfg.ExtraPrice - 1) * 100 + 0.5) .. "% on the usual price. Not in the middle of a fight.", 14, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 36) })
+	if Cfg.LineOf(player:GetAttribute("RepTier_Town") or 0) == "BlackMarket" then
+		renderHaven(body, true)
+		return
+	end
+	UI.Text(body, "The crab rings the General Store: +" .. math.floor((Cfg.ExtraPrice - 1) * 100 + 0.5) .. "% on the store price, delivered at once, anywhere. Not in the middle of a fight.", 14, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 36) })
 	local list = UI.Scroll(body, UDim2.new(1, 0, 1, -42))
 	list.Position = UDim2.fromOffset(0, 42)
 	UI.List(list, nil, 6)
-	for i, id in ipairs(Cfg.Stock) do
+	for i, id in ipairs(ItemDB.Shop) do
 		local def = ItemDB.Get(id)
 		if def then
 			local row = New("Frame", { BackgroundColor3 = T.PanelDeep, Size = UDim2.new(1, -10, 0, 54), LayoutOrder = i, Parent = list })
@@ -265,7 +274,7 @@ local function renderShop(body)
 			end
 			local price = unitPrice(def)
 			UI.Text(row, UI.CurrencyIcon .. " " .. UI.Format(price) .. " each", 15, T.Gold, "Number", { Position = UDim2.new(0.5, 0, 0, 16), Size = UDim2.new(0.2, 0, 0, 22), TextWrapped = false })
-			for k, q in ipairs({ q1, q2 }) do
+			for k, q in ipairs(def.stack and { q1, q2 } or { 1 }) do -- (gear: one at a time)
 				-- 0.1.301 UI polish: the bulk buy is secondary (one green button per row, like the Shop)
 				local b, h = UI.Button(row, "BUY " .. q, k == 1 and T.Green or "secondary", UDim2.fromOffset(86, 40), function()
 					local r = req("ConchShop", { id = id, qty = q })
@@ -275,24 +284,30 @@ local function renderShop(body)
 				end)
 				UI.ButtonTextMax(b, 13)
 				h.AnchorPoint = Vector2.new(1, 0.5)
-				h.Position = UDim2.new(1, -6 - (2 - k) * 92, 0.5, 0)
+				h.Position = UDim2.new(1, -6 - (def.stack and 2 - k or 0) * 92, 0.5, 0)
 			end
 		end
 	end
 end
 
--- O5 (0.1.298): the Haven line = the Black Market's stock, Pirates price + HavenExtra, delivered by a cargo gull
-local function renderHaven(body)
+-- O5 (0.1.298): the Haven line = the Black Market's stock, Pirates price + HavenExtra, delivered by a cargo gull.
+-- 0.1.430: fallback = the SHOP tab of a player the townsfolk refuse (Config/EchoConch BlackExtra, no Haven line needed)
+function renderHaven(body, fallback)
 	local tier = player:GetAttribute("RepTier_Pirate") or 0
-	UI.Text(body, "Rumhold's Black Market by cargo gull: +" .. math.floor((Cfg.HavenExtra - 1) * 100 + 0.5) .. "% on the Black Market price, the parcel lands next to you in " .. Cfg.HavenDelay[1] .. "-" .. Cfg.HavenDelay[2] .. " s. One order every " .. Cfg.HavenCooldown .. " s, never in a fight or a Marine harbor.", 14, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 40) })
+	local extra = fallback and Cfg.BlackExtra(player:GetAttribute("ConchHaven")) or Cfg.HavenExtra
+	local head = fallback and "The townsfolk won't deliver to you, so the crab rings the Black Market: " or "Rumhold's Black Market by cargo gull: "
+	UI.Text(body, head .. "+" .. math.floor((extra - 1) * 100 + 0.5) .. "% on the Black Market price, the parcel lands next to you in " .. Cfg.HavenDelay[1] .. "-" .. Cfg.HavenDelay[2] .. " s. One order every " .. Cfg.HavenCooldown .. " s, never in a fight or a Marine harbor.", 14, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 40) })
 	local list = UI.Scroll(body, UDim2.new(1, 0, 1, -46))
 	list.Position = UDim2.fromOffset(0, 46)
 	UI.List(list, nil, 6)
+	if tier <= -2 then -- (FactionShops.Unit refuses Hated: say so instead of an empty list)
+		UI.Text(list, "The Black Market won't deal with you either (Pirates: Hated).", 15, T.Red, "Semi", { Size = UDim2.new(1, -10, 0, 40), LayoutOrder = 0 })
+	end
 	for i, id in ipairs(FactionShops.Stock("BlackMarket", ItemDB.Shop)) do
 		local def = ItemDB.Get(id)
 		local u = def and FactionShops.Unit("BlackMarket", def, tier)
 		if def and u then
-			local price = math.max(1, math.ceil(u * Cfg.HavenExtra))
+			local price = math.max(1, math.ceil(u * extra))
 			local row = New("Frame", { BackgroundColor3 = T.PanelDeep, Size = UDim2.new(1, -10, 0, 54), LayoutOrder = i, Parent = list })
 			UI.Corner(row, 10)
 			local icon = UI.ItemIconId(def)
@@ -306,15 +321,16 @@ local function renderHaven(body)
 			if def.kind == "Ammo" then
 				q1, q2 = 10, 20
 			end
-			for k, q in ipairs({ q1, q2 }) do
+			for k, q in ipairs(def.stack and { q1, q2 } or { 1 }) do -- (gear: one at a time)
 				local _, h = UI.Button(row, "ORDER " .. q, T.Gold, UDim2.fromOffset(96, 40), function()
-					local r = req("ConchShop", { id = id, qty = q, line = "Haven" })
+					-- (the fallback goes through the SHOP line: the server picks the Black Market itself)
+					local r = req("ConchShop", { id = id, qty = q, line = not fallback and "Haven" or nil })
 					if r.ok then
 						Audio.Play("Purchase")
 					end
 				end)
 				h.AnchorPoint = Vector2.new(1, 0.5)
-				h.Position = UDim2.new(1, -6 - (2 - k) * 102, 0.5, 0)
+				h.Position = UDim2.new(1, -6 - (def.stack and 2 - k or 0) * 102, 0.5, 0)
 			end
 		end
 	end
@@ -392,7 +408,8 @@ render = function()
 	for _, c in ipairs(win.body:GetChildren()) do
 		c:Destroy()
 	end
-	local tabs = { { "Talk", "", "Talk", T.Ocean }, { "Shop", "", "Shop", T.Green } }
+	local black = Cfg.LineOf(player:GetAttribute("RepTier_Town") or 0) == "BlackMarket" -- 0.1.430
+	local tabs = { { "Talk", "", "Talk", T.Ocean }, { "Shop", "", black and "Black Market" or "Shop", black and T.Red or T.Green } }
 	if player:GetAttribute("ConchHaven") then
 		table.insert(tabs, { "Haven", "", "Haven", T.Red })
 	elseif tab == "Haven" then

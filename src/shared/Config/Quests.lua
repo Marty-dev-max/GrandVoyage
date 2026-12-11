@@ -156,25 +156,20 @@ Q.Main = {
 		hint = SHIP_HINT, hintTouch = SHIP_HINT_TOUCH,
 		at = { npc = "Shipwright" }, reward = { exp = 60, job = 30 },
 	},
-	{
-		id = "T11", island = "Daybreak", title = "Set Sail!",
-		dialog = { "You're ready. Walk down to the water, where it is open.", "Your ship lives in a bottle now: pick the Ship in a Bottle on your hotbar and click open water. Steer with A/D, raise sails with W." },
-		goal = { kind = "Launch" }, text = "Uncork your ship",
-		hint = "Pick the Ship in a Bottle on your hotbar, then click open water.",
-		at = { npc = "Shipwright" }, reward = { beli = 300, exp = 100, job = 50, items = { { "RepairKit", 2 } } },
-	},
-	{
-		id = "T12", island = "Daybreak", title = "The Serpent at the Gate",
-		dialog = { "Hold fast! A Bay Serpent lurks in the water right outside our harbor. Nothing sails past it to the open sea.", "Sail out west from the harbor and it will rise to meet you. Fight it from your deck: punch it when it comes close, fire your cannons, and watch the water: red lines show where it lunges and spits.", "It will chew planks off your hull, so keep your eye on your ship's health. Beat it and this old compass is yours." },
-		goal = { kind = "Kill", target = "BaySerpent", count = 1 }, text = "Defeat the Bay Serpent",
-		hint = "Sail out west of Daybreak's harbor: it rises when you come near. Bring friends if it is too strong.",
-		at = { boss = "Daybreak" }, reward = { beli = 600, exp = 500, job = 250, items = { { "SeaCompass", 1 }, { "MeatOnBone", 5 } } },
-	},
+	-- 0.1.430 (owner, 12 Dec): "Set Sail!" (Uncork your ship) and "The Serpent at the Gate" left the chain (save v5).
+	-- After the Dinghy the quest is straight "Reach Conch Bay"; the Bay Serpent fight is an in-the-moment quest
+	-- (Q.Events.BaySerpent) that pops up when the first-sail serpent rises. Rowan hands over the Echo Conch here
+	-- (QuestService.GiveConch): the dialog below is its intro, so new players hear it with the step.
 	{
 		id = "T13", island = "Daybreak", title = "Next Port: Conch Bay",
-		dialog = { "Sail west and follow the yellow dots. Keep north of the dark, still water far to the south: that is the Doldrums, no wind and Leviathans." },
+		dialog = {
+			"You're ready for the sea. One last gift before you go: this Echo Conch. The little crab inside can ring a shop for you from anywhere. Pick it on your hotbar and open SHOP.",
+			"It orders from the General Store and the crab charges a bit for delivery. If the townsfolk ever turn on you and the shops won't serve you, it rings the Black Market instead: they still deliver, by cargo gull, but they charge more.",
+			"Now your ship: pick the Ship in a Bottle on your hotbar and click open water to uncork it. Steer with A/D, raise sails with W.",
+			"Sail west and follow the yellow dots. Keep north of the dark, still water far to the south: that is the Doldrums, no wind and Leviathans. And keep your fists ready past the harbor.",
+		},
 		goal = { kind = "Reach", target = "ConchBay" }, text = "Reach Conch Bay",
-		hint = "Follow the dotted line west. Dock with E near the pier.",
+		hint = "Pick the Ship in a Bottle, click open water, then follow the dotted line west. Dock with E near the pier.",
 		at = { island = "ConchBay" }, reward = { beli = 800, exp = 400, job = 200 },
 	},
 
@@ -592,9 +587,27 @@ Q.ProOld = {
 	RelicSeeker = { "PR1", "PR2", "PR3", "PR4" },
 }
 
-Q.TutorialEnd = 14 -- steps 1..14 are the Daybreak tutorial (skippable; 0.1.394: +1 for "A Ship of Your Own")
+Q.TutorialEnd = 12 -- steps 1..12 are the Daybreak tutorial (skippable; 0.1.394: +1 for "A Ship of Your Own";
+-- 0.1.430: -2, Set Sail + the Bay Serpent left the chain)
 -- quest save version: v2 inserted T12 (Bay Serpent) before "Next Port: Conch Bay" (QuestService migrates old saves)
-Q.SaveVersion = 4 -- v2: Bay Serpent step inserted at 12; v3: Boar Hunt inserted at 10; v4: Buy a ship at 12 (0.1.394)
+Q.SaveVersion = 5 -- v2: Bay Serpent step inserted at 12; v3: Boar Hunt inserted at 10; v4: Buy a ship at 12 (0.1.394);
+-- v5 (0.1.430): steps 13 (Set Sail) + 14 (Bay Serpent) removed: a save on either lands on "Reach Conch Bay" (13)
+
+-- 0.1.430 (owner): in-the-moment quests that pop up over the current step and give it back when they end. Not in
+-- Q.Main, not saved (QuestService keeps them per session). BaySerpent = the first-sail serpent (BossService
+-- firstSpawn): won when it dies, dropped when it dives away; the chain then goes on where it was.
+Q.EventMaxTime = 600 -- s: an event quest still open after this ends without a reward (a beast lost some other way)
+Q.Events = {
+	BaySerpent = {
+		id = "EV_BaySerpent", island = "Daybreak", title = "The Serpent at the Gate", event = true,
+		dialog = { "(The Echo Conch rings: it's Rowan!) Hold fast, that's the Bay Serpent! Fight it from your deck: punch it when it comes close, fire your cannons if you have them.", "Watch the water: red lines show where it lunges and spits. Keep an eye on your hull, or outsail it if it's too much." },
+		goal = { kind = "Kill", target = "BaySerpent", count = 1 }, text = "Defeat the Bay Serpent",
+		hint = "Fight it from your deck, or sail away from it. Red lines on the water show its next attack.",
+		won = { "(The Echo Conch rings again) Ha! The serpent's done for. Now on to Conch Bay: follow the yellow dots west." },
+		lost = "The Bay Serpent dove back into the deep. Back on course: Conch Bay.",
+		reward = { beli = 600, exp = 500, job = 250, items = { { "MeatOnBone", 5 } } },
+	},
+}
 
 -- v2 prologue ids (before the Ship step): pro.i of a v2 save -> step id -> new index (QuestService.migratePro)
 Q.ProOld2 = {}
@@ -619,6 +632,9 @@ for origin, chain in pairs(Q.Prologue) do
 		s.prologue = origin
 		Q.ById[s.id] = s
 	end
+end
+for _, s in pairs(Q.Events) do
+	Q.ById[s.id] = s -- (no index: never a chain step)
 end
 
 -- O1 Trials of the Wild Current (owner, 7 Dec 2026, docs/Plan-Origins-v2.md 1.1): the board of main step E05.

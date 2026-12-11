@@ -14,7 +14,14 @@ C.SendEvery = 4 -- seconds between two messages from the same player
 C.ExtraPrice = 1.1
 C.NoShopAfterHit = 5
 C.HideChat = true -- carry a conch = no chat window (Roblox chat is still there for players without one)
-C.Stock = { "MeatOnBone", "RoastShank", "BigFeast", "TangerineJuice", "SeaGrog", "CaptainsKeg", "Bandage", "Ammo_Musket" }
+-- 0.1.430 (owner, 12 Dec): every player gets a conch when Daybreak's story is done (QuestService.GiveConch). Its SHOP
+-- rings the General Store (its whole stock, the store's price for your Townsfolk standing x ExtraPrice, delivered at
+-- once). When the Townsfolk standing is so low the General Store refuses you (tier <= TownRefuseTier, Hated, the
+-- same rule as InventoryService ShopBuy), it rings the Black Market instead: its stock at the Pirates-standing price
+-- x BlackMarketExtra (x HavenExtra for Haven-line players), paid now, dropped by a cargo gull after HavenDelay, one
+-- order per HavenCooldown, not inside a Marine harbor (the Haven rules).
+C.TownRefuseTier = -2
+C.BlackMarketExtra = 1.35
 -- O5 (0.1.298, docs/Plan-Origins-v2.md sec 4): the HAVEN line = the Black Market of Rumhold (Config/FactionShops
 -- BlackMarket stock + its Pirates-standing price) from anywhere, for players with p.conchHaven (Outlaw chapter 2, or a
 -- Castaway who took the pirate letter; Config/OriginChapters `haven`). The order is paid at once and a cargo gull
@@ -25,5 +32,15 @@ C.HavenCooldown = 60
 C.HavenMaxQty = 20 -- per order
 -- Marine-held harbors: "Too many Marine eyes here" (no Haven orders inside these islands' radius)
 C.MarineTowns = { ConchBay = true, BastionRock = true }
+
+-- which shop the conch's SHOP tab rings for a Townsfolk standing tier: "General" | "BlackMarket"
+function C.LineOf(townTier)
+	return (townTier or 0) <= C.TownRefuseTier and "BlackMarket" or "General"
+end
+
+-- the Black Market mark-up for this player (Haven-line players keep their cheaper rate)
+function C.BlackExtra(haven)
+	return haven and C.HavenExtra or C.BlackMarketExtra
+end
 
 return C

@@ -235,7 +235,9 @@ function refreshTracker()
 	end
 	tracker.Visible = not Quest.collapsed
 	local isl = Islands.ById[step.island]
-	tChapter.Text = (data.pro and "PROLOGUE" or data.tutorial and "TUTORIAL" or "MAIN QUEST") .. "  •  " .. string.upper(isl and isl.name or step.island) .. "  •  " .. (data.pro and (data.pro.i .. "/" .. data.pro.n) or (data.step .. "/" .. data.total))
+	-- 0.1.430: an in-the-moment quest (Config/Quests Q.Events) shows over the step: "SEA ALERT", no step count
+	tChapter.Text = data.event and ("SEA ALERT  •  " .. string.upper(isl and isl.name or step.island))
+		or ((data.pro and "PROLOGUE" or data.tutorial and "TUTORIAL" or "MAIN QUEST") .. "  •  " .. string.upper(isl and isl.name or step.island) .. "  •  " .. (data.pro and (data.pro.i .. "/" .. data.pro.n) or (data.step .. "/" .. data.total)))
 	tTitle.Text = step.title
 	local text, count, ratio = goalText(step, data.progress or 0)
 	if step.goal.kind == "Kill" and step.goal.target and Monsters[step.goal.target] then

@@ -6252,3 +6252,36 @@ New version notes go at the END of the remake section.
     voxel-split walk-in ring, as under every NPC), nothing solid inside the 6 moved slips, top-view renders
     before/after (coordinator notes folder, npc-docks/). Not checked in Studio (OWNER PUBLISH active): the owner's
     place needs the v77 bake (tools/studio_bake_world.luau) + save_place.
+  * 0.1.430-remake (owner, 12 Dec, starter-quests lane: fewer chores after Daybreak, the shell phone as a remote shop):
+    - Quests: "Set Sail!" (T11, Uncork your ship) and "The Serpent at the Gate" (T12) left `Quests.Main`. After "A
+      Ship of Your Own" the chain goes straight to "Next Port: Conch Bay" (T13, shown as Shell Town by StoryNames);
+      its dialog now teaches uncorking + steering and is Rowan's Echo Conch intro. `Q.TutorialEnd` 14 -> 12. Save v5
+      (`Quests.SaveVersion`, QuestService.questOf): a v4 save on step 13 or 14 lands on 13 (T13, progress 0), >= 15
+      moves down two. New saves start with `quest.v = SaveVersion` (DataService default + questOf). Client
+      QuestGuide: `CHAINS.Reach` frames the Ship in a Bottle on T13 until your ship is out.
+    - In-the-moment quests: `Quests.Events` (not in Main, never saved; `Q.ById` has them for the client tracker).
+      `QS.StartEvent(player, key, delay)` pushes the event IN PLACE of the step (push `event = true`, tracker chapter
+      "SEA ALERT", no step count; `q.step` stays so Charts / Story list are unchanged), its dialog after `delay`;
+      `QS.EndEvent(player, key, won)`: won = reward + QUEST COMPLETE + Rowan's `won` line, else a toast; either way the
+      step is pushed again. `Q.EventMaxTime` 600 s safety end. BossService firstSpawn (first-sail Bay Serpent) starts
+      `BaySerpent` for everyone aboard (dialog after `FS.QuestDelay` or 3.5 s, after the intro shot) and ends it from
+      the mob's onDeath (won) / onGone (dove away, no reward). The event pays the old T12 reward minus the Sea
+      Compass (chartNext already hands it out when T13 becomes the step).
+    - Echo Conch (the game's shell phone; the owner calls it Den Den Mushi, display name stays Echo Conch under the IP
+      rule): `QS.GiveConch(player, p, intro)` once per save (`p.conchGift`) when the chain is on T13 or past it and not
+      in a prologue: complete() when T13 becomes the step (its dialog is the intro), QuestSkipTutorial, and QS.Check
+      for saves already past it (+ Rowan's CONCH_INTRO through the shell 3 s later). Also hands a missing Sea Compass
+      (v5 saves moved off the old serpent step). A save that already owns a conch just gets the flag.
+    - Conch SHOP = the General Store: `ItemDB.Shop` (whole stock) at RepService.Price(price x ExtraPrice 1.1),
+      delivered at once, gear one at a time (was a fixed potion list `C.Stock`, removed). `EchoConch.LineOf(townTier)`:
+      tier <= `TownRefuseTier` -2 (Hated: the General Store's own refusal) -> "BlackMarket": the tab is named Black
+      Market and lists FactionShops BlackMarket stock at the Pirates price x `BlackExtra` (`BlackMarketExtra` 1.35, or
+      HavenExtra 1.15 for Haven-line players), ordered through `EC.BuyHaven(..., fallback = true)` = cargo gull after
+      HavenDelay, HavenCooldown, no Marine harbor, Pirates Hated refused. The server picks the line itself
+      (RepService.Refresh first). ui_harness: new snapshot echo_conch_shop_black.
+    - Checked offline: test.luau ALL CHECKS PASSED (new block: v5 migration from v1/v4/v5 saves, conch once / not in the
+      prologue / to old saves, event start / end / chain back), selene 0 errors, ui_harness PC + phone NO RUNTIME
+      ERRORS (shots in side-session-notes starter-quests/). Not checked in Studio (OWNER PUBLISH active): the event
+      quest popping up on the first sail, the T13 dialog, the conch landing in old saves, an order by phone.
+      Open question for the owner: Config/EchoConch HideChat = true hides the Roblox chat window for anyone carrying a
+      conch, and now every player past Daybreak carries one.

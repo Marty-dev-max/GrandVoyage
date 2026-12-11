@@ -83,7 +83,7 @@ local function template()
 		-- firstSailOld: nil until BossService first sees the save (then true = it had already sailed before 0.1.370)
 		lastIsland = Islands.StartIsland,
 		dungeonCooldowns = {},
-		quest = { step = 1, progress = 0 }, -- main story (Config/Quests)
+		quest = { step = 1, progress = 0, v = require(Shared.Config.Quests).SaveVersion }, -- main story (Config/Quests; 0.1.430: new saves start on the current layout)
 		chests = {}, -- exploration chests opened (chest id -> true)
 		settings = { autoPotionPct = 35, autoPotionItem = "MeatOnBone" },
 		look = Looks.Default(), -- character creator (Config/Looks)

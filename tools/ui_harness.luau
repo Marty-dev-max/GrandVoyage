@@ -819,6 +819,15 @@ do
 	end) then
 		snapshot("echo_conch_shop")
 	end
+	-- 0.1.430: townsfolk Hated -> the SHOP tab rings the Black Market (pricier, cargo gull)
+	player:SetAttribute("RepTier_Town", -2)
+	if step("EchoConch.ShopBlackMarket", function()
+		EC.Close()
+		EC.Open("Shop")
+	end) then
+		snapshot("echo_conch_shop_black")
+	end
+	player:SetAttribute("RepTier_Town", nil)
 	step("CloseAll", UI.CloseAll)
 end
 -- U7: the Informant window (no dig yet, then with an X marked)

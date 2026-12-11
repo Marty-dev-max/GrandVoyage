@@ -425,6 +425,58 @@ do
 		end
 		check(last and last.trials and #last.trials == #Quests.Trials, "Quest push carries the trials board")
 		print("  trials board:", errors == 0, "EXP paid", exp)
+
+		-- 0.1.430 (owner): Set Sail + the Bay Serpent left the chain (save v5), the serpent is an event quest, and the
+		-- Echo Conch comes once when Daybreak's story is done (also to saves already past it)
+		local e0 = errors
+		local T13 = Quests.ById.T13
+		check(Quests.ById.T11 == nil and Quests.ById.T12 == nil, "T11 / T12 still in the chain")
+		check(T13.index == Quests.ById.T10S.index + 1 and Quests.TutorialEnd == Quests.ById.T10S.index, "T13 should follow T10S, TutorialEnd = T10S")
+		check(Quests.SaveVersion == 5, "quest SaveVersion should be 5")
+		local function mig(step, v)
+			return QS.QuestOf({ quest = { step = step, progress = 3, v = v } }).step
+		end
+		check(mig(12, 4) == 12, "v4 step 12 (Ship) moved")
+		check(mig(13, 4) == T13.index and mig(14, 4) == T13.index, "v4 Set Sail / Serpent should land on T13")
+		check(mig(15, 4) == T13.index, "v4 T13 (15) should be 13")
+		check(mig(16, 4) == Quests.ById.C01.index, "v4 C01 (16) should move down two")
+		check(mig(13, 5) == 13, "a v5 save moved again")
+		check(QS.QuestOf({ quest = { step = 14, progress = 2, v = 4 } }).progress == 0, "T13 landing keeps old progress")
+		-- old (v1) save on the old T13 = old index 12 before v2 -> +1 +1 +1 = 15 -> v5 13
+		check(mig(12, nil) == T13.index, "v1 save on Next Port should land on T13")
+		-- the Echo Conch: once, at T13 or past it, not in the prologue / before T13
+		local bag = {}
+		local dialogs = 0
+		local cp = { quest = { step = T13.index - 1, progress = 0, v = 5 }, unlocked = {} }
+		QS.Init({
+			PlayerService = { Profile = function() return cp end, MarkDirty = function() end, GiveExp = function() end, AddBeli = function() return true end, Notify = function() end },
+			InventoryService = { AddItem = function(_, id, n) bag[id] = (bag[id] or 0) + n end, Count = function(_, id) return bag[id] or 0 end },
+			PearlService = { Earn = function() end },
+			AffinityService = { OnQuestStep = function() end, Event = function() end },
+		})
+		check(not QS.GiveConch(pl, cp, true) and not bag.EchoConch, "conch given before Daybreak was done")
+		cp.quest.step = T13.index
+		cp.quest.pro = { origin = "MarineCadet", i = 1, v = Quests.ProVersion }
+		check(not QS.GiveConch(pl, cp, true), "conch given in the prologue")
+		cp.quest.pro = nil
+		check(QS.GiveConch(pl, cp, true) and bag.EchoConch == 1 and bag.SeaCompass == 1 and cp.conchGift, "conch not given at T13")
+		check(not QS.GiveConch(pl, cp, true) and bag.EchoConch == 1, "conch given twice")
+		local old = { quest = { step = 30, progress = 0, v = 5 }, unlocked = {} }
+		bag.EchoConch = nil
+		check(QS.GiveConch(pl, old, false) and bag.EchoConch == 1, "a save past Daybreak did not get the conch")
+		-- the Bay Serpent event quest: shown in place of the step, won = reward, gone = nothing, then the step is back
+		table.clear(pushed)
+		check(QS.StartEvent(pl, "BaySerpent", 0) and QS.EventOf(pl) == "BaySerpent", "event quest did not start")
+		local evPush = pushed[#pushed] and pushed[#pushed][2]
+		check(evPush and evPush.id == Quests.Events.BaySerpent.id and evPush.event, "event quest not pushed in place of the step")
+		check(Quests.ById[Quests.Events.BaySerpent.id] ~= nil, "event step missing from Quests.ById (client tracker)")
+		local stepBefore = old.quest.step
+		check(QS.EndEvent(pl, "BaySerpent", false) and QS.EventOf(pl) == nil, "event quest did not end (gone)")
+		check(old.quest.step == stepBefore, "ending the event moved the chain")
+		local back = pushed[#pushed] and pushed[#pushed][2]
+		check(back and back.id ~= Quests.Events.BaySerpent.id, "the chain step did not come back after the event")
+		check(not QS.EndEvent(pl, "BaySerpent", true), "an ended event ended twice")
+		print("  quest v5 + conch + event:", errors == e0)
 	end
 end
 -- 9) U5 island events + Echo Conch: config items exist, raiders come from the island's own grounds, a saved
@@ -439,10 +491,13 @@ do
 			check(ItemDB.Get(it[1]) ~= nil, "IslandEvents " .. kind .. ": unknown gift " .. it[1])
 		end
 	end
-	for _, id in ipairs(ECC.Stock) do
+	-- 0.1.430: the conch's SHOP = the General Store stock; Townsfolk Hated = the Black Market, pricier
+	for _, id in ipairs(ItemDB.Shop) do
 		local def = ItemDB.Get(id)
-		check(def ~= nil and (def.price or 0) > 0, "EchoConch stock: " .. id .. " missing or has no price")
+		check(def ~= nil and (def.price or 0) > 0, "EchoConch / General Store stock: " .. id .. " missing or has no price")
 	end
+	check(ECC.LineOf(0) == "General" and ECC.LineOf(-1) == "General" and ECC.LineOf(-2) == "BlackMarket", "EchoConch LineOf tiers")
+	check(ECC.BlackExtra(false) > ECC.ExtraPrice and ECC.BlackExtra(true) == ECC.HavenExtra, "Black Market by conch should cost more than the General Store line")
 	check(ItemDB.Get("EchoConch") ~= nil, "no EchoConch item")
 	local SSS = place:GetService("ServerScriptService")
 	local isvc = SSS:FindFirstChild("IslandEventService", true)

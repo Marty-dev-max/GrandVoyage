@@ -1,6 +1,7 @@
 -- EchoConchService (U5 Legends, docs/Plan-Legends.md sec 5): the Echo Conch. Numbers + stock: Config/EchoConch.
 --   "ConchSend"  { to = name, text } -> filtered for the receiver, push "ConchMsg" to them + "ConchSent" back to you
---   "ConchShop"  { id, qty }         -> buy potions / ammo from anywhere (+10%, not right after being hurt)
+--   "ConchShop"  { id, qty }         -> the SHOP tab: the General Store from anywhere (+10%, not right after being hurt);
+--                                     townsfolk Hated -> the Black Market by cargo gull instead (0.1.430, BlackExtra)
 --                { id, qty, line = "Haven" } -> O5 (0.1.298): Black Market order (p.conchHaven), a gull drops it later
 --   "ConchBlock" { userId }          -> stop / allow calls from that player (saved p.conchBlocked)
 --   "ConchWho"                       -> online players you can call (they carry a conch, not you)
@@ -186,13 +187,14 @@ function EC.Send(from, data)
 end
 
 -- ===== O5 (0.1.298): the Haven line (Black Market by cargo gull) =====
--- pure: the Haven price of one unit for a Pirates standing tier; nil = refused (Hated) or not Black Market stock
-function EC.HavenUnit(def, pirateTier)
+-- pure: the Haven price of one unit for a Pirates standing tier; nil = refused (Hated) or not Black Market stock.
+-- 0.1.430: `extra` = the mark-up (default HavenExtra; the SHOP tab's Black Market fallback passes BlackExtra)
+function EC.HavenUnit(def, pirateTier, extra)
 	if not def or not table.find(FactionShops.Stock("BlackMarket", ItemDB.Shop), def.id) then
 		return nil
 	end
 	local u = FactionShops.Unit("BlackMarket", def, pirateTier)
-	return u and math.max(1, math.ceil(u * Cfg.HavenExtra)) or nil
+	return u and math.max(1, math.ceil(u * (extra or Cfg.HavenExtra))) or nil
 end
 
 local function inMarineTown(player)
@@ -206,13 +208,17 @@ local function inMarineTown(player)
 	return isl ~= nil and Cfg.MarineTowns[isl.id] == true and d <= (isl.radius or 0)
 end
 
-function EC.BuyHaven(player, data)
+-- fallback = true: the SHOP tab rang the Black Market because the townsfolk refuse you (no Haven line needed)
+function EC.BuyHaven(player, data, fallback)
 	local p = R.PlayerService.Profile(player)
-	if not (p and p.conchHaven) then
+	if not p or not (p.conchHaven or fallback) then
 		return false, "Your conch isn't tuned to the Haven line"
 	end
+	if not has(player) then
+		return false, "You need an Echo Conch"
+	end
 	local def = ItemDB.Get(data.id)
-	local unit = EC.HavenUnit(def, player:GetAttribute("RepTier_Pirate") or 0)
+	local unit = EC.HavenUnit(def, player:GetAttribute("RepTier_Pirate") or 0, Cfg.BlackExtra(p.conchHaven))
 	if not def or not unit then
 		return false, def and "The Black Market won't deal with you (Pirates: Hated)" or "The Black Market doesn't carry that"
 	end
@@ -226,7 +232,7 @@ function EC.BuyHaven(player, data)
 	if lastHaven[player] and now - lastHaven[player] < Cfg.HavenCooldown then
 		return false, "The gulls are still out: next order in " .. math.ceil(Cfg.HavenCooldown - (now - lastHaven[player])) .. " s"
 	end
-	local qty = math.clamp(math.floor(tonumber(data.qty) or 1), 1, Cfg.HavenMaxQty)
+	local qty = def.stack and math.clamp(math.floor(tonumber(data.qty) or 1), 1, Cfg.HavenMaxQty) or 1
 	if not R.PlayerService.AddBeli(player, -unit * qty) then
 		return false, "Not enough Doubloons"
 	end
@@ -275,17 +281,19 @@ function EC.Buy(player, data)
 	if not has(player) then
 		return false, "You need an Echo Conch"
 	end
+	-- 0.1.430 (owner): the townsfolk refuse you (the General Store would too) -> the crab rings the Black Market
+	R.RepService.Refresh(player, true)
+	if Cfg.LineOf(player:GetAttribute("RepTier_Town") or 0) == "BlackMarket" then
+		return EC.BuyHaven(player, data, true)
+	end
 	local def = ItemDB.Get(data.id)
-	if not def or not table.find(Cfg.Stock, def.id) then
-		return false, "The shell shop doesn't carry that"
+	if not def or not table.find(ItemDB.Shop, def.id) then
+		return false, "The General Store doesn't carry that"
 	end
 	if R.CombatService.HurtAgo(player) < Cfg.NoShopAfterHit then
 		return false, "Not in the middle of a fight!"
 	end
-	if (player:GetAttribute("RepTier_Town") or 0) <= -2 then
-		return false, "Nobody in town will deliver to you (Townsfolk: Hated)"
-	end
-	local qty = math.clamp(math.floor(tonumber(data.qty) or 1), 1, 99)
+	local qty = def.stack and math.clamp(math.floor(tonumber(data.qty) or 1), 1, 99) or 1
 	local unit = R.RepService.Price(player, (def.price or 0) * Cfg.ExtraPrice)
 	if not R.PlayerService.AddBeli(player, -unit * qty) then
 		return false, "Not enough Doubloons"

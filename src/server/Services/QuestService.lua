@@ -53,7 +53,7 @@ end
 
 local function questOf(p)
 	if type(p.quest) ~= "table" then
-		p.quest = { step = 1, progress = 0 }
+		p.quest = { step = 1, progress = 0, v = Quests.SaveVersion }
 	end
 	local q = p.quest
 	-- inserted steps: saves already past the insertion point move up one (nobody redoes a step)
@@ -75,8 +75,20 @@ local function questOf(p)
 		end
 		q.v = 4
 	end
+	if q.v < 5 then
+		-- v5 (0.1.430): "Set Sail!" (13) and "The Serpent at the Gate" (14) left the chain. A save on either lands on
+		-- "Reach Conch Bay" (now 13, progress reset); later steps move down two
+		if q.step == 13 or q.step == 14 then
+			q.step = 13
+			q.progress = 0
+		elseif q.step >= 15 then
+			q.step -= 2
+		end
+		q.v = 5
+	end
 	return q
 end
+QS.QuestOf = questOf -- (tools/test.luau: save migration)
 
 -- C3 (0.1.219): a prologue save from before the Tutorial was put in front: move it by step id (a step that is gone,
 -- e.g. PM1, lands on the first story step after the training). Those characters already had their ship and map.
@@ -145,6 +157,10 @@ local function onIsland(player, islandId)
 	return d <= isl.radius + 30 and root.Position.Y > -5
 end
 
+-- 0.1.430 (owner): in-the-moment quests (Config/Quests Q.Events) shown IN PLACE of the current step while they run.
+-- Per session only (keyed by the player): a rejoin, the fight won or the beast gone gives the chain back.
+local events = setmetatable({}, { __mode = "k" }) -- player -> { s = event step, key }
+
 local function push(player, showDialog)
 	local p = R.PlayerService.Profile(player)
 	if not p then
@@ -153,6 +169,24 @@ local function push(player, showDialog)
 	local q = questOf(p)
 	local chain, i = proChain(q)
 	local s = stepOf(p)
+	local ev = events[player]
+	if ev then
+		Net.Push(player, "Quest", {
+			step = q.step, -- (the chain's own step: Charts + the story list keep reading it)
+			total = #Quests.Main,
+			progress = 0,
+			done = false,
+			id = ev.s.id,
+			event = true,
+			dialog = showDialog and ev.s.dialog or nil,
+			lines = ev.s.dialog,
+			speaker = Quests.SpeakerOf(ev.s),
+			tutorial = false,
+			pro = chain and { i = i, n = #chain } or nil,
+		})
+		tut("Sync", player, s)
+		return
+	end
 	local lines = s and Quests.DialogFor(s, p.origin)
 	Net.Push(player, "Quest", {
 		step = q.step,
@@ -187,6 +221,101 @@ local function grant(player, reward)
 		table.insert(got, { id = it[1], qty = it[2] })
 	end
 	Net.Push(player, "Loot", { beli = reward.beli, items = got })
+end
+
+-- 0.1.430: start an in-the-moment quest (Q.Events[key]); its dialog follows after `delay` s (a beast's intro shot)
+function QS.StartEvent(player, key, delay)
+	local s = Quests.Events[key]
+	if not s or not R.PlayerService.Profile(player) then
+		return false
+	end
+	local ev = { s = s, key = key }
+	events[player] = ev
+	push(player, false)
+	task.delay(Quests.EventMaxTime or 600, function() -- a beast removed some other way never says it ended
+		if events[player] == ev then
+			QS.EndEvent(player, key, false)
+		end
+	end)
+	task.delay(delay or 0, function()
+		if player.Parent and events[player] == ev then
+			Net.Push(player, "QuestDialog", { speaker = Quests.SpeakerOf(s), lines = s.dialog })
+		end
+	end)
+	return true
+end
+
+-- won = true: reward + QUEST COMPLETE; false: a short line, nothing paid. Either way the chain step comes back.
+function QS.EndEvent(player, key, won)
+	local ev = events[player]
+	if not ev or ev.key ~= key then
+		return false
+	end
+	events[player] = nil
+	if not player.Parent then
+		return false
+	end
+	if won then
+		grant(player, ev.s.reward)
+		R.PlayerService.MarkDirty(player)
+		Net.Push(player, "QuestComplete", { title = ev.s.title, reward = ev.s.reward })
+		push(player, false)
+		if ev.s.won then
+			task.delay(2.5, function()
+				if player.Parent and not events[player] then
+					Net.Push(player, "QuestDialog", { speaker = Quests.SpeakerOf(ev.s), lines = ev.s.won })
+				end
+			end)
+		end
+	else
+		push(player, false)
+		if ev.s.lost then
+			R.PlayerService.Notify(player, ev.s.lost, "info")
+		end
+	end
+	return true
+end
+
+function QS.EventOf(player)
+	local ev = events[player]
+	return ev and ev.key or nil
+end
+
+-- ===== 0.1.430 (owner): the Echo Conch (the game's shell phone) once Daybreak's story is done =====
+-- Given ONCE per save (p.conchGift) when the chain reaches "Reach Conch Bay" (T13) or is past it, also to saves that
+-- were already there. `intro` = Rowan explains the remote shop (the T13 dialog says it for players who just got
+-- there, so they do not hear it twice). A save that already owned one just gets the flag.
+local CONCH_FROM = Quests.ById.T13
+local CONCH_INTRO = {
+	"(A shell in your bag rings: it's Rowan!) Found the Echo Conch I slipped into your bag? The little crab inside can ring a shop for you from anywhere. Pick it on your hotbar and open SHOP.",
+	"It orders from the General Store and the crab charges a bit for delivery. If the townsfolk ever turn on you and the shops won't serve you, it rings the Black Market instead: they still deliver, by cargo gull, but they charge more.",
+}
+function QS.GiveConch(player, p, intro)
+	if p.conchGift or not CONCH_FROM then
+		return false
+	end
+	local q = questOf(p)
+	if proChain(q) or (q.step or 1) < CONCH_FROM.index then
+		return false
+	end
+	p.conchGift = true
+	R.PlayerService.MarkDirty(player)
+	if R.InventoryService.Count(player, "SeaCompass") <= 0 then
+		R.InventoryService.AddItem(player, "SeaCompass", 1) -- (v5 saves moved off the old serpent step never got it)
+	end
+	if R.InventoryService.Count(player, "EchoConch") > 0 then
+		return false
+	end
+	R.InventoryService.AddItem(player, "EchoConch", 1)
+	Net.Push(player, "Loot", { items = { { id = "EchoConch", qty = 1 } } })
+	if intro then
+		task.delay(3, function()
+			if player.Parent then
+				Net.Push(player, "QuestDialog", { speaker = Quests.Guide.Daybreak, lines = CONCH_INTRO })
+			end
+		end)
+	end
+	return true
 end
 
 -- the island's story is done: the Sea Compass points to the next port and its name shows from now on (Charts)
@@ -237,6 +366,9 @@ local function complete(player)
 	q.progress = 0
 	R.PlayerService.MarkDirty(player)
 	grant(player, s.reward)
+	if Quests.Main[q.step] == CONCH_FROM then
+		QS.GiveConch(player, p, false) -- 0.1.430: Daybreak done; the T13 dialog below is the conch's intro
+	end
 	tut("OnStepDone", player, s) -- C3: the Castaway's no-death ends after T05
 	pcall(R.AffinityService.OnQuestStep, player, s) -- U4 Island Affinity
 	local PearlsCfg = require(Shared.Config.Pearls)
@@ -482,6 +614,9 @@ end
 function QS.Check(player)
 	local p = R.PlayerService.Profile(player)
 	local s = p and stepOf(p)
+	if p and not p.conchGift then
+		QS.GiveConch(player, p, true) -- 0.1.430: saves already past Daybreak get the Echo Conch (once) + Rowan's intro
+	end
 	if p and tutorialCheck(player, p, s) then
 		return
 	end
@@ -616,13 +751,14 @@ function QS.Start()
 			return false, "The tutorial is already over"
 		end
 		q.step = Quests.TutorialEnd + 1
-		-- 0.1.394: no free ship any more: without one, the skip lands on "A Ship of Your Own" (then Set Sail, Serpent)
+		-- 0.1.394: no free ship any more: without one, the skip lands on "A Ship of Your Own" (then Reach Conch Bay)
 		local shipStep = Quests.ById.T10S
 		if not hasShip(p) and shipStep then
 			q.step = shipStep.index
 		end
 		q.progress = 0
 		q.pro = nil -- the Origin prologue goes with it
+		QS.GiveConch(player, p, false) -- 0.1.430: landing on T13 = Daybreak done (its dialog is the conch intro)
 		tut("Release", player) -- C3: the ship + chart, no-death off, the yard cleared
 		if R.InventoryService.Count(player, "SeaCompass") <= 0 then
 			R.InventoryService.AddItem(player, "SeaCompass", 1)

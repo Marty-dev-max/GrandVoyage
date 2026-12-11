@@ -201,6 +201,15 @@ local function firstSpawn(ship, player)
 	local at = root.Position + dir * (FS.Ahead + (ship.radius or 12))
 	local pos = Vector3.new(at.X, -30, at.Z)
 	local def = Monsters[FS.Monster]
+	-- 0.1.430 (owner): everyone aboard gets the "Bay Serpent" quest in place of their step while it lives
+	-- (QuestService.StartEvent); it dies = won, it dives / is gone = back to the chain without a reward
+	local crew = {}
+	local function endQuest(won)
+		for _, pl in ipairs(crew) do
+			pcall(R.QuestService.EndEvent, pl, FS.Monster, won)
+		end
+		table.clear(crew)
+	end
 	-- 0.1.396 (owner): a gentler copy for a new player's first voyage (FS.Tune: HP, hits, pace, reward)
 	local tuned = table.clone(def)
 	for _, k in ipairs({ "hp", "atk", "attackSpeed", "exp", "jobExp", "beli", "drops", "cardChance" }) do
@@ -219,9 +228,11 @@ local function firstSpawn(ship, player)
 		wakeNow = player,
 		onDeath = function()
 			firstLive[ship] = nil
+			endQuest(true)
 		end,
 		onGone = function()
 			firstLive[ship] = nil
+			endQuest(false)
 		end,
 	})
 	if not mob then
@@ -232,6 +243,10 @@ local function firstSpawn(ship, player)
 		if R.ShipService.IsAboard(pl, ship) then
 			firstMarkDone(pl) -- the whole crew saw it
 			R.PlayerService.Notify(pl, "⚠️ " .. (def and def.name or "A sea serpent") .. " rises from the deep! Fight it or outsail it!", "bad")
+			local ok, started = pcall(R.QuestService.StartEvent, pl, FS.Monster, FS.QuestDelay or 3.5)
+			if ok and started then
+				table.insert(crew, pl)
+			end
 		end
 	end
 	return true

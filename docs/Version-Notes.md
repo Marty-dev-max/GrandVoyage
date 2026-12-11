@@ -6057,3 +6057,8 @@ New version notes go at the END of the remake section.
     renames it; Controllers/Pets prunes before the hinge boxes, `UI.TintPet` prunes too. Sheets re-rendered
     (docs/screenshots/pets-v3-Duck*.png). Checked in a Blender render of the GLBs with the game's filter + tint; not
     in Studio yet.
+  * 0.1.411-remake (S7 lane saw "AnimationTrack limit of 64 tracks exceeded for Treezaa2" x36 each for Loco_LeanL /
+    Loco_LeanR / Loco_Run on 0.1.408): Shared/Modules/Anim kept its animator -> tracks cache in a WEAK-keyed table;
+    Roblox can collect an Instance's Lua wrapper and hand out a new one, so the entry vanished at GC and Anim.Track
+    loaded the clip again. Hidden until 0.1.402, when Locomotion stopped caching tracks itself and asks Anim.Track every
+    frame. Now a strong table, cleared by Animator.Destroying. Never key a cache on Instances with __mode "k".

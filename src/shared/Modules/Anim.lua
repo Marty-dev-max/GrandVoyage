@@ -19,7 +19,11 @@ Anim.FALLBACK_WAIT = 12 -- s an uploaded clip may take to load before Studio swa
 
 local animations = {} -- name -> Animation instance
 local localIds = {} -- name -> registered temp id
-local tracks = setmetatable({}, { __mode = "k" }) -- animator -> { name -> AnimationTrack }
+-- animator -> { name -> AnimationTrack }. 0.1.411: a STRONG table, emptied on Animator.Destroying. It was weak-keyed
+-- (__mode "k"): Roblox may collect an Instance's Lua wrapper and hand out a new one, so entries vanished at GC and every
+-- caller that asks Anim.Track each frame reloaded its clip ("AnimationTrack limit of 64 tracks exceeded" x36 for
+-- Loco_Run / LeanL / LeanR once Locomotion stopped caching tracks itself in 0.1.402)
+local tracks = {}
 
 local function registered(name)
 	if localIds[name] == nil then
@@ -85,6 +89,9 @@ function Anim.Track(humanoid, name)
 	if not list then
 		list = {}
 		tracks[animator] = list
+		animator.Destroying:Connect(function()
+			tracks[animator] = nil
+		end)
 	end
 	local tr = list[name]
 	if tr then

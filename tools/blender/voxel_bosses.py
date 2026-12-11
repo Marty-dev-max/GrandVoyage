@@ -812,28 +812,38 @@ def captain_confetti():
     ], {"b": ("#2a3a8a", 1), "w": ("#ffffff", 0), "p": ("#141420", 0), "x": ("#3a56c0", 0), "d": (skin_d, 0),
         "c": ("#f2a0a0", 0), "r": ("#b8303a", 0), "t": ("#fbfaf4", 0), "k": ("#8a8478", 0), "m": ("#3a0e14", -1)}, 0.85, 6.05)
     k.add(k.ball((0, 5.43, -1.02), 0.3), lambda P: np.where(((P[:, 0] - 0.1) ** 2 + (P[:, 1] - 5.55) ** 2 < 0.012)[:, None], hexc("#ff9a9a"), hexc("#e0222c")), "Nose", limb="Head", jit=0.01)
-    # blue hair: long locks falling from under the hat down to the chest
-    hcol = lambda P: hexc("#3a6ad8") * (0.82 + 0.3 * (vnoise(P, 0.12, 14) > 0.5)[:, None])
+    # blue hair (owner: clearly blue): thick locks bursting out under the hat wings, a full mass at the back
+    hcol = lambda P: hexc("#3f78e8") * (0.8 + 0.32 * (vnoise(P, 0.12, 14) > 0.5)[:, None])
     for sx in (-1, 1):
-        lock = U(k.box((0.96 * sx, 5.4, -0.2), (0.14, 0.75, 0.32), r=0.06), k.cap((1.0 * sx, 5.0, -0.35), (1.08 * sx, 3.9, -0.55), 0.2, 0.1))
-        k.add(lock, hcol, "Hair", limb="Head")
-    k.add(k.box((0, 5.6, 0.72), (0.95, 0.75, 0.25), r=0.08), hcol, "Hair", limb="Head", under=True)
-    # the captain's bicorne: orange, wide side wings, a dark band and the jolly roger (skull with a red nose)
-    cres = S(I(k.ell((0, 6.25, 0.05), (1.62, 0.95, 9)), k.slab("z", -0.32, 0.42)), k.ell((0, 5.95, 0.05), (1.5, 0.55, 9)))
-    hat = U(k.ell((0, 6.5, 0.05), (0.95, 0.5, 0.85)), cres)
-    hat = I(hat, k.slab("y", 6.18, 9))
-    k.add(hat, "#ee7a2c", "Hat", limb="Head")
-    k.add(shell(k.cyl((0, 6.28, 0.04), 0.9, 0.09), 0.07), "#5a2a14", "Hat", limb="Head")
-    k.paint(k.slab("y", 6.98, 9), "#f4a050", layer="Hat")
+        lock = U(k.box((0.98 * sx, 5.55, 0.05), (0.2, 0.6, 0.6), r=0.06),
+                 k.cap((1.05 * sx, 5.75, -0.2), (1.55 * sx, 4.55, -0.25), 0.26, 0.1),
+                 k.cap((1.05 * sx, 5.7, 0.25), (1.45 * sx, 4.4, 0.35), 0.24, 0.1),
+                 k.cap((1.0 * sx, 5.9, 0.1), (1.7 * sx, 5.0, 0.05), 0.2, 0.08))
+        k.add(lock - k.noise(0.1, 15) * 0.05, hcol, "Hair", limb="Head")
+    k.add(k.box((0, 5.55, 0.78), (0.98, 0.85, 0.28), r=0.08), hcol, "Hair", limb="Head", under=True)
+    # the captain's big pirate hat (owner): a tall bicorne worn sideways, orange with a dark brim trim and a big
+    # jolly roger (skull with a red clown nose, crossed bones) on the front, sitting clearly on top of the head
+    wing = S(k.ell((0, 6.15, 0.05), (2.15, 1.35, 9)), k.ell((0, 5.55, 0.05), (1.95, 0.92, 9)))
+    wing = I(wing, k.slab("z", -0.42, 0.5), k.slab("y", 6.12, 9))
+    crown = I(k.ell((0, 6.55, 0.1), (1.0, 0.8, 0.85)), k.slab("y", 6.3, 9))
+    k.add(U(wing, crown), lambda P: hexc("#ee7a2c") * (0.9 + 0.1 * (vnoise(P, 0.15, 16) > 0.5)[:, None]), "Hat", limb="Head")
+    trim = I(shell(k.ell((0, 6.15, 0.05), (2.15, 1.35, 9)), 0.1), k.slab("z", -0.45, 0.53), k.slab("y", 6.12, 9))
+    k.add(trim, "#5a2414", "Hat", limb="Head")
+    k.add(I(shell(k.cyl((0, 6.34, 0.08), 0.92, 0.1), 0.08), k.slab("y", 6.24, 6.46)), "#5a2414", "Hat", limb="Head")
     emblem(k, [
-        ".wwwww.",
-        "wwwwwww",
-        "wkwwwkw",
-        "wwwrwww",
-        ".wwwww.",
-        "w.w.w.w",
-        "wb...bw",
-    ], {"w": ("#fbfaf4", 1), "k": ("#1a1a20", 1), "r": ("#e0222c", 2), "b": ("#fbfaf4", 1)}, 0, 6.72, "Hat", zr=(-1.6, 0.0))
+        "...wwwww...",
+        "..wwwwwww..",
+        "..wkkwkkw..",
+        "..wkkwkkw..",
+        "..wwwrwww..",
+        "...wrrrw...",
+        "...w.w.w...",
+        "bb.......bb",
+        "..bb...bb..",
+        "....bbb....",
+        "..bb...bb..",
+        "bb.......bb",
+    ], {"w": ("#fbfaf4", 1), "k": ("#1a1a20", 1), "r": ("#e0222c", 2), "b": ("#fbfaf4", 1)}, 0, 7.12, "Hat", zr=(-1.6, -0.3))
     # lavender scarf, red / white striped shirt, green sash, mint baggy pants, white gloves, dark boots
     stripes = stripes_fn("y", 0.2, 0.5, "#d8323a", "#f6f3ef")
     top(k, stripes, 2.62, 4.75)
@@ -846,12 +856,18 @@ def captain_confetti():
     legwear(k, lambda P: hexc("#9ad6c6") * (0.88 + 0.12 * (vnoise(P, 0.18, 44) > 0.5)[:, None]), 0.5, 2.7, g=0.1)
     boots(k, "#5a2e26", 0.65)
     gloves(k, "#fbfbf6", 2.75)
-    # the cape: orange outside, a big white fur collar and fur down the front edges and hem; green-gold epaulettes
-    cape_up = I(shell(torso_form(k, 0.46), 0.12), k.slab("y", 2.9, 4.95), k.slab("z", -0.1, 9))
+    # the cape (owner: fur-collar cape): orange, wrapping round the sides, open at the front; a thick white fur
+    # stole round the neck that runs down both front edges to the knees, as in the reference; green-gold epaulettes
+    cape_up = I(shell(torso_form(k, 0.46), 0.12), k.slab("y", 2.9, 4.95), k.slab("z", -0.32, 9))
     k.add(cape_up, "#e2692a", "Cape", limb="UpperTorso")
-    skirt(k, "#e2692a", 0.35, 2.95, flare=0.5, g=0.46, back_only=True, layer="Cape")
-    k.paint(I(k.slab("z", -9, 0.05), k.slab("y", 0.3, 5.0)), "#f3efe4", layer="Cape")  # fur-lined front edges
-    fur(k, I(shell(k.cyl((0, 4.92, 0.1), 1.05, 0.12), 0.24), k.slab("z", -0.55, 9)), layer="Fur", limb="UpperTorso")
+    skirt(k, "#e2692a", 0.55, 2.95, flare=0.22, g=0.34, open_half=0.95, layer="Cape")
+    k.cut(I(k.slab("z", -9, -0.42), k.slab("y", 0, 2.96)), layer="Cape")
+    stole = I(shell(k.cyl((0, 4.8, 0.12), 0.98, 0.12), 0.3), k.slab("y", 4.55, 4.98))
+    for sx in (-1, 1):
+        stole = U(stole, k.cap((0.88 * sx, 4.78, -0.5), (0.8 * sx, 3.0, -0.66), 0.27, 0.22))
+    fur(k, stole, amount=0.09, layer="Fur", limb="UpperTorso")
+    for sx in (-1, 1):
+        fur(k, k.cap((0.8 * sx, 3.0, -0.68), (0.88 * sx, 0.75, -0.82), 0.24, 0.2), amount=0.08, layer="Fur", limb="LowerTorso", seed=33 + sx)
     for sx in (-1, 1):
         ep = k.box((1.12 * sx, 4.98, 0.0), (0.36, 0.09, 0.4), r=0.03)
         k.add(ep, "#d8d23e", "Epaulette", limb="UpperTorso")

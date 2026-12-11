@@ -393,6 +393,13 @@ add("CutOarStroke2", "SFX", 0.6, "", { id = "rbxassetid://9117137917", vary = 0.
 add("CutHammerNail", "SFX", 0.9, "", { id = "rbxassetid://9114756916" }) -- Hammer Nail Into Wood 25
 add("CutPaperTear", "SFX", 0.8, "", { id = "rbxassetid://9117233449" }) -- Paper Tear Tear Heavy Paper Bag Rustle 4
 add("CutSackThud", "SFX", 0.9, "", { id = "rbxassetid://9113477865" }) -- Body Falls 7
+-- Outlaw (cutscenes v3)
+add("CutMusicOutlaws", "Music", 0.45, "", { looped = true, id = "rbxassetid://1848323195" }) -- Outlaws (APM)
+add("CutBedRain", "Ambience", 0.5, "", { looped = true, id = "rbxassetid://9112853287" }) -- Rain Heavy 1
+add("CutChainRattle", "SFX", 0.7, "", { id = "rbxassetid://9113763277", vary = 0.05 }) -- Chain Rattle 1
+add("CutKeysJingle", "SFX", 0.8, "", { id = "rbxassetid://9116176803" }) -- Keys Jingle 1
+add("CutCellDoor", "SFX", 0.9, "", { id = "rbxassetid://9114885134" }) -- Jail Cell Door 2
+add("CutPaperCrumple", "SFX", 0.9, "", { id = "rbxassetid://9117088526" }) -- Newspaper Wadding Into A Ball 16
 
 -- ===== 0.1.441 ElevenLabs pass (owner bought ElevenLabs, 12 Dec 2026): eleven_text_to_sound_v3 takes, loudness
 -- normalized (peak -1.5 dBFS, mean <= -17 dB, 35 Hz highpass, treble -4 dB on bright ones, 4 ms fade in, short fade out),

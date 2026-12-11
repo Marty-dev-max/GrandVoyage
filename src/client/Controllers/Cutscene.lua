@@ -462,6 +462,27 @@ end
 -- monster id: its real model (UI.MonsterModel, the boss kit when loaded) photographed head-and-shoulders in sepia,
 -- named from Config/Monsters. slice = { i, n }: this part shows strip i (0-based, top first) of n of the same sheet.
 local MonstersCfg = require(Shared.Config.Monsters)
+-- the model a poster photographs: "hero" = a still copy of the local player's character (the Outlaw's own WANTED
+-- poster), else a monster id
+local function portraitModel(target)
+	if target ~= "hero" then
+		return UI.MonsterModel(target)
+	end
+	local ch = Players.LocalPlayer.Character
+	if not ch then
+		return nil
+	end
+	local was = ch.Archivable
+	ch.Archivable = true
+	local m = ch:Clone()
+	ch.Archivable = was
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BaseScript") or d:IsA("Sound") then
+			d:Destroy()
+		end
+	end
+	return m
+end
 local function posterGui(p, o, slice)
 	local gui = New("SurfaceGui", { Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 40,
 		LightInfluence = 1, Parent = p })
@@ -484,8 +505,8 @@ local function posterGui(p, o, slice)
 	New("UIStroke", { Color = hex("3a2414"), Thickness = 3, Parent = frame })
 	local def = o.target and MonstersCfg[o.target]
 	local photo = false
-	if def and not o.dark then -- the real boss, sepia, head and shoulders
-		local ok, m = pcall(UI.MonsterModel, o.target)
+	if (def or o.target == "hero") and not o.dark then -- the real boss (or you), sepia, head and shoulders
+		local ok, m = pcall(portraitModel, o.target)
 		if ok and m then
 			local vp = New("ViewportFrame", { BackgroundColor3 = hex("cdb58c"), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1),
 				Ambient = Color3.fromRGB(150, 120, 90), LightColor = Color3.fromRGB(255, 230, 190), LightDirection = Vector3.new(-0.5, -0.8, -0.6),
@@ -515,7 +536,7 @@ local function posterGui(p, o, slice)
 		end
 		New("Frame", { BorderSizePixel = 0, Position = UDim2.fromScale(0.25, 0.7), Size = UDim2.fromScale(0.5, 0.08), BackgroundColor3 = hex("5a2a20"), Parent = f })
 	end
-	local name = o.text or (def and string.upper(def.name))
+	local name = o.text or (def and string.upper(def.name)) or (o.target == "hero" and string.upper(Players.LocalPlayer.DisplayName))
 	if name then
 		t(name, 0.67, 0.07)
 	end

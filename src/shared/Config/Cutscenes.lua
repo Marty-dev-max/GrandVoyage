@@ -583,7 +583,7 @@ CS.Extras.jailer = {
 	shirt1 = "2C3E78", shirt2 = "E8E8E0", pants1 = "1C1A22", pants2 = "1C1A22", shoes1 = "1C1A22", shoes2 = "1C1A22",
 	hair1 = "2A2018", hair2 = "2A2018", skin = "C89470",
 }
-local MARINE_SHIP = { hull = "E8E8E4", band = "2850B4", sail = "F4F2EA", emblem = "MarineFlag", flag = "MarineFlag" }
+local MARINE_SHIP = { hull = "E8E8E4", band = "2850B4", sail = "F4F2EA", emblem = "MarineFlag", flag = "MarineFlag", wake = 1 }
 local WRECK = { hull = "D8D8D2", band = "2850B4", sail = "E0DDD2", emblem = "MarineFlag", flag = "MarineFlag", flagTorn = true, broken = true, torn = true }
 local CELL = { id = "cell", kind = "cell", at = { 0, 0, 0 }, abs = true, yaw = 0 }
 local HOLD_Y = 260 -- the hold set's floor (world y)
@@ -601,16 +601,25 @@ CS.List.Outlaw = {
 	island = "ShackleReef",
 	card = { from = 672 },
 	whoColor = { ["Marine Jailer"] = Color3.fromRGB(130, 170, 255), ["Rattle Jack"] = Color3.fromRGB(255, 170, 80) },
+	voices = { ["Marine Jailer"] = { voice = "2", pitch = 0.85, speed = 0.95 }, ["Rattle Jack"] = { voice = "4", pitch = 1.05, speed = 1.05 } },
+	-- cutscenes v3: the storm score through the prison ship and the break-out, the outlaw theme from the wreck on
+	music = { { 0, "CutMusicStorm", 0.8, 2 }, { 336, "CutMusicOutlaws", 1, 2.5 } },
 	shots = {
-		{ -- 1: wide, a night storm: the Navy prison ship (anchor + star sails, the navy flag) ploughs through the waves
+		{ -- 1: wide, a night storm: the Navy prison ship (anchor + star sails, the navy flag) sails into frame broadside,
+			-- ploughing through the swell with a white wake (cutscenes v3, owner: "the ship sails into frame")
 			n = 1, from = 0, to = 96, pace = "twos", ones = {}, impact = {},
 			anchor = OFF_TIP, sea = true, clock = 23, storm = 1, rain = 700, flashes = { 30, 74 },
 			props = {
-				{ id = "ship", kind = "ship", at = { 0, 3, 0 }, abs = true, face = { 40, 160 }, rot = { 7, 0, -15 }, rock = { 4, 7, 60 }, opt = MARINE_SHIP },
-				{ kind = "wave", at = { -6, -1, 30 }, abs = true, face = { 40, 160 }, opt = { length = 60 } },
+				-- along its heading (to 40, 160) from 140 studs back: the bow pokes in at the right edge, the hull crosses
+				{ id = "ship", kind = "ship", abs = true, face = { 40, 160 }, rot = { 7, 0, -15 }, rock = { 4, 7, 60 }, linear = true,
+					path = { { 0, { -33.6, 3, -135.8 } }, { 96, { 0, 3, 0 } } },
+					opt = MARINE_SHIP },
 			},
-			cam = { { 0, { -56, 13, -44 }, { 0, 8, 0 }, 42 }, { 96, { -49, 11.5, -38 }, { 0, 8, 0 }, 40 } },
-			sounds = { { 0, "WindGust", 0.8 }, { 2, "ShipCreak", 0.6 }, { 32, "ThunderCrack", 1 }, { 76, "ThunderCrack", 0.7 } },
+			-- side-on to the course, the lens pans with the ship as it comes in
+			cam = { { 0, { -58, 13, 15 }, { -10, 8, -30 }, 42 }, { 96, { -54, 12, 13 }, { 0, 8, 0 }, 40 } },
+			beds = { { "CutBedStormSurf", 1 }, { "CutBedRain", 0.6 } },
+			sounds = { { 0, "WindGust", 0.8 }, { 2, "ShipCreak", 0.6 }, { 32, "CutThunder", 1 }, { 44, "CutHullGroan", 0.5 }, { 60, "CutRopeCreak", 0.5 },
+				{ 76, "ThunderCrack", 0.7 } },
 		},
 		{ -- 2: in the hold, over the jailer's shoulder: the hero chained in the cell, the jailer points his baton
 			n = 2, from = 96, to = 192, pace = "twos", ones = {}, impact = {},
@@ -630,7 +639,9 @@ CS.List.Outlaw = {
 			},
 			-- run 4: from the right (as the storyboard): the jailer on the left third, the hero behind the bars in view
 			cam = { { 96, { 4.6, 5.4, -12.6 }, { 0.2, 3.0, 3.0 }, 50, on = "cell" }, { 192, { 4.0, 5.2, -11.6 }, { 0.4, 3.2, 3.4 }, 47, on = "cell" } },
-			sounds = { { 98, "StepWood", 0.5 }, { 110, "StepWood", 0.5 }, { 122, "StepWood", 0.5 }, { 140, "BlkTalk", 0.35 } },
+			beds = { { "CutBedRain", 0.3 }, { "CutBedStormSurf", 0.35 } }, -- the storm through the hull
+			sounds = { { 98, "StepWood", 0.5 }, { 104, "CutHullGroan", 0.4 }, { 110, "StepWood", 0.5 }, { 122, "StepWood", 0.5 }, { 140, "BlkTalk", 0.35 },
+				{ 150, "CutChainRattle", 0.7 }, { 170, "CutRopeCreak", 0.35 } },
 		},
 		{ -- 3: the ship hits the reef: the whole set lurches, everything slides, the jailer cracks his head on the bars
 			n = 3, from = 192, to = 240, pace = "twos", ones = {}, impact = { 196 },
@@ -648,7 +659,9 @@ CS.List.Outlaw = {
 					path = { { 192, { -0.6, 0, -5.6 } }, { 204, { 1.8, 0, -4.4 } } } },
 			},
 			cam = { { 192, { 4.6, 4.2, 1.5 }, { -0.8, 3.0, -4 }, 54, on = "cell", roll = 17 }, { 240, { 4.4, 4.0, 1.2 }, { -0.8, 2.6, -4 }, 56, on = "cell", roll = 12 } },
-			sounds = { { 194, "ShipHit", 1 }, { 196, "ThunderCrack", 0.6 }, { 204, "HammerThud", 0.8 }, { 208, "StepWood", 0.5 } },
+			beds = { { "CutBedRain", 0.3 }, { "CutBedStormSurf", 0.5 } },
+			sounds = { { 194, "ShipHit", 1 }, { 194, "CutWoodSplinter", 0.8 }, { 196, "CutHullGroan", 0.9 }, { 198, "CutChainRattle", 0.9, 0.9 },
+				{ 204, "HammerThud", 0.8 }, { 206, "CutKeysJingle", 0.7 }, { 208, "StepWood", 0.5 } },
 		},
 		{ -- 4: the keys slid close: the hero hooks them, unlocks the cell; the jailer gets up and swings -> duck + uppercut
 			n = 4, from = 240, to = 336, pace = "twos", ones = { { 300, 330 } }, impact = { 318 },
@@ -672,7 +685,10 @@ CS.List.Outlaw = {
 			-- run 4: from the left at floor level (from the right the lens sat inside the fallen jailer)
 			cam = { { 240, { -7.0, 1.6, -9.6 }, { -0.4, 0.8, -3.4 }, 56, on = "cell" }, { 262, { -7.2, 3.4, -11.6 }, { 0.2, 2.4, -3.0 }, 56, on = "cell" },
 				{ 296, { 7.2, 4.2, -7.4 }, { 0.3, 3.0, -7.4 }, 70, on = "cell" }, { 336, { 7.2, 4.0, -8.2 }, { 0.3, 2.6, -8.4 }, 66, on = "cell" } }, -- side profile for the fight (wide: the hold is only 16 studs across)
-			sounds = { { 246, "StepWood", 0.4 }, { 258, "StepWood", 0.5 }, { 276, "ChestOpen", 0.6 }, { 304, "Whoosh", 0.8 }, { 318, "PunchHeavy", 1 }, { 326, "HammerThud", 0.7 } },
+			beds = { { "CutBedRain", 0.3 }, { "CutBedStormSurf", 0.35 } },
+			sounds = { { 246, "CutChainRattle", 0.6 }, { 256, "CutKeysJingle", 0.9 }, { 264, "CutKeysJingle", 0.6, 1.15 }, { 276, "CutCellDoor", 0.9 },
+				{ 286, "StepWood", 0.5 }, { 296, "StepWood", 0.5 }, { 304, "Whoosh", 0.8 }, { 318, "PunchHeavy", 1 }, { 320, "CutChainRattle", 0.7 },
+				{ 326, "HammerThud", 0.7 } },
 		},
 		{ -- 5: up on the tilted deck of the wreck, rain, the torn navy flag; across the reef the lights of Rumhold
 			n = 5, from = 336, to = 456, pace = "twos", ones = {}, impact = {},
@@ -688,7 +704,9 @@ CS.List.Outlaw = {
 			},
 			cam = { { 336, { 7.5, 6.5, 19 }, { 3.2, 2.4, 6 }, 48, on = "ship" }, { 376, { 9.0, 10, 27 }, { 0.5, 4.5, -24 }, 46, on = "ship" }, -- run 4: further back
 				{ 456, { 9.5, 11, 29 }, { 0.5, 5.0, -24 }, 44, on = "ship" } },
-			sounds = { { 336, "WindGust", 0.7 }, { 382, "ThunderCrack", 0.8 }, { 432, "ThunderCrack", 0.6 } },
+			beds = { { "CutBedStormSurf", 1 }, { "CutBedRain", 0.8 } },
+			sounds = { { 336, "WindGust", 0.7 }, { 340, "StepWood", 0.5 }, { 352, "StepWood", 0.5 }, { 362, "CutHullGroan", 0.6 }, { 382, "CutThunder", 0.9 },
+				{ 404, "CutRopeCreak", 0.4 }, { 432, "ThunderCrack", 0.6 } },
 		},
 		{ -- 6: low angle: Rattle Jack on a wet rock, lantern up, waving the hero over
 			n = 6, from = 456, to = 576, pace = "twos", ones = {}, impact = {},
@@ -701,6 +719,7 @@ CS.List.Outlaw = {
 				{ id = "jack", expr = { { 456, "Smile" } }, npc = "Rattle Jack", at = { 0, 2.6, 0 }, face = { -3.6, 9.5 }, hold = { R = "lantern" }, clips = { { 456, "Cut_LanternWave" } } },
 			},
 			cam = { { 456, { -3.6, 1.6, 9.5 }, { 0, 7.8, 0 }, 50, snap = true }, { 576, { -3.2, 1.8, 8.6 }, { 0, 8.0, 0 }, 47, snap = true } },
+			beds = { { "CutBedRain", 0.8 }, { "CutBedShore", 0.6 } },
 			sounds = { { 458, "WindGust", 0.5 }, { 482, "BlkTalk", 0.35 } },
 		},
 		{ -- 7: a wet WANTED poster (the navy seal, the hero's face, 5,000) slaps onto a post; the hero tears it off
@@ -709,15 +728,17 @@ CS.List.Outlaw = {
 			props = {
 				{ id = "post", kind = "post", at = { 0, 0, 0 }, yaw = 0 },
 				{ kind = "poster", on = "post", at = { 0.1, 3.3, -0.6 }, rot = { 0, 0, -9 }, show = { 576, 616 },
-					opt = { seal = true, amount = "5,000", text = "ESCAPED CONVICT", paper = "D8C8A0" } },
-				{ kind = "poster_item", attach = { { 616, "hero", "LeftHand", { 0, -0.4, -0.2 } } }, show = { 616 }, opt = { seal = true, amount = "5,000", tilt = 6 } },
+					opt = { seal = true, amount = "5,000", target = "hero", paper = "D8C8A0" } }, -- your own face, your own name
+				{ kind = "poster_item", attach = { { 616, "hero", "LeftHand", { 0, -0.4, -0.2 } } }, show = { 616 },
+					opt = { seal = true, amount = "5,000", target = "hero", paper = "D8C8A0", tilt = 6 } },
 				{ kind = "lantern", on = "post", at = { -0.9, 6.4, -0.6 } },
 			},
 			actors = {
 				{ id = "hero", expr = { { 576, "Neutral" }, { 604, "Smirk" } }, player = true, on = "post", at = { 2.3, 0, -1.9 }, face = { 0.1, -0.6 }, hold = { R = "shackle" }, clips = { { 576, "Loco_Idle" }, { 604, "Cut_TakePoster" } } },
 			},
 			cam = { { 576, { -2.6, 5.0, -14.0 }, { 0.9, 3.4, -1.0 }, 44, on = "post" }, { 648, { -2.0, 5.0, -13.0 }, { 1.0, 3.4, -1.0 }, 42, on = "post" } }, -- 0.1.172: 13 studs back (the hero filled the frame)
-			sounds = { { 580, "BlkFlap", 0.6 }, { 616, "BlkFlap", 0.5 } },
+			beds = { { "CutBedRain", 1 }, { "CutBedShore", 0.4 } },
+			sounds = { { 580, "CutPaperFlutter", 0.6 }, { 604, "CutChainRattle", 0.4 }, { 616, "CutPaperTear", 0.9 }, { 624, "CutPaperFlutter", 0.4 } },
 		},
 		{ -- 8: the hero crumples it and hurls it into the sea, the wrecked hulk on the reef behind -> title card
 			n = 8, from = 648, to = 720, pace = "twos", ones = { { 650, 662 } }, impact = {},
@@ -730,7 +751,8 @@ CS.List.Outlaw = {
 				{ id = "hero", expr = { { 648, "Grim" } }, player = true, at = { 0, 0, 0 }, face = { -60, -141 }, hold = { L = "shackle" }, clips = { { 648, "Cut_Throw" } } },
 			},
 			cam = { { 648, { 9.5, 7.5, 10.0 }, { -5.5, 3.6, -12.9 }, 48, snap = true }, { 720, { 9.8, 7.7, 10.5 }, { -5.5, 3.8, -12.9 }, 46, snap = true } }, -- 0.1.171: further back (the head filled the frame)
-			sounds = { { 650, "BlkFlap", 0.5 }, { 662, "Whoosh", 0.7 }, { 672, "RewardLegend", 0.6 }, { 700, "Splash", 0.3 } },
+			beds = { { "CutBedRain", 0.8 }, { "CutBedStormSurf", 0.6 } },
+			sounds = { { 650, "CutPaperCrumple", 0.9 }, { 662, "Whoosh", 0.7 }, { 672, "RewardLegend", 0.6 }, { 700, "Splash", 0.3 } },
 		},
 	},
 }

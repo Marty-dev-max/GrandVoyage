@@ -6617,3 +6617,17 @@ New version notes go at the END of the remake section.
     clearing a name was free and naming an unnamed pet was free, so clear-then-name skipped Pets.RenameCost;
     `pet.renamed` (saved) now stays set once a pet has had a name. Shots: notes folder pets-v3-74/.
     Studio MCP screen_capture timed out mid-check (viewport rendering fine): a computer-use window screenshot works.
+  * 0.1.445-remake (owner, 12 Dec, via the coordinator: cutscenes v3, part 4 = Outlaw):
+    - Shot 1: the Navy prison ship now SAILS INTO FRAME. It moves along its own heading (face 40,160) from 140 studs
+      back, linear, with a white wake (MARINE_SHIP has wake = 1). The lens is side-on to the course and pans with the
+      ship from (-10,8,-30) to the ship. The flat `wave` prop is gone (the owner rejected flat water effects in the
+      Castaway notes).
+    - The hero's own WANTED poster (shot 7): posterGui `target = "hero"` photographs a still copy of the local
+      character (portraitModel: Archivable clone, scripts and sounds stripped) in sepia, named with the player's
+      DisplayName; Navy seal, 5,000. It uses the 0.1.443 paper strips, so it bends when torn off and carried.
+    - Score: CutMusicStorm in the prison ship (0..336), then CutMusicOutlaws (APM "Outlaws") from the wreck on.
+      Beds: CutBedRain (Rain Heavy 1) and CutBedStormSurf, played low through the hull in the hold. SFX: chain
+      rattle, keys jingle, jail cell door, hull groan, wood splinter on the reef hit, paper tear and flutter, paper
+      crumple (ProSoundEffects). Voices: Marine Jailer + Rattle Jack entries (used once Cutscenes.Voice is set).
+    - Checked offline: test.luau ALL CHECKS PASSED, selene 0 errors, ui_harness NO RUNTIME ERRORS. Not checked in
+      Studio yet.

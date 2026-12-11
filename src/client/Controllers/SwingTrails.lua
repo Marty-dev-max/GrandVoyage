@@ -702,6 +702,18 @@ function SwingTrails.Start()
 	for _, m in ipairs(CollectionService:GetTagged("ShipCrew")) do
 		mob(m)
 	end
+	-- 0.1.431: your crew's sailors swing player combos too (Services/CrewBody rigs)
+	local function crew(m)
+		task.delay(0.5, function()
+			if m.Parent and m:GetAttribute("CrewRig") then
+				watch(m)
+			end
+		end)
+	end
+	for _, m in ipairs(CollectionService:GetTagged("CrewFollower")) do
+		crew(m)
+	end
+	CollectionService:GetInstanceAddedSignal("CrewFollower"):Connect(crew)
 end
 
 return SwingTrails

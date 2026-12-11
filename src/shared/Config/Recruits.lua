@@ -25,6 +25,26 @@ R.Professions = {
 R.ProfOrder = { "Gunner", "Rower", "Carpenter", "Cook" }
 R.Caps = { reload = 0.4, speed = 0.3, repair = 0.02, heal = 0.04 }
 
+-- 0.1.431 (owner, 12 Dec: "crew fight like players"): the weapon each profession carries ashore (a player weapon type:
+-- its combo, stance, skill clip and held model come from AnimClips.Weapons / WeaponService). ranged = keeps `range`
+-- studs off and shoots; blade = a BladeModel spec for Sword types (the Cook's kitchen cleaver).
+R.ProfWeapon = {
+	Gunner = { type = "Slingshot", ranged = true, range = 26, label = "Slingshot" },
+	Rower = { type = "StormBaton", label = "Oar Staff" },
+	Carpenter = { type = "Hammer", label = "Mallet" },
+	Cook = { type = "Sword", label = "Cleaver",
+		blade = { form = "Cutlass", hilt = "cross", blade = "C9D0D6", edge = "F2F5F7", guard = "5A3A22", wrap = "7A5230", pommel = "5A3A22", scabbard = "4A3222" } },
+}
+-- how a following sailor fights (RecruitService followTick + Services/CrewBody):
+--   SkillEvery s between skills (the weapon's skill clip wound up, SkillMult x damage, SkillRadius splash around the target)
+--   DashFar: further than this from where they want to be = a dash (DashSpeed x walk speed for DashTime s, DashEvery cooldown)
+--   Holster s without a fight = weapon back on the body; ShotSpeed studs/s for the Gunner's pebble
+R.Fight = { SkillEvery = 9, SkillMult = 1.8, SkillRadius = 7, SkillWind = 0.55, DashFar = 22, DashSpeed = 2.6, DashTime = 0.35,
+	DashEvery = 2.5, Holster = 8, ShotSpeed = 120, RunAt = 9 }
+function R.WeaponOf(r)
+	return R.ProfWeapon[type(r) == "table" and r.prof or ""] or R.ProfWeapon.Rower
+end
+
 -- tiers (stars): name + color, how often they turn up, what they ask
 R.Tiers = {
 	{ name = "Deckhand", color = Color3.fromRGB(190, 190, 200) },

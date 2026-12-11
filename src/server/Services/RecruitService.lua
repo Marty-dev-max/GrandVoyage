@@ -15,6 +15,7 @@ local ItemDB = require(ReplicatedStorage.Shared.Modules.ItemDB)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local VoxelChar = require(ReplicatedStorage.Shared.Modules.VoxelChar)
 local ModelFactory = require(script.Parent.Parent.World.ModelFactory)
+local CrewBody = require(script.Parent.CrewBody) -- 0.1.431: followers are real R15 rigs that fight like players
 local Formulas = require(ReplicatedStorage.Shared.Modules.Formulas)
 local Reach = require(ReplicatedStorage.Shared.Modules.Reach)
 local Islands = require(ReplicatedStorage.Shared.Config.Islands)
@@ -33,6 +34,7 @@ groundParams.FilterType = Enum.RaycastFilterType.Exclude
 
 function RS.Init(registry)
 	R = registry
+	CrewBody.R = registry
 end
 
 local function keyOf(t, slot)
@@ -309,19 +311,59 @@ local function paintHp(f, v)
 	end
 end
 
+-- HP bar (0.1.49). 0.1.431 (owner: "only the name and job show"): it hung under the name tag, outside the tag's own
+-- box, so it never drew. Now its own billboard in the gap between the head and the name tag, fixed pixels like the
+-- monster bars, seen from further away than the name (110 studs). Followers and ship deck figures both get one.
+-- Returns the fill frame (paintHp sizes it).
+function RS.CrewBar(m)
+	local old = m:FindFirstChild("CrewBar")
+	if old then
+		old:Destroy()
+	end
+	local hb = Instance.new("BillboardGui")
+	hb.Name = "CrewBar"
+	hb.Adornee = m.PrimaryPart
+	hb.Size = UDim2.fromOffset(92, 9)
+	hb.MaxDistance = 110
+	hb.LightInfluence = 0
+	local cfTop, sizeTop = m:GetBoundingBox()
+	hb.StudsOffsetWorldSpace = Vector3.new(0, cfTop.Position.Y + sizeTop.Y / 2 - m.PrimaryPart.Position.Y + 0.4, 0)
+	hb.Parent = m
+	local back = Instance.new("Frame")
+	back.Name = "CrewHp"
+	back.AnchorPoint = Vector2.new(0.5, 0.5)
+	back.Position = UDim2.fromScale(0.5, 0.5)
+	back.Size = UDim2.new(1, -4, 1, -3)
+	back.BackgroundColor3 = Color3.fromRGB(12, 24, 44) -- 0.1.360 (owner): crew bars are blue, square (client adds the gloss)
+	back.BorderSizePixel = 0
+	back.Parent = hb
+	local bar = Instance.new("Frame")
+	bar.Name = "Fill"
+	bar.BackgroundColor3 = Color3.fromRGB(64, 150, 240)
+	bar.BorderSizePixel = 0
+	bar.Size = UDim2.fromScale(1, 1)
+	bar.Parent = back
+	return bar
+end
+
 local function spawnFollower(player, r, pos)
-	local m = VoxelChar.Preview(Recruits.Look(r), r.race, r.variant, nil, { lite = true })
-	m.Name = r.name
-	m.PrimaryPart.Name = "HumanoidRootPart"
-	for _, d in ipairs(m:GetDescendants()) do
-		if d:IsA("BasePart") then
-			d.Anchored = true
-			d.CanCollide = false
-			d.CanQuery = false
-			d.CanTouch = false
-			d:SetAttribute("NoVoxel", true)
+	-- 0.1.431 (owner: "fight like a player"): a real R15 rig (Services/CrewBody); the old block preview if that fails
+	local okRig, m = pcall(CrewBody.Build, r)
+	if not okRig or not m then
+		warn("[RecruitService] crew rig failed, block preview used: " .. tostring(m))
+		m = VoxelChar.Preview(Recruits.Look(r), r.race, r.variant, nil, { lite = true })
+		m.PrimaryPart.Name = "HumanoidRootPart"
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+				d:SetAttribute("NoVoxel", true)
+			end
 		end
 	end
+	m.Name = r.name
 	local bbCF, bbSize = m:GetBoundingBox()
 	local footDrop = m.PrimaryPart.Position.Y - (bbCF.Position.Y - bbSize.Y / 2)
 	m:PivotTo(CFrame.new(pos + Vector3.new(0, footDrop, 0)))
@@ -333,25 +375,17 @@ local function spawnFollower(player, r, pos)
 	local bb = ModelFactory.Billboard(m.PrimaryPart, r.name, prof.icon .. " " .. prof.name, Recruits.Tier(r).color, 5.2)
 	bb.Size = UDim2.new(6, 0, 1.6, 0)
 	bb.MaxDistance = 45
-	ModelFactory.PlateOver(bb, m, 0.6) -- 0.1.266: over the head, not across it
-	-- HP bar under the name tag (0.1.49)
-	local back = Instance.new("Frame")
-	back.Name = "CrewHp"
-	back.AnchorPoint = Vector2.new(0.5, 0)
-	back.Position = UDim2.new(0.5, 0, 1, 2)
-	back.Size = UDim2.new(0.7, 0, 0, 5)
-	back.BackgroundColor3 = Color3.fromRGB(12, 24, 44) -- 0.1.360 (owner): crew bars are blue, square (client adds the gloss)
-	back.BorderSizePixel = 0
-	back.Parent = bb
-	local bar = Instance.new("Frame")
-	bar.Name = "Fill"
-	bar.BackgroundColor3 = Color3.fromRGB(64, 150, 240)
-	bar.BorderSizePixel = 0
-	bar.Size = UDim2.fromScale(1, 1)
-	bar.Parent = back
+	ModelFactory.PlateOver(bb, m, 0.75) -- 0.1.266: over the head, not across it
+	local bar = RS.CrewBar(m) -- HP bar over the head (0.1.49; its own billboard since 0.1.431)
 	m.Parent = followFolder
 	CollectionService:AddTag(m, "CrewFollower")
 	local f = { model = m, pos = pos, r = r, nextHit = 0, bar = bar }
+	if m:GetAttribute("CrewRig") then
+		local okSet, why = pcall(CrewBody.Setup, f) -- loops, profession weapon, its clips
+		if not okSet then
+			warn("[RecruitService] crew body setup: " .. tostring(why))
+		end
+	end
 	-- 0.1.50: a knocked-out sailor can be helped up by the captain or a party member (hold E)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "CrewRevivePrompt"
@@ -539,6 +573,9 @@ local function hurtCrew(player, f, v, dmg)
 	v.lastFight = os.clock()
 	v.hurtAt = os.clock()
 	Net.FX("CrewHurt", { model = f.model, amount = dmg }, f.pos, 150)
+	if f.hum then
+		CrewBody.Hurt(f) -- 0.1.431: the player Hurt flinch
+	end
 	if v.hp <= 0 then
 		v.downUntil = os.clock() + CREW.DownTime
 		f.path = nil
@@ -597,9 +634,10 @@ local function crewAtk(player, r)
 end
 
 -- one blow at a player (0.1.72): PvP damage through block / dodge / parry, killer = the captain
-local function hitPlayer(player, f, enemy)
-	local atk = crewAtk(player, f.r)
-	task.delay(0.25, function()
+-- 0.1.431: delay = the swing's strike frame (CrewBody), mult = a skill's extra damage
+local function hitPlayer(player, f, enemy, delay, mult)
+	local atk = crewAtk(player, f.r) * (mult or 1)
+	task.delay(delay or 0.25, function()
 		local td = R.PlayerService.Derived(enemy)
 		if not (td and f.model.Parent and R.PvPService.CanFight(player, enemy)) then
 			return
@@ -612,14 +650,22 @@ local function hitPlayer(player, f, enemy)
 	end)
 end
 
-local function hitMob(player, f, foe)
-	local atk = crewAtk(player, f.r)
+local function hitMob(player, f, foe, delay, mult, splash)
+	local atk = crewAtk(player, f.r) * (mult or 1)
 	if math.random() < CREW.Taunt then
 		foe.crewTaunt = f -- this one turns on the sailor for a while
 	end
-	task.delay(0.25, function()
+	task.delay(delay or 0.25, function()
 		if not foe.dead then
 			R.MonsterService.Damage(foe, (Formulas.Damage(atk, foe.def.def or 0, 1, 5)), player, false)
+		end
+		-- 0.1.431: a skill also hits the monsters standing round the target (splash studs from its body)
+		if splash and foe.root then
+			for _, mob in ipairs(R.MonsterService.InRadius(foe.root.Position, splash)) do
+				if mob ~= foe and not mob.dead and mob.target ~= nil then
+					R.MonsterService.Damage(mob, (Formulas.Damage(atk * 0.6, mob.def.def or 0, 1, 5)), player, false)
+				end
+			end
 		end
 	end)
 end
@@ -830,9 +876,16 @@ local function syncDeck(player, ship, captainAboard)
 			local g = old[seed]
 			if not g or g.model ~= fig then
 				g = { model = fig, r = r, nextHit = 0, guard = true }
+				-- 0.1.431 (owner: an HP bar over every crew NPC): deck figures too
+				local fill = fig:FindFirstChild("CrewBar") and fig.CrewBar:FindFirstChild("Fill", true)
+				g.bar = fill or RS.CrewBar(fig)
 			end
 			g.r = r
 			g.pos = fig.PrimaryPart.Position
+			if g.bar then
+				local gv = vitalOf(player, r)
+				g.bar.Size = UDim2.fromScale(math.clamp(gv.hp / gv.max, 0, 1), 1)
+			end
 			mine[seed] = g
 		end
 	end
@@ -933,6 +986,55 @@ end
 
 -- CR2 / CR3 ticks (defined with the orders below)
 local lookoutTick, boardTick, errandTick, endBoarding
+
+-- 0.1.431 (owner: crew fight like players): one blow of a following sailor. Rigs (CrewBody) swing their profession
+-- weapon's player combo (damage on the clip's strike frame), a skill every Fight.SkillEvery s (wound-up skill clip,
+-- SkillMult x damage + a splash), the Gunner's pebble flies to the target. The old block preview keeps its punch.
+local FIGHT = Recruits.Fight
+local function crewBlow(player, f, now, foe, enemy, enemyRoot)
+	local wpn = f.wpn
+	local at = foe and foe.root.Position or enemyRoot.Position
+	local t, skill, mult = 0.25, false, 1
+	if f.hum then
+		f.foeKey = foe or enemy
+		f.skillAt = f.skillAt or now + FIGHT.SkillEvery * 0.4
+		skill = now >= f.skillAt
+		if skill then
+			f.skillAt = now + FIGHT.SkillEvery
+			CrewBody.Skill(f)
+			t = FIGHT.SkillWind
+			f.nextHit = now + FIGHT.SkillWind + CREW.AttackEvery
+		else
+			t = CrewBody.Swing(f, now)
+			local gap = CrewBody.Gap(f)
+			f.nextHit = now + gap
+			mult = gap / CREW.AttackEvery -- quick string hits hit softer, the finisher harder: same damage a second as before
+		end
+	else
+		f.nextHit = now + CREW.AttackEvery
+		Net.FX("CrewSwing", { model = f.model }, f.pos, 150)
+	end
+	if wpn and wpn.ranged then
+		local from = f.pos + Vector3.new(0, 4.2, 0)
+		local flight = (at - from).Magnitude / FIGHT.ShotSpeed
+		task.delay(t, function()
+			if f.model.Parent then
+				Net.FX("CrewShot", { from = from, to = at, sling = true, big = skill or nil }, f.pos, 200)
+			end
+		end)
+		t += flight
+	end
+	if skill then
+		task.delay(t, function()
+			Net.FX("Slam", { pos = at, radius = FIGHT.SkillRadius }, at, 160)
+		end)
+	end
+	if foe then
+		hitMob(player, f, foe, t, skill and FIGHT.SkillMult or mult, skill and FIGHT.SkillRadius or nil)
+	else
+		hitPlayer(player, f, enemy, t, skill and FIGHT.SkillMult or mult)
+	end
+end
 
 local function followTick(dt)
 	local ignore = { followFolder }
@@ -1099,6 +1201,8 @@ local function followTick(dt)
 					end
 				else
 					f.r = r
+					local from = f.pos
+					local reach = (f.wpn and f.wpn.ranged) and f.wpn.range or CREW.Reach -- 0.1.431: the Gunner keeps off and shoots
 					-- 0.1.192 (owner): the spot to walk to is on the ground. A captain flying = they run along the ground
 					-- under you; a captain up a roof or a cliff = they climb what they can and wait at the foot of it.
 					if not (foe or enemy or helpTarget) then
@@ -1118,9 +1222,20 @@ local function followTick(dt)
 						local to, jump = stepTarget(f, goal, now)
 						local d = to - f.pos
 						local flat = Vector3.new(d.X, 0, d.Z)
-						local stop = ((foe or enemy) and to == goal) and CREW.Reach or (helpTarget and to == goal) and 2.5 or (to == goal and 0.5 or 0)
+						local stop = ((foe or enemy) and to == goal) and reach or (helpTarget and to == goal) and 2.5 or (to == goal and 0.5 or 0)
 						local move = math.max(0, flat.Magnitude - stop)
 						local speed = CREW.Speed * (flat0 > 20 and 1.6 or 1)
+						-- 0.1.431: far behind = a dash burst like the player's Q (afterimages + speed lines), on a cooldown
+						if f.hum and move > FIGHT.DashFar and now >= (f.dashReady or 0) then
+							f.dashUntil, f.dashReady = now + FIGHT.DashTime, now + FIGHT.DashEvery
+							CrewBody.Dash(f)
+							local lift = Vector3.new(0, f.model:GetAttribute("FootDrop") or 3, 0)
+							local len = math.min(move, CREW.Speed * FIGHT.DashSpeed * FIGHT.DashTime)
+							Net.FX("Dash", { char = f.model, from = f.pos + lift, to = f.pos + lift + flat.Unit * len }, f.pos, 200)
+						end
+						if now < (f.dashUntil or 0) then
+							speed = CREW.Speed * FIGHT.DashSpeed
+						end
 						local stepped = move <= 0
 						if move > 0 then
 							-- 0.1.196: walk the tick's distance in short hops (SubStep studs). One long step (up to
@@ -1133,6 +1248,10 @@ local function followTick(dt)
 								local g = stepGround(f.pos, f.pos + dir * hop, ignore, jump and CREW.JumpClimb or nil)
 								if not g then
 									break
+								end
+								if f.hum and g.Y - f.pos.Y > 1.6 and now - (f.climbAt or 0) > 0.6 then
+									f.climbAt = now -- 0.1.431: a pull up the ledge (the player's climb clip)
+									CrewBody.Climb(f)
 								end
 								f.pos = g
 								stepped = true
@@ -1162,24 +1281,24 @@ local function followTick(dt)
 						v.lastFight = now
 						f.model:SetAttribute("Face", foe.root.Position)
 						mobStrikes(player, f, v, foe, now)
-						if now >= f.nextHit and Reach.Gap(f.pos, foe.model) <= CREW.Reach + 1 then
-							f.nextHit = now + CREW.AttackEvery
-							Net.FX("CrewSwing", { model = f.model }, f.pos, 150)
-							hitMob(player, f, foe)
+						if now >= f.nextHit and Reach.Gap(f.pos, foe.model) <= reach + 1 then
+							crewBlow(player, f, now, foe)
 						end
 					elseif enemy then
 						v.lastFight = now
 						f.model:SetAttribute("Face", enemyRoot.Position)
 						local gap = enemyRoot.Position - f.pos
-						if now >= f.nextHit and Vector3.new(gap.X, 0, gap.Z).Magnitude <= CREW.Reach + 1.5 and math.abs(gap.Y) < 6 then
-							f.nextHit = now + CREW.AttackEvery
-							Net.FX("CrewSwing", { model = f.model }, f.pos, 150)
-							hitPlayer(player, f, enemy)
+						if now >= f.nextHit and Vector3.new(gap.X, 0, gap.Z).Magnitude <= reach + 1.5 and math.abs(gap.Y) < 6 then
+							crewBlow(player, f, now, nil, enemy, enemyRoot)
 						end
 					else
 						f.model:SetAttribute("Face", nil)
 					end
 					paintHp(f, v)
+					if f.hum then
+						local moved = Vector3.new(f.pos.X - from.X, 0, f.pos.Z - from.Z).Magnitude
+						CrewBody.Step(f, moved / math.max(dt, 0.05), (foe or enemy) ~= nil, now < v.downUntil, now)
+					end
 				end
 			end
 			for seed, f in pairs(mine) do

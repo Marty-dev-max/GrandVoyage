@@ -192,9 +192,15 @@ local function equipped(player)
 end
 
 -- put the right things where they belong for this character's weapon type and state
-local function dress(char, wType, out)
+local function dress(char, wType, out, npc)
 	clear(char, "GVWeapon")
-	local id, spec, itemModel = equipped(Players:GetPlayerFromCharacter(char))
+	-- 0.1.431: npc = { spec, model } for a crew sailor (Services/CrewBody): no player, no equipped item
+	local id, spec, itemModel
+	if npc then
+		id, spec, itemModel = "", npc.spec, npc.model
+	else
+		id, spec, itemModel = equipped(Players:GetPlayerFromCharacter(char))
+	end
 	local list = out and DRAWN[wType] or HOLSTERED[wType]
 	-- 0.1.90 (owner: boss weapons hung oddly at the hip): no scabbard for these forms. Claws stay worn on the hands;
 	-- axes / saw blades rest across the back (a second one crosses it), like the Phantom Edge third blade
@@ -227,6 +233,16 @@ local function dress(char, wType, out)
 	char:SetAttribute("WeaponItem", id) -- UI.CharacterView reads it to hold the same blade
 	char:SetAttribute("Weapon", wType)
 	char:SetAttribute("WeaponOut", out == true)
+end
+
+-- 0.1.431 (owner: crew fight like players): a crew sailor's rig carries its profession weapon the player way: drawn in
+-- the hands while fighting, holstered on the body when calm, worn gear (the Gunner's sling bag) always
+function WS.DressNpc(char, wType, out, npc)
+	dress(char, wType, out, npc or {})
+	if char:GetAttribute("GearFor") ~= wType then
+		char:SetAttribute("GearFor", wType)
+		mount(char, WORN[wType], "GVGear")
+	end
 end
 
 local function wearGear(char, wType)

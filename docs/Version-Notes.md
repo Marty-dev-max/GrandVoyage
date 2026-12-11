@@ -6285,3 +6285,28 @@ New version notes go at the END of the remake section.
       quest popping up on the first sail, the T13 dialog, the conch landing in old saves, an order by phone.
       Open question for the owner: Config/EchoConch HideChat = true hides the Roblox chat window for anyone carrying a
       conch, and now every player past Daybreak carries one.
+  * 0.1.431-remake (owner, 12 Dec: crew NPCs: "an HP bar over each, the weapon of their job, move and fight like a
+    player"): following sailors are real R15 rigs now (new `Services/CrewBody`, not a service: RecruitService requires
+    it). CrewBody.Build = the voxel monster recipe (one cached CreateHumanoidModelFromDescription rig, cloned,
+    VoxelChar.Apply with the sailor's look), root anchored, every part CanQuery/CanCollide/CanTouch off, Humanoid
+    EvaluateStateMachine off, attr CrewRig. The server keeps the logical spot (attr At, followTick unchanged);
+    Controllers/RecruitLife only glides the root of a CrewRig (no hand-made limb swing) and lays it down when Down.
+    Clips play on the server Animator (replicate): R15 idle + Loco_Run (weight/rate follow the tick's speed), the
+    weapon's stance + stanceLegs while fighting, the weapon's player combo through MobFighter.Pick / Play / Gap
+    (strike frame, hitstop, crossfade; damage lands on the strike frame; a blow's damage x gap / AttackEvery so the
+    damage a second stays as before), a skill every Recruits.Fight.SkillEvery 9 s (weapon skill clip wound up
+    SkillWind 0.55 s, x1.8 damage + a 7-stud splash on engaged monsters, Slam FX), a dash burst further than DashFar
+    22 studs (x2.6 speed 0.35 s, cooldown 2.5 s, the player Dash FX: afterimages + speed lines), Parkour_Climb on a
+    step up > 1.6 studs, Hurt when hit (hurtCrew). Weapons (`Recruits.ProfWeapon`, `R.WeaponOf`): Gunner Slingshot
+    (ranged: stops 26 studs off, pebble CrewShot `sling` FX with SlingSnap, flight time added to the hit), Rower Oar
+    Staff (StormBaton), Carpenter Mallet (Hammer), Cook Cleaver (Sword + a BladeModel Cutlass spec). Carried by new
+    `WeaponService.DressNpc` (dress() takes an npc {spec, model} instead of the player's equipped item): drawn while
+    fighting, holstered after Fight.Holster 8 s, worn gear (sling bag) always. SwingTrails watches CrewRig followers.
+    HP bar: the old bar sat under the name tag OUTSIDE the tag's box and never drew; `RS.CrewBar(m)` = its own
+    BillboardGui "CrewBar" (92 x 9 px, MaxDistance 110) between the head and the name tag, kept name "CrewHp" so
+    CreatureAnim still dresses it; ship deck figures get one too (filled from their vitals each deck sync). A rig
+    build error falls back to the old block preview (+ its punch). Checked offline: test.luau block "crew fight like
+    players", selene 0 errors, ui_harness PC + phone NO RUNTIME ERRORS (bars shot: crew bar under the name), pose
+    renders of the four combos + run / dash / climb / Hurt (side-session-notes .../crew-npc-v2). NOT checked in Studio
+    (OWNER PUBLISH active): rig animating with an anchored root, weapon mount on the rig, bar height, dash FX on a
+    rig, KO lying pose of a rig, deck figure bars.

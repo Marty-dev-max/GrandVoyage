@@ -619,7 +619,9 @@ do
 				UI.Text(plate, pd[2], 10, Color3.new(1, 1, 1), "Display", { Size = UDim2.new(1, 0, 0, 18), TextWrapped = false, ZIndex = 52 })
 				UI.Text(plate, pd[3], 9, Color3.new(1, 1, 1), "Display", { Position = UDim2.fromOffset(0, 20), Size = UDim2.new(1, 0, 0, 15), TextWrapped = false, ZIndex = 52 })
 				if pd[1] == "crew" then
-					local back = UI.New("Frame", { Name = "CrewHp", Size = UDim2.new(0.7, 0, 0, 5), Position = UDim2.new(0.15, 0, 1, -12), BackgroundColor3 = Color3.fromRGB(12, 24, 44), BorderSizePixel = 0, ZIndex = 52, Parent = plate })
+					-- 0.1.431: its own "CrewBar" billboard (92 x 9 px) under the name tag, between the tag and the head
+					local hb = UI.New("Frame", { Name = "CrewBar", Size = UDim2.fromOffset(92, 9), Position = UDim2.fromOffset(24, 40), BackgroundTransparency = 1, ZIndex = 52, Parent = plate })
+					local back = UI.New("Frame", { Name = "CrewHp", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -4, 1, -3), BackgroundColor3 = Color3.fromRGB(12, 24, 44), BorderSizePixel = 0, ZIndex = 52, Parent = hb })
 					UI.New("Frame", { Name = "Fill", Size = UDim2.fromScale(0.7, 1), BackgroundColor3 = Color3.fromRGB(64, 150, 240), BorderSizePixel = 0, ZIndex = 52, Parent = back })
 					CreatureAnim.DressCrewBar(plate)
 				else

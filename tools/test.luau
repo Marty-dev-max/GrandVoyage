@@ -2240,6 +2240,30 @@ do
 	check(far and not Ch.Known(far.id, {}, 1) and Ch.Known(far.id, {}, 1, { [far.id] = true }), "CR3: scouted islands count as charted")
 	print("  crew orders CR2 / CR3:", errors == before)
 end
+-- 0.1.431: crew sailors fight like players (Services/CrewBody): every profession carries a player weapon type
+do
+	local before = errors
+	local Rc = req(Shared.Config.Recruits)
+	local Clips = req(Shared.Config.AnimClips)
+	for _, prof in ipairs(Rc.ProfOrder) do
+		local w = Rc.ProfWeapon[prof]
+		check(w ~= nil, "crew weapon: none for " .. prof)
+		local cfg = w and Clips.Weapons[w.type]
+		check(cfg ~= nil and cfg.combo ~= nil and #cfg.combo >= 2, "crew weapon: no player combo for " .. prof)
+		for _, c in ipairs(cfg and cfg.combo or {}) do
+			check(Clips[c] ~= nil, "crew weapon: missing clip " .. c)
+		end
+		check(not w.ranged or (w.range or 0) > 10, "crew weapon: ranged " .. prof .. " needs a range")
+		check(w.type ~= "Sword" or w.blade ~= nil, "crew weapon: a Sword needs a blade spec (" .. prof .. ")")
+	end
+	check(Rc.WeaponOf({ prof = "Nope" }) ~= nil, "crew weapon: unknown profession falls back")
+	local F = Rc.Fight
+	check(F and F.SkillEvery > 0 and F.SkillMult > 1 and F.DashSpeed > 1 and F.Holster > 0, "crew fight numbers")
+	for _, c in ipairs({ "Hurt", "Parkour_Climb", "Loco_SprintStart", "Loco_Run" }) do
+		check(Clips[c] ~= nil, "crew body: missing clip " .. c)
+	end
+	print("  crew fight like players (0.1.431):", errors == before)
+end
 -- 0.1.289 Ships v3 N6: crew loyalty (food + Ideals, no wages)
 do
 	local before = errors

@@ -2804,6 +2804,9 @@ local fxSounds = {
 		return "Whoosh", modelPos(d.model)
 	end,
 	CrewShot = function(d)
+		if d.sling then
+			return "SlingSnap", d.from -- 0.1.431: a following Gunner's slingshot
+		end
 		return "MusketShot", d.from
 	end,
 	CrewHurt = function(d)

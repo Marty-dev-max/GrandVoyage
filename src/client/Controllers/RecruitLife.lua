@@ -4,6 +4,8 @@
 -- 0.1.47: crew that FOLLOW their captain (tag "CrewFollower", RecruitService followTick) use the same walk: they go to
 -- the model's "At" attribute (the server's spot for them), face "Face" while fighting, punch on the "CrewSwing" FX.
 -- 0.1.49: attr "Down" = knocked out (lie on the back), FX "CrewHurt" = red flash.
+-- 0.1.431: followers are real R15 rigs (attr "CrewRig", Services/CrewBody): only their anchored root is glided here,
+-- the server's clips (run, stance, combo, skills, dash, climb, Hurt) move the limbs through the Animator.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
@@ -36,7 +38,10 @@ local function build(model)
 	local _, yaw = cf:ToEulerAnglesYXZ()
 	local st = { model = model, root = root, parts = {}, rel = {}, kind = {}, side = {}, pos = cf.Position, yaw = yaw,
 		home = Vector3.new(home.X, cf.Position.Y, home.Z), waitUntil = os.clock() + math.random() * 3, phase = 0,
-		follow = CollectionService:HasTag(model, "CrewFollower"), swingAt = 0 }
+		follow = CollectionService:HasTag(model, "CrewFollower"), swingAt = 0, rig = model:GetAttribute("CrewRig") == true }
+	if st.rig then
+		return st
+	end
 	for _, d in ipairs(model:GetDescendants()) do
 		if d:IsA("BasePart") then
 			local rel = cf:ToObjectSpace(d.CFrame)
@@ -111,6 +116,14 @@ local function step(st, dt, me)
 		swing = 0
 		rootCF = CFrame.new(st.pos - Vector3.new(0, drop - 0.6, 0)) * CFrame.Angles(0, st.yaw, 0) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.new(0, drop, 0)
 	end
+	if st.rig then
+		-- the limbs are animated by the server's clips: move the anchored root only (no bob, no hand-made swing)
+		if not (st.follow and st.model:GetAttribute("Down")) then
+			rootCF = CFrame.new(st.pos) * CFrame.Angles(0, st.yaw, 0)
+		end
+		st.root.CFrame = rootCF
+		return
+	end
 	local punch = math.clamp(1 - math.abs((now - st.swingAt) / 0.18 - 1), 0, 1) -- 0 -> 1 -> 0 over 0.36 s
 	local walk = moving and 1 or 0
 	-- torso leans into the walk a touch; legs swing at the hips, the trailing leg bends at the knee; arms swing
@@ -173,7 +186,13 @@ function RecruitLife.Start()
 			-- CR1: a deck guard fires from their post at a boarder (ship figures are welded: no walk, no punch)
 			local ok, VFX = pcall(require, script.Parent.VFX)
 			if ok and VFX.Projectile then
-				VFX.Projectile(d.from, d.to, Color3.fromRGB(255, 230, 120), 0.6, 0.16, 0.5)
+				if d.sling then
+					-- 0.1.431: a following Gunner's slingshot pebble (bigger on its skill shot)
+					local flight = (d.to - d.from).Magnitude / Recruits.Fight.ShotSpeed
+					VFX.Projectile(d.from, d.to, Color3.fromRGB(190, 180, 165), d.big and 1.1 or 0.55, flight, 0.4)
+				else
+					VFX.Projectile(d.from, d.to, Color3.fromRGB(255, 230, 120), 0.6, 0.16, 0.5)
+				end
 			end
 		elseif kind == "CrewHurt" and type(d) == "table" and typeof(d.model) == "Instance" and d.model.Parent then
 			-- 0.1.49: a monster hit a following sailor: quick red flash

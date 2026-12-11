@@ -286,6 +286,9 @@ function PetS.Start()
 		text = string.gsub(string.gsub(text, "^%s+", ""), "%s+$", "")
 		text = string.gsub(text, "%s+", " ")
 		if text == "" then
+			if pet.name ~= nil and pet.name ~= "" then
+				pet.renamed = true -- 0.1.448: pets named before 0.1.444 have no flag; clearing must not make the next name free
+			end
 			pet.name = nil
 			if filtered[player] then
 				filtered[player][pet.uid] = nil

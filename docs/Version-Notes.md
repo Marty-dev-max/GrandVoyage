@@ -6661,3 +6661,6 @@ New version notes go at the END of the remake section.
       This lane does not touch CS.Voice.
     - Checked offline: test.luau ALL CHECKS PASSED, selene 0 errors, ui_harness NO RUNTIME ERRORS. Not checked in
       Studio.
+  * 0.1.448-remake (Studio recheck #74b of 0.1.444 on 0.1.446: PASS, pets show their rolled colours, clear-then-name
+    charged 2,000): clearing a name now also sets `pet.renamed`, so pets named before 0.1.444 (no flag) do not get one
+    free rename after a clear.

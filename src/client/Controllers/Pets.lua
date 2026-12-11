@@ -127,6 +127,17 @@ local function build(key)
 	if custom then
 		local c = custom:Clone()
 		m:SetAttribute("HalfHeight", c:GetAttribute("HalfHeight"))
+		local pal = PetsCfg.DecodePalette(palStr)
+		for _, p in ipairs(c:GetDescendants()) do
+			if p:IsA("BasePart") then
+				local keep, name = PetsCfg.LookPart(p.Name, pal) -- Duck: only the rolled hat / neckwear / face
+				if keep then
+					p.Name = name
+				else
+					p:Destroy()
+				end
+			end
+		end
 		-- pets v3: one voxel part can be several meshes (fixed colours + one per palette slot, same Name), so the
 		-- hinge is taken from the box around every mesh of that part (else the pieces of a leg swing apart)
 		local pivot = c:GetPivot()

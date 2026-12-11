@@ -1,0 +1,87 @@
+{
+ "name": "Duck_1",
+ "voxel": 0.2,
+ "joints": {
+  "Body": {
+   "pivot": [
+    0.0,
+    0.6,
+    1.8
+   ],
+   "parent": null
+  },
+  "Head": {
+   "pivot": [
+    0.0,
+    -0.6,
+    2.8
+   ],
+   "parent": "Body"
+  },
+  "Hat": {
+   "pivot": [
+    0.0,
+    -1.4,
+    4.0
+   ],
+   "parent": "Head"
+  },
+  "Collar": {
+   "pivot": [
+    0.0,
+    -0.7,
+    2.68
+   ],
+   "parent": "Body"
+  },
+  "WingL": {
+   "pivot": [
+    -1.4,
+    0.2,
+    2.4
+   ],
+   "parent": "Body"
+  },
+  "LegL": {
+   "pivot": [
+    -0.72,
+    0.4,
+    0.6
+   ],
+   "parent": "Body"
+  },
+  "WingR": {
+   "pivot": [
+    1.4,
+    0.2,
+    2.4
+   ],
+   "parent": "Body"
+  },
+  "LegR": {
+   "pivot": [
+    0.72,
+    0.4,
+    0.6
+   ],
+   "parent": "Body"
+  },
+  "Tail": {
+   "pivot": [
+    0.0,
+    2.2,
+    2.2
+   ],
+   "parent": "Body"
+  }
+ },
+ "parts": [
+  "Body",
+  "Head",
+  "WingL",
+  "LegL",
+  "WingR",
+  "LegR",
+  "Tail"
+ ]
+}

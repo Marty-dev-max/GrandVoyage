@@ -12,6 +12,9 @@ return {
 	Dragon_1 = 132506288738275, -- pets v3 (0.1.406, tinted, Studio MCP open_cloud_invoke)
 	Dragon_2 = 125224253064909, -- pets v3 (0.1.406, tinted, Studio MCP open_cloud_invoke)
 	Dragon_3 = 102670385225270, -- pets v3 (0.1.406, tinted, Studio MCP open_cloud_invoke)
+	Duck_1 = 90307200694805, -- pets v3 (0.1.410-remake, Duck looks as _v parts, Studio MCP open_cloud_invoke)
+	Duck_2 = 117302288365914, -- pets v3 (0.1.410-remake, Duck looks as _v parts, Studio MCP open_cloud_invoke)
+	Duck_3 = 125766315237367, -- pets v3 (0.1.410-remake, Duck looks as _v parts, Studio MCP open_cloud_invoke)
 	Env_Boulder_1 = 128828294577189,
 	Env_Boulder_2 = 85328401702822,
 	Env_Boulder_3 = 140729853614820,

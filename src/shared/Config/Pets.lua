@@ -27,7 +27,7 @@ P.Palettes = {
 	Duck = {
 		{ rgb(248, 246, 238), rgb(240, 226, 196), rgb(180, 180, 188), rgb(150, 108, 74), rgb(74, 70, 80), rgb(246, 214, 116), rgb(124, 138, 166), rgb(190, 110, 66) },
 		{ rgb(92, 62, 42), rgb(46, 44, 52), rgb(248, 248, 248), rgb(30, 130, 130), rgb(196, 92, 52), rgb(52, 110, 74), rgb(120, 70, 150) },
-		{ rgb(206, 46, 50), rgb(40, 62, 140), rgb(30, 140, 130), rgb(232, 176, 40), rgb(120, 60, 160), rgb(56, 120, 60), rgb(54, 50, 60), rgb(246, 246, 246), rgb(240, 120, 40) },
+		{ rgb(206, 46, 50), rgb(40, 62, 140), rgb(30, 140, 130), rgb(246, 196, 34), rgb(120, 60, 160), rgb(56, 120, 60), rgb(54, 50, 60), rgb(246, 246, 246), rgb(240, 120, 40) },
 	},
 	Monkey = {
 		{ rgb(134, 88, 56), rgb(204, 154, 72), rgb(132, 132, 138), rgb(58, 52, 52), rgb(172, 92, 50), rgb(222, 204, 164) },
@@ -180,6 +180,9 @@ local function near(c1, c2)
 end
 
 -- roll a palette for a new pet (rand(n) -> 1..n; the server passes a Random)
+P.SouwesterYellow = 4 -- Duck accessory pool index of fisherman yellow
+P.SouwesterYellowChance = 65 -- percent
+
 function P.RollPalette(speciesId, rand)
 	local pools = P.Palettes[speciesId]
 	if not pools then
@@ -193,6 +196,10 @@ function P.RollPalette(speciesId, rand)
 	local lk = sp and sp.looks and P.Looks[sp.looks]
 	if lk then
 		pal.hat, pal.neck, pal.mark = rand(#lk.hat), rand(#lk.neck), rand(#lk.mark)
+		-- owner (11 Dec): the sou'wester is fisherman yellow by default; other accessory colours still roll sometimes
+		if lk.hat[pal.hat] == "sou'wester" and rand(100) <= P.SouwesterYellowChance then
+			pal.c = P.SouwesterYellow
+		end
 		-- a marking always shows: re-pick the marking colour while it is too close to the body colour
 		for _ = 1, 8 do
 			if not near(P.PaletteColors(speciesId, pal)[1], pools[2][pal.b]) then
@@ -216,6 +223,19 @@ function P.PaletteColors(speciesId, pal)
 	end
 	local main = pal.r and P.RareCoats[pal.r] or pick(pools[1], pal.a)
 	return { main, pick(pools[2], pal.b), pick(pools[3], pal.c) }
+end
+
+-- Duck look parts (tools/blender/voxel_pets3.py export_duck): every look is in the model as "<Part>_v<n>"
+-- (Head = face marking, Hat = hat, Collar = neckwear; n = pal.mark / pal.hat / pal.neck, 1 = plain / bare).
+-- Returns false for a variant this pet did not roll, else true and the part's real name.
+local LOOK_KEY = { Head = "mark", Hat = "hat", Collar = "neck" }
+function P.LookPart(name, pal)
+	local base, v = string.match(name, "^(%a+)_v(%d+)$")
+	local key = base and LOOK_KEY[base]
+	if not key then
+		return true, name
+	end
+	return tonumber(v) == ((pal and tonumber(pal[key])) or 1), base
 end
 
 -- palette <-> compact string for the "Pet" attribute ("a.b.c.r.hat.neck.mark", 0 = none)

@@ -6044,3 +6044,16 @@ New version notes go at the END of the remake section.
   * 0.1.409-remake: the eat clips are uploaded (Studio MCP open_cloud_invoke, owner account): Food_Eat_S
     116239034575210, Food_Eat_M 110219506508731, Food_Eat_L 137296678064707 (Config/Animations), so every player sees
     the eating animation, not just the eater.
+  * 0.1.410-remake: pets v3 Duck in game (owner OK with 3 fixes: "สั่งไปแก้ 3 จุดแล้วทำในเกมเลย"). voxel_pets3.py:
+    sou'wester = round crown + short front peak + back brim curtain down over the nape (was a flat disc = "red
+    beret"); goggles = two brass octagon cups with dark-teal glass + glint + dark strap (LENS colour; were small
+    rings = clutter); shells = cord + 8 big rounded beads all round the neck (ivory / accessory) + a scallop at the
+    front (were 5 small beads = pink specks). Duck accessory yellow is now (246, 196, 34); `Pets.RollPalette` gives a
+    sou'wester that yellow 65% of the time (`SouwesterYellowChance`, `SouwesterYellow` = 4). duck() puts hats in a
+    "Hat" part (stage 1 tuft = hat 1) and neckwear in "Collar"; look index -1 = not drawn. `export_duck` builds the base
+    (no hat / neck) + one grid per marking / hat / neckwear and exports Head_v<n> / Hat_v<n> / Collar_v<n> into one
+    GLB per stage with one shared texture (n = 1-based like pal.mark / pal.hat / pal.neck). Uploaded Duck_1-3 (Studio
+    MCP open_cloud_invoke), ids in Config/Models. `Pets.LookPart(name, pal)` keeps the rolled variant (nil = 1) and
+    renames it; Controllers/Pets prunes before the hinge boxes, `UI.TintPet` prunes too. Sheets re-rendered
+    (docs/screenshots/pets-v3-Duck*.png). Checked in a Blender render of the GLBs with the game's filter + tint; not
+    in Studio yet.

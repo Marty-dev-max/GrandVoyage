@@ -201,7 +201,7 @@ PALETTES = {
     "Duck": {
         1: [rgb(248, 246, 238), rgb(240, 226, 196), rgb(180, 180, 188), rgb(150, 108, 74), rgb(74, 70, 80), rgb(246, 214, 116), rgb(124, 138, 166), rgb(190, 110, 66)],
         2: [rgb(92, 62, 42), rgb(46, 44, 52), rgb(248, 248, 248), rgb(30, 130, 130), rgb(196, 92, 52), rgb(52, 110, 74), rgb(120, 70, 150)],
-        3: [rgb(206, 46, 50), rgb(40, 62, 140), rgb(30, 140, 130), rgb(232, 176, 40), rgb(120, 60, 160), rgb(56, 120, 60), rgb(54, 50, 60), rgb(246, 246, 246), rgb(240, 120, 40)],
+        3: [rgb(206, 46, 50), rgb(40, 62, 140), rgb(30, 140, 130), rgb(246, 196, 34), rgb(120, 60, 160), rgb(56, 120, 60), rgb(54, 50, 60), rgb(246, 246, 246), rgb(240, 120, 40)],
     },
     "Monkey": {
         1: [rgb(134, 88, 56), rgb(204, 154, 72), rgb(132, 132, 138), rgb(58, 52, 52), rgb(172, 92, 50), rgb(222, 204, 164)],
@@ -502,6 +502,7 @@ DUCK_NECKS = ["none", "scarf", "shells", "rope"]
 DUCK_MARKS = ["plain", "eyestripe", "mask", "spots", "blaze", "cheeks", "eyering"]
 FELT = rgb(44, 40, 50)
 GLASS = rgb(150, 214, 226)
+LENS = rgb(44, 120, 140)
 
 
 def head_ring(hc, hr, zr, pad=0.5):
@@ -568,17 +569,22 @@ def duck_hat(P, hc, hr, s, hat, hb):
         for sx in (-1, 1):
             P.tube([(x, bk + 0.6 * s, hb + 1.4 * s), (x + sx * 1.8 * s, bk + 3.0 * s, hb - 1.6 * s)], [0.9 * s, 0.5 * s], A, 0.02)
     elif hat == "goggles":
-        # brass diving goggles pushed up on the forehead, strap round the head
-        zb = hb + 1.3 * s
+        # brass diving goggles pushed up on the forehead (owner fix 11 Dec: two BIG round lenses, a clear brass rim,
+        # a dark strap round the head; nothing else, it read as clutter on a grey duck)
+        zb = hb + 1.6 * s
         rx, ry = head_ring(hc, hr, zb, 0.3)
-        P.ring((x, y, zb), rx, ry, 0.7 * s, DARKLEATHER, segs=20)
+        P.ring((x, y, zb), rx, ry, 0.95 * s, DARKLEATHER, segs=22)
+        lr = 2.7 * s
         for sx in (-1, 1):
-            gx = x + sx * 2.3 * s
-            gy = surf_y(hc, hr, 2.3 * s, zb - z) - 0.6 * s
-            pts = [(gx + 1.6 * s * math.cos(a), gy, zb + 0.4 * s + 1.6 * s * math.sin(a)) for a in np.linspace(0, math.tau, 13)]
-            P.tube(pts, [0.65 * s] * len(pts), BRASS, 0.01)
-            P.box((gx, gy + 0.2, zb + 0.4 * s), (1.1 * s, 0.5, 1.1 * s), GLASS, 0)
-        P.box((x, surf_y(hc, hr, 0, zb - z) - 0.4 * s, zb + 0.4 * s), (0.7 * s, 0.6, 0.45 * s), BRASS, 0)
+            gx = x + sx * 3.0 * s
+            gy = surf_y(hc, hr, 3.0 * s, zb - z) - 0.8 * s
+            gz = zb + 0.8 * s
+            # voxel-round lens: brass octagon cup, dark-teal glass set into it, one glint
+            P.rbox((gx, gy, gz), (lr, 1.1 * s, lr), BRASS, 0.42 * lr, 0.0)
+            P.rbox((gx, gy - 0.9 * s, gz), (lr * 0.66, 0.5 * s, lr * 0.66), LENS, 0.3 * lr, 0.0)
+            P.box((gx - 0.6 * s, gy - 1.3 * s, gz + 0.6 * s), (0.45 * s, 0.3 * s, 0.45 * s), WHITE, 0)
+        P.tube([(x - 0.6 * s, surf_y(hc, hr, 0, zb - z) - 0.9 * s, zb + 0.6 * s),
+                (x + 0.6 * s, surf_y(hc, hr, 0, zb - z) - 0.9 * s, zb + 0.6 * s)], [0.7 * s, 0.7 * s], BRASS, 0.0)
     elif hat == "captain":
         P.ell((x, y + 0.2 * s, top + 1.0 * s), (hr[0] * 0.9, hr[1] * 0.85, 2.3 * s), WHITE, 0.01)
         rx, ry = head_ring(hc, hr, top - 0.4 * s, 0.4)
@@ -586,9 +592,20 @@ def duck_hat(P, hc, hr, s, hat, hb):
         P.ell((x, y - hr[1] * 0.78, top - 0.9 * s), (3.6 * s, 2.6 * s, 0.55 * s), FELT, 0.01)
         P.box((x, y - hr[1] * 0.72, top + 0.0 * s), (0.8 * s, 0.6, 0.8 * s), BRASS, 0)
     elif hat == "sou'wester":
-        # oilskin storm hat: round crown, brim long at the back
-        P.ell((x, y + 0.6 * s, top + 0.3 * s), (hr[0] * 0.85, hr[1] * 0.85, 2.6 * s), A, 0.02)
-        P.ell((x, y + 1.6 * s, top - 1.0 * s), (hr[0] + 1.6 * s, hr[1] + 2.4 * s, 0.6 * s), AD, 0.02)
+        # oilskin storm hat (owner fix 11 Dec: read as a beret): round crown, SHORT front brim, LONG back brim that
+        # slopes down over the nape; fisherman yellow by default (Pets.RollPalette), any accessory colour if rolled
+        hy = y + 0.4 * s
+        P.ell((x, hy, top + 0.4 * s), (hr[0] * 0.9, hr[1] * 0.88, 3.0 * s), A, 0.02)
+        P.ring((x, hy, top - 0.9 * s), hr[0] * 0.92, hr[1] * 0.9, 0.55 * s, AD, segs=18)
+        zb = top - 1.5 * s
+        front = y - hr[1] - 1.2 * s
+        P.ell((x, y - hr[1] * 0.5, zb), (hr[0] + 0.6 * s, hr[1] * 0.5 + 0.4 * s, 0.5 * s), AL, 0.01)  # short peak
+        # back brim: a curtain that leaves the crown behind and hangs down over the nape, wider at the bottom
+        for k, t in enumerate(np.linspace(0, 1, 7)):
+            by = y + hr[1] * (0.55 + 0.42 * math.sin(t * 1.4)) + 0.8 * s
+            bz = zb - 7.5 * s * t
+            P.ell((x, by, bz), (hr[0] * (0.85 + 0.35 * t) + 1.0 * s, 1.2 * s, 1.6 * s), A if k % 3 else AL, 0.01)
+        _ = front
 
 
 def duck_neck(P, c, rx, ry, s, neck):
@@ -601,13 +618,18 @@ def duck_neck(P, c, rx, ry, s, neck):
         P.tube([(c[0], fy - 0.4 * s, c[2]), (c[0], fy - 0.9 * s, c[2] - 3.0 * s)], [1.8 * s, 0.4 * s], A, 0.02)
         P.ball((c[0], fy - 0.6 * s, c[2] + 0.2 * s), 1.1 * s, AD, 0.02)
     elif neck == "shells":
-        P.ring(c, rx, ry, 0.4 * s, DARKLEATHER, segs=16)
-        for k, a in enumerate(np.linspace(-1.2, 1.2, 5)):
-            ang = -math.pi / 2 + a
-            px, py = c[0] + rx * math.cos(ang), c[1] + ry * math.sin(ang) - 0.3 * s
-            big = k == 2
-            P.ell((px, py, c[2] - (1.5 if big else 0.8) * s), ((1.6 if big else 1.1) * s, 0.9 * s, (1.9 if big else 1.2) * s),
-                  A if big else (IVORY if k % 2 else PINK), 0.02)
+        # owner fix 11 Dec (read as pink specks): BIG shell beads in a clear ring all round the neck, ivory + accessory
+        # colour, one scallop shell at the front
+        P.ring(c, rx + 0.3 * s, ry + 0.3 * s, 0.45 * s, DARKLEATHER, segs=18)
+        n = 8
+        for k in range(n):
+            ang = -math.pi / 2 + (k + 0.5) / n * math.tau
+            px, py = c[0] + (rx + 1.0 * s) * math.cos(ang), c[1] + (ry + 1.0 * s) * math.sin(ang)
+            P.rbox((px, py, c[2] - 0.2 * s), (1.35 * s, 1.35 * s, 1.6 * s), IVORY if k % 2 else A, 0.6 * s, 0.0)
+        fy = c[1] - ry - 1.6 * s
+        P.ell((c[0], fy, c[2] - 2.2 * s), (2.4 * s, 1.0 * s, 2.2 * s), IVORY, 0.0)
+        for dx in (-1.2, 0, 1.2):
+            P.box((c[0] + dx * s, fy - 0.9 * s, c[2] - 2.0 * s), (0.25 * s, 0.4 * s, 1.6 * s), A, 0)
     elif neck == "rope":
         n = 14
         for k in range(n):
@@ -620,8 +642,10 @@ def duck_neck(P, c, rx, ry, s, neck):
 
 def duck_look(pal):
     lk = pal.get("look", {})
-    return (DUCK_HATS[lk.get("hat", 0) % len(DUCK_HATS)], DUCK_NECKS[lk.get("neck", 0) % len(DUCK_NECKS)],
-            DUCK_MARKS[lk.get("mark", 0) % len(DUCK_MARKS)])
+
+    def pick(lst, i):
+        return "skip" if i < 0 else lst[i % len(lst)]
+    return pick(DUCK_HATS, lk.get("hat", 0)), pick(DUCK_NECKS, lk.get("neck", 0)), pick(DUCK_MARKS, lk.get("mark", 0))
 
 
 def duck(st, pal):
@@ -640,11 +664,12 @@ def duck(st, pal):
         P.box((cx, 6.6, 17.4), (2.8, 1.4, 0.35), rgb(220, 120, 30), 0)
         eyes(P, hc, hr, 3.6, 1.4, 1.2, 1.6)
         blush(P, hc, hr, 5.4, -1.6)
+        P.part("Hat", hc, "Head")  # hats + neckwear are their own parts: the game keeps only the rolled ones
         if hat == "none":  # a downy tuft when bare-headed
             for k in (-1, 1):
                 P.tube([(cx + k * 0.8, 16, 26), (cx + k * 1.8, 17.5, 30)], [0.9, 0.4], T(1, 0.8))
         duck_hat(P, hc, hr, s, hat, hc[2] + 1.4 + 1.6 + 0.4)
-        P.part("Body")
+        P.part("Collar", (cx, 18.5, 13.4), "Body")
         duck_neck(P, (cx, 18.5, 13.4), 5.6, 4.6, 0.85, neck)
         for sx in (-1, 1):
             side = "L" if sx < 0 else "R"
@@ -671,6 +696,7 @@ def duck(st, pal):
             P.tube([p0, p1], [2.3, 2.3], rgb(214, 52, 52) if (k // 2) % 2 == 0 else WHITE, 0.01)
         P.part("Neck", (cx, 22, 23))
         P.tube([(cx, 22, 22), (cx, 18, 31)], [4.0, 3.8], MAIN)
+        P.part("Collar", (cx, 20.6, 25.0), "Neck")
         duck_neck(P, (cx, 20.6, 25.0), 4.5, 4.2, 1.0, neck)
         hc, hr = (cx, 15, 35), (6.0, 7.0, 5.6)
         s = hr[0] / 6.4
@@ -680,6 +706,7 @@ def duck(st, pal):
         P.rbox((cx, 6.2, 33.6), (2.9, 3.6, 1.3), ORANGE, 0.8, 0.01)
         P.box((cx, 4.4, 34.2), (1.6, 1.0, 0.7), rgb(60, 50, 40), 0)
         eyes(P, hc, hr, 3.2, 1.2, 1.0, 1.3)
+        P.part("Hat", hc, "Head")
         duck_hat(P, hc, hr, s, hat, hc[2] + 1.2 + 1.3 + 0.4)
         for sx in (-1, 1):
             side = "L" if sx < 0 else "R"
@@ -711,7 +738,9 @@ def duck(st, pal):
         P.box((cx + sx * 15.2, 47, 26.6), (0.6, 2.0, 0.6), BRASS, 0)
     P.part("Neck", (cx, 33, 33.0))
     P.tube([(cx, 33, 31.0), (cx, 25, 45.0), (cx, 23, 52.0)], [6.2, 5.2, 5.0], MAIN)
+    P.part("Collar", (cx, 28.6, 39.0), "Neck")
     duck_neck(P, (cx, 28.6, 39.0), 6.1, 5.6, 1.4, neck)
+    P.part("Neck")
     hc, hr = (cx, 19, 56.0), (8, 10, 7.4)
     s = hr[0] / 6.4
     P.part("Head", (cx, 23, 51.0), "Neck")
@@ -721,7 +750,9 @@ def duck(st, pal):
     P.box((cx, 2.6, 54.8), (2.2, 1.4, 1.0), rgb(60, 50, 40), 0)
     P.box((cx, 7.5, 52.6), (3.4, 4.6, 0.5), rgb(220, 120, 30), 0)
     eyes(P, hc, hr, 4.4, 1.6, 1.2, 1.4, lid=MAIN_D)
+    P.part("Hat", hc, "Head")
     duck_hat(P, hc, hr, s, hat, hc[2] + 1.6 + 1.4 + 0.8)
+    P.part("Head")
     # reins from the bill to the pommel
     for sx in (-1, 1):
         P.tube([(cx + sx * 3.8, 9, 53.6), (cx + sx * 5, 22, 47.0), (cx + sx * 2.6, 40, 42.0)], [0.4, 0.4, 0.4], DARKLEATHER)
@@ -1198,13 +1229,17 @@ def shade_rgba(k):
     return (1.0, 1.0, 1.0, min(0.6, (k - 1) * 1.4))
 
 
-def export_tinted(g, name):
+def export_tinted(g, name, ctx=None, parts=None, skip=(), finish=True):
     """one object per (part, slot): slot 0 = fixed colours (opaque cells), slot s = '<Part>_s<s>' with a shade-only
-    overlay (alpha cells). Faces between slots of the same part are not built (exposure tests the whole part)."""
+    overlay (alpha cells). Faces between slots of the same part are not built (exposure tests the whole part).
+    Variants (Duck looks): several grids share one ctx (= one texture); parts = {part: exported name} keeps only those,
+    skip = parts to leave out, finish=False = add to ctx["objs"] without making the texture yet."""
     saved = g.col.copy()
     limit_colors(g)
     fill = g.fill
-    cells, lut = [], {}
+    if ctx is None:
+        ctx = {"cells": [], "lut": {}, "objs": []}
+    cells, lut = ctx["cells"], ctx["lut"]
 
     def cell(key, rgba):
         if key not in lut:
@@ -1280,15 +1315,21 @@ def export_tinted(g, name):
         bpy.context.scene.collection.objects.link(o)
         return o
 
-    objs = []
+    objs = ctx["objs"]
     for pi, pn in enumerate(g.part_names):
+        if pn in skip or (parts is not None and pn not in parts):
+            continue
+        out = parts[pn] if parts is not None else pn
         pm = fill & (g.tag == pi)
         if not pm.any():
             continue
         for s in (0, 1, 2, 3):
             m = pm & (g.slot == s)
             if m.any():
-                objs.append(build(m, pm, pn if s == 0 else "%s_s%d" % (pn, s)))
+                objs.append(build(m, pm, out if s == 0 else "%s_s%d" % (out, s)))
+    g.col = saved
+    if not finish:
+        return objs
     assert len(cells) < K.PAL_CELLS * K.PAL_CELLS, "too many cells: %d" % len(cells)
     size = K.PAL_CELLS * 16
     img = bpy.data.images.new(name + "_tex", size, size, alpha=True)
@@ -1311,9 +1352,36 @@ def export_tinted(g, name):
     mat.blend_method = "BLEND"
     for o in objs:
         o.data.materials.append(mat)
-    g.col = saved
     print("TINTED", name, "objects", len(objs), "cells", len(cells))
     return objs
+
+
+def export_duck(fn, st, name):
+    """Duck stage GLB with every look: the base (no hat / neck), one Head per face marking ('Head_v<n>'), one Hat
+    per hat ('Hat_v<n>', v1 = bare head: stage 1 tuft) and one Collar per neckwear ('Collar_v<n>'); n = 1-based index
+    like pal.hat / pal.neck / pal.mark in Config/Pets. The game keeps only the rolled variants (Controllers/Pets)."""
+    def grid(look):
+        p = dict(pal_of("Duck"))
+        p["look"] = look
+        K.reset()
+        return fn(st, p)
+    skip = {"hat": -1, "neck": -1, "mark": 0}  # -1 = not drawn: variants never steal base voxels
+    jobs = [(grid(skip), None, {"Head", "Hat", "Collar"})]
+    jobs += [(grid(dict(skip, mark=i)), {"Head": "Head_v%d" % (i + 1)}, ()) for i in range(len(DUCK_MARKS))]
+    jobs += [(grid(dict(skip, hat=i)), {"Hat": "Hat_v%d" % (i + 1)}, ()) for i in range(len(DUCK_HATS))]
+    jobs += [(grid(dict(skip, neck=i)), {"Collar": "Collar_v%d" % (i + 1)}, ()) for i in range(1, len(DUCK_NECKS))]
+    K.reset()  # grids are numpy only; the Blender objects are made from here on
+    ctx = {"cells": [], "lut": {}, "objs": []}
+    for k, (g, parts, sk) in enumerate(jobs):
+        objs = export_tinted(g, name, ctx, parts=parts, skip=sk, finish=k == len(jobs) - 1)
+    # joints: base + Head / Hat / Collar pivots (the same in every variant)
+    g0 = jobs[0][0]
+    for g, _, _ in jobs[1:]:
+        for pn, j in g.joints.items():
+            g0.joints.setdefault(pn, j)
+            if pn not in g0.part_names:
+                g0.part_names.append(pn)
+    return objs, g0
 
 
 def write_json(g, name, path):
@@ -1487,7 +1555,7 @@ DUCK_SHEET_LOOKS = [{"hat": 2, "neck": 0, "mark": 3}, {"hat": 3, "neck": 1, "mar
 DUCK_SHEET_VARIANTS = [{"hat": 4, "neck": 2, "mark": 4}, {"hat": 5, "neck": 1, "mark": 3}, {"hat": 6, "neck": 0, "mark": 6},
                        {"hat": 0, "neck": 3, "mark": 2}, {"hat": 2, "neck": 2, "mark": 1}]
 DUCK_STAGE_PALS = [(5, 3, 1), (0, 4, 0), (3, 1, 3)]
-DUCK_SHEET_PALS = [(2, 1, 4), (3, 2, 1), (5, 0, 0), (4, 2, 7), (6, 4, 2)]
+DUCK_SHEET_PALS = [(2, 1, 4), (3, 2, 1), (0, 0, 3), (4, 2, 7), (6, 4, 2)]
 
 
 def lineup(species, outdir):
@@ -1652,6 +1720,12 @@ def main():
             for st in (1, 2, 3):
                 name = "%s_%d" % (sp, st)
                 if ONLY and name not in ONLY and sp not in ONLY:
+                    continue
+                if sp == "Duck":
+                    objs, g = export_duck(fn, st, name)
+                    V.export_parts(objs, os.path.join(OUT, name + ".glb"))
+                    write_json(g, name, os.path.join(OUT, name + ".json"))
+                    print("PET", name)
                     continue
                 K.reset()
                 g = fn(st, pal_of(sp))

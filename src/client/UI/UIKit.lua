@@ -1355,11 +1355,20 @@ end
 
 -- pets v3: palette slot meshes (attribute Slot, set by AssetService) take the pet's palette colour
 function UI.TintPet(m, speciesId, pal)
-	local cols = require(ReplicatedStorage.Shared.Config.Pets).PaletteColors(speciesId or "", pal)
+	local PetsCfg = require(ReplicatedStorage.Shared.Config.Pets)
+	local cols = PetsCfg.PaletteColors(speciesId or "", pal)
 	for _, p in ipairs(m:GetDescendants()) do
-		local s = p:IsA("BasePart") and p:GetAttribute("Slot")
-		if s and cols[s] then
-			p.Color = cols[s]
+		if p:IsA("BasePart") then
+			local keep, name = PetsCfg.LookPart(p.Name, pal) -- Duck: only the rolled hat / neckwear / face
+			if not keep then
+				p:Destroy()
+			else
+				p.Name = name
+				local s = p:GetAttribute("Slot")
+				if s and cols[s] then
+					p.Color = cols[s]
+				end
+			end
 		end
 	end
 end

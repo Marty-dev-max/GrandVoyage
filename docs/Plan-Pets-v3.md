@@ -131,18 +131,22 @@ cling to the character instead of following on the ground. Preview: `docs/screen
 Owner: "แก้หน้าตาเป็ด ให้หัวสีเดียวกับตัว แต่จะสุ่ม accessories สี กับลายบนหน้า". The head is the body colour
 (no mallard green head). Each duck also rolls, once, together with its palette:
 
-* `hat`: none / tricorn / knit beanie (pompom) / bandana (white dots, knot tails) / brass diving goggles (up on the
-  forehead) / captain's cap / sou'wester.
-* `neck`: none / scarf (neckerchief) / shell necklace / rope collar with a brass tag.
+* `hat`: none / tricorn / knit beanie (pompom) / bandana (white dots, knot tails) / brass diving goggles (two big
+  round lenses with a brass rim + strap, up on the forehead) / captain's cap / sou'wester (round crown, short front
+  peak, long back brim hanging over the nape; fisherman yellow 65% of the time, `Pets.SouwesterYellowChance`).
+* `neck`: none / scarf (neckerchief) / shell necklace (8 big shell beads in a ring round the neck + a scallop shell at
+  the front) / rope collar with a brass tag.
+* Owner fixes (11 Dec, after the sheets): the sou'wester read as a red beret, the goggles as clutter on a grey duck,
+  the shells as pink specks; all three were redrawn as above.
 * `mark` (face marking, in slot 2 colour, also the wing patch): plain / eye stripe / mask band / spots / blaze /
   cheek patches / eye rings.
 * Slot 1 = body + head, slot 2 = markings, slot 3 = accessory colour (hat, scarf, the big shell, saddle blanket).
   The roll re-picks slot 2 when it is too close to slot 1, so a marking always shows.
 * Saved on the pet with the palette: `pal = { a, b, c, hat = i, neck = j, mark = k }` (indices into
   `Config/Pets` `Looks.Duck`). Our own set: nothing is taken from the mood reference.
-* In game: hats and neckwear are their own small meshes per stage (`DuckHat_<hat>_<stage>`, `DuckNeck_<neck>_<stage>`)
-  welded to the Head / Neck parts at fixed offsets; the head mesh comes per marking (`Duck_<stage>_Head_<mark>`), so
-  no decal or overlapping surface (no z-fighting).
+* In game (0.1.410): one model per stage holds every look as its own parts, `Head_v<mark>`, `Hat_v<hat>`,
+  `Collar_v<neck>` (built without the others, so they never cut into the body); `Pets.LookPart` keeps the rolled ones
+  and drops the rest on the client (Controllers/Pets, `UI.TintPet`). No decal, no overlapping surface.
 * Preview: `docs/screenshots/pets-v3-Duck.png` and `pets-v3-Duck-palettes.png`.
 
 ## 5. Names

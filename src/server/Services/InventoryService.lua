@@ -449,6 +449,18 @@ local function setup()
 			return false, SN.Text("Seastone drains Cursed Fruit users: you cannot wear it")
 		end
 		-- remake: any character can use any weapon (no class locks)
+		-- 0.1.457 (Studio check): a martial weapon IS a style (it fights in the Fists slot), so an unlearned one (Deckhand Leg
+		-- found before Baratie) is refused with its trainer, instead of silently falling back to the learned Street Fists
+		if Hotbar.IsMartial(def) then
+			local Styles = require(Shared.Config.Styles)
+			local style = Styles.ByWeaponType[def.weaponType]
+			if style and not Styles.Learned(p, style) then
+				local Islands = require(Shared.Config.Islands)
+				return false, Styles.LockText(style, function(id)
+					return Islands.ById[id] and Islands.ById[id].name or id
+				end)
+			end
+		end
 		if player:GetAttribute("Vending") then
 			return false, "Close your stall first"
 		end

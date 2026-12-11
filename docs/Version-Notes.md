@@ -6768,3 +6768,19 @@ New version notes go at the END of the remake section.
     edge stroke is named SlotRim): the picked slot (`current`) gets the Bag selection frame through UI.SlotSelect
     (white corner brackets + white rim; off = the 3 px pixel edge again) and every card the Bag hover jump through
     UI.Tactile; a click on a card picks that slot (stage preview + title line follow). No new style drawn.
+  * 0.1.457-remake (style-trainers lane, Studio check of 0.1.437/0.1.438 on 0.1.454, TempSaves): PASS on the server side:
+    the style pick screen (CHOOSE YOUR STYLE), a Fists start = bare Fists (one FISTS slot, no Street Fists, no Knuckles),
+    all 8 NPCs at their spots (6 Trainers with Style, Onepine BladeShop in Loguetown, Master Ironreed SwordMaster at the
+    Whetstone dojo), General Store 23 items with no weapon and no Mystery Blade, Onepine sells it (250, LOOK),
+    LearnStyle only near the right trainer ("Talk to the Leg Style trainer" elsewhere), Street Fists given once +
+    equipped + p.martial set + hotbar stays [Fists, ...] (no extra slot), Knuckles_Plain / Shoes_Plain still
+    refinable, a locked Arts skill refused ("Learn the Sword Style from Master Ironreed (Shimotsuki Village)"), a Bag
+    swap Sword -> Hammer takes the same melee slot (the old one is hidden), a Slingshot shows in its own slot.
+    Bug found + fixed: the client profile whitelist (PlayerService push `full`) never carried `styles` / `styleGifts` /
+    `martial`, so the client saw every style as learned: the Trainer panel showed only the done line (no LEARN / TAKE
+    button), Skills showed locked Arts as open, and the Fists slot kept the first martial weapon (Street Fists icon
+    after learning Leg Style + equipping Deckhand Leg). Now pushed. Also: EquipItem refuses a martial weapon whose style
+    is not learned (Styles.LockText, e.g. Deckhand Leg before Baratie); before, it set p.martial and the Fists slot
+    silently fell back to Street Fists. Shots: notes folder style-trainers/studio_*.jpg. Notes: the tutorial moves the
+    player between steps (teleport first, then request at once); Auto Battle switches the held weapon by itself.
+    The Mystery Blade card icon is the old General Store one (a hand emoji fallback for id MysteryBlade), not changed.

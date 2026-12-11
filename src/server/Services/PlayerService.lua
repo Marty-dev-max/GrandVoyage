@@ -395,6 +395,12 @@ local function sync(player)
 		finisher = p.finisher, -- ...and the one in the BASIC set
 		swordStyle = p.swordStyle, -- 0.1.57: WeaponInfo.TypeOf on the client (sword style) + Panels.SwordMaster
 		swordStyles = p.swordStyles,
+		-- 0.1.457 (Studio check of 0.1.437/438): the styles you know + trainer gifts + the martial weapon of the Fists slot
+		-- (Config/Styles, Hotbar.MartialEntry); without them the client saw every style as learned (Trainer panel had no
+		-- LEARN / TAKE button, Skills showed locked Arts as open) and the Fists slot kept the first martial weapon's icon
+		styles = p.styles,
+		styleGifts = p.styleGifts,
+		martial = p.martial,
 		swordTrials = p.swordTrials,
 		settings = p.settings,
 		hotbar = p.hotbar, -- 0.1.207 Roblox-style hotbar (Shared/Modules/Hotbar)

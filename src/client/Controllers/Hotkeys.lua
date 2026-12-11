@@ -32,6 +32,11 @@ Hotkeys.Actions = {
 	{ "SwordStyle", "Next sword style", "Equals" }, -- 0.1.207: was 8 (hotbar now). 0.1.57: cycles the learned sword styles (Config/SwordStyles)
 	{ "PvP", "PvP On / Off", "L" }, -- 0.1.136; 0.1.215: the switch is in Settings > General, the key still toggles it
 	{ "Sailors", "Sailors (tap) / crew orders wheel (hold)", "Semicolon" }, -- 0.1.144 CR1 (Controllers/CrewOrders); L went to PvP
+	-- 0.1.436 (owner): CONTEXT keys (ctx = true) may share a key with a normal action: they are asked first and pass
+	-- the key on when there is nothing to do (Carry only acts next to a downed player or while carrying, else V is
+	-- still Skill 3). Controllers/CarryExecute.
+	{ "Carry", "Carry / drop a downed player", "V", ctx = true },
+	{ "Execute", "Execute a downed player", "B", ctx = true },
 }
 local DEFAULT = {}
 for _, a in ipairs(Hotkeys.Actions) do
@@ -44,6 +49,11 @@ Hotkeys.Reserved = { W = true, A = true, S = true, D = true, Space = true, Escap
 
 Hotkeys.Changed = Instance.new("BindableEvent")
 local keyOf, actionOf, cached = {}, {}, nil
+local ctxOf = {} -- key name -> { context actions on it, in list order } (0.1.436)
+local isCtx = {}
+for _, a in ipairs(Hotkeys.Actions) do
+	isCtx[a[1]] = a.ctx == true
+end
 local handlers = {} -- action -> fn() returning false to let the key pass on (e.g. E to a ProximityPrompt)
 local releases = {} -- action -> fn(cancelled) when the key goes up (hold-to-aim skills)
 
@@ -63,12 +73,26 @@ local function bind()
 	pcall(function()
 		ContextActionService:UnbindAction("GVHotkeys")
 	end)
-	local keys = {}
+	local keys, seen = {}, {}
 	for k in pairs(actionOf) do
+		seen[k] = true
 		table.insert(keys, Enum.KeyCode[k])
+	end
+	for k in pairs(ctxOf) do
+		if not seen[k] then
+			table.insert(keys, Enum.KeyCode[k])
+		end
 	end
 	local function onKey(_, state, input)
 		local a = actionOf[input.KeyCode.Name]
+		if state == Enum.UserInputState.Begin then
+			for _, c in ipairs(ctxOf[input.KeyCode.Name] or {}) do
+				local cfn = handlers[c]
+				if cfn and cfn() ~= false then
+					return Enum.ContextActionResult.Sink
+				end
+			end
+		end
 		if state ~= Enum.UserInputState.Begin then
 			-- End = key up; Cancel = the binding was interrupted (a TextBox took focus...)
 			if a and releases[a] and (state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel) then
@@ -95,10 +119,14 @@ function Hotkeys.Sync()
 	end
 	cached = s
 	local over = decode(s)
-	keyOf, actionOf = {}, {}
+	keyOf, actionOf, ctxOf = {}, {}, {}
 	for _, a in ipairs(Hotkeys.Actions) do
 		local k = over[a[1]] or a[3]
-		if not actionOf[k] then
+		if a.ctx then
+			keyOf[a[1]] = k
+			ctxOf[k] = ctxOf[k] or {}
+			table.insert(ctxOf[k], a[1])
+		elseif not actionOf[k] then
 			keyOf[a[1]] = k
 			actionOf[k] = a[1]
 		end
@@ -131,7 +159,7 @@ function Hotkeys.Set(action, keyName)
 		return false
 	end
 	local over = decode(Settings.Values.keys)
-	local other = actionOf[keyName]
+	local other = not isCtx[action] and actionOf[keyName] -- a context key shares, nobody is swapped
 	if other and other ~= action then
 		over[other] = keyOf[action]
 	end

@@ -2177,6 +2177,318 @@ do
 	end
 end
 
+
+-- ===== EXECUTIONS + CARRY + DOWNED (0.1.436-remake, owner 12 Dec 2026; Config/Executions, Services/ExecuteService) =====
+-- Downed = on both knees, slumped (no more ragdoll: R15 joints are AnimationConstraints, the Motor6D swap did nothing).
+-- Executions are PAIRS: the executor clip (Exec_<Set>) and the victim's reaction (ExecV_<Set>) start on the same frame;
+-- the server places the executor at the victim * Executions.Sets[set].at. Blows land on Sets[set].hits / .kill.
+-- Victims either stay on their knees (kneel sets) or fall onto the back in the first 0.4 s (lie sets).
+-- Priority Action4: nothing else (stance, walk, hurt) shows through. Roblox-safe: no gore, a cut is a flash + slump.
+local XF = { -- kneeling: both knees down, thighs upright, shins flat behind
+	LowerTorso = { 0, 0, 0, 0, -1.28, 0.1 }, RightUpperLeg = { 6, 0, 3 }, RightLowerLeg = { -96, 0, 0 },
+	LeftUpperLeg = { 6, 0, -3 }, LeftLowerLeg = { -96, 0, 0 }, RightFoot = { 40, 0, 0 }, LeftFoot = { 40, 0, 0 },
+}
+local function kneel(over)
+	return with(XF, over)
+end
+-- slumped on the knees (the downed pose), head hanging, arms limp
+local SLUMP = kneel({ UpperTorso = { -26, 0, 0 }, Head = { -28, 0, 0 }, RightUpperArm = { 18, 0, 8 }, RightLowerArm = { 22, 0, 0 },
+	LeftUpperArm = { 14, 0, -8 }, LeftLowerArm = { 18, 0, 0 } })
+-- kneeling upright, head up (an execution's victim faces it)
+local KNEEL_UP = kneel({ UpperTorso = { -8, 0, 0 }, Head = { -6, 0, 0 }, RightUpperArm = { 10, 0, 6 }, RightLowerArm = { 15, 0, 0 },
+	LeftUpperArm = { 10, 0, -6 }, LeftLowerArm = { 15, 0, 0 } })
+-- flat on the back (head toward +Z), knees a little up, arms out
+local LIE = { LowerTorso = { 88, 0, 0, 0, -2.42, 1.25 }, UpperTorso = { 4, 0, 0 }, Head = { 8, 0, 0 }, RightUpperArm = { 20, 0, 40 },
+	RightLowerArm = { 20, 0, 0 }, LeftUpperArm = { 20, 0, -40 }, LeftLowerArm = { 20, 0, 0 }, RightUpperLeg = { 18, 0, 6 },
+	RightLowerLeg = { -26, 0, 0 }, LeftUpperLeg = { 24, 0, -6 }, LeftLowerLeg = { -32, 0, 0 } }
+-- falling from the knees onto the back
+local LIE_TIP = { LowerTorso = { 40, 0, 0, 0, -1.9, 0.7 }, UpperTorso = { 10, 0, 0 }, Head = { 20, 0, 0 }, RightUpperArm = { 60, 0, 40 },
+	RightLowerArm = { 30, 0, 0 }, LeftUpperArm = { 60, 0, -40 }, LeftLowerArm = { 30, 0, 0 }, RightUpperLeg = { 40, 0, 4 },
+	RightLowerLeg = { -80, 0, 0 }, LeftUpperLeg = { 40, 0, -4 }, LeftLowerLeg = { -80, 0, 0 } }
+local function lie(over)
+	return with(LIE, over)
+end
+
+C.Downed_Idle = { rig = "R15", loop = true, priority = "Action3", length = 3.2, keys = {
+	{ t = 0, pose = SLUMP },
+	{ t = 1.6, pose = with(SLUMP, { UpperTorso = { -22, 0, 0 }, Head = { -24, 0, 2 }, RightUpperArm = { 16, 0, 9 } }) },
+	{ t = 3.2, pose = SLUMP },
+} }
+
+-- ===== Carry (V): fireman's carry over the right shoulder (Executions.Carry places the victim's root) =====
+-- carrier: upper body only, so the walk cycle keeps the legs; the right arm wraps the victim's thighs at the shoulder
+C.Carry_Hold = { rig = "R15", loop = true, priority = "Action", length = 1.6, keys = {
+	{ t = 0, pose = { UpperTorso = { -8, 0, 0 }, Head = { 4, 0, 0 }, RightUpperArm = { 150, 0, -6 }, RightLowerArm = { 105, 0, 0 },
+		LeftUpperArm = { 8, 0, -10 }, LeftLowerArm = { 20, 0, 0 } } },
+	{ t = 0.8, pose = { UpperTorso = { -10, 0, 0 }, Head = { 5, 0, 0 }, RightUpperArm = { 148, 0, -6 }, RightLowerArm = { 108, 0, 0 },
+		LeftUpperArm = { 12, 0, -10 }, LeftLowerArm = { 24, 0, 0 } } },
+	{ t = 1.6, pose = { UpperTorso = { -8, 0, 0 }, Head = { 4, 0, 0 }, RightUpperArm = { 150, 0, -6 }, RightLowerArm = { 105, 0, 0 },
+		LeftUpperArm = { 8, 0, -10 }, LeftLowerArm = { 20, 0, 0 } } },
+} }
+-- carried: folded at the hips over the shoulder, head and arms hanging down the carrier's back, legs in front
+local LIMP = { UpperTorso = { -55, 0, 0 }, Head = { -30, 0, 0 }, RightUpperArm = { 70, 0, 6 }, RightLowerArm = { 15, 0, 0 },
+	LeftUpperArm = { 74, 0, -6 }, LeftLowerArm = { 15, 0, 0 }, RightUpperLeg = { 78, 0, 4 }, RightLowerLeg = { -30, 0, 0 },
+	LeftUpperLeg = { 74, 0, -4 }, LeftLowerLeg = { -26, 0, 0 } }
+C.Carried_Limp = { rig = "R15", loop = true, priority = "Action4", length = 1.6, keys = {
+	{ t = 0, pose = LIMP },
+	{ t = 0.8, pose = with(LIMP, { RightUpperArm = { 80, 0, 4 }, LeftUpperArm = { 66, 0, -4 }, Head = { -34, 0, 0 } }) },
+	{ t = 1.6, pose = LIMP },
+} }
+
+-- ===== Fists: straddle, three punches to the face, a two-hand hammer fist on the head (Sets.Fists) =====
+local STRADDLE = { LowerTorso = { 0, 0, 0, 0, -1.2, 0 }, RightUpperLeg = { 10, 0, 26 }, RightLowerLeg = { -100, 0, 0 },
+	LeftUpperLeg = { 10, 0, -26 }, LeftLowerLeg = { -100, 0, 0 } }
+local function straddle(over)
+	return with(STRADDLE, over)
+end
+C.Exec_Fists = { rig = "R15", priority = "Action4", strike = 2.45, length = 3.4, keys = {
+	{ t = 0, pose = { UpperTorso = { -10, 0, 0 } } },
+	{ t = 0.4, pose = straddle({ UpperTorso = { -20, 0, 0 }, LeftUpperArm = { 40, 0, -10 }, LeftLowerArm = { 70, 0, 0 },
+		RightUpperArm = { 20, 0, 10 }, RightLowerArm = { 90, 0, 0 } }) },
+	-- left hand pins the chest, right fist cocks back
+	{ t = 0.75, pose = straddle({ UpperTorso = { -30, 20, 0 }, Head = { 10, 0, 0 }, LeftUpperArm = { 55, 0, -8 }, LeftLowerArm = { 30, 0, 0 },
+		RightUpperArm = { -10, 0, 30 }, RightLowerArm = { 120, 0, 0 } }) },
+	{ t = 0.95, pose = straddle({ UpperTorso = { -42, -18, 0 }, Head = { 14, 0, 0 }, LeftUpperArm = { 55, 0, -8 }, LeftLowerArm = { 30, 0, 0 },
+		RightUpperArm = { 62, 0, 0 }, RightLowerArm = { 10, 0, 0 } }) },
+	{ t = 1.15, pose = straddle({ UpperTorso = { -30, -20, 0 }, Head = { 10, 0, 0 }, RightUpperArm = { 55, 0, 8 }, RightLowerArm = { 30, 0, 0 },
+		LeftUpperArm = { -10, 0, -30 }, LeftLowerArm = { 120, 0, 0 } }) },
+	{ t = 1.35, pose = straddle({ UpperTorso = { -42, 18, 0 }, Head = { 14, 0, 0 }, RightUpperArm = { 55, 0, 8 }, RightLowerArm = { 30, 0, 0 },
+		LeftUpperArm = { 62, 0, 0 }, LeftLowerArm = { 10, 0, 0 } }) },
+	{ t = 1.55, pose = straddle({ UpperTorso = { -30, 22, 0 }, Head = { 10, 0, 0 }, LeftUpperArm = { 55, 0, -8 }, LeftLowerArm = { 30, 0, 0 },
+		RightUpperArm = { -14, 0, 30 }, RightLowerArm = { 125, 0, 0 } }) },
+	{ t = 1.75, pose = straddle({ UpperTorso = { -44, -20, 0 }, Head = { 14, 0, 0 }, LeftUpperArm = { 55, 0, -8 }, LeftLowerArm = { 30, 0, 0 },
+		RightUpperArm = { 64, 0, 0 }, RightLowerArm = { 8, 0, 0 } }) },
+	-- both fists clasped high over the head
+	{ t = 2.2, pose = straddle({ LowerTorso = { 0, 0, 0, 0, -1.0, 0 }, UpperTorso = { 12, 0, 0 }, Head = { 6, 0, 0 },
+		RightUpperArm = { 168, 0, -12 }, RightLowerArm = { 40, 0, 0 }, LeftUpperArm = { 168, 0, 12 }, LeftLowerArm = { 40, 0, 0 } }) },
+	{ t = 2.45, pose = straddle({ LowerTorso = { 0, 0, 0, 0, -1.3, 0 }, UpperTorso = { -52, 0, 0 }, Head = { 18, 0, 0 },
+		RightUpperArm = { 70, 0, -16 }, RightLowerArm = { 10, 0, 0 }, LeftUpperArm = { 70, 0, 16 }, LeftLowerArm = { 10, 0, 0 } }) },
+	{ t = 2.9, pose = straddle({ UpperTorso = { -40, 0, 0 }, Head = { 6, 0, 0 },
+		RightUpperArm = { 55, 0, -12 }, RightLowerArm = { 20, 0, 0 }, LeftUpperArm = { 55, 0, 12 }, LeftLowerArm = { 20, 0, 0 } }) },
+	{ t = 3.4, pose = { UpperTorso = { -6, 0, 0 } } },
+} }
+C.ExecV_Fists = { rig = "R15", priority = "Action4", length = 3.4, keys = {
+	{ t = 0, pose = KNEEL_UP },
+	{ t = 0.2, pose = LIE_TIP },
+	{ t = 0.42, pose = LIE },
+	{ t = 0.95, pose = lie({ Head = { 8, -35, 0 } }) },
+	{ t = 1.1, pose = lie({ Head = { 8, -20, 0 } }) },
+	{ t = 1.35, pose = lie({ Head = { 8, 35, 0 } }) },
+	{ t = 1.5, pose = lie({ Head = { 8, 20, 0 } }) },
+	{ t = 1.75, pose = lie({ Head = { 8, -38, 0 }, RightUpperArm = { 10, 0, 60 } }) },
+	{ t = 2.45, pose = lie({ Head = { 20, 0, 0 }, UpperTorso = { 10, 0, 0 }, RightUpperArm = { 4, 0, 80 }, LeftUpperArm = { 4, 0, -80 } }) },
+	{ t = 2.65, pose = lie({ Head = { 10, 15, 0 }, RightUpperArm = { 0, 0, 75 }, LeftUpperArm = { 0, 0, -78 },
+		RightLowerArm = { 5, 0, 0 }, LeftLowerArm = { 5, 0, 0 }, RightUpperLeg = { 4, 0, 8 }, RightLowerLeg = { -6, 0, 0 } }) },
+	{ t = 3.4, pose = lie({ Head = { 10, 18, 0 }, RightUpperArm = { 0, 0, 75 }, LeftUpperArm = { 0, 0, -78 },
+		RightLowerArm = { 5, 0, 0 }, LeftLowerArm = { 5, 0, 0 }, RightUpperLeg = { 4, 0, 8 }, RightLowerLeg = { -6, 0, 0 } }) },
+} }
+
+-- ===== Kicks: three side kicks to the face of the kneeling enemy, then the axe kick (Sets.Kicks) =====
+-- side kick: hips turned 90 (left side to the target), the right leg shoots out sideways at head height
+local SIDE_CHAMBER = { LowerTorso = { 0, 80, 0, 0, -0.15, 0 }, UpperTorso = { 0, -30, 14 }, Head = { 0, -50, 0 },
+	RightUpperLeg = { 90, 0, 30 }, RightLowerLeg = { -120, 0, 0 }, LeftUpperLeg = { -4, 0, 0 }, LeftLowerLeg = { -14, 0, 0 },
+	RightUpperArm = { 40, 0, 20 }, RightLowerArm = { 110, 0, 0 }, LeftUpperArm = { 60, 0, -30 }, LeftLowerArm = { 100, 0, 0 } }
+local SIDE_OUT = { LowerTorso = { 0, 84, 0, 0, -0.1, 0 }, UpperTorso = { 0, -30, 30 }, Head = { 0, -54, -16 },
+	RightUpperLeg = { 0, 0, 100 }, RightLowerLeg = { 0, 0, 0 }, LeftUpperLeg = { -4, 0, 6 }, LeftLowerLeg = { -10, 0, 0 },
+	RightUpperArm = { 20, 0, 40 }, RightLowerArm = { 60, 0, 0 }, LeftUpperArm = { 60, 0, -30 }, LeftLowerArm = { 100, 0, 0 } }
+C.Exec_Kicks = { rig = "R15", priority = "Action4", strike = 2.2, length = 3.0, keys = {
+	{ t = 0, pose = { UpperTorso = { -6, 0, 0 } } },
+	{ t = 0.35, pose = SIDE_CHAMBER },
+	{ t = 0.55, pose = SIDE_OUT },
+	{ t = 0.75, pose = SIDE_CHAMBER },
+	{ t = 1.0, pose = SIDE_OUT },
+	{ t = 1.2, pose = SIDE_CHAMBER },
+	{ t = 1.45, pose = SIDE_OUT },
+	{ t = 1.65, pose = { LowerTorso = { 0, 0, 0, 0, -0.1, 0 }, UpperTorso = { -6, 0, 0 }, RightUpperArm = { 30, 0, 20 }, LeftUpperArm = { 30, 0, -20 } } },
+	-- axe kick: the leg swings straight up, then the heel falls on the head
+	{ t = 1.95, pose = { LowerTorso = { 0, 0, 0, 0, 0.1, 0.2 }, UpperTorso = { 14, 0, 0 }, Head = { -10, 0, 0 }, RightUpperLeg = { 165, 0, 0 },
+		RightLowerLeg = { -6, 0, 0 }, LeftUpperLeg = { -8, 0, 0 }, RightUpperArm = { 20, 0, 50 }, LeftUpperArm = { 20, 0, -50 } } },
+	{ t = 2.2, pose = { LowerTorso = { 0, 0, 0, 0, -0.1, -0.2 }, UpperTorso = { -12, 0, 0 }, Head = { 8, 0, 0 }, RightUpperLeg = { 112, 0, 0 },
+		RightLowerLeg = { -4, 0, 0 }, LeftUpperLeg = { -10, 0, 0 }, LeftLowerLeg = { -10, 0, 0 }, RightUpperArm = { -20, 0, 40 }, LeftUpperArm = { -20, 0, -40 } } },
+	-- the heel rides the head down, then a step back
+	{ t = 2.4, pose = { LowerTorso = { 0, 0, 0, 0, -0.3, -0.2 }, UpperTorso = { -16, 0, 0 }, Head = { 12, 0, 0 }, RightUpperLeg = { 60, 0, 0 },
+		RightLowerLeg = { -10, 0, 0 }, LeftUpperLeg = { -12, 0, 0 }, LeftLowerLeg = { -24, 0, 0 }, RightUpperArm = { -10, 0, 30 }, LeftUpperArm = { -10, 0, -30 } } },
+	{ t = 2.7, pose = { LowerTorso = { 0, 0, 0, 0, -0.1, 0.7 }, UpperTorso = { -6, 0, 0 }, RightUpperLeg = { -10, 0, 0 }, RightLowerLeg = { -20, 0, 0 } } },
+	{ t = 3.0, pose = { LowerTorso = { 0, 0, 0, 0, 0, 0.8 }, UpperTorso = { -4, 0, 0 } } },
+} }
+C.ExecV_Kicks = { rig = "R15", priority = "Action4", length = 3.0, keys = {
+	{ t = 0, pose = KNEEL_UP },
+	{ t = 0.55, pose = kneel({ UpperTorso = { 8, -14, 0 }, Head = { 28, -40, 0 }, RightUpperArm = { 10, 0, 20 }, LeftUpperArm = { 10, 0, -14 } }) },
+	{ t = 0.8, pose = KNEEL_UP },
+	{ t = 1.0, pose = kneel({ UpperTorso = { 10, -16, 0 }, Head = { 30, -42, 0 }, RightUpperArm = { 10, 0, 24 } }) },
+	{ t = 1.25, pose = kneel({ UpperTorso = { -2, 0, 0 }, Head = { 6, -10, 0 } }) },
+	{ t = 1.45, pose = kneel({ UpperTorso = { 12, -20, 0 }, Head = { 34, -48, 0 }, RightUpperArm = { 6, 0, 30 }, LeftUpperArm = { 6, 0, -20 } }) },
+	{ t = 1.9, pose = kneel({ UpperTorso = { -10, -6, 0 }, Head = { -10, -12, 0 } }) },
+	{ t = 2.2, pose = kneel({ LowerTorso = { 0, 0, 0, 0, -1.4, 0.1 }, UpperTorso = { -50, 0, 0 }, Head = { -40, 0, 0 },
+		RightUpperArm = { 30, 0, 10 }, LeftUpperArm = { 30, 0, -10 } }) },
+	-- folded forward into a heap on the knees, face on the ground
+	{ t = 2.45, pose = kneel({ LowerTorso = { -30, 0, 0, 0, -1.6, -0.3 }, UpperTorso = { -70, 0, 0 }, Head = { -20, 30, 0 },
+		RightUpperArm = { 60, 0, 30 }, RightLowerArm = { 10, 0, 0 }, LeftUpperArm = { 50, 0, -30 }, LeftLowerArm = { 10, 0, 0 },
+		RightUpperLeg = { 40, 0, 3 }, LeftUpperLeg = { 40, 0, -3 } }) },
+	{ t = 3.0, pose = kneel({ LowerTorso = { -34, 0, 0, 0, -1.65, -0.3 }, UpperTorso = { -74, 0, 0 }, Head = { -18, 36, 0 },
+		RightUpperArm = { 40, 0, 40 }, RightLowerArm = { 6, 0, 0 }, LeftUpperArm = { 36, 0, -36 }, LeftLowerArm = { 6, 0, 0 },
+		RightUpperLeg = { 44, 0, 3 }, LeftUpperLeg = { 44, 0, -3 } }) },
+} }
+
+-- ===== Blade: raised over the kneeling enemy, one cut, white flash (Sets.Blade; the executor stands at their right) =====
+C.Exec_Blade = { rig = "R15", priority = "Action4", strike = 1.35, length = 2.6, keys = {
+	{ t = 0, pose = { RightUpperArm = { 30, 0, 10 }, RightLowerArm = { 40, 0, 0 } } },
+	-- two hands, blade high behind the head
+	{ t = 0.6, pose = { UpperTorso = { 10, 10, 0 }, Head = { -10, -10, 0 }, RightUpperArm = { 172, 0, 4 }, RightLowerArm = { 50, 0, 0 },
+		LeftUpperArm = { 165, 0, 14 }, LeftLowerArm = { 60, 0, 0 }, RightUpperLeg = { 20, 0, 0 }, LeftUpperLeg = { -14, 0, 0 } } },
+	{ t = 1.1, pose = { UpperTorso = { 14, 12, 0 }, Head = { -12, -12, 0 }, RightUpperArm = { 176, 0, 4 }, RightLowerArm = { 56, 0, 0 },
+		LeftUpperArm = { 170, 0, 14 }, LeftLowerArm = { 64, 0, 0 }, RightUpperLeg = { 20, 0, 0 }, LeftUpperLeg = { -14, 0, 0 } } },
+	{ t = 1.35, pose = { LowerTorso = { 0, 0, 0, 0, -0.5, -0.3 }, UpperTorso = { -36, -10, 0 }, Head = { 20, 6, 0 }, RightUpperArm = { 78, 0, 0 },
+		RightLowerArm = { 4, 0, 0 }, LeftUpperArm = { 74, 0, 14 }, LeftLowerArm = { 10, 0, 0 }, RightUpperLeg = { 40, 0, 0 },
+		RightLowerLeg = { -40, 0, 0 }, LeftUpperLeg = { -20, 0, 0 } } },
+	{ t = 1.6, pose = { LowerTorso = { 0, 0, 0, 0, -0.55, -0.3 }, UpperTorso = { -40, -14, 0 }, Head = { 22, 8, 0 }, RightUpperArm = { 40, 0, 0 },
+		RightLowerArm = { 4, 0, 0 }, LeftUpperArm = { 40, 0, 14 }, LeftLowerArm = { 10, 0, 0 }, RightUpperLeg = { 40, 0, 0 },
+		RightLowerLeg = { -40, 0, 0 }, LeftUpperLeg = { -20, 0, 0 } } },
+	-- flick the blade clean, stand
+	{ t = 2.1, pose = { UpperTorso = { -6, 0, 0 }, RightUpperArm = { 40, 0, 40 }, RightLowerArm = { 30, 0, 0 } } },
+	{ t = 2.6, pose = { RightUpperArm = { 20, 0, 12 }, RightLowerArm = { 30, 0, 0 } } },
+} }
+C.ExecV_Blade = { rig = "R15", priority = "Action4", length = 2.6, keys = {
+	{ t = 0, pose = SLUMP },
+	{ t = 0.6, pose = kneel({ UpperTorso = { -32, 0, 0 }, Head = { -40, 0, 0 }, RightUpperArm = { 14, 0, 6 }, LeftUpperArm = { 14, 0, -6 } }) },
+	{ t = 1.35, pose = kneel({ UpperTorso = { -34, 0, 0 }, Head = { -42, 0, 0 }, RightUpperArm = { 14, 0, 6 }, LeftUpperArm = { 14, 0, -6 } }) },
+	{ t = 1.5, pose = kneel({ UpperTorso = { -20, 0, 8 }, Head = { -10, 0, 20 }, RightUpperArm = { 20, 0, 20 }, LeftUpperArm = { 20, 0, -20 } }) },
+	-- slumps over sideways and forward
+	{ t = 1.95, pose = { LowerTorso = { -60, 20, 30, 0.4, -2.0, -0.8 }, UpperTorso = { -10, 0, 10 }, Head = { -10, 0, 30 },
+		RightUpperArm = { 120, 0, 20 }, LeftUpperArm = { 100, 0, -10 }, RightUpperLeg = { 30, 0, 0 }, RightLowerLeg = { -80, 0, 0 },
+		LeftUpperLeg = { 30, 0, 0 }, LeftLowerLeg = { -80, 0, 0 } } },
+	{ t = 2.6, pose = { LowerTorso = { -84, 20, 30, 0.5, -2.35, -0.9 }, UpperTorso = { -6, 0, 10 }, Head = { -4, 0, 36 },
+		RightUpperArm = { 150, 0, 20 }, LeftUpperArm = { 120, 0, -10 }, RightUpperLeg = { 20, 0, 0 }, RightLowerLeg = { -50, 0, 0 },
+		LeftUpperLeg = { 16, 0, 0 }, LeftLowerLeg = { -40, 0, 0 } } },
+} }
+
+-- ===== Staff: raised overhead, brought down on the head (Sets.Staff) =====
+C.Exec_Staff = { rig = "R15", priority = "Action4", strike = 1.1, length = 2.4, keys = {
+	{ t = 0, pose = { RightUpperArm = { 40, 0, 10 }, RightLowerArm = { 40, 0, 0 } } },
+	{ t = 0.65, pose = { UpperTorso = { 16, 0, 0 }, Head = { -12, 0, 0 }, RightUpperArm = { 175, 0, 0 }, RightLowerArm = { 40, 0, 0 },
+		LeftUpperArm = { 165, 0, 20 }, LeftLowerArm = { 70, 0, 0 }, RightUpperLeg = { 18, 0, 0 }, LeftUpperLeg = { -12, 0, 0 } } },
+	{ t = 0.9, pose = { UpperTorso = { 20, 0, 0 }, Head = { -14, 0, 0 }, RightUpperArm = { 180, 0, 0 }, RightLowerArm = { 46, 0, 0 },
+		LeftUpperArm = { 170, 0, 20 }, LeftLowerArm = { 74, 0, 0 }, RightUpperLeg = { 18, 0, 0 }, LeftUpperLeg = { -12, 0, 0 } } },
+	{ t = 1.1, pose = { LowerTorso = { 0, 0, 0, 0, -0.45, -0.3 }, UpperTorso = { -34, 0, 0 }, Head = { 20, 0, 0 }, RightUpperArm = { 92, 0, 0 },
+		RightLowerArm = { 2, 0, 0 }, RightHand = { -46, 0, 0 }, LeftUpperArm = { 84, 0, 26 }, LeftLowerArm = { 20, 0, 0 }, LeftHand = { -34, 0, 0 }, RightUpperLeg = { 36, 0, 0 },
+		RightLowerLeg = { -36, 0, 0 }, LeftUpperLeg = { -18, 0, 0 } } },
+	{ t = 1.45, pose = { LowerTorso = { 0, 0, 0, 0, -0.4, -0.25 }, UpperTorso = { -30, 0, 0 }, Head = { 16, 0, 0 }, RightUpperArm = { 80, 0, 0 },
+		RightLowerArm = { 6, 0, 0 }, RightHand = { -40, 0, 0 }, LeftUpperArm = { 74, 0, 26 }, LeftLowerArm = { 24, 0, 0 }, LeftHand = { -30, 0, 0 }, RightUpperLeg = { 34, 0, 0 },
+		RightLowerLeg = { -34, 0, 0 }, LeftUpperLeg = { -18, 0, 0 } } },
+	{ t = 2.4, pose = { RightUpperArm = { 40, 0, 10 }, RightLowerArm = { 40, 0, 0 } } },
+} }
+C.ExecV_Staff = { rig = "R15", priority = "Action4", length = 2.4, keys = {
+	{ t = 0, pose = KNEEL_UP },
+	{ t = 0.7, pose = kneel({ UpperTorso = { 6, 0, 0 }, Head = { 20, 0, 0 }, RightUpperArm = { 40, 0, 10 }, RightLowerArm = { 80, 0, 0 },
+		LeftUpperArm = { 40, 0, -10 }, LeftLowerArm = { 80, 0, 0 } }) },
+	{ t = 1.0, pose = kneel({ UpperTorso = { 4, 0, 0 }, Head = { 18, 0, 0 }, RightUpperArm = { 60, 0, 10 }, RightLowerArm = { 90, 0, 0 },
+		LeftUpperArm = { 60, 0, -10 }, LeftLowerArm = { 90, 0, 0 } }) },
+	{ t = 1.1, pose = kneel({ LowerTorso = { 0, 0, 0, 0, -1.45, 0.1 }, UpperTorso = { -40, 0, 0 }, Head = { -50, 0, 0 },
+		RightUpperArm = { 20, 0, 20 }, RightLowerArm = { 20, 0, 0 }, LeftUpperArm = { 20, 0, -20 }, LeftLowerArm = { 20, 0, 0 } }) },
+	{ t = 1.6, pose = { LowerTorso = { -80, 0, 0, 0, -2.4, -1.0 }, UpperTorso = { -6, 0, 0 }, Head = { 0, -40, 0 },
+		RightUpperArm = { 170, 0, 10 }, LeftUpperArm = { 160, 0, -10 }, RightUpperLeg = { -10, 0, 0 }, LeftUpperLeg = { -10, 0, 0 } } },
+	{ t = 2.4, pose = { LowerTorso = { -86, 0, 0, 0, -2.45, -1.1 }, UpperTorso = { -4, 0, 0 }, Head = { 0, -50, 0 },
+		RightUpperArm = { 165, 0, 14 }, LeftUpperArm = { 158, 0, -12 }, RightUpperLeg = { -6, 0, 0 }, LeftUpperLeg = { -6, 0, 0 } } },
+} }
+
+-- ===== Shoot: slingshot / gun at the face from close range (Sets.Shoot) =====
+local AIM = { UpperTorso = { 0, -28, 0 }, Head = { -14, 24, 0 }, LeftUpperArm = { 80, 0, 0 }, LeftLowerArm = { 0, 0, 0 },
+	RightUpperArm = { 88, 0, -36 }, RightLowerArm = { 128, 0, 0 } }
+C.Exec_Shoot = { rig = "R15", priority = "Action4", strike = 1.25, length = 2.6, keys = {
+	{ t = 0, pose = { LeftUpperArm = { 30, 0, 0 } } },
+	{ t = 0.5, pose = AIM },
+	{ t = 1.15, pose = with(AIM, { RightUpperArm = { 90, 0, -44 }, RightLowerArm = { 140, 0, 0 } }) },
+	{ t = 1.25, pose = with(AIM, { UpperTorso = { 6, -28, 0 }, RightUpperArm = { 70, 0, 25 }, RightLowerArm = { 50, 0, 0 }, LeftUpperArm = { 96, 0, 0 } }) },
+	{ t = 1.6, pose = with(AIM, { UpperTorso = { 2, -24, 0 }, RightUpperArm = { 50, 0, 20 }, RightLowerArm = { 40, 0, 0 }, LeftUpperArm = { 70, 0, 0 } }) },
+	{ t = 2.6, pose = { LeftUpperArm = { 30, 0, 0 } } },
+} }
+C.ExecV_Shoot = { rig = "R15", priority = "Action4", length = 2.6, keys = {
+	{ t = 0, pose = KNEEL_UP },
+	{ t = 0.6, pose = kneel({ UpperTorso = { -4, 0, 0 }, Head = { 6, 0, 0 }, RightUpperArm = { 70, 0, 10 }, RightLowerArm = { 70, 0, 0 },
+		LeftUpperArm = { 64, 0, -14 }, LeftLowerArm = { 60, 0, 0 } }) },
+	{ t = 1.2, pose = kneel({ UpperTorso = { -2, 0, 0 }, Head = { 4, 0, 0 }, RightUpperArm = { 76, 0, 10 }, RightLowerArm = { 76, 0, 0 },
+		LeftUpperArm = { 70, 0, -14 }, LeftLowerArm = { 66, 0, 0 } }) },
+	{ t = 1.3, pose = kneel({ UpperTorso = { 30, 0, 0 }, Head = { 50, 0, 0 }, RightUpperArm = { 40, 0, 40 }, LeftUpperArm = { 40, 0, -40 } }) },
+	{ t = 1.6, pose = LIE_TIP },
+	{ t = 1.9, pose = LIE },
+	{ t = 2.6, pose = lie({ Head = { 10, 20, 0 } }) },
+} }
+
+-- ===== Hammer: smashed down on the head of the enemy lying on the back (Sets.Hammer; executor at their right) =====
+C.Exec_Hammer = { rig = "R15", priority = "Action4", strike = 1.6, length = 2.8, keys = {
+	{ t = 0, pose = { RightUpperArm = { 30, 0, 10 }, RightLowerArm = { 30, 0, 0 } } },
+	{ t = 0.5, pose = { UpperTorso = { -10, 0, 0 }, RightUpperArm = { 40, 0, 10 }, RightLowerArm = { 40, 0, 0 }, LeftUpperArm = { 40, 0, 10 },
+		LeftLowerArm = { 50, 0, 0 } } },
+	{ t = 1.15, pose = { UpperTorso = { 18, 0, 0 }, Head = { -14, 0, 0 }, RightUpperArm = { 178, 0, 0 }, RightLowerArm = { 30, 0, 0 },
+		LeftUpperArm = { 170, 0, 24 }, LeftLowerArm = { 60, 0, 0 }, RightUpperLeg = { 16, 0, 0 }, LeftUpperLeg = { -12, 0, 0 } } },
+	{ t = 1.35, pose = { UpperTorso = { 22, 0, 0 }, Head = { -16, 0, 0 }, RightUpperArm = { 184, 0, 0 }, RightLowerArm = { 34, 0, 0 },
+		LeftUpperArm = { 174, 0, 24 }, LeftLowerArm = { 64, 0, 0 }, RightUpperLeg = { 16, 0, 0 }, LeftUpperLeg = { -12, 0, 0 } } },
+	{ t = 1.6, pose = { LowerTorso = { 0, 0, 0, 0, -0.9, -0.4 }, UpperTorso = { -50, 0, 0 }, Head = { 26, 0, 0 }, RightUpperArm = { 40, 0, 0 },
+		RightLowerArm = { 0, 0, 0 }, RightHand = { 2, 0, 0 }, LeftUpperArm = { 36, 0, 26 }, LeftLowerArm = { 14, 0, 0 }, LeftHand = { 6, 0, 0 }, RightUpperLeg = { 56, 0, 0 },
+		RightLowerLeg = { -60, 0, 0 }, LeftUpperLeg = { -24, 0, 0 }, LeftLowerLeg = { -30, 0, 0 } } },
+	{ t = 2.0, pose = { LowerTorso = { 0, 0, 0, 0, -0.85, -0.4 }, UpperTorso = { -46, 0, 0 }, Head = { 22, 0, 0 }, RightUpperArm = { 38, 0, 0 },
+		RightLowerArm = { 4, 0, 0 }, RightHand = { 4, 0, 0 }, LeftUpperArm = { 34, 0, 26 }, LeftLowerArm = { 16, 0, 0 }, LeftHand = { 8, 0, 0 }, RightUpperLeg = { 54, 0, 0 },
+		RightLowerLeg = { -58, 0, 0 }, LeftUpperLeg = { -24, 0, 0 }, LeftLowerLeg = { -30, 0, 0 } } },
+	{ t = 2.8, pose = { RightUpperArm = { 30, 0, 10 }, RightLowerArm = { 30, 0, 0 } } },
+} }
+C.ExecV_Hammer = { rig = "R15", priority = "Action4", length = 2.8, keys = {
+	{ t = 0, pose = KNEEL_UP },
+	{ t = 0.2, pose = LIE_TIP },
+	{ t = 0.42, pose = LIE },
+	{ t = 1.2, pose = lie({ Head = { 14, 30, 0 }, RightUpperArm = { 60, 0, 30 }, RightLowerArm = { 80, 0, 0 } }) },
+	{ t = 1.5, pose = lie({ Head = { 14, 34, 0 }, RightUpperArm = { 80, 0, 24 }, RightLowerArm = { 90, 0, 0 } }) },
+	{ t = 1.6, pose = lie({ Head = { 24, 0, 0 }, UpperTorso = { 10, 0, 0 }, RightUpperArm = { 4, 0, 80 }, LeftUpperArm = { 4, 0, -80 } }) },
+	{ t = 1.85, pose = lie({ Head = { 10, -16, 0 }, RightUpperArm = { 0, 0, 76 }, LeftUpperArm = { 0, 0, -78 }, RightLowerArm = { 5, 0, 0 },
+		LeftLowerArm = { 5, 0, 0 }, RightUpperLeg = { 4, 0, 8 }, RightLowerLeg = { -6, 0, 0 } }) },
+	{ t = 2.8, pose = lie({ Head = { 10, -18, 0 }, RightUpperArm = { 0, 0, 76 }, LeftUpperArm = { 0, 0, -78 }, RightLowerArm = { 5, 0, 0 },
+		LeftLowerArm = { 5, 0, 0 }, RightUpperLeg = { 4, 0, 8 }, RightLowerLeg = { -6, 0, 0 } }) },
+} }
+
+-- ===== Powder: crouched by the head, a fistful of powder thrown in the face; they choke and go still (Sets.Powder) =====
+local CROUCH = { LowerTorso = { 0, 0, 0, 0, -1.2, 0 }, RightUpperLeg = { 90, 0, 6 }, RightLowerLeg = { -120, 0, 0 },
+	LeftUpperLeg = { 14, 0, -6 }, LeftLowerLeg = { -110, 0, 0 } }
+C.Exec_Powder = { rig = "R15", priority = "Action4", strike = 0.95, length = 2.8, keys = {
+	{ t = 0, pose = { RightUpperArm = { 20, 0, 10 } } },
+	{ t = 0.45, pose = with(CROUCH, { UpperTorso = { -26, 0, 0 }, Head = { 10, 0, 0 }, RightUpperArm = { 20, 0, 30 }, RightLowerArm = { 120, 0, 0 },
+		LeftUpperArm = { 30, 0, -14 }, LeftLowerArm = { 30, 0, 0 } }) },
+	{ t = 0.75, pose = with(CROUCH, { UpperTorso = { -18, 30, 0 }, Head = { 6, -20, 0 }, RightUpperArm = { -30, 0, 40 }, RightLowerArm = { 110, 0, 0 },
+		LeftUpperArm = { 40, 0, -14 }, LeftLowerArm = { 30, 0, 0 } }) },
+	{ t = 0.95, pose = with(CROUCH, { UpperTorso = { -40, -20, 0 }, Head = { 18, 10, 0 }, RightUpperArm = { 70, 0, -10 }, RightLowerArm = { 4, 0, 0 },
+		LeftUpperArm = { 40, 0, -14 }, LeftLowerArm = { 30, 0, 0 } }) },
+	{ t = 1.3, pose = with(CROUCH, { UpperTorso = { -30, -10, 0 }, Head = { 14, 0, 0 }, RightUpperArm = { 50, 0, 0 }, RightLowerArm = { 10, 0, 0 },
+		LeftUpperArm = { 40, 0, -14 }, LeftLowerArm = { 30, 0, 0 } }) },
+	{ t = 2.2, pose = with(CROUCH, { UpperTorso = { -20, 0, 0 }, Head = { 6, 0, 0 }, RightUpperArm = { 30, 0, 10 }, RightLowerArm = { 40, 0, 0 } }) },
+	{ t = 2.8, pose = { RightUpperArm = { 20, 0, 10 } } },
+} }
+C.ExecV_Powder = { rig = "R15", priority = "Action4", length = 2.8, keys = {
+	{ t = 0, pose = KNEEL_UP },
+	{ t = 0.2, pose = LIE_TIP },
+	{ t = 0.42, pose = LIE },
+	{ t = 0.95, pose = lie({ Head = { 30, 0, 0 }, RightUpperArm = { 100, 0, 30 }, RightLowerArm = { 120, 0, 0 } }) },
+	-- choking: hands to the face, the head shakes, the chest heaves
+	{ t = 1.2, pose = lie({ Head = { 20, -20, 0 }, UpperTorso = { -14, 0, 0 }, RightUpperArm = { 130, 0, 30 }, RightLowerArm = { 130, 0, 0 },
+		LeftUpperArm = { 130, 0, -30 }, LeftLowerArm = { 130, 0, 0 } }) },
+	{ t = 1.45, pose = lie({ Head = { 20, 20, 0 }, UpperTorso = { -6, 0, 0 }, RightUpperArm = { 120, 0, 30 }, RightLowerArm = { 125, 0, 0 },
+		LeftUpperArm = { 124, 0, -30 }, LeftLowerArm = { 128, 0, 0 } }) },
+	{ t = 1.7, pose = lie({ Head = { 24, -20, 0 }, UpperTorso = { -16, 0, 0 }, RightUpperArm = { 128, 0, 30 }, RightLowerArm = { 130, 0, 0 },
+		LeftUpperArm = { 120, 0, -30 }, LeftLowerArm = { 125, 0, 0 } }) },
+	{ t = 1.95, pose = lie({ Head = { 16, 14, 0 }, UpperTorso = { -4, 0, 0 }, RightUpperArm = { 90, 0, 30 }, RightLowerArm = { 90, 0, 0 },
+		LeftUpperArm = { 80, 0, -30 }, LeftLowerArm = { 90, 0, 0 } }) },
+	{ t = 2.2, pose = lie({ Head = { 10, 20, 0 }, RightUpperArm = { 10, 0, 60 }, LeftUpperArm = { 10, 0, -60 } }) },
+	{ t = 2.8, pose = lie({ Head = { 10, 22, 0 }, RightUpperArm = { 2, 0, 70 }, LeftUpperArm = { 2, 0, -70 } }) },
+} }
+
+-- ===== Monster execute (voxel beasts: Body / Head / Arm / Leg parts): rear up, slam down on the downed player =====
+C.Mon_Execute = { rig = "Mon", priority = "Action4", strike = 0.75, length = 1.6, keys = {
+	{ t = 0 },
+	{ t = 0.5, pose = { Body = { 24, 0, 0 }, Head = { 26, 0, 0 }, ArmR = { 165, 0, 0 }, ArmL = { 165, 0, 0 }, LegFL = { -50, 0, 0 },
+		LegFR = { -50, 0, 0 }, Tail = { 0, 40, 0 }, WingL = { 0, 0, 60 }, WingR = { 0, 0, -60 } } },
+	{ t = 0.75, pose = { Body = { -24, 0, 0 }, Head = { -34, 0, 0 }, ArmR = { 50, 0, 0 }, ArmL = { 50, 0, 0 }, LegFL = { 45, 0, 0 },
+		LegFR = { 45, 0, 0 }, Tail = { 0, -36, 0 }, WingL = { 0, 0, -45 }, WingR = { 0, 0, 45 } } },
+	{ t = 1.05, pose = { Body = { -18, 0, 0 }, Head = { -26, 0, 0 }, ArmR = { 56, 0, 0 }, ArmL = { 56, 0, 0 }, LegFL = { 36, 0, 0 },
+		LegFR = { 36, 0, 0 } } },
+	{ t = 1.6 },
+} }
 -- 0.1.45: clips kimodo-gen.bat converted on the owner's PC live in AnimClipsLocal.lua (gitignored). In Studio only
 -- they replace the clips of the same name as a preview (`preview` = built at runtime, never the uploaded id);
 -- a published place ignores them (KeyframeSequenceProvider ids do not play live).

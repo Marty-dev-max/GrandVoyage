@@ -121,7 +121,7 @@ local function grounded(h)
 end
 
 local function busyElsewhere(c, h)
-	if c:GetAttribute("Downed") or h.Sit or h:GetAttribute("Stunned") or player:GetAttribute("Vending") then
+	if c:GetAttribute("Downed") or h.Sit or h:GetAttribute("Stunned") or h:GetAttribute("HitStunned") or c:GetAttribute("Carrying") or c:GetAttribute("Executing") or player:GetAttribute("Vending") then
 		return true
 	end
 	if h:GetState() == Enum.HumanoidStateType.Swimming then

@@ -245,6 +245,14 @@ local function alive(player)
 	return hum and hum.Health > 0 and not R.KnockdownService.IsDowned(player)
 end
 
+-- 0.1.436: hit-stunned (HitStunService), carrying a downed player or in an execution (ExecuteService) = no attacks,
+-- skills or dashes. Blocking / parrying stays allowed.
+local function busy(player)
+	local char = player.Character
+	return R.HitStunService.Stunned(player) or (char ~= nil and (char:GetAttribute("Carrying") ~= nil or char:GetAttribute("Executing") ~= nil))
+end
+Combat.Busy = busy
+
 -- ===== Damage to players =====
 local castCount = setmetatable({}, { __mode = "k" }) -- player -> skills cast (talent free cast)
 local cheatReady = setmetatable({}, { __mode = "k" }) -- player -> os.clock() when the talent cheat-death is back
@@ -268,6 +276,9 @@ function Combat.DamagePlayer(player, amount, info)
 	end
 	if player:GetAttribute("Invulnerable") or R.KnockdownService.IsDowned(player) then
 		return
+	end
+	if amount > 0 and info and (info.by or info.killer) then
+		R.ExecuteService.OnHurt(player) -- 0.1.436: a blow on an executor breaks the execution
 	end
 	-- Ships v3 N7 Cover Me: a Devoted follower near you takes a monster's / a player's blow instead
 	if info and (info.by or info.killer) and amount > 0 and R.RecruitService.CoverMe(player, amount) then
@@ -706,6 +717,9 @@ function Combat.MonsterHit(mob, player, mult, opts)
 		end
 		return -- a blocked blow never stuns or shoves
 	end
+	if alive(player) then
+		R.HitStunService.Player(player, "mob") -- 0.1.436: a short hit-stun (shorter than a PvP one)
+	end
 	R.StatusService.FromMonster(mob, player) -- N1 (0.1.263): claws bleed, rot poisons, fire burns, ink blinds
 	-- INT monsters can stun (the client freezes movement for a moment)
 	if mob.def.stunChance and math.random() < mob.def.stunChance and not R.KnockdownService.IsDowned(player) then
@@ -944,6 +958,9 @@ local function hitTarget(attacker, target, mult, magic, opts)
 			R.FruitService.OnHit(attacker, mob.def.isBoss and "boss" or "mob", ((ap and ap.baseLevel) or 1) - (mob.def.level or 1))
 		end
 		R.MonsterService.AddStance(mob, nil, attacker, dmg, opts) -- 0.1.87: every hit wears its stance down
+		if not guarded and not mob.dead then
+			R.HitStunService.Mob(mob, attacker) -- 0.1.436: a short flinch (diminishing, poise break)
+		end
 		R.PetService.OnOwnerHit(attacker, mob)
 		talentAfterHit(attacker, d, mob, dmg, isCrit, opts.element, match)
 		-- knockback on the hits that should feel heavy (combo finisher, Heavy Attack, strong skills; crits a little)
@@ -1047,6 +1064,9 @@ local function hitTarget(attacker, target, mult, magic, opts)
 			return
 		end
 		Combat.DamagePlayer(target.player, guarded, { crit = isCrit, killer = attacker })
+		if gk ~= "block" and alive(target.player) then
+			R.HitStunService.Player(target.player, "pvp") -- 0.1.436: they cannot run off mid-combo
+		end
 		if opts.shot then
 			Net.Push(attacker, "HitMarker", { crit = isCrit or nil, kill = not alive(target.player) or nil, pvp = true, pos = target.pos })
 		end
@@ -1102,8 +1122,13 @@ end
 
 -- a hit that lands on the attack animation's strike frame (damage used to land before the fist/blade got there)
 local function hitLater(delay, attacker, target, mult, magic, opts)
+	local swungAt = os.clock()
 	task.delay(delay, function()
 		if not attacker.Parent or not alive(attacker) then
+			return
+		end
+		-- 0.1.436: hit-stunned before the strike frame = the blow never comes out (the first hit wins a trade)
+		if delay > 0.02 and R.HitStunService.Since(attacker, swungAt, swungAt + math.min(delay, 0.5)) then
 			return
 		end
 		if target.kind == "mob" and target.mob.dead then
@@ -1258,9 +1283,13 @@ end
 -- nearest one in the box takes the full blow. A primary that left the box = "MISS" over it.
 -- Returns the list (in a callback: `after(list)` runs on the strike frame).
 local function boxStrike(delay, attacker, dir, size, primary, mult, magic, opts, share, maxOthers, after)
+	local swungAt = os.clock()
 	task.delay(delay, function()
 		if not attacker.Parent or not alive(attacker) then
 			return
+		end
+		if delay > 0.02 and R.HitStunService.Since(attacker, swungAt, swungAt + math.min(delay, 0.5)) then
+			return -- 0.1.436: stunned during the wind-up
 		end
 		local root = R.PlayerService.Root(attacker)
 		if not root then
@@ -1412,7 +1441,7 @@ local function setup()
 		end)
 	end)
 	Net.Handle("Attack", function(player, data)
-		if not alive(player) or player:GetAttribute("Cuffed") ~= nil or player:GetAttribute("Vending") then
+		if not alive(player) or player:GetAttribute("Cuffed") ~= nil or player:GetAttribute("Vending") or busy(player) then
 			return false
 		end
 		if emptyHands(player) then
@@ -1582,7 +1611,7 @@ local function setup()
 	-- Manual mode swing at the air (owner, v0.22.8: a click always punches, even with nothing in reach): the same
 	-- attack clip for everyone to see, no target, no damage, no ammo; shares the attack-speed limit with Attack
 	Net.Handle("Swing", function(player, data)
-		if not alive(player) or player:GetAttribute("Cuffed") ~= nil or player:GetAttribute("Vending") then
+		if not alive(player) or player:GetAttribute("Cuffed") ~= nil or player:GetAttribute("Vending") or busy(player) then
 			return false
 		end
 		if emptyHands(player) then
@@ -1631,7 +1660,7 @@ local function setup()
 			return false
 		end
 		local root = R.PlayerService.Root(player)
-		if not root or not alive(player) or player:GetAttribute("Cuffed") ~= nil or typeof(data.dir) ~= "Vector3" or R.KnockdownService.IsDowned(player) then
+		if not root or not alive(player) or player:GetAttribute("Cuffed") ~= nil or typeof(data.dir) ~= "Vector3" or R.KnockdownService.IsDowned(player) or busy(player) then
 			return false
 		end
 		lastDash[player] = now
@@ -1952,7 +1981,7 @@ local function setup()
 	-- (StunnedUntil, Net.Push "Stun"), death, cuffs or hold.max s. The cooldown starts when it stops (endChannel).
 	-- A Gear 2 (pumped) cast uses the skill's `pumped.hold` (a shorter tick).
 	local function stunned(player)
-		return (player:GetAttribute("StunnedUntil") or 0) > workspace:GetServerTimeNow()
+		return (player:GetAttribute("StunnedUntil") or 0) > workspace:GetServerTimeNow() or busy(player) -- 0.1.436 hit-stun too
 	end
 	local function holdStart(player, skill)
 		if channels[player] or not alive(player) or player:GetAttribute("Cuffed") ~= nil or player:GetAttribute("Vending") or stunned(player) then
@@ -2234,7 +2263,7 @@ local function setup()
 		if type(data) ~= "table" then
 			return false
 		end
-		if not alive(player) or player:GetAttribute("Cuffed") ~= nil or player:GetAttribute("Vending") then
+		if not alive(player) or player:GetAttribute("Cuffed") ~= nil or player:GetAttribute("Vending") or busy(player) then
 			return false
 		end
 		local p = R.DataService.Get(player)

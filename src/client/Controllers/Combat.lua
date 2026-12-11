@@ -54,11 +54,22 @@ local function m1Gap(interval)
 	local inString = os.clock() - m1.at < m.reset
 	return interval * ((inString and m1.n >= GameConfig.M1.Hits) and m.finish or m.quick)
 end
+-- 0.1.436: hit-stunned (Controllers/CarryExecute), carrying a downed player or in an execution = no swings / skills / dash
+-- (the server refuses them too: CombatService busy)
+local function busyHands()
+	local c = player.Character
+	local h = c and c:FindFirstChildOfClass("Humanoid")
+	return (h ~= nil and h:GetAttribute("HitStunned") ~= nil) or (c ~= nil and (c:GetAttribute("Carrying") ~= nil or c:GetAttribute("Executing") ~= nil))
+end
+Combat.BusyHands = busyHands
 local function m1Ready(interval)
 	-- remake R1 parkour: no swings while climbing, wall running, hanging or vaulting (a slide is fine)
 	local pk = require(script.Parent.Parkour).Mode()
 	if pk and pk ~= "slide" then
 		return false
+	end
+	if busyHands() then
+		return false -- 0.1.436
 	end
 	return os.clock() < riposteUntil or os.clock() - lastAttack >= m1Gap(interval)
 end
@@ -584,7 +595,7 @@ end
 
 function Combat.CastSkill(skillId, targetModel, aim, charge, form)
 	local skill = ClassesCfg.SkillById[skillId]
-	if not skill then
+	if not skill or busyHands() then
 		return false
 	end
 	if skill.kind == "ShipBottle" then
@@ -1143,7 +1154,7 @@ function Combat.Dash()
 		Swim.DiveDash()
 		return
 	end
-	if h.Sit or h:GetState() == Enum.HumanoidStateType.Swimming or h:GetAttribute("Stunned") or (h.Parent and h.Parent:GetAttribute("Downed")) then
+	if h.Sit or h:GetState() == Enum.HumanoidStateType.Swimming or h:GetAttribute("Stunned") or (h.Parent and h.Parent:GetAttribute("Downed")) or busyHands() then
 		return -- 0.1.100 (owner): no dash while knocked down
 	end
 	-- remake R1 parkour: the dash key just before a big landing = a roll (no stamina); no dash off a wall

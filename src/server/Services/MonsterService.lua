@@ -1821,8 +1821,10 @@ function MS.Swing(mob, toPos, onStrike, delay, targetModel)
 		end)
 		return
 	end
+	local swungAt = os.clock()
 	task.delay(strike + delay, function()
-		if not mob.dead then
+		-- 0.1.436 hit-stun (HitStunService.Mob): a blow taken during the wind-up cancels this swing
+		if not mob.dead and not ((mob.flinchAt or 0) > swungAt) then
 			onStrike()
 		end
 	end)

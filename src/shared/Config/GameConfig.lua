@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.435-remake",
+	Version = "0.1.436-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SandRamps = true, -- 0.1.336-remake: a sand ramp from the sea floor up onto every voxel island (VoxelBase.Ramp; map change = bump WORLD_VERSION)
 	SagaName = "Azure East Saga",
@@ -55,6 +55,22 @@ local GameConfig = {
 	-- + WillPerWil x Willpower (capped at WillMax; remake: was LUK) to get up at once with WillHp of max HP
 	Knockdown = { Enabled = true, RecoverSeconds = 14, StandAt = 0.1, ExecuteWindup = 4, ReviveHold = 3, ReviveHp = 0.3,
 		WillBase = 0.1, WillPerWil = 0.005, WillMax = 0.6, WillHp = 0.5 },
+	-- 0.1.436-remake (owner, 12 Dec: "a short stun when hit, so they cannot just run away and the combo goes on; no
+	-- infinite stunlock"): Services/HitStunService. A landed blow (not blocked, not a DoT tick) freezes the victim's
+	-- movement, jump, dash, attacks and skills for Seconds (blocking / parrying stays allowed: the way out) and cancels
+	-- a swing the victim had started (its strike frame was still to come). Each further hit of the same chain stuns
+	-- Decay x less; a chain ends after Window s without a hit. Hit number MaxChain + 1 = POISE BREAK: no stun, the victim
+	-- is immune for Immune s ("BREAK FREE!"). Bosses / elites / sea beasts / static monsters never flinch (Stance).
+	HitStun = {
+		Enabled = true,
+		Player = { Seconds = 0.5, FromMob = 0.3, Decay = 0.9, Window = 1.6, MaxChain = 4, Immune = 2.0, Grace = 0.08 },
+		Mob = { Seconds = 0.55, Decay = 0.9, Window = 2.0, MaxChain = 5, Immune = 2.5 },
+	},
+	-- 0.1.436-remake (owner): downed players kneel (Downed_Idle, root held in place) instead of the ragdoll; V carries a
+	-- downed player on your shoulder (V again drops), B executes one (Config/Executions: an animation pair per weapon
+	-- type). Carry: your party, or anyone you could fight (PvP rules); Execute: only PvP targets, never in a safe zone.
+	Carry = { Reach = 8, SpeedMult = 0.72, DropAhead = 3 },
+	Execute = { Reach = 8, CancelOnHit = true },
 	-- the Doldrums (internal id CalmBelt). Its sea beast bosses: Config/SeaBeasts (Encounter) + Services/SeaBeastService
 	CalmBelt = {
 		WindFactor = 0, -- sails do nothing in the Doldrums

@@ -1,4 +1,5 @@
--- Knockdown (v0.25.14, owner): lethal MONSTER damage does not kill at once. The player collapses into a ragdoll
+-- Knockdown (v0.25.14, owner): lethal MONSTER damage does not kill at once. The player collapses (0.1.436: kneels,
+-- ExecuteService.PoseDowned; the old ragdoll)
 -- (character attribute Downed = time it happened; v0.25.25: HP creeps back and they get up by themselves at
 -- Knockdown.StandAt of max HP, Knockdown.RecoverSeconds after going down). A monster that attacks a downed
 -- player winds up an EXECUTE (red circle) and kills them when it lands. Another player hitting that monster during
@@ -32,41 +33,6 @@ local function kill(player, text)
 	end
 end
 
--- ragdoll: every body joint but the root swaps its Motor6D for a ball socket (the client puts the humanoid in the
--- Physics state, it owns the character's physics). Undone by unragdoll.
-local function ragdoll(char, hum)
-	hum.RequiresNeck = false
-	hum.BreakJointsOnDeath = false
-	for _, m in ipairs(char:GetDescendants()) do
-		if m:IsA("Motor6D") and m.Name ~= "Root" and m.Name ~= "RootJoint" and m.Part0 and m.Part1 and m.Part0.Parent == char and m.Part1.Parent == char then
-			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-			a0.Name, a1.Name = "RagA0", "RagA1"
-			a0.CFrame, a1.CFrame = m.C0, m.C1
-			a0.Parent, a1.Parent = m.Part0, m.Part1
-			local bs = Instance.new("BallSocketConstraint")
-			bs.Name = "RagSocket"
-			bs.Attachment0, bs.Attachment1 = a0, a1
-			bs.LimitsEnabled = true
-			bs.UpperAngle = 70
-			bs.TwistLimitsEnabled = true
-			bs.TwistLowerAngle, bs.TwistUpperAngle = -40, 40
-			bs.Parent = m.Part0
-			m.Enabled = false
-		end
-	end
-end
-
-local function unragdoll(char, hum)
-	for _, o in ipairs(char:GetDescendants()) do
-		if o:IsA("Motor6D") then
-			o.Enabled = true
-		elseif o.Name == "RagSocket" or o.Name == "RagA0" or o.Name == "RagA1" then
-			o:Destroy()
-		end
-	end
-	hum.RequiresNeck = true
-end
-
 local function standUp(player, hpRatio)
 	if not KD.IsDowned(player) then
 		return
@@ -77,8 +43,8 @@ local function standUp(player, hpRatio)
 	if not char or not hum or not root then
 		return
 	end
+	R.ExecuteService.OnStandUp(player) -- 0.1.436: off a carrier's shoulder / out of an execution, the kneel let go
 	char:SetAttribute("Downed", nil)
-	unragdoll(char, hum)
 	hum.PlatformStand = false
 	hum.Health = math.max(hum.Health, hum.MaxHealth * hpRatio)
 	root.CFrame = CFrame.new(root.Position + Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, select(2, root.CFrame:ToEulerAnglesYXZ()), 0)
@@ -111,7 +77,6 @@ function KD.Down(player)
 	local stamp = os.clock()
 	char:SetAttribute("Downed", stamp)
 	hum.Health = 1
-	ragdoll(char, hum)
 	R.CombatService.ClearBuffs(player)
 	Net.FX("Miss", { pos = root.Position + Vector3.new(0, 3, 0), text = "DOWNED!" }, root.Position, 250)
 	Net.Push(player, "Downed", { downed = true, seconds = CFG.RecoverSeconds })
@@ -126,6 +91,9 @@ function KD.Down(player)
 	prompt:SetAttribute("Will", KD.WillChance(player)) -- the downed player's own card shows it (Interact)
 	prompt.Parent = root
 	R.MarineService.OnDowned(player, root) -- v0.25.129: Marines can cuff a downed Pirate
+	-- 0.1.436 (owner): no ragdoll (R15 joints are AnimationConstraints: the Motor6D swap did nothing); the body kneels,
+	-- held on the ground (ExecuteService.PoseDowned), so it can be carried (V) or executed (B)
+	R.ExecuteService.PoseDowned(player)
 	prompt.Triggered:Connect(function(helper)
 		if helper == player then
 			-- one try per knockdown
@@ -168,6 +136,9 @@ function KD.Down(player)
 			if char:GetAttribute("Downed") ~= stamp or hum.Health <= 0 then
 				return
 			end
+			if char:GetAttribute("CarriedBy") ~= nil or char:GetAttribute("BeingExecuted") ~= nil then
+				continue -- 0.1.436: no getting up on someone's shoulder or under an execution
+			end
 			hum.Health = math.min(goal, hum.Health + perTick)
 			if hum.Health >= goal - 0.01 then
 				standUp(player, CFG.StandAt)
@@ -187,19 +158,35 @@ function KD.TryExecute(mob, player)
 	if not root then
 		return
 	end
+	if player.Character and (player.Character:GetAttribute("CarriedBy") ~= nil or player.Character:GetAttribute("BeingExecuted") ~= nil) then
+		return -- 0.1.436: on someone's shoulder / already being executed
+	end
 	local token = {}
 	mob.executing = { player = player, token = token }
 	local pos = root.Position - Vector3.new(0, 2.5, 0)
 	Net.FX("MobAlert", { model = mob.model }, mob.root.Position, 250)
 	Net.FX("Telegraph", { kind = "circle", pos = pos, radius = 6, time = CFG.ExecuteWindup }, pos, 300)
 	R.PlayerService.Notify(player, "A monster is about to EXECUTE you! An ally can stop it.", "bad")
+	-- 0.1.436 (owner: "both when monsters kill and players kill"): the last seconds of the wind-up are the monster's
+	-- execute animation pair (Config/Executions: its weapon's set, or Beast); the kill lands on its kill frame
+	local ExecCfg = require(ReplicatedStorage.Shared.Config.Executions)
+	local s = ExecCfg.Sets[R.ExecuteService.MobSet(mob)]
+	task.delay(math.max(0, CFG.ExecuteWindup - s.kill), function()
+		if mob.executing and mob.executing.token == token and not mob.dead and KD.IsDowned(player)
+			and (mob.root.Position - root.Position).Magnitude < 16 then
+			mob.executing.anim = R.ExecuteService.MobExecute(mob, player)
+		end
+	end)
 	task.delay(CFG.ExecuteWindup, function()
 		if mob.executing and mob.executing.token == token then
 			mob.executing = nil
 			if not mob.dead and KD.IsDowned(player) and (mob.root.Position - root.Position).Magnitude < 16 then
+				R.ExecuteService.MobKilled(player)
 				Net.Push(player, "Executed", { by = mob.def.name, level = mob.def.level })
 				kill(player, "EXECUTED")
 				pcall(R.VeteranService.Promote, mob, player) -- U3 Legends: the monster that killed you becomes a Veteran
+			else
+				R.ExecuteService.MobCancel(mob, player)
 			end
 		end
 	end)
@@ -212,6 +199,7 @@ function KD.OnMobHit(mob, attacker)
 		return
 	end
 	mob.executing = nil
+	R.ExecuteService.MobCancel(mob, ex.player) -- 0.1.436: the pair stops, they kneel again
 	Net.FX("Miss", { pos = mob.root.Position + Vector3.new(0, 5, 0), text = "INTERRUPTED!" }, mob.root.Position, 250)
 	local aroot = R.PlayerService.Root(attacker)
 	if aroot then

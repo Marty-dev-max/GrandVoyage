@@ -143,6 +143,14 @@
   "id": "109788619117717",
   "sha1": "2d1a46af50917b4a0e7dfc377e80e1973fee9919"
  },
+ "Carried_Limp": {
+  "id": "74917359906775",
+  "sha1": "976df56b5d3d1b2047176700dbdb038fa1118037"
+ },
+ "Carry_Hold": {
+  "id": "95821927307111",
+  "sha1": "051178b96f6f0210ef16889045b518dd5d8acdcb"
+ },
  "Cook_AxeKick": {
   "id": "98696425254419",
   "sha1": "db999054bfc3288532d5b40be2c74655ba2496c8"
@@ -439,6 +447,10 @@
   "id": "113190021900387",
   "sha1": "a2029e0022984f3dca1ca7a953ca93c7d8194bc7"
  },
+ "Downed_Idle": {
+  "id": "83742858447306",
+  "sha1": "920d1ad69f1485ea089e8408abea896d96f84bb8"
+ },
  "Dual_Cross": {
   "id": "101753325078243",
   "sha1": "221a277ec57e7e1634def0a82b50cadd8954f155"
@@ -462,6 +474,62 @@
  "Dual_StanceLegs": {
   "id": "71933763327564",
   "sha1": "98e47df7cee86cf2bde15fd47267b7e38a6df1fc"
+ },
+ "ExecV_Blade": {
+  "id": "134319744827271",
+  "sha1": "236f448709e8b942b80fffe73f0ab5dfffc45533"
+ },
+ "ExecV_Fists": {
+  "id": "136873082934622",
+  "sha1": "b8223d2acd42b0ff4d4699b1d333ec2e30e190c7"
+ },
+ "ExecV_Hammer": {
+  "id": "72548645110185",
+  "sha1": "720a19e890e534f177bf380c2ab7bbdd80a4ecf4"
+ },
+ "ExecV_Kicks": {
+  "id": "123263206374557",
+  "sha1": "e3f464a1bed607b895144e71aface4c1e9a6efe7"
+ },
+ "ExecV_Powder": {
+  "id": "129459812242959",
+  "sha1": "5dbec472f494ef32f5173178d9f070edac4aada6"
+ },
+ "ExecV_Shoot": {
+  "id": "98534255103814",
+  "sha1": "6ac5d314f5590fa3a8ca01876cda840e749f4e28"
+ },
+ "ExecV_Staff": {
+  "id": "119079617786029",
+  "sha1": "656dcfcfdb1262f57255ca25dac078734912ebe5"
+ },
+ "Exec_Blade": {
+  "id": "105158757399146",
+  "sha1": "2d97f99b8711b526d5ffd547da729ba1541265ff"
+ },
+ "Exec_Fists": {
+  "id": "116074762363565",
+  "sha1": "34f0408b28c2ecdacaa6f23ac4ffde3f3e13b57e"
+ },
+ "Exec_Hammer": {
+  "id": "138804109925187",
+  "sha1": "9debb6212a37702d5dc09d10adbc538158262857"
+ },
+ "Exec_Kicks": {
+  "id": "86929856485346",
+  "sha1": "a09e57e181e4442726fe09c73e4272baddd2c130"
+ },
+ "Exec_Powder": {
+  "id": "91226145525719",
+  "sha1": "97df782a9500f2f8d909ba71b25c39f2ca91d9ff"
+ },
+ "Exec_Shoot": {
+  "id": "74162561814665",
+  "sha1": "7043e53310c9093bf3a7251b231322825d342763"
+ },
+ "Exec_Staff": {
+  "id": "100284495523599",
+  "sha1": "10d00dafeebd00f49801c0beb3ec3f48e5747b5e"
  },
  "Fists_Stance": {
   "id": "105419666037017",
@@ -606,6 +674,10 @@
  "Mon_Attack": {
   "id": "80187819193707",
   "sha1": "8c4a75a0fa9b8273149782b4e68ec8b1a95320d6"
+ },
+ "Mon_Execute": {
+  "id": "87683861014126",
+  "sha1": "2f9540a019e47117ba435199e8710c8c8a8225a5"
  },
  "Mon_Hit": {
   "id": "79508018134151",

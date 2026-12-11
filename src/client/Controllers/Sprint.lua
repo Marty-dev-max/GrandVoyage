@@ -36,6 +36,8 @@ local function blocked(char)
 		return require(script.Parent.Flight).IsFlying()
 	end)
 	return (ok and swimming) or (okF and flying) or char:GetAttribute("Downed") or player:GetAttribute("Vending")
+		or char:GetAttribute("Carrying") or char:GetAttribute("Executing") -- 0.1.436: a carry walks (Controllers/CarryExecute)
+		or (char:FindFirstChildOfClass("Humanoid") and char:FindFirstChildOfClass("Humanoid"):GetAttribute("HitStunned"))
 		or require(script.Parent.Parent.State).blocking -- remake R1: no running behind a raised guard
 		or (require(script.Parent.Parkour).Busy() and require(script.Parent.Parkour).Mode() ~= "slide") -- remake R1: climbing / wall running set their own speed (a slide keeps the run going)
 end

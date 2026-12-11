@@ -123,10 +123,43 @@ local WEAPON_COLOR = { 0.85, 0.86, 0.92 }
 local out = { parts = {}, labels = {} }
 local look = Looks.Default()
 local n = 0
-for i = 2, #process.args do
+-- 0.1.436 pairs: "EXEC:Set@t" draws an execution of Config/Executions (executor with the set's weapon + victim, placed
+-- by set.at, both at clip time t) in one tile; "CARRY@t" the carry pair (Config/Executions.Carry). Any spec may also
+-- start with "&" (drawn into the previous tile) and end with "#x,y,z,ry" (offset in studs / yaw degrees).
+local Exec = req(RS.Shared.Config.Executions)
+local specs = {}
+for i = 3, #process.args do
 	local spec = process.args[i]
-	if i == 2 then
-		continue -- out.json
+	local set, et = string.match(spec, "^EXEC:(%w+)@?([%d%.]*)$")
+	if string.match(spec, "^CARRYV?@?") and string.match(spec, "^CARRY") then -- CARRYV = the carried victim alone
+		local ct = string.match(spec, "@([%d%.]+)") or "0"
+		local c = Exec.Carry
+		local alone = string.sub(spec, 1, 6) == "CARRYV"
+		table.insert(specs, { spec = c.carrier .. "+Loco_Idle@" .. ct, hidden = alone })
+		local rootY = CFrame.new(0, 2.91, 0) -- root-relative (in game: victim root = carrier root * CarryOffsetCF)
+		table.insert(specs, { spec = c.victim .. "@" .. ct, attach = true, off = rootY * Exec.CarryOffsetCF(CFrame) * rootY:Inverse() })
+	elseif set then
+		local s = assert(Exec.Sets[set], "no execution set " .. set)
+		local tt = et ~= "" and et or tostring(s.kill)
+		local at = Exec.OffsetCF(s, CFrame)
+		local mid = CFrame.new(0, 0, -at.Position.Z / 2)
+		table.insert(specs, { spec = s.victim .. "@" .. tt, off = mid, label = "EXEC:" .. set .. "@" .. tt, strike = math.abs((tonumber(tt) or 0) - s.kill) < 1e-3 })
+		table.insert(specs, { spec = s.exec .. "@" .. tt .. (s.wep and (":" .. s.wep) or ""), attach = true, off = mid * at })
+	else
+		local attach = string.sub(spec, 1, 1) == "&"
+		local core, o = string.match(attach and string.sub(spec, 2) or spec, "^([^#]+)#?(.*)$")
+		local off
+		if o ~= "" then
+			local v = string.split(o, ",")
+			off = CFrame.new(tonumber(v[1]) or 0, tonumber(v[2]) or 0, tonumber(v[3]) or 0) * CFrame.Angles(0, math.rad(tonumber(v[4]) or 0), 0)
+		end
+		table.insert(specs, { spec = core, attach = attach, off = off })
+	end
+end
+for _, sp in specs do
+	local spec = sp.spec
+	if sp.attach and n > 0 then
+		n -= 1 -- into the previous tile (its label stays)
 	end
 	-- 0.1.226: "A+B@t" layers clips (A wins, B fills the parts A leaves out: an attack over the standing legs, like the
 	-- Action priority over the Idle legs in game); a label is framed gold when
@@ -150,9 +183,9 @@ for i = 2, #process.args do
 	end
 	local world = solve(pose)
 	local model = VC.Preview(look, nil)
-	local off = CFrame.new(n * 7, 0, 0)
+	local off = CFrame.new(n * 7, 0, 0) * (sp.off or CFrame.new())
 	for _, b in model:GetDescendants() do
-		if b:IsA("BasePart") and b.Transparency < 0.98 then
+		if b:IsA("BasePart") and b.Transparency < 0.98 and not sp.hidden then
 			local limb = b:GetAttribute("Limb")
 			local cf = b.CFrame
 			if limb and world[limb] then
@@ -198,7 +231,9 @@ for i = 2, #process.args do
 				end
 			end
 		end
-		table.insert(out.labels, { x = n * 7, text = names .. "@" .. t, strike = clip.strike ~= nil and math.abs(t - clip.strike) < 1e-3 })
+		if not sp.attach then
+			table.insert(out.labels, { x = n * 7, text = sp.label or (names .. "@" .. t), strike = sp.strike or (sp.label == nil and clip.strike ~= nil and math.abs(t - clip.strike) < 1e-3) })
+		end
 	n += 1
 end
 fs.writeFile(process.args[2], serde.encode("json", out))

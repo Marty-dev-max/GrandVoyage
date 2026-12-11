@@ -71,6 +71,13 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
   (one RemoteFunction `Request`, a `Push` RemoteEvent, unreliable `FX`). Validate every payload.
 - Combat ranges are measured to the target's BODY with `Shared.Modules.Reach.Gap(pos, model)` (bounding box), never to
   its root: huge voxel bosses have their HumanoidRootPart 20 studs up and were unreachable.
+- Hit SHAPES (0.1.365, owner: "never a dome"): attacks hit a frontal BOX / a projectile path / an upright cylinder,
+  tested on the body bounding box by `Shared.Modules.Hitbox` (sizes in `Config/Hitboxes`; never a radius ball around
+  the attacker, never behind). M1 + manual swings + Combat NPCs = `Hitboxes.Weapon` box on the strike frame
+  (CombatService boxStrike). Skills map to 4 archetypes (`Hitboxes.Archetype`): MeleeBox (Melee), LinearProjectile
+  (Ranged / Dash: width, fade, firstHit / splash), Channeling (`hold = {...}`: held via ChannelStart / ChannelEnd,
+  SP per tick, cooldown after), AoEZone (AoE / GroundAoE). New skills = data fields, not new code. No range lines for
+  players: aim lines / skill rings only with Dev -> Show Hitboxes (workspace attr HitboxDebug).
 - Quests: report progress with `R.QuestService.Event(player, kind, target)`; successful requests listed in
   `QuestService.ACTION_EVENTS` are picked up automatically via `Net.AfterHandle`.
 - Icons: pass an emoji or an icon name to `UI.Icon` / `UI.IconChip`; emoji with a rendered icon (see `EMOJI_ICON` in UIKit)

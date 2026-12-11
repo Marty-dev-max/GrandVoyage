@@ -5440,3 +5440,46 @@ New version notes go at the END of the remake section.
     0.0 / 0.0 within ~0.6 s of stopping. Shift Lock D: LowerTorso roll -8..-11.5 (lean + the StrafeR clip hips), A:
     +8..+11.8, S: pitch +4 (back), all back to 0.0. Q dash + jump: no errors. Not checked: other players (needs 2
     clients), swim / seat neutral, the Settings toggle in game.
+  * 0.1.365-remake (owner 11 Dec: "the hitbox of attacks and skills is a dome"; owner spec pasted: frontal box M1,
+    4 skill archetypes, Instant vs Hold skills, no yellow range lines except a Dev toggle). New `Config/Hitboxes` +
+    `Modules/Hitbox` (pure maths, Lune-tested: separating-axis box vs the target's BODY bounding box from
+    Model:GetBoundingBox + a serpent's BodyPts; GetPartBoundsInBox was NOT used because voxel monster bodies and avatar
+    blocks are partly CanQuery = false, a model's own box never misses; boxes built with CFrame.fromMatrix, no lookAt).
+  - Basic attacks (CombatService Attack + Swing): on the strike frame a box in front of the HumanoidRootPart, from where
+    the server sees you then: Hitboxes.Weapon width x height x length per weapon (Fists 5x8x8, Knuckles 5.5x8x8.5, Shoes
+    6.5x8x9, Sword 10x8x10.5, DualSword 9x8x10, TriSword 11x8x11, Hammer 11x9x10.5, StormBaton 8x8x10.5, MedKit 6x8x9),
+    starts Back 1 stud behind the root, + Slack (1 wide, 1.5 long) for ping. Aimed target = full blow, others in the
+    box CLEAVE share (v0.25.77 numbers kept), CleaveMax 4; aimed target out of the box on the strike frame = MISS.
+    Facing = toward the target, else the client's dir if not behind the server-seen look (dot > -0.5). Swing (manual,
+    nothing picked) now deals damage too: nearest in the box full, the rest CLEAVE. Shots / ammo / ship hulls keep the
+    old single-target path. boxStrike(delay, attacker, dir, size, primary, mult, magic, opts, share, maxOthers, after).
+  - Client manual targeting (Controllers/Combat manualTarget): the clicked monster if in reach, else only what is in the
+    same weapon box toward the pointer (pointerDir), nearest first; PvP picks too. Nothing behind you.
+  - Combat NPCs (MonsterService fight branch, mob.fighter): the strike lands if the player's body is in a frontal box from
+    the mob root (Weapon[fighter.w] width + 1, length = its half-depth + attackRange + 3); others keep Reach.Gap.
+  - Skill archetypes (Hitboxes.Archetype): Melee = MeleeBox (box range + 1.5 long, skill.width or 8 wide, each of
+    hits on its strike frame, all in it full; Sky Hurl throws the first, Oni Slash extra), Ranged / Dash =
+    LinearProjectile (pathTargets: a box swept along the flight, width = skill.width or line x 2 or 6, hits timed by
+    along / range x travel; `fade` = last N studs no damage; firstHit or splash = burst on the first body met, a
+    cylinder of splash; a locked target = homing shot as before, its splash a cylinder, its line a path box),
+    AoE / GroundAoE = AoEZone (zoneTargets: upright cylinder radius x ZoneHeight 14 or skill.zoneHeight; AoE taken on
+    the strike frame now), hold = Channeling. Barrier Wall release = a front box, Dome release = a cylinder.
+    Skill ids unchanged. Blaze Fist (F_FireFist, the owner's example): range 55, width 9, fade 10 (client FruitFX fades
+    the fist over that tail, no end burst when it faded).
+  - Hold skills (skill.hold = { tick, sp, max, dmg, tap, fxEvery }, Hitboxes.HoldOf defaults 0.15 / 1 / 4 / - / 1.2 /
+    0.45): Jab Rush { 0.15, 1 SP, 3 s, dmg 0.24 x mult 1.9 = 0.46 a tick } and Bounce Gatling { 0.15, 2 SP, 4 s, dmg 0.8
+    x mult 0.5 = 0.4 a tick }, Gear 2 = pumped.hold tick 0.1. Through ChannelStart / ChannelEnd (Net.Handle, no new
+    remotes): holdStart pays sp, loops boxStrike from the server-seen facing every tick, drains hold.sp, stops on
+    ChannelEnd (key up / finger up), no SP, stun (Net.Push "Stun" now also sets player attr StunnedUntil = server
+    time), death, cuffs, hold.max; cooldown (pumped x0.6) starts in endChannel, Push "HoldEnd" { skill, cd, ticks }.
+    LINK applies to the whole hold. Char attr HoldSkill while on (the client follow loop reads it). CastSkill refuses
+    hold skills. Client: hotkey down = ChannelStart(id, keyCode), up = ChannelEnd; tap / Auto Battle = hold.tap s;
+    phone skill button = Combat.TouchHold (held until the finger lifts); manual mode turns you to the aim each frame.
+    skillLevel(player, p, skill) now holds the class / fruit / Toki / signature / finisher / Mastery checks (shared).
+  - BEFORE (owner asked how long the flurry lasted): Jab Rush = ONE hit (mult 1.9) on the 0.32 s strike of a 0.5 s clip
+    (4 visible jabs in 0.05-0.2 s), cd 2.5 s; Bounce Gatling = 8 hits 0.07 s apart = 0.53 s (~15 hits/s), Gear 2 = 12
+    hits 0.045 s apart = 0.54 s (~22/s), clip 0.78 s, cd 6 s. AFTER: as long as held, 6.7 ticks/s (Gear 2 10/s), max
+    3 s / 4 s.
+  - Yellow range lines (owner: not needed): the skill aim line + spot (Combat aimPart) are invisible and the hovered
+    skill's yellow ring (Readability) is gone unless workspace attr HitboxDebug (Dev tab -> Hitboxes -> Show Hitboxes,
+    Admin "hitbox on"). HitboxDebug.Box / Cylinder draw every real hit shape then (green = hit a body, red = empty).

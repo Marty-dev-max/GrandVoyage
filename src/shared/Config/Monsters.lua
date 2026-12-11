@@ -207,6 +207,14 @@ boss("MistCommodore", { name = "Mist Commodore", level = 72, hp = 260000, atk = 
 	style = { shape = "humanoid", color = Color3.fromRGB(235, 235, 245), scale = 2.4, hat = "marine" }, attackRange = 20,
 	drops = { { "StormBaton_Grand", 0.01, 1, 1 }, { "Slingshot_Grand", 0.01, 1, 1 }, { "PureTidecore", 0.15, 1, 2 }, { "TreasureWood", 0.2, 1, 1 }, { "CapeSlate", 0.08, 1, 1 }, { "BeardGrey", 0.1, 1, 1 } } })
 
+-- 0.1.417 secret duel boss (owner): comes only to a Santoryu swordsman on Baratie's pier at night
+-- (Config/SecretBosses, Services/SecretBossService); never on the boss board, no timed respawn.
+-- look = Config/BossModels kit Boss_PeerlessHawk (Modules/BossKit); without it he keeps the MonsterLooks voxel look.
+boss("PeerlessHawk", { name = "Peerless Hawk", level = 65, hp = 90000, atk = 430, def = 105, exp = 42000, jobExp = 30000, beli = { 30000, 45000 },
+	style = { shape = "humanoid", color = Color3.fromRGB(30, 28, 34), scale = 2.4 }, attackRange = 14, attackSpeed = 2.0, moveSpeed = 20,
+	secret = true, cardChance = 0.02,
+	drops = { { "Blade_Nightfall", 0.03, 1, 1 }, { "HawkPlumedHat", 0.10, 1, 1 } } })
+
 -- ===== Dungeon bosses =====
 boss("RingMaster", { name = "Circus Ringmaster", level = 30, hp = 30000, atk = 170, def = 45, exp = 6000, jobExp = 4000, beli = { 6000, 9000 },
 	style = { shape = "humanoid", color = Color3.fromRGB(200, 60, 160), scale = 2, hat = "clown" },

@@ -222,7 +222,8 @@ S.Looks = {
 	IronreedTwin = { hair = "Ponytail", acc = { "HushglassSpecs" }, mark = false },
 }
 
-S.Monsters = { SilentClaw = "Captain Kurou", MistCommodore = "Commodore Smokar" }
+S.Monsters = { SilentClaw = "Captain Kurou", MistCommodore = "Commodore Smokar",
+	PeerlessHawk = "Hawk Eye" } -- owner 11 Dec 2026: the secret duel boss (id PeerlessHawk, own name "Peerless Hawk")
 
 -- ===== Phrases for sentences (see the header). Longest first is sorted for you. =====
 S.Phrases = {

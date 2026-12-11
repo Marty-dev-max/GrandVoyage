@@ -800,6 +800,8 @@ function GW.Start()
 		elseif data.cmd == "flagreports" then
 			local list = R.GuildService.FlagReports(6)
 			return true, #list == 0 and "No flag reports" or table.concat(list, "\n")
+		elseif data.cmd == "secretboss" then -- 0.1.417: "spawn" | "reset" | "end" | "spot" | "status" (SecretBossService)
+			return R.SecretBossService.Admin(player, data.value)
 		elseif data.cmd == "coastbattery" then -- O8: "Friendly|Neutral|Unfriendly|Hostile" test standing, "real", "rebuild", "status", "sail:<IslandId>"
 			return R.CoastBatteryService.Admin(player, data.value)
 		elseif data.cmd == "status" then -- Ships v3 N1 (0.1.263): "Burn" | "Poison" | "Bleed" | "Blind" on yourself, "cure", "antidote" (+3)

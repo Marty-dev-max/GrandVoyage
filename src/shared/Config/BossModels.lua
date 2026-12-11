@@ -15,6 +15,7 @@ B.Kits = {
 	ArmadaAdmiral = "Boss_ArmadaAdmiral",
 	SawtoothOverlord = "Boss_SawtoothOverlord",
 	MistCommodore = "Boss_MistCommodore",
+	PeerlessHawk = "Boss_PeerlessHawk", -- 0.1.417 secret duel boss (tools/blender/voxel_hawk.py, SecretBossService)
 }
 
 -- the asset name of a monster's kit, or nil

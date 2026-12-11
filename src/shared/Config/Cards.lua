@@ -73,5 +73,6 @@ card("BeastLanternmaw", "armor", { shipHp = 0.18, hpPct = 0.06 }, "Ship HP +18%,
 -- Captain cards from tier-3 NPC ships
 card("MarineCaptain", "armor", { shipHp = 0.12, VIT = 5 }, "Ship HP +12%, VIT +5", "Mythic")
 card("PirateCaptain", "weapon", { cannonDamage = 0.15, WIL = 5 }, "Cannon damage +15%, WIL +5", "Mythic")
+card("PeerlessHawk", "weapon", { atkPct = 0.1, dmgVsBoss = 0.08 }, "ATK +10%, Damage vs bosses +8%", "Mythic") -- 0.1.417 secret duel boss
 
 return C

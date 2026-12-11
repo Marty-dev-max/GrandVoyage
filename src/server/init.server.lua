@@ -25,6 +25,7 @@ local order = {
 	"PvPService",
 	"RepService",
 	"BossService",
+	"SecretBossService", -- 0.1.417: secret duel bosses (Config/SecretBosses), e.g. the Peerless Hawk at Baratie
 	"DungeonService",
 	"GuildService",
 	"GuildWarService",

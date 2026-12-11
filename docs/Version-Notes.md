@@ -6096,3 +6096,32 @@ New version notes go at the END of the remake section.
     ArmadaAdmiral, SawtoothOverlord, MistCommodore. Review sheets: tools/boss_sheet.py. Next: set 2 (BanditChief,
     SpoiledEnsign, BeastTamer, RingMaster, DepthsWarden, IronreedTwin / IronreedPhantom). The secret duel boss lane adds
     PeerlessHawk to the same table.
+  * 0.1.417-remake (secret-hawk lane): secret duel boss **Hawk Eye** (id PeerlessHawk, own name "Peerless Hawk"; display
+    via StoryNames S.Monsters; Mihawk look, owner 11 Dec: "ชื่อ Hawk Eye ตามแผนได้เลย เอาหมวกดรอปด้วย").
+    - Data: Config/SecretBosses (spot, conditions, cooldowns, phases, parry, lines, skiff, intro clip). Service:
+      SecretBossService (after BossService). Trigger every 1 s: night (DayClock), Lv >= 45, SwordStyles "Triple" +
+      WeaponInfo.TypeOf == "TriSword", standing within 10 studs of Barracuda pier local (0, 200) for 8 s, then ONE 35%
+      roll per in-game night (nightId = floor(serverTime / cycle + 1 - DayShare)). Saved per player:
+      p.secretBosses[id] = { seen, win, wins, night }; cooldowns 2 h after a visit, 6 h after a win; one at a time per
+      server + 15 min gap. Lands at the pier end (local z 216), coffin skiff (plain parts, green candles) moored at z 234.
+    - Duel: opts.canDamage = challenger only (others get "Not your duel."), zone/leash 90, 6 min limit, challenger dead /
+      gone / too far = he says his line and MS.Vanish. BossCine entry PeerlessHawk (close 3/4 shot, freeze 3.6) with the
+      Cut_ArmsCrossed loop during the hold, Yoru on his back (BackBlade, GVWeapon "Sheathed"); when the hold ends the
+      phase-1 weapon (pendant knife, BladeModel Katana x0.32) goes in his hand (HeldBlade, GVWeapon "Sword" for trails).
+      Phases by HP share in onDamage: < 60% draws Yoru (Blade_Nightfall spec, WeaponDraw FX, 1.6 s hold), < 25% phase 3.
+    - New MonsterService.Guard hook opts.guard (first, pcall; nil = carry on). Hawk: BossMoves.Counter during a counter
+      stance (riposte box), else 25% of plain front hits (70 deg arc, >= 1.2 s apart, not in his punish window / stun)
+      = "PARRY" (0 damage, "dodge").
+    - BossMoves: move.phase (number or list) gates moves by mob.phase; new shapes "box" (Hitbox.Front from the feet,
+      width/height/len/back, optional cutFx), "wave" (flying cut: Net.FX HawkWave + Hitbox.Path segments every 0.05 s,
+      one hit per player, `angles` for cross waves), "counter" (window, riposte). Sets.PeerlessHawk: PendantThrust,
+      IdleParry, HawkDowncut, HawkSweep, FlyingCut, CrossWaves, BlackBlade. HawkWave / HawkCut are ReliableFX, drawn by
+      Controllers/SecretBossFX (black crescent with a teal edge; a black slash slab + teal ground split).
+    - Look: tools/blender/voxel_hawk.py (1/16-stud voxels, 24 pieces) exported as a BossKit kit (K_<Limb>__<Layer>,
+      face/body/hands = Skin, GV markers, Blender x = -stud x), Config/BossModels PeerlessHawk, Models
+      Boss_PeerlessHawk = 82212525449463. Owner fixes before upload: 3 clean plume feathers, brighter + broad red lining
+      facings, slimmer sleeves. Not yet checked in Studio: which side the plume lands on (should be his left).
+    - Rewards: title HawkAcknowledged (win, + SurvivedHawk), SurvivedHawk after 120 s alive; drops Yoru 3%, new
+      Headgear HawkPlumedHat "Plumed Swordsman Hat" 10% (Accessories blocks, Legendary, Lv60), card Mythic 2%; no Gems.
+      WorldFirsts skip def.secret. Dev tab "Secret Boss: Peerless Hawk" = Admin "secretboss" spawn | reset | spot | end | status.
+    - Fruit users: the pier is 12 studs wide; a knock into the sea drowns them (Fruits rule). Fight can move onto the deck.

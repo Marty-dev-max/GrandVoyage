@@ -94,6 +94,9 @@ add("Fangtaker", "Fangtaker", "Epic", "Special", { granted = true }, "Took the S
 add("Monkeyfriend", "Monkeyfriend", "Rare", "Special", { granted = true }, "Let the Monkey King keep his banana.")
 add("BananaBaron", "Banana Baron", "Rare", "Special", { granted = true }, "Took back the golden banana.")
 add("SecondChances", "Second Chances", "Epic", "Special", { granted = true }, "Helped a bandit leave the gang.")
+-- 0.1.417 the secret duel boss of Baratie (Config/SecretBosses)
+add("HawkAcknowledged", "Acknowledged by the Hawk", "Mythic", "Special", { granted = true }, "Beat the world's greatest swordsman in a duel. He let you live.")
+add("SurvivedHawk", "Survived the Hawk Eye", "Legendary", "Special", { granted = true }, "Lasted two minutes against the world's greatest swordsman.")
 add("OutlawsMentor", "Outlaw's Mentor", "Epic", "Special", { granted = true }, "Taught a runaway bandit to fight.")
 add("Boarbreaker", "Boarbreaker", "Epic", "Special", { granted = true }, "Parried the meadow herd into respect.")
 -- O4 / O6 (0.1.298) Origin chapters (Config/OriginChapters): chapter 2 = Epic, chapter 3 = Legendary

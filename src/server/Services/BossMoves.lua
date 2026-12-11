@@ -7,6 +7,7 @@ local Net = require(ReplicatedStorage.Shared.Modules.Net)
 local Anim = require(ReplicatedStorage.Shared.Modules.Anim)
 local Reach = require(ReplicatedStorage.Shared.Modules.Reach)
 local Fighter = require(script.Parent.MobFighter)
+local Hitbox = require(ReplicatedStorage.Shared.Modules.Hitbox)
 
 local BM = {}
 BM.Cfg = Cfg
@@ -45,7 +46,10 @@ local function pick(mob, gap, now)
 	mob.moveReady = ready
 	local pool, total = {}, 0
 	for _, m in ipairs(Cfg.Sets[mob.def.id]) do
-		if now >= (ready[m.id] or 0) and gap <= m.reach and gap >= (m.minReach or 0) and m.id ~= mob.lastMove then
+		-- 0.1.417: move.phase (number or list) = only in that phase of a phased boss (mob.phase, SecretBossService)
+		local ph = mob.phase or 1
+		local inPhase = m.phase == nil or m.phase == ph or (type(m.phase) == "table" and table.find(m.phase, ph) ~= nil)
+		if inPhase and now >= (ready[m.id] or 0) and gap <= m.reach and gap >= (m.minReach or 0) and m.id ~= mob.lastMove then
 			table.insert(pool, m)
 			total += m.weight or 1
 		end
@@ -186,6 +190,90 @@ local function broken(mob)
 	return mob.dead or not mob.root or (mob.staggerUntil ~= nil and os.clock() < mob.staggerUntil)
 end
 
+-- 0.1.417 (owner: hit shapes, never a dome): players whose body touches a box
+local function playersInBox(cf, size)
+	local out = {}
+	for _, pl in ipairs(Players:GetPlayers()) do
+		local char = pl.Character
+		local root = R.PlayerService.Root(pl)
+		if char and root and (root.Position - cf.Position).Magnitude <= Hitbox.Reach(size) + 6 and Hitbox.Touches(cf, size, char) then
+			table.insert(out, pl)
+		end
+	end
+	return out
+end
+
+-- the frontal box of a "box" move (or a counter's riposte) from the boss's feet along dir
+local function frontBox(mob, move, dir)
+	local h = move.height or 14
+	local f = feet(mob, mob.root.Position)
+	return Hitbox.Front(f + Vector3.new(0, h / 2, 0), dir, Vector3.new(move.width or 8, h, move.len or 20), move.back or 2)
+end
+
+-- a "wave": a flying slash that travels `len` studs at `speed` along dir from the boss's feet; every player its swept
+-- box touches is hit once (Hitbox.Path per step = a projectile path, not an area)
+local function wave(mob, move, dir)
+	local h = move.height or 8
+	local from = feet(mob, mob.root.Position) + Vector3.new(0, h / 2, 0) + dir * 2
+	local len, speed = move.len or 60, move.speed or 70
+	local time = len / speed
+	Net.FX("HawkWave", { from = from, to = from + dir * len, width = move.width or 8, time = time, tell = move.color }, from, 400)
+	local hit = {}
+	local t0, done = os.clock(), 0
+	while done < len and not mob.dead do
+		task.wait(0.05)
+		local now = math.min(len, (os.clock() - t0) * speed)
+		if now > done then
+			local cf, size = Hitbox.Path(from + dir * done, dir, now - done + 1, move.width or 8, h)
+			local list = {}
+			for _, pl in ipairs(playersInBox(cf, size)) do
+				if not hit[pl] then
+					hit[pl] = true
+					table.insert(list, pl)
+				end
+			end
+			if #list > 0 then
+				land(mob, move, list)
+			end
+			done = now
+		end
+	end
+end
+
+-- 0.1.417 counter stance (move.shape "counter"): a player who hits the boss inside its window is parried and cut
+-- back at once (SecretBossService's guard hook calls this); true = the hit was countered
+function BM.Counter(mob, attacker)
+	local move = mob.counterMove
+	if not move or os.clock() > (mob.counterUntil or 0) or broken(mob) then
+		return false
+	end
+	mob.counterUntil = 0
+	local troot = R.PlayerService.Root(attacker)
+	if not troot then
+		return false
+	end
+	local center = mob.root.Position
+	local dir = flat(troot.Position - center)
+	dir = dir.Magnitude > 0.5 and dir.Unit or flat(mob.root.CFrame.LookVector).Unit
+	mob.root.CFrame = CFrame.lookAt(center, center + dir)
+	local at = center + Vector3.new(0, 5, 0)
+	Net.FX("Miss", { pos = at, text = move.counterText or "COUNTER!" }, at, 200)
+	local riposte = move.riposte or {}
+	local fake = { id = move.id, color = riposte.color or "dodge", mult = riposte.mult or move.mult, width = riposte.width or 8,
+		len = riposte.len or 18, height = riposte.height }
+	local f = feet(mob, center)
+	telegraph(fake, { kind = "line", from = f, to = f + dir * fake.len, width = fake.width }, center, 0.25)
+	windupClip(mob, 0.25, { shape = "front" })
+	task.delay(0.25, function()
+		if broken(mob) then
+			return
+		end
+		local cf, size = frontBox(mob, fake, dir)
+		land(mob, fake, playersInBox(cf, size))
+	end)
+	return true
+end
+
 -- start a move at the current target; false = none fits right now (try again soon)
 function BM.Try(mob, troot, now)
 	if not troot or not mob.root then
@@ -214,6 +302,10 @@ function BM.Try(mob, troot, now)
 		last = move.hits[#move.hits]
 	elseif move.shape == "dashes" then
 		last = (move.count - 1) * move.gap
+	elseif move.shape == "counter" then
+		last = move.window or 2
+	elseif move.shape == "wave" then
+		last = (move.len or 60) / (move.speed or 70) * 0.5
 	end
 	mob.lastMove = move.id
 	mob.moveReady[move.id] = now + (move.cooldown or 0)
@@ -240,10 +332,38 @@ function BM.Try(mob, troot, now)
 		telegraph(move, { kind = "line", from = f, to = f + dir * move.len, width = move.width }, center, hitAt)
 	elseif move.shape == "leap" then
 		telegraph(move, { kind = "circle", pos = feet(mob, leapTo), radius = move.radius }, center, hitAt)
+	elseif move.shape == "box" then
+		local f = feet(mob, center)
+		telegraph(move, { kind = "line", from = f - dir * (move.back or 2), to = f + dir * (move.len - (move.back or 2)), width = move.width }, center, hitAt)
+	elseif move.shape == "wave" then
+		local f = feet(mob, center)
+		for _, a in ipairs(move.angles or { 0 }) do
+			local d = CFrame.Angles(0, math.rad(a), 0):VectorToWorldSpace(dir)
+			telegraph(move, { kind = "line", from = f, to = f + d * math.min(move.len or 60, 60), width = move.width or 8 }, center, hitAt)
+		end
 	end
 
 	task.spawn(function()
-		if move.shape == "dashes" then
+		if move.shape == "counter" then
+			-- the stance: hits inside the window are parried + cut back (BM.Counter); none = he stands open after it
+			task.wait(move.windup)
+			if broken(mob) then
+				return
+			end
+			mob.counterMove = move
+			mob.counterUntil = os.clock() + (move.window or 2)
+			task.wait(move.window or 2)
+			mob.counterUntil = 0
+		elseif move.shape == "wave" then
+			task.wait(hitAt)
+			if broken(mob) then
+				return
+			end
+			for _, a in ipairs(move.angles or { 0 }) do
+				task.spawn(wave, mob, move, CFrame.Angles(0, math.rad(a), 0):VectorToWorldSpace(dir))
+			end
+			task.wait(last)
+		elseif move.shape == "dashes" then
 			task.wait(move.windup - move.gap)
 			for i = 1, move.count do
 				if broken(mob) then
@@ -290,7 +410,14 @@ function BM.Try(mob, troot, now)
 					return
 				end
 				local list
-				if move.shape == "front" then
+				if move.shape == "box" then
+					local cf, size = frontBox(mob, move, dir)
+					list = playersInBox(cf, size)
+					if move.cutFx then
+						local f = feet(mob, mob.root.Position)
+						Net.FX(move.cutFx, { from = f, to = f + dir * move.len, width = move.width }, f, 400)
+					end
+				elseif move.shape == "front" then
 					local c, r = front()
 					list = playersIn(c, r)
 					Net.FX("Slam", { pos = c, radius = r }, c, 300)

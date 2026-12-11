@@ -137,6 +137,11 @@ ById.MistCommodore = look({ hair = "Side Part", eyes = "Calm", mouth = "Flat", m
 	hair1 = "C8C8D2", shirt1 = "EBEBF5", shirt2 = "5A5A6E", pants1 = "5A5A6E", skin = "E2C8AA", eyes1 = "A0A0B0", eyes2 = "50505E",
 	acc = { "MarineCap", "BeardGrey", "CapeSlate" }, held = "HeldCutlass", attack = "Sword_Slash" })
 
+-- 0.1.417 secret duel boss: the VoxelChar fallback under his model kit (Config/BossModels Boss_PeerlessHawk) if the kit never loads
+ById.PeerlessHawk = look({ hair = "Slick Back", eyes = "Sharp", mouth = "Flat", shirt = "Open Jacket", pants = "Baggy", shoes = "Tall Boots",
+	hair1 = "16141A", shirt1 = "141318", shirt2 = "9A1E34", pants1 = "CBC2DC", shoes1 = "1A181E", skin = "E3B08A", eyes1 = "FFD21E", eyes2 = "C8901A",
+	acc = { "BeardDark" }, weapon = "Sword", attack = "Sword_Slash" })
+
 -- the VoxelChar look for a monster (style names -> indexes, colors kept, the rest from Looks.Default)
 local NAME_LISTS = { hair = Looks.Hair, eyes = Looks.Eyes, mouth = Looks.Mouths, shirt = Looks.Shirts, pants = Looks.Pants, shoes = Looks.Shoes }
 function L.Look(id)

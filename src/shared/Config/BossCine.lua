@@ -24,6 +24,9 @@ C.Default = {
 C.ById = {
 	-- the first-sail Bay Serpent (BossService firstSpawn): it rears up out of the water while the camera arrives
 	BaySerpent = { dist = 70, height = 8, lookAt = 0.75 },
+	-- 0.1.417 the secret duel boss (SecretBossService): close and low on a ~17-stud swordsman, his face + hat in frame,
+	-- a longer hold (he says his line, arms crossed) before he moves
+	PeerlessHawk = { dist = 26, height = 9, side = 0.45, lookAt = 0.82, fov = 42, freeze = 3.6, nameAt = 1.2 },
 }
 
 function C.Get(id)

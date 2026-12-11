@@ -19,7 +19,7 @@ for _, id in ipairs(Legends.Order) do
 end
 local bosses = {}
 for id, def in pairs(Monsters) do
-	if type(def) == "table" and def.isBoss then
+	if type(def) == "table" and def.isBoss and not def.secret then -- 0.1.417: secret bosses stay off the public list
 		table.insert(bosses, def)
 	end
 end

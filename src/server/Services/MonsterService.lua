@@ -702,6 +702,13 @@ MS.Tac = Tac
 MS.Brain = Brain -- O7 WelcomeService: Surrender / Leave a whole gang
 -- CombatService.hitTarget, before the damage: a swatted ranged hit (U2 Deflect) = 0 + "deflect", else MobBrain's guard
 function MS.Guard(mob, attacker, dmg, heavy)
+	-- 0.1.417: a boss's own guard first (SecretBossService: counter stance + front parries); nil = carry on
+	if mob.opts.guard then
+		local okG, gd, gk = pcall(mob.opts.guard, mob, attacker, dmg, heavy)
+		if okG and gk then
+			return gd, gk
+		end
+	end
 	local ok, swatted = pcall(Tac.Deflect, mob, attacker)
 	if ok and swatted then
 		return 0, "deflect"

@@ -131,6 +131,7 @@ Net.ReliableFX = {
 	BeastFX = true, -- Sea Beasts v2: body moves (coil, lure, gulp, wave, enrage) drawn by Controllers/BeastBody
 	TokiRoar = true, TokiClash = true, -- 0.1.265: Conqueror's Roar (dims the world, shoves, knocks out) + two Roars clash
 	TokiSwitch = true, -- 0.1.271: Armament / Observation switched on or off (sound + flash; the coat itself follows char attrs)
+	HawkWave = true, HawkCut = true, -- 0.1.417: the Peerless Hawk's flying cut + giant slash (Controllers/SecretBossFX)
 	Shanty = true, CrewSay = true, -- R6 L5 (0.1.298): a ship's shanty starts; a sailor / gate guard says a line
 }
 

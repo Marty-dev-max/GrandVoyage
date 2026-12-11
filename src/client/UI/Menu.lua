@@ -659,7 +659,10 @@ local function pickCard(parent, order, spec, onPick)
 	label(card, string.upper(spec.title), 15, spec.color, { Position = UDim2.fromOffset(72, 20), Size = UDim2.new(1, -80, 0, 44) })
 	local y = 76
 	for _, l in ipairs(spec.lines) do
-		label(card, l[1], l[4] or 10, l[2], { Position = UDim2.fromOffset(12, y), Size = UDim2.new(1, -24, 0, l[3]) })
+		-- 0.1.378 (newbie playtest: the Relic Seeker story was cut off): long text shrinks to fit its box
+		local t = label(card, l[1], l[4] or 10, l[2], { Position = UDim2.fromOffset(12, y), Size = UDim2.new(1, -24, 0, l[3]) })
+		t.TextScaled = true
+		New("UITextSizeConstraint", { MaxTextSize = l[4] or 10, MinTextSize = 6, Parent = t })
 		y += l[3] + 6
 	end
 	local hit = New("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 5, Parent = card })
@@ -679,7 +682,9 @@ local function pickScreen(name, title, sub)
 	local f = New("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, Parent = gui })
 	screens[string.lower(name)] = f
 	label(f, title, 30, PIXEL.cream, { TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 34), Size = UDim2.fromOffset(800, 40) })
-	label(f, sub, 11, Color3.fromRGB(190, 200, 230), { TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 80), Size = UDim2.fromOffset(800, 18) })
+	-- 0.1.378 (newbie playtest: the subtitle was hard to read over the sky): a dark plate behind the title + subtitle
+	pixelFrame(f, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 24), Size = UDim2.fromOffset(840, 84), BackgroundTransparency = 0.25, ZIndex = 0 })
+	label(f, sub, 11, PIXEL.cream, { TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 80), Size = UDim2.fromOffset(800, 18) })
 	local row = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 6, 1, -110), Size = UDim2.new(0.96, 0, 0, 330), Parent = f })
 	UI.List(row, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center)
 	return f, row
@@ -766,7 +771,9 @@ local function buildEdit()
 	pixelFrame(f, { Position = UDim2.fromOffset(16, 28), Size = UDim2.fromOffset(530, 560), BackgroundTransparency = 0.25, ZIndex = 0 })
 	pixelFrame(f, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 28), Size = UDim2.fromOffset(354, 560), BackgroundTransparency = 0.25, ZIndex = 0 })
 	label(f, "CHARACTER CREATION", 14, PIXEL.cream, { Position = UDim2.fromOffset(30, 38), Size = UDim2.fromOffset(500, 20) })
-	label(f, "Drag / hold right mouse to turn, wheel or pinch to zoom", 9, Color3.fromRGB(190, 200, 230), { Position = UDim2.fromOffset(30, 62), Size = UDim2.fromOffset(500, 14) })
+	-- 0.1.378 (newbie playtest): the old line ("Drag / hold right mouse to turn, wheel or pinch to zoom") was cut off
+	local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	label(f, touchOnly and "Drag to turn, pinch to zoom" or "Drag to turn, mouse wheel to zoom", 9, Color3.fromRGB(190, 200, 230), { Position = UDim2.fromOffset(30, 62), Size = UDim2.fromOffset(500, 14) })
 	local side = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(28, 88), Size = UDim2.fromOffset(150, 490), Parent = f })
 	UI.List(side, Enum.FillDirection.Vertical, 6)
 	local rows = {}

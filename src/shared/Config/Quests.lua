@@ -100,6 +100,7 @@ Q.Main = {
 		dialog = { "You've earned stat points. Vitality keeps you alive, Endurance fuels your dashes and climbs, Willpower steadies the mind. Weaponry, Martial Arts and Fruit Mastery decide how you fight.", "You can't master everything: 300 points is the most any body can hold. Open the menu (tap your Level orb, bottom left, or press M) and follow the flashing yellow frame to Stats." },
 		goal = { kind = "Stat", count = 3 }, text = "Spend stat points",
 		hint = "Level orb (or M), Skills, STATS tab, press + 3 times, then Apply. Follow the flashing yellow frame.",
+		hintTouch = "Tap your Level orb, Skills, STATS, + 3 times, then Apply. Follow the flashing yellow frame.",
 		reward = { beli = 100, exp = 40, job = 30 },
 	},
 	{
@@ -107,6 +108,7 @@ Q.Main = {
 		dialog = { "Here, take my old bandana. Open the menu (your Level orb or M), then the Bag, and equip it: the yellow frame shows the way.", "Then follow the trail west out of the jungle: the windmill village is just past the hills." },
 		goal = { kind = "Equip" }, text = "Equip the Bandana",
 		hint = "Level orb (or M), Bag, the Bandana, then Equip. Follow the flashing yellow frame.",
+		hintTouch = "Tap your Level orb, Bag, the Bandana, then Equip. Follow the flashing yellow frame.",
 		reward = { beli = 150, exp = 40, job = 30 },
 	},
 	{
@@ -122,6 +124,7 @@ Q.Main = {
 		dialog = { "Every time you level up, the sea offers you a Talent card. Open the menu (Level orb or M), Skills, then the TALENTS tab, and keep one of three.", "Repairing, cooking, steering, healing and gunnery all grow too: check the Mastery tab." },
 		goal = { kind = "Talent", count = 1 }, text = "Pick a Talent card",
 		hint = "Level orb (or M), Skills, TALENTS tab, PICK A CARD, then keep 1 of the 3. Follow the flashing yellow frame.",
+		hintTouch = "Tap your Level orb, Skills, TALENTS, PICK A CARD, then keep 1 of the 3. Follow the flashing yellow frame.",
 		reward = { beli = 500, exp = 200, job = 100 },
 	},
 	{

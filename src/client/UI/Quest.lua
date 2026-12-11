@@ -245,7 +245,7 @@ function refreshTracker()
 	tGoal.Text = text
 	tCount.Text = count
 	UI.Tween(tBar, 0.25, { Size = UDim2.fromScale(ratio, 1) })
-	tHint.Text = step.hint or ""
+	tHint.Text = (UI.IsMobile and step.hintTouch) or step.hint or "" -- 0.1.378: phones get touch wording (no M key)
 	Quest.ApplyExpanded()
 	State.questTarget = targetOf(step)
 	-- 0.1.80 (owner): a "Defeat X" step points at the nearest live X (QuestPath keeps questTarget on it)
@@ -310,7 +310,7 @@ end
 
 local function buildDialog()
 	-- the whole box is the "continue" button (big target, easy on phones); the rest of the screen stays playable
-	dialog = New("TextButton", { Name = "QuestDialog", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -124), Size = UDim2.fromOffset(640, 128), BackgroundColor3 = Color3.new(1, 1, 1), Visible = false, ZIndex = 14, Parent = UI.Root })
+	dialog = New("TextButton", { Name = "QuestDialog", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -124), Size = UDim2.fromOffset(640, 128), BackgroundColor3 = Color3.new(1, 1, 1), Visible = false, ZIndex = 30, Parent = UI.Root }) -- 0.1.378: over open windows (windows are 20): it opened behind the Bag
 	UI.Corner(dialog, 16)
 	UI.Gradient(dialog, T.PanelTop, T.PanelDeep, 90)
 	UI.Stroke(dialog, T.Edge, 4)

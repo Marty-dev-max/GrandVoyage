@@ -5713,3 +5713,12 @@ New version notes go at the END of the remake section.
     API key): clips Bounce_Gear2 90303129330847, Bounce_Inflate 138391435261389, Bounce_Axe 119264893680611,
     Bounce_GiantPunch 127069732024717, Bounce_GiantCannon 127016064596378; pixel icons F_BounceAxe 112206783477468,
     F_BounceRifle 74787357303792 (tools/gen_skill_icons.py bounce_axe / bounce_rifle).
+  * 0.1.378-remake (coordinator, from the newbie playtest docs/Playtest-Newbie.md): clear newbie bugs.
+    - Quest.lua: QuestDialog ZIndex 14 -> 30 (UI.Window frames are 20 in the Sibling GrandVoyageUI): an NPC talk that
+      opens while a window is up (Rowan after equipping the Bandana) now draws over it instead of behind it.
+    - Menu.lua creation: help line by device (touch: "Drag to turn, pinch to zoom", else "..., mouse wheel to zoom"; the
+      old line was cut); pickScreen puts a dark pixelFrame plate behind the title + subtitle (subtitle now cream);
+      pickCard text lines are TextScaled with UITextSizeConstraint (max = their size, min 6): the long Relic Seeker
+      story no longer clips.
+    - Quests: optional `hintTouch` (tracker hint on UI.IsMobile); T06/T07/T09 say "Tap your Level orb" on phones.
+    - Intro skip already reads HOLD TO SKIP on touch-only devices (Cutscene.lua), no change.

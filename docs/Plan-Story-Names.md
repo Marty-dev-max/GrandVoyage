@@ -303,7 +303,7 @@ code change, no upload.
 ## F. Islands (เกาะ) — IN scope since the owner added "ชื่อเกาะด้วย" (CLAUDE.md 11 Dec) — `Config/Islands.lua` `name`
 
 Island ids, layouts, the baked map and WORLD_VERSION do not change: only `name` (and `subtitle` where noted).
-Island names still hide as "???" until found (Charts), so the new names show on the same rules.
+Island names still hide as "???" until found (Charts), so the new names show on the same rules. Step 2 also updates the island banners (IslandBanner text), Charts / World Map labels, the Sea Compass banner and quest / NPC lines that name an island.
 
 | Id | Now | Story name | Note |
 |---|---|---|---|
@@ -312,30 +312,91 @@ Island names still hide as "???" until found (Charts), so the new names show on 
 | Marmalade | Marmalade Town | **Orange Town** | = Buggy's town (our Captain Confetti) |
 | Honeyslope | Honeyslope Village | **Syrup Village** | = Usopp / Kuro |
 | Barracuda | Barracuda Bistro | **Baratie** | = Sanji's sea restaurant, the armada attack |
-| Mikan | Mikan Isles | **Conomi Islands** | = Nami's home (subtitle option: "Cocoyasi Village") |
+| Mikan | Mikan Isles | **Conomi Islands** | = Nami's home (subtitle option: "Cocoyasi Village"; "Arlong Park" would clash with the boss's near-sound name, see G) |
 | Epilogue | Epilogue Town | **Loguetown** | = "town of the beginning and the end", Smoker |
 | InkwellIsle | Inkwell Isle | **Ohara** | = the scholars' library the World Government burned (matches our archive raid) |
 | Whetstone | Whetstone Isle | **Shimotsuki Village** | = Zoro's sword dojo |
 | (wall) | Crimson Wall | **Red Line** | = |
+| (peak) | Backflow Peak | **Reverse Mountain** | = the gateway to the next sea (Islands RedLine.peakName) |
+| (calm sea) | Doldrums | **Calm Belt** | = (Islands CalmName); Leviathan lives there |
+| (next sea) | Grand Current | **Grand Line** | ~ a sea name, not an island: OPTION (ask the owner) |
 | Rumhold | Rumhold | keep ; alt **Mock Town** | Mock Town = the story's pirate haven (Jaya) |
 | BastionRock | Bastion Rock (Navy Branch 167) | keep | Origin island, no single story match |
 | SmugglersHollow | Smuggler's Hollow | keep | Origin island (bounty hunters' den) |
 | forts | Fort Driftwood / Tidebreak / Gullwatch | keep | |
 
-## G. Monsters + bosses (owner 11 Dec, CLAUDE.md): NOT the exact story names
+## G. Monsters + bosses: ORIGINAL names close to the source + LOOKS like the source (owner 11 Dec)
 
-The owner reversed it ("ชื่อมอนกับบอสไม่ต้องดีกว่า"): monsters + bosses get ORIGINAL names that sound close to the
-source character or come from its signature trait (like Don Kriex), and their LOOKS resemble the source characters
-(voxel_monsters.py). That is separate work (a near-sound name + look pass), not part of this map. Current names:
+Owner: "ชื่อมอนกับบอสไม่ต้องดีกว่า แต่อยากได้ความใกล้เคียงชื่อเดิมมากขึ้นหรือเอาเอกลักษณ์มาตั้งชื่อ" + "แต่รูปลักษณ์อยากให้เหมือนๆ".
+So each monster / boss gets (a) a near-sound name (like Don Kriex for Don Krieg) or (b) a name from the character's
+signature trait. Never the exact source name. Its look should resemble the source character. Cards (`Config/Cards`)
+follow the chosen name. Ids, `Mon_*` asset ids, Config keys and saves stay.
 
-- **Bosses**: Squall the Gull Boss, Bay Serpent, Axe-Arm Captain, Captain Confetti, Silent Claw Captain, Don Kriex
-  (already owner exception), Sawtooth, Mist Commodore, Circus Ringmaster, Depths Warden, Bandit Chief Ragmaw,
-  Warden Grimbolt, Wharf King Nibbs, Master Ironreed, Pampered Ensign Velour, Leviathan, Lanternmaw, Bramblejaw.
-- **Monsters**: Armada Raider, Armored Gunner, Beast Tamer Bristle, Bounty Hunter, Circus Acrobat, Circus Lion,
-  Claw Cat Brawler, Clown Pirate Grunt, Dock Rat, Elite Marine, Forest Monkey, Giant Signal Conch, Guard Wolf,
-  Gull Thief, Hulk Jailer, Hypnotized Thug, Jungle Tiger, Mist Squad Soldier, Mountain Bandit, Navy Raider,
-  Night Cat Pirate, Octofolk Brute, Old Mott the Digger, Rogue Marine Recruit, Rogue Rifleman, Sawfolk Raider,
-  Sharkfolk Brawler, Starved Pirate, Tomb Robber, Wandering Duelist, Wild Boar.
+**Where a look change lives (checked in code, it is NOT always voxel_monsters.py):**
+- **Humanoid monsters + bosses** ("voxel char" in the gallery, including the Tidekin fishfolk) are built at RUNTIME by
+  `Modules/VoxelChar` from `Config/MonsterLooks.lua` (hair, eyes, mouth, mark, shirt / pants / shoes + colours) plus
+  `Config/Accessories` blocks (hats, noses, glasses, held weapons; they are also the items they drop). A look change =
+  config edits (+ a new Accessories block or a new Looks hair/shirt style). NO Blender, NO upload. Check: Dev tab ->
+  Model Gallery or the gallery render. Old `voxel_monsters.py` humanoid entries are fallbacks only.
+- **Animals** ("GLB model": Forest Monkey, Jungle Tiger, Wild Boar, Guard Wolf, Circus Lion, Claw Cat) =
+  `tools/blender/voxel_monsters.py` ROSTER -> render preview -> `upload_models.py` -> `Config/Models`.
+- **Sea bosses**: Bay Serpent = `tools/blender/serpent.py` (+ voxel_monsters head); Bramblejaw / Lanternmaw =
+  `tools/blender/sea_beasts.py`; then upload.
+
+Gallery codes = docs/screenshots/gallery/monsters.png (M) and bosses.png (B).
+
+### G1. Bosses
+
+| Code | Id | Now (Lv, island) | Echoes | Suggested names (pick 1) | Look change |
+|---|---|---|---|---|---|
+| B18 | BaySerpent | Bay Serpent (12, Daybreak sea) | Lord of the Coast (the Sea King of chapter 1) | **Lord of the Bay** / **Coastlord** | serpent.py: Sea King look: rounder, fleshier head, big lips and small eyes, green-teal skin instead of the blue dragon with horns; upload |
+| B5 | BanditChief | Bandit Chief Ragmaw (10, Daybreak) | Higuma the mountain bandit | **Higumo the Bear** / keep **Ragmaw** | MonsterLooks: bigger build, full black beard, scar over the eye, brown cloak, curved sword instead of the club |
+| B6 | SpoiledEnsign | Pampered Ensign Velour (16, Bastion Rock) | Helmeppo | **Ensign Helmopp** / keep **Velour** | blond bowl hair (has it), purple coat (has it): add the slit-visor shades, chin forward, thin sabre |
+| B10 | AxeCaptain | Axe-Arm Captain (22, Conch Bay) | Axe-Hand Morgan | **Axe-Hand Morgun** / **Ironjaw Mordan** | blond flat-top, steel jaw plate (new Accessories "JawPlate"), NO beard; the axe IS the right hand (Accessories held axe welded to the forearm, hand hidden); Marine coat on the shoulders |
+| B8 | BeastTamer | Beast Tamer Bristle (26, Marmalade) | Mohji the beast tamer | **Mojo the Tamer** / keep **Bristle** | hair styled as bear ears (new Looks hair), fur vest, whip in hand (Tamer's Coiled Whip exists) |
+| B11 | RingMaster | Circus Ringmaster (30, Marmalade) | Cabaji the acrobat | **Kabaji the Acrobat** / **Unicycle Kabba** | long scarf, swordsman's coat, sword instead of the club; optional unicycle prop |
+| B12 | CaptainConfetti | Captain Confetti (32, Marmalade) | Buggy | **Captain Boggy** / **Buggo the Splitting Clown** | big round red nose (has), BLUE hair in long tails (now purple puffs), pirate captain hat with a skull + crossbones (new Accessories hat), orange-red striped coat; knives in hand instead of the club |
+| B13 | SilentClaw | Silent Claw Captain (42, Honeyslope) | Captain Kuro | **Captain Kurou** / **Kuroh of a Hundred Plans** | slicked-back black hair, round glasses (Silent Specs exist), black butler suit (has), claws = 5 long blades per hand (has 3: lengthen), drop the cat-ear hat |
+| B14 | ArmadaAdmiral | Don Kriex (52, Barracuda) | Don Krieg | keep **Don Kriex** (owner exception) | gold armour (has): bigger pauldrons, black flat-top hair, drop the crown, giant spear-lance (`held`) instead of the sword |
+| B15 | DepthsWarden | Depths Warden (58, Mikan dungeon) | Kuroobi (manta-ray fishman) | **Kuroabi the Ray** / **Black-Belt Ray** | Tidekin face as a manta ray (flat wide head, dark skin), karate gi with black belt, empty hands (fish-man karate) instead of the trident |
+| B16 | SawtoothOverlord | Sawtooth (62, Mikan) | Arlong | **Arlung** / keep **Sawtooth** | long serrated saw NOSE (new Accessories nose block), blue skin (has), dark hair (has), flowered shirt + straw hat, Kiribachi saw-sword in hand |
+| B17 | MistCommodore | Mist Commodore (72, Epilogue) | Smoker | **Commodore Smokar** / **White Plume** | white slicked-back hair, no beard, two cigars in the mouth (new Accessories), fur-trimmed jacket over a bare chest, long jitte (Seastone Jitte block) instead of the sword |
+| B7 / B9 | IronreedTwin / IronreedPhantom | Master Ironreed (20 / 38, Whetstone) | Koshiro (Zoro's master) | **Master Koshiru** / keep **Ironreed** | glasses, grey hair tied back, kimono instead of the shirt |
+| B1 | GullBoss | Squall the Gull Boss (5, Origin island) | — (no source) | keep | |
+| B2 | HulkWarden | Warden Grimbolt (5, Origin island) | (prison warden, loosely Hannyabal / Magellan) | keep, or **Warden Hanyaball** | optional |
+| B3 | TombDigger | Old Mott the Digger (5, Origin island) | (loosely Mont Blanc Cricket, the gold diver) | keep, or **Old Cricket-Mott** | optional |
+| B4 | WharfKing | Wharf King Nibbs (5, Origin island) | (loosely Captain Nezumi, the rat Marine) | keep, or **Wharf King Nezzum** | optional |
+| B19 | BeastBramblejaw | Bramblejaw (64, sea beast) | a Sea King | keep | |
+| B20 | BeastLanternmaw | Lanternmaw (70, sea beast) | a Sea King | keep | |
+| B21 | FortCore | Giant Signal Conch (80, guild war) | — | keep | |
+| B22 | Leviathan | Leviathan (99, Doldrums) | a Calm Belt Sea King | **Calm Belt King** / keep | optional |
+
+### G2. Regular monsters (grunt crews of each arc)
+
+| Code | Id | Now (Lv) | Echoes | Suggested names | Look change |
+|---|---|---|---|---|---|
+| M1, M7, M8 | ForestMonkey, JungleTiger, WildBoar | animals (1-6) | Dawn Island wildlife | keep | |
+| M9 | MountainBandit | Mountain Bandit (8) | Higuma's bandits | **Higumo Bandit** / keep | add the cloak + curved sword of the boss |
+| M10 / M12 | MarineRecruit / MarineRifleman | Rogue Marine Recruit / Rifleman (12-17) | Morgan's Marines | **Morgun's Recruit / Rifleman** | keep look |
+| M11 | GuardWolf | Guard Wolf (14) | — | keep | |
+| M14 | ClownGrunt | Clown Pirate Grunt (21) | Buggy Pirates | **Boggy Pirate Grunt** | blue + red clown paint, striped shirt |
+| M15 | CircusAcrobat | Circus Acrobat (24) | Buggy's circus | **Boggy Circus Acrobat** | keep |
+| M16 | CircusLion | Circus Lion (27) | Richie (Mohji's lion) | **Ritchy the Lion** / keep | voxel_monsters.py: bigger mane, upload |
+| M17 | NightCatPirate | Night Cat Pirate (31) | Black Cat Pirates | **Kurou's Cat Pirate** / keep | keep |
+| M18 | HypnoThug | Hypnotized Thug (34) | thugs under Jango's hypnosis | **Jingo's Thug** | heart-shaped shades (Hypno Goggles -> heart lenses), chakram ring in hand |
+| M19 | ClawCat | Claw Cat Brawler (37) | Sham + Buchi (Nyaban Brothers) | **Nyaban Brawler** / **Meowban Brawler** | voxel_monsters.py: upright cat-man stance is a rig change: keep the cat, recolour only |
+| M20 | ArmadaRaider | Armada Raider (41) | Krieg Pirates | **Kriex Armada Raider** | keep |
+| M21 | StarvedPirate | Starved Pirate (44) | Gin's starving crew | **Gyn's Starved Pirate** | black cap + tonfas (two `held` clubs) |
+| M22 | ArmoredGunner | Armored Gunner (47) | Pearl ("Iron Wall") | **Iron-Wall Perl** (as a rank) / keep | round shield plates on the chest and arms |
+| M23 | SharkfolkBrawler | Sharkfolk Brawler (52) | Arlong Pirates fishmen | **Arlung Pirate Brawler** | keep |
+| M24 | SawfolkRaider | Sawfolk Raider (55) | Arlong Pirates | **Arlung Pirate Raider** | keep |
+| M25 | OctofolkBrute | Octofolk Brute (58) | Hatchan (octopus, six swords) | **Hatcho the Six-Arm** / keep | extra arms are a rig change: 2 swords instead of the club + the octopus hat |
+| M26 | BountyHunter | Bounty Hunter (61) | Johnny + Yosaku | **Jonny-and-Yasak Hunter** / keep | sunglasses (Johnny) or bandana (Yosaku), katana |
+| M27 / M28 | MarineElite / MistSoldier | Elite Marine / Mist Squad Soldier (64-67) | Smoker's Marines | **Smokar's Elite / Mist Squad** | keep |
+| M13 | RoninDuelist | Wandering Duelist (18, Whetstone) | — | keep | |
+| M2-M6 | DockRat, GullThief, HulkJailer, NavyRaider, TombRobber | Origin-island mobs (2-3) | — | keep | |
+
+Open question for the owner: per boss pick the near-sound name, the trait name, or keep ours.
 
 ## H. NOT in scope yet (names only, so the owner can widen it)
 

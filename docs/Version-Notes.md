@@ -5569,3 +5569,9 @@ New version notes go at the END of the remake section.
     UI harness no runtime errors. Not in Studio yet. PART 2 (models / looks) follows: Usopp slingshots (Kabuto,
     Kuro Kabuto) in voxel_weapons.py, Clima-Tact, Santoryu third sword in the MOUTH, famed blade colours, boss looks
     toward the source characters (MonsterLooks / Accessories).
+  * 0.1.369-remake: Studio check of 0.1.368 (Play, slot 3): server reads Gomu Gomu no Mi .. Sube Sube no Mi, "Gomu Gomu
+    no Pistol" / Gear 2 "Gomu Gomu no Jet Pistol" / Gear 3 "Gomu Gomu no Gigant Axe", Kabuto, Reedline Slingshot, Wado
+    Ichimonji, Dawn Island; the HUD skill list shows Fist of Love; Update Log shows the STORY NAMES note; 0 errors in the
+    log. Fix: the right-edge skill list label is only 117 px (PressStart2P), so "Gomu Gomu no Jet Gatling" was cut off even
+    with TextScaled (min 7). HUD.lua: TextScaled + TextWrapped, no truncate, UITextSizeConstraint 1..12: long names go on 2
+    lines (fits = true, checked with test labels), short ones stay at 12 on one line.

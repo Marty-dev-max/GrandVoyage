@@ -5938,3 +5938,20 @@ New version notes go at the END of the remake section.
     face (FaceDecal side), 3 puffs per burst, world Acceleration swings each frame so the cloud wobbles up; cleared at
     teardown. tools/test.luau accepts any Faces.EXPR name. Cut_ + _Hold clips are still NOT uploaded (runtime builds play
     in Studio only): upload with tools/upload_models.py --type Animation before a live test.
+  * 0.1.402-remake (owner: "the run animation looks like a fast walk"; run-anim lane, diagnosis in Studio 0.1.397):
+  - The uploaded Loco_Run (136288355780137) is right (KeyframeSequenceProvider read: UpperTorso -32, leg 50, elbow 80,
+    0.72 s). Two runtime faults: (1) every move without a double-tap W played Animate's Loco_Walk sped up by speed/16,
+    and BaseSpeed reaches 24 from END, so fast characters walked x1.5 = a fast walk; (2) the client logged
+    "Loco_Run did not load; using a local copy" (also LeanL / LeanR): Locomotion loads them at spawn while the client is
+    busy, Anim gave up after 3 s, played the local copy at default weight 1 (untracked) while Locomotion kept its own
+    cache of the OLD track and weighted that.
+  - Fixes: Locomotion asks Anim.Track every call (no own track cache; `tracks` is now a used-name set, weight() returns
+    the live track). Anim fallback waits Anim.FALLBACK_WAIT 12 s (re-check each second), swaps only in Studio (a live
+    server cannot play runtime builds: it keeps the loading asset), and the copy takes the old track's WeightTarget /
+    Speed / TimePosition. Callers must never cache a track across frames.
+  - Run without a double-tap: Locomotion runs (Loco_Run weight) whenever speed >= GameConfig.Sprint.RunAnimFrom 21
+    (hysteresis -2 while running) or the Sprint is on; Loco_SprintStart burst + dust only for the real sprint start.
+    Run tempo = clamp(speed / RunTempo 18, RunTempoMin 0.8, RunTempoMax 1.55) (was speed / 16 uncapped: x2.3 at 37).
+  - Not checked in Studio yet (the place had no baked World v76; bake-sync lane). To check: tracks at sprint
+    (Loco_Run Movement weight ~1, no stray full-weight Lean tracks), side frames before/after, a slow character
+    (BaseSpeed < 21) still walks.

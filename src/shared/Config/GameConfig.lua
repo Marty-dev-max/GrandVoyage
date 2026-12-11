@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.401-remake",
+	Version = "0.1.402-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SandRamps = true, -- 0.1.336-remake: a sand ramp from the sea floor up onto every voxel island (VoxelBase.Ramp; map change = bump WORLD_VERSION)
 	SagaName = "Azure East Saga",
@@ -234,7 +234,10 @@ local GameConfig = {
 	-- 0.1.198 (owner): Settings -> Auto Run (client setting autoRun) runs whenever you move, no double-tap (stick and
 	-- joystick too); a double-tap of W then walks until you stop (sneaking: running is heard, MobAI HearSpeed).
 	-- AutoFov = the gentler FOV push used with Auto Run, so the camera does not pulse at every start.
-	Sprint = { Mult = 1.55, TapWindow = 0.3, Fov = 6, AutoFov = 2 },
+	Sprint = { Mult = 1.55, TapWindow = 0.3, Fov = 6, AutoFov = 2,
+		-- 0.1.401 (owner: run looked like a fast walk; Controllers/Locomotion): moving at RunAnimFrom studs/s or faster plays
+		-- the run clip without a double-tap; run tempo = speed / RunTempo clamped to RunTempoMin..RunTempoMax
+		RunAnimFrom = 21, RunTempo = 18, RunTempoMin = 0.8, RunTempoMax = 1.55 },
 	-- 0.1.104 anti-warp (Services/MoveGuard): the server samples every root each Every s and pulls a character back
 	-- to its last good spot when it moved farther than the fastest legit move allows. BurstSpeed covers the pumped
 	-- slingshot (170), dash (120), knockback and ships jumped off; falling is never limited; Slack absorbs network

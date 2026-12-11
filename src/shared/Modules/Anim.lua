@@ -15,6 +15,7 @@ end
 local Anim = {}
 Anim.Clips = Clips
 Anim.Stats = { played = 0, loaded = 0, fallback = 0, failed = 0, last = "-" }
+Anim.FALLBACK_WAIT = 12 -- s an uploaded clip may take to load before Studio swaps in a runtime build (was 3)
 
 local animations = {} -- name -> Animation instance
 local localIds = {} -- name -> registered temp id
@@ -104,12 +105,23 @@ function Anim.Track(humanoid, name)
 	tr.Looped = clip.loop == true
 	list[name] = tr
 	Anim.Stats.loaded += 1
-	-- an uploaded asset that never loads (Length stays 0): fall back to the local build on clients
-	if Ids[name] and RunService:IsClient() then
-		task.delay(3, function()
+	-- an uploaded asset that never loads (Length stays 0): fall back to the local build on clients.
+	-- 0.1.401 (owner: "the run looks like a fast walk"): the old check gave up after 3 s, but tracks loaded at spawn
+	-- (Locomotion's Loco_Run / LeanL / LeanR) were still downloading while the client was busy, so a good asset was
+	-- swapped for a local copy that started at FULL weight (t2:Play() default) while Locomotion kept weighting the old
+	-- track. Now: wait up to FALLBACK_WAIT s for the asset (re-checking every second), swap only in Studio (a live
+	-- server cannot play runtime builds: there the asset just keeps loading), and the copy takes over the old track's
+	-- weight / speed / time so nothing plays at a weight nobody set. Callers must ask Anim.Track every time (never cache
+	-- the track) so they follow the swap.
+	if Ids[name] and RunService:IsClient() and RunService:IsStudio() then
+		task.spawn(function()
+			local t0 = os.clock()
+			while tr.Length == 0 and list[name] == tr and os.clock() - t0 < Anim.FALLBACK_WAIT do
+				task.wait(1)
+			end
 			if tr.Length == 0 and list[name] == tr then
 				Anim.Stats.failed += 1
-				warn("[Anim] " .. name .. " (" .. Ids[name] .. ") did not load; using a local copy")
+				warn(string.format("[Anim] %s (%s) did not load in %d s; using a local copy", name, tostring(Ids[name]), Anim.FALLBACK_WAIT))
 				local la = animation(name, true)
 				if la then
 					local ok2, t2 = pcall(animator.LoadAnimation, animator, la)
@@ -118,12 +130,15 @@ function Anim.Track(humanoid, name)
 						t2.Looped = tr.Looped
 						-- the old track must not live on untracked: once its asset finished loading it played
 						-- forever and nothing could stop it (owner: stuck in the fly pose after a flying dash)
-						local wasPlaying = tr.IsPlaying
+						local wasPlaying, weight, speed, at = tr.IsPlaying, tr.WeightTarget, tr.Speed, tr.TimePosition
 						tr:Stop(0)
 						list[name] = t2
 						Ids[name] = nil
 						if wasPlaying then
-							t2:Play(0.1)
+							t2:Play(0.1, math.max(weight, 0.001), speed)
+							pcall(function()
+								t2.TimePosition = at
+							end)
 						end
 					end
 				end

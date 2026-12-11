@@ -28,6 +28,7 @@ local SLOTS = {
 	{ "jump", "JumpAnim", "Loco_Jump" }, { "fall", "FallAnim", "Loco_Fall" },
 }
 local LAND_SOFT, LAND_HARD = 28, 62 -- studs/s downward at touchdown
+local SPRINT = require(ReplicatedStorage.Shared.Config.GameConfig).Sprint or {} -- 0.1.401 run threshold + tempo
 
 local function apply(char)
 	local animate = char:WaitForChild("Animate", 15)
@@ -61,28 +62,30 @@ function Locomotion.Start()
 	end
 	player.CharacterAdded:Connect(onChar)
 
-	local tracks = {}
+	-- 0.1.401: the live track is asked from Anim every time (Anim caches it per animator). The old cache here kept the
+	-- first track after Anim had swapped it for a local copy (asset slow to load at spawn), so the copy played at full
+	-- weight untouched while this controller weighted a dead track: the sprint run never showed properly.
+	local tracks = {} -- name -> true once used (so its weight keeps being driven back down)
 	local function track(h, name)
-		local t = tracks[name]
-		if not t or t.hum ~= h then
-			local tr = Anim.Track(h, name)
-			if not tr then
-				return nil
-			end
+		local tr = Anim.Track(h, name)
+		if not tr then
+			return nil
+		end
+		tracks[name] = true
+		if tr.Priority ~= Enum.AnimationPriority.Movement then
 			tr.Priority = Enum.AnimationPriority.Movement -- over Animate's Core walk (Loco_Run is Core as an asset)
-			t = { hum = h, tr = tr }
-			tracks[name] = t
 		end
-		if not t.tr.IsPlaying then
-			t.tr:Play(0.2, 0.001, 1)
+		if not tr.IsPlaying then
+			tr:Play(0.2, 0.001, 1)
 		end
-		return t.tr
+		return tr
 	end
 	local function weight(h, name, w)
 		local tr = track(h, name)
 		if tr then
 			tr:AdjustWeight(math.max(0.001, w), 0.1)
 		end
+		return tr
 	end
 
 	RunService.Heartbeat:Connect(function(dt)
@@ -117,8 +120,14 @@ function Locomotion.Start()
 		local rel = (decoupled and speed > 0.5) and r.CFrame:VectorToObjectSpace(flat).Unit or Vector3.zero
 		local movingK = (busy or not onGround) and 0 or math.clamp(speed / base, 0, 1.2)
 		local fwd = decoupled and -rel.Z or 1
-		local running = Sprint.IsRunning() and not busy and onGround and speed > base
-		if running and not st.running then
+		-- 0.1.401 (owner: "the run looks like a fast walk"): a fast character (BaseSpeed up to 24 from END) moved with
+		-- the WALK clip sped up x1.5 unless W was double-tapped. Now any move at RunAnimFrom studs/s or more runs
+		-- (hysteresis 2 studs/s so it does not flicker at the edge); the double-tap sprint runs as before.
+		local runFrom = SPRINT.RunAnimFrom or 21
+		local fastMove = speed >= (st.running and runFrom - 2 or runFrom)
+		local sprinting = Sprint.IsRunning() and speed > base
+		local running = (sprinting or fastMove) and not busy and onGround
+		if running and not st.running and sprinting then
 			-- the first step of a sprint: a low burst + a kick of dust behind the feet
 			Anim.Play(h, "Loco_SprintStart", { fade = 0.05 })
 			local feet = r.Position - Vector3.new(0, 2.8, 0) - (speed > 1 and flat.Unit or look) * 1.5
@@ -150,8 +159,7 @@ function Locomotion.Start()
 		end
 		for name, w in pairs({ Loco_StrafeR = st.sR, Loco_StrafeL = st.sL, Loco_Back = st.sB }) do
 			if w > 0.01 or tracks[name] then
-				weight(h, name, w)
-				local t = tracks[name] and tracks[name].tr
+				local t = weight(h, name, w)
 				if t and t.IsPlaying and walk and walk.Length > 0 and t.Length > 0 then
 					local want = (walk.TimePosition / walk.Length) * t.Length
 					if math.abs(t.TimePosition - want) > t.Length * 0.06 then
@@ -169,11 +177,11 @@ function Locomotion.Start()
 		if st.pB > 0.01 or tracks.Loco_LeanB then
 			weight(h, "Loco_LeanB", st.pB * clipLean)
 		end
-		-- the sprint: our run (leaning hard) over the walk, at the tempo Animate gave it before (speed / 16)
-		weight(h, "Loco_Run", st.lean)
-		local run = tracks.Loco_Run
-		if run and run.tr.IsPlaying then
-			run.tr:AdjustSpeed(math.max(0.6, speed / 16))
+		-- the run (leaning hard) over the walk. 0.1.401: tempo = speed / RunTempo capped at RunTempoMax (was speed / 16
+		-- uncapped: x2.3 at a full sprint, tiny frantic steps that read as a fast walk); past the cap the stride covers it
+		local run = weight(h, "Loco_Run", st.lean)
+		if run and run.IsPlaying then
+			run:AdjustSpeed(math.clamp(speed / (SPRINT.RunTempo or 18), SPRINT.RunTempoMin or 0.8, SPRINT.RunTempoMax or 1.55))
 		end
 		-- turn leans share the Movement layer: keep them small while sprinting so the forward lean stays
 		local tk = 1 - 0.6 * st.lean

@@ -409,7 +409,7 @@ render = function()
 		c:Destroy()
 	end
 	local black = Cfg.LineOf(player:GetAttribute("RepTier_Town") or 0) == "BlackMarket" -- 0.1.430
-	local tabs = { { "Talk", "", "Talk", T.Ocean }, { "Shop", "", black and "Black Market" or "Shop", black and T.Red or T.Green } }
+	local tabs = { { "Talk", "", "Talk", T.Ocean }, { "Shop", "", black and "Black Market" or "Shop", black and T.Red or T.Green, black and Color3.fromRGB(165, 22, 22) or nil } }
 	if player:GetAttribute("ConchHaven") then
 		table.insert(tabs, { "Haven", "", "Haven", T.Red })
 	elseif tab == "Haven" then

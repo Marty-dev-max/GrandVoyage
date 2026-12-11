@@ -6732,3 +6732,11 @@ New version notes go at the END of the remake section.
     mouse, touch drag, right stick); zoom also needs a Custom camera. Minor, left: the step-7 teacher dialog overlaps the
     tour. Test tip: a client PivotTo is pulled back by MoveGuard, teleport from the Server datamodel. Shots: side-session
     notes tutorial-v2/studio_*.jpg.
+  * 0.1.455-remake (coordinator, after Studio check of 0.1.430): `UI.TabBar` tabs take an optional 5th field, a label
+    Color3: used as is on the open (light, primary) tab, lerped 35% to white on the closed dark ones (t[4] is still
+    unused). The Echo Conch's "Black Market" fallback tab passes dark red (165, 22, 22), so it reads red on the light
+    button (it showed black before). World map opening by itself in a fight (seen once in the 0.1.430 check): no
+    automatic path found. HeldMap opens only via `Combat.Hold("SeaChart")` (hotbar key Slot2 / a click or tap on the
+    HUD slot, `Combat.PressSlot`) or `CastSkill` of the HeldMap skill, which Auto Battle skips (Combat ~1027) and which is
+    in no held set's skill row; the Backpack never "uses" a tool when placing it; M = MenuHub; no gamepad selection
+    (GuiService.SelectedObject) is used anywhere. Taken as a stray input during the test; nothing changed.

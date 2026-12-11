@@ -2501,6 +2501,11 @@ function UI.TabBar(parent, tabs, current, onPick, height)
 		if not on then
 			btn.TextColor3 = T.TextMeta:Lerp(T.Text, 0.4)
 		end
+		-- 0.1.455: optional label colour t[5] (dark enough for the light open tab; lighter on the dark closed ones),
+		-- e.g. the Echo Conch's red "Black Market" tab
+		if typeof(t[5]) == "Color3" then
+			btn.TextColor3 = on and t[5] or t[5]:Lerp(Color3.new(1, 1, 1), 0.35)
+		end
 	end
 	-- v0.25.110 (owner: tabs ran off the panel): shrink the whole row to fit its parent's width
 	local fit = New("UIScale", { Parent = bar })

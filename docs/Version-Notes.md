@@ -6077,3 +6077,6 @@ New version notes go at the END of the remake section.
   * 0.1.415-remake (bounce lane, Studio 12 Dec): 0.1.414 took the block top end from the hidden R15 part size, but the
     VoxelChar forearm block hangs 1.3 studs off its part centre, so the stretched forearm started past the hand. LimbRig
     blockTop(part, axis) now reads the real VoxelBody block entries (rel offset + saved size) for LR.Stretch and LR.Rope.
+    OWNER DECISION (12 Dec, after the before/after frames): "เอาแบบ 0.1.415 ไปเลย" = the real-arm rope look of 0.1.415 is
+    final. No segmented / fake-segment arm (the 0.1.224 chain look is not coming back). Arm look closed unless the owner
+    raises something new. Still open: Rocket latch-and-pull check in Studio (owner test or a later slot).

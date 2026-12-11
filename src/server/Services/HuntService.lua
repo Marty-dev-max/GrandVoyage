@@ -44,7 +44,7 @@ end
 
 -- the Origin's home island (Config/Islands `origin`) contains this point
 local function onHome(originId, pos)
-	for _, isl in ipairs(Islands) do
+	for _, isl in ipairs(Islands.List) do -- 0.1.422: the config is { List, ById }, not an array (Studio check)
 		if isl.origin == originId then
 			local d = Vector2.new(pos.X - isl.x, pos.Z - (isl.z or 0)).Magnitude
 			if d <= (isl.radius or 0) then

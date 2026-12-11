@@ -16,7 +16,7 @@ local RelicHunt = {}
 local player = Players.LocalPlayer
 local T = UI.Theme
 local New = UI.New
-local RED = Color3.fromRGB(235, 60, 50)
+local RED = Color3.fromRGB(255, 85, 70) -- 0.1.422: brighter, the tag title read dim on its dark plate
 
 local tag, title, sub, flash
 
@@ -100,7 +100,7 @@ function RelicHunt.Start()
 		if on then
 			local heat = player:GetAttribute("Hunted")
 			sub.Text = "Break their line of sight" .. (heat and ("  -  " .. string.upper(heat)) or "")
-			title.TextTransparency = 0.25 + 0.25 * math.sin(os.clock() * 8)
+			title.TextTransparency = 0.12 + 0.12 * math.sin(os.clock() * 8)
 		end
 	end)
 end

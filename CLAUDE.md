@@ -60,7 +60,10 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
 - `InputObject.Position` excludes the top-bar inset: use `Camera:ScreenPointToRay`, or add `GuiService:GetGuiInset()` before
   `ViewportPointToRay`.
 - The top-left HUD must stay under `GuiService.TopbarInset` (Roblox's own buttons live there). `HUD.Layout()` handles it.
-- IP safety: everything is original naming (islands, monsters, items, NPCs). Never use One Piece names, characters or logos.
+- IP (CHANGED by the owner, 11 Dec 2026, after being warned of the takedown risk): "เรื่องชื่อ ผล สกิลแล้วก็โมเดลอาวุธเปลี่ยนทั้งหมด
+  ใช้ตามเรื่องไปเลย ถ้าจะโดนค่อยเปลี่ยนกลับ". Devil fruits, skills and weapon models now use the One Piece names/looks; display
+  names only (internal ids and save keys stay, so a rollback is a table swap). Every other name (islands, monsters, NPCs, bosses,
+  factions) stays original unless the owner widens it. Keep each renamed display string in one table per system.
 - All game logic and rewards are computed on the server. Client requests go through `Net.Handle(action, fn, minInterval)`
   (one RemoteFunction `Request`, a `Push` RemoteEvent, unreliable `FX`). Validate every payload.
 - Combat ranges are measured to the target's BODY with `Shared.Modules.Reach.Gap(pos, model)` (bounding box), never to

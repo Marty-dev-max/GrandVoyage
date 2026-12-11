@@ -1775,13 +1775,15 @@ end
 
 function HUD.Loot(data)
 	pcall(HUD.FlyLoot, data)
-	local function add(text, rarityId, quiet)
+	local function add(text, rarityId, quiet, def)
 		local tier = Rarity.Get(rarityId)
 		local f = New("Frame", { Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.new(1, 1, 1), Parent = lootFeed })
 		UI.Corner(f, 12)
 		UI.RarityStyle(f, rarityId)
 		UI.Pad(f, 6)
-		UI.Text(f, text, 17, T.Text, "Bold", { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), TextWrapped = false })
+		-- 0.1.373 (owner: items are 3D models): the item turning at the front of its loot line
+		local pic = def and UI.ItemModelView(f, def, 32, { always = true, speed = 2, props = { Position = UDim2.fromOffset(-2, -5), ZIndex = f.ZIndex + 1 } })
+		UI.Text(f, text, 17, T.Text, "Bold", { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), Position = UDim2.fromOffset(pic and 34 or 0, 0), TextWrapped = false })
 		UI.Pop(f, 0.5)
 		if tier.rank >= 4 and not quiet then
 			Audio.Play("Rarity" .. tier.id)
@@ -1806,7 +1808,7 @@ function HUD.Loot(data)
 	for _, it in ipairs(data.items or {}) do
 		local def = ItemDB.Get(it.id)
 		local reveal = not it.card and ItemReveal.Worth(def) -- v0.25.92: Rare+ items get the full-screen GET! moment
-		add((it.card and "🃏 " or "") .. (def and def.name or it.id) .. "  x" .. it.qty, def and def.rarity or "Common", reveal)
+		add((it.card and "🃏 " or "") .. (def and def.name or it.id) .. "  x" .. it.qty, def and def.rarity or "Common", reveal, def)
 		if reveal then
 			ItemReveal.Play(def)
 		end

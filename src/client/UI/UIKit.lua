@@ -635,10 +635,9 @@ function UI.ItemSlot(parent, def, opts)
 	local icon = opts.icon and opts.icon(b, iconSize)
 	if not icon and def then
 		local id = UI.ItemIconId(def)
-		if def.kind == "Egg" then
-			icon = UI.VoxelEgg(b, def.id, iconSize, { ZIndex = 4 })
-		elseif def.blade then
-			icon = UI.WeaponView(b, def, iconSize, false, { ZIndex = 4 })
+		-- 0.1.373 (owner): every item is its 3D model, turning (UI.ItemModelView); the 2D icon is only the fallback
+		if opts.model ~= false then
+			icon = UI.ItemModelView(b, def, math.floor(S * 0.86), { host = b, props = { ZIndex = 4 } })
 		end
 		if not icon and id then
 			icon = New("ImageLabel", { BackgroundTransparency = 1, Image = id, ScaleType = Enum.ScaleType.Fit, Size = UDim2.fromOffset(iconSize, iconSize), ZIndex = 4, Parent = b })
@@ -1480,6 +1479,277 @@ function UI.ModelViewOf(parent, m, size, spin, props)
 		end)
 	end
 	return vp
+end
+
+-- ===== 3D item models (0.1.373-remake, owner: "เรื่องของใน Inventory ไม่อยากได้เป็น Icon แล้ว อยากได้เป็นโมเดลเลย
+-- ... ให้ของค่อยๆหมุน") =====
+-- UI.ItemModel(def): a fresh copy of the item's model from ReplicatedStorage.ItemModels/<item id>. A model the owner
+-- puts in that folder in Studio wins; otherwise the client builds one once (Shared/Modules/ItemModels; fruits = the
+-- Assets.Fruits meshes) and keeps it there for the next cell.
+-- UI.ItemModelView(parent, def, size, opts): a ViewportFrame with its own Camera fitted to the model's box (centred,
+-- 18 degrees from above), bright Ambient + a key light. ONE RenderStepped turns every live view: the camera orbits
+-- and the light turns with it, so it reads as the item turning while no part moves (cheap with many cells).
+-- Settings "Item Spin" (UI.ItemSpin): "All" = every visible cell turns (at most UI.ItemSpinMax at once), "Hover" =
+-- only the cell under the pointer or the selected one (tap on phones). Views off screen, hidden, or scrolled out of
+-- their list hold still (a ViewportFrame that does not change is not redrawn).
+-- opts: host (the slot button: hover + its Selected attribute), inspect (the inspector: always turns, drag with mouse
+-- or finger to rotate, it picks the auto spin up again 1.5 s after you let go), always (turns whatever the setting:
+-- reveals, loot toasts), speed (rad/s), props (frame props)
+UI.ItemSpin = "All"
+UI.ItemSpinMax = 40
+local ItemModelsMod = require(ReplicatedStorage.Shared.Modules.ItemModels)
+local function itemModelFolder()
+	local f = ReplicatedStorage:FindFirstChild("ItemModels")
+	if not f then
+		f = Instance.new("Folder")
+		f.Name = "ItemModels"
+		f.Parent = ReplicatedStorage
+	end
+	return f
+end
+function UI.ItemModel(def)
+	if not def then
+		return nil
+	end
+	local folder = itemModelFolder()
+	local key = ItemModelsMod.Key(def)
+	local src = folder:FindFirstChild(key)
+	if not src then
+		-- uploaded meshes first: fruits (Assets.Fruits) and weapons with their own model (def.model, e.g. Kabuto)
+		local wantsAsset = def.kind == "Fruit" or def.model ~= nil
+		local fruit = (def.kind == "Fruit" and def.fruit and UI.ModelAsset("Fruits", def.fruit)) or (def.model and UI.ModelAsset("Weapons", def.model))
+		local ok, m = pcall(function()
+			return fruit and fruit:Clone() or ItemModelsMod.Build(def)
+		end)
+		if not ok or not m then
+			return nil
+		end
+		if wantsAsset and not fruit then
+			return m -- (the mesh may still be loading: do not keep the voxel stand-in)
+		end
+		m.Name = key
+		m.Parent = folder
+		src = m
+	end
+	return src:Clone()
+end
+
+-- world-axis box of every visible block (the model's own pivot may be turned)
+local function itemBox(m)
+	local lo, hi = Vector3.new(1e9, 1e9, 1e9), Vector3.new(-1e9, -1e9, -1e9)
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") and p.Transparency < 0.98 then
+			local cf, h = p.CFrame, p.Size / 2
+			for _, s in ipairs({ Vector3.new(-1, -1, -1), Vector3.new(1, -1, -1), Vector3.new(-1, 1, -1), Vector3.new(1, 1, -1), Vector3.new(-1, -1, 1), Vector3.new(1, -1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, 1, 1) }) do
+				local w = cf * (h * s)
+				lo = Vector3.new(math.min(lo.X, w.X), math.min(lo.Y, w.Y), math.min(lo.Z, w.Z))
+				hi = Vector3.new(math.max(hi.X, w.X), math.max(hi.Y, w.Y), math.max(hi.Z, w.Z))
+			end
+		end
+	end
+	if lo.X > hi.X then
+		return Vector3.zero, Vector3.one
+	end
+	return (lo + hi) / 2, hi - lo, lo, hi
+end
+
+-- is this frame really on screen? (visible chain, enabled gui, inside every clipping / scrolling ancestor)
+local function viewOnScreen(vp)
+	local ap, as = vp.AbsolutePosition, vp.AbsoluteSize
+	if as.X < 2 or as.Y < 2 then
+		return false
+	end
+	local node = vp
+	while node do
+		if node:IsA("LayerCollector") then
+			if not node.Enabled then
+				return false
+			end
+			break
+		elseif node:IsA("GuiObject") then
+			if not node.Visible then
+				return false
+			end
+			if node ~= vp and (node.ClipsDescendants or node:IsA("ScrollingFrame")) then
+				local p, s = node.AbsolutePosition, node.AbsoluteSize
+				if ap.X + as.X < p.X or ap.Y + as.Y < p.Y or ap.X > p.X + s.X or ap.Y > p.Y + s.Y then
+					return false
+				end
+			end
+		end
+		node = node.Parent
+	end
+	if not node then
+		return false
+	end
+	local cam = workspace.CurrentCamera
+	local vs = cam and cam.ViewportSize
+	if vs and vs.X > 0 and node:IsA("ScreenGui") and (ap.X > vs.X or ap.Y > vs.Y or ap.X + as.X < 0 or ap.Y + as.Y < -80) then
+		return false
+	end
+	return true
+end
+
+local itemViews = {} -- ViewportFrame -> state
+local itemSpinConn
+local TAU, ITEM_REST, ITEM_TILT = math.pi * 2, math.rad(-25), math.rad(18)
+local ITEM_LIGHT = Vector3.new(0.6, -1, 0.7).Unit -- from the upper left, in front (camera at -Z)
+local function stepItemViews(dt)
+	local now = os.clock()
+	local hoverOnly = UI.ItemSpin == "Hover"
+	local budget = UI.ItemSpinMax
+	for vp, s in pairs(itemViews) do
+		if not vp.Parent then
+			itemViews[vp] = nil
+			continue
+		end
+		if now >= s.check then
+			s.check = now + 0.3 + math.random() * 0.2
+			local ok, on = pcall(viewOnScreen, vp) -- (the headless UI harness has no layout for some frames)
+			s.vis = not ok or on
+		end
+		if s.vis then
+			local active = s.inspect or s.always or s.hover or (s.host ~= nil and s.host:GetAttribute("Selected") == true)
+			local want = active
+			if not want and not hoverOnly and budget > 0 then
+				want = true
+				budget -= 1
+			end
+			if s.dragging or now < s.holdUntil then
+				-- (held by the hand)
+			elseif want then
+				s.phase += dt * s.speed
+				s.rest = false
+				s.place()
+			elseif not s.rest then -- ease back to the rest angle so a still cell shows its good side
+				local period = s.sway and math.pi or TAU
+				local target = math.floor(s.phase / period + 0.5) * period
+				s.phase += (target - s.phase) * math.min(1, dt * 6)
+				if math.abs(target - s.phase) < 0.01 then
+					s.phase, s.rest = target, true
+				end
+				s.place()
+			end
+		end
+	end
+	if next(itemViews) == nil and itemSpinConn then
+		itemSpinConn:Disconnect()
+		itemSpinConn = nil
+	end
+end
+
+function UI.ItemModelView(parent, def, size, opts)
+	opts = opts or {}
+	local m = UI.ItemModel(def)
+	if not m then
+		return nil
+	end
+	local vp = New("ViewportFrame", {
+		Name = "ItemModel",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(size, size),
+		Ambient = Color3.fromRGB(205, 202, 215), -- owner: bright, so the colours read
+		LightColor = Color3.fromRGB(255, 250, 240),
+		LightDirection = ITEM_LIGHT,
+		Parent = parent,
+	})
+	for k, v in pairs(opts.props or {}) do
+		vp[k] = v
+	end
+	m.Parent = vp
+	local center, ext = itemBox(m)
+	-- fit: the widest the model gets while it turns (its radius round the Y axis) and its height seen from above
+	local rh = 0
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") and p.Transparency < 0.98 then
+			local pp = p.CFrame.Position
+			local d = Vector2.new(pp.X - center.X, pp.Z - center.Z).Magnitude + p.Size.Magnitude / 2
+			rh = math.max(rh, d)
+		end
+	end
+	rh = math.min(rh, math.sqrt(ext.X * ext.X + ext.Z * ext.Z) / 2)
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 30
+	cam.Parent = vp
+	vp.CurrentCamera = cam
+	local fill = opts.inspect and 0.8 or 0.86
+	local s = { host = opts.host, inspect = opts.inspect, always = opts.always, speed = opts.speed or (opts.inspect and 0.7 or 0.9), phase = 0, drag = 0,
+		pitch = ITEM_TILT, check = 0, vis = true, holdUntil = 0, sway = m:GetAttribute("Spin") == "sway", rest = false }
+	function s.place()
+		local t = s.pitch
+		local half = math.max(rh, (ext.Y / 2) * math.cos(t) + rh * math.sin(t))
+		local dist = half / (math.tan(math.rad(15)) * fill) + rh * 0.5
+		local yaw = (s.sway and math.sin(s.phase) * 0.75 or s.phase) + s.drag - ITEM_REST
+		local rot = CFrame.Angles(0, yaw, 0)
+		local pos = center + rot:VectorToWorldSpace(Vector3.new(0, math.sin(t), -math.cos(t)) * dist)
+		cam.CFrame = CFrame.lookAt(pos, center)
+		vp.LightDirection = rot:VectorToWorldSpace(ITEM_LIGHT)
+	end
+	s.place()
+	itemViews[vp] = s
+	if not itemSpinConn then
+		itemSpinConn = RunService.RenderStepped:Connect(stepItemViews)
+	end
+	if opts.host then
+		opts.host.MouseEnter:Connect(function()
+			s.hover = true
+		end)
+		opts.host.MouseLeave:Connect(function()
+			s.hover = false
+		end)
+	end
+	if opts.inspect then
+		-- drag to rotate (mouse or finger): left / right turns it, up / down tips it. pcall: the headless harness has
+		-- no input events
+		vp.Active = true
+		local last
+		pcall(function()
+			vp.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					s.dragging, last = true, input.Position
+				end
+			end)
+			local c1 = UserInputService.InputChanged:Connect(function(input)
+				if s.dragging and last and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+					local d = input.Position - last
+					last = input.Position
+					s.drag -= d.X * 0.012
+					s.pitch = math.clamp(s.pitch + d.Y * 0.008, math.rad(-35), math.rad(75))
+					s.place()
+				end
+			end)
+			local c2 = UserInputService.InputEnded:Connect(function(input)
+				if s.dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+					s.dragging = false
+					s.holdUntil = os.clock() + 1.5
+				end
+			end)
+			vp.Destroying:Connect(function()
+				c1:Disconnect()
+				c2:Disconnect()
+			end)
+		end)
+	end
+	return vp
+end
+
+-- the item as its turning 3D model, or its 2D icon when it has none; props are set on whichever comes back
+function UI.ItemPicture(parent, def, size, props, opts)
+	local o = table.clone(opts or {})
+	o.props = props
+	local v = def and UI.ItemModelView(parent, def, size, o)
+	if v then
+		return v
+	end
+	local id = def and UI.ItemIconId(def)
+	if not id then
+		return nil
+	end
+	local img = New("ImageLabel", { BackgroundTransparency = 1, Image = id, ScaleType = Enum.ScaleType.Fit, Size = UDim2.fromOffset(size, size), Parent = parent })
+	for k, val in pairs(props or {}) do
+		img[k] = val
+	end
+	return img
 end
 
 -- v0.25.13 (owner: windows looked flat): a layer of pixel particles inside `frame`: little squares that drift up

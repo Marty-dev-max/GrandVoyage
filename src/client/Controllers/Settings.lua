@@ -32,6 +32,7 @@ Settings.Values = {
 	-- GUI v2 phase D (0.1.310) leaned the main menu windows in 3D (UI/Tilt). 0.1.322 (owner: "make the UI straight
 	-- again, tilted is hard to read"): flat by default, opt-in only; a new key so old saved "tiltMenus = true" is ignored
 	tiltMenus3d = false,
+	itemSpin = "All", -- 0.1.373 (owner): Bag items turn: "All" = every visible cell, "Hover" = only the one under the pointer / selected (UI.ItemModelView)
 	shipEasy = false, -- v0.25.155 (Plan-Ships-v2 #23): Easy ship physics = the hull stays level (ShipService reads it)
 	keys = "", -- rebound hotkeys (Controllers/Hotkeys), "Action=Key;..."
 	mapSeen = "", -- 0.1.68: sea cells you have sailed through (Controllers/HeldMap clears their cloud), hex bits
@@ -127,6 +128,8 @@ function Settings.Apply()
 	UI.UserScale = v.uiScale
 	UI.Rescale()
 	UI.Tilt.SetEnabled(v.tiltMenus3d) -- (windows opened from now on)
+	UI.ItemSpin = v.itemSpin == "Hover" and "Hover" or "All"
+	UI.ItemSpinMax = v.quality == "Low" and 16 or 40 -- (most cells turning at once)
 end
 
 function Settings.Set(key, value)

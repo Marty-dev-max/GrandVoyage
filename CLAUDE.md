@@ -80,6 +80,9 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
   players: aim lines / skill rings only with Dev -> Show Hitboxes (workspace attr HitboxDebug).
 - Quests: report progress with `R.QuestService.Event(player, kind, target)`; successful requests listed in
   `QuestService.ACTION_EVENTS` are picked up automatically via `Net.AfterHandle`.
+- Item models (0.1.373, owner): Bag cells, the inspector, shops, reveals show each item as a turning 3D model
+  (`Shared/Modules/ItemModels` voxel recipes, `UI.ItemModelView`; a NEW item needs a `RECIPE` entry there, check it
+  with tools/item_models.luau + tools/render_items.py). Never PivotTo per frame: the camera orbits.
 - Icons: pass an emoji or an icon name to `UI.Icon` / `UI.IconChip`; emoji with a rendered icon (see `EMOJI_ICON` in UIKit)
   show the image automatically. Items use `UI.ItemIconId(def)`. New icon = builder in `render_icons.py` + render + upload.
 - 3D models: build with `tools/blender/gvkit.py` (one mesh, one 16x16 palette texture, inverted-hull outline baked in,

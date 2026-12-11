@@ -23,7 +23,9 @@ function ItemReveal.Worth(def)
 end
 
 local function preview(parent, def, size)
-	return (def.kind == "Fruit" and UI.ModelView(parent, "Fruits", def.fruit, size, 1.4))
+	-- 0.1.373: the item's own 3D model (UI.ItemModelView), turning faster for the moment; the rest are fallbacks
+	return UI.ItemModelView(parent, def, size, { always = true, speed = 1.4 })
+		or (def.kind == "Fruit" and UI.ModelView(parent, "Fruits", def.fruit, size, 1.4))
 		or UI.AccessoryView(parent, def.id, size)
 		or (def.weaponType and UI.WeaponView(parent, def, size, 1.2))
 		or (def.kind == "Egg" and UI.VoxelEgg(parent, def.id, size))

@@ -5627,3 +5627,33 @@ New version notes go at the END of the remake section.
     - Not done: Clima-Tact models (map D4), Bay Serpent Sea King head + Circus Lion mane (upload needed), the other
       bosses' looks (Ragmaw, Velour, Bristle, Ringmaster, Depths Warden, Ironreed) and grunt looks.
     Checked: rojo build, test.luau ALL PASSED, selene 0 errors, UI harness no runtime errors.
+  * 0.1.373-remake (owner, 11 Dec: "เรื่องของใน Inventory ไม่อยากได้เป็น Icon แล้ว อยากได้เป็นโมเดลเลย อ่านชื่อของแต่ละอย่างดูไอคอน
+    และทำโมเดลออกมา แล้วตอนอยู่ใน inventory ก็ให้ของค่อยๆหมุน"): Bag items are turning 3D models.
+    - `Shared/Modules/ItemModels`: `IM.Build(def)` -> Model (front -Z). Voxel canvas (box / ell / ball / cyl with a
+      radius function / tube / path / torus / paint, colour functions return nil = skip, false = erase) + greedy mesh
+      (VOX 0.2 studs), ~60 recipes picked by `RECIPE[id]` (cooked _2/_3 dishes = their plain dish + 1-2 gold stars),
+      non-blade weapons by `R[weaponType]` coloured per item in `IM.WEAPON` (Hammer / Knuckles bare fist / MedKit
+      powder pouch / Shoes bare leg / Slingshot Y-sling or musket / StormBaton). Reused: `def.blade` -> BladeModel
+      (stood on a slant, flats to the camera), worn pieces -> Config/Accessories blocks on a ghost limb (Transparency
+      0.72; small charms / pins / necklaces / cuffs / keys / watch have their own recipes), cards -> a slab in the
+      rarity colour with the `card_<mtype>` picture as a Decal. Model attribute `Spin = "sway"` (cards, posters,
+      maps, scales) rocks +-0.75 rad instead of turning edge-on. Avg 51 blocks per item, 236 models (Lune).
+    - UIKit: `UI.ItemModel(def)` copies from client folder `ReplicatedStorage.ItemModels/<id>` (a model the owner
+      puts there in Studio wins; fruits = Assets.Fruits clone, the voxel fruit is never cached so the mesh replaces it
+      once loaded). `UI.ItemModelView(parent, def, size, opts)` = ViewportFrame + own Camera fitted from the world box
+      (spin radius round Y, 18 degree tilt, FOV 30), Ambient 205,202,215. ONE RenderStepped (`stepItemViews`) for
+      every view: the CAMERA orbits and LightDirection turns with it (no PivotTo per frame). Visibility checked every
+      ~0.4 s (`viewOnScreen`: Visible chain, gui Enabled, inside every ClipsDescendants / ScrollingFrame ancestor, on
+      the screen); hidden views hold still. `UI.ItemSpin` "All" (cap `UI.ItemSpinMax` 40, 16 on Low) | "Hover"
+      (only the hovered / Selected slot; tap = select on phones); a still view eases back to its rest angle. opts:
+      host, inspect (drag = yaw + pitch, auto spin back 1.5 s after release), always, speed, props.
+      `UI.ItemPicture` = model or 2D icon fallback.
+    - Wired: `UI.ItemSlot` (Bag grid + gear slots; `opts.model = false` opts out), Inventory ItemPopup (= the
+      inspector, cards keep CardArt), Blacksmith showcase (drag to turn), shopCard, ItemReveal, loot feed rows,
+      Hunt reward chip. Hotbar / potion slots and small cost rows stay 2D icons.
+    - Settings `itemSpin` ("All" | "Hover"), Settings window -> Interface -> Item Spin. Server settings cap is 24
+      keys: 19 used now.
+    - Tools: `lune run tools/item_models.luau build/GrandVoyage.rbxlx build/item_models.json` (fails on a missing
+      model) + `python tools/render_items.py build/item_models.json docs/screenshots/items3d_sheet.png` (Pillow
+      contact sheet, same rest view). Lune has no Model:GetBoundingBox / PivotTo / Part.Position: shared code uses
+      CFrame.Position and moves parts itself.

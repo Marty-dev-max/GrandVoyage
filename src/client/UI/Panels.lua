@@ -540,7 +540,9 @@ function Panels.Inventory(args)
 		end
 		New("UIAspectRatioConstraint", { Parent = glow })
 		local iconId = UI.ItemIconId(def)
+		-- 0.1.373 (owner: the inspector): the item's 3D model big, turning; drag it (mouse or finger) to look round it
 		local big = (def.kind == "Card" and CardArt.Fitted(head, def).holder)
+			or UI.ItemModelView(head, def, 200, { inspect = true, props = { ZIndex = 5 } })
 			or (def.kind == "Fruit" and UI.ModelView(head, "Fruits", def.fruit, 200, 0.9, { ZIndex = 5 }))
 			or (UI.AccessoryView(head, def.id, 200, { ZIndex = 5 }))
 			or (def.weaponType and UI.WeaponView(head, def, 200, 0.7, { ZIndex = 5 }))
@@ -2069,8 +2071,9 @@ function Panels.Refine(opts)
 		UI.Corner(ring, size)
 		UI.Stroke(ring, tier.color:Lerp(Color3.new(1, 1, 1), 0.3), 4)
 		New("ImageLabel", { BackgroundTransparency = 1, Image = Tex.glow, ImageColor3 = tier.color, ImageTransparency = 0.3, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Parent = holder })
-		-- v0.25.112 (owner): blades show their pixel art here (the thin 3D katana read badly on the stage)
-		local view = def.weaponType and not def.blade and UI.WeaponView(holder, def, math.floor(size * 0.8), 0.7, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+		-- v0.25.112 (owner): blades showed their pixel art here (the thin 3D katana read badly on the stage).
+		-- 0.1.373 (owner: items are models now): every item is its 3D model, framed to fill the ring, drag to turn it
+		local view = UI.ItemModelView(holder, def, math.floor(size * 0.86), { inspect = true, props = { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) } })
 		if not view then
 			local img = UI.ItemIconId(def)
 			if img then
@@ -2554,10 +2557,9 @@ local function shopCard(parent, o)
 	if def.kind == "Fruit" then
 		UI.FruitFx(card, def.fruit, 4)
 	end
-	local iconId = UI.ItemIconId(def)
-	if iconId then
-		New("ImageLabel", { BackgroundTransparency = 1, Image = iconId, ScaleType = Enum.ScaleType.Fit, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(82, 82), ZIndex = 4, Parent = card })
-	else
+	-- 0.1.373 (owner): shop goods are their 3D models too (turn while pointed at, or always with Item Spin = All)
+	local pic = UI.ItemPicture(card, def, 88, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), ZIndex = 4 }, { host = card })
+	if not pic then
 		UI.Text(card, def.icon or kindIcon[def.kind] or "❔", 44, T.Text, "Display", { Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 70), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 })
 	end
 	if o.qty and o.qty > 1 then
@@ -5094,6 +5096,11 @@ function Panels.Settings(args)
 					Settings.Set("tiltMenus3d", on)
 				end, "Menus lean in 3D at the side of the screen. Off = flat in the middle")
 			end
+			-- 0.1.373 (owner): Bag items are 3D models; turning only the one you point at saves frames with a full bag
+			UI.DarkChoice(list, "Item Spin", { "All", "Hover" }, v.itemSpin == "Hover" and "Hover" or "All", function(q)
+				Settings.Set("itemSpin", q)
+				render()
+			end, "Bag items turn: All = every item, Hover = only the one you point at or pick")
 			UI.DarkToggle(list, "Easy Ship Physics", v.shipEasy, function(on)
 				Settings.Set("shipEasy", on)
 			end, "Your ship stays level: no heeling, gun ports never shut")
@@ -5484,9 +5491,12 @@ local function hunts()
 	return huntList
 end
 local huntPick
-local function rewardCard(parent, icon, amount, label, color)
+local function rewardCard(parent, icon, amount, label, color, def)
 	local c = UI.Card(parent, UDim2.new(1 / 3, -6, 1, 0), color:Lerp(T.Panel, 0.55))
-	local chip = UI.IconChip(c, icon, color, 44)
+	local chip = UI.IconChip(c, def and "" or icon, color, 44)
+	if def then -- 0.1.373: an item reward shows its turning 3D model on the chip
+		UI.ItemPicture(chip, def, 52, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = chip.ZIndex + 2 }, { host = c })
+	end
 	chip.Position = UDim2.fromOffset(8, 8)
 	UI.Text(c, amount, 17, T.Text, "Display", { Position = UDim2.fromOffset(60, 6), Size = UDim2.new(1, -64, 0, 24), TextWrapped = false })
 	UI.Text(c, label, 12, T.TextSoft, "Semi", { Position = UDim2.fromOffset(60, 32), Size = UDim2.new(1, -64, 0, 18), TextWrapped = false })
@@ -5574,7 +5584,7 @@ local function renderHunts(body, p, rerender, close)
 	local it = HuntsCfg.Items[1]
 	local itDef = it and ItemDB.Get(it[1])
 	if itDef then
-		rewardCard(rewards, UI.ItemIconName(itDef) or "potion", "x" .. it[2], itDef.name, T.Green)
+		rewardCard(rewards, UI.ItemIconName(itDef) or "potion", "x" .. it[2], itDef.name, T.Green, itDef)
 	end
 	local btns = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 58), Parent = right })
 	if isActive and prog >= HuntsCfg.Count then

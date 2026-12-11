@@ -300,13 +300,34 @@ code change, no upload.
 
 ---
 
-## F. NOT in scope yet (names only, so the owner can widen it)
+## F. Islands (เกาะ) — IN scope since the owner added "ชื่อเกาะด้วย" (CLAUDE.md 11 Dec) — `Config/Islands.lua` `name`
 
-These stay original under the IP rule. Each has an obvious story counterpart if the owner widens the scope later.
+Island ids, layouts, the baked map and WORLD_VERSION do not change: only `name` (and `subtitle` where noted).
+Island names still hide as "???" until found (Charts), so the new names show on the same rules.
 
-- **Islands**: Daybreak Island, Conch Bay, Marmalade Town, Honeyslope Village, Barracuda Bistro, Mikan Isles,
-  Epilogue Town, Bastion Rock, Smuggler's Hollow, Rumhold, Inkwell Isle, Whetstone Isle, Crimson Wall,
-  Fort Driftwood / Fort Tidebreak / Fort Gullwatch.
+| Id | Now | Story name | Note |
+|---|---|---|---|
+| Daybreak | Daybreak Island | **Dawn Island** | = Luffy's home island (subtitle option: "Foosha Village") |
+| ConchBay | Conch Bay | **Shells Town** | = the Marine town of the axe-hand captain |
+| Marmalade | Marmalade Town | **Orange Town** | = Buggy's town (our Captain Confetti) |
+| Honeyslope | Honeyslope Village | **Syrup Village** | = Usopp / Kuro |
+| Barracuda | Barracuda Bistro | **Baratie** | = Sanji's sea restaurant, the armada attack |
+| Mikan | Mikan Isles | **Conomi Islands** | = Nami's home (subtitle option: "Cocoyasi Village") |
+| Epilogue | Epilogue Town | **Loguetown** | = "town of the beginning and the end", Smoker |
+| InkwellIsle | Inkwell Isle | **Ohara** | = the scholars' library the World Government burned (matches our archive raid) |
+| Whetstone | Whetstone Isle | **Shimotsuki Village** | = Zoro's sword dojo |
+| (wall) | Crimson Wall | **Red Line** | = |
+| Rumhold | Rumhold | keep ; alt **Mock Town** | Mock Town = the story's pirate haven (Jaya) |
+| BastionRock | Bastion Rock (Navy Branch 167) | keep | Origin island, no single story match |
+| SmugglersHollow | Smuggler's Hollow | keep | Origin island (bounty hunters' den) |
+| forts | Fort Driftwood / Tidebreak / Gullwatch | keep | |
+
+## G. Monsters + bosses (owner 11 Dec, CLAUDE.md): NOT the exact story names
+
+The owner reversed it ("ชื่อมอนกับบอสไม่ต้องดีกว่า"): monsters + bosses get ORIGINAL names that sound close to the
+source character or come from its signature trait (like Don Kriex), and their LOOKS resemble the source characters
+(voxel_monsters.py). That is separate work (a near-sound name + look pass), not part of this map. Current names:
+
 - **Bosses**: Squall the Gull Boss, Bay Serpent, Axe-Arm Captain, Captain Confetti, Silent Claw Captain, Don Kriex
   (already owner exception), Sawtooth, Mist Commodore, Circus Ringmaster, Depths Warden, Bandit Chief Ragmaw,
   Warden Grimbolt, Wharf King Nibbs, Master Ironreed, Pampered Ensign Velour, Leviathan, Lanternmaw, Bramblejaw.
@@ -315,8 +336,11 @@ These stay original under the IP rule. Each has an obvious story counterpart if 
   Gull Thief, Hulk Jailer, Hypnotized Thug, Jungle Tiger, Mist Squad Soldier, Mountain Bandit, Navy Raider,
   Night Cat Pirate, Octofolk Brute, Old Mott the Digger, Rogue Marine Recruit, Rogue Rifleman, Sawfolk Raider,
   Sharkfolk Brawler, Starved Pirate, Tomb Robber, Wandering Duelist, Wild Boar.
+
+## H. NOT in scope yet (names only, so the owner can widen it)
+
 - **NPCs / legends**: Captain Hollowmere, Commodore Brasswell, Granny Rind, Nanny Clove, Old Gaff, Old Grabhand,
   Old Varn, One-Horn, Quartermaster Silt, 'Gullet' Jim, the island Guides, Council Elders (Depths / Embers / Iron /
   Mist / Storms).
 - **Factions / titles / world**: Marines, Pirates & Outlaws, Townsfolk, Iron Armada, The Four Crowns, Seven Sea Lords,
-  Tidekin, Beastkin, Grand Current, Red Line words, World Government (already owner exception).
+  Tidekin, Beastkin, Grand Current, World Government (already owner exception).

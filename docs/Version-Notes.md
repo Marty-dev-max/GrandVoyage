@@ -6547,3 +6547,10 @@ New version notes go at the END of the remake section.
       slot uploads them; pose previews checked with tools/export_pose.luau + render_pose.py.
     - Checked offline: test.luau ALL CHECKS PASSED, selene 0 errors, ui_harness NO RUNTIME ERRORS, wave cross-section
       preview (PIL port of the update maths). NOT checked in Studio (OWNER PUBLISH holds the lock): frames come later.
+  * 0.1.440-remake: the last Clima-Tact uploads (Studio MCP open_cloud_invoke, all Approved): Wep_SorceryClimaTact 110616396823129,
+    Wep_ClimaTactPack 125292386155451 (the 0.1.399 POST that timed out left no asset of that name in an operation we could
+    poll; a duplicate in the inventory is harmless), Wep_PerfectClimaTactPack 72182515771996, Wep_SorceryClimaTactPack
+    135086841217644 (op 6edbb5b5). Studio check (#73, 11 Dec 21:05 UTC): all 6 load with InsertService; row shot + Yoru /
+    Kitetsu / Kikoku sheathed (fur ring) / Nanashaku Jitte shot in the notes folder (0.1.440-studio-*.jpg). The Wep_Sword
+    112487761329689 "Unexpected error occurred" npc-docks saw: the asset is Approved + Active, LoadAsset works in Edit, and
+    the Play that followed loaded 140 models with 0 failed: a transient Roblox asset-service error, nothing to fix.

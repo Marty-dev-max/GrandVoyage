@@ -6283,8 +6283,8 @@ New version notes go at the END of the remake section.
       prologue / to old saves, event start / end / chain back), selene 0 errors, ui_harness PC + phone NO RUNTIME
       ERRORS (shots in side-session-notes starter-quests/). Not checked in Studio (OWNER PUBLISH active): the event
       quest popping up on the first sail, the T13 dialog, the conch landing in old saves, an order by phone.
-      Open question for the owner: Config/EchoConch HideChat = true hides the Roblox chat window for anyone carrying a
-      conch, and now every player past Daybreak carries one.
+      Owner decision (12 Dec, relayed by the coordinator): Config/EchoConch HideChat stays true ("ซ่อนได้"): the Roblox
+      chat window stays hidden for anyone carrying a conch, even though every player past Daybreak now carries one.
   * 0.1.431-remake (owner, 12 Dec: crew NPCs: "an HP bar over each, the weapon of their job, move and fight like a
     player"): following sailors are real R15 rigs now (new `Services/CrewBody`, not a service: RecruitService requires
     it). CrewBody.Build = the voxel monster recipe (one cached CreateHumanoidModelFromDescription rig, cloned,

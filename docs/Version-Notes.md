@@ -5839,3 +5839,12 @@ New version notes go at the END of the remake section.
     asset:write; poll GET /assets/v1/operations/<id> until done). No ROBLOX_API_KEY needed: the Studio Assistant token
     has the asset scopes and the worktree assets folder is approved. Ids in Config/Models; InsertService loads Kabuto
     as one MeshPart 6.4 x 1.4 x 15.4 (AssetService.WEAPONS sizes it to 3.4).
+
+  * 0.1.396-remake (owner: "ให้ bay serpent ครั้งแรกเบาลงหน่อย ลดเลือดด้วยก็ได้"): the first-sail Bay Serpent is a gentler copy.
+    `SeaBeasts.FirstSail.Tune` = hp 1000 (4800), atk 18 (46), attackSpeed 6.5 (4.2), exp 300 / jobExp 200 / beli 300-500,
+    drops one LeviathanScale only, cardChance 0 (BossService firstSpawn clones Monsters.BaySerpent into `opts.def` with
+    those fields), plus `opts.tune` read by MonsterService seaAttack / hitShips / seaStep: shipDmg 0.22 x on its ship
+    damage, telegraph 1.5 x on every wind-up (red line / circle time, strike delay, hold), standoff 22 (30) so melee
+    reaches its neck. Island Bay Serpent and sea kings unchanged (no opts.tune, Monsters def). Before (Studio 0.1.393,
+    Lv1 Castaway in Little Dinghy 419 HP): Dinghy sunk in ~30 s, player at 1 HP (TutorialSafe floor) in the first
+    exchange. tools/test.luau checks Tune is gentler than the Monsters def.

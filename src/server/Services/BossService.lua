@@ -201,7 +201,16 @@ local function firstSpawn(ship, player)
 	local at = root.Position + dir * (FS.Ahead + (ship.radius or 12))
 	local pos = Vector3.new(at.X, -30, at.Z)
 	local def = Monsters[FS.Monster]
+	-- 0.1.396 (owner): a gentler copy for a new player's first voyage (FS.Tune: HP, hits, pace, reward)
+	local tuned = table.clone(def)
+	for _, k in ipairs({ "hp", "atk", "attackSpeed", "exp", "jobExp", "beli", "drops", "cardChance" }) do
+		if FS.Tune[k] ~= nil then
+			tuned[k] = FS.Tune[k]
+		end
+	end
 	local mob = R.MonsterService.Spawn(FS.Monster, pos, {
+		def = tuned,
+		tune = { shipDmg = FS.Tune.shipDmg, telegraph = FS.Tune.telegraph, standoff = FS.Tune.standoff },
 		zone = { center = pos, radius = 150 },
 		seaBoss = true,
 		noRespawn = true,

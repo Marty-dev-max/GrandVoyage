@@ -152,6 +152,22 @@ SB.FirstSail = {
 	GiveUpDist = 1500, -- beyond island radius + this the moment is gone (flag set, nothing spawns)
 	Ahead = 70, -- spawn this far ahead of the ship (along its heading)
 	MaxLive = 3,
+	-- 0.1.396 (owner: "ให้ bay serpent ครั้งแรกเบาลงหน่อย ลดเลือดด้วยก็ได้"): the first-sail serpent is a gentler copy so a new
+	-- player in the starter Dinghy can fight it off or outsail it (Dinghy lasts 90 s+, no 1 HP in the first exchange).
+	-- Only this spawn: the island's own Bay Serpent and the sea kings keep Config/Monsters numbers.
+	Tune = {
+		hp = 1000, -- Monsters.BaySerpent 4800
+		atk = 18, -- 46: hits on players (lunge x1.7 = ~30 instead of ~78)
+		shipDmg = 0.22, -- x on its ship damage (atk x 6 x move mult): lunge ~36 instead of ~414
+		attackSpeed = 6.5, -- s between attacks (4.2)
+		telegraph = 1.5, -- x on every wind-up (red line / circle shows longer)
+		standoff = 22, -- circles closer than 30, so a sword / fists can reach its neck when it holds still
+		exp = 300, -- reward for beating it (a Lv1 jumps about 2 levels; the island serpent gives 1500)
+		jobExp = 200,
+		beli = { 300, 500 },
+		drops = { { "LeviathanScale", 1, 1, 1 } }, -- one scale for sure (no Keen sword / Sun Hat / card from this one)
+		cardChance = 0,
+	},
 }
 
 SB.AI = {

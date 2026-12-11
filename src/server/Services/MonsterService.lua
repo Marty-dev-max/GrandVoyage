@@ -1514,7 +1514,8 @@ end
 -- damage the ships a strike crosses, and break planks off them where it lands
 local function hitShips(list, mob, mult, smashAt, pieces)
 	for _, ship in ipairs(list) do
-		R.ShipService.DamageShip(ship, mob.def.atk * 6 * mult, nil, nil)
+		local tune = mob.opts.tune -- 0.1.396 first-sail serpent: gentler on the starter Dinghy
+		R.ShipService.DamageShip(ship, mob.def.atk * 6 * mult * (tune and tune.shipDmg or 1), nil, nil)
 		R.ShipService.Smash(ship, smashAt and smashAt(ship) or ship.root.Position, pieces)
 	end
 end
@@ -1529,6 +1530,8 @@ local function seaAttack(mob, troot, now)
 	mob.attackN = (mob.attackN or 0) + 1
 	local wy = SEA + 0.4
 	local from = Vector3.new(head.X, wy, head.Z)
+	-- 0.1.396: opts.tune.telegraph stretches every wind-up (the first-sail serpent: longer red warnings)
+	local tg = mob.opts.tune and mob.opts.tune.telegraph or 1
 	-- rear up first: the head climbs high above the water, the neck curls up behind it
 	sea.rear = 22
 	local function settle(t)
@@ -1543,10 +1546,10 @@ local function seaAttack(mob, troot, now)
 		local tail = mob.pieces[#mob.pieces].pos
 		local center = Vector3.new(tail.X, wy, tail.Z)
 		local radius = 18
-		sea.until_ = now + 1.8
-		Net.FX("Telegraph", { dodge = true, kind = "circle", pos = center, radius = radius, sea = true, time = 1.2 }, center, 500)
-		Net.FX("SerpentTail", { model = mob.model, time = 1.2 }, center, 500)
-		task.delay(1.2, function()
+		sea.until_ = now + 1.8 + 1.2 * (tg - 1)
+		Net.FX("Telegraph", { dodge = true, kind = "circle", pos = center, radius = radius, sea = true, time = 1.2 * tg }, center, 500)
+		Net.FX("SerpentTail", { model = mob.model, time = 1.2 * tg }, center, 500)
+		task.delay(1.2 * tg, function()
 			if mob.dead then
 				return
 			end
@@ -1562,18 +1565,18 @@ local function seaAttack(mob, troot, now)
 				return center + Vector3.new(0, 3, 0)
 			end, 4)
 		end)
-		settle(1.6)
+		settle(1.6 + 1.2 * (tg - 1))
 	elseif flat.Magnitude <= 40 then
 		-- LUNGE: rear, then the head dives along the line onto the ship and bites
 		local to = from + dir * math.min(flat.Magnitude + 8, 46)
-		sea.until_ = now + 2.1
-		Net.FX("Telegraph", { dodge = true, kind = "line", from = from, to = to, width = 11, sea = true, time = 0.9 }, head, 500)
-		task.delay(0.65, function()
+		sea.until_ = now + 2.1 + 0.9 * (tg - 1)
+		Net.FX("Telegraph", { dodge = true, kind = "line", from = from, to = to, width = 11, sea = true, time = 0.9 * tg }, head, 500)
+		task.delay(0.9 * tg - 0.25, function()
 			if not mob.dead then
 				Anim.Play(mob.hum, "Mon_SerpentBite", { fade = 0.05 })
 			end
 		end)
-		task.delay(0.9, function()
+		task.delay(0.9 * tg, function()
 			if mob.dead then
 				return
 			end
@@ -1596,18 +1599,18 @@ local function seaAttack(mob, troot, now)
 				sea.lunge = nil
 			end)
 		end)
-		settle(1.7)
+		settle(1.7 + 0.9 * (tg - 1))
 	else
 		-- WATER SPIT: rear high and blast a jet along the line
 		local to = from + dir * math.min(flat.Magnitude + 10, 70)
-		sea.until_ = now + 2.0
-		Net.FX("Telegraph", { dodge = true, kind = "line", from = from, to = to, width = 8, sea = true, time = 1.1 }, head, 500)
-		task.delay(0.6, function()
+		sea.until_ = now + 2.0 + 1.1 * (tg - 1)
+		Net.FX("Telegraph", { dodge = true, kind = "line", from = from, to = to, width = 8, sea = true, time = 1.1 * tg }, head, 500)
+		task.delay(1.1 * tg - 0.5, function()
 			if not mob.dead then
 				Anim.Play(mob.hum, "Mon_SerpentSpit", { fade = 0.05 })
 			end
 		end)
-		task.delay(1.1, function()
+		task.delay(1.1 * tg, function()
 			if mob.dead then
 				return
 			end
@@ -1620,7 +1623,7 @@ local function seaAttack(mob, troot, now)
 				return ship.root.Position:Lerp(from, 0.3) + Vector3.new(0, 3, 0)
 			end, 3)
 		end)
-		settle(1.6)
+		settle(1.6 + 1.1 * (tg - 1))
 	end
 end
 
@@ -1681,7 +1684,7 @@ local function seaStep(mob, now)
 			else
 				-- circle the target at a standoff distance, then attack
 				sea.angle += 0.06
-				local standoff = 30
+				local standoff = mob.opts.tune and mob.opts.tune.standoff or 30
 				local desired = troot.Position + Vector3.new(math.cos(sea.angle), 0, math.sin(sea.angle)) * standoff
 				if now < sea.until_ then
 					desired = pos -- hold still while winding up

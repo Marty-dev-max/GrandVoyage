@@ -938,6 +938,13 @@ do
 	check(C and C.MaxDist >= 600 and C.MaxDist <= 1024 and C.LandGrace > 0 and C.CatchUp >= 1, "SeaBeasts.Chase sane (MaxDist 600..1024)")
 	local F = SB.FirstSail
 	check(F and req(Shared.Config.Islands).ById[F.Island] ~= nil and req(Shared.Config.Monsters)[F.Monster] ~= nil and F.Delay == 3 and F.MaxLive >= 1, "SeaBeasts.FirstSail island / monster / 3 s delay")
+	-- 0.1.396 (owner): the first-sail serpent is gentler than the island one (only that spawn)
+	local T, base = F.Tune, req(Shared.Config.Monsters)[F.Monster]
+	check(T and T.hp < base.hp and T.atk < base.atk and T.attackSpeed > base.attackSpeed and T.exp < base.exp
+		and T.shipDmg > 0 and T.shipDmg < 1 and T.telegraph > 1, "SeaBeasts.FirstSail.Tune gentler than Monsters.BaySerpent")
+	for _, dr in ipairs(T.drops or {}) do
+		check(ItemDB.Get(dr[1]) ~= nil, "FirstSail.Tune drop exists: " .. tostring(dr[1]))
+	end
 	local navC = req(Shared.Config.GameConfig).MobAI.Nav
 	check(navC.CastLen and navC.CastLen > 0 and navC.CastLen < 1024, "MobNav CastLen under the 1024-stud Spherecast limit")
 end

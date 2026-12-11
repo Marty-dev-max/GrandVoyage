@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local ClassesCfg = require(Shared.Config.Classes)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local DamageTypes = require(Shared.Config.DamageTypes)
 local MasteryCfg = require(Shared.Config.Mastery)
 local TalentsCfg = require(Shared.Config.Talents)
@@ -1351,7 +1352,7 @@ local function skillLevel(player, p, skill)
 		-- v0.25.70 Toki skills: yours if you have that Toki
 		lv = R.TokiService.Has(p, skill.toki) and 1 or nil
 		if not lv then
-			return nil, "You do not have the " .. skill.toki .. " Toki"
+			return nil, "You do not have the " .. skill.toki .. SN.Text(" Toki")
 		end
 	elseif skill.signature then
 		-- 0.1.102 boss weapon signature skills: that weapon in hand (+ W.Unlock kills with it for the second one)
@@ -1395,7 +1396,7 @@ function Combat.MusketStarter(player)
 	if R.InventoryService.AddItem(player, AmmoCfg.ById[AmmoCfg.Default].item, AmmoCfg.Starter) then
 		p.musketStarter = true
 		R.PlayerService.MarkDirty(player)
-		R.PlayerService.Notify(player, "Starter pouch: " .. AmmoCfg.Starter .. " Musket Balls", "good")
+		R.PlayerService.Notify(player, "Starter pouch: " .. AmmoCfg.Starter .. SN.Text(" Musket Balls", true), "good")
 	end
 end
 
@@ -1471,8 +1472,8 @@ local function setup()
 			Combat.MusketStarter(player)
 			if not R.InventoryService.RemoveItem(player, ammo.item, 1) then
 				lastAttack[player] = nil
-				R.PlayerService.Notify(player, "Out of Musket Balls: buy more at the General Store", "bad")
-				return false, "Out of Musket Balls"
+				R.PlayerService.Notify(player, SN.Text("Out of Musket Balls: buy more at the General Store", true), "bad")
+				return false, SN.Text("Out of Musket Balls", true)
 			end
 			mult = ammo.mult
 		end

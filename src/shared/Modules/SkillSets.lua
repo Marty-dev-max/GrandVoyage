@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local ClassesCfg = require(Shared.Config.Classes)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local FruitsCfg = require(Shared.Config.Fruits)
 local TokiCfg = require(Shared.Config.Toki)
 local MasteryCfg = require(Shared.Config.Mastery)
@@ -19,12 +20,12 @@ local S = {}
 S.Size = 6
 S.Sets = {
 	{ id = "Class", name = "Arts" }, -- remake R3: Weapon Arts (the skills of the weapon in hand)
-	{ id = "Fruit", name = "Cursed Fruit" },
+	{ id = "Fruit", name = SN.Text("Cursed Fruit") },
 	{ id = "Basic", name = "Basic" },
 	-- 0.1.271: Armament / Observation are switches (J / G), not sets: kept here (empty, closed) so set 6 stays Conqueror
-	{ id = "Armament", name = "Armament Toki", toki = "Armament", switch = true },
-	{ id = "Observation", name = "Observation Toki", toki = "Observation", switch = true },
-	{ id = "Conqueror", name = "Conqueror Toki", toki = "Conqueror" },
+	{ id = "Armament", name = SN.Text("Armament Toki"), toki = "Armament", switch = true },
+	{ id = "Observation", name = SN.Text("Observation Toki"), toki = "Observation", switch = true },
+	{ id = "Conqueror", name = SN.Text("Conqueror Toki"), toki = "Conqueror" },
 }
 
 local function hasToki(p, kind)

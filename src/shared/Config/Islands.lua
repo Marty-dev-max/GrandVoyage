@@ -445,6 +445,24 @@ local function TravelCost(isl)
 	return 100 * (isl.routeIndex or 1)
 end
 
+-- 0.1.368 source-story display names (Config/StoryNames): island names + the world's names. Ids, layouts and the
+-- baked map stay (WORLD_VERSION unchanged).
+local CalmName = "Doldrums"
+do
+	local SN = require(script.Parent.StoryNames)
+	if SN.On then
+		for _, isl in ipairs(Islands) do
+			isl.name = SN.Islands[isl.id] or isl.name
+		end
+		RedLine.name = SN.World.RedLine
+		RedLine.peakName = SN.World.Peak
+		RedLine.nextSea = SN.World.NextSea
+		CalmName = SN.World.Calm
+		SN.Deep(Islands)
+		SN.Deep(Forts)
+	end
+end
+
 return {
 	WithRaw = WithRaw,
 	Scale = S,
@@ -456,5 +474,5 @@ return {
 	Forts = Forts,
 	StartIsland = "Daybreak",
 	SeaName = "Azure East",
-	CalmName = "Doldrums",
+	CalmName = CalmName,
 }

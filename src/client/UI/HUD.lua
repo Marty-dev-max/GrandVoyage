@@ -1346,6 +1346,9 @@ local function buildSkillBar()
 		local plate = New("Frame", { Name = "Plate", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(SKILL_ROW_H - 6), 0.5, 1), Size = UDim2.new(1, -(SKILL_ROW_H - 6), 0, SKILL_ROW_H - 16), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.12, BorderSizePixel = 0, Parent = r })
 		UI.CubeFrame(plate, { fill = false, edge = 2 })
 		s.listName = UI.Text(plate, "", 12, Color3.new(1, 1, 1), "Display", { Name = "SkillName", Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -16, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4 })
+		-- 0.1.368 story names: long names ("Gomu Gomu no Jet Gatling") shrink to fit the row instead of being cut off
+		s.listName.TextScaled = true
+		New("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 7, Parent = s.listName })
 		s.row = r
 		s.rowScale = New("UIScale", { Scale = 1, Parent = s.holder })
 	end

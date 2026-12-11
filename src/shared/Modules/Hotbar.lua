@@ -20,6 +20,7 @@ local Shared = ReplicatedStorage.Shared
 local ItemDB = require(Shared.Modules.ItemDB)
 local Formulas = require(Shared.Modules.Formulas)
 local ClassesCfg = require(Shared.Config.Classes)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local FruitsCfg = require(Shared.Config.Fruits)
 local WeaponInfo = require(Shared.Modules.WeaponInfo)
 
@@ -111,7 +112,7 @@ function H.Resolve(p, key)
 	end
 	local kind = string.match(key, "^Toki:(%a+)$")
 	if kind then
-		return (H.TOKI_SET[kind] and hasToki(p, kind)) and { kind = "toki", key = key, name = kind .. " Toki", icon = H.TOKI_ICON[kind], toki = kind } or nil
+		return (H.TOKI_SET[kind] and hasToki(p, kind)) and { kind = "toki", key = key, name = kind .. SN.Text(" Toki"), icon = H.TOKI_ICON[kind], toki = kind } or nil
 	end
 	local e, def = H.WeaponEntry(p, key)
 	if e then
@@ -152,7 +153,7 @@ H.SECTIONS = {
 	{ id = "weapons", name = "Weapons", icon = "sword", color = Color3.fromRGB(235, 190, 80) },
 	{ id = "martial", name = "Martial Arts", icon = "knuckles", color = Color3.fromRGB(240, 120, 90) },
 	{ id = "fruit", name = "Fruit", icon = "fruit_unknown", color = Color3.fromRGB(190, 110, 235) },
-	{ id = "toki", name = "Toki", icon = "toki_conq", color = Color3.fromRGB(110, 200, 240) },
+	{ id = "toki", name = SN.Text("Toki"), icon = "toki_conq", color = Color3.fromRGB(110, 200, 240) },
 	{ id = "tools", name = "Tools", icon = "map", color = Color3.fromRGB(150, 200, 120) },
 }
 H.SECTION_BY_ID = {}

@@ -9,6 +9,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage.Shared.Modules.Net)
 local Recruits = require(ReplicatedStorage.Shared.Config.Recruits)
+local SN = require(ReplicatedStorage.Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local ShipStats = require(ReplicatedStorage.Shared.Modules.ShipStats)
 local ItemDB = require(ReplicatedStorage.Shared.Modules.ItemDB)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
@@ -1704,7 +1705,7 @@ function RS.Quell(player)
 	end
 	local chance = quellChance(player)
 	if chance <= 0 then
-		return false, "Quelling a mutiny takes Willpower " .. MUT.QuellWil .. " or Conqueror Toki"
+		return false, "Quelling a mutiny takes Willpower " .. MUT.QuellWil .. SN.Text(" or Conqueror Toki")
 	end
 	st.tried = true
 	local root = R.PlayerService.Root(player)

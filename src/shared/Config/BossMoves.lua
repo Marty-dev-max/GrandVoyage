@@ -52,4 +52,7 @@ for boss, set in pairs(B.Sets) do
 	end
 end
 
+-- 0.1.368 source-story display names in every sentence (Config/StoryNames)
+require(script.Parent.StoryNames).Deep(B)
+
 return B

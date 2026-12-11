@@ -7,6 +7,7 @@ local HttpService = game:GetService("HttpService")
 local Shared = ReplicatedStorage.Shared
 local Accessory = require(game:GetService("ReplicatedStorage").Shared.Modules.Accessory)
 local GameConfig = require(Shared.Config.GameConfig)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local ClassesCfg = require(Shared.Config.Classes)
 local SkillTree = require(Shared.Config.SkillTree)
 local Islands = require(Shared.Config.Islands)
@@ -1166,7 +1167,7 @@ local function setupHandlers()
 		if node.favor then
 			-- 0.1.234 F5a: the Sea's Favor nodes cost Favor Points (1 every 10 levels) while you still have the Favor
 			if not FruitsCfg.HasFavor(p) then
-				return false, "Sea's Favor is gone (you ate a Cursed Fruit)"
+				return false, SN.Text("Sea's Favor is gone (you ate a Cursed Fruit)")
 			end
 			if FruitsCfg.FavorPoints(p) < node.cost then
 				return false, "Needs " .. node.cost .. " Favor Point" .. (node.cost > 1 and "s" or "") .. " (1 every " .. FruitsCfg.Favor.PointEvery .. " levels)"
@@ -1548,7 +1549,7 @@ function PS.Start()
 				end
 				if not player:GetAttribute("Drowning") then
 					player:SetAttribute("Drowning", true)
-					PS.Notify(player, "You're drowning! Cursed Fruit users can't swim - get out of the water!", "bad")
+					PS.Notify(player, SN.Text("You're drowning! Cursed Fruit users can't swim - get out of the water!"), "bad")
 				end
 			else
 				player:SetAttribute("Drowning", nil)

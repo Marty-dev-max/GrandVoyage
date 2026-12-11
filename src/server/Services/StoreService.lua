@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Modules.Net)
 local StoreCfg = require(Shared.Config.Store)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 
 local Store = {}
 local R
@@ -108,7 +109,7 @@ local function grant(to, it, fromName, boss)
 	elseif it.id == "FruitRemover" then
 		if p.fruit and R.FruitService.RemoveFruit then
 			R.FruitService.RemoveFruit(to)
-			msg = "Your Cursed Fruit is gone: you can eat a new one"
+			msg = SN.Text("Your Cursed Fruit is gone: you can eat a new one")
 		else
 			p.storeTokens.FruitRemover = (p.storeTokens.FruitRemover or 0) + 1
 			msg = "Fruit Remover saved: use it from the Store when you have a fruit"
@@ -174,7 +175,7 @@ local function uselessNow(it, to, boss)
 	if it.tokiColor and to then
 		local p = R.DataService.Get(to)
 		if not p or not R.TokiService.Has(p, it.tokiColor) then
-			return (to.DisplayName or "They") .. " does not have the " .. it.tokiColor .. " Toki"
+			return (to.DisplayName or "They") .. " does not have the " .. it.tokiColor .. SN.Text(" Toki")
 		end
 		if p.tokiColorPick and p.tokiColorPick[it.tokiColor] then
 			return "Already unlocked: pick the color in Stats"
@@ -344,7 +345,7 @@ function Store.Start()
 			return false, "You have none"
 		end
 		if it.id == "FruitRemover" and not p.fruit then
-			return false, "You have no Cursed Fruit"
+			return false, SN.Text("You have no Cursed Fruit")
 		end
 		local why = uselessNow(it, player)
 		if why then

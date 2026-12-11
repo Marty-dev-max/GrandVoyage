@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local GameConfig = require(Shared.Config.GameConfig)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local ClassesCfg = require(Shared.Config.Classes)
 local Islands = require(Shared.Config.Islands)
 local Dungeons = require(Shared.Config.Dungeons)
@@ -266,7 +267,7 @@ function Panels.FruitChoice(uid, def)
 		UI.Confirm("Eat the " .. def.name .. "?" .. warn .. "\nFruit users can never swim again.", function()
 			local res = req("EatFruit", { uid = uid })
 			if res.ok then
-				UI.Banner("Cursed Fruit!", def.name, Rarity.Get(def.rarity).color, def.rarity)
+				UI.Banner(SN.Text("Cursed Fruit!"), def.name, Rarity.Get(def.rarity).color, def.rarity)
 				done()
 			else
 				gui.Enabled = true
@@ -1027,7 +1028,7 @@ function Panels.Stats()
 	tokiHolder.Position = UDim2.new(1, -10, 0, 10)
 	tokiHolder.ZIndex = 6
 	UI.Tooltip(tokiBtn, function()
-		return "Toki color", T.Gold
+		return SN.Text("Toki color"), T.Gold
 	end)
 	-- v0.25.43 (owner: the top looked empty): name centered, class on the 2nd line, levels on the 3rd, big and clear
 	local CENTER = Enum.TextXAlignment.Center
@@ -1151,7 +1152,7 @@ function Panels.Stats()
 					table.insert(lines, "Other  " .. (bonus - sum > 0 and "+" or "") .. (bonus - sum))
 				end
 				if #lines == 1 then
-					table.insert(lines, "Nothing yet: gear, cards and a Cursed Fruit can add to it")
+					table.insert(lines, SN.Text("Nothing yet: gear, cards and a Cursed Fruit can add to it"))
 				end
 				return table.concat(lines, "\n"), T.Green
 			end)
@@ -1581,7 +1582,7 @@ function Panels.Skills(args)
 			table.insert(tiers, { "Fruit", f and f.icon or "🍎", f and f.name or "Fruit", f and f.color })
 		end
 		if type(p.toki) == "table" and next(p.toki) and (p.toki.Conqueror or p.toki.Armament or p.toki.Observation) then
-			table.insert(tiers, { "Toki", "👑", "Toki", T.Gold })
+			table.insert(tiers, { "Toki", "👑", SN.Text("Toki"), T.Gold })
 		end
 		table.insert(tiers, { "Next", "🔒", "Job 2", T.Grey })
 		local valid = false
@@ -1604,7 +1605,7 @@ function Panels.Skills(args)
 			for _, id in ipairs(ClassesCfg.SecondJobs[p.class] or {}) do
 				table.insert(names, id)
 			end
-			UI.Text(left, "🔒 Second jobs open with the Grand Current update.\n" .. (#names > 0 and ("Paths for your class: " .. table.concat(names, ", ")) or "Equip a weapon to see the paths of its arts."), 18, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 120) })
+			UI.Text(left, SN.Text("🔒 Second jobs open with the Grand Current update.\n") .. (#names > 0 and ("Paths for your class: " .. table.concat(names, ", ")) or "Equip a weapon to see the paths of its arts."), 18, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 120) })
 			UI.Pad(right, 14)
 			UI.Text(right, "Coming soon", 22, T.Text, "Display")
 			return
@@ -1721,7 +1722,7 @@ function Panels.Skills(args)
 		end
 		if lv > 0 then
 			-- v0.25.71: skills are not placed by hand any more: every skill sits in its set (keys 1-6)
-			local where = sk.fruit and "Set 2 (Fruit)" or (sk.toki and "the Toki sets (4-6)" or (sk.class == "Common" and "Set 3 (Basic)" or "Set 1 (Class)"))
+			local where = sk.fruit and "Set 2 (Fruit)" or (sk.toki and SN.Text("the Toki sets (4-6)") or (sk.class == "Common" and "Set 3 (Basic)" or "Set 1 (Class)"))
 			UI.Text(btns, "On the hotbar in " .. where, 14, T.TextSoft, "Semi", { Size = UDim2.new(0.5, -5, 0, 52), TextYAlignment = Enum.TextYAlignment.Center })
 		end
 	end
@@ -2368,7 +2369,7 @@ function Panels.Refine(opts)
 						return
 					end
 					if State.profile.fruit then
-						UI.Toast("Seastone drains Cursed Fruit users: you cannot carry it", "bad")
+						UI.Toast(SN.Text("Seastone drains Cursed Fruit users: you cannot carry it"), "bad")
 						return
 					end
 					UI.Confirm(string.format("Set a Seastone Edge on %s?\nCosts %d Seastone Shards (you have %d) + %s Doubloons.\nIts blows always pass Logia bodies (flame, smoke).\nA fruit user cannot hold it afterwards.",
@@ -3244,7 +3245,7 @@ local function shipSlots(body, win, reopen)
 		if d then
 			local st = ShipStats.Compute(d, p.crew, { shipSpeed = State.derived and State.derived.shipSpeed })
 			UI.Text(card, "⛵ " .. d.name .. (slot == p.activeShip and '  <font color="#FFD54A">(active)</font>' or ""), 22, T.Text, "Display", { Size = UDim2.new(1, -250, 0, 26) })
-			UI.Text(card, string.format("%d parts • HP %d • %d cannons\nSpeed: %d in wind / %d in the Doldrums", st.partCount, st.hp, #st.cannons, ShipStats.Speed(st, 1), ShipStats.Speed(st, 0)), 15, T.TextSoft, "Semi", { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, -250, 0, 40) })
+			UI.Text(card, string.format(SN.Text("%d parts • HP %d • %d cannons\nSpeed: %d in wind / %d in the Doldrums"), st.partCount, st.hp, #st.cannons, ShipStats.Speed(st, 1), ShipStats.Speed(st, 0)), 15, T.TextSoft, "Semi", { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, -250, 0, 40) })
 			if p.shipSunk and slot == p.activeShip then
 				UI.Text(card, "⚠️ Sunk: repairs are charged when you launch", 14, T.Red, "Bold", { Position = UDim2.fromOffset(0, 70), Size = UDim2.new(1, -250, 0, 18) })
 			end
@@ -3721,7 +3722,7 @@ function Panels.FastTravel()
 		UI.Stroke(tag, Color3.fromRGB(120, 60, 40), 2)
 		UI.Text(tag, "⛰ " .. string.upper(Islands.RedLine.peakName) .. "\nLv." .. GameConfig.GrandLineLevel, 13, T.Text, "Display", { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 14 })
 	end
-	UI.Text(win.body, "The route runs west from Daybreak: pick a heading, steer around sea stacks and stop at sandbars and wrecks. Keep north of the Doldrums (no wind, Leviathans). Past the last island, " .. Islands.RedLine.peakName .. " in the south-west corner leads to the " .. Islands.RedLine.nextSea .. " (next update).", 16, T.TextSoft, "Semi", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 64), TextXAlignment = Enum.TextXAlignment.Center })
+	UI.Text(win.body, SN.Text("The route runs west from Daybreak: pick a heading, steer around sea stacks and stop at sandbars and wrecks. Keep north of the Doldrums (no wind, Leviathans). Past the last island, ") .. Islands.RedLine.peakName .. " in the south-west corner leads to the " .. Islands.RedLine.nextSea .. " (next update).", 16, T.TextSoft, "Semi", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 64), TextXAlignment = Enum.TextXAlignment.Center })
 end
 Panels.Map = Panels.FastTravel
 
@@ -3847,7 +3848,7 @@ local function guildPage(body, args) -- GUI v2 phase C: the Crew tab of the Crew
 		UI.Text(row, "Your side: " .. label, 17, f == "Marine" and T.Marine or (f == "Pirate" and T.Pirate or T.TextSoft), "Bold", { Size = UDim2.new(1, 0, 0, 24) })
 		if f == "None" then
 			local _, h = UI.Button(row, "☠️ RAISE THE JOLLY ROGER", T.Pirate, UDim2.new(1, 0, 0, 40), function()
-				UI.Confirm("Become a Pirate? Every NPC ship becomes fair game and beating Marines raises your bounty.\nMarines enlist at the Marine Registrar in Conch Bay instead.", function()
+				UI.Confirm(SN.Text("Become a Pirate? Every NPC ship becomes fair game and beating Marines raises your bounty.\nMarines enlist at the Marine Registrar in Conch Bay instead."), function()
 					req("SetFaction", { faction = "Pirate" })
 				end, nil, "Pirate!", "Not yet")
 			end)
@@ -5238,11 +5239,11 @@ function Panels.Settings(args)
 			table.insert(fruitButtons, { "Remove Fruit", "removefruit" })
 			table.insert(fruitButtons, { "Spawn Tree Fruit", "spawnfruit" })
 			table.insert(fruitButtons, { "Next Fruit Spot", "spawnfruit", "next" }) -- 0.1.228: each hidden spot in turn, you land beside it
-			devGrid("Cursed Fruits", "🍎", T.Pink, fruitButtons)
+			devGrid(SN.Text("Cursed Fruits"), "🍎", T.Pink, fruitButtons)
 			devGrid("Role", "🏴", T.Red, { { "Four Tempests", "role", "FourTempests" }, { "Seven Privateers", "role", "SevenPrivateers" }, { "Remove Role", "role", "none" } })
-			devGrid("Toki", "👑", T.Gold, { { "Conqueror Toki", "toki", "Conqueror" }, { "Armament Toki", "toki", "Armament" }, { "Observation Toki", "toki", "Observation" },
-				{ "Evasive (Ctrl)", "toki", "Evasive" }, { "Arm + Obs + Evasive", "toki", "Three" }, { "Remove Toki", "toki", "none" }, -- 0.1.271 (J / G / Ctrl)
-				{ "Toki +5 Lv", "tokilv", "+5" }, { "Toki Lv 25", "tokilv", "25" }, { "Toki Lv 1", "tokilv", "1" }, { "+200 Toki EXP", "tokilv", "exp" } }) -- F9 Toki Mastery
+			devGrid(SN.Text("Toki"), "👑", T.Gold, { { SN.Text("Conqueror Toki"), "toki", "Conqueror" }, { SN.Text("Armament Toki"), "toki", "Armament" }, { SN.Text("Observation Toki"), "toki", "Observation" },
+				{ "Evasive (Ctrl)", "toki", "Evasive" }, { "Arm + Obs + Evasive", "toki", "Three" }, { SN.Text("Remove Toki"), "toki", "none" }, -- 0.1.271 (J / G / Ctrl)
+				{ SN.Text("Toki +5 Lv"), "tokilv", "+5" }, { SN.Text("Toki Lv 25"), "tokilv", "25" }, { SN.Text("Toki Lv 1"), "tokilv", "1" }, { SN.Text("+200 Toki EXP"), "tokilv", "exp" } }) -- F9 Toki Mastery
 			-- 0.1.265 Conqueror detail: the Roar without SP / cooldown, and a clash with a stand-in rival (sky split)
 			devGrid("Conqueror Roar", "👑", T.Gold, { { "Roar Now", "tokiroar" }, { "Clash Test", "tokiroar", "clash" } })
 			-- F5b (0.1.255): cuff yourself -> 20 s -> the nearest Navy jail; Free Me = sentence served now
@@ -5906,7 +5907,7 @@ function Panels.Quests(args)
 				rh.Position = UDim2.new(1, q.tutorial and -170 or -16, 0.5, 0)
 				if q.tutorial then
 					local _, sh = UI.Button(nc, "Skip tutorial", T.Grey, UDim2.fromOffset(140, 40), function()
-						UI.Confirm("Skip the Daybreak tutorial? You keep everything you have, but miss its rewards.", function()
+						UI.Confirm(SN.Text("Skip the Daybreak tutorial? You keep everything you have, but miss its rewards."), function()
 							task.spawn(Net.Request, "QuestSkipTutorial")
 							UI.CloseWindow("Quests")
 						end, nil, "Skip", "Keep playing")
@@ -5927,7 +5928,7 @@ function Panels.Quests(args)
 				end
 				local gate = QuestsCfg.ById.E05 and QuestsCfg.ById.E05.goal.level or 70
 				UI.Section(body, "⚓", "Trials of the Wild Current", T.Gold, doneN .. " / " .. openN .. " passed")
-				UI.Text(body, "Any order. Each trial pays on its own. Pass them all and reach Lv." .. gate .. " to open the way to the Wild Current (Backflow Peak).", 14, T.TextSoft, "Semi", { Size = UDim2.new(1, -12, 0, 36), TextWrapped = true })
+				UI.Text(body, "Any order. Each trial pays on its own. Pass them all and reach Lv." .. gate .. SN.Text(" to open the way to the Wild Current (Backflow Peak)."), 14, T.TextSoft, "Semi", { Size = UDim2.new(1, -12, 0, 36), TextWrapped = true })
 				for _, e in ipairs(q.trials) do
 					local t = QuestsCfg.TrialById[e.id]
 					if t then
@@ -6643,7 +6644,7 @@ function Panels.TokiColor(args)
 	local UIImages = require(Shared.Config.UIImages)
 	local UIS = game:GetService("UserInputService")
 	local GuiService = game:GetService("GuiService")
-	local win = UI.Window("TokiColor", "Toki Color", UDim2.fromOffset(640, 560), T.Gold, "👑")
+	local win = UI.Window("TokiColor", SN.Text("Toki Color"), UDim2.fromOffset(640, 560), T.Gold, "👑")
 	if args and args.kind then
 		tokiColorKind = args.kind
 	end
@@ -6673,7 +6674,7 @@ function Panels.TokiColor(args)
 			end
 		end
 		if #owned == 0 then
-			UI.Text(win.body, "You have no Toki yet. Conqueror Toki is born with 1 in 1000 characters; Armament and Observation come in the second sea.", 16, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 60) })
+			UI.Text(win.body, SN.Text("You have no Toki yet. Conqueror Toki is born with 1 in 1000 characters; Armament and Observation come in the second sea."), 16, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 60) })
 			return
 		end
 		local valid = false
@@ -6817,9 +6818,9 @@ end
 -- Blade Ledger (every blade: stats, where it comes from, found yet) + Monsters + Bosses (how many you defeated).
 -- p.index = { blades = { [id] = true }, kills = { [monsterId] = n } } (InventoryService / MonsterService).
 local BLADE_LEDGER = {
-	{ "Fathom", "Forty Fathoms", "General Store (Mystery Blade), monsters Lv.8+" },
-	{ "Tide", "Twenty Tides", "Mystery Blade (rare), MVP bosses" },
-	{ "Awakened", "Twenty Tides, Awakened", "Coming soon" },
+	{ "Fathom", SN.Text("Forty Fathoms"), "General Store (Mystery Blade), monsters Lv.8+" },
+	{ "Tide", SN.Text("Twenty Tides"), "Mystery Blade (rare), MVP bosses" },
+	{ "Awakened", SN.Text("Twenty Tides, Awakened"), "Coming soon" },
 }
 local indexTab = "Blades"
 local Types = require(Shared.Config.DamageTypes)

@@ -205,4 +205,7 @@ function LW.Topic(o, roll)
 	return roll < LW.Chatter.CaptainChance and "Captain" or "Idle"
 end
 
+-- 0.1.368 source-story display names in every sentence (Config/StoryNames)
+require(script.Parent.StoryNames).Deep(LW)
+
 return LW

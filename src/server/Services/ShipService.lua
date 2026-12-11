@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local GameConfig = require(Shared.Config.GameConfig)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local Islands = require(Shared.Config.Islands)
 local NPCShips = require(Shared.Config.NPCShips)
 local ShipParts = require(Shared.Config.ShipParts).Parts
@@ -4200,7 +4201,7 @@ local function calmBeltTick(ship)
 		ship.calmTime += 1
 		ship.outCalmTime = 0
 		if ship.owner then
-			toast(ship.owner, "⚠️ You entered the Doldrums! No wind, and sea beasts hunt here!", "bad", "calm")
+			toast(ship.owner, SN.Text("⚠️ You entered the Doldrums! No wind, and sea beasts hunt here!"), "bad", "calm")
 		end
 	else
 		ship.calmTime = 0
@@ -5017,9 +5018,9 @@ local function stepShip(ship, dt, now)
 		if ship.owner then
 			local lvl = ship.owner:GetAttribute("Level") or 1
 			if lvl < GameConfig.GrandLineLevel then
-				toast(ship.owner, "Backflow Peak: reach Lv." .. GameConfig.GrandLineLevel .. " to climb to the Grand Current", "bad", "redline")
+				toast(ship.owner, SN.Text("Backflow Peak: reach Lv.") .. GameConfig.GrandLineLevel .. SN.Text(" to climb to the Grand Current"), "bad", "redline")
 			elseif not GameConfig.GrandLineOpen then
-				toast(ship.owner, "🌊 The Grand Current opens in the next update! Ready your ship.", "info", "redline")
+				toast(ship.owner, SN.Text("🌊 The Grand Current opens in the next update! Ready your ship."), "info", "redline")
 			end
 		end
 	end

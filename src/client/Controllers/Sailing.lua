@@ -10,6 +10,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local GameConfig = require(Shared.Config.GameConfig)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local Islands = require(Shared.Config.Islands)
 local ShipParts = require(Shared.Config.ShipParts).Parts
 local ShipHull = require(Shared.Modules.ShipHull)
@@ -1217,7 +1218,7 @@ function Sailing.Start()
 		if zone ~= lastZone and (lastZone == nil or os.clock() - pendingSince >= 1.5) then
 			if lastZone ~= nil and onBoard and (zone == "CalmBelt" or zone == "Edge" or lastZone == "CalmBelt") then
 				local z = zoneInfo[zone]
-				UI.Banner(zone == "CalmBelt" and "The Doldrums!" or (zone == "Edge" and "The wind is fading..." or "Wind is back!"), z and z.text, z and z.color)
+				UI.Banner(zone == "CalmBelt" and SN.Text("The Doldrums!") or (zone == "Edge" and "The wind is fading..." or "Wind is back!"), z and z.text, z and z.color)
 			end
 			setCalmLook(zone == "CalmBelt")
 			lastZone = zone

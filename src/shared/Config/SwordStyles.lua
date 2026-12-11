@@ -78,4 +78,13 @@ function S.CanLearn(p, id)
 	return true
 end
 
+-- 0.1.368 source-story display names (Config/StoryNames; ids stay): Ittoryu / Nitoryu / Santoryu
+do
+	local SN = require(script.Parent.StoryNames)
+	if SN.On then
+		SN.Names(S.Styles, SN.Styles)
+		SN.Deep(S)
+	end
+end
+
 return S

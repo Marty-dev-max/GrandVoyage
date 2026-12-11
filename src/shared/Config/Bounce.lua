@@ -140,4 +140,8 @@ function B.Gear2On(player)
 	return type(u) == "number" and u > workspace:GetServerTimeNow()
 end
 
+-- 0.1.368-remake (owner 11 Dec 2026, story names): Config/StoryNames turns B.Names into "Gomu Gomu no <move>" (Jet / Gigant
+-- in Gear 2 / 3). S.On = false there brings back the plain names above.
+require(script.Parent.StoryNames).ApplyBounce(B)
+
 return B

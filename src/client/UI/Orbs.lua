@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local UI = require(script.Parent.UIKit)
 local TokiCfg = require(ReplicatedStorage.Shared.Config.Toki)
+local SN = require(ReplicatedStorage.Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local FruitsCfg = require(ReplicatedStorage.Shared.Config.Fruits)
 
 local T = UI.Theme
@@ -244,7 +245,7 @@ function Orbs.BuildMastery(parent, cells, size)
 				local fid = player:GetAttribute("Fruit")
 				local f = fid and FruitsCfg.ById[fid]
 				if not f then
-					return "<b>Fruit Mastery</b>\nEat a Cursed Fruit to start it", T.TextMeta
+					return SN.Text("<b>Fruit Mastery</b>\nEat a Cursed Fruit to start it"), T.TextMeta
 				end
 				local lv = player:GetAttribute("FruitMastery") or 1
 				return "<b>" .. f.name .. "</b>  Mastery " .. lv .. "\nEXP " .. UI.Format(player:GetAttribute("FruitExp") or 0) .. " / " .. UI.Format(FruitsCfg.NeedFor(lv)), f.color

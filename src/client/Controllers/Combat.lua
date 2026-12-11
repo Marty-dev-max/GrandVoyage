@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage.Shared
 local GameConfig = require(Shared.Config.GameConfig)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local ClassesCfg = require(Shared.Config.Classes)
 local SkillTree = require(Shared.Config.SkillTree)
 local Reach = require(Shared.Modules.Reach)
@@ -540,7 +541,7 @@ function Combat.SwordWheel(held, touch)
 	for _, id in ipairs(Styles.Order) do
 		local st = Styles.Styles[id]
 		local ok = Styles.Learned(p, id)
-		table.insert(items, { id = id, label = st.name, icon = st.icon, color = Color3.fromRGB(150, 200, 255), locked = not ok, sub = ok and (id == Styles.Current(p) and "In use" or st.desc) or "Learn it from the sword master on Whetstone Isle" })
+		table.insert(items, { id = id, label = st.name, icon = st.icon, color = Color3.fromRGB(150, 200, 255), locked = not ok, sub = ok and (id == Styles.Current(p) and "In use" or st.desc) or SN.Text("Learn it from the sword master on Whetstone Isle") })
 	end
 	require(script.Parent.Parent.UI.Wheel).Open({ title = "Swords", items = items, held = held, touch = touch, onPick = function(id)
 		if id ~= Styles.Current(p) then
@@ -1496,7 +1497,7 @@ function Combat.SetActiveSet(n)
 		return
 	end
 	if not SkillSets.Open(p, n) then
-		UI.Toast(set.id == "Fruit" and "Eat a Cursed Fruit to use this set" or (set.name .. ": you do not have it yet"), "bad")
+		UI.Toast(set.id == "Fruit" and SN.Text("Eat a Cursed Fruit to use this set") or (set.name .. ": you do not have it yet"), "bad")
 		return
 	end
 	if set.id == "Fruit" then
@@ -1976,7 +1977,7 @@ function Combat.Start()
 			end
 		end
 		if #learned < 2 then
-			UI.Toast("Learn more sword styles from the master on Whetstone Isle.", "info")
+			UI.Toast(SN.Text("Learn more sword styles from the master on Whetstone Isle."), "info")
 			return
 		end
 		local i = table.find(learned, Styles.Current(p)) or 1

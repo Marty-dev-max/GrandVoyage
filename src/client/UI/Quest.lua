@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Quests = require(Shared.Config.Quests)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local Islands = require(Shared.Config.Islands)
 local Monsters = require(Shared.Config.Monsters)
 local Rarity = require(Shared.Modules.Rarity)
@@ -134,7 +135,7 @@ local function buildTracker()
 	tChevron = UI.Text(tracker, "+", 16, T.TextSoft, "Display", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 4), Size = UDim2.fromOffset(18, 18), TextXAlignment = Enum.TextXAlignment.Center })
 	local sb
 	sb, skipBtn = UI.Button(tracker, "Skip tutorial", T.Grey, UDim2.fromOffset(110, 24), function()
-		UI.Confirm("Skip the Daybreak tutorial? You keep everything you have, but miss its rewards.", function()
+		UI.Confirm(SN.Text("Skip the Daybreak tutorial? You keep everything you have, but miss its rewards."), function()
 			task.spawn(Net.Request, "QuestSkipTutorial")
 		end, nil, "Skip", "Keep playing")
 	end)
@@ -222,7 +223,7 @@ function refreshTracker()
 		if tracker.Visible then
 			tChapter.Text = "MAIN QUEST"
 			tTitle.Text = "Azure East complete!"
-			tGoal.Text = "The Grand Current opens in the next update"
+			tGoal.Text = SN.Text("The Grand Current opens in the next update")
 			tCount.Text = ""
 			tBar.Size = UDim2.fromScale(1, 1)
 			tHint.Text = ""

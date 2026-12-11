@@ -108,4 +108,7 @@ for id, p in pairs(T.Of) do
 	assert(T.Info[p[1]] and T.Info[p[2]] and p[1] ~= p[2], "DamageTypes bad pair for " .. id)
 end
 
+-- 0.1.368 source-story display names in every sentence (Config/StoryNames)
+require(script.Parent.StoryNames).Deep(T, true)
+
 return T

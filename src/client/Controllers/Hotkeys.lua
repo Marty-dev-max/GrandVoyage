@@ -3,6 +3,7 @@
 -- Settings -> Hotkeys; overrides are saved in Settings.Values.keys ("Action=KeyName;...").
 -- Keys go through ContextActionService at high priority: Roblox's camera sinks I / O (keyboard zoom), which made the
 -- Bag key dead when we listened to UserInputService. CAS also stays quiet while you type in a TextBox / the chat.
+local SN = require(game:GetService("ReplicatedStorage").Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local ContextActionService = game:GetService("ContextActionService")
 local Settings = require(script.Parent.Settings)
 
@@ -14,7 +15,7 @@ Hotkeys.Actions = {
 	{ "Block", "Block / Parry", "F" },
 	-- 0.1.271 (owner): Ctrl = Evasive in a fight (learned); out of a fight it still climbs (facing a wall) / slides (running)
 	{ "Slide", "Evasive (in a fight) / Climb (wall) / Slide (running)", "LeftControl" },
-	{ "Armament", "Armament Toki on / off", "J" }, { "Observation", "Observation Toki on / off", "G" }, -- 0.1.271 (owner)
+	{ "Armament", SN.Text("Armament Toki on / off"), "J" }, { "Observation", SN.Text("Observation Toki on / off"), "G" }, -- 0.1.271 (owner)
 	{ "Skill1", "Skill 1", "E" }, { "Skill2", "Skill 2", "R" }, { "Skill3", "Skill 3", "V" },
 	{ "Skill4", "Skill 4", "Z" }, { "Skill5", "Skill 5", "X" }, { "Skill6", "Skill 6", "C" },
 	-- 0.1.207 (owner): a normal Roblox hotbar: 1-0 pick what is in your hands (Shared/Modules/Hotbar), the same key

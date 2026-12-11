@@ -544,4 +544,7 @@ do
 	assert(T.Bonus({ talents = { "CleanDraw", "BoneBreaker" } }, "Fists").dmgBlunt == 0.08, "fist art self-test")
 end
 
+-- 0.1.368 source-story display names in every sentence (Config/StoryNames)
+require(script.Parent.StoryNames).Deep(T, true)
+
 return T

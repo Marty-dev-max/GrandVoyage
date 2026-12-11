@@ -97,4 +97,13 @@ function O.Mult(originId, kind, level)
 	return m[kind]
 end
 
+-- 0.1.368 source-story display names (Config/StoryNames; ids stay): the Musket pick is a slingshot now
+do
+	local SN = require(script.Parent.StoryNames)
+	if SN.On then
+		SN.Names(O.Weapons, SN.OriginWeapons)
+		SN.Deep(O, true)
+	end
+end
+
 return O

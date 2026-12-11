@@ -5,6 +5,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Fruits = require(Shared.Config.Fruits)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local EAT_SECONDS = Fruits.EatSeconds or 2.9
 local Islands = require(Shared.Config.Islands)
 local Rarity = require(Shared.Modules.Rarity)
@@ -282,7 +283,7 @@ end
 function FS.Give(player, f, source)
 	R.InventoryService.AddItem(player, "Fruit_" .. f.id, 1)
 	Net.Push(player, "Loot", { items = { { id = "Fruit_" .. f.id, qty = 1 } } })
-	Net.Push(player, "Banner", { title = "Cursed Fruit!", subtitle = f.name })
+	Net.Push(player, "Banner", { title = SN.Text("Cursed Fruit!"), subtitle = f.name })
 	if Rarity.Get(f.rarity).rank >= Fruits.Drops.AnnounceRank then
 		Net.PushAll("Announce", { text = "🍎 " .. player.DisplayName .. " found the " .. f.name .. " (" .. source .. ")!", rarity = f.rarity })
 	end
@@ -740,7 +741,7 @@ function FS.Start()
 		local fid = entry and string.match(entry.id, "^Fruit_(.+)$")
 		local f = fid and Fruits.ById[fid]
 		if not f then
-			return false, "That is not a Cursed Fruit"
+			return false, SN.Text("That is not a Cursed Fruit")
 		end
 		if player:GetAttribute("Vending") then
 			return false, "Close your stall first"
@@ -817,7 +818,7 @@ function FS.Start()
 		local fid = entry and string.match(entry.id, "^Fruit_(.+)$")
 		local f = fid and Fruits.ById[fid]
 		if not f or not hand then
-			return false, "That is not a Cursed Fruit"
+			return false, SN.Text("That is not a Cursed Fruit")
 		end
 		clearHeld(player)
 		local m = putInHand(char, hand, f)

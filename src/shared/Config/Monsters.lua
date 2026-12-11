@@ -323,4 +323,13 @@ do
 	end
 end
 
+-- 0.1.368 source-story display names (Config/StoryNames; ids stay): only the owner's picks get new names
+do
+	local SN = require(script.Parent.StoryNames)
+	if SN.On then
+		SN.Names(M, SN.Monsters)
+		SN.Deep(M)
+	end
+end
+
 return M

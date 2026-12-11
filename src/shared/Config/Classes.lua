@@ -252,6 +252,21 @@ for _, s in ipairs(require(script.Parent.Mastery).Skills) do
 	skillById[s.id] = s
 end
 
+-- 0.1.368 source-story display names (Config/StoryNames; ids stay)
+do
+	local SN = require(script.Parent.StoryNames)
+	if SN.On then
+		for id, c in pairs(Classes) do
+			c.name = SN.Classes[id] or c.name
+			for _, s in ipairs(c.skills or {}) do
+				s.name = SN.Skills[s.id] or s.name
+			end
+		end
+		SN.Deep(Classes)
+		SN.Deep({ ShipBottle, HeldMap, EchoConch })
+	end
+end
+
 return {
 	Classes = Classes,
 	SecondJobs = SecondJobs,

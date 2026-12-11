@@ -180,4 +180,7 @@ function T.ColorOf(entry)
 	return ok and c or Color3.fromRGB(176, 18, 43)
 end
 
+-- 0.1.368 source-story display names in every sentence (Config/StoryNames)
+require(script.Parent.StoryNames).Deep(T)
+
 return T

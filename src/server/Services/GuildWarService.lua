@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local GameConfig = require(Shared.Config.GameConfig)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local Islands = require(Shared.Config.Islands)
 local Net = require(Shared.Modules.Net)
 local Formulas = require(Shared.Modules.Formulas)
@@ -246,7 +247,7 @@ function GW.Start()
 					R.TokiService.Remove(player, k)
 				end
 				R.TokiService.GrantEvasive(player, false) -- 0.1.271
-				return true, "Toki + Evasive removed"
+				return true, SN.Text("Toki + Evasive removed")
 			elseif kind == "Evasive" then
 				-- 0.1.271 (owner 8 Dec): Evasive (Ctrl) is unlocked here until the sea-2 teacher exists
 				R.TokiService.GrantEvasive(player, true)
@@ -259,9 +260,9 @@ function GW.Start()
 				return true, "Armament (J) + Observation (G) + Evasive (Ctrl)"
 			end
 			if not R.TokiService.Grant(player, kind, "dev") then
-				return false, "Unknown Toki or already has it"
+				return false, SN.Text("Unknown Toki or already has it")
 			end
-			return true, kind .. " Toki given"
+			return true, kind .. SN.Text(" Toki given")
 		elseif data.cmd == "tokilv" then
 			-- F9 Toki Mastery (Dev tab): "+5" = every Toki you own up 5 levels, "1" / "25" = set them, "exp" = +200 EXP each
 			local v = tostring(data.value or "")
@@ -281,9 +282,9 @@ function GW.Start()
 				end
 			end
 			if n == 0 then
-				return false, "No Toki to train (give one first)"
+				return false, SN.Text("No Toki to train (give one first)")
 			end
-			return true, "Toki Mastery: " .. v
+			return true, SN.Text("Toki Mastery: ") .. v
 		elseif data.cmd == "tokiroar" then
 			-- 0.1.265 Conqueror detail (Dev tab): "" = your Roar now (no SP / cooldown); "clash" = a still copy of you
 			-- 30 studs ahead roars in a rival color, then you roar 0.6 s later: the domes meet and the sky splits
@@ -292,7 +293,7 @@ function GW.Start()
 			local p = R.PlayerService.Profile(player)
 			local root = R.PlayerService.Root(player)
 			if not (p and root and R.TokiService.Has(p, "Conqueror")) then
-				return false, "Give yourself the Conqueror Toki first"
+				return false, SN.Text("Give yourself the Conqueror Toki first")
 			end
 			if data.value == "clash" then
 				local char = player.Character

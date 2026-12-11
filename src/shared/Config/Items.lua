@@ -445,6 +445,21 @@ for _, def in pairs(Items) do
 	end
 end
 
+-- 0.1.368 source-story display names (Config/StoryNames; ids stay). The slingshot line uses the weapon phrases.
+do
+	local SN = require(script.Parent.StoryNames)
+	if SN.On then
+		SN.Names(Items, SN.Items)
+		for _, def in pairs(Items) do
+			if def.weaponType and SN.TypeLabels[def.weaponType] then
+				def.typeLabel = SN.TypeLabels[def.weaponType]
+			end
+		end
+		SN.Deep(Items, true)
+		SN.Deep(BLADE_TIERS)
+	end
+end
+
 return {
 	Items = Items,
 	Blades = Blades,

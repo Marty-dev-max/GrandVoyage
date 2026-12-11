@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local GameConfig = require(Shared.Config.GameConfig)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local Classes = require(Shared.Config.Classes).Classes
 local MasteryCfg = require(Shared.Config.Mastery)
 local Enchants = require(Shared.Config.Enchants)
@@ -253,7 +254,7 @@ local function setup()
 			return false, def.faction .. "s only"
 		end
 		if p.fruit and ItemDB.FruitBanned(entry) then -- 0.1.238 Seastone Edge weapons; 0.1.253 the Jitte is allowed (owner)
-			return false, "Seastone drains Cursed Fruit users: you cannot wear it"
+			return false, SN.Text("Seastone drains Cursed Fruit users: you cannot wear it")
 		end
 		if player:GetAttribute("Vending") then
 			return false, "Close your stall first"
@@ -354,7 +355,7 @@ local function setup()
 			return false, def.faction .. "s only"
 		end
 		if p.fruit and ItemDB.FruitBanned(entry) then -- 0.1.238 Seastone Edge weapons; 0.1.253 the Jitte is allowed (owner)
-			return false, "Seastone drains Cursed Fruit users: you cannot wear it"
+			return false, SN.Text("Seastone drains Cursed Fruit users: you cannot wear it")
 		end
 		-- remake: any character can use any weapon (no class locks)
 		if player:GetAttribute("Vending") then
@@ -679,7 +680,7 @@ local function setup()
 			return false, "It already bites through fruit bodies"
 		end
 		if p.fruit then
-			return false, "Seastone drains Cursed Fruit users: you cannot carry it"
+			return false, SN.Text("Seastone drains Cursed Fruit users: you cannot carry it")
 		end
 		local nearSmith, smith = R.WorldBuilder.NearNPC(player, "Blacksmith")
 		if not nearSmith then

@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Council = require(Shared.Config.Council)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local Net = require(Shared.Modules.Net)
 local Ward = require(Shared.Modules.WallWard)
 
@@ -77,7 +78,7 @@ function WWS.Teleport(player, where)
 	spawned[player] = nil
 	busy[player] = nil
 	char:PivotTo(CFrame.new(pos, pos + Vector3.new(-1, 0, 0)))
-	return true, "On the Crimson Wall (" .. (where == "top" and "crest" or "face") .. "): the ward strikes in a moment"
+	return true, SN.Text("On the Crimson Wall (") .. (where == "top" and "crest" or "face") .. "): the ward strikes in a moment"
 end
 
 function WWS.Start()

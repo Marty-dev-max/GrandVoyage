@@ -384,4 +384,18 @@ function F.CanAwaken(p)
 	return type(p) == "table" and p.fruit ~= nil and A.Forms[p.fruit.id] ~= nil and (p.fruit.mastery or 0) >= A.Need.mastery and (p.baseLevel or 1) >= A.Need.level
 end
 
+-- 0.1.368 source-story display names (Config/StoryNames; ids stay)
+do
+	local SN = require(script.Parent.StoryNames)
+	if SN.On then
+		for _, f in ipairs(F.List) do
+			f.name = SN.Fruits[f.id] or f.name
+			for _, sk in ipairs(f.skills or {}) do
+				sk.name = SN.Skills[sk.id] or sk.name
+			end
+		end
+		SN.Deep(F)
+	end
+end
+
 return F

@@ -12,6 +12,7 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local GameConfig = require(Shared.Config.GameConfig)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local Net = require(Shared.Modules.Net)
 local SailArt = require(Shared.Config.SailArt)
 
@@ -368,7 +369,7 @@ function GS.Start()
 				return false, "You are already a Marine"
 			end
 			if not atDesk then
-				return false, "Enlist at the Marine Registrar in Conch Bay"
+				return false, SN.Text("Enlist at the Marine Registrar in Conch Bay")
 			end
 			if cur == "Pirate" and (p.bounty or 0) > 0 then
 				return false, "Wanted pirates cannot enlist"
@@ -378,14 +379,14 @@ function GS.Start()
 				return false, "You already fly the Jolly Roger"
 			end
 			if cur == "Marine" then
-				return false, "Resign from the Marines first (Marine Registrar, Conch Bay)"
+				return false, SN.Text("Resign from the Marines first (Marine Registrar, Conch Bay)")
 			end
 		elseif want == "None" then
 			if cur ~= "Marine" then
 				return false, "Only Marines can resign"
 			end
 			if not atDesk then
-				return false, "Resign at the Marine Registrar in Conch Bay"
+				return false, SN.Text("Resign at the Marine Registrar in Conch Bay")
 			end
 		else
 			return false, "Unknown side"

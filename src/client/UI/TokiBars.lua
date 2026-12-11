@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local UI = require(script.Parent.UIKit)
 local TokiCfg = require(ReplicatedStorage.Shared.Config.Toki)
+local SN = require(ReplicatedStorage.Shared.Config.StoryNames) -- 0.1.368 source-story display names
 
 local T = UI.Theme
 local New = UI.New
@@ -99,9 +100,9 @@ local function tooltip(id)
 	local on = player:GetAttribute("TokiOn_" .. id) == true
 	local key = (hotkeys() and hotkeys().Label(KEY[id])) or ""
 	if id == "Armament" then
-		return string.format("<b>Armament Toki</b>  (%s)  %s\nCoats your blows: +%d%% damage, hits fruit bodies\n%.0f / %.0f s left (refills while off)", key, on and "ON" or "OFF", math.floor(TokiCfg.Toggle.Armament.DamageBonus * 100 + 0.5), bar * max, max), colorOf(id)
+		return string.format(SN.Text("<b>Armament Toki</b>  (%s)  %s\nCoats your blows: +%d%% damage, hits fruit bodies\n%.0f / %.0f s left (refills while off)"), key, on and "ON" or "OFF", math.floor(TokiCfg.Toggle.Armament.DamageBonus * 100 + 0.5), bar * max, max), colorOf(id)
 	end
-	return string.format("<b>Observation Toki</b>  (%s)  %s\nSee auras through walls, dodge blows\n%d / %d dodges left (refills while off)", key, on and "ON" or "OFF", math.floor(bar * max + 0.01), max), colorOf(id)
+	return string.format(SN.Text("<b>Observation Toki</b>  (%s)  %s\nSee auras through walls, dodge blows\n%d / %d dodges left (refills while off)"), key, on and "ON" or "OFF", math.floor(bar * max + 0.01), max), colorOf(id)
 end
 
 -- GUI v2 phase B (0.1.308, owner rule 8): each tile is a ROUND icon with a ring of pixel segments around it: the ring

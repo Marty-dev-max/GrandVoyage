@@ -50,4 +50,15 @@ function W.For(weaponId, p)
 	return out
 end
 
+-- 0.1.368 source-story display names (Config/StoryNames; ids stay)
+do
+	local SN = require(script.Parent.StoryNames)
+	if SN.On then
+		for _, sk in ipairs(W.List) do
+			sk.name = SN.Skills[sk.id] or sk.name
+		end
+		SN.Deep(W)
+	end
+end
+
 return W

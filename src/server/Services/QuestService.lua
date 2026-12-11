@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Quests = require(Shared.Config.Quests)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local Islands = require(Shared.Config.Islands)
 local Charts = require(Shared.Modules.Charts)
 local Net = require(Shared.Modules.Net)
@@ -521,7 +522,7 @@ function QS.OnTalk(player, role, islandId)
 	local s = p and stepOf(p)
 	if not s then
 		if role == "Guide" then
-			Net.Push(player, "QuestDialog", { speaker = Quests.Guide[islandId] or "Guide", lines = { "You've done everything I could ask, Captain. The Grand Current awaits beyond the Crimson Wall!" } })
+			Net.Push(player, SN.Text("QuestDialog"), { speaker = Quests.Guide[islandId] or "Guide", lines = { "You've done everything I could ask, Captain. The Grand Current awaits beyond the Crimson Wall!" } })
 			return true
 		end
 		return false

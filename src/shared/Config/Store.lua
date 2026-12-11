@@ -5,7 +5,7 @@
 -- every stat point, BossRespawn brings every defeated MVP boss on the server back now, FruitNotifier shows WHICH
 -- island a fruit appeared on (everyone else only hears that one appeared). Boosts stack their time.
 -- 0.1.351-remake (owner 11 Dec: "Gems = Robux price"): every item costs the same number of Gems as its Robux price.
-return {
+local Store = {
 	Benefits = {
 		{ id = "FruitRemover", name = "Fruit Remover", icon = "st_fruit_remover", gems = 99, robux = 99, productId = 3733424813, desc = "Spit out your Cursed Fruit to eat a new one." },
 		{ id = "ResetStats", name = "Reset Stats", icon = "st_reset_stats", gems = 79, robux = 79, productId = 3733424822, desc = "Get back every stat point you spent and plan your build again." },
@@ -30,3 +30,8 @@ return {
 		{ id = "Drop2x120", name = "2x Drop 2 hours", icon = "st_drop", gems = 149, robux = 149, productId = 3733424915, minutes = 120, boost = "drop", desc = "Double drop rates for 2 hours." },
 	},
 }
+
+-- 0.1.368 source-story display names in every sentence (Config/StoryNames)
+require(script.Parent.StoryNames).Deep(Store)
+
+return Store

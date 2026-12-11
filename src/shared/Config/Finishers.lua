@@ -50,4 +50,7 @@ function F.Active(p)
 	return nil
 end
 
+-- 0.1.368 source-story display names in every sentence (Config/StoryNames)
+require(script.Parent.StoryNames).Deep(F)
+
 return F

@@ -4,12 +4,13 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.367-remake",
+	Version = "0.1.368-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SandRamps = true, -- 0.1.336-remake: a sand ramp from the sea floor up onto every voxel island (VoxelBase.Ramp; map change = bump WORLD_VERSION)
 	SagaName = "Azure East Saga",
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
 	UpdateNotes = {
+		"STORY NAMES: Devil Fruits, fruit moves (Gomu Gomu no Pistol, Hiken...), sword styles (Nitoryu, Santoryu), famous swords, slingshots and islands now use the names from the story",
 		"FIGHTERS FIGHT LIKE YOU: pirates, Marines and bosses swing their weapon's full 4-hit combo, stand in a fighting stance, throw their guard up when you hit them (BLOCK, break it with a heavy blow) and wind up their big moves before they let go",
 		"HOTBAR: keys 1-0 pick what is in your hands (fists, weapons, fruit, Ship in a Bottle, Sea Chart), the same key puts it away. New things land in the next free slot; one melee and one ranged weapon fit on the bar (another of a kind swaps it out); press ` for the Backpack to drag things on and off the bar. PvP ON / OFF is in Settings now (key L still switches it)",
 		"SKILL EFFECTS remade: a build-up before the hit, a fuller impact and dust that fades out slowly (smash, burst, heal, tornado, smoke, auras...)",
@@ -511,5 +512,8 @@ do
 	local S = GameConfig.WorldScale
 	GameConfig.Lane.EdgeWidth *= S
 end
+
+-- 0.1.368 source-story names in the title-menu update log (Config/StoryNames)
+require(script.Parent.StoryNames).Deep(GameConfig.UpdateNotes)
 
 return GameConfig

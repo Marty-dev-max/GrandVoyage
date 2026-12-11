@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 
 local Net = require(ReplicatedStorage.Shared.Modules.Net)
 local TokiCfg = require(ReplicatedStorage.Shared.Config.Toki)
+local SN = require(ReplicatedStorage.Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local State = require(script.Parent.Parent.State)
 local Hotkeys = require(script.Parent.Hotkeys)
 local UI = require(script.Parent.Parent.UI.UIKit)
@@ -45,7 +46,7 @@ end
 -- J / G (or the phone buttons): ask the server to flip the switch
 function TC.Switch(kind)
 	if not TC.Owns(kind) then
-		UI.Toast("You do not have the " .. kind .. " Toki yet", "bad")
+		UI.Toast("You do not have the " .. kind .. SN.Text(" Toki yet"), "bad")
 		return
 	end
 	if busy[kind] then

@@ -5546,3 +5546,26 @@ New version notes go at the END of the remake section.
   * 0.1.367-remake: fixes from the 0.1.366 Studio check (same notes above): Blaze Fist core / particle colours (no white
     blob at night), Gear-form short names ("Gear 2: Pistol") so they fit the HUD skill list, the Gear 2 dash gives
     every block back its own LocalTransparencyModifier (50 blocks are hidden by other systems).
+  * 0.1.368-remake (owner 11 Dec 2026: "เรื่องชื่อ ผล สกิลแล้วก็โมเดลอาวุธเปลี่ยนทั้งหมด ใช้ตามเรื่องไปเลย ถ้าจะโดนค่อยเปลี่ยนกลับ"
+    + islands; map + answers in docs/Plan-Story-Names.md). PART 1 = names. One table: `Config/StoryNames` (S.On = false
+    = full rollback). By-id tables (Fruits, Skills, Styles, Classes, Items, TypeLabels, Ammo, OriginWeapons, Islands,
+    World, Monsters) + `S.Phrases` (whole-word, case-sensitive, longest first, ONE pass through \1<n>\2 placeholders so
+    a new name is never renamed again) + `S.WeaponPhrases` (musket -> slingshot, only where the player's own weapon is
+    meant: RangeService / NpcLife / Firing Drill / HeldRifle Navy muskets stay). `S.Deep(t, weapon)` walks a config
+    and only rewrites strings with a space or under display keys (name/title/label/typeLabel/subtitle/full/short): ids
+    are never touched. Each config calls it just before `return` (comment `-- 0.1.368 source-story ...`): Fruits,
+    Classes, Items, Ammo, Monsters, Origins, WeaponSkills, SwordStyles, Islands (+ Forts, RedLine names, a local
+    CalmName), GameConfig.UpdateNotes, Legends, Quests, OriginChapters, Talents, Finishers, Titles, Achievements,
+    Tutorial, BossMoves, LivingWorld, Toki, DamageTypes, Store (its literal `return {` became `local Store`).
+    Hard-coded UI / notice strings are wrapped in `SN.Text(...)` (scratchpad wrap.js; Panels, Combat, FruitAlert,
+    Hotkeys, Sailing, TokiControls, Orbs, Quest, TokiBars, CombatService, FruitService, Guild*, InventoryService,
+    PlayerService, QuestService, RecruitService, ShipService, StoreService, TokiService, WallWardService, Formulas,
+    Hotbar, SkillSets). Gomu Gomu kit: Config/Bounce ends with `StoryNames.ApplyBounce(B)` (B.Names -> "Gomu Gomu
+    no <move>", B.NameOf -> "Gomu Gomu no Jet / Gigant <move>" in Gear 2 / 3, B.Names.Gear5Fruit = "Hito Hito no Mi,
+    Model: Nika" for when Gear 5 unlocks). Projectiles.Kind reads the display name: Reedline / Gullsight Musket now
+    say Slingshot so they fly with the Sling profile (intended: the whole line is slingshots). tools/test.luau: the
+    Toki-keys source check looks for the SN.Text form; the Bounce IP checks now expect the Gomu Gomu names while
+    StoryNames is on (descs must stay clean either way). Checked: rojo build, test.luau ALL PASSED, selene 0 errors,
+    UI harness no runtime errors. Not in Studio yet. PART 2 (models / looks) follows: Usopp slingshots (Kabuto,
+    Kuro Kabuto) in voxel_weapons.py, Clima-Tact, Santoryu third sword in the MOUTH, famed blade colours, boss looks
+    toward the source characters (MonsterLooks / Accessories).

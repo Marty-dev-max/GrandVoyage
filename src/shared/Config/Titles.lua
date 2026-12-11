@@ -208,4 +208,7 @@ for _, e in ipairs(WorldFirsts.List) do
 	add("PI_" .. e.key, "Pioneer: " .. e.label, "Epic", "Firsts", { granted = true }, "Among the first " .. WorldFirsts.Keep .. " in the whole sea: " .. e.label .. ".", { hidden = true })
 end
 
+-- 0.1.368 source-story display names in every sentence (Config/StoryNames)
+require(script.Parent.StoryNames).Deep(T)
+
 return T

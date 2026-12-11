@@ -1720,7 +1720,7 @@ do
 		seen[key] = true
 	end
 	check(dup == nil, "Toki switch: two actions share the key " .. tostring(dup))
-	check(string.find(hk, "{ \"Armament\", \"Armament Toki on / off\", \"J\" }", 1, true) ~= nil and string.find(hk, "{ \"Observation\", \"Observation Toki on / off\", \"G\" }", 1, true) ~= nil, "Toki switch: J / G keys")
+	check(string.find(hk, "{ \"Armament\", SN.Text(\"Armament Toki on / off\"), \"J\" }", 1, true) ~= nil and string.find(hk, "{ \"Observation\", SN.Text(\"Observation Toki on / off\"), \"G\" }", 1, true) ~= nil, "Toki switch: J / G keys")
 	local SSS = place:GetService("ServerScriptService")
 	local ts = SSS:FindFirstChild("TokiService", true).Source
 	check(string.find(ts, "Net.Handle(\"TokiSwitch\"", 1, true) ~= nil and string.find(ts, "Net.Handle(\"Evasive\"", 1, true) ~= nil, "Toki switch: server handlers")
@@ -2465,6 +2465,7 @@ do
 	-- 0.1.366 Bounce v2 (owner 11 Dec 2026): exactly 5 moves + the Gear skill, names from Config/Bounce, Balloon gone
 	do
 		local BC = req(Shared.Config.Bounce)
+		local SN = req(Shared.Config.StoryNames)
 		local Fr = req(Shared.Config.Fruits)
 		local ids = {}
 		for _, s in ipairs(Fr.ById.Bounce.skills) do
@@ -2473,7 +2474,13 @@ do
 		check(table.concat(ids, ",") == "F_StretchPistol,F_BounceGatling,F_RecoilCannon,F_BounceAxe,F_GearUp,F_BounceRifle", "Bounce v2 kit order: " .. table.concat(ids, ","))
 		for _, m in ipairs(BC.Moves) do
 			check(C.SkillById[m.id] ~= nil and C.SkillById[m.id].name == BC.Names[m.key], "Bounce move name from Config/Bounce: " .. m.id)
-			check(BC.NameOf(m.id, "Gear2") == "Gear 2: " .. BC.Names.Short[m.key] and BC.NameOf(m.id, "Gear3") == "Gear 3: " .. BC.Names.Short[m.key], "Gear name prefix: " .. m.id)
+			-- 0.1.368: Config/StoryNames (owner 11 Dec 2026) turns them into "Gomu Gomu no <move>", Jet / Gigant in Gear 2 / 3
+			if SN.On then
+				local mv = SN.BounceMoves[m.key]
+				check(BC.Names[m.key] == "Gomu Gomu no " .. mv and BC.NameOf(m.id, "Gear2") == "Gomu Gomu no Jet " .. mv and BC.NameOf(m.id, "Gear3") == "Gomu Gomu no Gigant " .. mv, "Gomu Gomu name + Jet / Gigant: " .. m.id)
+			else
+				check(BC.NameOf(m.id, "Gear2") == "Gear 2: " .. BC.Names.Short[m.key] and BC.NameOf(m.id, "Gear3") == "Gear 3: " .. BC.Names.Short[m.key], "Gear name prefix: " .. m.id)
+			end
 			check(BC.Gear3.Limbs[m.id] ~= nil, "Gear 3 giant limb listed: " .. m.id)
 		end
 		check(C.SkillById.F_BalloonBody == nil, "Balloon Body left the kit")
@@ -2489,11 +2496,15 @@ do
 			end
 			return true
 		end
+		-- the source names show only through Config/StoryNames (owner 11 Dec 2026): the descs never carry them, and the
+		-- names carry them only while StoryNames is on (S.On = false = the plain rollback names)
 		for _, s in ipairs(Fr.ById.Bounce.skills) do
-			check(clean(s.name) and clean(s.desc), "IP-safe Bounce text: " .. s.id)
+			check(clean(s.desc) and (SN.On or clean(s.name)), "IP-safe Bounce text: " .. s.id)
 		end
-		for k, v in pairs(BC.Names) do
-			check(clean(v), "IP-safe Bounce name: " .. k)
+		if not SN.On then
+			for k, v in pairs(BC.Names) do
+				check(clean(v), "IP-safe Bounce name: " .. k)
+			end
 		end
 		-- the save migration: a Balloon unlock becomes the Axe, its Skill Tree points come back
 		local svc = place:GetService("ServerScriptService"):FindFirstChild("FruitService", true)

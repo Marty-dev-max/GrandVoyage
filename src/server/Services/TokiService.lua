@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Modules.Net)
 local Formulas = require(Shared.Modules.Formulas)
 local TokiCfg = require(Shared.Config.Toki)
+local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 
 local TS = {}
 local R
@@ -136,7 +137,7 @@ function TS.Switch(player, kind, want, quiet)
 		return false
 	end
 	if not TS.Has(p, kind) then
-		return false, "You do not have the " .. kind .. " Toki"
+		return false, "You do not have the " .. kind .. SN.Text(" Toki")
 	end
 	local s = state(player)
 	local b = s[kind]
@@ -153,9 +154,9 @@ function TS.Switch(player, kind, want, quiet)
 		end
 		local max = TS.MaxBar(p, kind)
 		if kind == "Armament" and b.e < max * Toggle.Armament.MinOn then
-			return false, "Armament Toki is spent: let it rest"
+			return false, SN.Text("Armament Toki is spent: let it rest")
 		elseif kind == "Observation" and b.e < 1 then
-			return false, "Observation Toki is spent: let it rest"
+			return false, SN.Text("Observation Toki is spent: let it rest")
 		end
 	end
 	b.on = want
@@ -303,7 +304,7 @@ local function startSwitches()
 									if b.e <= 0 then
 										b.e = 0
 										TS.Switch(player, kind, false)
-										R.PlayerService.Notify(player, "Armament Toki faded: it refills while off", "bad")
+										R.PlayerService.Notify(player, SN.Text("Armament Toki faded: it refills while off"), "bad")
 									end
 								else
 									b.e = math.min(max, b.e + max / Toggle.Armament.Refill * dt)
@@ -350,7 +351,7 @@ function TS.Grant(player, kind, why)
 	R.PlayerService.MarkDirty(player)
 	Net.Push(player, "Banner", { title = string.upper(def.name), subtitle = why == "born" and "You were born with the will of a ruler. One in a thousand." or "Your spirit awakens.", rarity = "Mythic" })
 	if kind == "Conqueror" then
-		Net.PushAll("Announce", { text = "👑 " .. player.DisplayName .. " carries the Conqueror Toki!", rarity = "Mythic" })
+		Net.PushAll("Announce", { text = "👑 " .. player.DisplayName .. SN.Text(" carries the Conqueror Toki!"), rarity = "Mythic" })
 	end
 	return true
 end
@@ -478,7 +479,7 @@ function TS.Roar(player, skill)
 	local root = R.PlayerService.Root(player)
 	local d = R.PlayerService.Derived(player)
 	if not p or not root or not d or not TS.Has(p, "Conqueror") then
-		return false, "You do not have the Conqueror Toki"
+		return false, SN.Text("You do not have the Conqueror Toki")
 	end
 	local cfg = TokiCfg.Conqueror
 	local W = cfg.Wave
@@ -554,7 +555,7 @@ function TS.Start()
 		local kind = type(data) == "table" and data.kind
 		local hex = type(data) == "table" and data.color
 		if not p or type(kind) ~= "string" or not TS.Has(p, kind) then
-			return false, "You do not have that Toki"
+			return false, SN.Text("You do not have that Toki")
 		end
 		if not (p.tokiColorPick and p.tokiColorPick[kind]) then
 			return false, "Unlock the color choice in the Store first"

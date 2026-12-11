@@ -632,4 +632,7 @@ function Q.SpeakerOf(step)
 	return step and (step.speaker or Q.Guide[step.island]) or "Guide"
 end
 
+-- 0.1.368 source-story display names in every sentence (Config/StoryNames)
+require(script.Parent.StoryNames).Deep(Q)
+
 return Q

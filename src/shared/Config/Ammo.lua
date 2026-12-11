@@ -31,4 +31,18 @@ end
 for _, a in ipairs(A.Legacy) do
 	a.item = "Ammo_" .. a.id
 end
+-- 0.1.368 source-story display names (Config/StoryNames; ids stay)
+do
+	local SN = require(script.Parent.StoryNames)
+	if SN.On then
+		for _, a in ipairs(A.List) do
+			a.name = SN.Ammo[a.id] or a.name
+		end
+		for _, a in ipairs(A.Legacy) do
+			a.name = SN.Ammo[a.id] or a.name
+		end
+		SN.Deep(A, true)
+	end
+end
+
 return A

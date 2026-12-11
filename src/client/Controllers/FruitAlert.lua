@@ -7,6 +7,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local Net = require(ReplicatedStorage.Shared.Modules.Net)
 local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
+local SN = require(ReplicatedStorage.Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local Audio = require(script.Parent.Audio)
 local Tex = require(ReplicatedStorage.Shared.Config.Textures)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
@@ -329,7 +330,7 @@ local function screenBlink(knows, name)
 		end
 		gui:Destroy()
 	end)
-	pcall(UI.Banner, "A Cursed Fruit appeared!", knows and ("On " .. tostring(name)) or "Somewhere in the sea...", Color3.fromRGB(255, 214, 110), "Legendary")
+	pcall(UI.Banner, SN.Text("A Cursed Fruit appeared!"), knows and ("On " .. tostring(name)) or "Somewhere in the sea...", Color3.fromRGB(255, 214, 110), "Legendary")
 end
 
 function FruitAlert.Start()
@@ -368,7 +369,7 @@ function FruitAlert.Start()
 			if def and def.id and def.id ~= "" then
 				Audio.Play(key)
 			else
-				speak("Yes. A Cursed Fruit has appeared on " .. tostring(d.name) .. ". Go get it.")
+				speak(SN.Text("Yes. A Cursed Fruit has appeared on ") .. tostring(d.name) .. ". Go get it.")
 			end
 		end)
 		if typeof(d.pos) == "Vector3" then

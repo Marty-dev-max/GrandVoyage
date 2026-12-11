@@ -267,20 +267,33 @@ local function render()
 	current = { step = step, list = list }
 end
 
+-- 0.1.371: the touch control a step teaches gets the quest guide's flashing yellow frame (Controllers/QuestGuide,
+-- the owner's Bag-selection style) instead of the old gold ring
+local PULSE_LABEL = { jump = "JUMP", dash = "DASH", attack = "ATTACK", block = "BLOCK", skill = "SKILL" }
+local okQG, QuestGuide = pcall(require, script.Parent.QuestGuide)
 -- the gold ring follows the control it points at (touch screens)
 local function followPulse()
 	if not current or not UI.IsMobile then
 		pulseRing.Visible = false
+		if okQG then
+			QuestGuide.Point(nil)
+		end
 		return
 	end
-	local target
+	local target, pulse
 	for _, e in ipairs(current.list or {}) do
 		if e.pulse then
 			target = pulseTarget(e.pulse)
 			if target then
+				pulse = e.pulse
 				break
 			end
 		end
+	end
+	if okQG then
+		QuestGuide.Point(target, target and (PULSE_LABEL[pulse] or (string.match(pulse, "^skill") and "SKILL") or "TAP") or nil)
+		pulseRing.Visible = false
+		return
 	end
 	-- AbsolutePosition is in the same (inset-excluded) space for every ScreenGui: place relative to the Root
 	local ok, pos, size = pcall(function()

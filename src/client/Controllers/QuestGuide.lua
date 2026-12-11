@@ -464,6 +464,17 @@ local function chainNow()
 	return chain, step, q
 end
 
+-- other guides use the same frame: TutorialHints points at the touch control a training step teaches (JUMP, DASH,
+-- attack, BLOCK, a skill). A quest chain wins over it; nil clears.
+local external
+function QG.Point(target, label)
+	if target then
+		external = { targets = { target }, label = label }
+	else
+		external = nil
+	end
+end
+
 function QG.Start()
 	build()
 	local acc = 0
@@ -476,6 +487,9 @@ function QG.Start()
 				return chain and resolve(chain, step, q) or nil
 			end)
 			current = ok and res or nil
+			if not current and external and external.targets[1].Parent and shown(external.targets[1]) then
+				current = external
+			end
 		end
 		draw()
 	end)

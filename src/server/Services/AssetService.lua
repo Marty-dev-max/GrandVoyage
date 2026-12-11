@@ -93,6 +93,12 @@ local function target(name)
 		end
 		return nil
 	end
+	-- boss model kits (Config/BossModels, tools/blender/voxel_bosses.py): kept unscaled, Modules/BossKit reads the
+	-- GV_ markers to place every mesh on its limb
+	local boss = string.match(name, "^Boss_(%w+)$")
+	if boss then
+		return "Bosses", boss, 0
+	end
 	local wep = string.match(name, "^Wep_(%w+)$")
 	if wep then
 		return "Weapons", wep, (AS.WEAPONS[wep] or { size = 3 }).size
@@ -164,7 +170,7 @@ local function normalize(container, name, size, folder)
 	local cf, ext = m:GetBoundingBox()
 	m.WorldPivot = CFrame.new(cf.Position)
 	local biggest = folder == "Env" and ext.Y or math.max(ext.X, ext.Y, ext.Z)
-	if biggest > 0 then
+	if biggest > 0 and folder ~= "Bosses" then
 		m:ScaleTo(size / biggest)
 	end
 	m:PivotTo(CFrame.Angles(0, YAW_FIX, 0))
@@ -292,6 +298,8 @@ function AS.Start()
 			f += 1
 		end
 		print(string.format("[AssetService] %d models loaded, %d failed (%.1fs)", n, f, os.clock() - t0))
+		-- ModelFactory.VoxelMonster waits for this before it caches a boss template (boss kits)
+		ReplicatedStorage:SetAttribute("AssetsLoaded", true)
 		AS.DressWorld()
 		local swapped = R and R.MonsterService and R.MonsterService.RefreshModels and R.MonsterService.RefreshModels() or 0
 		print("[AssetService] swapped " .. swapped .. " placeholder monsters for real models")

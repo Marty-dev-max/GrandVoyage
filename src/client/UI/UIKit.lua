@@ -1446,6 +1446,14 @@ function UI.MonsterModel(id)
 		local src = UI.ModelAsset("Monsters", id or "")
 		return src and src:Clone()
 	end
+	-- boss model kits (Config/BossModels) once AssetService has loaded them
+	local BossKit = require(ReplicatedStorage.Shared.Modules.BossKit)
+	local kit = BossKit.Kit(id)
+	local kitted = kit and BossKit.Preview(kit)
+	if kitted then
+		kitted.WorldPivot = CFrame.new((kitted:GetBoundingBox()).Position)
+		return kitted
+	end
 	local VC = require(ReplicatedStorage.Shared.Modules.VoxelChar)
 	local Accessory = require(ReplicatedStorage.Shared.Modules.Accessory)
 	local race, variant = MonsterLooks.Race(id)

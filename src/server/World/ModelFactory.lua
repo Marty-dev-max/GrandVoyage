@@ -99,11 +99,31 @@ function MF.VoxelMonster(def)
 		end
 		local race, variant = MonsterLooks.Race(def.id)
 		VoxelChar.Apply(m, look, race, variant, nil)
-		for _, id in ipairs(e.acc or {}) do
-			Accessory.Wear(m, id)
+		-- boss model kits (Config/BossModels): the uploaded body + hair + outfit + weapon meshes replace the blocks and
+		-- the accessories. AssetService loads them at server start, so wait for it (once per id: the template is cached).
+		local BossModels = require(ReplicatedStorage.Shared.Config.BossModels)
+		local kitName = BossModels.KitName(def.id)
+		local kitted = false
+		if kitName and require(ReplicatedStorage.Shared.Config.Models)[kitName] then
+			local t0 = os.clock()
+			while not ReplicatedStorage:GetAttribute("AssetsLoaded") and os.clock() - t0 < 30 do
+				task.wait(0.25)
+			end
+			local BossKit = require(ReplicatedStorage.Shared.Modules.BossKit)
+			local kit = BossKit.Kit(def.id)
+			local ok, res, why = pcall(BossKit.Apply, m, kit)
+			kitted = ok and kit ~= nil and res ~= nil
+			if not kitted then
+				warn("[ModelFactory] boss kit " .. kitName .. " not used: " .. tostring(kit and (ok and why or res) or "not loaded"))
+			end
 		end
-		if e.held then
-			Accessory.Wear(m, e.held)
+		if not kitted then
+			for _, id in ipairs(e.acc or {}) do
+				Accessory.Wear(m, id)
+			end
+			if e.held then
+				Accessory.Wear(m, e.held)
+			end
 		end
 		local hum = m:FindFirstChildOfClass("Humanoid")
 		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None

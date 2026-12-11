@@ -28,6 +28,26 @@ local function cineOpen(gui, model, c)
 	local barB = New("Frame", { Name = "CineBottom", AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, c.bars), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 0, Parent = gui })
 	Tween(barT, c.barsIn, { AnchorPoint = Vector2.new(0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	Tween(barB, c.barsIn, { AnchorPoint = Vector2.new(0, 1) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	-- 0.1.423 (owner: "ซ่อน HUD ตอนคัตซีนบอสด้วย"): every other ScreenGui of ours (HUD, overlay, sailing panels,
+	-- toasts) is switched off while the bars are in and comes back when they slide out; only the guis this turned off
+	-- come back (one another system had already hidden stays hidden)
+	UI.SetHudHidden(true, "cine")
+	local hidden = {}
+	for _, g in ipairs(Players.LocalPlayer.PlayerGui:GetChildren()) do
+		if g:IsA("ScreenGui") and g ~= gui and g.Enabled then
+			g.Enabled = false
+			table.insert(hidden, g)
+		end
+	end
+	local function showHud()
+		UI.SetHudHidden(false, "cine")
+		for _, g in ipairs(hidden) do
+			if g.Parent then
+				g.Enabled = true
+			end
+		end
+		table.clear(hidden)
+	end
 	local cam = workspace.CurrentCamera
 	local char = Players.LocalPlayer.Character
 	local proot = char and char:FindFirstChild("HumanoidRootPart")
@@ -77,6 +97,7 @@ local function cineOpen(gui, model, c)
 		end
 		done = true
 		conn:Disconnect()
+		showHud()
 		cam.FieldOfView = fov0
 		cam.CameraType = type0 == Enum.CameraType.Scriptable and Enum.CameraType.Custom or type0
 	end
@@ -85,6 +106,7 @@ local function cineOpen(gui, model, c)
 			return
 		end
 		from, t0, mode = cam.CFrame, os.clock(), "back"
+		showHud()
 		Tween(barT, c.barsIn, { AnchorPoint = Vector2.new(0, 1) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		Tween(barB, c.barsIn, { AnchorPoint = Vector2.new(0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		task.delay(c.back, finish)

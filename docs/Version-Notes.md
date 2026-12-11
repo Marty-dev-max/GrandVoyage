@@ -6157,3 +6157,8 @@ New version notes go at the END of the remake section.
     katana + scabbard). IronreedPhantom shares Boss_IronreedTwin: BossKit.Kit now looks the kit up by its asset name
     (Boss_<Key> -> Assets.Bosses.<Key>), so BossModels.Kits may point two monster ids at one kit. No reference images
     existed for set 2 (boss_sheet.py takes an empty reference). 6 GLBs uploaded through Studio MCP, all Approved.
+
+  * 0.1.423-remake (owner: "ซ่อน HUD ตอนคัตซีนบอสด้วย"): during a boss cine (BossIntro cineOpen) the main gui is hidden via
+    UI.SetHudHidden(true, "cine") and every other enabled ScreenGui in PlayerGui except the BossIntro gui is switched
+    off; showHud() (when the bars slide out, and in finish() for the error path) turns back on only the guis it turned
+    off. BillboardGuis (nameplates, mob bars) are untouched.

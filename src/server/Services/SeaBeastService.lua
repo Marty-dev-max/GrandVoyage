@@ -75,6 +75,57 @@ local function alivePlayers()
 	return out
 end
 
+-- 0.1.370 (owner): sea monsters chase their prey until it is on land (Config/SeaBeasts Chase). "On land" = standing on
+-- solid ground that is not a ship's deck (a dock, a beach, a rock), or inside an island's land circle and not in water.
+-- Swimming, on a deck or in the air over the sea = still at sea. Also used by MonsterService's Bay Serpent.
+local SeaZones = require(Shared.Modules.SeaZones)
+function S.OnLand(player)
+	local root = R.PlayerService.Root(player)
+	local hum = R.PlayerService.Humanoid(player)
+	if not root or not hum then
+		return false
+	end
+	if R.ShipService.IsOnShip(player) then
+		return false
+	end
+	local fm = hum.FloorMaterial
+	if fm == Enum.Material.Water or hum:GetState() == Enum.HumanoidStateType.Swimming then
+		return false
+	end
+	if fm ~= Enum.Material.Air then
+		return true
+	end
+	return (SeaZones.OnIslandLand(root.Position))
+end
+
+-- the prey still counts: alive, in the game, not on land for longer than Chase.LandGrace (landT = a table the caller
+-- keeps per hunter: [player] = os.clock() it was first seen on land)
+function S.StillPrey(player, landT, now)
+	if not player or not player.Parent then
+		return false
+	end
+	local hum = R.PlayerService.Humanoid(player)
+	if not hum or hum.Health <= 0 or not R.PlayerService.Root(player) then
+		return false
+	end
+	if S.OnLand(player) then
+		landT[player] = landT[player] or now
+		return now - landT[player] < SB.Chase.LandGrace
+	end
+	landT[player] = nil
+	return true
+end
+
+-- anyone aboard (a ship whose whole crew went ashore is no prey any more)
+local function crewed(ship)
+	for _, pl in ipairs(Players:GetPlayers()) do
+		if R.ShipService.IsAboard(pl, ship) then
+			return true
+		end
+	end
+	return false
+end
+
 local function inCircle(center, radius)
 	local out = {}
 	for _, e in ipairs(alivePlayers()) do
@@ -657,11 +708,40 @@ function MOVES.Barrage(b, id, c, now)
 	end
 end
 
+-- 0.1.370 packs: moves that seize the ship (hold it in the jaws, coil it, pull it, lure the crew) - only one beast of a
+-- pack at a time, or two holds would fight over the same hull
+local GRAB = { Swallow = true, Crush = true, Gulp = true, Lure = true }
+local function shipSeized(b)
+	if not b.ship then
+		return false
+	end
+	if b.ship.beastHold or b.ship.beastPull then
+		return true
+	end
+	for _, o in ipairs(beasts) do
+		if o ~= b and o.ship == b.ship and not o.dead and (o.swallow or o.crush or o.lure or (GRAB[o.lastMove] and os.clock() < o.busyUntil + 1)) then
+			return true
+		end
+	end
+	return false
+end
+
 local function pickMove(b)
 	local list = b.sp.kit[b.phase] or b.sp.kit[1]
+	if shipSeized(b) then
+		local free = {}
+		for _, m in ipairs(list) do
+			if not GRAB[m] then
+				table.insert(free, m)
+			end
+		end
+		if #free > 0 then
+			list = free
+		end
+	end
 	local m = list[math.random(#list)]
 	for _ = 1, 4 do
-		if m ~= b.lastMove then
+		if m ~= b.lastMove or #list == 1 then
 			break
 		end
 		m = list[math.random(#list)]
@@ -765,7 +845,7 @@ end
 local function retarget(b)
 	local best, bestD = nil, E.Range
 	for _, ship in pairs(R.ShipService.List()) do
-		if shipOk(ship) and not ship.npc and (b.display or ship.zone == "CalmBelt" or not b.encounter) then
+		if shipOk(ship) and not ship.npc and (b.display or ship.zone == "CalmBelt" or not b.encounter) and crewed(ship) then
 			local d = flatDist(ship.root.Position, b.root.Position)
 			if d < bestD then
 				best, bestD = ship, d
@@ -781,7 +861,7 @@ local function retarget(b)
 		local near, nd = nil, E.Range
 		for _, e in ipairs(alivePlayers()) do
 			local d = flatDist(e.root.Position, b.root.Position)
-			if d < nd then
+			if d < nd and not S.OnLand(e.pl) then
 				near, nd = e.pl, d
 			end
 		end
@@ -856,9 +936,32 @@ local function step(b, dt, now)
 			return
 		end
 	elseif b.state == "fight" then
+		-- 0.1.370 (owner): no leash. Its ship stays the target wherever it sails (out of the Doldrums too) while someone
+		-- is aboard; a crew that all went ashore (LandGrace s) or a dev-spawn focus on land is let go
+		b.landT = b.landT or {}
+		if b.ship and shipOk(b.ship) then
+			if crewed(b.ship) then
+				b.emptyT = nil
+			else
+				b.emptyT = b.emptyT or now
+				if now - b.emptyT > SB.Chase.LandGrace then
+					releaseShip(b)
+					b.ship, b.emptyT = nil, nil
+					tpos = nil
+				end
+			end
+		elseif b.focus and not S.StillPrey(b.focus, b.landT, now) then
+			b.focus = nil
+			tpos = nil
+		end
 		if not tpos then
 			retarget(b)
 			tpos = targetPos(b)
+		end
+		-- ... but a prey far beyond MaxDist (teleported, or truly outran it) ends the hunt
+		if tpos and flatDist(tpos, pos) > SB.Chase.MaxDist then
+			S.Dive(b)
+			return
 		end
 		if not tpos then
 			b.lost = (b.lost or 0) + dt
@@ -869,16 +972,6 @@ local function step(b, dt, now)
 		else
 			b.lost = 0
 			local trad = select(2, targetPos(b))
-			-- it follows its ship out of the Doldrums for a while, then gives up
-			if b.encounter and b.ship and b.ship.zone ~= "CalmBelt" then
-				b.outT = (b.outT or 0) + dt
-				if b.outT > E.FollowOut then
-					S.Dive(b)
-					return
-				end
-			else
-				b.outT = 0
-			end
 			if b.swallow then
 				swallowStep(b, now)
 			end
@@ -896,8 +989,18 @@ local function step(b, dt, now)
 			end
 			-- circle the target at a standoff distance; hold still (facing it) while winding up a move
 			b.angle += AI.CircleSpeed * dt * b.spin / phaseOf(b).speed
-			local r = b.sp.orbit * b.scale + trad
+			local r = b.sp.orbit * b.scale * (b.ringK or 1) + trad
 			local ring = flat(tpos) + Vector3.new(math.cos(b.angle), 0, math.sin(b.angle)) * r
+			-- far behind a fleeing ship: sprint at CatchUp x its speed
+			local far = flatDist(pos, ring)
+			if far > SB.Chase.CatchUpFrom then
+				local preyRoot = (b.ship and b.ship.root) or (b.focus and R.PlayerService.Root(b.focus))
+				local okV, v = pcall(function()
+					return preyRoot.AssemblyLinearVelocity -- (pcall: Lune smoke tests have no physics properties)
+				end)
+				local preyV = okV and v and flat(v).Magnitude or 0
+				vel = math.max(vel, preyV * SB.Chase.CatchUp, AI.MaxVelocity)
+			end
 			if now < b.busyUntil then
 				goal = flat(pos)
 				look = flat(tpos - pos)
@@ -905,7 +1008,12 @@ local function step(b, dt, now)
 				goal = ring
 				local mv = flat(ring - pos)
 				look = mv.Magnitude > 3 and mv or Vector3.new(-math.sin(b.angle), 0, math.cos(b.angle)) * b.spin
-				if now >= b.nextMove and flatDist(pos, ring) < r * 0.6 then
+				-- a pack takes turns: MoveGap s between two moves on the same ship
+				local gapOk = not b.ship or now >= (b.ship.beastMoveAt or 0)
+				if now >= b.nextMove and far < r * 0.6 and gapOk then
+					if b.ship then
+						b.ship.beastMoveAt = now + E.MoveGap
+					end
 					doMove(b, now)
 				end
 			end
@@ -1027,7 +1135,8 @@ function S.Spawn(id, pos, opts)
 		halfY = headSize.Y / 2, halfZ = headSize.Z / 2,
 		neck = vec(vx.Head.marks.Neck, k), mouth = vec(vx.Head.marks.Mouth, k), lurePos = vec(vx.Head.marks.Lure, k),
 		spec = { segments = sp.body.segments, spacing = sp.body.spacing * scale, shrink = sp.body.shrink, radius = sp.body.radius * scale, tailLength = sp.body.tailLength * scale },
-		home = flat(pos), angle = math.random() * math.pi * 2, spin = math.random() < 0.5 and -1 or 1,
+		home = flat(pos), angle = opts.angle or math.random() * math.pi * 2, spin = opts.spin or (math.random() < 0.5 and -1 or 1),
+		ringK = opts.ringK,
 		phase = 1, moveId = 0, nextMove = now + 4, busyUntil = 0, untilT = 0,
 		ship = opts.ship, focus = opts.focus, display = opts.display, encounter = opts.encounter,
 	}
@@ -1196,15 +1305,29 @@ function S.CalmTick(ship)
 			return
 		end
 	end
-	local id = weightedSpecies("Doldrums")
-	if not id then
+	-- 0.1.370 (owner): a whole pack of 4-5 comes at once, spread evenly round the ship, all circling the same way on
+	-- rings of different size, breaking the surface PackRise s apart (MaxServer caps the total)
+	local n = math.min(math.random(E.Pack[1], E.Pack[2]), E.MaxServer - #beasts)
+	if n <= 0 then
 		return
 	end
-	local a = math.random() * math.pi * 2
-	local at = ship.root.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * (E.SpawnDist + (ship.radius or 12))
-	local b = S.Spawn(id, at, { ship = ship, encounter = true })
-	if b then
-		shipCd[ship] = os.clock() + E.KillCooldown -- a fresh one only after this one is gone + its cooldown
+	shipCd[ship] = os.clock() + E.KillCooldown -- a fresh pack only after this one is gone + its cooldown
+	local a0 = math.random() * math.pi * 2
+	local spin = math.random() < 0.5 and -1 or 1
+	if n > 1 then
+		tell({ root = ship.root }, "⚠️ A PACK of sea beasts is rising around your ship!", "bad", "beastPack")
+	end
+	for i = 1, n do
+		local id = weightedSpecies("Doldrums")
+		if id then
+			local a = a0 + (i - 1) * math.pi * 2 / n
+			local at = ship.root.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * (E.SpawnDist + (ship.radius or 12))
+			task.delay((i - 1) * E.PackRise, function()
+				if shipOk(ship) and #beasts < E.MaxServer then
+					S.Spawn(id, at, { ship = ship, encounter = true, angle = a, spin = spin, ringK = 1 + (i - 1) * 0.12 })
+				end
+			end)
+		end
 	end
 end
 

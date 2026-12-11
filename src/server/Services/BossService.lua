@@ -160,6 +160,115 @@ local function spawnBoss(island)
 	Boss.Broadcast()
 end
 
+-- ===== 0.1.370 (owner): the first time a player sails out of Daybreak, a Bay Serpent rises next to their ship =====
+-- Config/SeaBeasts FirstSail. Once per player (p.firstSerpent, saved). One per ship (a party aboard shares it and is
+-- marked done together), FirstSail.MaxLive at once per server. The serpent is a separate one-shot copy: the island's
+-- own Bay Serpent keeps its spot and respawn as before. It hunts that ship (no leash, MonsterService seaStep) and,
+-- when the hunt ends without a kill, dives away for good (opts.oneShot).
+local Players = game:GetService("Players")
+local FS = require(Shared.Config.SeaBeasts).FirstSail
+local firstLive = {} -- ship -> mob
+local firstLeft = setmetatable({}, { __mode = "k" }) -- player -> os.clock() first seen out at sea off the island
+
+local function firstMarkDone(player)
+	local p = R.PlayerService.Profile(player)
+	if p and not p.firstSerpent then
+		p.firstSerpent = true
+		R.PlayerService.MarkDirty(player)
+	end
+end
+
+local function firstLiveCount()
+	local n = 0
+	for ship, mob in pairs(firstLive) do
+		if mob.dead then
+			firstLive[ship] = nil
+		else
+			n += 1
+		end
+	end
+	return n
+end
+
+local function firstSpawn(ship, player)
+	local root = ship.root
+	local v = root.AssemblyLinearVelocity
+	local dir = Vector3.new(v.X, 0, v.Z)
+	if dir.Magnitude < 3 then
+		dir = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	end
+	dir = dir.Magnitude > 1e-3 and dir.Unit or Vector3.xAxis
+	local at = root.Position + dir * (FS.Ahead + (ship.radius or 12))
+	local pos = Vector3.new(at.X, -30, at.Z)
+	local def = Monsters[FS.Monster]
+	local mob = R.MonsterService.Spawn(FS.Monster, pos, {
+		zone = { center = pos, radius = 150 },
+		seaBoss = true,
+		noRespawn = true,
+		oneShot = true,
+		wakeNow = player,
+		onDeath = function()
+			firstLive[ship] = nil
+		end,
+		onGone = function()
+			firstLive[ship] = nil
+		end,
+	})
+	if not mob then
+		return false
+	end
+	firstLive[ship] = mob
+	for _, pl in ipairs(Players:GetPlayers()) do
+		if R.ShipService.IsAboard(pl, ship) then
+			firstMarkDone(pl) -- the whole crew saw it
+			R.PlayerService.Notify(pl, "⚠️ " .. (def and def.name or "A sea serpent") .. " rises from the deep! Fight it or outsail it!", "bad")
+		end
+	end
+	return true
+end
+
+function Boss.FirstSailTick()
+	local island = Islands.ById[FS.Island]
+	if not island then
+		return
+	end
+	local now = os.clock()
+	for _, pl in ipairs(Players:GetPlayers()) do
+		local p = R.PlayerService.Profile(pl)
+		if p and not p.firstSerpent then
+			local older = false -- saves from before 0.1.370 that already reached another island had their first voyage
+			for id in pairs(p.unlocked or {}) do
+				if id ~= FS.Island then
+					older = true
+					break
+				end
+			end
+			local ship = not older and R.ShipService.Under(pl)
+			local root = R.PlayerService.Root(pl)
+			local d = root and Vector2.new(root.Position.X - island.x, root.Position.Z - (island.z or 0)).Magnitude
+			if older or (d and d > island.radius + FS.GiveUpDist) then
+				firstMarkDone(pl)
+				firstLeft[pl] = nil
+			elseif not ship or ship.npc or ship.sinking or not d or d < island.radius + FS.Margin then
+				firstLeft[pl] = nil
+			else
+				firstLeft[pl] = firstLeft[pl] or now
+				if now - firstLeft[pl] >= FS.Delay then
+					local mob = firstLive[ship]
+					if mob and not mob.dead then
+						firstMarkDone(pl) -- a party member came aboard late: theirs is already here
+					elseif firstLiveCount() < FS.MaxLive then
+						local ok, err = pcall(firstSpawn, ship, pl)
+						if not ok then
+							warn("[BossService] first sail: " .. tostring(err))
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
 function Boss.Broadcast()
 	local list = {}
 	for _, island in ipairs(Islands.List) do
@@ -273,6 +382,15 @@ function Boss.Start()
 		Boss.Broadcast()
 		return true
 	end, 2)
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			local ok, err = pcall(Boss.FirstSailTick)
+			if not ok then
+				warn("[BossService] first sail tick: " .. tostring(err))
+			end
+		end
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(5)

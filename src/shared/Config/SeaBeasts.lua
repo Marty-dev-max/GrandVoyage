@@ -122,11 +122,35 @@ SB.Encounter = {
 	Delay = 10, -- seconds a player ship must stay in the Doldrums before a beast comes
 	KillCooldown = 300, -- no new beast for that ship this long after killing one
 	FleeCooldown = 120, -- ... or after one dived away
-	MaxServer = 4,
+	MaxServer = 15, -- 0.1.370: whole packs (3 ships x 5)
+	Pack = { 4, 5 }, -- 0.1.370 (owner): a pack of 4-5 beasts comes at once
+	PackRise = 0.7, -- seconds between the beasts of a pack breaking the surface
+	MoveGap = 2.2, -- at least this long between two pack moves on the same ship (readable, still brutal)
 	SpawnDist = 140,
-	FollowOut = 30, -- it follows a ship out of the Doldrums this long, then dives away
 	GiveUp = 20, -- no ship near for this long = dive away (and heal)
 	Range = 420, -- a ship this close can be its target
+}
+
+-- 0.1.370 (owner): sea monsters (these beasts AND the Bay Serpent) never swim back to their spot while their prey is
+-- alive and at sea. They give up only when it docks / stands on land for LandGrace s, dies, leaves, or gets more than
+-- MaxDist studs away (a teleport, or a ship that truly outran it). Far behind, they swim at CatchUp x the prey speed.
+SB.Chase = {
+	MaxDist = 900,
+	LandGrace = 4,
+	CatchUp = 1.3,
+	CatchUpFrom = 90, -- studs beyond its circling ring before it sprints
+}
+
+-- 0.1.370 (owner): the first time a player sails out of Daybreak, a Bay Serpent rises next to their ship Delay s after
+-- they leave the island (once per player, saved as p.firstSerpent). One per ship; MaxLive at once on a server.
+SB.FirstSail = {
+	Island = "Daybreak",
+	Monster = "BaySerpent",
+	Delay = 3,
+	Margin = 60, -- studs beyond the island radius = "left the island"
+	GiveUpDist = 1500, -- beyond island radius + this the moment is gone (flag set, nothing spawns)
+	Ahead = 70, -- spawn this far ahead of the ship (along its heading)
+	MaxLive = 3,
 }
 
 SB.AI = {

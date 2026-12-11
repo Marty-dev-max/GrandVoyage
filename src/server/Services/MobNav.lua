@@ -168,7 +168,9 @@ local function clearLine(mob, goal)
 	end
 	local r = math.min(st.radius * 0.7, C.CastMax)
 	local origin = Vector3.new(pos.X, pos.Y - st.feet + r + C.KneeLift, pos.Z)
-	local hit = workspace:Spherecast(origin, r, d.Unit * math.max(0, dist - 1), scene())
+	-- 0.1.370: Spherecast errors past 1024 studs (a mob chasing a far player); the near CastLen studs are what
+	-- matter (a wall right ahead) - beyond that the path is planned again as it gets closer
+	local hit = workspace:Spherecast(origin, r, d.Unit * math.clamp(dist - 1, 0, C.CastLen or 300), scene())
 	return hit == nil
 end
 

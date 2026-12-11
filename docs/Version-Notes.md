@@ -5575,3 +5575,28 @@ New version notes go at the END of the remake section.
     log. Fix: the right-edge skill list label is only 117 px (PressStart2P), so "Gomu Gomu no Jet Gatling" was cut off even
     with TextScaled (min 7). HUD.lua: TextScaled + TextWrapped, no truncate, UITextSizeConstraint 1..12: long names go on 2
     lines (fits = true, checked with test labels), short ones stay at 12 on one line.
+
+  * 0.1.370-remake (owner, 11 Dec: sea monsters chase and do not go home; the Bay Serpent on the first voyage out of
+    Daybreak; 4-5 sea beasts at once in the Doldrums):
+    - No leash: `Config/SeaBeasts` `SB.Chase` { MaxDist 900, LandGrace 4, CatchUp 1.3, CatchUpFrom 90 }, used by
+      SeaBeastService AND MonsterService seaStep (Bay Serpent). The prey stays the target while alive, in the game and
+      at sea; `SeaBeastService.OnLand(player)` = not on a ship deck (ShipService.IsOnShip), not swimming / in water,
+      and standing on solid ground (dock, beach) or inside SeaZones.OnIslandLand. On land > LandGrace s, dead, left, or
+      > MaxDist studs from the monster (teleport / outran it) = hunt over; the serpent then takes the nearest other
+      player at sea within wake + 60 of ITSELF (not of its spot), else dives. Beasts keep their ship while anyone is
+      aboard (crew all ashore LandGrace s = let go); docking despawns the ship (ShipGone). FollowOut (dive 30 s after the
+      ship left the Doldrums) is gone. Far behind its prey a monster swims at CatchUp x the prey speed.
+    - First sail: `SB.FirstSail` + `BossService.FirstSailTick` (0.5 s loop). A player with `p.firstSerpent` unset,
+      aboard a non-NPC ship, beyond Daybreak radius + Margin 60 for Delay 3 s -> a SEPARATE one-shot Bay Serpent
+      (`MonsterService.Spawn` opts `wakeNow = player` = rises at once at the spawn point Ahead 70 studs in front of the
+      ship, `oneShot` = when the hunt ends it dives and is Forgotten + destroyed instead of hiding at a random sea
+      spot). One per ship (everyone aboard is marked done), MaxLive 3 per server; the island's own Bay Serpent spawn is
+      unchanged. Old saves that already unlocked another island are marked done silently; beyond radius + GiveUpDist
+      1500 the moment is gone. Dev tab New Player resets the flag (DataService default `firstSerpent = false`).
+    - Doldrums packs: CalmTick spawns `Encounter.Pack` 4-5 beasts at once, evenly round the ship, same circling
+      direction, rings x(1 + 0.12 i), PackRise 0.7 s apart; MaxServer 4 -> 15. Pack moves on one ship are at least
+      `MoveGap` 2.2 s apart (ship.beastMoveAt), and the ship-seizing moves (Swallow / Crush / Gulp / Lure, `GRAB`) only
+      one beast at a time (`shipSeized`). Offline smoke: pack of 4-5, never two seizing, all dive when the ship jumps
+      5000 studs away.
+    - MobNav `clearLine` Spherecast length clamped to `MobAI.Nav.CastLen` 300 (the 1024-stud limit errors seen in
+      0.1.365 when a mob chased a far player).

@@ -927,6 +927,16 @@ do
 	check(Look.ZoneOf("Jaw_BellyDk__3") == "BellyDk" and Look.IsJaw("Jaw_Base") and not Look.IsJaw("Base__1"), "BeastLook.ZoneOf / IsJaw")
 	-- uploaded Seg / Tail parts carry Blender's ".001" / ".002" suffix
 	check(Look.ZoneOf("Base.001") == "Base" and Look.ZoneOf("BellyDk__2.002") == "BellyDk" and Look.Keep("Pat_Bands.002", { pattern = "Bands" }) and not Look.Keep("Pat_Spots.001", { pattern = "Bands" }), "BeastLook drops Blender .00n suffixes")
+	-- 0.1.370 (owner): packs of 4-5 in the Doldrums, no-leash chase, the first-sail Bay Serpent
+	local E = SB.Encounter
+	check(E.Pack and E.Pack[1] == 4 and E.Pack[2] == 5 and E.MaxServer >= E.Pack[2] and E.MoveGap > 0, "sea beast pack 4-5 (MaxServer room, MoveGap)")
+	check(E.FollowOut == nil, "sea beasts no longer give up when their ship leaves the Doldrums")
+	local C = SB.Chase
+	check(C and C.MaxDist >= 600 and C.MaxDist <= 1024 and C.LandGrace > 0 and C.CatchUp >= 1, "SeaBeasts.Chase sane (MaxDist 600..1024)")
+	local F = SB.FirstSail
+	check(F and req(Shared.Config.Islands).ById[F.Island] ~= nil and req(Shared.Config.Monsters)[F.Monster] ~= nil and F.Delay == 3 and F.MaxLive >= 1, "SeaBeasts.FirstSail island / monster / 3 s delay")
+	local navC = req(Shared.Config.GameConfig).MobAI.Nav
+	check(navC.CastLen and navC.CastLen > 0 and navC.CastLen < 1024, "MobNav CastLen under the 1024-stud Spherecast limit")
 end
 -- 15) U8 Legends (batch 1 - 4): the new fight conditions (weapon / within / noPotion / noSkill / gap) and Deliver goals run
 -- through the pure state machine, and every story of the batch can unlock

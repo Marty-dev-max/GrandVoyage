@@ -1433,6 +1433,7 @@ end
 -- attack (the client curls the body up after the head), spits a water jet / lunges and bites / slams its tail; hits
 -- damage the ship and break planks off it (ShipService.Smash). With nobody near it dives back and heals.
 local SEA = GameConfig.SeaLevel
+local Chase = require(Shared.Config.SeaBeasts).Chase -- 0.1.370 no-leash chase numbers (shared with the Doldrums beasts)
 
 local function seaInit(mob)
 	local root, hum = mob.root, mob.hum
@@ -1478,6 +1479,17 @@ local function seaInit(mob)
 	pcall(function()
 		root:SetNetworkOwner(nil)
 	end)
+	-- 0.1.370 first sail (BossService.FirstSailTick): opts.wakeNow = the player it comes for, it rises at once
+	local pl = mob.opts.wakeNow
+	if pl and pl.Parent then
+		mob.target = pl
+		mob.sea.state = "rising"
+		mob.sea.until_ = os.clock() + 1.8
+		mob.model:SetAttribute("SeaState", "rising") -- client BossIntro
+		local up = Vector3.new(mob.home.X, SEA, mob.home.Z)
+		Net.FX("SerpentRise", { pos = up }, up, 700)
+		Net.FX("MobAlert", { model = mob.model }, up, 700)
+	end
 end
 
 local function flatDist(a, b)
@@ -1638,11 +1650,25 @@ local function seaStep(mob, now)
 			mob.ap.MaxVelocity = def.moveSpeed * 1.6
 		end
 	elseif sea.state == "fight" then
-		local ok = mob.target and mob.target.Parent and R.PlayerService.Root(mob.target)
-		local troot = ok and R.PlayerService.Root(mob.target)
-		if not troot or flatDist(troot.Position, home) > wake + 140 or (R.PlayerService.Humanoid(mob.target) and R.PlayerService.Humanoid(mob.target).Health <= 0) then
-			mob.target = seaPlayers(mob, wake + 60, home)
-			troot = mob.target and R.PlayerService.Root(mob.target)
+		-- 0.1.370 (owner): no leash to its spot. It hunts its target wherever it sails while the target is alive and at
+		-- sea; only land (Config/SeaBeasts Chase.LandGrace), death, leaving or Chase.MaxDist away ends it (then the
+		-- nearest other player at sea within reach of the serpent itself takes over)
+		sea.landT = sea.landT or {}
+		local troot = R.SeaBeastService.StillPrey(mob.target, sea.landT, now) and R.PlayerService.Root(mob.target)
+		if troot and flatDist(troot.Position, pos) > Chase.MaxDist then
+			troot = nil
+		end
+		if not troot then
+			mob.target = nil
+			local best, bestD = nil, wake + 60
+			for _, pl in ipairs(Players:GetPlayers()) do
+				local r = R.SeaBeastService.StillPrey(pl, sea.landT, now) and R.PlayerService.Root(pl)
+				if r and flatDist(r.Position, pos) < bestD then
+					best, bestD = pl, flatDist(r.Position, pos)
+				end
+			end
+			mob.target = best
+			troot = best and R.PlayerService.Root(best)
 		end
 		if not troot then
 			sea.state = "diving"
@@ -1662,6 +1688,13 @@ local function seaStep(mob, now)
 				end
 				target = Vector3.new(desired.X, mob.swimY + sea.rear, desired.Z)
 				local move = Vector3.new(desired.X - pos.X, 0, desired.Z - pos.Z)
+				-- far behind a fleeing ship / swimmer: sprint at Chase.CatchUp x its speed
+				local base = def.moveSpeed * 1.6
+				if move.Magnitude > Chase.CatchUpFrom then
+					local v = troot.AssemblyLinearVelocity
+					base = math.max(base, Vector2.new(v.X, v.Z).Magnitude * Chase.CatchUp)
+				end
+				mob.ap.MaxVelocity = base
 				if now >= sea.until_ and move.Magnitude > 2 then
 					sea.look = move.Unit
 				else
@@ -1678,7 +1711,15 @@ local function seaStep(mob, now)
 		end
 	elseif sea.state == "diving" then
 		target = Vector3.new(pos.X, mob.hiddenY, pos.Z)
-		if now >= sea.until_ then
+		if now >= sea.until_ and mob.opts.oneShot then
+			-- 0.1.370: a first-sail serpent does not stay behind at a random spot at sea: it is gone (no rewards)
+			MS.Forget(mob)
+			if mob.opts.onGone then
+				task.spawn(mob.opts.onGone, mob)
+			end
+			mob.model:Destroy()
+			return
+		elseif now >= sea.until_ then
 			sea.state = "hidden"
 			mob.model:SetAttribute("SeaState", "hidden") -- client BossIntro
 			mob.hp = mob.maxHp
@@ -1844,6 +1885,9 @@ local function step(mob, now)
 	end
 	if mob.sea then
 		seaStep(mob, now)
+		if mob.dead then
+			return -- a one-shot serpent dived away for good
+		end
 		serpentBody(mob)
 		return
 	end

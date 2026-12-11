@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.369-remake",
+	Version = "0.1.370-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SandRamps = true, -- 0.1.336-remake: a sand ramp from the sea floor up onto every voxel island (VoxelBase.Ramp; map change = bump WORLD_VERSION)
 	SagaName = "Azure East Saga",
@@ -406,7 +406,7 @@ local GameConfig = {
 		-- then a SideStep, FailAfter times = give up (new wander spot). Sep x radius = crowd separation.
 		Nav = {
 			Arrive = 2.5, Reached = 2.2, Spacing = 4, MaxRadius = 4, MaxHeight = 14, MaxInflight = 6, NoPathWait = 2,
-			DirectEvery = 0.3, CastMax = 2.5, KneeLift = 0.6, StepUp = 3, Repath = 0.9, RepathMove = 0.25,
+			DirectEvery = 0.3, CastMax = 2.5, CastLen = 300, KneeLift = 0.6, StepUp = 3, Repath = 0.9, RepathMove = 0.25,
 			StuckTime = 0.7, StuckDist = 0.8, SideStep = 6, FailAfter = 4,
 			-- 0.1.44 (owner: monsters climb walls like players): chasing into a wall it cannot path round (goal higher
 			-- up, stuck, or no path) = climb it when the top is StepUp..ClimbMax above its feet, at ClimbSpeed studs/s.

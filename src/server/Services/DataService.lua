@@ -79,6 +79,7 @@ local function template()
 		crew = 0, -- v0.25.142: new players recruit their first sailors (tutorial step) instead of starting with 2
 		recruits = {}, -- v0.25.142: named crew (Config/Recruits); crew - #recruits = old unnamed deckhands
 		unlocked = { [Islands.StartIsland] = true },
+		firstSerpent = false, -- 0.1.370: the Bay Serpent rose by their ship on their first voyage out of Daybreak (BossService)
 		lastIsland = Islands.StartIsland,
 		dungeonCooldowns = {},
 		quest = { step = 1, progress = 0 }, -- main story (Config/Quests)

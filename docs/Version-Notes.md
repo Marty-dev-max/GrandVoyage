@@ -6515,3 +6515,35 @@ New version notes go at the END of the remake section.
     - Weapon-type styles (katana, slingshot, staff, mallet, pouch) stay normal weapon slots.
     - Checked offline: test.luau (new Hotbar martial checks) ALL CHECKS PASSED, selene 0 errors, ui_harness PC +
       phone NO RUNTIME ERRORS. Not checked in Studio.
+  * 0.1.439-remake (owner, 12 Dec, via the coordinator: cutscenes v3, part 1 = Castaway):
+    - Blur fix (owner's 2 screenshots looked soft): `Cutscene.Play` turns off every other enabled BlurEffect /
+      DepthOfFieldEffect in Lighting for the run (UIKit's window blur `UIBlur` stayed on when an intro was replayed
+      from Quests -> Memories or the Dev tab; also Menu DOF, Settings UltraDOF) and restores them after (not
+      GVUnderwaterBlur); Underwater keeps its blur off while the player attribute InCutscene is set.
+    - `Controllers/CutsceneSea` (new): `Wave` = a breaking wave as real water mass: per 5-stud slice opaque columns
+      (deep -> mid) under glass skins, a crest, a hollow face, a 7-segment lip arc, foam tip + cap, spray emitters;
+      windows rise / curl / crash, the crash in two beats (b1 the lip throws forward and plunges into the sea ahead,
+      b2 the wave collapses into a rolling whitewater surge), the break peels along the length (`peel`), parts placed
+      with BulkMoveTo every frame. `Rays` (light shafts under water), `Surf` (a sheet of foam running up the beach
+      over a wet band, `reach` / `period`), `Wake(ship)` (bow + side spray). Cutscene props `wavewall` / `rays` /
+      `surf` (an update hook per prop: `PropAnim`), ship `opt.wake`, `opt.capsize = {from, to, rollDeg, sink}`,
+      `opt.fall = -1` (mast falls to port), actor `spin` keys (tumble / roll about the root), fx "wood" (splinters).
+    - Score + beds: `def.music = {{f, key|false, gain, fade}}` crossfades channel cutMusic; `shot.beds = {{key, gain}}`
+      on cutBed1..3 per shot; both stopped in cleanup. Sound `{f, key, vol, pitch}`. Licensed ids (Config/Sounds
+      Cut*): APM scores Storm At Sea / Sad Story (Piano & Harp) / Cinematic Hopeful Gravitas Underscore; ProSoundEffects
+      heavy surf, underwater, shore surf, gulls, wave crashes, thunder, wood splinter / break / creak, rope creaks,
+      body + debris splashes, glugs, bubbles, gull squawk.
+    - Voice: `CS.Voice = "tts"` would speak each shot's line through AudioTextToSpeech (`def.voices[who]` = voice id,
+      pitch, speed); `false` (default) until the owner picks the voice source.
+    - Castaway re-directed (778 frames, card 730): 1 the ship sails into frame through the storm (wake, a swell far
+      behind) 2 on deck hugging the mast, the wave climbs over the far rail 3 slow-motion impact: the lip smashes the
+      deck, the mast snaps to port, the water throws you over the port rail (Cut_Thrown -> Cut_Flail, tumble spin)
+      4 sea-level: you plunge in the foreground, the ship rolls over and sinks behind 5 under: you roll face-up and
+      drift down (Cut_DriftUp), light shafts, last air 6 close above the face: the pendant slips past, you catch it,
+      black 7 dawn beach: washed up face-down (Cut_WashedUp), the surf runs over your legs, a gull hops over
+      8-9 Rowan walks in + the offered hand (shifted +130 frames). Wave shared by shots 1-4 via WAVE(path) (abs, yaw
+      ship + 90, rises from SL x 160 to 24, crash 194-244).
+    - New clips Cut_Flail / Cut_DriftUp / Cut_WashedUp: `preview = true` (runtime KeyframeSequence) until the Studio
+      slot uploads them; pose previews checked with tools/export_pose.luau + render_pose.py.
+    - Checked offline: test.luau ALL CHECKS PASSED, selene 0 errors, ui_harness NO RUNTIME ERRORS, wave cross-section
+      preview (PIL port of the update maths). NOT checked in Studio (OWNER PUBLISH holds the lock): frames come later.

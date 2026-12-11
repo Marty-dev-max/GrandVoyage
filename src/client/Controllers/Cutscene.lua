@@ -31,6 +31,7 @@ local State = require(script.Parent.Parent.State)
 local Atmos = require(script.Parent.Atmos)
 local Audio = require(script.Parent.Audio)
 local WorldCull = require(script.Parent.WorldCull)
+local SeaFX = require(script.Parent.CutsceneSea)
 
 local Cutscene = {}
 Cutscene.Playing = false
@@ -202,6 +203,25 @@ function Build.wave(folder, o)
 		end
 	end
 	pivotAt(m, CFrame.new())
+	return m
+end
+
+-- cutscenes v3 (owner 12 Dec): animated sea props (Controllers/CutsceneSea). Each returns its model; its per-frame
+-- placer goes in PropAnim[model] and runs after the prop is pivoted (updateProps)
+local PropAnim = setmetatable({}, { __mode = "k" })
+function Build.wavewall(folder, o)
+	local m, upd = SeaFX.Wave(folder, o)
+	PropAnim[m] = upd
+	return m
+end
+function Build.rays(folder, o)
+	local m, upd = SeaFX.Rays(folder, o)
+	PropAnim[m] = upd
+	return m
+end
+function Build.surf(folder, o)
+	local m, upd = SeaFX.Surf(folder, o)
+	PropAnim[m] = upd
 	return m
 end
 
@@ -1150,6 +1170,21 @@ local function burst(folder, kind, pos, n)
 			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 1) }),
 			Color = ColorSequence.new(hex("f4ecd8"), hex("d8c8a0")),
 			LightEmission = 0.05,
+		})
+	elseif kind == "wood" then -- cutscenes v3: splinters and planks bursting off a snapped mast / a smashed rail
+		e = emitter(p, {
+			Texture = Textures.px_cube or Textures.px_square,
+			Lifetime = NumberRange.new(0.8, 1.6),
+			Speed = NumberRange.new(10, 24),
+			SpreadAngle = Vector2.new(75, 75),
+			EmissionDirection = Enum.NormalId.Top,
+			Acceleration = V3(0, -45, 0),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-420, 420),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 0.25) }),
+			Squash = NumberSequence.new(1.6),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 1) }),
+			Color = ColorSequence.new(hex("c0a070"), hex("5a4030")),
 		})
 	elseif kind == "books" then -- books swept off a shelf
 		e = emitter(p, {
@@ -2203,6 +2238,9 @@ local function run(def, ctx, opts)
 			local model, top, splinters
 			if p.kind == "ship" then
 				model, top, splinters = Build.ship(sf, o)
+				if o.wake then -- under way: bow spray + froth along the hull
+					SeaFX.Wake(model, { power = o.wake })
+				end
 			elseif Build[p.kind] then
 				model = Build[p.kind](sf, o)
 			end
@@ -2212,7 +2250,7 @@ local function run(def, ctx, opts)
 						model:ScaleTo(model:GetScale() * p.scale)
 					end)
 				end
-				table.insert(s.props, { spec = p, model = model, top = top, splinters = splinters })
+				table.insert(s.props, { spec = p, model = model, top = top, splinters = splinters, anim = PropAnim[model] })
 			end
 		end
 		-- actors
@@ -2243,6 +2281,12 @@ local function run(def, ctx, opts)
 				end
 				table.insert(s.actors, entry)
 			end
+		end
+		-- cutscenes v3: ambience beds of the shot (looping licensed recordings, Config/Sounds Cut*), crossfaded per
+		-- shot on channels cutBed1..3: { { "Key", gain [, fade] } }
+		for i = 1, 3 do
+			local b = shot.beds and shot.beds[i]
+			Audio.Loop("cutBed" .. i, b and b[1] or nil, b and b[3] or 1.2, b and b[2] or 1)
 		end
 		-- the place: time of day, storm, rain
 		Atmos.SetClock(shot.clock)
@@ -2302,6 +2346,14 @@ local function run(def, ctx, opts)
 			local per = p.rock[3] or 60
 			local ph = fq / per * math.pi * 2
 			cf = cf * CFrame.new(0, 0.9 * math.sin(ph + 0.5), 0) * CFrame.Angles(rad(p.rock[1] * math.sin(ph)), 0, rad(p.rock[2] * math.sin(ph * 0.8 + 1.3)))
+		end
+		-- cutscenes v3: opt.capsize = { from, to, rollDeg, sinkStuds }: the ship rolls over onto its side (about its keel
+		-- line, slow then faster) and settles under the sea
+		local cap = p.opt and p.opt.capsize
+		if cap and fq > cap[1] then
+			local k = math.clamp((fq - cap[1]) / math.max(1, cap[2] - cap[1]), 0, 1)
+			local kr = k * k * (3 - 2 * k)
+			cf = cf * CFrame.new(0, -(cap[4] or 0) * k * k, 0) * CFrame.new(0, -3, 0) * CFrame.Angles(0, 0, rad((cap[3] or -140) * kr)) * CFrame.new(0, 3, 0)
 		end
 		if p.hop then
 			cf = cf * CFrame.new(0, math.abs(math.sin(fq * 0.35)) * 0.35, 0)
@@ -2365,8 +2417,12 @@ local function run(def, ctx, opts)
 				e.model.Parent = on and s.folder or nil
 			end
 			e.model:PivotTo(cf)
+			if e.anim then
+				e.anim(fq, cf)
+			end
 			if e.top and k >= 0 then -- hinge at the break point (0, 13, 5), the spar's centre 10.5 above it
-				e.top:PivotTo(cf * CFrame.new(0, 13, 5) * CFrame.Angles(rad(30 * k), 0, rad(-75 * k)) * CFrame.new(0, 10.5 - 1.2 * k, 0) * CFrame.Angles(0, 0, math.pi / 2))
+				local fall = (e.spec.opt or {}).fall or 1 -- cutscenes v3: -1 = the mast falls to port (the way the wave pushes)
+				e.top:PivotTo(cf * CFrame.new(0, 13, 5) * CFrame.Angles(rad(30 * k), 0, rad(-75 * k * fall)) * CFrame.new(0, 10.5 - 1.2 * k, 0) * CFrame.Angles(0, 0, math.pi / 2))
 			end
 		end
 	end
@@ -2389,6 +2445,10 @@ local function run(def, ctx, opts)
 				cf = CFrame.new(pos + V3(0, a.lift, 0)) * R
 			else
 				cf = CFrame.new(pos) * R * CFrame.new(0, e.actor.hip, 0)
+			end
+			if a.spin then -- cutscenes v3: { { f, { pitch, yaw, roll } } } through the keys, about the body's root (a tumble, a roll)
+				local sp = pathAt(a.spin, fq)
+				cf = cf * CFrame.Angles(0, rad(sp[2]), 0) * CFrame.Angles(rad(sp[1]), 0, 0) * CFrame.Angles(0, 0, rad(sp[3]))
 			end
 			e.actor.model:PivotTo(cf)
 			-- the clip: speed 0, time set by hand (twos)
@@ -2577,6 +2637,31 @@ local function run(def, ctx, opts)
 		end
 	end
 
+	-- cutscenes v3: spoken lines. Cfg.Voice = "tts" reads a shot's line with Roblox AudioTextToSpeech (def.voices[who]
+	-- = { voice = "<VoiceId>", pitch, speed }); off until the owner picks the voice source (Plan: cutscenes-v3)
+	local function speak(shot)
+		if Cfg.Voice ~= "tts" or not shot.line then
+			return
+		end
+		local v = def.voices and def.voices[shot.who or ""]
+		if not v then
+			return
+		end
+		pcall(function()
+			local tts = Instance.new("AudioTextToSpeech")
+			tts.Text = shot.speech or shot.line
+			tts.VoiceId = tostring(v.voice or "1")
+			tts.Pitch = v.pitch or 1
+			tts.Speed = v.speed or 1
+			tts.Volume = v.volume or 1.4
+			local out = Instance.new("AudioDeviceOutput")
+			local wire = Instance.new("Wire")
+			tts.Parent, out.Parent, wire.Parent = folder, folder, folder
+			wire.SourceInstance, wire.TargetInstance = tts, out
+			tts:Play()
+		end)
+	end
+
 	local function crossed(s, e, f)
 		return s.lastF < e and f >= e
 	end
@@ -2585,10 +2670,16 @@ local function run(def, ctx, opts)
 		local shot = s.def
 		for _, snd in ipairs(shot.sounds or {}) do
 			if crossed(s, snd[1], f) then
-				local sound = Audio.Play(snd[2], { volume = snd[3] or 1 })
+				local sound = Audio.Play(snd[2], { volume = snd[3] or 1, pitch = snd[4] })
 				if sound then
 					table.insert(ctx.sounds, sound)
 				end
+			end
+		end
+		-- the score: def.music = { { f, "Key" | false, gain, fade } } crossfades the cutMusic channel on that frame
+		for _, mk in ipairs(def.music or {}) do
+			if crossed(s, mk[1], f) then
+				Audio.Loop("cutMusic", mk[2] or nil, mk[4] or 1.5, mk[3] or 1)
 			end
 		end
 		for _, fl in ipairs(shot.flashes or {}) do
@@ -2628,6 +2719,7 @@ local function run(def, ctx, opts)
 			who.Text = string.upper(shot.who == "@player" and player.DisplayName or shot.who or "")
 			who.TextColor3 = (def.whoColor and def.whoColor[shot.who or ""]) or hex("ffd65a")
 			line.Text = shot.line
+			speak(shot)
 			for _, t in ipairs({ who, line }) do
 				Tween(t, 0.25, { TextTransparency = 0 })
 				Tween(t:FindFirstChildOfClass("UIStroke"), 0.25, { Transparency = 0 })
@@ -2817,6 +2909,10 @@ local function cleanup(ctx)
 	for _, c in ipairs(ctx.conns) do
 		c:Disconnect()
 	end
+	Audio.Loop("cutMusic", nil, 1.2)
+	for i = 1, 3 do
+		Audio.Loop("cutBed" .. i, nil, 1)
+	end
 	for _, s in ipairs(ctx.sounds) do
 		if s.Parent then
 			s:Destroy()
@@ -2895,8 +2991,26 @@ function Cutscene.Play(id, opts)
 	-- 0.1.232: local attribute (never replicated) other controllers read to keep their per-frame GUI off
 	-- (Readability switched the monster nameplates back on every RenderStepped, after the sweep)
 	player:SetAttribute("InCutscene", true)
+	-- 0.1.437 (owner, 12 Dec: "the Academy shot and the ship hold look heavily blurred"): a cutscene started from an
+	-- open window (Quests -> Memories -> Watch, Dev tab intro buttons) kept UIKit's window blur (UIBlur, Size 10) on
+	-- the whole film, and the title screen depth of field / Settings UltraDOF / the underwater blur could soften it too.
+	-- Every other blur and depth of field in Lighting is switched off for the film and put back after it; only our own
+	-- CutsceneBlur (a shot's `blur` = the castaway's eyes opening) stays. Underwater keeps its blur off while
+	-- InCutscene is set (it sets Enabled every frame).
+	local softFx = {}
+	for _, e in ipairs(Lighting:GetChildren()) do
+		if (e:IsA("BlurEffect") or e:IsA("DepthOfFieldEffect")) and e.Name ~= "CutsceneBlur" and e.Enabled then
+			softFx[e] = true
+			e.Enabled = false
+		end
+	end
 	local ctx = { conns = {}, sounds = {}, hiddenGuis = {}, hiddenParts = {}, core = {}, ownTransp = {} }
 	local ok, err = pcall(run, def, ctx, opts or {})
+	for e in pairs(softFx) do
+		if e.Parent and e.Name ~= "GVUnderwaterBlur" then
+			e.Enabled = true
+		end
+	end
 	if not ok then
 		warn("[Cutscene] " .. tostring(id) .. ": " .. tostring(err))
 	end

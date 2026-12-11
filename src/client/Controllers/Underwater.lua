@@ -123,7 +123,8 @@ function Underwater.Start()
 		end
 		local on = k > 0.01
 		cc.Enabled = on
-		blur.Enabled = on
+		-- 0.1.437: no soft blur in a cutscene (the castaway sinking shots stay sharp; Controllers/Cutscene)
+		blur.Enabled = on and Players.LocalPlayer:GetAttribute("InCutscene") ~= true
 		if on then
 			cc.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(110, 200, 245), k)
 			cc.Brightness = -0.06 * k

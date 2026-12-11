@@ -1766,6 +1766,52 @@ C.Cut_Prone = { rig = "R15", loop = true, priority = "Action", length = 48 * F, 
 	{ t = 48 * F, pose = { Head = { 0, 40, 0 }, RightUpperArm = { 25, 0, 25 }, RightLowerArm = { 20, 0, 0 }, LeftUpperArm = { 160, 0, -20 },
 		LeftLowerArm = { 15, 0, 0 }, RightUpperLeg = { 5, 0, 8 }, LeftUpperLeg = { -5, 0, -4 }, LeftLowerLeg = { -20, 0, 0 } } },
 } }
+-- cutscenes v3 (owner 12 Dec, Castaway: "thrown overboard by the wave, not jumping; while sinking turn face-up and
+-- drift down into the deep; a real washed-ashore pose"). preview = true until the Studio slot uploads them.
+C.Cut_Flail = { rig = "R15", loop = true, priority = "Action", preview = true, length = 16 * F, keys = { -- tumbling through the air, limbs windmilling
+	{ t = 0, pose = { UpperTorso = { 18, 0, 14 }, Head = { 22, 15, 0 }, RightUpperArm = { 160, 0, 55 }, RightLowerArm = { 25, 0, 0 },
+		LeftUpperArm = { 60, 0, -80 }, LeftLowerArm = { 40, 0, 0 }, RightUpperLeg = { 55, 0, 20 }, RightLowerLeg = { -70, 0, 0 },
+		LeftUpperLeg = { -25, 0, -18 }, LeftLowerLeg = { -35, 0, 0 } } },
+	{ t = 8 * F, pose = { UpperTorso = { 24, 0, -12 }, Head = { 28, -15, 0 }, RightUpperArm = { 70, 0, 85 }, RightLowerArm = { 45, 0, 0 },
+		LeftUpperArm = { 165, 0, -50 }, LeftLowerArm = { 20, 0, 0 }, RightUpperLeg = { -20, 0, 20 }, RightLowerLeg = { -30, 0, 0 },
+		LeftUpperLeg = { 60, 0, -15 }, LeftLowerLeg = { -80, 0, 0 } } },
+	{ t = 16 * F, pose = { UpperTorso = { 18, 0, 14 }, Head = { 22, 15, 0 }, RightUpperArm = { 160, 0, 55 }, RightLowerArm = { 25, 0, 0 },
+		LeftUpperArm = { 60, 0, -80 }, LeftLowerArm = { 40, 0, 0 }, RightUpperLeg = { 55, 0, 20 }, RightLowerLeg = { -70, 0, 0 },
+		LeftUpperLeg = { -25, 0, -18 }, LeftLowerLeg = { -35, 0, 0 } } },
+} }
+-- lying on the back in the water (the actor is turned face-up by its spin keys): the drag of sinking lifts the limbs
+-- toward the surface (= in front of the body), slack and swaying; the head lolls back
+C.Cut_DriftUp = { rig = "R15", loop = true, priority = "Action", preview = true, length = 72 * F, keys = {
+	{ t = 0, pose = { UpperTorso = { -6, 0, 0 }, Head = { -16, 6, 0 }, RightUpperArm = { 78, 0, 48 }, RightLowerArm = { 32, 0, 0 },
+		LeftUpperArm = { 70, 0, -55 }, LeftLowerArm = { 26, 0, 0 }, RightUpperLeg = { 28, 0, 8 }, RightLowerLeg = { -38, 0, 0 },
+		LeftUpperLeg = { 18, 0, -10 }, LeftLowerLeg = { -26, 0, 0 }, RightFoot = { -20, 0, 0 }, LeftFoot = { -15, 0, 0 } } },
+	{ t = 36 * F, pose = { UpperTorso = { -2, 0, 3 }, Head = { -10, -6, 0 }, RightUpperArm = { 92, 0, 40 }, RightLowerArm = { 44, 0, 0 },
+		LeftUpperArm = { 84, 0, -46 }, LeftLowerArm = { 36, 0, 0 }, RightUpperLeg = { 20, 0, 10 }, RightLowerLeg = { -30, 0, 0 },
+		LeftUpperLeg = { 30, 0, -8 }, LeftLowerLeg = { -42, 0, 0 }, RightFoot = { -12, 0, 0 }, LeftFoot = { -24, 0, 0 } } },
+	{ t = 72 * F, pose = { UpperTorso = { -6, 0, 0 }, Head = { -16, 6, 0 }, RightUpperArm = { 78, 0, 48 }, RightLowerArm = { 32, 0, 0 },
+		LeftUpperArm = { 70, 0, -55 }, LeftLowerArm = { 26, 0, 0 }, RightUpperLeg = { 28, 0, 8 }, RightLowerLeg = { -38, 0, 0 },
+		LeftUpperLeg = { 18, 0, -10 }, LeftLowerLeg = { -26, 0, 0 }, RightFoot = { -20, 0, 0 }, LeftFoot = { -15, 0, 0 } } },
+} }
+-- washed up face down (the actor is laid flat by rot -90): cheek on the sand, the near arm bent up by the face, the
+-- far arm limp along the side, one knee drawn up; slow shallow breaths, a finger twitch at the end of each breath
+C.Cut_WashedUp = { rig = "R15", loop = true, priority = "Action", preview = true, length = 72 * F, keys = {
+	{ t = 0, pose = { Head = { -8, 72, 0 }, UpperTorso = { 0, 0, 0 }, RightUpperArm = { 165, 0, 38 }, RightLowerArm = { 95, 0, 0 },
+		RightHand = { 0, 0, 10 }, LeftUpperArm = { -8, 0, -12 }, LeftLowerArm = { 12, 0, 0 }, RightUpperLeg = { 18, 0, 42 },
+		RightLowerLeg = { -45, 0, 0 }, LeftUpperLeg = { -4, 0, -6 }, LeftLowerLeg = { -8, 0, 0 }, RightFoot = { 20, 0, 0 },
+		LeftFoot = { 35, 0, 0 } } },
+	{ t = 36 * F, pose = { Head = { -10, 72, 0 }, UpperTorso = { 3, 0, 0, 0, 0.04, 0 }, RightUpperArm = { 165, 0, 38 }, RightLowerArm = { 95, 0, 0 },
+		RightHand = { 0, 0, 10 }, LeftUpperArm = { -8, 0, -12 }, LeftLowerArm = { 12, 0, 0 }, RightUpperLeg = { 18, 0, 42 },
+		RightLowerLeg = { -45, 0, 0 }, LeftUpperLeg = { -4, 0, -6 }, LeftLowerLeg = { -8, 0, 0 }, RightFoot = { 20, 0, 0 },
+		LeftFoot = { 35, 0, 0 } } },
+	{ t = 60 * F, pose = { Head = { -8, 72, 0 }, UpperTorso = { 0, 0, 0 }, RightUpperArm = { 165, 0, 38 }, RightLowerArm = { 95, 0, 0 },
+		RightHand = { 0, 0, 24 }, LeftUpperArm = { -8, 0, -12 }, LeftLowerArm = { 12, 0, 0 }, RightUpperLeg = { 18, 0, 42 },
+		RightLowerLeg = { -45, 0, 0 }, LeftUpperLeg = { -4, 0, -6 }, LeftLowerLeg = { -8, 0, 0 }, RightFoot = { 20, 0, 0 },
+		LeftFoot = { 35, 0, 0 } } },
+	{ t = 72 * F, pose = { Head = { -8, 72, 0 }, UpperTorso = { 0, 0, 0 }, RightUpperArm = { 165, 0, 38 }, RightLowerArm = { 95, 0, 0 },
+		RightHand = { 0, 0, 10 }, LeftUpperArm = { -8, 0, -12 }, LeftLowerArm = { 12, 0, 0 }, RightUpperLeg = { 18, 0, 42 },
+		RightLowerLeg = { -45, 0, 0 }, LeftUpperLeg = { -4, 0, -6 }, LeftLowerLeg = { -8, 0, 0 }, RightFoot = { 20, 0, 0 },
+		LeftFoot = { 35, 0, 0 } } },
+} }
 C.Cut_LeanLook = { rig = "R15", priority = "Action", length = 24 * F, keys = { -- Rowan bends over the castaway, lantern out
 	{ t = 0, pose = { RightUpperArm = { 20, 0, 8 }, RightLowerArm = { 30, 0, 0 } } },
 	{ t = 12 * F, pose = { UpperTorso = { -32, 0, 0 }, Head = { 15, 0, 0 }, RightUpperArm = { 55, 0, 12 }, RightLowerArm = { 35, 0, 0 },

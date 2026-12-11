@@ -25,6 +25,9 @@ CS.FPS = 24
 -- Impacts still hold 2 frames. Clips are resampled smooth (Modules/AnimBuild.Smooth) and one-shot clips breathe
 -- once over ("<clip>_Hold", Config/AnimClips).
 CS.Twos = false
+-- cutscenes v3: spoken dialogue. "tts" = Roblox AudioTextToSpeech reads each shot's line with the voice in
+-- def.voices[who] (no upload); false = subtitles only. Off until the owner picks the voice source.
+CS.Voice = false
 CS.Order = { "Castaway", "MarineCadet", "BountyHunter", "Outlaw", "RelicSeeker" }
 
 local DAYBREAK = { x = 0, z = 0, yaw = 180, scale = 1.5 }
@@ -33,115 +36,200 @@ local BEACH = { -213, -97 } -- the Daybreak beach the castaway washes up on
 
 CS.List = {}
 
+-- cutscenes v3 (owner 12 Dec, Castaway): the ship sails INTO frame; a wave rises on the far side, a real mass of water
+-- (Controllers/CutsceneSea Wave), curls and smashes onto the main mast, which snaps; you are THROWN overboard by the
+-- water (tumbling, not jumping); the ship capsizes; you hit the sea and go under, roll face-up and drift down into the
+-- deep, the pendant slips up past your face and you catch it; then a real washed-ashore pose on the dawn beach.
+-- SL(x, y, z) = a point given in the ship's own frame (x = starboard, z = aft, y = up from its deck) while it lies at
+-- { 0, 3, 0 } yaw SHIP_YAW, as an abs anchor offset: things that must not ride the ship's rocking (the wave, the hero
+-- falling clear of it) use it.
+local SHIP_YAW = 35
+local function SL(x, y, z)
+	local r = math.rad(SHIP_YAW)
+	return { x * math.cos(r) + z * math.sin(r), y + 3, -x * math.sin(r) + z * math.cos(r) }
+end
+local function SHIP_AT(d) -- d studs along the bow line from where it lies (negative = astern)
+	local r = math.rad(SHIP_YAW)
+	return { -math.sin(r) * d, 3, -math.cos(r) * d }
+end
+-- the breaking wave: one shared spec, so every shot sees the same water at the same frame; it rolls in from starboard
+local function WAVE(path)
+	return { kind = "wavewall", path = path, abs = true, yaw = SHIP_YAW + 90,
+		opt = { length = 96, height = 23, step = 5, rise = { 30, 196 }, curl = { 146, 198 }, crash = { 194, 244 }, spray = 1.2 } }
+end
+local function WAVE_SL(x)
+	local p = SL(x, 0, 4)
+	return { p[1], 0, p[3] }
+end
+
 CS.List.Castaway = {
 	origin = "Castaway",
 	title = "CASTAWAY",
 	line = "Nobody knows where you came from. Not even you.",
-	frames = 648,
+	frames = 778,
 	frame = DAYBREAK,
 	-- 0.1.197 (owner: "the spawn after character creation should follow the story"): where the first spawn lands, = where
 	-- the last shot leaves the hero. Anchor units like the shots; look = a direction in the same frame, or lookNpc =
 	-- an NPC role on the island to face (OriginService.SpawnCFrame)
 	land = { at = { -213, -97 }, lookNpc = "Guide" }, -- on the beach where Rowan found you, facing his camp
-	card = { from = 600 },
+	card = { from = 730 },
 	whoColor = { Rowan = Color3.fromRGB(255, 214, 90) },
+	voices = { Rowan = { voice = "3", pitch = 0.92, speed = 0.95 } },
+	-- the score (Config/Sounds Cut*: APM): the storm, the deep (piano + harp), a hopeful dawn
+	music = { { 0, "CutMusicStorm", 1, 2 }, { 336, "CutMusicDeep", 1, 2.5 }, { 470, false, 1, 1.5 }, { 492, "CutMusicDawn", 1, 3 } },
 	shots = {
-		{ -- 1: a merchant ship rolls in a black storm, lightning
-			n = 1, from = 0, to = 96, pace = "twos", ones = {}, impact = { 40 },
-			anchor = SEA, sea = true, clock = 23, storm = 1, rain = 700, flashes = { 40, 76 },
+		{ -- 1: a merchant ship sails into frame through a black storm, lightning; far behind it the sea heaves up
+			n = 1, from = 0, to = 120, pace = "twos", ones = {}, impact = { 40 },
+			anchor = SEA, sea = true, clock = 23, storm = 1, rain = 700, flashes = { 40, 92 },
 			props = {
-				{ id = "ship", kind = "ship", at = { 0, 3, 0 }, abs = true, yaw = 35, rot = { 9, 0, 20 }, rock = { 4, 7, 60 }, opt = { hull = "4A3428" } },
-				{ kind = "wave", at = { 8, -1, -34 }, abs = true, yaw = 20, opt = { length = 60 } },
+				{ id = "ship", kind = "ship", path = { { 0, SHIP_AT(-104) }, { 120, SHIP_AT(0) } }, linear = true, abs = true, yaw = SHIP_YAW,
+					rot = { 9, 0, 20 }, rock = { 4, 7, 60 }, opt = { hull = "4A3428", wake = 1 } },
+				WAVE({ { 0, WAVE_SL(160) }, { 120, WAVE_SL(100) } }),
 			},
-			cam = { { 0, { -66, 12, 46 }, { 0, 9, 0 }, 42 }, { 96, { -57, 10.5, 39 }, { 0, 8.5, 0 }, 40 } },
-			sounds = { { 0, "WindGust", 0.8 }, { 2, "ShipCreak", 0.6 }, { 42, "ThunderCrack", 1 }, { 78, "ThunderCrack", 0.7 } },
+			cam = { { 0, { -66, 12, 46 }, { 10, 9, 14 }, 42 }, { 120, { -58, 10.5, 39 }, { 0, 8.5, 0 }, 40 } },
+			beds = { { "CutBedStormSurf", 1 } },
+			sounds = { { 0, "WindGust", 0.8 }, { 6, "ShipCreak", 0.6 }, { 40, "CutThunder", 1 }, { 60, "CutHullGroan", 0.5 },
+				{ 92, "ThunderCrack", 0.7 }, { 100, "CutRopeCreak", 0.6 } },
 		},
-		{ -- 2: the hero clings to the rail, the main mast cracks
-			n = 2, from = 96, to = 168, pace = "twos", ones = { { 128, 140 } }, impact = { 132 },
-			anchor = SEA, sea = true, clock = 23, storm = 1, rain = 700, flashes = { 110 },
+		{ -- 2: on deck you hug the main mast; across the ship a wall of water climbs over the far rail
+			n = 2, from = 120, to = 200, pace = "twos", ones = {}, impact = {},
+			anchor = SEA, sea = true, clock = 23, storm = 1, rain = 700, flashes = { 140 },
 			props = {
-				{ id = "ship", kind = "ship", at = { 0, 3, 0 }, abs = true, yaw = 35, rot = { 9, 0, 20 }, rock = { 4, 7, 60 }, opt = { hull = "4A3428", breakAt = 130, breakTo = 142, torn = true } },
+				{ id = "ship", kind = "ship", at = { 0, 3, 0 }, abs = true, yaw = SHIP_YAW, rot = { 9, 0, 20 }, rock = { 4, 7, 60 }, opt = { hull = "4A3428", torn = true } },
+				WAVE({ { 120, WAVE_SL(100) }, { 200, WAVE_SL(24) } }),
 			},
 			actors = {
-				{ id = "hero", expr = { { 96, "Fear" } }, player = true, on = "ship", at = { 4.6, 0.2, 2 }, yaw = -90, clips = { { 96, "Cut_GripRail" } } },
+				{ id = "hero", expr = { { 120, "Fear" }, { 176, "Surprised" } }, player = true, on = "ship", at = { -1.3, 0.2, 5 }, yaw = -90,
+					clips = { { 120, "Cut_GripRail" } } },
 			},
-			cam = { { 96, { 10.5, 4.6, -3.5 }, { 3.0, 7.0, 3.5 }, 55, on = "ship" }, { 168, { 9.6, 4.2, -2.4 }, { 3.0, 7.8, 3.5 }, 52, on = "ship" } },
-			sounds = { { 98, "ShipCreak", 0.9 }, { 112, "ThunderCrack", 0.6 }, { 130, "ShipHit", 1 }, { 134, "HammerThud", 0.8 } },
+			cam = { { 120, { -8.5, 4.2, 9.6 }, { 10, 10, 3 }, 62, on = "ship" }, { 200, { -7.6, 3.4, 9.0 }, { 10, 15.5, 3 }, 58, on = "ship" } },
+			beds = { { "CutBedStormSurf", 1 } },
+			sounds = { { 122, "CutRopeCreak", 0.8 }, { 140, "CutThunder", 0.7 }, { 150, "CutHullGroan", 0.7 }, { 168, "CutWaveRoar", 1 } },
 		},
-		{ -- 3: a wave throws the hero overboard (slow motion)
-			n = 3, from = 168, to = 240, pace = "twos", ones = { { 168, 200 } }, impact = { 176 },
+		{ -- 3: IMPACT (slow motion): the lip smashes onto the deck, the mast snaps, the water throws you over the port rail
+			n = 3, from = 200, to = 262, pace = "twos", ones = { { 200, 240 } }, impact = { 208 },
 			anchor = SEA, sea = true, clock = 23, storm = 1, rain = 700,
 			props = {
-				{ id = "ship", kind = "ship", at = { 0, 3, 0 }, abs = true, yaw = 35, rot = { 9, 0, 20 }, rock = { 4, 7, 60 }, opt = { hull = "4A3428", broken = true, torn = true } },
+				{ id = "ship", kind = "ship", at = { 0, 3, 0 }, abs = true, yaw = SHIP_YAW, rot = { 9, 0, 20 }, rock = { 4, 7, 60 },
+					opt = { hull = "4A3428", breakAt = 208, breakTo = 228, fall = -1, torn = true } },
+				WAVE({ { 200, WAVE_SL(24) }, { 208, WAVE_SL(9) }, { 236, WAVE_SL(-8) }, { 262, WAVE_SL(-24) } }),
 			},
 			actors = {
-				{ id = "hero", expr = { { 168, "Pain" } }, player = true, on = "ship", yaw = -90, clips = { { 168, "Cut_Thrown", 0.5 } },
-					path = { { 168, { 10.5, 1.5, 1.5 } }, { 186, { 13.5, 3.2, 2.0 } }, { 210, { 17.0, -2.5, 2.6 } }, { 240, { 18.0, -9.0, 2.8 } } } },
+				{ id = "hero", expr = { { 200, "Fear" }, { 208, "Pain" } }, player = true, on = "ship", yaw = -90,
+					clips = { { 200, "Cut_GripRail" }, { 208, "Cut_Thrown", 0.8 }, { 220, "Cut_Flail" } },
+					path = { { 200, { -1.3, 0.2, 5 } }, { 208, { -1.3, 0.2, 5 } }, { 214, { -3.6, 3.4, 5.4 } }, { 228, { -9.5, 6.6, 6.0 } },
+						{ 246, { -15, 4.2, 6.6 } }, { 262, { -18.5, 0.5, 7 } } },
+					spin = { { 200, { 0, 0, 0 } }, { 208, { 0, 0, 0 } }, { 228, { -30, 20, 60 } }, { 262, { -140, 40, 150 } } } },
 			},
-			fx = { { 174, "splash", on = "ship", at = { 9.5, 0, 1.5 }, n = 40 }, { 206, "splash", on = "ship", at = { 17, -3.5, 2.6 }, n = 60 },
-				-- 0.1.389 (owner: "a splash when he hits the water"): the game's sea splash (crown, column, wave ring, froth)
-				{ 207, "plunge", on = "ship", at = { 17, -3.5, 2.6 }, power = 2 } },
-			cam = { { 168, { 26, 4.5, -14 }, { 12.5, 2.5, 1.5 }, 56, on = "ship", roll = -8 }, { 240, { 27, 2.0, -13 }, { 17.0, -3.0, 2.6 }, 58, on = "ship", roll = -4 } }, -- run 3: pulled back (was cropped)
-			sounds = { { 170, "WaterGush", 1 }, { 176, "ImpactThump", 0.8 }, { 206, "Splash", 1 }, { 210, "WaterPlunge", 1 } },
+			fx = { { 206, "splash", on = "ship", at = { 5, 2, 4 }, n = 90 }, { 208, "wood", on = "ship", at = { 0, 13, 5 }, n = 50 },
+				{ 210, "splash", on = "ship", at = { 0, 10, 5 }, n = 70 }, { 214, "splash", on = "ship", at = { -5, 2, 6 }, n = 60 } },
+			cam = { { 200, { -27, 9.5, -30 }, { 2, 9, 4 }, 56, on = "ship" }, { 262, { -25, 6.5, -26 }, { -8, 4, 6 }, 58, on = "ship", roll = -6 } },
+			beds = { { "CutBedStormSurf", 1 } },
+			sounds = { { 200, "CutWaveRoar", 1 }, { 205, "CutWaveCrash", 1 }, { 208, "CutMastCrack", 1 }, { 209, "CutWoodSplinter", 1 },
+				{ 214, "ImpactThump", 0.7 }, { 222, "CutHullGroan", 0.9 }, { 232, "WindGust", 0.6 } },
 		},
-		{ -- 4: under water, the compass pendant slips off and sinks, the hand catches it, fade to black
-			n = 4, from = 240, to = 360, pace = "twos", ones = { { 300, 316 } }, impact = {},
-			anchor = SEA, sea = true, clock = 23, underwater = true, fadeOut = { 330, 356 },
+		{ -- 4: you hit the sea in the foreground; behind you the ship rolls over and goes down
+			n = 4, from = 262, to = 336, pace = "twos", ones = {}, impact = {},
+			anchor = SEA, sea = true, clock = 23, storm = 1, rain = 700, flashes = { 300 },
 			props = {
-				{ id = "pendant", kind = "pendant", abs = true, yaw = 20, rot = { 20, 0, 10 },
-					path = { { 240, { 0.6, -7.2, -1.0 } }, { 300, { 0.6, -10.6, -1.3 } }, { 312, { 0.6, -11.0, -1.4 } } }, grabAt = { 312, "hero", "RightHand" } },
+				{ id = "ship", kind = "ship", at = { 0, 3, 0 }, abs = true, yaw = SHIP_YAW, rot = { 9, 0, 20 }, rock = { 4, 7, 60 },
+					opt = { hull = "4A3428", broken = true, torn = true, capsize = { 266, 336, 150, 10 } } },
+				WAVE({ { 262, WAVE_SL(-24) }, { 336, WAVE_SL(-70) } }),
+				{ kind = "debris", at = SL(-14, -3, 9), abs = true, opt = { seed = 4, n = 6 } },
 			},
 			actors = {
-				-- 0.1.389 (owner: "a drowning face, air bubbles from the mouth"): cheeks puffed on the last breath, it bursts
-				-- out (Gasp + a big mouth burst), puffs again, then the drowning face, until the pendant catches his eye
-				{ id = "hero", expr = { { 240, "PuffCheeks" }, { 258, "Gasp" }, { 266, "PuffCheeks" }, { 280, "Drowning" }, { 300, "Determined" } },
-					player = true, abs = true, yaw = 0, clips = { { 240, "Cut_Sink" }, { 300, "Cut_SwimReach" } },
-					path = { { 240, { 0.2, -8.0, 2.6 } }, { 360, { 0.2, -10.2, 2.4 } } } },
+				{ id = "hero", expr = { { 262, "Pain" } }, player = true, abs = true, yaw = SHIP_YAW - 90,
+					clips = { { 262, "Cut_Flail" }, { 274, "Cut_Sink" } },
+					path = { { 262, SL(-18.5, 0.5, 7) }, { 274, SL(-21, -3.2, 7.4) }, { 300, SL(-22, -8, 7.6) }, { 336, SL(-22.4, -10, 7.6) } },
+					spin = { { 262, { -140, 40, 150 } }, { 274, { -190, 50, 180 } }, { 336, { -230, 60, 200 } } } },
 			},
-			fx = { { 242, "bubbles", abs = true, at = { 0.2, -9, 2.4 }, n = 40 }, { 246, "breath", actor = "hero", n = 6 },
-				{ 258, "breath", actor = "hero", n = 24 }, { 272, "breath", actor = "hero", n = 7 }, { 281, "breath", actor = "hero", n = 16 },
-				{ 292, "breath", actor = "hero", n = 5 } },
-			cam = { { 240, { -1.5, -17.5, -3.5 }, { 0.4, -9.5, 0.6 }, 60 }, { 360, { -1.2, -16.0, -2.6 }, { 0.4, -10.4, 0.2 }, 56 } },
-			sounds = {}, -- the plunge + muffled ambience come from Controllers/Underwater (the camera is under the sea)
+			fx = { { 274, "plunge", abs = true, at = SL(-21, -3, 7.4), power = 2.2 }, { 276, "bubbles", abs = true, at = SL(-21, -5, 7.4), n = 50 },
+				{ 300, "splash", abs = true, at = SL(-6, -3, 5), n = 80 }, { 318, "splash", abs = true, at = SL(0, -3, -6), n = 60 } },
+			cam = { { 262, { -24, 1.6, 26 }, { -6, 2, 8 }, 52 }, { 336, { -23, 1.0, 24.5 }, { -5, 0.5, 7 }, 54 } },
+			beds = { { "CutBedStormSurf", 1 } },
+			sounds = { { 264, "CutHullGroan", 1 }, { 274, "CutBodySplash", 1 }, { 276, "Splash", 0.6 }, { 290, "CutWoodSplinter", 0.7 },
+				{ 300, "CutDebrisSplash", 0.9 }, { 300, "ThunderCrack", 0.6 }, { 318, "CutWaveRoar", 0.6 } },
 		},
-		{ -- 5: dawn on the Daybreak beach, the hero lies face down, a gull walks over to look
-			n = 5, from = 360, to = 456, pace = "twos", ones = {}, impact = {},
-			anchor = BEACH, clock = 6.4, fadeIn = { 360, 380 },
+		{ -- 5: under: you roll face-up and drift down into the deep, shafts of light above, the last air leaving
+			n = 5, from = 336, to = 410, pace = "twos", ones = {}, impact = {},
+			anchor = SEA, sea = true, clock = 23, underwater = true, fadeIn = { 336, 342 },
+			props = {
+				{ kind = "rays", at = { 0, -0.6, 0 }, abs = true, opt = { n = 11, spread = 26, seed = 5 } },
+			},
+			actors = {
+				{ id = "hero", expr = { { 336, "Gasp" }, { 352, "PuffCheeks" }, { 372, "Drowning" }, { 398, "PuffCheeks" } },
+					player = true, abs = true, yaw = 0, clips = { { 336, "Cut_Sink" }, { 362, "Cut_DriftUp" } },
+					path = { { 336, { 0.2, -4, 2.6 } }, { 410, { 0.2, -11.5, 2.6 } } },
+					spin = { { 336, { 40, 0, -30 } }, { 360, { 70, 0, 18 } }, { 386, { 92, 0, 0 } }, { 410, { 94, 0, 2 } } } },
+			},
+			fx = { { 338, "bubbles", abs = true, at = { 0.2, -4, 2.6 }, n = 60 }, { 350, "breath", actor = "hero", n = 24 },
+				{ 372, "breath", actor = "hero", n = 8 }, { 396, "breath", actor = "hero", n = 10 } },
+			cam = { { 336, { -6.5, -23, -8 }, { 0.2, -5, 2.6 }, 56 }, { 410, { -5.2, -25, -6 }, { 0.2, -11, 2.6 }, 50 } },
+			beds = { { "CutBedUnderwater", 1 } },
+			sounds = { { 337, "CutGlugs", 1 }, { 350, "CutBubbles", 0.9 }, { 380, "CutBubbles", 0.5 } },
+		},
+		{ -- 6: close on your face: drowning, then the pendant slips up past it; your hand closes on it; black
+			n = 6, from = 410, to = 490, pace = "twos", ones = { { 446, 466 } }, impact = {},
+			anchor = SEA, sea = true, clock = 23, underwater = true, fadeOut = { 468, 490 },
+			props = {
+				{ kind = "rays", at = { 0, -0.6, 0 }, abs = true, opt = { n = 9, spread = 20, seed = 8 } },
+				{ id = "pendant", kind = "pendant", abs = true, yaw = 20, rot = { 20, 0, 10 },
+					path = { { 410, { 0.3, -10.6, 2.3 } }, { 450, { 0.6, -11.9, 2.0 } }, { 462, { 0.6, -12.3, 2.0 } } }, grabAt = { 462, "hero", "RightHand" } },
+			},
+			actors = {
+				{ id = "hero", expr = { { 410, "Drowning" }, { 446, "Determined" } }, player = true, abs = true, yaw = 0,
+					clips = { { 410, "Cut_DriftUp" }, { 448, "Cut_SwimReach" } },
+					path = { { 410, { 0.2, -11.5, 2.6 } }, { 490, { 0.2, -15.5, 2.6 } } },
+					spin = { { 410, { 94, 0, 2 } }, { 490, { 96, 0, 6 } } } },
+			},
+			fx = { { 418, "breath", actor = "hero", n = 16 }, { 436, "breath", actor = "hero", n = 6 } },
+			cam = { { 410, { -2.4, -7.6, 6.4 }, { 0.3, -11.6, 3.6 }, 46 }, { 490, { -2.1, -11.4, 6.1 }, { 0.3, -15.4, 3.6 }, 40 } }, -- above the face, looking down at it
+			beds = { { "CutBedUnderwater", 1 } },
+			sounds = { { 418, "CutBubbles", 0.8 }, { 462, "Bell", 0.25 } },
+		},
+		{ -- 7: dawn on the Daybreak beach: you lie washed up, the surf running over your legs, a gull walks over to look
+			n = 7, from = 490, to = 586, pace = "twos", ones = {}, impact = {},
+			anchor = BEACH, clock = 6.4, fadeIn = { 490, 512 },
 			props = {
 				{ kind = "gull", at = { -1.6, 0, 3.0 }, face = { 1.5, 1.2 }, scale = 0.75, hop = true },
 				{ kind = "debris", at = { -6, 0, -6 }, opt = { seed = 2, n = 5 } },
+				{ kind = "surf", at = { -4.2, 0.05, -4.2 }, face = { 10, 10 }, opt = { width = 34, reach = 5.5, period = 110 } },
 			},
 			actors = {
-				{ id = "hero", expr = { { 360, "Dazed" } }, player = true, at = { 0, 0, 0 }, face = { 10, 10 }, rot = { -90, 0, 0 }, lift = 0.7, clips = { { 360, "Cut_Prone" } } },
+				{ id = "hero", expr = { { 490, "Dazed" } }, player = true, at = { 0, 0, 0 }, face = { 10, 10 }, rot = { -90, 0, 0 }, lift = 0.7, clips = { { 490, "Cut_WashedUp" } } },
 			},
-			cam = { { 360, { -24, 9, -12 }, { 2, 1.5, 2 }, 40 }, { 456, { -20.5, 7.6, -9.5 }, { 2, 1.4, 2 }, 38 } },
-			sounds = { { 364, "WaterSurface", 0.5 }, { 420, "WaterSurface", 0.4 } },
+			cam = { { 490, { -24, 9, -12 }, { 2, 1.5, 2 }, 40 }, { 586, { -20.5, 7.6, -9.5 }, { 2, 1.4, 2 }, 38 } },
+			beds = { { "CutBedShore", 1 }, { "CutBedGulls", 1 } },
+			sounds = { { 520, "CutGullSquawk", 0.6 }, { 560, "CutGullSquawk", 0.4 } },
 		},
-		{ -- 6: low angle from the sand: Rowan's boots and lantern walk in, he bends down
-			n = 6, from = 456, to = 576, pace = "twos", ones = {}, impact = {},
+		{ -- 8: low angle from the sand: Rowan's boots and lantern walk in, he bends down
+			n = 8, from = 586, to = 706, pace = "twos", ones = {}, impact = {},
 			anchor = BEACH, clock = 6.4,
-			who = "Rowan", line = "Still breathing? Then the sea isn't done with you yet.", lineFrom = 516,
+			who = "Rowan", line = "Still breathing? Then the sea isn't done with you yet.", lineFrom = 646,
 			props = {
 				{ kind = "gull", at = { -1.6, 0, 3.0 }, face = { 1.5, 1.2 }, scale = 0.75 },
+				{ kind = "surf", at = { -4.2, 0.05, -4.2 }, face = { 10, 10 }, opt = { width = 34, reach = 5.5, period = 110 } },
 			},
 			actors = {
-				{ id = "hero", expr = { { 456, "Dazed" } }, player = true, at = { 0, 0, 0 }, face = { 10, 10 }, rot = { -90, 0, 0 }, lift = 0.7, clips = { { 456, "Cut_Prone" } } },
-				{ id = "rowan", expr = { { 456, "Focused" } }, npc = "Rowan", face = { 2.2, 2.2 }, hold = { R = "lantern" },
-					clips = { { 456, "Loco_Walk" }, { 508, "Cut_LeanLook" } },
-					path = { { 456, { 13, 0, 13 } }, { 508, { 5.6, 0, 5.6 } } } },
+				{ id = "hero", expr = { { 586, "Dazed" } }, player = true, at = { 0, 0, 0 }, face = { 10, 10 }, rot = { -90, 0, 0 }, lift = 0.7, clips = { { 586, "Cut_WashedUp" } } },
+				{ id = "rowan", expr = { { 586, "Focused" } }, npc = "Rowan", face = { 2.2, 2.2 }, hold = { R = "lantern" },
+					clips = { { 586, "Loco_Walk" }, { 638, "Cut_LeanLook" } },
+					path = { { 586, { 13, 0, 13 } }, { 638, { 5.6, 0, 5.6 } } } },
 			},
 			-- run 4: a step back + aimed higher (Rowan filled the frame, a sand bank behind him read as a wall)
-			cam = { { 456, { -0.5, 0.9, 11.0 }, { 5.0, 4.4, 5.0 }, 62, snap = true }, { 576, { -0.1, 1.0, 10.4 }, { 5.0, 5.2, 5.0 }, 58, snap = true } },
-			sounds = { { 462, "StepSand", 0.7 }, { 474, "StepSand", 0.7 }, { 486, "StepSand", 0.7 }, { 498, "StepSand", 0.7 }, { 508, "StepSand", 0.5 } },
+			cam = { { 586, { -0.5, 0.9, 11.0 }, { 5.0, 4.4, 5.0 }, 62, snap = true }, { 706, { -0.1, 1.0, 10.4 }, { 5.0, 5.2, 5.0 }, 58, snap = true } },
+			beds = { { "CutBedShore", 1 }, { "CutBedGulls", 0.8 } },
+			sounds = { { 592, "StepSand", 0.7 }, { 604, "StepSand", 0.7 }, { 616, "StepSand", 0.7 }, { 628, "StepSand", 0.7 }, { 638, "StepSand", 0.5 } },
 		},
-		{ -- 7: through the hero's eyes, blurry then sharp: Rowan holds out a hand -> title card
-			n = 7, from = 576, to = 648, pace = "twos", ones = {}, impact = {},
-			anchor = BEACH, clock = 6.4, blur = { 576, 600, 24 },
+		{ -- 9: through the hero's eyes, blurry then sharp: Rowan holds out a hand -> title card
+			n = 9, from = 706, to = 778, pace = "twos", ones = {}, impact = {},
+			anchor = BEACH, clock = 6.4, blur = { 706, 730, 24 },
 			actors = {
-				{ id = "rowan", expr = { { 576, "Smile" } }, npc = "Rowan", at = { 4.8, 0, 4.8 }, face = { 2.0, 2.0 }, hold = { L = "lantern" }, clips = { { 576, "Cut_OfferHand" } } },
+				{ id = "rowan", expr = { { 706, "Smile" } }, npc = "Rowan", at = { 4.8, 0, 4.8 }, face = { 2.0, 2.0 }, hold = { L = "lantern" }, clips = { { 706, "Cut_OfferHand" } } },
 			},
-			cam = { { 576, { 1.2, 1.0, 1.2 }, { 3.9, 4.2, 3.9 }, 64, snap = true }, { 648, { 1.3, 1.3, 1.3 }, { 4.0, 4.4, 4.0 }, 60, snap = true } }, -- run 3: a step further back
-			sounds = { { 600, "RewardLegend", 0.6 } },
+			cam = { { 706, { 1.2, 1.0, 1.2 }, { 3.9, 4.2, 3.9 }, 64, snap = true }, { 778, { 1.3, 1.3, 1.3 }, { 4.0, 4.4, 4.0 }, 60, snap = true } }, -- run 3: a step further back
+			beds = { { "CutBedShore", 0.8 }, { "CutBedGulls", 0.6 } },
+			sounds = { { 730, "RewardLegend", 0.6 } },
 		},
 	},
 }

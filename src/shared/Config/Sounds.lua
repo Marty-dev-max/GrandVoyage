@@ -351,4 +351,27 @@ add("CookSizzle", "SFX", 0.35, "", { id = "rbxassetid://9119166424", pitch = 0.9
 add("PetSummon", "SFX", 0.4, "", { id = "rbxassetid://9112872239", pitch = 0.9, rolloff = 90, use = "3D" }) -- Small Bubbles Water Surface Float Up Pop 5
 add("PetCapture", "SFX", 0.5, "", { id = "rbxassetid://9113251117", rolloff = 120, use = "3D" }) -- Bag Grab Quick 8
 
+-- Cutscenes v3 (owner 12 Dec: "film-grade sound, music per scene"): licensed Creator Store audio only.
+-- Scores = APM Music (APMOfficial), beds + effects = ProSoundEffects. Played by Controllers/Cutscene: def.music on the
+-- cutMusic channel, shot.beds on cutBed1..3, shot.sounds one-shots.
+add("CutMusicStorm", "Music", 0.5, "", { looped = true, id = "rbxassetid://1838120739" }) -- Storm At Sea (APM)
+add("CutMusicDeep", "Music", 0.55, "", { looped = true, id = "rbxassetid://1838577168" }) -- Sad Story (Piano & Harp) (APM)
+add("CutMusicDawn", "Music", 0.45, "", { looped = true, id = "rbxassetid://84002131639340" }) -- Cinematic Hopeful Gravitas Underscore Ambient Only (APM)
+add("CutBedStormSurf", "Ambience", 0.75, "", { looped = true, id = "rbxassetid://9126201834" }) -- Waves Long Rolling In Constantly Heavy Surf
+add("CutBedUnderwater", "Ambience", 0.65, "", { looped = true, id = "rbxassetid://9112889917" }) -- Underwater Ambience 1
+add("CutBedShore", "Ambience", 0.55, "", { looped = true, id = "rbxassetid://9119679585" }) -- Surf Waves Crash On Shore Constant In Away 5
+add("CutBedGulls", "Ambience", 0.28, "", { looped = true, id = "rbxassetid://9118858002" }) -- Seagulls 1
+add("CutWaveCrash", "SFX", 1, "", { id = "rbxassetid://9120611452" }) -- Wave Crashes Single Large Impacts 6
+add("CutWaveRoar", "SFX", 0.9, "", { id = "rbxassetid://9120610956" }) -- Wave Crash 1 (a long rolling roar)
+add("CutThunder", "SFX", 0.85, "", { id = "rbxassetid://9120021541" }) -- Thunder Sharp Booming Strikes Rumbling 2
+add("CutWoodSplinter", "SFX", 0.9, "", { id = "rbxassetid://9126239755" }) -- Wood Crack Thick Splintering Bursts Creaking
+add("CutMastCrack", "SFX", 1, "", { id = "rbxassetid://9120805690" }) -- Wood Break Breaking Open Wood Door Cracks 1
+add("CutHullGroan", "SFX", 0.8, "", { id = "rbxassetid://9120823426" }) -- Wood Crack Pressurized Creaking Crackling 2
+add("CutRopeCreak", "SFX", 0.6, "", { id = "rbxassetid://9118714001" }) -- Rope Creaks Handling Various Creaks 1
+add("CutBodySplash", "SFX", 1, "", { id = "rbxassetid://9119476512" }) -- Splash Deep Thunking Impact 2
+add("CutDebrisSplash", "SFX", 0.8, "", { id = "rbxassetid://9116327022" }) -- Logs And Boards Splash Thrown In Water 10
+add("CutGlugs", "SFX", 0.8, "", { id = "rbxassetid://9126194796" }) -- Water Glugs Big Deep Bubbles Come To Surface
+add("CutBubbles", "SFX", 0.7, "", { id = "rbxassetid://9120310416" }) -- Underwater Bubbles Deeper Med Short Bursts 6
+add("CutGullSquawk", "SFX", 0.5, "", { id = "rbxassetid://9118858279" }) -- Seagull Squawks 1
+
 return S

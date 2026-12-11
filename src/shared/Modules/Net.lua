@@ -106,6 +106,10 @@ function Net.StartServer()
 end
 
 function Net.Push(player, kind, data)
+	if kind == "Stun" and type(data) == "table" then
+		-- 0.1.365: the server remembers a stun too (a held skill stops on it: CombatService hold loop)
+		player:SetAttribute("StunnedUntil", workspace:GetServerTimeNow() + (tonumber(data.seconds) or 1))
+	end
 	Net.Get("Push"):FireClient(player, kind, data)
 end
 

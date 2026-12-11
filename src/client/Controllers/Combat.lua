@@ -11,6 +11,7 @@ local GameConfig = require(Shared.Config.GameConfig)
 local ClassesCfg = require(Shared.Config.Classes)
 local SkillTree = require(Shared.Config.SkillTree)
 local Reach = require(Shared.Modules.Reach)
+local Hitbox = require(Shared.Modules.Hitbox) -- 0.1.365 the frontal swing box (manual targets)
 local Net = require(Shared.Modules.Net)
 local Anim = require(Shared.Modules.Anim)
 local SkillSets = require(Shared.Modules.SkillSets)
@@ -298,9 +299,14 @@ end
 -- ===== v0.25.79 Channel skills (Shield's Barrier Wall / Dome): held while the key is down, released on key up =====
 State.channel = nil
 -- keyCode: the held key (its up event can get lost, v0.25.49: the loop also checks the real key state)
-function Combat.ChannelStart(id, keyCode)
+-- 0.1.365: also the hold skills (`hold = {...}`, Config/Hitboxes Channeling: Jab Rush, Bounce Gatling); `touch` = the
+-- finger on the phone's skill button (held until it lifts)
+function Combat.ChannelStart(id, keyCode, touch)
 	local skill = ClassesCfg.SkillById[id]
 	if not skill or State.channel or (State.cooldowns[id] or 0) > os.clock() then
+		return false
+	end
+	if skill.hold and State.drawing then
 		return false
 	end
 	if (player:GetAttribute("SP") or 0) < skill.sp then
@@ -332,22 +338,59 @@ function Combat.ChannelStart(id, keyCode)
 		local c = char()
 		local seen = false
 		local t0 = os.clock()
+		local turned = false
 		while State.channel == ch and c and c.Parent do
 			if keyCode and not UserInputService:IsKeyDown(keyCode) then
 				break
 			end
-			local on = c:GetAttribute("Channel") ~= nil
+			if touch and (touch.UserInputState == Enum.UserInputState.End or touch.UserInputState == Enum.UserInputState.Cancel) then
+				break
+			end
+			local on = c:GetAttribute("Channel") ~= nil or c:GetAttribute("HoldSkill") ~= nil
 			seen = seen or on
 			if (seen and not on) or (not seen and os.clock() - t0 > 2) then
 				break -- the server ended it (SP / time) or never started it
 			end
-			task.wait(0.08)
+			-- 0.1.365 a hold skill in manual mode: keep facing the aim (the server hits the box in front of you)
+			if skill.hold and not State.auto and UserInputService.MouseBehavior ~= Enum.MouseBehavior.LockCenter then
+				local r, hh = root(), hum()
+				local dir = aimInfo()
+				if r and hh and dir and not touch then
+					hh.AutoRotate = false
+					turned = true
+					turnTo(r, r.Position + dir)
+				end
+			end
+			if skill.hold then
+				RunService.RenderStepped:Wait()
+			else
+				task.wait(0.08)
+			end
+		end
+		if turned then
+			local hh = hum()
+			if hh then
+				hh.AutoRotate = true
+			end
 		end
 		if State.channel == ch then
 			Combat.ChannelEnd()
 		end
 	end)
 	return true
+end
+-- 0.1.365: the server stopped a hold skill (SP / stun / time) or let it go: the cooldown it set starts now
+function Combat.HoldEnded(d)
+	local id = type(d) == "table" and d.skill
+	local skill = id and ClassesCfg.SkillById[id]
+	if not skill then
+		return
+	end
+	if State.channel and State.channel.id == id then
+		Combat.ChannelEnd()
+	end
+	State.cooldowns[id] = os.clock() + (tonumber(d.cd) or skill.cd)
+	State.Fire("cooldown")
 end
 function Combat.ChannelEnd()
 	local ch = State.channel
@@ -560,11 +603,12 @@ function Combat.CastSkill(skillId, targetModel, aim, charge, form)
 	if skill.kind == "Stairs" then
 		return Combat.StairsStart(skillId)
 	end
-	if skill.kind == "Channel" then
-		-- a tap / Auto Battle: hold it for a moment, then release
+	if skill.kind == "Channel" or skill.hold then
+		-- a tap / Auto Battle: hold it for a moment, then release (0.1.365 hold skills: Config/Hitboxes hold.tap s)
 		if Combat.ChannelStart(skillId) then
 			local ch = State.channel
-			task.delay(require(Shared.Config.Fruits).Channel.TapHold, function()
+			local tap = skill.hold and require(Shared.Config.Hitboxes).HoldOf(skill).tap or require(Shared.Config.Fruits).Channel.TapHold
+			task.delay(tap, function()
 				if State.channel == ch then
 					Combat.ChannelEnd()
 				end
@@ -715,6 +759,32 @@ end
 
 -- what a swing should hit: the monster under the pointer, the current target, else the closest one within reach
 -- (monsters in front of you win over ones behind)
+-- the flat way a manual swing goes: toward the pointer on the ground (screenPos), else the way you face
+local function pointerDir(r, screenPos)
+	local dir = r.CFrame.LookVector
+	local cam = workspace.CurrentCamera
+	if screenPos and cam then
+		local ray = cam:ScreenPointToRay(screenPos.X, screenPos.Y)
+		if math.abs(ray.Direction.Y) > 1e-3 then
+			local t = (r.Position.Y - 2.5 - ray.Origin.Y) / ray.Direction.Y
+			if t > 0 then
+				local hitPos = ray.Origin + ray.Direction * t
+				local flat = Vector3.new(hitPos.X - r.Position.X, 0, hitPos.Z - r.Position.Z)
+				if flat.Magnitude > 1 then
+					dir = flat.Unit
+				end
+			end
+		end
+	end
+	return Hitbox.Flat(dir) or Vector3.new(0, 0, -1)
+end
+-- 0.1.365: the same frontal box the server hits with (Config/Hitboxes, per weapon), toward `dir`
+local function inSwingBox(r, dir, model)
+	local HB = require(Shared.Config.Hitboxes)
+	local size = (HB.Weapon[weaponType() or ""] or HB.Default) + HB.Slack
+	local cf = Hitbox.Front(r.Position, dir, size, HB.Back)
+	return Hitbox.Touches(cf, size, model)
+end
 local function manualTarget(screenPos)
 	local r = root()
 	if not r then
@@ -725,24 +795,23 @@ local function manualTarget(screenPos)
 	if picked and Reach.Gap(r.Position, picked) <= reach then
 		return picked
 	end
-	if alive(State.target) and Reach.Gap(r.Position, State.target) <= reach then
+	-- 0.1.365: otherwise only what is in the swing's box toward the pointer (nothing behind you), nearest first
+	local dir = pointerDir(r, screenPos)
+	if alive(State.target) and inSwingBox(r, dir, State.target) then
 		return State.target
 	end
 	local best, bestScore
-	local look = r.CFrame.LookVector
 	for _, m in ipairs(mobList()) do
 		if alive(m) and m:GetAttribute("MonsterId") ~= "FortCore" then
 			local gap = Reach.Gap(r.Position, m)
-			if gap <= reach then
-				local to = (m.PrimaryPart.Position - r.Position) * Vector3.new(1, 0, 1)
-				local facing = to.Magnitude > 0.1 and look:Dot(to.Unit) or 1
-				local score = gap - facing * 4
-				if not bestScore or score < bestScore then
-					best, bestScore = m, score
+			if gap <= reach + 4 and inSwingBox(r, dir, m) then
+				if not bestScore or gap < bestScore then
+					best, bestScore = m, gap
 				end
 			end
 		end
 	end
+	local look = dir
 	-- 0.1.44 open PvP: other players count too while both of you are out of a safe zone (server attr PvPOk;
 	-- CombatService.resolveTarget still checks PvPService.CanFight)
 	if player:GetAttribute("PvPOk") then
@@ -751,7 +820,7 @@ local function manualTarget(screenPos)
 			local hh = c and c:FindFirstChildOfClass("Humanoid")
 			if hh and hh.Health > 0 and c.PrimaryPart and not c:GetAttribute("Downed") then
 				local gap = Reach.Gap(r.Position, c)
-				if gap <= reach then
+				if gap <= reach + 4 and inSwingBox(r, dir, c) then -- 0.1.365: in front only
 					local to = (c.PrimaryPart.Position - r.Position) * Vector3.new(1, 0, 1)
 					local facing = to.Magnitude > 0.1 and look:Dot(to.Unit) or 1
 					local score = gap - facing * 4
@@ -877,21 +946,7 @@ function Combat.ManualAttack(screenPos)
 				return
 			end
 		end
-		local dir = r.CFrame.LookVector
-		local cam = workspace.CurrentCamera
-		if screenPos and cam then
-			local ray = cam:ScreenPointToRay(screenPos.X, screenPos.Y)
-			if math.abs(ray.Direction.Y) > 1e-3 then
-				local t = (r.Position.Y - 2.5 - ray.Origin.Y) / ray.Direction.Y
-				if t > 0 then
-					local hitPos = ray.Origin + ray.Direction * t
-					local flat = Vector3.new(hitPos.X - r.Position.X, 0, hitPos.Z - r.Position.Z)
-					if flat.Magnitude > 1 then
-						dir = flat.Unit
-					end
-				end
-			end
-		end
+		local dir = pointerDir(r, screenPos)
 		turnTo(r, r.Position + Vector3.new(dir.X, 0, dir.Z))
 		task.spawn(Net.Request, "Swing", { dir = dir })
 		return
@@ -1560,7 +1615,8 @@ local function aimPart(name, color, parent)
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Material = Enum.Material.Neon
 	p.Color = color
-	p.Transparency = 0.45
+	-- 0.1.365 (owner: no yellow range lines): the aim line / spot only show with Dev -> Show Hitboxes on
+	p.Transparency = workspace:GetAttribute("HitboxDebug") and 0.45 or 1
 	p.Size = Vector3.new(1, 1, 1)
 	p.Parent = parent
 	return p
@@ -1701,6 +1757,15 @@ local function startAim(id, slot, src)
 end
 Combat.CancelAim = stopAim
 
+-- touch hotbar (HUD), 0.1.365: a hold skill runs while the finger stays on its button
+function Combat.HoldSkill(id)
+	local skill = ClassesCfg.SkillById[id]
+	return skill ~= nil and skill.hold ~= nil
+end
+function Combat.TouchHold(id, input)
+	return Combat.ChannelStart(id, nil, input)
+end
+
 -- touch hotbar (HUD): true when this skill aims by holding (manual mode, a skill with a direction)
 function Combat.AimableSkill(id)
 	local skill = ClassesCfg.SkillById[id]
@@ -1720,6 +1785,15 @@ end
 
 function Combat.Start()
 	Net.OnPush("SkillDash", skillDash)
+	-- 0.1.365 hold skills: the server let go (SP / time / stun); a stun lets go at once on this side too
+	Net.OnPush("HoldEnd", Combat.HoldEnded)
+	Net.OnPush("Stun", function()
+		local ch = State.channel
+		local sk = ch and ClassesCfg.SkillById[ch.id]
+		if sk and sk.hold then
+			Combat.ChannelEnd()
+		end
+	end)
 	Net.OnPush("Link", function()
 		Combat.RhythmPop("LINK!", Color3.fromRGB(120, 230, 255))
 	end)
@@ -1807,8 +1881,9 @@ function Combat.Start()
 				local skill = ClassesCfg.SkillById[id]
 				if skill and skill.kind == "Stairs" then
 					Combat.StairsStart(id, key and Enum.KeyCode[key]) -- drawn while the key is held
-				elseif skill and skill.kind == "Channel" then
-					Combat.ChannelStart(id, key and Enum.KeyCode[key]) -- held until the key comes up (OnRelease below)
+				elseif skill and (skill.kind == "Channel" or skill.hold) then
+					-- held until the key comes up (OnRelease below); 0.1.365: the hold skills (Jab Rush, Bounce Gatling) too
+					Combat.ChannelStart(id, key and Enum.KeyCode[key])
 				elseif skill and AIM_KINDS[skill.kind] and (not State.auto or onShip()) then
 					if holding then -- another skill key while aiming: the held one goes first
 						local held, t0 = holding.id, holding.t0

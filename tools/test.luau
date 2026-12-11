@@ -2418,6 +2418,52 @@ do
 	check(string.find(brainSrc, "function B.FaceLock", 1, true) ~= nil and string.find(brainSrc, "AutoRotate = true", 1, true) ~= nil, "MobBrain face lock gives AutoRotate back")
 	print("  back-off facing the player (0.1.327):", errors == before)
 end
+-- 0.1.365-remake: frontal-box hitboxes + skill archetypes (Config/Hitboxes, Modules/Hitbox)
+local Vector3, CFrame = roblox.Vector3, roblox.CFrame
+do
+	local before = errors
+	local HB = req(Shared.Config.Hitboxes)
+	local Hit = req(Shared.Modules.Hitbox)
+	local C = req(Shared.Config.Classes)
+	local body = Vector3.new(2, 5, 1.5) -- a man-sized body box
+	local function hits(wType, at)
+		local size = HB.Weapon[wType] + HB.Slack
+		local cf = Hit.Front(Vector3.zero, Vector3.new(0, 0, -1), size, HB.Back)
+		return Hit.BoxBox(cf, size, CFrame.new(at), body)
+	end
+	check(hits("Fists", Vector3.new(0, 0, -6)), "fists hit a body 6 studs in front")
+	check(not hits("Fists", Vector3.new(0, 0, 4)), "fists never hit behind")
+	check(not hits("Sword", Vector3.new(0, 0, 4)), "sword never hits behind")
+	check(not hits("Fists", Vector3.new(5, 0, -4)), "fists are narrow: 5 studs to the side is a miss")
+	check(hits("Sword", Vector3.new(5, 0, -4)), "a sword sweeps wide: 5 studs to the side is a hit")
+	check(not hits("Fists", Vector3.new(0, 0, -12)), "fists are short: 12 studs ahead is a miss")
+	check(hits("Sword", Vector3.new(0, 0, -11)), "a sword reaches 11 studs ahead")
+	check(hits("Fists", Vector3.new(0, 0, -0.5)), "a body hugging you is hit")
+	-- a huge boss: its body box is close although its root is 20 studs up
+	check(hits("Fists", Vector3.new(0, 10, -8)) == false and Hit.BoxBox(Hit.Front(Vector3.zero, Vector3.new(0, 0, -1), HB.Weapon.Fists, HB.Back), HB.Weapon.Fists, CFrame.new(0, 12, -12), Vector3.new(20, 40, 20)), "the box meets a big boss body, not its root")
+	for w, s in pairs(HB.Weapon) do
+		check(s.X > 0 and s.Y > 0 and s.Z > 0, "weapon box size: " .. w)
+	end
+	check(HB.Weapon.Fists.X < HB.Weapon.Sword.X and HB.Weapon.Fists.Z < HB.Weapon.Sword.Z, "fists narrow + short, swords wide + long")
+	-- every damage skill maps onto an archetype; hold skills are Channeling with sane numbers
+	local n = 0
+	for id, sk in pairs(C.SkillById) do
+		if sk.kind == "Melee" or sk.kind == "Ranged" or sk.kind == "Dash" or sk.kind == "AoE" or sk.kind == "GroundAoE" or sk.kind == "Channel" then
+			check(HB.Archetype(sk) ~= nil, "skill has an archetype: " .. id)
+			n += 1
+		end
+		if sk.hold then
+			local h = HB.HoldOf(sk)
+			check(HB.Archetype(sk) == "Channeling" and h.tick >= 0.05 and h.max >= 1 and h.max <= 6 and h.sp >= 0, "hold numbers: " .. id)
+		end
+	end
+	check(n > 20, "archetype skills found: " .. n)
+	check(C.SkillById.JabRush.hold ~= nil and C.SkillById.F_BounceGatling.hold ~= nil, "Jab Rush + Bounce Gatling are hold skills")
+	check(C.SkillById.F_BounceGatling.pumped.hold.tick < HB.HoldOf(C.SkillById.F_BounceGatling).tick, "Gear 2 speeds the gatling tick up")
+	local ff = C.SkillById.F_FireFist
+	check(ff.range == 55 and ff.width == 9 and ff.fade == 10, "Blaze Fist: 55 studs, 9 wide, fades over the last 10")
+	print("  frontal hitboxes + skill archetypes (0.1.365):", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

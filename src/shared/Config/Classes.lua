@@ -32,7 +32,7 @@ local Classes = {
 		mtype = "STR", role = "Street Fighter", build = { MAR = 5, VIT = 3, END = 3 },
 		icon = "👊",
 		skills = {
-			{ id = "JabRush", name = "Jab Rush", anim = "Brawler_Flurry", kind = "Melee", sp = 8, cd = 2.5, range = 9, mult = 1.9, maxLevel = 10, fx = "Burst", desc = "A flurry of quick jabs." },
+			{ id = "JabRush", name = "Jab Rush", anim = "Brawler_Flurry", kind = "Melee", sp = 8, cd = 2.5, range = 9, width = 6, mult = 1.9, hold = { tick = 0.15, sp = 1, max = 3, dmg = 0.24 }, maxLevel = 10, fx = "Burst", desc = "Hold: a flurry of quick jabs for as long as you hold the key (up to 3 s, drains SP)." },
 			{ id = "RisingUppercut", name = "Rising Uppercut", anim = "Brawler_Uppercut", kind = "Melee", sp = 14, cd = 4.5, range = 9, mult = 2.6, maxLevel = 10, fx = "Smash", desc = "Launch the enemy skyward." },
 			{ id = "GroundPound", name = "Ground Pound", kind = "AoE", sp = 18, cd = 7, range = 0, radius = 12, mult = 1.7, maxLevel = 10, fx = "Explosion", desc = "Punch the ground: shockwave around you." },
 			{ id = "IronFist", name = "Iron Fist", kind = "Buff", sp = 22, cd = 25, duration = 15, buff = { atk = 0.2, aspd = 0.15 }, maxLevel = 5, fx = "AuraFire", desc = "ATK and attack speed up." },

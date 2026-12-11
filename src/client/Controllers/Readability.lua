@@ -489,7 +489,8 @@ function R.Start()
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		-- player range ring
 		if root and hum and Settings.Values.rangeRings and not State.build.active then
-			local skill = R.HoverSkill and ClassesCfg.SkillById[R.HoverSkill]
+			-- 0.1.365 (owner: no yellow range lines): the hovered skill's range ring is Dev only (Show Hitboxes)
+			local skill = R.HoverSkill and workspace:GetAttribute("HitboxDebug") and ClassesCfg.SkillById[R.HoverSkill]
 			local radius, color = weaponRange(), Color3.fromRGB(255, 255, 255)
 			if skill then
 				radius = (skill.kind == "AoE" or skill.kind == "PartyHeal" or skill.kind == "PartyBuff") and (skill.radius or 10) or (skill.range or 10)

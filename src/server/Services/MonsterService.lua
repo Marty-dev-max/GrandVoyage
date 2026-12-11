@@ -22,6 +22,8 @@ local Life = require(script.Parent.MobLife) -- U6 Legends: camp routines, alarm 
 local Moves = require(script.Parent.BossMoves) -- C3: named boss moves with frame data (Config/BossMoves)
 local Fighter = require(script.Parent.MobFighter) -- 0.1.347: humanoids swing player combos, stance, skill wind-ups
 local HitboxDebug = require(script.Parent.HitboxDebug) -- 0.1.96: Dev tab Hitboxes
+local Hitbox = require(Shared.Modules.Hitbox) -- 0.1.365 Combat NPCs (MobFighter) strike with a frontal box
+local HitboxCfg = require(Shared.Config.Hitboxes)
 local Shots = require(script.Parent.Shots) -- 0.1.133: ranged attacks fly real projectiles (stop on walls)
 local ProjCfg = require(Shared.Config.Projectiles)
 -- 0.1.87 color cues: the specials (charges, slams, sweeps, bites) are PURPLE = dodge only (no parry, no block)
@@ -1895,10 +1897,24 @@ local function step(mob, now)
 				MS.Swing(mob, troot.Position, function()
 					-- 0.1.87: only lands if the target is still in reach on the strike frame (stepped / dashed out = miss)
 					local tr = target and R.PlayerService.Root(target)
-					if tr and def.attackRange <= 15 then
-						HitboxDebug.Zone(mob.model, def.attackRange + 3, tr.Position, Reach.Gap(tr.Position, mob.model) <= def.attackRange + 3)
+					local inReach = false
+					if tr and mob.fighter and def.attackRange <= 15 and mob.root and target.Character then
+						-- 0.1.365 Combat NPCs (MobFighter) swing like players: a frontal box (Config/Hitboxes, by their weapon)
+						-- from where they face, reaching past their own body; the player's body must be in it
+						local ok, _, msz = pcall(mob.model.GetBoundingBox, mob.model)
+						local half = ok and math.max(msz.X, msz.Z) / 2 or 2
+						local base = HitboxCfg.Weapon[mob.fighter.w] or HitboxCfg.Default
+						local size = Vector3.new(base.X + 1, math.max(base.Y, ok and msz.Y or 8), half + def.attackRange + 3)
+						local cf = Hitbox.Front(mob.root.Position, Hitbox.Flat(mob.root.CFrame.LookVector) or Vector3.new(0, 0, -1), size, 1)
+						inReach = Hitbox.Touches(cf, size, target.Character)
+						HitboxDebug.Box(cf, size, inReach)
+					elseif tr then
+						inReach = def.attackRange > 15 or Reach.Gap(tr.Position, mob.model) <= def.attackRange + 3
+						if def.attackRange <= 15 then
+							HitboxDebug.Zone(mob.model, def.attackRange + 3, tr.Position, inReach)
+						end
 					end
-					if tr and (def.attackRange > 15 or Reach.Gap(tr.Position, mob.model) <= def.attackRange + 3) then
+					if tr and inReach then
 						R.CombatService.MonsterHit(mob, target, sw and sw.mult or 1, sw and sw.hit)
 					elseif tr then
 						Net.FX("Miss", { pos = tr.Position + Vector3.new(0, 3, 0) }, tr.Position, 150)

@@ -140,11 +140,20 @@ FX.F_FireFist = function(d)
 				Voxels.Pixels(from:Lerp(to, k / 8), { count = 14, colors = { C.fire1, C.fire2, C.fire3 }, size = 0.45, speed = 4, gravity = -10, life = 0.55, glow = 1, spread = 2 })
 			end)
 		end
+		-- 0.1.365 (owner): fired at nothing, the fist fades out over its last `fade` studs (no damage there, server)
+		local k = d.fade and math.clamp(d.fade / dir.Magnitude, 0, 1) or 0
 		for _, p in ipairs(parts) do
-			fade(p, 0.2, 0.15)
+			if k > 0 then
+				fade(p, 0.2 * (1 - k), 0.2 * k + 0.02)
+			else
+				fade(p, 0.2, 0.15)
+			end
 		end
 	end)
 	task.delay(0.28, function()
+		if d.fade then
+			return -- it faded away in the air: no burst at the end
+		end
 		fireBurst(to, 2)
 		local V = require(script.Parent.VFX)
 		V.Shockwave(to, dir, C.fire2, 9)

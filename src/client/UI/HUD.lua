@@ -1292,7 +1292,10 @@ local function buildSkillBar()
 				end)
 				return
 			end
-			if id and id ~= "" and Combat.AimableSkill(id) then
+			if id and id ~= "" and Combat.HoldSkill(id) then
+				-- 0.1.365 hold skills (Jab Rush, Bounce Gatling): punch while the finger stays on the button
+				touchAimed = Combat.TouchHold(id, input)
+			elseif id and id ~= "" and Combat.AimableSkill(id) then
 				touchAimed = Combat.TouchAim(id, i, input)
 			end
 		end)

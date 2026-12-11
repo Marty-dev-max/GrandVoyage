@@ -10,6 +10,9 @@ local TalentsCfg = require(Shared.Config.Talents)
 local SkillTree = require(Shared.Config.SkillTree)
 local Reach = require(ReplicatedStorage.Shared.Modules.Reach)
 local HitboxDebug = require(script.Parent.HitboxDebug)
+-- 0.1.365 (owner: "hits are a dome"): frontal boxes, projectile paths and cylinders on the body box (Config/Hitboxes)
+local Hitbox = require(Shared.Modules.Hitbox)
+local HitboxCfg = require(Shared.Config.Hitboxes)
 local Formulas = require(Shared.Modules.Formulas)
 local Net = require(Shared.Modules.Net)
 local GameConfig = require(Shared.Config.GameConfig)
@@ -29,7 +32,7 @@ local CHARGE_BONUS = 0.6 -- full charge = x1.6 damage (client Combat CHARGE_TIME
 local Shots = require(script.Parent.Shots)
 -- v0.25.77 melee cleave: share of the hit the others in the arc take (heavy weapons sweep harder), and how many
 local CLEAVE = { Fists = 0.6, Knuckles = 0.6, Shoes = 0.7, Sword = 0.75, DualSword = 0.7, TriSword = 0.9, Hammer = 0.85, StormBaton = 0.7 }
-local CLEAVE_MAX = 4 -- (v0.25.51: the Navigator's baton is melee now)
+-- (v0.25.51: the Navigator's baton is melee now; 0.1.365: the cap is Config/Hitboxes CleaveMax, the arc a front box)
 local combos = {} -- player -> { n, last }
 local WeaponInfo = require(Shared.Modules.WeaponInfo)
 local Hotbar = require(Shared.Modules.Hotbar) -- 0.1.207 empty hands = no attack
@@ -1123,6 +1126,119 @@ local function inRadiusTargets(attacker, pos, radius)
 	return list
 end
 
+-- ===== 0.1.365 hit shapes (Config/Hitboxes, Modules/Hitbox): what a box / path / cylinder touches =====
+local function modelOf(t)
+	return t.model or (t.mob and t.mob.model) or (t.player and t.player.Character)
+end
+-- everyone (monsters, fair-game players) whose BODY the box touches, nearest to `from` first
+local function boxTargets(attacker, cf, size, from)
+	local list = {}
+	for _, t in ipairs(inRadiusTargets(attacker, cf.Position, Hitbox.Reach(size) + 3)) do
+		local m = modelOf(t)
+		if m and Hitbox.Touches(cf, size, m) then
+			t.model = m
+			t.d = from and Reach.Gap(from, m) or 0
+			table.insert(list, t)
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.d < b.d
+	end)
+	return list
+end
+-- AoEZone: everyone inside an upright cylinder (radius across the ground, `height` tall) at `center`
+local function zoneTargets(attacker, center, radius, height)
+	height = height or HitboxCfg.ZoneHeight
+	local list = {}
+	for _, t in ipairs(inRadiusTargets(attacker, center, math.sqrt(radius * radius + height * height / 4) + 3)) do
+		local m = modelOf(t)
+		if m and Hitbox.InCylinder(center, radius, height, m) then
+			t.model = m
+			table.insert(list, t)
+		end
+	end
+	HitboxDebug.Cylinder(center, radius, height, #list > 0)
+	return list
+end
+-- LinearProjectile: everyone the flight from `from` along unit `dir` (`length` studs, `width` across) passes through,
+-- each with `along` = how far out it is met, nearest first
+local function pathTargets(attacker, from, dir, length, width)
+	local cf, size = Hitbox.Path(from, dir, length, width, math.max(width, 6))
+	local list = {}
+	for _, t in ipairs(inRadiusTargets(attacker, cf.Position, Hitbox.Reach(size) + 3)) do
+		local m = modelOf(t)
+		if m and Hitbox.Touches(cf, size, m) then
+			t.model = m
+			t.along = math.min(length, Hitbox.Along(from, dir, m))
+			table.insert(list, t)
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.along < b.along
+	end)
+	HitboxDebug.Box(cf, size, #list > 0)
+	return list
+end
+-- the frontal box of whoever stands at `pos` facing `dir` (size = width x height x length), with the ping slack
+local function frontBox(pos, dir, size)
+	return Hitbox.Front(pos, dir, size + HitboxCfg.Slack, HitboxCfg.Back)
+end
+-- a facing the client asks for: flat, finite, and not behind the character the server sees (a lagging turn is fine)
+local function facing(root, want)
+	local look = Hitbox.Flat(root.CFrame.LookVector) or Vector3.new(0, 0, -1)
+	local d = Hitbox.Flat(want)
+	if d and d:Dot(look) > -0.5 then
+		return d
+	end
+	return look
+end
+
+-- 0.1.365 basic attacks + MeleeBox skills: on the strike frame a box in front of the attacker (from where the server
+-- sees them NOW, along `dir`) hits every body it touches; nothing behind. `primary` (the target the client aimed at)
+-- takes the full blow, the others `share` of it, at most `maxOthers` of them (nil = all at full). With no primary the
+-- nearest one in the box takes the full blow. A primary that left the box = "MISS" over it.
+-- Returns the list (in a callback: `after(list)` runs on the strike frame).
+local function boxStrike(delay, attacker, dir, size, primary, mult, magic, opts, share, maxOthers, after)
+	task.delay(delay, function()
+		if not attacker.Parent or not alive(attacker) then
+			return
+		end
+		local root = R.PlayerService.Root(attacker)
+		if not root then
+			return
+		end
+		local cf, sz = frontBox(root.Position, dir, size)
+		local list = boxTargets(attacker, cf, sz, root.Position)
+		HitboxDebug.Box(cf, sz, #list > 0)
+		local pKey = primary and (primary.mob or primary.player)
+		local fullKey = pKey
+		if not pKey and list[1] then
+			fullKey = list[1].mob or list[1].player
+		end
+		local others, gotPrimary = 0, false
+		for _, t in ipairs(list) do
+			local key = t.mob or t.player
+			if key == fullKey then
+				gotPrimary = gotPrimary or key == pKey
+				hitTarget(attacker, t, mult, magic, opts)
+			elseif not maxOthers or others < maxOthers then
+				others += 1
+				hitTarget(attacker, t, mult * (share or 1), magic, opts)
+			end
+		end
+		if pKey and not gotPrimary then
+			local m = modelOf(primary)
+			if m and m.Parent then
+				local at = m:GetPivot().Position
+				Net.FX("Miss", { pos = at + Vector3.new(0, 3, 0) }, at, 200)
+			end
+		end
+		if after then
+			after(list)
+		end
+	end)
+end
+
 -- healer (remake R3, optional): their heal perks / talents count (d.healMult) and the HP really restored trains their
 -- Doctor Mastery (healing yourself counts Gain.SelfHealK)
 function Combat.HealPlayer(player, amount, healer)
@@ -1158,6 +1274,59 @@ local function partyInRadius(player, radius)
 		end
 	end
 	return list
+end
+
+-- may this player cast this skill, and at what level? (class / fruit / Toki / signature / finisher / Mastery rules)
+-- returns lv, or nil + why. 0.1.365: shared by CastSkill and the hold skills (ChannelStart)
+local function skillLevel(player, p, skill)
+	local lv
+	if not skill or not p then
+		return nil, "Skill not learned"
+	end
+	if skill.fruit then
+		local why
+		lv, why = R.FruitService.SkillLevel(player, skill)
+		if not lv then
+			return nil, why
+		end
+		if skill.kind == "Buff" or skill.kind == "PartyBuff" then
+			lv = 1 -- fruit buffs do not scale with mastery (they would get absurd)
+		end
+	elseif skill.toki then
+		-- v0.25.70 Toki skills: yours if you have that Toki
+		lv = R.TokiService.Has(p, skill.toki) and 1 or nil
+		if not lv then
+			return nil, "You do not have the " .. skill.toki .. " Toki"
+		end
+	elseif skill.signature then
+		-- 0.1.102 boss weapon signature skills: that weapon in hand (+ W.Unlock kills with it for the second one)
+		if WeaponInfo.WeaponId(p) ~= skill.signature then
+			return nil, "Needs its weapon in hand"
+		end
+		local k = p.weaponKills and p.weaponKills[skill.signature] or 0
+		if k < skill.unlock then
+			return nil, "Unlocks after " .. skill.unlock .. " kills with this weapon (" .. k .. ")"
+		end
+		lv = 1
+	elseif skill.finisher then
+		-- U8 Legends secret finishers (Config/Finishers): taught by a Trusted island's Guide, any weapon, level 1
+		lv = (type(p.finishers) == "table" and p.finishers[skill.id]) and 1 or nil
+	elseif skill.mastery then
+		-- remake M4 Mastery skills: open at that field's level, always cast at skill level 1
+		if MasteryCfg.Level(p, skill.mastery) < skill.lv then
+			return nil, "Needs " .. skill.mastery .. " Mastery Lv." .. skill.lv
+		end
+		lv = 1
+	else
+		lv = p.skills[skill.id]
+	end
+	if not lv then
+		return nil, "Skill not learned"
+	end
+	if not skill.fruit and not skill.toki and not skill.mastery and not skill.signature and not skill.finisher and skill.class ~= p.class and skill.class ~= "Common" then
+		return nil, "Switch to " .. (ClassesCfg.Classes[skill.class] and ClassesCfg.Classes[skill.class].name or "that class") .. " to use this skill"
+	end
+	return lv
 end
 
 -- ===== handlers =====
@@ -1336,27 +1505,17 @@ local function setup()
 			hopts.ignoreDef, hopts.riposte = true, true
 			hopts.knock, hopts.knockPower = hopts.knock or 4, math.max(hopts.knockPower or 0, 2) -- breaks a raised guard
 		end
-		if target then
-			hitLater(strike + (shot and shot.t or 0), player, target, mult, magic, hopts)
-		end
-		-- v0.25.77 (owner: one hit at a time felt odd in a crowd): melee swings CLEAVE: every other enemy inside the
-		-- weapon's reach in front of you (a wide arc) takes CLEAVE of the hit, up to CLEAVE_MAX of them
-		local cleave = CLEAVE[wType]
-		if cleave then
-			local face = (target.pos - root.Position) * Vector3.new(1, 0, 1)
-			face = face.Magnitude > 0.1 and face.Unit or root.CFrame.LookVector
-			local extra = 0
-			for _, tt in ipairs(inRadiusTargets(player, root.Position, range + 3)) do
-				local key = tt.mob or tt.player
-				if key ~= (target.mob or target.player) and extra < CLEAVE_MAX then
-					local to = (tt.pos - root.Position) * Vector3.new(1, 0, 1)
-					local model = tt.mob and tt.mob.model or (tt.player and tt.player.Character)
-					if to.Magnitude < 2 or (to.Unit:Dot(face) > 0.3 and model and Reach.Gap(root.Position, model) <= range + 2) then
-						extra += 1
-						hitLater(strike, player, tt, mult * cleave, magic, hopts)
-					end
-				end
+		if shotCfg or ammo or (target and target.kind == "ship") then
+			if target then
+				hitLater(strike + (shot and shot.t or 0), player, target, mult, magic, hopts)
 			end
+		else
+			-- 0.1.365 (owner: "the hitbox is a dome"): a melee swing hits a BOX in front of you (Config/Hitboxes, per
+			-- weapon) on the strike frame: the target you aimed at takes the blow, everyone else in the box CLEAVE of it
+			-- (v0.25.77, up to CleaveMax); nothing behind or beside you
+			hopts.reach = nil
+			local dir = facing(root, target and (target.pos - root.Position) or data.dir)
+			boxStrike(strike, player, dir, HitboxCfg.Weapon[wType] or HitboxCfg.Default, target, mult, magic, hopts, CLEAVE[wType] or 0.6, HitboxCfg.CleaveMax)
 		end
 		return true
 	end, 0.2)
@@ -1376,13 +1535,29 @@ local function setup()
 			return false
 		end
 		local root = R.PlayerService.Root(player)
-		local dir = typeof(data.dir) == "Vector3" and Vector3.new(data.dir.X, 0, data.dir.Z) or Vector3.zero
-		dir = dir.Magnitude > 0.01 and dir.Unit or root.CFrame.LookVector
+		if not root then
+			return false
+		end
+		local dir = facing(root, type(data) == "table" and data.dir)
 		lastAttack[player] = now
 		local wType = weaponType(player)
 		R.WeaponService.Draw(player, wType)
-		local n, _, speed = comboStep(player, wType)
+		local n, strike, speed = comboStep(player, wType)
 		Net.FX("BasicAttack", { from = root.Position, to = root.Position + dir * (WeaponRange[wType] or 8), weapon = wType, char = player.Character, combo = n, speed = speed, miss = true }, root.Position, 250)
+		-- 0.1.365: a swing at "nothing" still hits whatever is in its box in front of you (the nearest takes the blow,
+		-- the rest CLEAVE of it); shooting weapons never come here (they always send Attack with an aim)
+		if not WeaponInfo.ShotOf(R.DataService.Get(player)) and not AmmoCfg.Weapons[wType] then
+			local mult = WeaponInfo.M1Mult(wType, n)
+			local hopts = {}
+			local comboLen = #((AnimClips.Weapons[wType] or AnimClips.Weapons.Fists).combo)
+			if n == comboLen and comboLen > 1 then
+				hopts.knock, hopts.knockPower = 5, 1
+			end
+			if wType == "MedKit" then
+				hopts.element, hopts.dot = "poison", { "poison", 0.15, 3 }
+			end
+			boxStrike(strike, player, dir, HitboxCfg.Weapon[wType] or HitboxCfg.Default, nil, mult, wType == "StormBaton", hopts, CLEAVE[wType] or 0.6, HitboxCfg.CleaveMax)
+		end
 		R.RecruitService.HitInArc(player, root.Position, dir, WeaponRange[wType] or 8, d.atk) -- 0.1.50 open PvP: other crews' sailors
 		R.SeaEventService.MeleeHit(player, root.Position, dir, WeaponRange[wType] or 8, d.atk) -- 0.1.74 camp gun towers
 		R.CoastBatteryService.MeleeHit(player, root.Position, dir, WeaponRange[wType] or 8, d.atk) -- O8 fort guns
@@ -1624,7 +1799,15 @@ local function setup()
 		end
 		local skill = ch.skill
 		skillCd[player] = skillCd[player] or {}
-		skillCd[player][skill.id] = os.clock() + skill.cd
+		skillCd[player][skill.id] = os.clock() + (ch.cd or skill.cd)
+		if ch.hold then
+			-- 0.1.365 a hold skill: it just stops (the cooldown starts now); the client puts its own clip away
+			if c then
+				c:SetAttribute("HoldSkill", nil)
+			end
+			Net.Push(player, "HoldEnd", { skill = skill.id, cd = ch.cd or skill.cd, ticks = ch.ticks })
+			return
+		end
 		local root = R.PlayerService.Root(player)
 		if not root or not alive(player) or player:GetAttribute("Cuffed") ~= nil then
 			return
@@ -1635,14 +1818,121 @@ local function setup()
 		local center = skill.shape == "Wall" and root.Position + look * 5 or root.Position
 		local r = skill.shape == "Wall" and (skill.pushRadius or 9) or (skill.radius or 14)
 		local opts = { element = "barrier", knock = skill.shape == "Wall" and 12 or 9, knockPower = 2.5, knockFrom = root.Position }
-		for _, t in ipairs(inRadiusTargets(player, center, r)) do
+		-- 0.1.365: the Wall slams a box in front of you, the Dome bursts as a cylinder
+		local hitList
+		if skill.shape == "Wall" then
+			local cf, size = frontBox(root.Position, look, Vector3.new(r * 1.6, 10, r + 3))
+			hitList = boxTargets(player, cf, size, root.Position)
+			HitboxDebug.Box(cf, size, #hitList > 0)
+		else
+			hitList = zoneTargets(player, center, r)
+		end
+		for _, t in ipairs(hitList) do
 			hitTarget(player, t, ch.mult, ch.magic, opts)
 		end
 		Net.FX("Skill", { skill = skill.id .. "_End", from = root.Position, to = center, char = player.Character, radius = r, look = look }, root.Position, 350)
 		R.FruitService.OnCast(player)
 	end
+	-- ===== 0.1.365 Channeling (hold) skills (Config/Hitboxes, owner spec): a skill with `hold = {...}` (Jab Rush, Bounce
+	-- Gatling) runs while its key / button is held: ChannelStart pays `sp` and starts a loop that hits a frontal box
+	-- every hold.tick s and drains hold.sp SP a tick; it stops at once on ChannelEnd (key up), no SP, a stun
+	-- (StunnedUntil, Net.Push "Stun"), death, cuffs or hold.max s. The cooldown starts when it stops (endChannel).
+	-- A Gear 2 (pumped) cast uses the skill's `pumped.hold` (a shorter tick).
+	local function stunned(player)
+		return (player:GetAttribute("StunnedUntil") or 0) > workspace:GetServerTimeNow()
+	end
+	local function holdStart(player, skill)
+		if channels[player] or not alive(player) or player:GetAttribute("Cuffed") ~= nil or player:GetAttribute("Vending") or stunned(player) then
+			return false
+		end
+		if emptyHands(player) then
+			return false, "Your hands are empty: pick a slot with 1-0"
+		end
+		local p = R.DataService.Get(player)
+		local lv, why = skillLevel(player, p, skill)
+		if not lv then
+			return false, why
+		end
+		local pumped = skill.fruit == "Bounce" and Combat.Pumped(player)
+		if pumped and skill.pumped then
+			skill = setmetatable(table.clone(skill.pumped), { __index = skill })
+		end
+		skill = Combat.Upgraded(p, skill)
+		skillCd[player] = skillCd[player] or {}
+		local now = os.clock()
+		if skillCd[player][skill.id] and now < skillCd[player][skill.id] then
+			return false, "On cooldown"
+		end
+		local sp = player:GetAttribute("SP") or 0
+		if sp < skill.sp then
+			return false, "Not enough SP"
+		end
+		player:SetAttribute("SP", sp - skill.sp)
+		local hold = HitboxCfg.HoldOf(skill)
+		-- damage of one tick = the skill's mult x hold.dmg (Skill Tree / card upgrades of `mult` still count)
+		local mult = (skill.mult or 1) * (type(skill.hold) == "table" and skill.hold.dmg or 0.3) * (1 + 0.1 * (lv - 1))
+		-- v0.25.75 LINK: started right after your M1 finisher = the whole flurry hits harder
+		local c = combos[player]
+		if c and c.n == 4 and now - c.last <= WeaponInfo.Rhythm.LinkWindow then
+			mult *= WeaponInfo.Rhythm.Link
+			Net.Push(player, "Link", {})
+		end
+		local magic = skill.fruit and "fruit" or (skill.magic == true)
+		local opts = {}
+		if skill.fruit then
+			opts.element = FRUIT_ELEMENT[skill.fruit]
+		end
+		opts.dtype = skill.dtype
+		opts.slow = skill.slow
+		local ch = { skill = skill, t0 = now, hold = true, cd = skill.cd * (pumped and PUMP_CD or 1), ticks = 0 }
+		channels[player] = ch
+		local char = player.Character
+		if char then
+			char:SetAttribute("HoldSkill", skill.id)
+		end
+		lastAttack[player] = now
+		if skill.fruit then
+			R.FruitService.OnCast(player)
+		else
+			R.WeaponService.Draw(player, weaponType(player))
+		end
+		local size = HitboxCfg.SkillBox(skill)
+		task.spawn(function()
+			local nextFx = 0
+			while channels[player] == ch do
+				local root = R.PlayerService.Root(player)
+				if not root or not alive(player) or player:GetAttribute("Cuffed") ~= nil or stunned(player) or os.clock() - ch.t0 > hold.max then
+					endChannel(player, ch)
+					break
+				end
+				if ch.ticks > 0 then -- the first tick is paid by `sp`
+					local left = (player:GetAttribute("SP") or 0) - hold.sp
+					if left < 0 then
+						endChannel(player, ch)
+						break
+					end
+					player:SetAttribute("SP", left)
+				end
+				ch.ticks += 1
+				-- the facing the server sees (the client turns you toward your aim while you hold)
+				local dir = Hitbox.Flat(root.CFrame.LookVector) or Vector3.new(0, 0, -1)
+				if os.clock() >= nextFx then
+					nextFx = os.clock() + hold.fxEvery
+					Net.FX("Skill", { fx = skill.fx, from = root.Position, to = root.Position + dir * (skill.range or 9), char = player.Character, skill = skill.id, hold = true, pumped = pumped or nil, strike = 0 }, root.Position, 350)
+				end
+				boxStrike(0, player, dir, size, nil, mult, magic, opts, 1, nil)
+				task.wait(hold.tick)
+			end
+		end)
+		return true
+	end
+	Combat.HoldStunned = stunned
+
 	Net.Handle("ChannelStart", function(player, data)
 		local skill = ClassesCfg.SkillById[type(data) == "table" and data.skillId or ""]
+		if skill and skill.hold then
+			return holdStart(player, skill)
+		end
 		if not skill or skill.kind ~= "Channel" or channels[player] or not alive(player) or player:GetAttribute("Cuffed") ~= nil then
 			return false
 		end
@@ -1813,6 +2103,9 @@ local function setup()
 		return true
 	end, 0.3)
 	Net.Handle("CastSkill", function(player, data)
+		if type(data) ~= "table" then
+			return false
+		end
 		if not alive(player) or player:GetAttribute("Cuffed") ~= nil or player:GetAttribute("Vending") then
 			return false
 		end
@@ -1824,49 +2117,12 @@ local function setup()
 		if skill and (skill.kind == "Channel" or skill.kind == "Stairs") then
 			return false -- held barriers go through ChannelStart / ChannelEnd, Glass Stairway through StairsStart
 		end
-		local lv
-		if skill and skill.fruit then
-			local why
-			lv, why = R.FruitService.SkillLevel(player, skill)
-			if not lv then
-				return false, why
-			end
-			if skill.kind == "Buff" or skill.kind == "PartyBuff" then
-				lv = 1 -- fruit buffs do not scale with mastery (they would get absurd)
-			end
-		elseif skill and skill.toki then
-			-- v0.25.70 Toki skills: yours if you have that Toki
-			lv = R.TokiService.Has(p, skill.toki) and 1 or nil
-			if not lv then
-				return false, "You do not have the " .. skill.toki .. " Toki"
-			end
-		elseif skill and skill.signature then
-			-- 0.1.102 boss weapon signature skills: that weapon in hand (+ W.Unlock kills with it for the second one)
-			if WeaponInfo.WeaponId(p) ~= skill.signature then
-				return false, "Needs its weapon in hand"
-			end
-			local k = p.weaponKills and p.weaponKills[skill.signature] or 0
-			if k < skill.unlock then
-				return false, "Unlocks after " .. skill.unlock .. " kills with this weapon (" .. k .. ")"
-			end
-			lv = 1
-		elseif skill and skill.finisher then
-			-- U8 Legends secret finishers (Config/Finishers): taught by a Trusted island's Guide, any weapon, level 1
-			lv = (type(p.finishers) == "table" and p.finishers[skill.id]) and 1 or nil
-		elseif skill and skill.mastery then
-			-- remake M4 Mastery skills: open at that field's level, always cast at skill level 1
-			if MasteryCfg.Level(p, skill.mastery) < skill.lv then
-				return false, "Needs " .. skill.mastery .. " Mastery Lv." .. skill.lv
-			end
-			lv = 1
-		else
-			lv = skill and p.skills[skill.id]
+		if skill and skill.hold then
+			return false -- 0.1.365 hold skills (Channeling) go through ChannelStart / ChannelEnd
 		end
+		local lv, whyNot = skillLevel(player, p, skill)
 		if not lv then
-			return false, "Skill not learned"
-		end
-		if not skill.fruit and not skill.toki and not skill.mastery and not skill.signature and not skill.finisher and skill.class ~= p.class and skill.class ~= "Common" then
-			return false, "Switch to " .. (ClassesCfg.Classes[skill.class] and ClassesCfg.Classes[skill.class].name or "that class") .. " to use this skill"
+			return false, whyNot
 		end
 		local pumped = skill.fruit == "Bounce" and skill.id ~= "F_GearUp" and Combat.Pumped(player)
 		if pumped and skill.pumped then
@@ -1994,145 +2250,180 @@ local function setup()
 		local function shipCircle(center, radius)
 			task.delay(math.max(0.25, strike), R.ShipService.SkillHitCircle, player, center, radius, shipDmg)
 		end
-		if (kind == "Melee" or kind == "Ranged") and aimDir and not resolveTarget(player, data.target) then
-			-- manual mode, aimed at nothing in particular: the skill goes out along the aim and hits what is in its path
+		if kind == "Melee" then
+			-- 0.1.365 MeleeBox (Config/Hitboxes): an instant box in front of you, `range` long, `width` wide, on the strike
+			-- frame (each of `hits` again); every body in it takes the hit, nothing behind you. Aimed (manual) = along the
+			-- aim; a locked target = toward it (out of reach = refused unless there is an aim to swing along).
 			local range = skill.range or 10
-			root.CFrame = CFrame.lookAt(root.Position, root.Position + aimDir)
-			-- ships in the path take the hit too (at sea there are rarely monsters to aim at); v0.25.42: from anywhere
-			do
-				local shipRange = math.max(range, 40)
-				fxData.to = root.Position + aim3 * shipRange
-				shipLine(root.Position, root.Position + aimDir * shipRange)
-			end
-			local land = strike + (kind == "Ranged" and travel or 0)
-			local seen = {}
-			if skill.firstHit then
-				-- v0.25.81 Ward Pistol: the ball flies until it meets someone (or its range) and bursts there
-				local burst = root.Position + aim3 * range
-				for step = 2, range, 2 do
-					local at = root.Position + aim3 * step
-					if #inRadiusTargets(player, at, 3.5) > 0 then
-						burst = at
-						break
-					end
+			local t = resolveTarget(player, data.target)
+			if t and Reach.Gap(root.Position, t.model) > range + 4.5 then
+				if not aimDir then
+					return false, "Too far away"
 				end
-				local frac = (burst - root.Position).Magnitude / range
-				fxData.to = burst
-				fxData.travel = travel * frac
-				for _, tt in ipairs(inRadiusTargets(player, burst, skill.splash or 5)) do
-					hitLater(strike + travel * frac, player, tt, mult, magic, lastHitOpts(true, root.Position))
-				end
-				range = 0 -- no path hits below
+				t = nil
 			end
-			local hurled = false
-			for step = 2, range, 3 do
-				for _, tt in ipairs(inRadiusTargets(player, root.Position + aim3 * step, skill.line or skill.splash or 4.5)) do
-					local key = tt.mob or tt.player
-					if key and not seen[key] then
-						seen[key] = true
-						for i = 1, skill.hits or 1 do
-							hitLater(land + (skill.hitEvery or 0.09) * (i - 1), player, tt, mult, magic, lastHitOpts(i == (skill.hits or 1), root.Position))
+			local dir = facing(root, t and (t.pos - root.Position) or aimDir)
+			if not t then
+				root.CFrame = CFrame.lookAt(root.Position, root.Position + dir)
+			end
+			fxData.to = t and t.pos or (root.Position + (aim3 or dir) * math.max(range, 40))
+			if t and t.kind == "ship" then
+				-- a hull: the old single-target blows
+				for i = 1, skill.hits or 1 do
+					hitLater(strike + (skill.hitEvery or 0.09) * (i - 1), player, t, mult, magic, lastHitOpts(i == (skill.hits or 1), root.Position))
+				end
+			else
+				-- ships in front take the hit too (at sea there are rarely monsters to aim at); v0.25.42: from anywhere
+				shipLine(root.Position, root.Position + dir * (t and range or math.max(range, 40)))
+				local size = HitboxCfg.SkillBox(skill)
+				local from = root.Position
+				for i = 1, skill.hits or 1 do
+					local first = i == 1
+					boxStrike(strike + (skill.hitEvery or 0.09) * (i - 1), player, dir, size, t, mult, magic, lastHitOpts(i == (skill.hits or 1), from), 1, nil, first and function(list)
+						local lead = list[1]
+						for _, tt in ipairs(list) do
+							if t and (tt.mob or tt.player) == (t.mob or t.player) then
+								lead = tt
+							end
 						end
-						if skill.hurl and not hurled then
-							hurled = true -- 0.1.244 Sky Hurl: the first one the hand reaches
-							hurl(player, tt, skill.hurl, land)
+						-- 0.1.244 Sky Hurl: the first one the hand reaches is thrown up
+						if skill.hurl and lead and (lead.mob or lead.player) then
+							hurl(player, lead, skill.hurl, 0)
 						end
-					end
+						if skill.id == "OniSlash" then
+							for _, tt in ipairs(list) do
+								hitLater(0.15, player, tt, mult * 0.5, magic)
+							end
+						end
+					end or nil)
 				end
 			end
-			if skill.wall then
-				-- 0.1.244 Prism Lance: a small barrier wall where the lance stops
-				task.delay(land, barrierWall, root.Position + aimDir * range, aimDir, skill.wall)
+		elseif kind == "Ranged" then
+			-- 0.1.365 LinearProjectile (Config/Hitboxes): flies straight along the aim to MaxDistance (`range`), its hitbox
+			-- `width` across (or `line` x 2), at range / `travel` studs a second; the last `fade` studs fade out and hurt
+			-- nobody. Every body on the way is hit (pierce), or with `firstHit` / `splash` it bursts on the first body it
+			-- meets (a cylinder of `splash`). A locked target (Auto Battle) = a homing shot at it, as before.
+			local range = skill.range or 10
+			local t = resolveTarget(player, data.target)
+			if t and Reach.Gap(root.Position, t.model) > range + 4.5 then
+				if not aimDir then
+					return false, "Too far away"
+				end
+				t = nil
 			end
-		elseif kind == "Melee" or kind == "Ranged" then
-			local target = resolveTarget(player, data.target)
-			if not target then
+			if not t and not aimDir then
 				return false, "No target"
 			end
-			if Reach.Gap(root.Position, target.model) > (skill.range or 10) + 4.5 then
-				return false, "Too far away"
-			end
-			fxData.to = target.pos
-			if target.kind ~= "ship" then
-				shipLine(root.Position, target.pos) -- a crewman on deck: the hull under him takes it too
-			end
-			local land = strike + (kind == "Ranged" and travel or 0)
-			for i = 1, skill.hits or 1 do
-				hitLater(land + (skill.hitEvery or 0.09) * (i - 1), player, target, mult, magic, lastHitOpts(i == (skill.hits or 1), root.Position))
-			end
-			if skill.splash then
-				-- v0.25.66 Recoil Cannon: the shock wave around the target throws everyone near it too
-				for _, tt in ipairs(inRadiusTargets(player, target.pos, skill.splash)) do
-					if (tt.mob or tt.player) ~= (target.mob or target.player) then
-						hitLater(land + 0.03, player, tt, mult * 0.7, magic, lastHitOpts(true, root.Position))
+			local width = HitboxCfg.ProjectileWidthOf(skill)
+			local land = strike + travel
+			if not t then
+				root.CFrame = CFrame.lookAt(root.Position, root.Position + aimDir)
+				local shipRange = math.max(range, 40)
+				fxData.to = root.Position + aim3 * shipRange
+				fxData.fade = skill.fade
+				shipLine(root.Position, root.Position + aimDir * shipRange)
+				local onPath = pathTargets(player, root.Position, aim3, range, width)
+				if skill.firstHit or skill.splash then
+					-- v0.25.81 Ward Pistol / fire balls: it flies until it meets someone (or its range) and bursts there
+					local first = onPath[1]
+					local dist = first and first.along or range
+					local burst = root.Position + aim3 * dist
+					fxData.to = burst
+					fxData.travel = travel * dist / range
+					for _, tt in ipairs(zoneTargets(player, burst, skill.splash or 5)) do
+						hitLater(strike + travel * dist / range, player, tt, mult, magic, lastHitOpts(true, root.Position))
 					end
-				end
-			end
-			if skill.line then
-				-- v0.25.69 pumped Stretch Pistol: the blast of air hits everything between you and the target too
-				local from, seen = root.Position, { [target.mob or target.player or 0] = true }
-				local path = target.pos - from
-				if skill.pierce and path.Magnitude > 0.5 then
-					-- v0.25.81 Flying Slash: the wave flies on through to its full range, cutting everyone in its way
-					path = path.Unit * math.max(path.Magnitude, skill.range or 40)
-				end
-				for step = 2, path.Magnitude, 3 do
-					for _, tt in ipairs(inRadiusTargets(player, from + path.Unit * step, skill.line)) do
-						local key = tt.mob or tt.player
-						if key and not seen[key] then
-							seen[key] = true
-							hitLater(strike + travel * step / path.Magnitude, player, tt, mult * 0.8, magic, lastHitOpts(true, from))
-						end
-					end
-				end
-			end
-			if skill.id == "OniSlash" then
-				hitLater(land + 0.15, player, target, mult * 0.5, magic)
-			end
-			-- 0.1.244 F6: Sky Hurl lifts the target; Prism Lance leaves a wall at the end of its (pierced) flight
-			if skill.hurl and (target.mob or target.player) then
-				hurl(player, target, skill.hurl, land)
-			end
-			if skill.wall then
-				local path = (target.pos - root.Position) * Vector3.new(1, 0, 1)
-				local dir = path.Magnitude > 0.5 and path.Unit or (root.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
-				local reach = skill.pierce and math.max(path.Magnitude, skill.range or 40) or path.Magnitude + 3
-				task.delay(land, barrierWall, root.Position + dir * reach, dir, skill.wall)
-			end
-			if skill.pull and target.kind == "mob" then
-				-- v0.25.65 Smoke Grip: drag the monster to you (a shove away from a point behind it)
-				local from = root.Position
-				task.delay(land, function()
-					local mob = target.mob
-					if mob and not mob.dead and mob.root then
-						local away = (mob.root.Position - from) * Vector3.new(1, 0, 1)
-						if away.Magnitude > 6 then
-							-- dragged to ~4 studs in front of you, at a speed it can actually travel (v0.25.77)
-							local dist = away.Magnitude - 4.5
-							if mob.def.isBoss then
-								dist *= FruitsV3.Will.BossCC -- 0.1.220: bosses come half the way
+				else
+					for _, tt in ipairs(onPath) do
+						-- the fading tail of the flight deals no damage (`fade`, owner: the fire fist fades over its last 10 studs)
+						if not (skill.fade and tt.along > range - skill.fade) then
+							local at = strike + travel * tt.along / range
+							for i = 1, skill.hits or 1 do
+								hitLater(at + (skill.hitEvery or 0.09) * (i - 1), player, tt, mult, magic, lastHitOpts(i == (skill.hits or 1), root.Position))
 							end
-							R.MonsterService.Knockback(mob, mob.root.Position + away.Unit * 5, dist / 0.88, 3, math.clamp(dist / 80, 0.24, 0.45))
 						end
 					end
-				end)
-			elseif skill.pull and target.kind == "player" then
-				-- 0.1.220 Fruits v3: Smoke Grip drags players too, as far as their Willpower lets it
-				local from = root.Position
-				local victim = target.player
-				task.delay(land, function()
-					local vr = R.PlayerService.Root(victim)
-					if not vr or not alive(victim) then
-						return
-					end
-					local toMe = (from - vr.Position) * Vector3.new(1, 0, 1)
-					if toMe.Magnitude > 6 then
-						local k = fruitControl(player, victim)
-						if k > 0 then
-							Net.Push(victim, "Knock", { dir = toMe.Unit, power = math.clamp(toMe.Magnitude * 2.2, 20, 75) * k })
+				end
+				if skill.wall then
+					-- 0.1.244 Prism Lance: a small barrier wall where the lance stops
+					task.delay(land, barrierWall, root.Position + aimDir * range, aimDir, skill.wall)
+				end
+			else
+				local target = t
+				fxData.to = target.pos
+				if target.kind ~= "ship" then
+					shipLine(root.Position, target.pos) -- a crewman on deck: the hull under him takes it too
+				end
+				for i = 1, skill.hits or 1 do
+					hitLater(land + (skill.hitEvery or 0.09) * (i - 1), player, target, mult, magic, lastHitOpts(i == (skill.hits or 1), root.Position))
+				end
+				if skill.splash then
+					-- v0.25.66 Recoil Cannon: the shock wave around the target (a cylinder) throws everyone near it too
+					for _, tt in ipairs(zoneTargets(player, target.pos, skill.splash)) do
+						if (tt.mob or tt.player) ~= (target.mob or target.player) then
+							hitLater(land + 0.03, player, tt, mult * 0.7, magic, lastHitOpts(true, root.Position))
 						end
 					end
-				end)
+				end
+				if skill.line then
+					-- v0.25.69 pumped Stretch Pistol: the blast of air hits everything between you and the target too
+					local from = root.Position
+					local path = target.pos - from
+					if path.Magnitude > 0.5 then
+						local len = path.Magnitude
+						if skill.pierce then
+							-- v0.25.81 Flying Slash: the wave flies on through to its full range, cutting everyone in its way
+							len = math.max(len, skill.range or 40)
+						end
+						for _, tt in ipairs(pathTargets(player, from, path.Unit, len, width)) do
+							if (tt.mob or tt.player) ~= (target.mob or target.player) then
+								hitLater(strike + travel * tt.along / len, player, tt, mult * 0.8, magic, lastHitOpts(true, from))
+							end
+						end
+					end
+				end
+				-- 0.1.244 F6: Prism Lance leaves a wall at the end of its (pierced) flight
+				if skill.wall then
+					local path = (target.pos - root.Position) * Vector3.new(1, 0, 1)
+					local dir = path.Magnitude > 0.5 and path.Unit or (root.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
+					local reach = skill.pierce and math.max(path.Magnitude, skill.range or 40) or path.Magnitude + 3
+					task.delay(land, barrierWall, root.Position + dir * reach, dir, skill.wall)
+				end
+				if skill.pull and target.kind == "mob" then
+					-- v0.25.65 Smoke Grip: drag the monster to you (a shove away from a point behind it)
+					local from = root.Position
+					task.delay(land, function()
+						local mob = target.mob
+						if mob and not mob.dead and mob.root then
+							local away = (mob.root.Position - from) * Vector3.new(1, 0, 1)
+							if away.Magnitude > 6 then
+								-- dragged to ~4 studs in front of you, at a speed it can actually travel (v0.25.77)
+								local dist = away.Magnitude - 4.5
+								if mob.def.isBoss then
+									dist *= FruitsV3.Will.BossCC -- 0.1.220: bosses come half the way
+								end
+								R.MonsterService.Knockback(mob, mob.root.Position + away.Unit * 5, dist / 0.88, 3, math.clamp(dist / 80, 0.24, 0.45))
+							end
+						end
+					end)
+				elseif skill.pull and target.kind == "player" then
+					-- 0.1.220 Fruits v3: Smoke Grip drags players too, as far as their Willpower lets it
+					local from = root.Position
+					local victim = target.player
+					task.delay(land, function()
+						local vr = R.PlayerService.Root(victim)
+						if not vr or not alive(victim) then
+							return
+						end
+						local toMe = (from - vr.Position) * Vector3.new(1, 0, 1)
+						if toMe.Magnitude > 6 then
+							local k = fruitControl(player, victim)
+							if k > 0 then
+								Net.Push(victim, "Knock", { dir = toMe.Unit, power = math.clamp(toMe.Magnitude * 2.2, 20, 75) * k })
+							end
+						end
+					end)
+				end
 			end
 		elseif kind == "Dash" then
 			-- dash toward the target (or straight ahead), hitting everything along the way
@@ -2162,14 +2453,13 @@ local function setup()
 			Net.Push(player, "SkillDash", { dir = dir, dist = dist, speed = 60 })
 			fxData.to = to
 			shipLine(from, from + dir * skill.range)
+			-- 0.1.365: you are the projectile: a body-wide box swept along the slide (+ a little past where you stop)
 			local seen = {}
-			for step = 0, dist, 4 do
-				for _, tt in ipairs(inRadiusTargets(player, from + dir * step, 6)) do
-					local key = tt.mob or tt.player
-					if key and not seen[key] then
-						seen[key] = true
-						hitLater(0.08 + step / 60, player, tt, mult, magic, lastHitOpts(true))
-					end
+			for _, tt in ipairs(pathTargets(player, from, dir, dist + 4, skill.width or 8)) do
+				local key = tt.mob or tt.player
+				if key and not seen[key] then
+					seen[key] = true
+					hitLater(0.08 + tt.along / 60, player, tt, mult, magic, lastHitOpts(true))
 				end
 			end
 			if skill.chain and next(seen) then
@@ -2232,16 +2522,23 @@ local function setup()
 					task.delay(strike + (skill.delay or 0) + (i - 1) * (skill.tickEvery or 0.3), function()
 						local r = R.PlayerService.Root(player)
 						if r and alive(player) then
-							for _, t in ipairs(inRadiusTargets(player, r.Position, skill.radius)) do
+							-- 0.1.365 AoEZone: a cylinder around you (no more ball reaching over / under ledges)
+							for _, t in ipairs(zoneTargets(player, r.Position, skill.radius, skill.zoneHeight)) do
 								hitTarget(player, t, mult, magic, lastHitOpts(i == skill.ticks, r.Position))
 							end
 						end
 					end)
 				end
 			else
-				for _, t in ipairs(inRadiusTargets(player, root.Position, skill.radius)) do
-					hitLater(strike, player, t, mult, magic, lastHitOpts(true, root.Position))
-				end
+				-- 0.1.365 AoEZone around you, taken on the strike frame (who is in it then)
+				task.delay(strike, function()
+					local r = R.PlayerService.Root(player)
+					if r and alive(player) then
+						for _, t in ipairs(zoneTargets(player, r.Position, skill.radius, skill.zoneHeight)) do
+							hitTarget(player, t, mult, magic, lastHitOpts(true, r.Position))
+						end
+					end
+				end)
 			end
 		elseif kind == "GroundAoE" then
 			local pos = typeof(data.pos) == "Vector3" and data.pos or nil
@@ -2280,7 +2577,7 @@ local function setup()
 			end
 			local function areaTargets()
 				if not stripA then
-					return inRadiusTargets(player, pos, skill.radius)
+					return zoneTargets(player, pos, skill.radius, skill.zoneHeight) -- 0.1.365 AoEZone: a cylinder at the spot
 				end
 				local out = {}
 				local ab = stripB - stripA

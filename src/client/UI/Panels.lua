@@ -695,6 +695,9 @@ function Panels.Inventory(args)
 			local k = (a[2] == "primary" and 1.6 or 1) / weight
 			local w = n == 1 and UDim2.new(0.62, 0, 1, -6) or UDim2.new(k, -math.ceil(8 * (n - 1) * k), 1, -6)
 			local btn = UI.Button(bar, a[1], a[2], w, a[3])
+			if a[1] == "Equip" then
+				UI.GuideTag(btn, "Equip:" .. def.id) -- QuestGuide: "Equip the Bandana"
+			end
 			local cap = btn:FindFirstChildOfClass("UITextSizeConstraint")
 			if cap then
 				cap.MaxTextSize = a[2] == "primary" and 22 or 18
@@ -923,6 +926,7 @@ function Panels.Inventory(args)
 			end, it.e.uid == selectedUid)
 			if tile then
 				tile.LayoutOrder = order
+				UI.GuideTag(tile, "Item:" .. tostring(it.e.id)) -- QuestGuide: the Bandana in the Bag
 				track(it.e.uid, tile)
 			end
 		end
@@ -993,6 +997,7 @@ function Panels.PageTabs(win, current)
 			end
 		end)
 		UI.ButtonTextMax(b, 14)
+		UI.GuideTag(b, "Page:" .. pg[1]) -- QuestGuide: the STATS / TALENTS tab
 		UI.CountBadge(h, n, 34)
 		h.LayoutOrder = i
 		h.ZIndex = 30
@@ -1123,6 +1128,7 @@ function Panels.Stats()
 		for _, c in ipairs(cols) do
 			UI.Text(tbl, c[1], 14, c[4], "Display", { Position = UDim2.new(c[2], c[2] == 0 and 12 or 0, 0, 62), Size = UDim2.new(c[3], 0, 0, 22), TextXAlignment = c[2] == 0 and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center })
 		end
+		local canMore = false -- QuestGuide: any + still worth pressing
 		for i, s in ipairs(Formulas.StatNames) do
 			local y = ROW0 + (i - 1) * (ROWH + ROWGAP)
 			local row = New("Frame", { BackgroundColor3 = i % 2 == 0 and T.PanelDeep or T.PanelTop, BackgroundTransparency = 0.3, Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, ROWH), Parent = tbl })
@@ -1165,9 +1171,10 @@ function Panels.Stats()
 				nl.TextTransparency = 0.5
 			end
 			local function stepBtn(text, color, xOff, fn)
-				local _, h = UI.Button(row, text, color, UDim2.fromOffset(44, 38), fn)
+				local b, h = UI.Button(row, text, color, UDim2.fromOffset(44, 38), fn)
 				h.AnchorPoint = Vector2.new(1, 0.5)
 				h.Position = UDim2.new(1, xOff, 0.5, -2)
+				return b
 			end
 			stepBtn("−", "secondary", -56, function()
 				if n > 0 then
@@ -1175,7 +1182,7 @@ function Panels.Stats()
 					render()
 				end
 			end)
-			stepBtn("+", canAdd and "primary" or "secondary", -6, function()
+			local plus = stepBtn("+", canAdd and "primary" or "secondary", -6, function()
 				if canAdd then
 					pend[s] = n + 1
 					render()
@@ -1185,13 +1192,17 @@ function Panels.Stats()
 						or "Not enough points", "bad")
 				end
 			end)
+			if canAdd then
+				canMore = true
+				UI.GuideTag(plus, "StatPlus", { GuideUnion = true }) -- QuestGuide frames the + column as one
+			end
 		end
 		-- bottom row: Apply (the one main action) + Clear when a plan is pending.
 		-- 0.1.141 (owner): the Auto upgrade toggle is gone (PlayerService.AutoStats is retired)
 		local any = planCost(p) > 0
 		local foot = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, ROW0 + 6 * (ROWH + ROWGAP) + 6), Size = UDim2.new(1, 0, 0, 48), Parent = tbl })
 		UI.List(foot, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Center)
-		UI.Button(foot, any and "Apply" or "Plan points with +", any and "primary" or "secondary", UDim2.new(any and 0.7 or 1, any and -5 or 0, 1, 0), function()
+		local applyBtn = UI.Button(foot, any and "Apply" or "Plan points with +", any and "primary" or "secondary", UDim2.new(any and 0.7 or 1, any and -5 or 0, 1, 0), function()
 			if not any then
 				return
 			end
@@ -1200,6 +1211,14 @@ function Panels.Stats()
 				pend = {}
 			end
 		end)
+		if any then
+			local planned = 0
+			for _, v in pairs(pend) do
+				planned += v
+			end
+			-- QuestGuide: Apply once enough points are planned for the quest (or no + is left)
+			UI.GuideTag(applyBtn, "StatApply", { GuidePlanned = planned, GuideCanMore = canMore })
+		end
 		if any then
 			UI.Button(foot, "Clear", "secondary", UDim2.new(0.3, -5, 1, 0), function()
 				pend = {}

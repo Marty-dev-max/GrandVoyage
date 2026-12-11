@@ -444,6 +444,7 @@ local function buildVitals()
 	orbBtn.Activated:Connect(function()
 		Panels.Toggle("MenuHub")
 	end)
+	UI.GuideTag(orbBtn, "MenuOrb") -- QuestGuide: first stop of every "open a window" guide
 	if UI.IsMobile then
 		local tag = New("Frame", { Name = "MenuTag", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.fromOffset(78, 26), BackgroundColor3 = T.Panel, BorderSizePixel = 0, ZIndex = 12, Parent = orb.holder })
 		UI.CubeFrame(tag, { edge = 2 })
@@ -1935,6 +1936,14 @@ local function refresh()
 			s.name.Text = (r and not img) and r.name or ""
 		end
 		local on = r ~= nil and key == held
+		-- QuestGuide: "Hotbar:<key>" (the Ship in a Bottle for the sail steps), GuideHeld = it is in your hands
+		if s.guideKey ~= key then
+			s.guideKey = key
+			UI.GuideTag(s.slot, key ~= "" and ("Hotbar:" .. key) or nil)
+		end
+		if s.slot:GetAttribute("GuideHeld") ~= on then
+			s.slot:SetAttribute("GuideHeld", on)
+		end
 		s.sp.Text = r and (r.kind == "weapon" and "" or string.upper(r.kind == "fists" and "FISTS" or r.kind == "fruit" and "FRUIT" or r.kind == "toki" and string.sub(r.toki, 1, 4) or "")) or ""
 		local sec = Hotbar.Section(r)
 		s.sp.TextColor3 = on and T.Gold or (sec and sec.color:Lerp(T.TextSoft, 0.35) or T.TextSoft)

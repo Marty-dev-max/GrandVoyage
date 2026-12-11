@@ -425,6 +425,27 @@ function UI.Brackets(obj, on, color)
 	return br
 end
 
+-- 0.1.371 (owner: newbie guide): marks a button / slot the quest guide may point at (Controllers/QuestGuide draws the
+-- flashing yellow frame on it). `id` = the guide id ("MenuOrb", "Page:Stats", "Item:Bandana" ...); nil / "" untags.
+-- A tag + an attribute (never a custom field on the Instance). Extra attributes for the guide go through `attrs`.
+local CollectionService = game:GetService("CollectionService")
+function UI.GuideTag(obj, id, attrs)
+	if not obj then
+		return obj
+	end
+	if id == nil or id == "" then
+		CollectionService:RemoveTag(obj, "GuideTarget")
+		obj:SetAttribute("Guide", nil)
+		return obj
+	end
+	obj:SetAttribute("Guide", id)
+	for k, v in pairs(attrs or {}) do
+		obj:SetAttribute(k, v)
+	end
+	CollectionService:AddTag(obj, "GuideTarget")
+	return obj
+end
+
 -- ===== animated gradients (rarity shine / rainbow) =====
 local shines = {}
 local rainbows = {}
@@ -2326,6 +2347,7 @@ function UI.Window(id, title, size, color, icon, opts)
 		Parent = ctrl,
 	})
 	UI.Corner(close, 8)
+	UI.GuideTag(close, "WinClose", { GuideWin = id }) -- QuestGuide: "close this first" when another window is in the way
 	UI.CubeFrame(close, { fill = false, edge = 2, line = 1, lineT = 0.3 })
 	close.TextStrokeColor3 = Color3.new(0, 0, 0)
 	UI.Tactile(close)

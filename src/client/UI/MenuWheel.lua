@@ -180,6 +180,9 @@ function MenuWheel.Toggle(items, onPick)
 		local rim = hex(b, S, RIM, 2)
 		local fill = hex(b, S - 5, FILL, 3)
 		hex(b, S - 13, TOP, 4)
+		if it then
+			UI.GuideTag(b, "Wheel:" .. it[2]) -- QuestGuide: the hex of the window a quest step needs
+		end
 		b.Parent = wheel
 		TweenService:Create(sc, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, delay), { Scale = 1 }):Play()
 		local function paint(on)

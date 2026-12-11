@@ -254,6 +254,9 @@ end
 
 function PS.Start()
 	pcall(function()
+		if R.DataService.IsTemp and R.DataService.IsTemp() then
+			return -- 0.1.371: Studio TempSaves / no API access: no ledger lines for a throwaway profile
+		end
 		ledgerStore = DataStoreService:GetDataStore(Pearls.LedgerStore)
 	end)
 	-- always installed: Store products and spin packs can be added any time (0 = not on sale)

@@ -108,7 +108,19 @@ function DataService.NewUid()
 	return HttpService:GenerateGUID(false)
 end
 
+-- 0.1.371 (newbie playtests): in Studio only, workspace attribute TempSaves = true (set it in Edit, do not save the
+-- place) plays with temporary in-memory saves: every slot starts empty (brand-new character), nothing is written and
+-- no real slot is touched. Never active in a live server (RunService:IsStudio()).
+function DataService.IsTemp()
+	return useMemory
+end
+
 function DataService.Init()
+	if game:GetService("RunService"):IsStudio() and workspace:GetAttribute("TempSaves") == true then
+		useMemory = true
+		warn("[DataService] TempSaves: Studio test with temporary saves (fresh characters, nothing is saved)")
+		return
+	end
 	local ok = pcall(function()
 		store = DataStoreService:GetDataStore(GameConfig.DataStoreName)
 		store:GetAsync("__probe")

@@ -126,7 +126,7 @@ function TL.Pick()
 						end
 					end
 				end)
-				local _ = btn
+				UI.GuideTag(btn, "TalentCard") -- QuestGuide: each of the 3 PICK buttons flashes
 				holder.AnchorPoint = Vector2.new(0.5, 1)
 				holder.Position = UDim2.new(0.5, 0, 1, -14)
 				holder.ZIndex = 6
@@ -143,9 +143,10 @@ local function renderTalents(body, st)
 	local picks = st.picks or 0
 	UI.Text(top, picks > 0 and (picks .. " pick" .. (picks > 1 and "s" or "") .. " waiting") or "You get a pick every level", 18, picks > 0 and T.Gold or T.TextSoft, "Display", { Position = UDim2.fromOffset(4, 14), Size = UDim2.new(1, -230, 0, 26), TextXAlignment = Enum.TextXAlignment.Left })
 	if picks > 0 then
-		local _, holder = UI.Button(top, "PICK A CARD", T.Purple, UDim2.fromOffset(210, 46), function()
+		local pickBtn, holder = UI.Button(top, "PICK A CARD", T.Purple, UDim2.fromOffset(210, 46), function()
 			TL.Pick()
 		end)
+		UI.GuideTag(pickBtn, "TalentPickBtn") -- QuestGuide
 		holder.AnchorPoint = Vector2.new(1, 0)
 		holder.Position = UDim2.new(1, -4, 0, 4)
 	end

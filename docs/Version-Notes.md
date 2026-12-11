@@ -6069,3 +6069,8 @@ New version notes go at the END of the remake section.
     block smeared into a wide flat slab. Rope now stretches the upper part along its dominant own axis (-Y), pivot on that
     axis at shoulder height, elbow joint pushed out along it, and aims that axis. LR.Inflate still uses upperDir (only a
     slight thickening, Gear 3).
+  * 0.1.414-remake (bounce lane, Studio 12 Dec): every arm stretch (LR.Stretch forearm and LR.Rope upper arm) scaled
+    its block from the joint point (elbow / shoulder), which sits INSIDE the block, so the bit of the block on the far side
+    grew backward by the same factor and stuck out behind the arm (a rod poking out of the back; the 0.1.390 plank had it
+    too). Both now scale from the block TOP end along the axis (topAlong = -|Size . axis| / 2), with k / ku chosen so the
+    wrist / elbow still lands exactly `studs` further out.

@@ -501,12 +501,17 @@ function LR.Stretch(pose, g, studs, opts)
 	studs = math.max(0, studs)
 	local RB = BounceCfg.Stretch.Rubber
 	local k = (g.len + studs) / math.max(0.1, g.len)
+	-- 0.1.413: scale from the forearm block's TOP end, not the elbow point (which sits inside the block: the bit above it
+	-- grew backward by the same factor and stuck out behind the arm); k still puts the wrist exactly `studs` further out
+	local topAlong = -math.abs(g.lower.Size:Dot(g.dir)) / 2
+	local span = math.max(0.1, g.tipAt:Dot(g.dir) - topAlong)
+	k = (span + studs) / span
 	local neck = opts.neck == false and 1 or math.max(RB.MinThick, (1 / k) ^ RB.Neck) -- (Gear 3 giant arms stay fat)
 	local wob = math.clamp(opts.wob or 0, 0, 1)
 	local ph = os.clock() * RB.WobHz * 2 * math.pi
 	local thick = (opts.thick or 1) * neck * (1 + wob * RB.WobThick * math.sin(ph))
 	local skin = RB.Skin * math.clamp((studs - RB.SkinFrom) / math.max(0.1, RB.SkinFull - RB.SkinFrom), 0, 1)
-	pose.parts[g.lower.Name] = { m = mAxis(g.dir, k, thick), pivot = g.mid, spin = opts.spin, axis = g.dir, skin = skin > 0 and skin or nil }
+	pose.parts[g.lower.Name] = { m = mAxis(g.dir, k, thick), pivot = g.dir * topAlong + (g.mid - g.dir * g.mid:Dot(g.dir)), spin = opts.spin, axis = g.dir, skin = skin > 0 and skin or nil }
 	-- the wrist point (mid + dir x len) moves to mid + dir x len x k: exactly `studs` out along the forearm
 	local j = pose.joints[g.tip.Name] or {}
 	j.pos = (j.pos or Vector3.zero) + g.dir * studs
@@ -564,8 +569,11 @@ function LR.Rope(pose, g, target, k, opts)
 	local uA = (aa.Y >= aa.X and aa.Y >= aa.Z) and Vector3.new(0, math.sign(ax.Y), 0)
 		or (aa.X >= aa.Z and Vector3.new(math.sign(ax.X), 0, 0) or Vector3.new(0, 0, math.sign(ax.Z)))
 	local su = math.max(0, (E - S).Magnitude - g.upperLen)
-	local ku = (g.upperLen + su) / math.max(0.1, g.upperLen)
-	pose.parts[g.upper.Name] = { m = mAxis(uA, ku, thick), pivot = uA * g.upperPivot:Dot(uA), skin = skin > 0 and skin or nil }
+	-- scaled from the block's top end (0.1.413: the shoulder point sits inside the block, the bit above it grew backward)
+	local uTop = -math.abs(g.upper.Size:Dot(uA)) / 2
+	local uSpan = math.max(0.1, (g.upperPivot + g.upperDir * g.upperLen):Dot(uA) - uTop)
+	local ku = (uSpan + su) / uSpan
+	pose.parts[g.upper.Name] = { m = mAxis(uA, ku, thick), pivot = uA * uTop, skin = skin > 0 and skin or nil }
 	local ej = pose.joints[g.lower.Name] or {}
 	ej.pos = (ej.pos or Vector3.zero) + uA * su
 	pose.joints[g.lower.Name] = ej

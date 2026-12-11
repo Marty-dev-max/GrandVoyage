@@ -1657,11 +1657,12 @@ local function setup()
 	-- pull (0.1.227: a tap) = pulled to the spot and stopping there: no soar past it, no climb above it
 	local function rocketGuard(player, start, to, k, pull, mult)
 		local cfg = FruitsCfg.BounceRocket
-		-- 0.1.368: Gear 2 flies x Rocket.Gear2Mult; a pull now lets go a few studs early and carries on (Config/Bounce)
-		local speed = (cfg.MinSpeed + (cfg.MaxSpeed - cfg.MinSpeed) * k) * (mult or 1)
-		local over = pull and 0 or cfg.MinOver + (cfg.MaxOver - cfg.MinOver) * k
+		-- 0.1.368: Gear 2 flies x Rocket.Gear2Mult (0.1.404: the soar past the spot too, and its climb x sqrt(mult))
+		mult = mult or 1
+		local speed = (cfg.MinSpeed + (cfg.MaxSpeed - cfg.MinSpeed) * k) * mult
+		local over = pull and 0 or (cfg.MinOver + (cfg.MaxOver - cfg.MinOver) * k) * mult
 		local reach = ((to - start) * Vector3.new(1, 0, 1)).Magnitude + over + cfg.Slack
-		local top = math.max(to.Y, start.Y) + 5 + (pull and 8 or cfg.SoarUp * cfg.SoarUp / (2 * cfg.Gravity)) + cfg.Slack
+		local top = math.max(to.Y, start.Y) + 5 + (pull and 8 or cfg.SoarUp * cfg.SoarUp * mult / (2 * cfg.Gravity)) + cfg.Slack
 		local fast = speed * 1.6 + 40 -- studs/s between samples (replication arrives in bursts: generous)
 		local window = (to - start).Magnitude / speed + over / (speed * 0.8) + 3.5 -- + the glide down
 		task.spawn(function()

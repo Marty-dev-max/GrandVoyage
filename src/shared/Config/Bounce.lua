@@ -83,15 +83,20 @@ B.Rig = {
 -- wrist / ankle joint, the shoulder / hip never moves. Seconds and studs.
 B.Stretch = {
 	Out = 0.16, -- shooting out (quart out)
-	Back = 0.22, -- snapping back (a damped wobble)
-	Hold = 0.05,
+	Back = 0.32, -- snapping back (a damped wobble; 0.1.404 0.22 -> 0.32, owner: "rushed")
+	Hold = 0.09,
 	Trail = Color3.fromRGB(255, 255, 255), -- the faint speed-line Trail at the wrist
 	-- 0.1.379 the RUBBER look (owner 12 Dec: "make the rubber arm look like rubber, like the first one", = the thin
 	-- skin-coloured grab bands of 0.1.219-0.1.224), on every real-arm stretch (LimbRig.Stretch: Pistol, Gatling, grab...):
 	-- the stretched forearm necks down (thick x (len / new len) ^ Neck, never under MinThick), the skin shows through
 	-- the sleeve as it lengthens (SkinFrom..SkinFull studs -> up to Skin of the hand colour), and a wobble (thickness
 	-- ripple + sideways sway at WobHz) rings out after the arm lands and when it snaps back (dies at WobDecay / s).
-	Rubber = { Neck = 0.6, MinThick = 0.32, Skin = 0.85, SkinFrom = 1.5, SkinFull = 9, WobHz = 7.5, WobThick = 0.22, WobSway = 0.45, WobDecay = 5.5, Overshoot = 0.12 },
+	-- 0.1.404 (owner on 0.1.397: "small, rushed, not elastic"): thick again (Neck 0.12, floor 0.8: barely thins), the
+	-- ROPE reach (LimbRig.Rope: upper + lower stretch, the elbow sags Sag x stretch studs, at most SagMax, and swings
+	-- WobSag x that while wobbling), the fist swells to Fist x, the grab shoots out in GrabOut s and snaps back in
+	-- GrabBack s, a longer overshoot (Overshoot) and a slower ring-out (WobDecay).
+	Rubber = { Neck = 0.12, MinThick = 0.8, Skin = 0.85, SkinFrom = 1.5, SkinFull = 9, WobHz = 5, WobThick = 0.12, WobSway = 0.6, WobDecay = 3,
+		Overshoot = 0.2, Sag = 0.1, SagMax = 2.6, WobSag = 0.7, Fist = 1.45, GrabOut = 0.3, GrabBack = 0.38 },
 	Squash = { Time = 0.2, Wide = 1.35, Flat = 0.7 }, -- the fist flattens on an impact (grab slam)
 }
 
@@ -153,10 +158,12 @@ B.Gear3 = {
 -- lets go Carry studs before it and you fly on with the momentum; hold = pinned, arms taut, let go = flung in an arc.
 B.Rocket = {
 	Gear2Mult = 1.8, -- Gear 2: arm speed + launch force x this (+80%)
-	Carry = 6, -- a pull lets go this far from the spot (studs): you keep flying on its momentum
-	CarryKeep = 0.85, -- of the pull speed kept as you fly on
-	CarryUp = 10, -- at least this much upward speed as the pull lets go (clears a ledge / wall top)
-	Arc = { MinUp = 14, MaxUp = 95, Clear = 2.5 }, -- the held launch: vertical speed range; pass Clear studs over the spot
+	-- 0.1.404 (owner: "make the Rocket like before"): the 0.1.231 movement is back (tap = pulled to the spot and
+	-- standing there, hold = pulled through it and soaring on); 0.1.377 Carry / Arc are gone. The hold is a clear
+	-- slingshot: while it charges you slide BACK from the spot (DrawBack studs at full charge, DrawSpeed studs/s),
+	-- the arms stretching longer, then the release yanks you through.
+	DrawBack = 5,
+	DrawSpeed = 7,
 	LockColor = Color3.fromRGB(255, 45, 45),
 	Slam = {
 		Grab = 0.14, -- arms out before the body follows

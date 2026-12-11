@@ -315,13 +315,11 @@ local function punch(d, rifle)
 		if t > strike + travel + hold then
 			w *= k
 		end
-		if w > 0 then
-			local live = to - rootOf(g)
-			if live.Magnitude > 0.5 then
-				aimLimb(pose, g, live.Unit, w)
-			end
+		-- 0.1.404 the rope reach: the whole arm stretches, the elbow droops + bounces, the fist swells
+		local live = to - rootOf(g)
+		if live.Magnitude > 0.5 then
+			LR.Rope(pose, g, rootOf(g) + live.Unit * (studs + limbLen(g)), k, { spin = rifle and (t * spinRate) or nil, thick = rifle and 0.9 or 1, wob = wobble(t - strike - travel), neck = not giant, w = w })
 		end
-		LR.Stretch(pose, g, studs * k, { spin = rifle and (t * spinRate) or nil, thick = rifle and 0.9 or 1, wob = wobble(t - strike - travel), neck = not giant })
 		if giant then
 			LR.Inflate(pose, g, G.Arm, G.Fist, backOut(t / math.max(0.05, math.min(G.Charge, strike))), 1)
 		end
@@ -718,7 +716,7 @@ function BX.ArmsHold(char, to, opts)
 		end
 		return h
 	end
-	local tOut = math.max(0.04, opts.tOut or 0.16)
+	local tOut = math.max(0.04, opts.tOut or B.Stretch.Rubber.GrabOut)
 	local giant = opts.giant == true
 	local arms = { { g = gR, s = 1 }, { g = gL, s = -1 } }
 	local last = typeof(to) == "Vector3" and to or nil
@@ -733,8 +731,8 @@ function BX.ArmsHold(char, to, opts)
 			if u >= 1 then
 				return nil
 			end
-			k = math.max(0, (1 - u) ^ 2 + math.sin(u * math.pi * 2) * 0.08 * (1 - u))
-			wob = 0.8 * (1 - u)
+			k = math.max(0, (1 - u) ^ 2 + math.sin(u * math.pi * 2.5) * 0.14 * (1 - u))
+			wob = 1 - u * 0.6
 		else
 			k = elasticOut(t / tOut)
 			wob = wobble(t - tOut)
@@ -759,10 +757,11 @@ function BX.ArmsHold(char, to, opts)
 			local aim = target + side * a.s * (giant and 2 or 0.7)
 			local dv = aim - rootOf(g)
 			if dv.Magnitude > 0.5 then
-				aimLimb(pose, g, dv.Unit, k)
-				-- taut: the stretched band thins and quivers as the launch winds up
+				-- 0.1.404 the rope reach (upper + lower stretch, the elbow sagging and bouncing, the fist swelling);
+				-- taut: the band draws thinner and quivers as the slingshot winds up
 				local quiver = taut > 0.95 and math.sin(os.clock() * 70) * 0.04 or 0
-				LR.Stretch(pose, g, math.clamp(dv.Magnitude - limbLen(g), 0, 140) * k, { thick = 1 - 0.3 * taut + quiver, wob = math.max(wob, taut > 0.95 and 0.25 or 0), neck = not giant })
+				local far = math.min(dv.Magnitude, 140 + limbLen(g))
+				LR.Rope(pose, g, rootOf(g) + dv.Unit * far, k, { thick = 1 - 0.2 * taut + quiver, wob = math.max(wob, taut > 0.95 and 0.3 or 0), neck = not giant, w = math.min(1, k * 2.5), sag = taut > 0 and (1 - taut) * math.min(B.Stretch.Rubber.SagMax, dv.Magnitude * B.Stretch.Rubber.Sag) or nil })
 			end
 			if giant then
 				LR.Inflate(pose, g, G.Arm, G.Fist, k, a.s)

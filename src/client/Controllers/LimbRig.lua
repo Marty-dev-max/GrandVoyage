@@ -523,6 +523,72 @@ function LR.Stretch(pose, g, studs, opts)
 	pose.joints[g.tip.Name] = j
 	return pose
 end
+-- 0.1.404 the ROPE reach (owner: "the rubber arm looks small, rushed, not elastic", target = the 0.1.224 rubber arms): the
+-- whole limb, upper AND lower, stretches from the shoulder to the world point `target` (k = 0..1 of the way past its
+-- natural length); the elbow sits at the middle and SAGS like a rope (opts.sag studs, perpendicular to the reach,
+-- downward), opts.wob (0..1) bounces it (the sag swings + the elbow sways sideways) and the fist swells
+-- (Stretch.Rubber.Fist). Both segments are aimed through the elbow point, so the arm reads as a drooping band.
+-- Into `pose`; returns the hand point it reaches (world).
+function LR.Rope(pose, g, target, k, opts)
+	opts = opts or {}
+	local RB = BounceCfg.Stretch.Rubber
+	pose.joints = pose.joints or {}
+	pose.parts = pose.parts or {}
+	pose.aims = pose.aims or {}
+	local S = g.upper.CFrame:PointToWorldSpace(g.upperPivot)
+	local D = target - S
+	local dist = D.Magnitude
+	if dist < 0.3 then
+		return S
+	end
+	local u = D.Unit
+	local L0 = g.upperLen + g.len + 0.6
+	local R = math.max(0, dist - L0) * math.clamp(k, 0, 1.3) + math.min(dist, L0)
+	local P = S + u * R
+	-- the sag: downward across the reach, deeper for a longer band (a short punch barely droops)
+	local down = Vector3.new(0, -1, 0) - u * (-u.Y)
+	down = down.Magnitude > 0.05 and down.Unit or u:Cross(Vector3.xAxis).Unit
+	local side = u:Cross(down)
+	side = side.Magnitude > 0.05 and side.Unit or Vector3.xAxis
+	local stretch = math.max(0, R - L0)
+	local wob = math.clamp(opts.wob or 0, 0, 1)
+	local ph = os.clock() * RB.WobHz * 2 * math.pi
+	local sag = (opts.sag or math.min(RB.SagMax, stretch * RB.Sag)) * (1 + wob * RB.WobSag * math.sin(ph))
+	local E = S + u * (R * 0.5) + down * sag + side * (wob * RB.WobSway * math.min(1, stretch / 6) * math.sin(ph + 1.3))
+	local thick = (opts.thick or 1) * (opts.neck == false and 1 or math.max(RB.MinThick, (L0 / math.max(L0, R)) ^ RB.Neck))
+	local skin = RB.Skin * math.clamp((stretch - RB.SkinFrom) / math.max(0.1, RB.SkinFull - RB.SkinFrom), 0, 1)
+	-- upper: shoulder -> elbow
+	local su = math.max(0, (E - S).Magnitude - g.upperLen)
+	local ku = (g.upperLen + su) / math.max(0.1, g.upperLen)
+	pose.parts[g.upper.Name] = { m = mAxis(g.upperDir, ku, thick), pivot = g.upperPivot, skin = skin > 0 and skin or nil }
+	local ej = pose.joints[g.lower.Name] or {}
+	ej.pos = (ej.pos or Vector3.zero) + g.upperDir * su
+	pose.joints[g.lower.Name] = ej
+	-- lower: elbow -> hand (LR.Stretch does the forearm + wrist; its own neck / wobble off, the rope did them)
+	local sl = math.max(0, (P - E).Magnitude - g.len - 0.3)
+	LR.Stretch(pose, g, sl, { thick = thick, neck = false, spin = opts.spin })
+	local low = pose.parts[g.lower.Name]
+	if low and skin > 0 then
+		low.skin = math.max(low.skin or 0, skin)
+	end
+	local w = opts.w or 1
+	table.insert(pose.aims, { part = g.upper.Name, axis = g.upperDir, dir = (E - S).Unit, w = w })
+	table.insert(pose.aims, { part = g.lower.Name, axis = g.dir, dir = (P - E).Magnitude > 0.1 and (P - E).Unit or u, w = w })
+	-- the fist swells with the stretch (the big rubber fist of the old arms)
+	local fk = math.clamp(stretch / 4, 0, 1)
+	if fk > 0 and not opts.noFist then
+		local f = 1 + (RB.Fist - 1) * fk
+		local tp = pose.parts[g.tip.Name]
+		if not tp then
+			pose.parts[g.tip.Name] = { m = mScale(Vector3.one * f), pivot = g.tipPivot }
+			local tj = pose.joints[g.tip.Name] or {}
+			tj.pos = (tj.pos or Vector3.zero) + g.dir * (g.width * 0.5 * (f - 1) * 0.55)
+			pose.joints[g.tip.Name] = tj
+		end
+	end
+	return P
+end
+
 -- a fat (inflated) limb: upper + lower x `thick` across, the hand / foot x `tip` round the wrist / ankle (pushed out so
 -- it never sinks into the forearm), the shoulder / hip pushed out by the extra thickness. k = 0..1 blend.
 function LR.Inflate(pose, g, thick, tip, k, side)
@@ -530,7 +596,12 @@ function LR.Inflate(pose, g, thick, tip, k, side)
 	pose.parts = pose.parts or {}
 	local th = 1 + (thick - 1) * k
 	local tp = 1 + (tip - 1) * k
-	pose.parts[g.upper.Name] = { m = mAxis(g.upperDir, 1, th), pivot = g.upperPivot }
+	local upper = pose.parts[g.upper.Name]
+	if upper then -- (0.1.404: a rope stretch on top keeps its own along)
+		upper.m = mMul(upper.m, mAxis(g.upperDir, 1, th))
+	else
+		pose.parts[g.upper.Name] = { m = mAxis(g.upperDir, 1, th), pivot = g.upperPivot }
+	end
 	local lower = pose.parts[g.lower.Name]
 	local mLow = mAxis(g.dir, 1, th)
 	if lower then

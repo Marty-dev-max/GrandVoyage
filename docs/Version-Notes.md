@@ -6064,3 +6064,8 @@ New version notes go at the END of the remake section.
     frame. Now a strong table, cleared by Animator.Destroying. Never key a cache on Instances with __mode "k".
   * 0.1.412-remake: Fruit_Eat clip uploaded (Studio MCP open_cloud_invoke, owner account): 104045996366154 in
     Config/Animations, so other players see the fruit-eating animation too (it only ran from the runtime copy before).
+  * 0.1.413-remake (bounce lane, Studio 12 Dec): 0.1.405 LimbRig.Rope stretched the upper arm along g.upperDir, but on
+    these rigs the shoulder point sits 0.53 studs to the side of the elbow (upperDir (0.57, -0.82, 0)), so the sleeve
+    block smeared into a wide flat slab. Rope now stretches the upper part along its dominant own axis (-Y), pivot on that
+    axis at shoulder height, elbow joint pushed out along it, and aims that axis. LR.Inflate still uses upperDir (only a
+    slight thickening, Gear 3).

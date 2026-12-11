@@ -557,12 +557,17 @@ function LR.Rope(pose, g, target, k, opts)
 	local E = S + u * (R * 0.5) + down * sag + side * (wob * RB.WobSway * math.min(1, stretch / 6) * math.sin(ph + 1.3))
 	local thick = (opts.thick or 1) * (opts.neck == false and 1 or math.max(RB.MinThick, (L0 / math.max(L0, R)) ^ RB.Neck))
 	local skin = RB.Skin * math.clamp((stretch - RB.SkinFrom) / math.max(0.1, RB.SkinFull - RB.SkinFrom), 0, 1)
-	-- upper: shoulder -> elbow
+	-- upper: shoulder -> elbow, stretched along the part's own long axis (the shoulder point sits off to the side of
+	-- the elbow on these rigs, so upperDir is diagonal: scaling along it smeared the sleeve into a wide slab, Studio 12 Dec)
+	local ax = g.upperDir
+	local aa = Vector3.new(math.abs(ax.X), math.abs(ax.Y), math.abs(ax.Z))
+	local uA = (aa.Y >= aa.X and aa.Y >= aa.Z) and Vector3.new(0, math.sign(ax.Y), 0)
+		or (aa.X >= aa.Z and Vector3.new(math.sign(ax.X), 0, 0) or Vector3.new(0, 0, math.sign(ax.Z)))
 	local su = math.max(0, (E - S).Magnitude - g.upperLen)
 	local ku = (g.upperLen + su) / math.max(0.1, g.upperLen)
-	pose.parts[g.upper.Name] = { m = mAxis(g.upperDir, ku, thick), pivot = g.upperPivot, skin = skin > 0 and skin or nil }
+	pose.parts[g.upper.Name] = { m = mAxis(uA, ku, thick), pivot = uA * g.upperPivot:Dot(uA), skin = skin > 0 and skin or nil }
 	local ej = pose.joints[g.lower.Name] or {}
-	ej.pos = (ej.pos or Vector3.zero) + g.upperDir * su
+	ej.pos = (ej.pos or Vector3.zero) + uA * su
 	pose.joints[g.lower.Name] = ej
 	-- lower: elbow -> hand (LR.Stretch does the forearm + wrist; its own neck / wobble off, the rope did them)
 	local sl = math.max(0, (P - E).Magnitude - g.len - 0.3)
@@ -572,7 +577,7 @@ function LR.Rope(pose, g, target, k, opts)
 		low.skin = math.max(low.skin or 0, skin)
 	end
 	local w = opts.w or 1
-	table.insert(pose.aims, { part = g.upper.Name, axis = g.upperDir, dir = (E - S).Unit, w = w })
+	table.insert(pose.aims, { part = g.upper.Name, axis = uA, dir = (E - S).Unit, w = w })
 	table.insert(pose.aims, { part = g.lower.Name, axis = g.dir, dir = (P - E).Magnitude > 0.1 and (P - E).Unit or u, w = w })
 	-- the fist swells with the stretch (the big rubber fist of the old arms)
 	local fk = math.clamp(stretch / 4, 0, 1)

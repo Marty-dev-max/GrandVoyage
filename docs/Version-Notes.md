@@ -5690,3 +5690,26 @@ New version notes go at the END of the remake section.
     ring, Kitetsu hamon stripe, longer Nanashaku Jitte (BladeModel shape work). Before/after from tools/item_models.luau +
     render_items.py: side-session-notes 0.1.376-famed-swords-before-after.png. Checked: test.luau ALL PASSED, selene 0
     errors, UI harness no runtime errors; not checked in Studio.
+  * 0.1.377-remake (bounce lane, owner spec 11 Dec 2026): Bounce grab passive v2 + uploads.
+  - Controllers/BounceRocket: hold RIGHT mouse over a monster (MobUid) / player in reach = red Highlight lock
+    (GVRocketLock, FillTransparency 0.5, gone the moment the pointer leaves); letting go of the right button or a left
+    click on the lock = Rocket.Slam: both REAL arms grab it (BounceFX.ArmsHold on LimbRig, arms follow the moving
+    target), LinearVelocity homes in at Rocket.Slam.Speed, Reach.Gap <= Hit = slam + a small bounce back
+    (AssemblyLinearVelocity), a wall in the way = no slam. Phones: tap the enemy (TouchTapInWorld) to lock, then ROCKET.
+    Tap on a spot = the pull lets go Rocket.Carry (6) studs before it and keeps CarryKeep of its speed (min CarryUp up):
+    no dead stop in the air. Hold = pinned (LinearVelocity zero) with the arms taut (thinner + quiver at full), let go =
+    Pachinko: flung with AssemblyLinearVelocity on a real-gravity arc solved to pass Arc.Clear over the spot (forward
+    speed held, bleeds after MaxOver past it). Gear 2: speed + force x Rocket.Gear2Mult 1.8, white torso trail + pink
+    afterimages (BounceFX.Gear2Air). Gear 3: inflated grab arms; the slam = Gigant Cannonball (zoneTargets Radius 16).
+    Names pop on use (Rocket / Pachinko / Cannonball; StoryNames.S.BounceExtra gives the Gomu Gomu names).
+  - Server (CombatService "BounceRocket" phase slam): resolveTarget (monster / PvP-fair player), Reach.Gap <= Range + 8,
+    own cooldown (Slam.Cooldown), FX "Sling" phase slam (others draw the real arms on the target) and, after the
+    expected flight, damage + knockback via hitTarget(..., "fruit") ONLY if the body really got within Slam.Reach
+    (Cannonball.Reach); FX "BounceSlam" for the impact. rocketGuard takes a speed mult (Gear 2).
+  - Slingshot.armsTo (old Sling passive + others' grabs) = the real arms now (no FruitFX.RubberArm / HideArm).
+  - Names: Config/Bounce keeps the plain names; Config/StoryNames (story-names lane) applies the Gomu Gomu names
+    (S.On rollback). Gear 2 dash pops Names.Gear2Dash (Soru).
+  - Uploaded through Studio MCP open_cloud_invoke (POST /assets/v1/assets, the Assistant's asset:read/write token, no
+    API key): clips Bounce_Gear2 90303129330847, Bounce_Inflate 138391435261389, Bounce_Axe 119264893680611,
+    Bounce_GiantPunch 127069732024717, Bounce_GiantCannon 127016064596378; pixel icons F_BounceAxe 112206783477468,
+    F_BounceRifle 74787357303792 (tools/gen_skill_icons.py bounce_axe / bounce_rifle).

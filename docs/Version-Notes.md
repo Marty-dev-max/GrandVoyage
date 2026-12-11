@@ -5749,3 +5749,13 @@ New version notes go at the END of the remake section.
     Rain, and the old check sat inside the fruit-element branch so only Blaze ever reached it): `GROUND_SLAM` =
     F_BounceAxe (delayed 0.62 s = Bounce_Axe strike) + F_FlamePillar. IceRelease and SkyStep still have no caller (no ice
     fruit, no air-step move). Nobody could listen here: picked by name + length only, listen check queued with S2 QA.
+  * 0.1.390-remake (bounce lane, owner 12 Dec: "make the rubber arm look like rubber like the first one", confirmed = the
+    0.1.224 grab bands, docs/screenshots/0.1.224-rocket-arms-latched.jpg): the rubber look on the REAL arm, in
+    LimbRig.Stretch so every stretch has it (grab / Rocket, Pistol, Gatling, Bazooka, Axe). Config/Bounce
+    Stretch.Rubber: the forearm necks down as it lengthens (thick x (len / new len) ^ Neck 0.6, floor MinThick 0.32),
+    its blocks lerp to the hand (skin) colour by stretch (SkinFrom 1.5 .. SkinFull 9 studs, up to Skin 0.85; part
+    pose field skin, applied after the Gear tint, own colour saved in GVColor0 and put back once unstretched),
+    opts.wob (0..1) ripples the thickness + sways the hand (WobHz 7.5, WobThick, WobSway, decays at WobDecay / s).
+    BounceFX: punch rings after the hold; ArmsHold shoots out with an elastic overshoot (Overshoot 0.12), rings when it
+    latches, snaps back with a rebound + wrist lines; BX.FistSquash (Stretch.Squash: hands wide + flat 0.2 s) on
+    SlamImpact (own and others' slams pass the char). opts.neck = false on Gear 3 giant arms (they stay fat).

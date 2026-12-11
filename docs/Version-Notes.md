@@ -5543,3 +5543,6 @@ New version notes go at the END of the remake section.
   - Not uploaded: clips Bounce_Gear2 / Bounce_Inflate / Bounce_Axe / Bounce_GiantPunch / Bounce_GiantCannon are
     built at runtime (KeyframeSequenceProvider) until tools/build_anims.luau + upload_models.py run. Icons for the
     Axe / Rifle reuse balloon / pistol.
+  * 0.1.367-remake: fixes from the 0.1.366 Studio check (same notes above): Blaze Fist core / particle colours (no white
+    blob at night), Gear-form short names ("Gear 2: Pistol") so they fit the HUD skill list, the Gear 2 dash gives
+    every block back its own LocalTransparencyModifier (50 blocks are hidden by other systems).

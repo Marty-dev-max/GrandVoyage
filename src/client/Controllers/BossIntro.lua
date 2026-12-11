@@ -31,15 +31,23 @@ local function cineOpen(gui, model, c)
 	-- 0.1.423 (owner: "ซ่อน HUD ตอนคัตซีนบอสด้วย"): every other ScreenGui of ours (HUD, overlay, sailing panels,
 	-- toasts) is switched off while the bars are in and comes back when they slide out; only the guis this turned off
 	-- come back (one another system had already hidden stays hidden)
+	-- 0.1.451 (Studio check #78): GVMorale (SeaMorale) switches itself back on while sailing, so the hide runs again
+	-- every frame until showHud(); a gui some system turned on mid-cine comes back with the rest
 	UI.SetHudHidden(true, "cine")
-	local hidden = {}
-	for _, g in ipairs(Players.LocalPlayer.PlayerGui:GetChildren()) do
-		if g:IsA("ScreenGui") and g ~= gui and g.Enabled then
-			g.Enabled = false
-			table.insert(hidden, g)
+	local hidden, hiding = {}, true
+	local function hideAll()
+		for _, g in ipairs(Players.LocalPlayer.PlayerGui:GetChildren()) do
+			if g:IsA("ScreenGui") and g ~= gui and g.Enabled then
+				g.Enabled = false
+				if not table.find(hidden, g) then
+					table.insert(hidden, g)
+				end
+			end
 		end
 	end
+	hideAll()
 	local function showHud()
+		hiding = false
 		UI.SetHudHidden(false, "cine")
 		for _, g in ipairs(hidden) do
 			if g.Parent then
@@ -70,6 +78,9 @@ local function cineOpen(gui, model, c)
 	end
 	local mode, t0, from = "in", os.clock(), cam0
 	local conn = RunService.RenderStepped:Connect(function()
+		if hiding then
+			hideAll()
+		end
 		if not model.Parent then
 			mode = "back"
 		end

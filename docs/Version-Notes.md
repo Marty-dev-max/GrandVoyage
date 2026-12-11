@@ -6692,3 +6692,7 @@ New version notes go at the END of the remake section.
     narrator (Don) reads the Origin tagline when the title card shows. A rewritten line loses its take until it is
     voiced again. Relic Seeker lines (Quill = Biz Professor H., Navy Officer = Jacob L., narrator) are generated and
     mastered (assets/sfx/el/takes) but not in the uploaded sheet yet (Studio was in Play): TTS until the next sheet. 25 s preview mp3s for the owner: side-session notes elevenlabs-audio/music. Checked offline only.
+
+  * 0.1.451-remake (Studio check #78 of 0.1.423): inside the letterbox every ScreenGui was off and all came back after
+    (before == after), except GVMorale (Controllers/SeaMorale), which sets Enabled again while sailing: BossIntro now
+    re-runs hideAll() each RenderStepped until showHud().

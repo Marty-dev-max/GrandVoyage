@@ -6821,3 +6821,29 @@ New version notes go at the END of the remake section.
     Cut_WashedUp 85381146689823 (Config/Animations). `preview` is dropped in AnimClips. The CutsceneScrub frame strips and the
     blur / flag / oars / paper / voice checks were NOT run: Studio reloaded the place mid-Play and the owner paused every
     Studio test at 23:38 UTC ("I will test myself"). They stay on the owner's list.
+  * 0.1.461-remake (owner, loading screen v2: "replace the night sea"; refs: a detailed pixel style with halftone dots
+    + a ship deck sailing to an island at golden hour, no character): `src/first/LoadingScreen` redrawn. Scene = 4
+    pixel layers painted with the ElevenLabs image tool (bytedance-seedream-5.5, one take each, our own prompts, flow
+    "LarpTales loading screen v2": a sky/island/sea painting without a ship + the deck / rail / mast / rigging on a
+    transparent background) and cut by `tools/gen_loading_layers.py` (1/4 size BOX onto a 680 x 384 grid, median-cut
+    palette without dither, island cut out by colour + biggest blob + hole fill, sky hole filled per row):
+    assets/ui/ls_sky / ls_sea / ls_island / ls_deck (ids in LoadingScreen.IMAGES + assets/ui/uploaded.json, uploaded
+    with Studio MCP open_cloud_invoke), drawn with ResampleMode Pixelated in a 16:9 frame that covers the screen
+    (+5% overscan). Motion: the deck rolls (~1.1 deg) + pitches + bobs, the world shifts the other way a little;
+    the sea is 9 strips of the sea image (ImageRect) that sway sideways, near rows more; 46 glitter squares flash on
+    the sun path and ride their strip; 4 ray frames + a core pulse over the painted sun star, 9 twinkles; foam
+    squares spray from the bow. Loading UI = only a spinner (12 blocks on a dark disc, a gold head with a fading
+    tail, bottom right): the tips, stage line, percent and bar are gone (SetProgress just remembers the value). When
+    the stages end the title plays in front (LoadingScreen.TITLE times): LARPTALES drops from above and slams
+    (squash spring, 0.35 s screen shake, sand dust puff), VOXEL SEAS slams at 0.7 s, the ship's wheel drops in
+    spinning at 1.4 s and settles with a wobble, at 2.4 s a dust gust sweeps left to right and reveals the saga line
+    (clip frame), PRESS ANY KEY / TAP TO START / PRESS ANY BUTTON fades in at 3.5 s and blinks. A key during the
+    title jumps to its end; the next key hands over (wipe -> CHARACTERS slots, as 0.1.456). Logo pieces = the menu
+    logo cut apart (`tools/gen_logo.py --parts`: logo_top / logo_bottom / logo_wheel / logo_saga, rects in
+    LoadingScreen.LOGO), so title and menu match. Sound beats from Config/Sounds, no new uploads: HammerThud +
+    FinisherBoom per slam, Whoosh for the wheel, WindGust for the dust, AmbienceSea loop under the scene (all
+    preloaded in the sounds stage, TITLE_SOUNDS). `GameConfig.SagaName` = "East Blue Saga" (owner's words; was
+    "Azure East Saga", display only); the menu LogoImage was re-rendered with that saga line (132601121867761, was
+    133908417032160): rollback = those two lines. ui_render.luau reads assets/logo ids + draws images pixelated; the
+    UI harness snapshots `loading` + `lstitle_1..10` (title frame strip). Checked offline only (harness PC + phone,
+    test.luau, selene, renders + a frame strip in the notes); not checked in Studio yet (queued, item 102).

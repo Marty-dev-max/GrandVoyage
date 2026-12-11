@@ -2,12 +2,12 @@
 local GameConfig = {
 	GameName = "LarpTales: Voxel Seas", -- player-facing name (v0.24.9, owner); code/files/DataStores keep the GrandVoyage names
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
-	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
+	LogoImage = 132601121867761, -- 0.1.461: saga line reads EAST BLUE SAGA (was 133908417032160 = AZURE EAST SAGA). v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.460-remake",
+	Version = "0.1.461-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SandRamps = true, -- 0.1.336-remake: a sand ramp from the sea floor up onto every voxel island (VoxelBase.Ramp; map change = bump WORLD_VERSION)
-	SagaName = "Azure East Saga",
+	SagaName = "East Blue Saga", -- 0.1.461 owner's words (was "Azure East Saga"; display string only)
 	-- title menu UPDATE LOG lines (newest first, at most 6: more ran off the top of the screen, v0.25.156)
 	UpdateNotes = {
 		"STORY NAMES: Devil Fruits, fruit moves (Gomu Gomu no Pistol, Hiken...), sword styles (Nitoryu, Santoryu), famous swords, slingshots and islands now use the names from the story",

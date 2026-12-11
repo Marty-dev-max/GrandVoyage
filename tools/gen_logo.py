@@ -23,6 +23,10 @@ G = {
     "Z": ["######", "....##", "...##.", "..##..", ".##...", "##....", "######"],
     "U": ["##..##", "##..##", "##..##", "##..##", "##..##", "##..##", ".####."],
     "G": [".#####", "##....", "##....", "##.###", "##..##", "##..##", ".#####"],
+    "B": ["#####.", "##..##", "##..##", "#####.", "##..##", "##..##", "#####."],
+    "N": ["##..##", "###.##", "######", "##.###", "##..##", "##..##", "##..##"],
+    "I": ["######", "..##..", "..##..", "..##..", "..##..", "..##..", "######"],
+    "D": ["#####.", "##..##", "##..##", "##..##", "##..##", "##..##", "#####."],
     " ": ["...", "...", "...", "...", "...", "...", "..."],
 }
 EDGE = (14, 18, 48)
@@ -139,23 +143,82 @@ def sparkle(cv, x, y, s, c=(255, 255, 255)):
         cv.put(x, y + k, c)
 
 
+SAGA = "EAST BLUE SAGA"  # = GameConfig.SagaName in capitals (0.1.461 owner: "East Blue Saga"; was AZURE EAST SAGA)
+
+
+def draw_logo(cv, W, parts=None):
+    """parts = None draws everything; else a set of "top", "wheel", "bottom", "saga", "sparks" to draw"""
+    on = lambda k: parts is None or k in parts
+    cell = 3
+    if on("top"):
+        w1 = len("LARPTALES") * 7 * cell - cell
+        draw_word(cv, "LARPTALES", (W - w1) // 2, 6, cell, (255, 251, 236), (226, 196, 140), (150, 112, 70))
+    if on("bottom"):
+        w2 = (len("VOXEL SEAS") * 7 - 1) * cell
+        draw_word(cv, "VOXEL SEAS", (W - w2) // 2 - 4, 54, cell, (255, 238, 120), (255, 140, 36), (176, 78, 18), shear=8, depth=3)
+    if on("wheel"):
+        wheel(cv, W // 2, 42, 8)
+    if on("sparks"):
+        rays(cv, W // 2, 42, 10)
+    if on("saga"):
+        ws = len(SAGA) * 7 - 1
+        draw_word(cv, SAGA, (W - ws) // 2, 85, 1, (226, 240, 255), (170, 205, 255), (60, 80, 140), depth=1)
+    if on("sparks"):
+        for x, y, s in ((10, 10, 2), (W - 12, 14, 3), (20, 70, 2), (W - 16, 76, 2), (W // 2 - 60, 46, 1), (W // 2 + 62, 44, 1)):
+            sparkle(cv, x, y, s)
+
+
+def bbox(cv, W, H):
+    ys = [y for y in range(H) if any(cv.px[y])]
+    xs = [x for x in range(W) if any(cv.px[y][x] for y in range(H))]
+    return xs[0], xs[-1] + 1, ys[0], ys[-1] + 1
+
+
+def save_px(cv, x0, x1, y0, y1, S, path):
+    img = Image.new("RGBA", ((x1 - x0) * S, (y1 - y0) * S), (0, 0, 0, 0))
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            c = cv.get(x, y)
+            if c:
+                for yy in range(S):
+                    for xx in range(S):
+                        img.putpixel(((x - x0) * S + xx, (y - y0) * S + yy), c + (255,))
+    img.save(path)
+    return img
+
+
+def main_parts(out):
+    """0.1.461 loading screen title sequence: each piece on its own image (LARPTALES slams, VOXEL SEAS slams, the
+    wheel drops + spins, the saga line blows in), placed by a rect in logo-pixel units relative to the full logo box.
+    Prints the Lua table for LoadingScreen.LOGO."""
+    W, H = 214, 136
+    full = Canvas(W, H)
+    draw_logo(full, W)
+    fx0, fx1, fy0, fy1 = bbox(full, W, H)
+    fx0, fx1, fy0, fy1 = max(0, fx0 - 2), min(W, fx1 + 2), max(0, fy0 - 2), min(H, fy1 + 2)
+    S = 4
+    rows = []
+    for name, keys in (("top", {"top"}), ("bottom", {"bottom"}), ("wheel", {"wheel"}), ("saga", {"saga"})):
+        cv = Canvas(W, H)
+        draw_logo(cv, W, keys)
+        x0, x1, y0, y1 = bbox(cv, W, H)
+        save_px(cv, x0, x1, y0, y1, S, os.path.join(out, "logo_%s.png" % name))
+        rows.append('	%s = { x = %d, y = %d, w = %d, h = %d },' % (name, x0 - fx0, y0 - fy0, x1 - x0, y1 - y0))
+    print("LOGO = { w = %d, h = %d," % (fx1 - fx0, fy1 - fy0))
+    print("\n".join(rows))
+    print("}")
+
+
 def main():
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "logo")
     os.makedirs(out, exist_ok=True)
+    import sys
+    if "--parts" in sys.argv:
+        return main_parts(out)
     cell = 3
     W, H = 214, 136
     cv = Canvas(W, H)
-    # line 1: LARPTALES (cream), line 2: VOXEL SEAS (gold, slanted), saga line small underneath
-    w1 = len("LARPTALES") * 7 * cell - cell
-    draw_word(cv, "LARPTALES", (W - w1) // 2, 6, cell, (255, 251, 236), (226, 196, 140), (150, 112, 70))
-    w2 = (len("VOXEL SEAS") * 7 - 1) * cell
-    draw_word(cv, "VOXEL SEAS", (W - w2) // 2 - 4, 54, cell, (255, 238, 120), (255, 140, 36), (176, 78, 18), shear=8, depth=3)
-    wheel(cv, W // 2, 42, 8)
-    rays(cv, W // 2, 42, 10)
-    ws = len("AZURE EAST SAGA") * 7 - 1
-    draw_word(cv, "AZURE EAST SAGA", (W - ws) // 2, 85, 1, (226, 240, 255), (170, 205, 255), (60, 80, 140), depth=1)
-    for x, y, s in ((10, 10, 2), (W - 12, 14, 3), (20, 70, 2), (W - 16, 76, 2), (W // 2 - 60, 46, 1), (W // 2 + 62, 44, 1)):
-        sparkle(cv, x, y, s)
+    draw_logo(cv, W)
     # crop to the drawn area + margin, scale up crisp
     ys = [y for y in range(H) if any(cv.px[y])]
     xs = [x for x in range(W) if any(cv.px[y][x] for y in range(H))]

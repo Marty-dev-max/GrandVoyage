@@ -1014,20 +1014,32 @@ do
 	local LS, view
 	step("LoadingScreen.Build", function()
 		LS = req(first)
-		view = LS.Build(holder, { phone = PHONE, version = req(Shared.Config.GameConfig).Version })
-		LS.SetProgress(view, 0.62, "WAKING THE CREW AND THE BEASTS...")
+		view = LS.Build(holder, { phone = PHONE, aspect = v.X / v.Y })
+		LS.SetProgress(view, 0.62)
 		for _ = 1, 40 do
 			LS.Step(view, 0.05)
 		end
 	end)
 	snapshot("loading", g)
-	step("LoadingScreen press", function()
-		LS.ShowPress(view)
+	-- 0.1.461: the title sequence, as a frame strip (nobody can watch it live here): lstitle_1.. at these seconds
+	local beats = {}
+	step("LoadingScreen title", function()
+		LS.ShowPress(view, false, function(b)
+			table.insert(beats, b)
+		end)
 		LS.SetPrompt(view, PHONE and "touch" or "key")
-		for _ = 1, 40 do
-			LS.Step(view, 0.05)
-		end
 	end)
+	local tt = 0
+	for i, at in ipairs({ 0.15, 0.36, 0.5, 0.86, 1.1, 1.6, 2.1, 2.75, 3.1, 4.2 }) do
+		step("LoadingScreen title " .. at, function()
+			while tt < at - 1e-6 do
+				LS.Step(view, 0.05)
+				tt += 0.05
+			end
+		end)
+		snapshot("lstitle_" .. i, g)
+	end
+	print("title beats: " .. table.concat(beats, ","))
 	snapshot("loading_press", g)
 	g:Destroy()
 end

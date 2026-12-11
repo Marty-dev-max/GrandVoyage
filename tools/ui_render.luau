@@ -69,7 +69,7 @@ end
 
 -- uploaded asset ids -> local PNGs
 local IMAGE_FILES = {}
-for _, folder in { "assets/icons", "assets/vfx", "assets/ui" } do
+for _, folder in { "assets/icons", "assets/vfx", "assets/ui", "assets/logo" } do
 	local p = folder .. "/uploaded.json"
 	if fs.isFile(p) then
 		local m = serde.decode("json", fs.readFile(p))
@@ -284,7 +284,7 @@ render = function(n, parentLayout, ppad)
 				table.insert(
 					inner,
 					string.format(
-						'<div style="position:absolute;inset:0;opacity:%s;background:url(\'%s\') no-repeat;background-size:%s%% %s%%;background-position:%s%% %s%%"></div>',
+						'<div style="position:absolute;inset:0;opacity:%s;background:url(\'%s\') no-repeat;image-rendering:pixelated;background-size:%s%% %s%%;background-position:%s%% %s%%"></div>',
 						tostring(op),
 						url,
 						tostring(iw / rw * 100),
@@ -296,7 +296,7 @@ render = function(n, parentLayout, ppad)
 			elseif n.ScaleType == "Tile" then
 				table.insert(inner, string.format("<div style=\"position:absolute;inset:0;opacity:%s;background:url('%s') repeat;background-size:384px 384px\"></div>", tostring(op), url))
 			else
-				table.insert(inner, string.format('<img src="%s" style="position:absolute;inset:0;width:100%%;height:100%%;object-fit:contain;opacity:%s">', url, tostring(op)))
+				table.insert(inner, string.format('<img src="%s" style="position:absolute;inset:0;width:100%%;height:100%%;object-fit:contain;image-rendering:pixelated;opacity:%s">', url, tostring(op)))
 			end
 		end
 	end

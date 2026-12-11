@@ -1,94 +1,54 @@
 -- LoadingScreen (0.1.456, owner: "a Loading Screen that loads the characters, scenes and cutscenes, then PRESS ANY KEY,
--- then the character slots"). Lives in ReplicatedFirst, so it runs on the client's first frame, before anything else
--- has replicated: it may NOT require UIKit or other client modules (they arrive later). It draws its own Cube-World
--- pixel look from plain Instances (black 2 px edge, thin white line inside, near-black fill, Arcade pixel font).
+-- then the character slots"; 0.1.461 v2, owner: a detailed pixel scene instead of the night sea). Lives in
+-- ReplicatedFirst, so it runs on the client's first frame, before anything else has replicated: it may NOT require
+-- UIKit or other client modules (they arrive later). Everything is built from plain Instances.
 --   LoadingScreen.Build(parent, opts) -> view  : the screen only (the UI harness snapshots it)
---   LoadingScreen.Run()                        : Loading.client.lua: build, preload in batches, PRESS ANY KEY, hand over
--- Flow: real progress bar over weighted stages (each with a time cap, never blocks forever) -> PRESS ANY KEY (TAP TO
--- START on touch, PRESS ANY BUTTON on a gamepad) with idle motion -> block wipe to black -> sets the ScreenGui attribute
--- "Done" (UI/Menu waits for it, then fades in on the character slots) -> fades away. A key / tap during loading skips
--- the rest of the wait once the essentials (game loaded + ReplicatedStorage.Shared) are there (returning players).
--- Art, tips and logo are our own; the flow follows the owner's reference clips (logo forming over a live backdrop,
--- a small blinking prompt under it, a cut to black, then the slot list).
+--   LoadingScreen.Run()                        : Loading.client.lua: build, preload in batches, title, hand over
+-- Scene (v2): we stand on a ship's deck sailing toward an island at golden hour, a sparkling star over the island.
+-- Four pixel layers (tools/gen_loading_layers.py; painted with the ElevenLabs image tool from our own prompts, snapped
+-- to a 680 x 384 pixel grid, drawn with ResampleMode Pixelated): sky, sea (cut into strips that sway), island, deck
+-- (rolls + pitches like a ship under way, the world moves the other way a little). Overlays: the sun star pulses,
+-- glitter twinkles on the sun path, foam sprays at the bow. Loading UI = only a spinner arc bottom right.
+-- Flow: weighted preload stages (each with a time cap, never blocks forever) -> the title builds in front of the scene
+-- (LARPTALES slams down: squash, screen shake, dust puff; VOXEL SEAS slams; the ship's wheel drops and spins, then
+-- settles; the saga line is revealed by blowing dust) -> PRESS ANY KEY (TAP TO START / PRESS ANY BUTTON) blinks ->
+-- block wipe to black -> ScreenGui attribute "Done" (UI/Menu waits for it and fades in on the character slots).
+-- A key / tap during loading skips the rest once the essentials (game loaded + ReplicatedStorage.Shared) are in; a
+-- key during the title jumps to its end.
 local LoadingScreen = {}
 
 local PIXEL = Font.fromEnum(Enum.Font.Arcade)
-local BODY = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
 
 local C = {
 	edge = Color3.fromRGB(8, 8, 16),
-	fill = Color3.fromRGB(14, 15, 24),
-	line = Color3.fromRGB(235, 238, 250),
 	cream = Color3.fromRGB(250, 240, 214),
-	gold = Color3.fromRGB(255, 200, 70),
-	cyan = Color3.fromRGB(110, 230, 255),
-	grey = Color3.fromRGB(150, 158, 182),
-	skyTop = Color3.fromRGB(10, 14, 38),
-	skyLow = Color3.fromRGB(38, 52, 104),
-	sea = { Color3.fromRGB(30, 62, 120), Color3.fromRGB(22, 46, 96), Color3.fromRGB(14, 30, 70) },
-	foam = Color3.fromRGB(150, 200, 240),
+	sun = Color3.fromRGB(255, 246, 214),
+	gold = Color3.fromRGB(255, 214, 120),
+	dust = Color3.fromRGB(196, 160, 118),
+	foam = Color3.fromRGB(246, 250, 255),
+	dusk = Color3.fromRGB(46, 40, 70),
 }
 
--- original tips + lore (no source-story text)
-LoadingScreen.TIPS = {
-	"TIP: Parry right as the strike lands to stagger your foe.",
-	"TIP: Fruit users sink like stones. Keep a ship under your boots.",
-	"TIP: Q dashes. Dash through a swing to slip past it.",
-	"TIP: Your weapon grows with its mastery. Keep swinging it.",
-	"TIP: Cards from strong foes slot into your gear at the Blacksmith.",
-	"TIP: Chests rattle before they open. Stand back from the trapped ones.",
-	"TIP: Sea Companions can be caught with bait when the wild one is weak.",
-	"TIP: Night lamps mark the safe roads between villages.",
-	"LORE: Daybreak was the first island to see the sun after the Long Storm.",
-	"LORE: Old sailors say the Bay Serpent sleeps under the east buoys.",
-	"LORE: Every captain once started with a borrowed boat and a bad map.",
-	"LORE: The Red Line is a wall of stone no ship has ever sailed through.",
+-- uploaded Image ids (Studio MCP open_cloud_invoke, creator 1527424396). 0 = not uploaded: that layer is skipped.
+LoadingScreen.IMAGES = {
+	sky = 120496612938049, sea = 74415648333576, island = 111267818283221, deck = 94144618309115, -- assets/ui/ls_*.png
+	logoTop = 135911135892697, logoBottom = 117737811111502, logoWheel = 78150807448648, logoSaga = 127100783373588, -- assets/logo
 }
-
--- a tiny pirate sloop, one character per pixel (run-length merged into frames)
-local SHIP = {
-	"..........w.........",
-	".........ww.........",
-	"........wwwf........",
-	".......wwwwf..ff....",
-	"......wwwwwf.fff....",
-	".....wwwwwwffffff...",
-	"....wwwwwwwfffffff..",
-	"..........m.........",
-	"bbbbbbbbbbbbbbbbbbb.",
-	".hhhhhhhhhhhhhhhhh..",
-	"..hhhhhhhhhhhhhhh...",
-	"...ddddddddddddd....",
+-- layer rects on the 680 x 384 grid (gen_loading_layers.py prints them)
+local SCENE = { w = 680, h = 384, horizon = 198, island = { x = 160, y = 148, w = 184, h = 54 }, sun = { x = 340, y = 120 } }
+-- logo pieces in logo pixels (gen_logo.py --parts prints them)
+local LOGO = {
+	w = 208, h = 93,
+	top = { x = 13, y = 2, w = 188, h = 25 },
+	bottom = { x = 1, y = 50, w = 205, h = 26 },
+	wheel = { x = 93, y = 25, w = 29, h = 29 },
+	saga = { x = 57, y = 81, w = 93, h = 10 },
 }
-local SHIP_COL = {
-	w = Color3.fromRGB(236, 232, 220), f = Color3.fromRGB(200, 70, 60), m = Color3.fromRGB(90, 60, 40),
-	b = Color3.fromRGB(120, 78, 48), h = Color3.fromRGB(150, 96, 56), d = Color3.fromRGB(80, 50, 32),
-}
-
-local MOON = {
-	"....oooooo....",
-	"..oommmmmmoo..",
-	".ommmmmmmmmmo.",
-	".ommcmmmmmmmo.",
-	"ommccmmmmmmmmo",
-	"ommmmmmmmcmmmo",
-	"ommmmmmmmmmmmo",
-	"ommmmmcmmmmmmo",
-	"ommmmmccmmmmmo",
-	".ommmmmmmmcmo.",
-	".ommmmmmmmmmo.",
-	"..oommmmmmoo..",
-	"....oooooo....",
-}
-local MOON_COL = { o = Color3.fromRGB(200, 196, 170), m = Color3.fromRGB(250, 244, 220), c = Color3.fromRGB(222, 214, 186) }
-local CLOUD = {
-	"......wwww..........",
-	"....wwwwwwww..www...",
-	"..wwwwwwwwwwwwwwwww.",
-	"wwwwwwwwwwwwwwwwwwww",
-	".ssssssssssssssssss.",
-}
-local CLOUD_COL = { w = Color3.fromRGB(70, 84, 140), s = Color3.fromRGB(46, 56, 104) }
+-- sea strips (grid rows from the horizon down, near rows are taller and sway more)
+local STRIPS = { 6, 8, 10, 12, 16, 20, 26, 32, 56 }
+-- the title sequence (seconds after the load ends)
+local TITLE = { top = 0, bottom = 0.7, wheel = 1.4, saga = 2.4, prompt = 3.5, drop = 0.3 }
+LoadingScreen.TITLE = TITLE
 
 local function new(class, props)
 	local o = Instance.new(class)
@@ -103,156 +63,158 @@ local function new(class, props)
 	return o
 end
 
--- pixel art from rows of characters (one per pixel), run-length merged into frames
-local function sprite(parent, rows, colors, px, z)
-	local f = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(#rows[1] * px, #rows * px), ZIndex = z, Parent = parent })
-	for y, row in ipairs(rows) do
-		local x = 1
-		while x <= #row do
-			local ch = string.sub(row, x, x)
-			local j = x
-			while j < #row and string.sub(row, j + 1, j + 1) == ch do
-				j += 1
-			end
-			if colors[ch] then
-				new("Frame", { BackgroundColor3 = colors[ch], BorderSizePixel = 0, Position = UDim2.fromOffset((x - 1) * px, (y - 1) * px), Size = UDim2.fromOffset((j - x + 1) * px, px), ZIndex = z, Parent = f })
-			end
-			x = j + 1
-		end
-	end
-	return f
+local function img(id)
+	return "rbxassetid://" .. tostring(id)
 end
 
--- the GUI v2 cube frame: black outer edge, thin white line inside it, near-black fill (UIKit.CubeFrame look)
-local function cube(parent, props)
-	local f = new("Frame", { BackgroundColor3 = C.fill, BackgroundTransparency = 0.1, BorderSizePixel = 0, Parent = parent })
+local function pxImage(parent, id, props)
+	local l = new("ImageLabel", { BackgroundTransparency = 1, BorderSizePixel = 0, Image = img(id), ResampleMode = Enum.ResamplerMode.Pixelated, Parent = parent })
 	for k, v in pairs(props) do
-		f[k] = v
+		l[k] = v
 	end
-	new("UICorner", { CornerRadius = UDim.new(0, 4), Parent = f })
-	new("UIStroke", { Color = C.edge, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
-	local inner = new("Frame", { Name = "Line", BackgroundTransparency = 1, Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4), ZIndex = f.ZIndex, Parent = f })
-	new("UICorner", { CornerRadius = UDim.new(0, 3), Parent = inner })
-	new("UIStroke", { Color = C.line, Thickness = 1, Transparency = 0.25, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = inner })
-	return f
+	return l
 end
 
-local function text(parent, str, size, color, props)
-	local t = new("TextLabel", {
-		BackgroundTransparency = 1, Text = str, TextSize = size, TextColor3 = color, FontFace = PIXEL,
-		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Center, Size = UDim2.new(1, 0, 0, size + 6),
-		TextWrapped = true, Parent = parent,
-	})
-	for k, v in pairs(props or {}) do
-		t[k] = v
-	end
-	return t
+local function grid(x, y)
+	return UDim2.fromScale(x / SCENE.w, y / SCENE.h)
 end
 
--- opts: { phone = bool, version = string, logo = { "LARPTALES", "VOXEL SEAS" }, saga = string }
+local function easeOutBack(x)
+	local c1 = 1.70158
+	local c3 = c1 + 1
+	return 1 + c3 * (x - 1) ^ 3 + c1 * (x - 1) ^ 2
+end
+
+-- opts: { phone = bool, aspect = number (root width / height, else read from AbsoluteSize) }
 function LoadingScreen.Build(parent, opts)
 	opts = opts or {}
 	local phone = opts.phone == true
-	local k = phone and 1.45 or 1 -- text grows on phones
-	local view = { t = 0, shown = 0, target = 0, tipAt = 0, tip = 1, mode = "loading" }
-	local root = new("Frame", { Name = "LoadingRoot", BackgroundColor3 = C.skyTop, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, Parent = parent })
+	local view = { t = 0, mode = "loading", phone = phone, aspect = opts.aspect, shake = 0, fx = {} }
+	local root = new("Frame", { Name = "LoadingRoot", BackgroundColor3 = C.dusk, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, Parent = parent })
 	view.root = root
 	-- UI/PixelUI (which watches all of PlayerGui) must not refit these texts: sizes here are final, in design pixels
 	root:SetAttribute("PxKeep", true)
-	-- backdrop: a banded night sky (hard pixel steps), twinkling stars, a round pixel moon, drifting pixel clouds,
-	-- three scrolling pixel wave bands and a bobbing sloop
-	local sky = new("Frame", { Name = "Backdrop", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = root })
-	for i = 0, 6 do
-		new("Frame", { BackgroundColor3 = C.skyTop:Lerp(C.skyLow, i / 6), BorderSizePixel = 0, Position = UDim2.fromScale(0, i * 0.1), Size = UDim2.fromScale(1, 0.1 + 0.002), Parent = sky })
+	local I = LoadingScreen.IMAGES
+
+	-- ===== the scene: a 16:9 frame that covers the screen (sized in Step), every layer in grid units =====
+	local scene = new("Frame", { Name = "Scene", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Parent = root })
+	view.scene = scene
+	local world = new("Frame", { Name = "World", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = scene })
+	view.world = world
+	if I.sky ~= 0 then
+		pxImage(world, I.sky, { Name = "Sky", Size = grid(SCENE.w, SCENE.horizon + 2), ZIndex = 1 })
 	end
-	view.stars = {}
-	local rng = Random.new(7)
-	for i = 1, 46 do
-		local s = rng:NextInteger(2, 4)
-		local st = new("Frame", { BackgroundColor3 = i % 7 == 0 and C.gold or C.line, BorderSizePixel = 0, Size = UDim2.fromOffset(s, s), Position = UDim2.fromScale(rng:NextNumber(0.02, 0.98), rng:NextNumber(0.03, 0.55)), Parent = sky })
-		table.insert(view.stars, { f = st, p = rng:NextNumber(0, 6.28), sp = rng:NextNumber(0.8, 2.4) })
-	end
-	local moon = sprite(sky, MOON, MOON_COL, 7, 1)
-	moon.Name = "Moon"
-	moon.AnchorPoint = Vector2.new(0.5, 0.5)
-	moon.Position = UDim2.fromScale(0.82, 0.19)
-	view.clouds = {}
-	for i, c in ipairs({ { 0.1, 0.16, 8 }, { 0.55, 0.46, 6 }, { 0.92, 0.36, 5 } }) do
-		local cl = sprite(sky, CLOUD, CLOUD_COL, c[3], 2)
-		cl.Name = "Cloud" .. i
-		cl.AnchorPoint = Vector2.new(0.5, 0.5)
-		table.insert(view.clouds, { f = cl, x = c[1], y = c[2], sp = 0.004 + i * 0.002 })
-	end
-	view.bands = {}
-	local W = 24
-	for b = 1, 3 do
-		local band = new("Frame", { Name = "Waves" .. b, BackgroundColor3 = C.sea[b], BorderSizePixel = 0, Position = UDim2.new(0, 0, 0.6 + b * 0.1, 0), Size = UDim2.new(1, 0, 1, 0), ZIndex = 3 + b, Parent = sky })
-		local cols = {}
-		for x = 0, 150 do
-			local c = new("Frame", { BackgroundColor3 = C.sea[b], BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromOffset(x * W, 0), Size = UDim2.fromOffset(W, 12), ZIndex = 3 + b, Parent = band })
-			local crest = new("Frame", { BackgroundColor3 = C.foam, BackgroundTransparency = 0.1 + b * 0.2, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 6), ZIndex = 3 + b, Parent = c })
-			cols[x] = { f = c, crest = crest }
+	view.strips = {}
+	local y0 = 0
+	for i, h in ipairs(STRIPS) do
+		if I.sea ~= 0 then
+			local s = pxImage(world, I.sea, {
+				Name = "Sea" .. i, ImageRectOffset = Vector2.new(0, y0), ImageRectSize = Vector2.new(SCENE.w, h),
+				AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, (SCENE.horizon + y0) / SCENE.h),
+				Size = UDim2.fromScale(1.05, (h + 0.6) / SCENE.h), ZIndex = 2,
+			})
+			table.insert(view.strips, { f = s, y = (SCENE.horizon + y0) / SCENE.h, amp = 0.6 + i * 0.55, sp = 0.8 + i * 0.07, ph = i * 0.9 })
 		end
-		view.bands[b] = { cols = cols, speed = 14 + b * 10, amp = 26 - b * 6, freq = 0.32 + b * 0.05, w = W }
+		y0 += h
 	end
-	local ship = sprite(sky, SHIP, SHIP_COL, 10, 3)
-	ship.Name = "Ship"
-	ship.AnchorPoint = Vector2.new(0.5, 1)
-	view.ship = ship
+	local isl = SCENE.island
+	if I.island ~= 0 then
+		view.island = pxImage(world, I.island, { Name = "Island", Position = grid(isl.x, isl.y), Size = grid(isl.w, isl.h), ZIndex = 3 })
+	end
+	-- the sun star: pulsing long rays + a soft core over the painted star, a few twinkles around it
+	local sun = new("Frame", { Name = "SunStar", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = grid(SCENE.sun.x, SCENE.sun.y), Size = grid(1, 1), ZIndex = 4, Parent = world })
+	view.sun = sun
+	view.rays = {}
+	for i, r in ipairs({ { 0, 150, 2 }, { 90, 110, 2 }, { 45, 60, 1 }, { 135, 60, 1 } }) do
+		local ray = new("Frame", {
+			Name = "Ray" .. i, BackgroundColor3 = C.sun, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(0, r[2] * 2, 0, r[3] * 2), Rotation = r[1], BackgroundTransparency = 0.5, ZIndex = 4, Parent = sun,
+		})
+		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }), Parent = ray })
+		table.insert(view.rays, { f = ray, len = r[2] * 2, th = r[3] * 2, ph = i })
+	end
+	local core = new("Frame", { Name = "Core", BackgroundColor3 = C.sun, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 0.35, ZIndex = 4, Parent = sun })
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = core })
+	view.core = core
+	local rng = Random.new(11)
+	view.twinkles = {}
+	for i = 1, 9 do
+		local tw = new("Frame", { Name = "Twinkle" .. i, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = grid(SCENE.sun.x + rng:NextNumber(-70, 70), SCENE.sun.y + rng:NextNumber(-55, 45)), Size = UDim2.fromOffset(10, 10), ZIndex = 4, Parent = world })
+		new("Frame", { BackgroundColor3 = C.sun, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 2), Parent = tw })
+		new("Frame", { BackgroundColor3 = C.sun, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 2, 1, 0), Parent = tw })
+		table.insert(view.twinkles, { f = tw, ph = rng:NextNumber(0, 6.28), sp = rng:NextNumber(1.2, 2.6) })
+	end
+	-- glitter on the sun path: tiny squares that flash in a cone from the island toward the viewer
+	view.glitter = {}
+	for i = 1, 46 do
+		local d = rng:NextNumber(0, 1) ^ 1.5 -- more near the horizon
+		local gy = SCENE.horizon + 2 + d * 150
+		local half = 10 + d * 70
+		local gx = SCENE.sun.x - 18 + d * -10 + rng:NextNumber(-half, half)
+		local s = rng:NextInteger(2, 3) + math.floor(d * 2)
+		local g = new("Frame", { Name = "Glitter" .. i, BackgroundColor3 = i % 3 == 0 and C.gold or C.foam, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = grid(gx, gy), Size = UDim2.fromOffset(s * 2, s), BackgroundTransparency = 1, ZIndex = 3, Parent = world })
+		table.insert(view.glitter, { f = g, x = gx, y = gy, ph = rng:NextNumber(0, 6.28), sp = rng:NextNumber(1.5, 3.5), row = 1 + math.floor(d * (#STRIPS - 1)) })
+	end
+	-- the deck (foreground, rolls + pitches) and the foam at its bow
+	if I.deck ~= 0 then
+		view.deck = pxImage(scene, I.deck, { Name = "Deck", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.52, 0.53), Size = UDim2.fromScale(1.08, 1.08), ZIndex = 6 })
+	end
+	view.foam = {}
+	for i = 1, 26 do
+		local s = rng:NextInteger(3, 7)
+		local f = new("Frame", { Name = "Foam" .. i, BackgroundColor3 = C.foam, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(s, s), BackgroundTransparency = 1, ZIndex = 5, Parent = scene })
+		table.insert(view.foam, { f = f, life = rng:NextNumber(0, 1.4), dur = rng:NextNumber(0.9, 1.4), rng = rng:NextNumber(0, 1), rng2 = rng:NextNumber(0, 1) })
+	end
 
-	-- logo: chunky pixel letters with a hard drop shadow (like the title menu's text logo)
-	local logo = new("Frame", { Name = "Logo", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromOffset(900, 190), ZIndex = 10, Parent = root })
-	view.logo = logo
-	view.logoParts = {}
-	for i, word in ipairs(opts.logo or { "LARPTALES", "VOXEL SEAS" }) do
-		local size = (i == 1 and 70 or 56) * (phone and 1.15 or 1)
-		local y = i == 1 and 0 or 84 * (phone and 1.15 or 1)
-		local sh = text(logo, word, size, Color3.fromRGB(10, 14, 40), { TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(7, y + 7), Size = UDim2.new(1, 0, 0, size + 8), ZIndex = 10, TextWrapped = false })
-		local t = text(logo, word, size, i == 1 and C.cream or C.gold, { TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, size + 8), ZIndex = 11, TextWrapped = false })
-		new("UIStroke", { Color = C.edge, Thickness = 4, LineJoinMode = Enum.LineJoinMode.Miter, Parent = t })
-		table.insert(view.logoParts, sh)
-		table.insert(view.logoParts, t)
+	-- ===== loading UI: only a spinner arc, bottom right =====
+	local SP = phone and 96 or 70
+	local spin = new("Frame", { Name = "Spinner", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -32, 1, -30), Size = UDim2.fromOffset(SP, SP), ZIndex = 20, Parent = root })
+	-- a soft dark disc behind it so it reads on the bright deck planks
+	local disc = new("Frame", { Name = "Disc", BackgroundColor3 = C.edge, BackgroundTransparency = 0.55, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 20, Parent = spin })
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = disc })
+	view.spinner, view.spinDots = spin, {}
+	local N = 12
+	local ds = phone and 12 or 9
+	for i = 1, N do
+		local a = (i - 1) / N * math.pi * 2
+		local pos = UDim2.fromScale(0.5 + math.cos(a) * 0.34, 0.5 + math.sin(a) * 0.34)
+		local sh = new("Frame", { BackgroundColor3 = C.edge, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(ds, ds), Position = pos + UDim2.fromOffset(2, 2), ZIndex = 21, Parent = spin })
+		local d = new("Frame", { BackgroundColor3 = C.cream, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(ds, ds), Position = pos, ZIndex = 22, Parent = spin })
+		view.spinDots[i] = { f = d, sh = sh }
 	end
-	local saga = text(logo, string.upper(opts.saga or "Azure East Saga"), 14 * k, Color3.fromRGB(190, 220, 255), { TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.new(0, 0, 1, -6), Size = UDim2.new(1, 0, 0, 20 * k), ZIndex = 11 })
-	table.insert(view.logoParts, saga)
 
-	-- bottom panel: stage label + percent, the segmented bar, the rotating tip
-	local panelW = phone and 1000 or 760
-	local panel = cube(root, { Name = "Panel", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, phone and -40 or -56), Size = UDim2.fromOffset(panelW, phone and 190 or 122), ZIndex = 20 })
-	view.panel = panel
-	local stage = text(panel, "CHARTING THE SEAS...", 16 * k, C.cream, { Name = "Stage", Position = UDim2.fromOffset(18, 14), Size = UDim2.new(1, -140, 0, 22 * k), ZIndex = 21 })
-	local pct = text(panel, "0%", 16 * k, C.cyan, { Name = "Pct", TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 14), Size = UDim2.fromOffset(110, 22 * k), ZIndex = 21 })
-	local barY = 14 + 22 * k + 8
-	local bar = new("Frame", { Name = "Bar", BackgroundColor3 = Color3.fromRGB(4, 5, 10), BorderSizePixel = 0, Position = UDim2.fromOffset(18, barY), Size = UDim2.new(1, -36, 0, 22), ZIndex = 21, Parent = panel })
-	new("UIStroke", { Color = C.line, Thickness = 1, Transparency = 0.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = bar })
-	local segs = {}
-	local nSeg = 32
-	for i = 1, nSeg do
-		local s = new("Frame", { BackgroundColor3 = C.cyan, BorderSizePixel = 0, BackgroundTransparency = 1, Position = UDim2.new((i - 1) / nSeg, 2, 0, 3), Size = UDim2.new(1 / nSeg, -3, 1, -6), ZIndex = 22, Parent = bar })
-		new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(170, 245, 255), Color3.fromRGB(40, 150, 220)), Rotation = 90, Parent = s })
-		segs[i] = s
+	-- ===== the title (hidden until the load ends) =====
+	local S = phone and 4.2 or 3.6 -- design px per logo pixel
+	local logo = new("Frame", { Name = "Logo", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, phone and 0.3 or 0.27), Size = UDim2.fromOffset(LOGO.w * S, LOGO.h * S), Visible = false, ZIndex = 10, Parent = root })
+	view.logo, view.S, view.logoY = logo, S, phone and 0.3 or 0.27
+	view.parts = {}
+	for _, key in ipairs({ "top", "bottom", "wheel", "saga" }) do
+		local r = LOGO[key]
+		local id = I["logo" .. string.upper(string.sub(key, 1, 1)) .. string.sub(key, 2)]
+		local cx, cy = (r.x + r.w / 2) / LOGO.w, (r.y + r.h / 2) / LOGO.h
+		local holder = new("Frame", { Name = "Part_" .. key, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(cx, cy), Size = UDim2.fromOffset(r.w * S, r.h * S), Visible = false, ZIndex = key == "wheel" and 11 or 12, Parent = logo })
+		local pic
+		if id ~= 0 then
+			pic = pxImage(holder, id, { Name = "Pic", Size = UDim2.fromScale(1, 1), ZIndex = holder.ZIndex })
+		end
+		view.parts[key] = { f = holder, pic = pic, cx = cx, cy = cy, w = r.w * S, h = r.h * S }
 	end
-	local tip = new("TextLabel", {
-		Name = "Tip", BackgroundTransparency = 1, Text = LoadingScreen.TIPS[1], TextSize = 17 * k, FontFace = BODY, TextColor3 = C.grey,
-		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true,
-		Position = UDim2.fromOffset(18, barY + 22 + 12), Size = UDim2.new(1, -36, 0, 44 * k), ZIndex = 21, Parent = panel,
+	-- the saga line is revealed left to right behind the blowing dust: its picture sits in a clipping frame
+	local sg = view.parts.saga
+	if sg.pic then
+		local clip = new("Frame", { Name = "Reveal", BackgroundTransparency = 1, ClipsDescendants = true, Size = UDim2.fromScale(0, 1), ZIndex = sg.f.ZIndex, Parent = sg.f })
+		sg.pic.Parent = clip
+		sg.pic.Size = UDim2.fromOffset(sg.w, sg.h)
+		sg.clip = clip
+	end
+	-- PRESS ANY KEY
+	local k = phone and 1.4 or 1
+	local prompt = new("TextLabel", {
+		Name = "Prompt", BackgroundTransparency = 1, Text = "PRESS ANY KEY", TextSize = 28 * k, TextColor3 = C.cream, FontFace = PIXEL,
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.6), Size = UDim2.fromOffset(700, 44 * k), TextTransparency = 1, Visible = false, ZIndex = 15, Parent = root,
 	})
-	local skip = text(root, phone and "TAP TO SKIP" or "PRESS ANY KEY TO SKIP", 11 * k, C.grey, { Name = "Skip", TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -14), Size = UDim2.fromOffset(400, 18 * k), Visible = false, ZIndex = 21 })
-	text(root, opts.version and ("VERSION " .. opts.version) or "", 11 * k, C.grey, { Name = "Version", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -14), Size = UDim2.fromOffset(400, 18 * k), ZIndex = 21 })
-	view.stage, view.pct, view.segs, view.tipLabel, view.skip = stage, pct, segs, tip, skip
-
-	-- PRESS ANY KEY (hidden until the bar is full)
-	local press = new("Frame", { Name = "Press", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.56), Size = UDim2.fromOffset(700, 90), Visible = false, ZIndex = 20, Parent = root })
-	local prompt = text(press, "PRESS ANY KEY", 30 * k, C.cream, { Name = "Prompt", TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 40 * k), ZIndex = 21, TextWrapped = false })
-	new("UIStroke", { Color = C.edge, Thickness = 3, LineJoinMode = Enum.LineJoinMode.Miter, Parent = prompt })
-	-- white L-shaped corner brackets around the prompt (the GUI v2 selection look)
-	for _, c in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
-		local holder = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(c[1], c[2]), Position = UDim2.new(c[1], c[1] == 0 and 100 or -100, 0, c[2] == 0 and -6 or 40 * k + 6), Size = UDim2.fromOffset(14, 14), ZIndex = 21, Parent = press })
-		new("Frame", { BackgroundColor3 = C.line, BorderSizePixel = 0, Position = UDim2.fromScale(0, c[2]), AnchorPoint = Vector2.new(0, c[2]), Size = UDim2.new(1, 0, 0, 3), ZIndex = 21, Parent = holder })
-		new("Frame", { BackgroundColor3 = C.line, BorderSizePixel = 0, Position = UDim2.fromScale(c[1], 0), AnchorPoint = Vector2.new(c[1], 0), Size = UDim2.new(0, 3, 1, 0), ZIndex = 21, Parent = holder })
-	end
-	text(press, "YOUR VOYAGE AWAITS", 12 * k, C.grey, { TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 40 * k + 18), Size = UDim2.new(1, 0, 0, 18 * k), ZIndex = 21 })
-	view.press, view.prompt = press, prompt
+	view.promptStroke = new("UIStroke", { Color = C.edge, Thickness = 3, LineJoinMode = Enum.LineJoinMode.Miter, Transparency = 1, Parent = prompt })
+	view.prompt = prompt
 
 	-- the block wipe (hidden until the hand-over)
 	local wipe = new("Frame", { Name = "Wipe", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 40, Parent = root })
@@ -268,25 +230,37 @@ function LoadingScreen.Build(parent, opts)
 	return view
 end
 
--- progress 0..1 (never goes back) + the stage line
-function LoadingScreen.SetProgress(view, p, label)
-	view.target = math.max(view.target, math.clamp(p, 0, 1))
-	if label then
-		view.stage.Text = label
-	end
+-- kept for the runtime's stage calls: the bar and the stage line are gone (owner: only a spinner), so this only
+-- remembers the value
+function LoadingScreen.SetProgress(view, p)
+	view.progress = math.max(view.progress or 0, math.clamp(p, 0, 1))
 end
 
 function LoadingScreen.SetPrompt(view, kind)
 	view.prompt.Text = (kind == "touch" and "TAP TO START") or (kind == "pad" and "PRESS ANY BUTTON") or "PRESS ANY KEY"
 end
 
-function LoadingScreen.ShowPress(view)
-	view.mode = "press"
-	view.pressT = view.t
-	view.target, view.shown = 1, 1
-	view.panel.Visible = false
-	view.skip.Visible = false
-	view.press.Visible = true
+-- the load is done: hide the spinner, start the title sequence. `instant` = show the finished title at once.
+-- `onBeat(name)` is called on each beat ("slam", "wheel", "dust") for sounds.
+function LoadingScreen.ShowPress(view, instant, onBeat)
+	view.mode = "title"
+	view.titleT = instant and (view.t - TITLE.prompt - 1) or view.t
+	view.onBeat = onBeat
+	view.beats = {}
+	view.spinner.Visible = false
+	view.logo.Visible = true
+end
+
+-- jump the title sequence to its end (a key pressed while it plays)
+function LoadingScreen.FinishTitle(view)
+	if view.titleT and view.t - view.titleT < TITLE.prompt then
+		view.titleT = view.t - TITLE.prompt
+		view.beats = { slam1 = true, slam2 = true, wheel = true, dust = true }
+	end
+end
+
+function LoadingScreen.TitleDone(view)
+	return view.titleT ~= nil and view.t - view.titleT >= TITLE.prompt
 end
 
 function LoadingScreen.StartWipe(view)
@@ -297,55 +271,214 @@ end
 -- seconds the wipe takes to cover the screen
 LoadingScreen.WIPE = 0.55
 
+-- a puff of pixel dust (impact) or a sweep (saga reveal), animated in Step
+local function dust(view, x, y, n, sweep)
+	local rng = view.rng or Random.new(3)
+	view.rng = rng
+	for _ = 1, n do
+		local s = rng:NextInteger(sweep and 5 or 8, sweep and 11 or 20)
+		local f = new("Frame", { BackgroundColor3 = C.dust:Lerp(C.cream, rng:NextNumber(0, 0.5)), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(s, s), ZIndex = 13, Parent = view.logo })
+		local p = {
+			f = f, t0 = view.t, life = rng:NextNumber(0.5, 0.9) * (sweep and 1.5 or 1),
+			x = x + (sweep and rng:NextNumber(-60, 0) or rng:NextNumber(-0.45, 0.45) * view.logo.Size.X.Offset),
+			y = y + (sweep and rng:NextNumber(-24, 24) or rng:NextNumber(-6, 6)),
+			vx = sweep and rng:NextNumber(380, 620) or rng:NextNumber(-260, 260),
+			vy = sweep and rng:NextNumber(-30, 20) or rng:NextNumber(-170, -50),
+		}
+		table.insert(view.fx, p)
+	end
+end
+
 -- per-frame motion; returns true once the wipe has covered the screen
 function LoadingScreen.Step(view, dt)
 	view.t += dt
 	local t = view.t
-	-- the bar eases toward the real progress (quick catch-up, never backwards)
-	view.shown += (view.target - view.shown) * math.min(1, dt * 6)
-	if view.target - view.shown < 0.002 then
-		view.shown = view.target
-	end
-	local lit = math.floor(view.shown * #view.segs + 0.0001)
-	for i, s in ipairs(view.segs) do
-		s.BackgroundTransparency = i <= lit and 0 or (i == lit + 1 and (0.55 + 0.35 * math.sin(t * 8)) or 1)
-	end
-	view.pct.Text = string.format("%d%%", math.floor(view.shown * 100 + 0.5))
-	for _, s in ipairs(view.stars) do
-		s.f.BackgroundTransparency = 0.15 + 0.7 * (0.5 + 0.5 * math.sin(t * s.sp + s.p))
-	end
-	-- waves: each column bobs on a sine, quantised to 3 px steps (pixel look), the band scrolls sideways
-	for _, b in ipairs(view.bands) do
-		local shift = (t * b.speed) % b.w
-		for x, c in pairs(b.cols) do
-			local h = 12 + math.floor((b.amp * (0.5 + 0.5 * math.sin(x * b.freq - t * 1.6))) / 4) * 4
-			c.f.Size = UDim2.fromOffset(b.w, h)
-			c.f.Position = UDim2.fromOffset(x * b.w - shift, 0)
+	-- cover-fit the 16:9 scene (+5% overscan so the rocking never shows an edge)
+	local aspect = view.aspect or 1300 / 820
+	if not view.aspect then -- live: read the real size (the UI harness passes opts.aspect: no AbsoluteSize there)
+		local abs = view.root.AbsoluteSize
+		if abs.Y > 0 then
+			aspect = abs.X / abs.Y
 		end
 	end
-	for _, c in ipairs(view.clouds) do
-		c.f.Position = UDim2.fromScale(((c.x + t * c.sp + 0.15) % 1.3) - 0.15, c.y)
+	local sa = SCENE.w / SCENE.h
+	local sx, sy = 1, 1
+	if aspect > sa then
+		sy = aspect / sa
+	else
+		sx = sa / aspect
 	end
-	view.ship.Rotation = math.floor(math.sin(t * 1.3) * 3 + 0.5)
-	view.ship.Position = UDim2.new(0.24, math.floor(math.sin(t * 0.25) * 30), 0.69, math.floor(math.sin(t * 1.3 + 1) * 2) * 2)
-	-- logo: forms out of the dark over the first second, then a slow idle bob
-	local a = math.clamp(t / 1.1, 0, 1)
-	for _, l in ipairs(view.logoParts) do
-		l.TextTransparency = 1 - a
+	-- the ship under way: slow roll + pitch + a small bob; the world drifts the other way (parallax)
+	local roll = math.sin(t * 0.55) * 1.1 + math.sin(t * 1.27) * 0.3
+	local pitch = math.sin(t * 0.55 + 1.2) * 0.011 + math.sin(t * 1.7) * 0.003
+	local shake = 0
+	if view.shake > 0 then
+		view.shake = math.max(0, view.shake - dt)
+		shake = view.shake
 	end
-	view.logo.Position = UDim2.new(0.5, 0, 0.3, math.floor(math.sin(t * 1.1) * 4) + (1 - a) * 18)
-	-- tips rotate every 4.5 s with a quick fade
-	if view.mode == "loading" then
-		local slot = math.floor(t / 4.5)
-		local phase = t - slot * 4.5
-		view.tip = slot % #LoadingScreen.TIPS + 1
-		view.tipLabel.Text = LoadingScreen.TIPS[view.tip]
-		view.tipLabel.TextTransparency = phase < 0.3 and (1 - phase / 0.3) or (phase > 4.2 and (phase - 4.2) / 0.3 or 0)
-	elseif view.mode == "press" then
-		-- the prompt blinks slowly and breathes
-		local p = t - (view.pressT or t)
-		view.prompt.TextTransparency = p < 0.5 and (1 - p / 0.5) or (math.sin(p * 3) > -0.6 and 0 or 0.7)
-		view.press.Position = UDim2.new(0.5, 0, 0.56, math.floor(math.sin(p * 2) * 3))
+	local shx = shake > 0 and math.sin(t * 90) * 9 * shake / 0.35 or 0
+	local shy = shake > 0 and math.cos(t * 77) * 7 * shake / 0.35 or 0
+	view.scene.Size = UDim2.fromScale(sx * 1.05, sy * 1.05)
+	view.scene.Position = UDim2.new(0.5, shx, 0.5, shy)
+	view.world.Position = UDim2.fromScale(0, -pitch * 0.35)
+	if view.deck then
+		view.deck.Rotation = roll
+		view.deck.Position = UDim2.fromScale(0.52, 0.53 + pitch)
+	end
+	-- sea strips sway (near rows more), glitter flashes on the sun path
+	for _, s in ipairs(view.strips) do
+		local off = math.floor(math.sin(t * s.sp + s.ph) * s.amp + 0.5) / SCENE.w
+		s.f.Position = UDim2.fromScale(0.5 + off, s.y)
+	end
+	for _, g in ipairs(view.glitter) do
+		local v = math.sin(t * g.sp + g.ph)
+		g.f.BackgroundTransparency = v > 0.55 and (1 - (v - 0.55) / 0.45) * 0.6 or 1
+		local st = view.strips[g.row]
+		local off = st and (math.sin(t * st.sp + st.ph) * st.amp) or 0
+		g.f.Position = grid(g.x + off, g.y)
+	end
+	if view.island then
+		view.island.Position = grid(SCENE.island.x + math.floor(math.sin(t * 0.21) * 1.5 + 0.5), SCENE.island.y)
+	end
+	-- sun star: rays breathe, the core pulses, twinkles flash
+	for _, r in ipairs(view.rays) do
+		local b = 0.5 + 0.5 * math.sin(t * 1.6 + r.ph)
+		r.f.Size = UDim2.fromOffset(r.len * (0.85 + 0.25 * b), r.th)
+		r.f.BackgroundTransparency = 0.55 - 0.3 * b
+	end
+	view.sun.Rotation = math.sin(t * 0.3) * 4
+	local cb = 0.5 + 0.5 * math.sin(t * 2.1)
+	view.core.Size = UDim2.fromOffset(14 + cb * 8, 14 + cb * 8)
+	view.core.BackgroundTransparency = 0.5 - cb * 0.25
+	for _, tw in ipairs(view.twinkles) do
+		local v = math.sin(t * tw.sp + tw.ph)
+		tw.f.Visible = v > 0.2
+		local s = 6 + math.floor(math.max(0, v) * 8)
+		tw.f.Size = UDim2.fromOffset(s, s)
+	end
+	-- bow foam: bursts out along the hull, drifts back and fades (moves with the deck's pitch)
+	for _, f in ipairs(view.foam) do
+		f.life += dt
+		if f.life > f.dur then
+			f.life -= f.dur
+			f.rng, f.rng2 = math.random(), math.random()
+		end
+		local a = f.life / f.dur
+		local fx = 0.385 - f.rng * 0.05 - a * (0.07 + f.rng2 * 0.06)
+		local fy = 0.93 + f.rng2 * 0.06 - math.sin(a * math.pi) * (0.03 + f.rng * 0.04) + pitch
+		f.f.Position = UDim2.fromScale(fx, fy)
+		f.f.BackgroundTransparency = math.clamp(0.1 + a * 0.9, 0, 1)
+	end
+	-- spinner: a bright head with a fading tail running round
+	if view.spinner.Visible then
+		local n = #view.spinDots
+		local head = math.floor(t * 14) % n
+		for i, d in ipairs(view.spinDots) do
+			local back = (head - (i - 1)) % n
+			d.f.BackgroundTransparency = back < 7 and back / 8 or 1
+			d.f.BackgroundColor3 = back == 0 and C.gold or C.cream
+			d.sh.BackgroundTransparency = back < 7 and 0.3 + back / 10 or 1
+		end
+	end
+	-- the title sequence
+	if view.titleT then
+		local tt = t - view.titleT
+		local function slam(key, at, beat)
+			local p = view.parts[key]
+			local u = tt - at
+			p.f.Visible = u >= 0
+			if u < 0 then
+				return
+			end
+			local yOff, sxm, sym = 0, 1, 1
+			if u < TITLE.drop then
+				local q = u / TITLE.drop
+				yOff = -(1 - q * q) * 520
+				sym = 1.12
+				sxm = 0.92
+			else
+				local v = u - TITLE.drop
+				if not view.beats[beat] then
+					view.beats[beat] = true
+					view.shake = 0.35
+					dust(view, p.cx * view.logo.Size.X.Offset, p.cy * view.logo.Size.Y.Offset + p.h * 0.5 + 6, 24, false)
+					if view.onBeat then
+						view.onBeat("slam")
+					end
+				end
+				-- impact squash: wide + flat, springs back
+				local k2 = math.exp(-v * 9) * math.cos(v * 26)
+				sxm = 1 + 0.16 * k2
+				sym = 1 - 0.24 * k2
+			end
+			p.f.Size = UDim2.fromOffset(p.w * sxm, p.h * sym)
+			p.f.Position = UDim2.new(p.cx, 0, p.cy, yOff + p.h * (1 - sym) * 0.5)
+		end
+		slam("top", TITLE.top, "slam1")
+		slam("bottom", TITLE.bottom, "slam2")
+		-- the wheel drops in spinning and settles with a little wobble
+		local w = view.parts.wheel
+		local u = tt - TITLE.wheel
+		w.f.Visible = u >= 0
+		if u >= 0 then
+			if not view.beats.wheel then
+				view.beats.wheel = true
+				if view.onBeat then
+					view.onBeat("wheel")
+				end
+			end
+			local q = math.clamp(u / 0.55, 0, 1)
+			local y = -(1 - easeOutBack(q)) * 300
+			local rot
+			if u < 0.55 then
+				rot = (1 - q) ^ 2 * 900
+			else
+				local v = u - 0.55
+				rot = math.exp(-v * 5) * math.sin(v * 16) * 14
+			end
+			w.f.Position = UDim2.new(w.cx, 0, w.cy, y)
+			w.f.Rotation = rot
+		end
+		-- the saga line: a gust of dust sweeps left to right and leaves the words behind it
+		local sg = view.parts.saga
+		u = tt - TITLE.saga
+		sg.f.Visible = u >= 0
+		if u >= 0 then
+			if not view.beats.dust then
+				view.beats.dust = true
+				dust(view, (sg.cx * view.logo.Size.X.Offset) - sg.w * 0.6, sg.cy * view.logo.Size.Y.Offset, 34, true)
+				if view.onBeat then
+					view.onBeat("dust")
+				end
+			end
+			local q = math.clamp(u / 0.8, 0, 1)
+			if sg.clip then
+				sg.clip.Size = UDim2.fromScale(q, 1)
+			end
+		end
+		-- PRESS ANY KEY: fades in, then a slow blink + breathe
+		u = tt - TITLE.prompt
+		view.prompt.Visible = u >= 0
+		if u >= 0 then
+			view.prompt.TextTransparency = u < 0.5 and (1 - u / 0.5) or (math.sin(u * 2.6) > -0.5 and 0 or 0.75)
+			view.promptStroke.Transparency = view.prompt.TextTransparency
+			view.prompt.Position = UDim2.new(0.5, 0, 0.6, math.floor(math.sin(u * 1.8) * 3))
+		end
+		-- the whole title bobs gently once it stands
+		view.logo.Position = UDim2.new(0.5, 0, view.logoY, tt > TITLE.prompt and math.floor(math.sin(tt * 1.1) * 3) or 0)
+	end
+	-- dust particles (impact puffs + the saga gust)
+	for i = #view.fx, 1, -1 do
+		local p = view.fx[i]
+		local a = (t - p.t0) / p.life
+		if a >= 1 then
+			p.f:Destroy()
+			table.remove(view.fx, i)
+		else
+			local e = t - p.t0
+			p.f.Position = UDim2.fromOffset(p.x + p.vx * e, p.y + p.vy * e + 60 * e * e)
+			p.f.BackgroundTransparency = a * a
+		end
 	end
 	if view.wipeT then
 		local w = (t - view.wipeT) / LoadingScreen.WIPE
@@ -361,6 +494,7 @@ function LoadingScreen.Step(view, dt)
 	end
 	return false
 end
+
 
 -- ===================== runtime (ReplicatedFirst) =====================
 -- weighted stages; each has a time cap so a stuck asset never blocks the game
@@ -402,12 +536,15 @@ local function preload(list, cap, onFrac)
 	onFrac(1)
 end
 
+-- the title beats (slam thuds, the wheel whoosh, the dust gust) + the sea under the scene
+local TITLE_SOUNDS = { HammerThud = true, FinisherBoom = true, Whoosh = true, WindGust = true, AmbienceSea = true }
+
 local function soundList(RS)
 	local ok, Sounds = pcall(require, RS.Shared.Config.Sounds)
 	local list = {}
 	if ok and type(Sounds) == "table" then
 		for name, def in pairs(Sounds) do
-			if type(def) == "table" and (string.sub(name, 1, 3) == "Cut" or string.sub(name, 1, 5) == "Music" or string.sub(name, 1, 3) == "Blk") then
+			if type(def) == "table" and (string.sub(name, 1, 3) == "Cut" or string.sub(name, 1, 5) == "Music" or string.sub(name, 1, 3) == "Blk" or TITLE_SOUNDS[name]) then
 				local id = def.id ~= "" and def.id or def.fallback
 				if type(id) == "string" and id ~= "" then
 					table.insert(list, new("Sound", { SoundId = id }))
@@ -518,16 +655,19 @@ function LoadingScreen.Run()
 		end
 	end)
 
-	local clickId
-	local function onInput(input)
+local function onInput(input)
 		local t = input.UserInputType
 		local isPress = t == Enum.UserInputType.Keyboard or t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch
 			or (string.sub(t.Name, 1, 7) == "Gamepad" and input.KeyCode ~= Enum.KeyCode.Thumbstick1 and input.KeyCode ~= Enum.KeyCode.Thumbstick2)
 		if not isPress then
 			return
 		end
-		if view.mode == "press" then
-			pressed = true
+		if view.mode == "title" then
+			if LoadingScreen.TitleDone(view) then
+				pressed = true
+			else
+				LoadingScreen.FinishTitle(view)
+			end
 		elseif view.mode == "loading" and essentials then
 			wantSkip = true
 		end
@@ -547,7 +687,7 @@ function LoadingScreen.Run()
 		base += st.w
 		LoadingScreen.SetProgress(view, base)
 	end
-	local Sounds
+	local Sounds, seaSound
 	task.spawn(function()
 		local t0 = os.clock()
 		for _, st in ipairs(STAGES) do
@@ -565,17 +705,11 @@ function LoadingScreen.Run()
 					local shared = RS:WaitForChild("Shared", cap)
 					if shared then
 						local cfg = shared:WaitForChild("Config", cap)
-						local gc = cfg and cfg:WaitForChild("GameConfig", 5)
-						local ok, G = pcall(require, gc)
-						if ok and type(G) == "table" then
-							local vl = view.root:FindFirstChild("Version")
-							if vl then
-								vl.Text = "VERSION " .. tostring(G.Version)
-							end
+						if cfg then
+							cfg:WaitForChild("GameConfig", 5)
 						end
 					end
 					essentials = true
-					view.skip.Visible = true
 				elseif st.id == "assets" then
 					local assets = RS:WaitForChild("Assets", 6)
 					if assets then
@@ -587,6 +721,13 @@ function LoadingScreen.Run()
 					local list
 					list, Sounds = soundList(RS)
 					preload(list, cap, frac)
+					-- the sea under the scene, soft
+					local amb = Sounds and Sounds.AmbienceSea
+					local aid = amb and (amb.id ~= "" and amb.id or amb.fallback)
+					if aid and aid ~= "" then
+						seaSound = new("Sound", { SoundId = aid, Volume = 0.25, Looped = true, Parent = gui })
+						seaSound:Play()
+					end
 				elseif st.id == "icons" then
 					preload(iconList(RS), cap, frac)
 				elseif st.id == "world" then
@@ -610,21 +751,39 @@ function LoadingScreen.Run()
 	while not finished and not wantSkip do
 		task.wait(0.05)
 	end
+	local function sfx(name, vol, pitch)
+		local d = Sounds and Sounds[name]
+		local id = d and (d.id ~= "" and d.id or d.fallback)
+		if id and id ~= "" then
+			local snd = new("Sound", { SoundId = id, Volume = vol, PlaybackSpeed = pitch or 1, Parent = gui })
+			snd:Play()
+			snd.Ended:Connect(function()
+				snd:Destroy()
+			end)
+		end
+	end
 	if not wantSkip then
-		task.wait(0.35) -- let the bar reach 100%
-		LoadingScreen.ShowPress(view)
+		task.wait(0.2)
+		local slams = 0
+		LoadingScreen.ShowPress(view, false, function(beat)
+			if beat == "slam" then
+				slams += 1
+				sfx("HammerThud", 0.7, slams == 1 and 0.9 or 1.05)
+				sfx("FinisherBoom", 0.35, 0.8)
+			elseif beat == "wheel" then
+				sfx("Whoosh", 0.6, 0.85)
+			elseif beat == "dust" then
+				sfx("WindGust", 0.55, 1.1)
+			end
+		end)
 		while not pressed do
 			task.wait(0.03)
 		end
 	end
 	-- the confirm blip
-	if Sounds and Sounds.BlkClick then
-		local d = Sounds.BlkClick
-		clickId = d.id ~= "" and d.id or d.fallback
-	end
-	if clickId then
-		local snd = new("Sound", { SoundId = clickId, Volume = 0.6, Parent = gui })
-		snd:Play()
+	sfx("BlkClick", 0.6)
+	if seaSound then
+		seaSound:Destroy()
 	end
 	inConn:Disconnect()
 	LoadingScreen.StartWipe(view)

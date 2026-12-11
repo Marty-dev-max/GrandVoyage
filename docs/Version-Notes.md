@@ -6235,3 +6235,20 @@ New version notes go at the END of the remake section.
     their own held models. Checked offline: item_models.luau 238 models 0 fails + render_items sheet, ui_harness PC
     + phone NO RUNTIME ERRORS, test.luau, selene 0 errors, bpy workbench renders of the GLBs. Not checked in Studio
     (OWNER PUBLISH active): the staff on the back (angle / depth) and the new GLBs in hand.
+  * 0.1.429-remake (owner, 12 Dec, relayed by the coordinator; WORLD_VERSION 77): the Shipwright and the Tavern Keeper
+    stand at every island's WORLD-WEST dock, the first NPCs a sailor meets. `WorldBuilder.buildShipyard` used to take
+    the local-east dock (Side 1) on every island; the island's turn (Angles(0, yaw): local +X -> world X cos(yaw))
+    sent it east on 6 islands. It now picks Side -1 when cos(yaw) > 0.05, so the whole group moves together: the
+    invisible ship-editor slip (Plot, StandCf), the Shipwright and the Tavern Keeper (same roles / names / tags /
+    offsets, mirrored by `side`). Moved: Conch Bay, Honeyslope, Mikan, Bastion Rock, Smuggler's Hollow, Whetstone.
+    Already west (unchanged): Daybreak (0.1.394, own code, yaw pi), Marmalade, Barracuda, Epilogue, Shackle Reef,
+    Inkwell Isle. Both docks were already reserved + flattened (makeCtx reserve, VoxelBase disc at +-(r-14)), the
+    rng stream is untouched (the shipyard reserve line still uses yardAngle). Quests / guides find these NPCs by role
+    at runtime (`at = { npc = "Shipwright" / "Tavern" }`, Quest.lua npcPos), the Informant follows the Tavern Keeper
+    (placed beside it at server start), nothing held a hard-coded spot. Rumhold's (Shackle Reef) own barkeep
+    (Drowned Lantern Barkeep, inside its tavern) stays. Checked offline: build + test.luau, selene (2 old warnings), dump of the baked
+    NPC + dock spots (all 12 NPCs on the Top grass at 11.25, no water / props within 8 studs), zfight_audit r=45
+    round the 6 new spots (no new FLICKER / UNDER; the new SLIVER / SAME-LOOK pairs are the NPCs' own boots and their
+    voxel-split walk-in ring, as under every NPC), nothing solid inside the 6 moved slips, top-view renders
+    before/after (coordinator notes folder, npc-docks/). Not checked in Studio (OWNER PUBLISH active): the owner's
+    place needs the v77 bake (tools/studio_bake_world.luau) + save_place.

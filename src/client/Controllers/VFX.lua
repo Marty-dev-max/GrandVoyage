@@ -1684,9 +1684,13 @@ end
 handlers.Dash = function(d)
 	-- a dash: ghost trail (your own starts at once in Combat.Dash), wind streaks along the path, dust where it started
 	if d.char ~= game:GetService("Players").LocalPlayer.Character then
-		VFX.Afterimages(d.char, GameConfig.Dash.Duration + 0.02, 0.03)
+		if d.gear2 then -- 0.1.366 Gear 2 dash: flicker + pink afterimage (your own starts in Combat.Dash)
+			require(script.Parent.FruitFX).Gear2Dash(d.char, d.from, d.to - d.from)
+		else
+			VFX.Afterimages(d.char, GameConfig.Dash.Duration + 0.02, 0.03)
+		end
 	end
-	VFX.SpeedLines(d.from, d.to, Color3.fromRGB(235, 245, 255), 18)
+	VFX.SpeedLines(d.from, d.to, d.gear2 and Color3.fromRGB(255, 205, 225) or Color3.fromRGB(235, 245, 255), d.gear2 and 26 or 18)
 	VFX.Smoke(d.to - Vector3.new(0, 2.4, 0), Color3.fromRGB(225, 220, 210), 4, 1.8)
 	VFX.Smoke(d.from - Vector3.new(0, 2.4, 0), Color3.fromRGB(225, 220, 210), 5, 2.2)
 	VFX.Ring(d.from - Vector3.new(0, 2.6, 0), 4, Color3.fromRGB(230, 240, 255), 0.3)

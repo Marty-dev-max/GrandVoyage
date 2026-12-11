@@ -179,7 +179,9 @@ function CharAnim.Start()
 				heavyUntil = os.clock() + 1.4
 			end
 			local form = sk and sk.forms and type(d.form) == "string" and sk.forms[d.form] -- 0.1.244: a Gear form plays its own clip
-			action, actionAt = play((form and form.anim) or (sk and sk.anim) or heavy or w[k] or Clips.SkillKinds[k] or "Skill_Cast", { speed = spd }), os.clock()
+			-- 0.1.366: the server can name the clip (a Gear 3 giant move plays its giant clip)
+			local named = type(d.anim) == "string" and Clips[d.anim] and d.anim or nil
+			action, actionAt = play(named or (form and form.anim) or (sk and sk.anim) or heavy or w[k] or Clips.SkillKinds[k] or "Skill_Cast", { speed = spd }), os.clock()
 		elseif kind == "Damage" then
 			local tick = d.kind == "burn" or d.kind == "poison" or d.kind == "bleed"
 			if d.toPlayer and mine and tick then

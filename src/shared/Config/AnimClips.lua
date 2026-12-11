@@ -967,6 +967,60 @@ C.Bounce_Gear3 = { rig = "R15", priority = "Action", strike = 0.82, trail = fals
 	{ t = 0.82, pose = G3_SLAM }, { t = 1.05, pose = G3_SLAM },
 	{ t = 1.35 },
 } }
+-- ===== 0.1.366 Bounce v2 (owner 11 Dec 2026). The stretch / inflation itself is LimbRig on the real limbs (FruitFX). =====
+-- Gear 2: the 0.4 s blood pump (crouch, two pumps of the fists), then the flex as the skin flushes pink and steams
+local G2_FLEX = { RightUpperArm = { 0, 0, 88 }, LeftUpperArm = { 0, 0, -88 }, RightLowerArm = { 0, 0, 100 }, LeftLowerArm = { 0, 0, -100 },
+	UpperTorso = { 10, 0, 0 }, Head = { 12, 0, 0 }, RightUpperLeg = { 0, 0, 12 }, LeftUpperLeg = { 0, 0, -12 } }
+C.Bounce_Gear2 = { rig = "R15", priority = "Action", strike = 0.4, trail = false, keys = {
+	{ t = 0 },
+	{ t = 0.1, pose = PUMP }, { t = 0.2, pose = PUMP_DEEP }, { t = 0.3, pose = PUMP }, { t = 0.36, pose = PUMP_DEEP },
+	{ t = 0.4, pose = G2_FLEX }, { t = 0.65, pose = with(G2_FLEX, { UpperTorso = { 6, 0, 0 } }) },
+	{ t = 0.9 },
+} }
+-- Gear 3 (inflate): thumb to the mouth, two big blows, then puffed out with the arms held wide (strike = the torso
+-- swells, EasingStyle.Back in FruitFX)
+C.Bounce_Inflate = { rig = "R15", priority = "Action", strike = 0.45, trail = false, keys = {
+	{ t = 0 },
+	{ t = 0.15, pose = G3_BLOW }, { t = 0.3, pose = with(G3_BLOW, { Head = { -12, 0, 0 }, UpperTorso = { -10, 0, 0 } }) },
+	{ t = 0.45, pose = PUFFED }, { t = 0.8, pose = PUFFED },
+	{ t = 1.05 },
+} }
+-- Bounce Axe: the right leg swings straight up into the sky (LimbRig stretches the shin up high), a beat at the top,
+-- then slammed down in front (strike = the slam: the long narrow line box)
+local AXE_UP = { RightUpperLeg = { 168, 0, 4 }, RightLowerLeg = { 0, 0, 0 }, RightFoot = { 20, 0, 0 },
+	LeftUpperLeg = { -6, 0, -4 }, LeftLowerLeg = { -14, 0, 0 }, LowerTorso = { 12, 0, 0, 0, -0.15, 0.2 }, UpperTorso = { 10, 0, 0 }, Head = { -8, 0, 0 },
+	RightUpperArm = { 20, 0, 40 }, LeftUpperArm = { 20, 0, -40 }, RightLowerArm = { 20, 0, 0 }, LeftLowerArm = { 20, 0, 0 } }
+local AXE_DOWN = { RightUpperLeg = { 84, 0, 2 }, RightLowerLeg = { 0, 0, 0 }, RightFoot = { -30, 0, 0 },
+	LeftUpperLeg = { -22, 0, -4 }, LeftLowerLeg = { -42, 0, 0 }, LowerTorso = { -14, 0, 0, 0, -0.6, -0.2 }, UpperTorso = { -22, 0, 0 }, Head = { 16, 0, 0 },
+	RightUpperArm = { -30, 0, 30 }, LeftUpperArm = { -30, 0, -30 }, RightLowerArm = { 10, 0, 0 }, LeftLowerArm = { 10, 0, 0 } }
+C.Bounce_Axe = { rig = "R15", priority = "Action", strike = 0.62, trail = false, keys = {
+	{ t = 0 },
+	{ t = 0.3, pose = AXE_UP }, { t = 0.5, pose = with(AXE_UP, { RightUpperLeg = { 176, 0, 4 }, LowerTorso = { 16, 0, 0, 0, -0.15, 0.25 } }) },
+	{ t = 0.62, pose = AXE_DOWN }, { t = 0.95, pose = AXE_DOWN },
+	{ t = 1.2 },
+} }
+-- Gear 3 giant punch (Pistol / Rifle): thumb blow, the arm swings up high while the fist swells (the 0.5 s inflation
+-- phase), then the giant straight punch (strike)
+local GP_RAISE = { RightUpperArm = { 160, 0, 18 }, RightLowerArm = { 20, 0, 0 }, UpperTorso = { 14, -22, 0 }, Head = { 8, 10, 0 },
+	LeftUpperArm = { 40, 0, -40 }, LeftLowerArm = { 30, 0, 0 }, LowerTorso = { 0, -10, 0, 0, -0.2, 0.2 },
+	RightUpperLeg = { -14, 0, 6 }, RightLowerLeg = { -24, 0, 0 }, LeftUpperLeg = { 28, 0, -4 }, LeftLowerLeg = { -28, 0, 0 } }
+C.Bounce_GiantPunch = { rig = "R15", priority = "Action", strike = 0.62, keys = {
+	{ t = 0 },
+	{ t = 0.12, pose = G3_BLOW }, { t = 0.24, pose = with(G3_BLOW, { Head = { -12, 0, 0 } }) },
+	{ t = 0.42, pose = GP_RAISE }, { t = 0.54, pose = with(GP_RAISE, { RightUpperArm = { 172, 0, 22 }, UpperTorso = { 18, -26, 0 } }) },
+	{ t = 0.62, pose = with(PISTOL, { UpperTorso = { -18, 40, 0 } }) }, { t = 0.95, pose = PISTOL },
+	{ t = 1.25 },
+} }
+-- Gear 3 giant Bazooka: a blow, both arms swing up and back while the palms swell, then the giant double palm strike
+local GC_RAISE = { RightUpperArm = { 150, 0, 30 }, LeftUpperArm = { 150, 0, -30 }, RightLowerArm = { 25, 0, 0 }, LeftLowerArm = { 25, 0, 0 },
+	UpperTorso = { 16, 0, 0 }, Head = { 8, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -0.3, 0.2 } }
+C.Bounce_GiantCannon = { rig = "R15", priority = "Action", strike = 0.62, keys = {
+	{ t = 0 },
+	{ t = 0.12, pose = G3_BLOW }, { t = 0.24, pose = with(G3_BLOW, { Head = { -12, 0, 0 } }) },
+	{ t = 0.42, pose = GC_RAISE }, { t = 0.54, pose = with(GC_RAISE, { RightUpperArm = { 160, 0, 34 }, LeftUpperArm = { 160, 0, -34 } }) },
+	{ t = 0.62, pose = CANNON }, { t = 1.0, pose = CANNON },
+	{ t = 1.3 },
+} }
 -- 0.1.248 Fruits v3 F7 Fruit_Eat (owner: "bite -> bitter face -> throw up"): the fruit (Controllers/FruitEat welds it to
 -- the right hand) comes up to the mouth, a big bite torn off, chewing, a shudder with the head turned away, then doubled
 -- over with a hand on the stomach and throwing up (strike = the retch, the vomit voxels), then wiping the mouth.

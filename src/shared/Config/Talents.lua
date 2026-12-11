@@ -25,6 +25,7 @@
 -- (tools/gen_talent_icons.py); `icon` = the fallback until that one is uploaded.
 local T = {}
 local FruitsCfg = require(script.Parent.Fruits) -- 0.1.223 fruit cards (line names, Fruit Mastery)
+local BounceNames = require(script.Parent.Bounce).Names -- 0.1.366: Bounce move names live in one table
 
 T.Rarity = {
 	Common = { weight = 70, color = Color3.fromRGB(205, 210, 220) },
@@ -300,10 +301,10 @@ add("fruit", "Haze", {
 	{ id = "VanishingAct", name = "Vanishing Act", rarity = "Epic", icon = "fruit_haze", need = { fruitMastery = 50 }, mod = { F_WhiteOut = { vanish = 1.5, ticks = 2 } }, text = "White Out: you stay vanished 1.5 s longer and it spins 2 more times" },
 })
 add("fruit", "Bounce", {
-	{ id = "LongArm", name = "Long Arm", rarity = "Common", icon = "fruit_bounce", need = { fruitMastery = 5 }, mod = { F_StretchPistol = { range = 13 } }, text = "Stretch Pistol reaches 13 studs further" },
-	{ id = "Snapback", name = "Snapback", rarity = "Rare", icon = "fruit_bounce", need = { fruitMastery = 30 }, mod = { F_RecoilCannon = { stun = 0.6 } }, text = "Recoil Cannon leaves normal monsters dazed for 0.6 s" },
-	{ id = "HardRubber", name = "Hard Rubber", rarity = "Rare", icon = "fruit_bounce", need = { fruitMastery = 35 }, mod = { F_BalloonBody = { duration = 6 } }, text = "Balloon Body lasts 6 s longer" },
-	{ id = "Overpump", name = "Overpump", rarity = "Epic", icon = "fruit_bounce", need = { fruitMastery = 50 }, mod = { F_GearUp = { duration = 5 } }, text = "Pump Up lasts 5 s longer" },
+	{ id = "LongArm", name = "Long Arm", rarity = "Common", icon = "fruit_bounce", need = { fruitMastery = 5 }, mod = { F_StretchPistol = { range = 13 } }, text = BounceNames.Pistol .. " reaches 13 studs further" },
+	{ id = "Snapback", name = "Snapback", rarity = "Rare", icon = "fruit_bounce", need = { fruitMastery = 30 }, mod = { F_RecoilCannon = { stun = 0.6 } }, text = BounceNames.Bazooka .. " leaves normal monsters dazed for 0.6 s" },
+	{ id = "HardRubber", name = "Hard Rubber", rarity = "Rare", icon = "fruit_bounce", need = { fruitMastery = 35 }, mod = { F_BounceAxe = { range = 6 } }, text = BounceNames.Axe .. " reaches 6 studs further" }, -- 0.1.366: was Balloon Body (removed),
+	{ id = "Overpump", name = "Overpump", rarity = "Epic", icon = "fruit_bounce", need = { fruitMastery = 50 }, mod = { F_GearUp = { duration = 5 } }, text = BounceNames.Gear2 .. " lasts 5 s longer" },
 })
 add("fruit", "Ward", {
 	{ id = "RicochetWard", name = "Ricochet Ward", rarity = "Common", icon = "fruit_ward", need = { fruitMastery = 5 }, mod = { F_BarrierBash = { splash = 4, knockDist = 6 } }, text = "Ward Pistol bursts 4 studs wider and throws foes 6 studs further" },

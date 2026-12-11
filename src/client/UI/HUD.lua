@@ -1983,7 +1983,13 @@ local function refresh()
 		end
 		if s.row then -- GUI v2 left skill list: the name, dimmed while on cooldown
 			s.row.Visible = skill ~= nil
-			s.listName.Text = skill and skill.name or ""
+			-- 0.1.366 Bounce v2: a move while a Gear runs reads "Gear 2: Bounce Pistol" / "Gear 3: ..." (Config/Bounce names)
+			local shown = skill and skill.name or ""
+			if skill and skill.fruit == "Bounce" then
+				local BC = require(Shared.Config.Bounce)
+				shown = BC.NameOf(skill.id, (BC.Gear3Inflated(player) and "Gear3") or (BC.Gear2On(player) and "Gear2") or nil) or shown
+			end
+			s.listName.Text = shown
 			s.listName.TextTransparency = (left > 0 or (entry and not entry.ready)) and 0.45 or 0
 		end
 	end

@@ -78,15 +78,37 @@ function Combat.GetBuffs(player)
 	return total
 end
 
+-- 0.1.366 Bounce v2 Gear 3 (Config/Bounce Gear3): IsGear3Inflated = player attribute Gear3Until (server time) while
+-- the balloon body lasts. The first Bounce move used meanwhile takes all the air (its giant version) and deflates
+-- you; deflating (that move, the time running out, another Gear, death) starts the Gear 3 cooldown.
+local BounceCfg = require(Shared.Config.Bounce)
+local GEAR3_CD = "F_GearUp:Gear3" -- skillCd key of the Gear 3 form (Gear 2 keeps "F_GearUp")
+local gear3 = {} -- player -> { stamp, cd }
+local function gear3End(player)
+	local g = gear3[player]
+	gear3[player] = nil
+	if player:GetAttribute("Gear3Until") ~= nil then
+		player:SetAttribute("Gear3Until", nil)
+	end
+	if g then
+		skillCd[player] = skillCd[player] or {}
+		skillCd[player][GEAR3_CD] = os.clock() + g.cd
+	end
+	return g ~= nil
+end
+Combat.Gear3End = gear3End
+
 function Combat.ClearBuffs(player)
 	buffs[player] = nil
 	player:SetAttribute("Buffs", "")
 	player:SetAttribute("PumpUntil", nil)
+	gear3End(player)
 end
 
 -- v0.25.69 Bounce Pump Up (owner): while pumped every Bounce move is faster (skill `pumped` table overrides its fields)
-local PUMP_SPEED = 1.6 -- clips play this much faster, strikes land that much sooner
-local PUMP_CD = 0.6 -- cooldowns x0.6
+-- 0.1.366 Gear 2 (owner): startup -30% (strikes at 0.7 of the time, clips 1/0.7 faster), cooldowns -30%
+local PUMP_SPEED = 1 / BounceCfg.Gear2.Startup -- clips play this much faster, strikes land that much sooner
+local PUMP_CD = BounceCfg.Gear2.Cooldown
 function Combat.Pumped(player)
 	return Combat.HasBuff(player, "F_GearUp")
 end
@@ -125,6 +147,39 @@ function Combat.GearOff(player)
 		R.PlayerService.Recompute(player)
 	end
 	player:SetAttribute("PumpUntil", nil)
+	gear3End(player) -- 0.1.366: the balloon deflates too
+end
+
+-- 0.1.366: the giant (Gear 3 air transfer) version of a Bounce move: bigger box / path, harder, flung further, and
+-- the inflation phase (its giant clip, Gear3.Anims) before the smash; nil when not inflated. No side effects: the
+-- cast calls Combat.Gear3Consume once it really goes off (the limb takes the air, the torso deflates).
+function Combat.Gear3Consume(player)
+	if gear3End(player) then
+		Combat.RemoveBuff(player, "F_Gear3")
+	end
+end
+function Combat.Gear3Shape(player, skill)
+	if skill.fruit ~= "Bounce" or not BounceCfg.MoveKey[skill.id] or not gear3[player] then
+		return nil
+	end
+	local G = BounceCfg.Gear3.Giant
+	local over = {
+		width = (skill.width or (skill.kind == "Melee" and HitboxCfg.MeleeWidth or HitboxCfg.ProjectileWidth)) * G.Width,
+		range = (skill.range or 10) * G.Range,
+		knockDist = (skill.knockDist or 8) * G.Knock,
+		knockPower = (skill.knockPower or 2) * 1.3,
+		splash = skill.splash and skill.splash * 1.5 or nil,
+		line = skill.line and skill.line * G.Width or nil,
+		height = (skill.height or HitboxCfg.SkillHeight) * 1.4,
+		anim = BounceCfg.Gear3.Anims[skill.id] or skill.anim,
+		giant = true,
+	}
+	if skill.hold then
+		local h = table.clone(type(skill.hold) == "table" and skill.hold or {})
+		h.dmg = (h.dmg or 0.3) * G.Dmg
+		over.hold = h
+	end
+	return setmetatable(over, { __index = skill })
 end
 
 -- true while the buff `id` is running on the player (Balloon Body bounces blows back, v0.25.66)
@@ -352,8 +407,8 @@ local function fruitBody(mob, player, mult)
 			Net.FX("Miss", { pos = at, text = "SPLIT!" }, at, 200)
 		end
 		return true
-	elseif fruit == "Bounce" and (kind == "shot" or (kind == "blunt" and not mob.def.isBoss and Combat.HasBuff(player, "F_BalloonBody"))) then
-		-- the bullet bounces off the rubber and flies back at the shooter; puffed up (Balloon Body, v0.25.66) blunt
+	elseif fruit == "Bounce" and (kind == "shot" or (kind == "blunt" and not mob.def.isBoss and (Combat.HasBuff(player, "F_Gear3") or BounceCfg.Gear3Inflated(player)))) then
+		-- the bullet bounces off the rubber and flies back at the shooter; puffed up (Gear 3 balloon body, 0.1.366; was Balloon Body v0.25.66) blunt
 		-- blows from any side bounce back too (bosses hit too hard to bounce)
 		local back = math.max(1, math.floor(mob.def.atk * (mult or 1)))
 		if at then
@@ -1579,7 +1634,10 @@ local function setup()
 		R.GuardService.OnDash(player) -- remake R1: i-frames
 		local dir = Vector3.new(data.dir.X, 0, data.dir.Z)
 		dir = dir.Magnitude > 0.01 and dir.Unit or root.CFrame.LookVector
-		Net.FX("Dash", { from = root.Position, to = root.Position + dir * GameConfig.Dash.Speed * GameConfig.Dash.Duration, char = player.Character }, root.Position, 250)
+		-- 0.1.366 Gear 2 dash (owner): the body flickers out, a pink afterimage stays, a faster warp (FruitFX.Gear2Dash)
+		local g2 = player:GetAttribute("Fruit") == "Bounce" and Combat.Pumped(player)
+		local reach = GameConfig.Dash.Speed * GameConfig.Dash.Duration * (g2 and BounceCfg.Gear2.Dash.SpeedMult or 1)
+		Net.FX("Dash", { from = root.Position, to = root.Position + dir * reach, char = player.Character, gear2 = g2 or nil }, root.Position, 250)
 		return true
 	end, 0.3)
 
@@ -1858,6 +1916,10 @@ local function setup()
 			skill = setmetatable(table.clone(skill.pumped), { __index = skill })
 		end
 		skill = Combat.Upgraded(p, skill)
+		local giant = Combat.Gear3Shape(player, skill) -- 0.1.366 Gear 3: a giant flurry (both arms take the air)
+		if giant then
+			skill = giant
+		end
 		skillCd[player] = skillCd[player] or {}
 		local now = os.clock()
 		if skillCd[player][skill.id] and now < skillCd[player][skill.id] then
@@ -1868,6 +1930,9 @@ local function setup()
 			return false, "Not enough SP"
 		end
 		player:SetAttribute("SP", sp - skill.sp)
+		if giant then
+			Combat.Gear3Consume(player)
+		end
 		local hold = HitboxCfg.HoldOf(skill)
 		-- damage of one tick = the skill's mult x hold.dmg (Skill Tree / card upgrades of `mult` still count)
 		local mult = (skill.mult or 1) * (type(skill.hold) == "table" and skill.hold.dmg or 0.3) * (1 + 0.1 * (lv - 1))
@@ -1899,6 +1964,14 @@ local function setup()
 		local size = HitboxCfg.SkillBox(skill)
 		task.spawn(function()
 			local nextFx = 0
+			if giant then
+				-- the inflation phase: both arms blow up first (FruitFX), the giant fists start after it
+				local root = R.PlayerService.Root(player)
+				if root then
+					Net.FX("Skill", { fx = "None", from = root.Position, to = root.Position + root.CFrame.LookVector * (skill.range or 9), char = player.Character, skill = skill.id, hold = true, giant = true, inflate = BounceCfg.Gear3.Giant.Charge, strike = 0 }, root.Position, 350)
+				end
+				task.wait(BounceCfg.Gear3.Giant.Charge)
+			end
 			while channels[player] == ch do
 				local root = R.PlayerService.Root(player)
 				if not root or not alive(player) or player:GetAttribute("Cuffed") ~= nil or stunned(player) or os.clock() - ch.t0 > hold.max then
@@ -1918,7 +1991,7 @@ local function setup()
 				local dir = Hitbox.Flat(root.CFrame.LookVector) or Vector3.new(0, 0, -1)
 				if os.clock() >= nextFx then
 					nextFx = os.clock() + hold.fxEvery
-					Net.FX("Skill", { fx = skill.fx, from = root.Position, to = root.Position + dir * (skill.range or 9), char = player.Character, skill = skill.id, hold = true, pumped = pumped or nil, strike = 0 }, root.Position, 350)
+					Net.FX("Skill", { fx = skill.fx, from = root.Position, to = root.Position + dir * (skill.range or 9), char = player.Character, skill = skill.id, hold = true, pumped = pumped or nil, giant = giant and true or nil, strike = 0 }, root.Position, 350)
 				end
 				boxStrike(0, player, dir, size, nil, mult, magic, opts, 1, nil)
 				task.wait(hold.tick)
@@ -2141,9 +2214,16 @@ local function setup()
 			end
 			skill = setmetatable(table.clone(f), { __index = skill })
 		end
+		-- 0.1.366: each Gear form keeps its own cooldown (Gear 3's starts when it deflates); Gear 2 = the skill id
+		local cdKey = skill.form and (skill.id .. ":" .. skill.form) or skill.id
+		-- 0.1.366 Gear 3 air transfer: inflated + a Bounce move = its giant version (Config/Bounce Gear3.Giant)
+		local giant = Combat.Gear3Shape(player, skill)
+		if giant then
+			skill = giant
+		end
 		skillCd[player] = skillCd[player] or {}
 		local now = os.clock()
-		if skillCd[player][skill.id] and now < skillCd[player][skill.id] then
+		if skillCd[player][cdKey] and now < skillCd[player][cdKey] then
 			return false, "On cooldown"
 		end
 		local sp = player:GetAttribute("SP") or 0
@@ -2187,6 +2267,17 @@ local function setup()
 		local kind = skill.kind
 		local fxData = { fx = skill.fx, from = root.Position, char = player.Character, skill = skill.id, form = skill.form } -- form: 0.1.244 Gear 3 FX + clip
 		local strike = skillStrike(player, skill)
+		if giant then
+			-- the giant smash: harder; its own clip (raise, blow, smash) carries the inflation phase, a move without one
+			-- (Bounce Axe: the leg already rises slowly) waits half of it more
+			mult *= BounceCfg.Gear3.Giant.Dmg
+			if not BounceCfg.Gear3.Anims[skill.id] then
+				strike += BounceCfg.Gear3.Giant.Charge * 0.5
+			end
+			fxData.giant = true
+			fxData.anim = skill.anim -- (CharAnim plays the giant clip)
+			fxData.width = skill.width
+		end
 		local travel = skill.travel or 0.2 -- a Ranged skill reaches its target this long after the strike frame
 		if pumped then
 			strike /= PUMP_SPEED
@@ -2250,7 +2341,38 @@ local function setup()
 		local function shipCircle(center, radius)
 			task.delay(math.max(0.25, strike), R.ShipService.SkillHitCircle, player, center, radius, shipDmg)
 		end
-		if kind == "Melee" then
+		if skill.rush and pumped then
+			-- 0.1.366 Gear 2 Bounce Bazooka (owner): rush up to Gear2.BazookaDash studs at the enemy in front (the locked
+			-- target, else the aim / your facing), then the two palms land at once: a wide box from where you stop
+			local t = resolveTarget(player, data.target)
+			local dir = Hitbox.Flat(t and (t.pos - root.Position) or aimDir or root.CFrame.LookVector) or Vector3.new(0, 0, -1)
+			local want = t and math.max(0, Reach.Gap(root.Position, t.model) - 3) or BounceCfg.Gear2.BazookaDash
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			params.FilterDescendantsInstances = { player.Character, workspace:FindFirstChild("Monsters") }
+			params.RespectCanCollide = true
+			local dist = math.min(want, BounceCfg.Gear2.BazookaDash)
+			local hit = workspace:Raycast(root.Position, dir * math.max(0.1, dist), params)
+			if hit then
+				dist = math.max(0, hit.Distance - 3)
+			end
+			local speed = BounceCfg.Gear2.BazookaDashSpeed
+			local rushT = dist / speed
+			root.CFrame = CFrame.lookAt(root.Position, root.Position + dir)
+			if dist > 0.5 then
+				Net.Push(player, "SkillDash", { dir = dir, dist = dist, speed = speed })
+			end
+			local land = root.Position + dir * dist
+			fxData.to = land + dir * (skill.range or 10)
+			fxData.rush = dist
+			fxData.rushT = rushT
+			strike = rushT + 0.03
+			fxData.strike = strike
+			fxData.travel = 0.04
+			shipLine(root.Position, land + dir * (skill.range or 10))
+			local size = Vector3.new(math.max(10, (skill.splash or 8) * 1.4), HitboxCfg.SkillHeight, (skill.range or 10) * 0.6 + 4)
+			boxStrike(strike, player, dir, size, t, mult, magic, lastHitOpts(true, root.Position), 1, nil)
+		elseif kind == "Melee" then
 			-- 0.1.365 MeleeBox (Config/Hitboxes): an instant box in front of you, `range` long, `width` wide, on the strike
 			-- frame (each of `hits` again); every body in it takes the hit, nothing behind you. Aimed (manual) = along the
 			-- aim; a locked target = toward it (out of reach = refused unless there is an aim to swing along).
@@ -2660,6 +2782,18 @@ local function setup()
 			if skill.id == "F_GearUp" and not skill.form then
 				-- clients read this to charge faster / show the pumped moves (server time, GetServerTimeNow)
 				player:SetAttribute("PumpUntil", workspace:GetServerTimeNow() + skill.duration)
+			elseif skill.form == "Gear3" then
+				-- 0.1.366 IsGear3Inflated: the balloon body for `duration` s (clients inflate the torso from Gear3Until);
+				-- the Gear 3 cooldown waits until it deflates (gear3End)
+				local stamp = os.clock()
+				gear3[player] = { stamp = stamp, cd = skill.cd }
+				player:SetAttribute("Gear3Until", workspace:GetServerTimeNow() + skill.duration)
+				task.delay(skill.duration, function()
+					local g = gear3[player]
+					if g and g.stamp == stamp then
+						Combat.Gear3Consume(player) -- the air ran out
+					end
+				end)
 			end
 		elseif kind == "Roar" then
 			local ok, why = R.TokiService.Roar(player, skill)
@@ -2691,7 +2825,16 @@ local function setup()
 			player:SetAttribute("SP", sp - skill.sp)
 		end
 		local cd = skill.cd * (pumped and PUMP_CD or 1)
-		skillCd[player][skill.id] = now + cd
+		skillCd[player][cdKey] = now + cd
+		if skill.form == "Gear3" and gear3[player] then
+			skillCd[player][cdKey] = math.huge -- set for real when it deflates (gear3End)
+		end
+		if giant then
+			Combat.Gear3Consume(player) -- the move took the air: deflated, the Gear 3 cooldown starts now
+		end
+		if skill.forms and skill.form then
+			cd = 0.5 -- (the client keys F_GearUp's cooldown for every form: do not block Gear 2 on the wheel)
+		end
 		if skill.fruit then
 			R.FruitService.OnCast(player)
 		end
@@ -2710,6 +2853,7 @@ function Combat.Start()
 	setup()
 	Players.PlayerRemoving:Connect(function(pl)
 		buffs[pl] = nil
+		gear3[pl] = nil
 		lastAttack[pl] = nil
 		skillCd[pl] = nil
 		lastHurt[pl] = nil

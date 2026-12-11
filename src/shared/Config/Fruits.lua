@@ -3,6 +3,7 @@
 -- Skills unlock at Mastery 1 / 10 / 25 / 50. Damage scales with the better of your ATK and MATK, so every class can use any fruit.
 -- Fruit users cannot swim. Marine attacks in PvP can apply Seastone, which shuts fruit powers off for a few seconds.
 -- Skills use the normal skill format (see Config/Classes); extra fields: hits = multi-hit count, Dash kind = dash forward.
+local BounceCfg = require(script.Parent.Bounce) -- 0.1.366: Bounce v2 names + numbers
 local F = {}
 
 F.List = {
@@ -15,18 +16,30 @@ F.List = {
 		-- Launch = hold RMB to aim + hold LMB to grab, release to fling yourself
 		passive = { defPct = 0.15, maxHpPct = 0.1 }, passiveText = "Rubber Hide: bullets bounce back at the shooter • Bounce Rocket: with the fruit in hand, hold left or right mouse to wind up, let go to rocket forward • Slingshot Launch: hold right mouse to aim, hold left mouse to grab, let go to fling yourself (or hold U) • +15% DEF, +10% Max HP",
 		skills = {
-			{ id = "F_StretchPistol", name = "Stretch Pistol", kind = "Ranged", sp = 10, cd = 3, range = 32, mult = 2.3, charge = true, anim = "Bounce_Pistol", chargeAnim = "Bounce_Wind", pumped = { line = 4.5, range = 40 }, mastery = 1, fx = "Burst", desc = "Hold to wind the arm back, release: a stretching long-range punch." },
-			{ id = "F_BounceGatling", name = "Bounce Gatling", kind = "Melee", sp = 18, cd = 6, range = 14, width = 9, mult = 0.5, hold = { tick = 0.15, sp = 2, max = 4, dmg = 0.8, fxEvery = 0.5 }, pumped = { hold = { tick = 0.1, sp = 2, max = 4, dmg = 0.8, fxEvery = 0.5 } }, anim = "Bounce_Gatling", mastery = 10, fx = "Burst", desc = "Hold: a storm of stretching rubber punches for as long as you hold the key (up to 4 s, drains SP). Gear 2 punches faster." },
-			{ id = "F_RecoilCannon", name = "Recoil Cannon", kind = "Ranged", sp = 24, cd = 9, range = 24, mult = 3.2, charge = true, anim = "Bounce_Cannon", chargeAnim = "Bounce_WindBoth", splash = 8, knockDist = 26, knockPower = 3, pumped = { splash = 12, knockDist = 34 }, mastery = 30, fx = "Burst", desc = "Hold to stretch both arms far back, release: a two-palm blast that sends enemies flying." },
-			{ id = "F_BalloonBody", name = "Balloon Body", kind = "Buff", sp = 20, cd = 25, duration = 12, buff = { def = 0.5 }, anim = "Bounce_Balloon", mastery = 35, fx = "AuraPink", desc = "Puff up like a balloon: DEF way up, and blunt blows and bullets from any side bounce back at the attacker." },
-			{ id = "F_GearUp", name = "Pump Up", kind = "Buff", sp = 35, cd = 45, duration = 18, buff = { atk = 0.35, aspd = 0.3 }, anim = "Bounce_PumpUp", mastery = 50, fx = "AuraFire", forms = {
-				-- 0.1.85 (owner: Bounce forms are picked on a wheel, hold X, and may be called Gear). Pump Up = Gear 2.
-				Gear3 = { name = "Gear 3", form = "Gear3", buffId = "F_Gear3", anim = "Bounce_Gear3", mastery = 75, sp = 45, cd = 60, duration = 15, buff = { atk = 0.6, aspd = -0.15, def = 0.15 }, desc = "Blow air into your bones: huge heavy fists, every hit lands much harder but you swing slower." },
-				Gear4 = { name = "Gear 4", form = "Gear4", buffId = "F_Gear4", mastery = 100, questLock = true, -- 0.1.253 (owner): locked until its unlock quest exists
+			-- 0.1.366-remake (owner 11 Dec 2026, Bounce v2): exactly 5 moves + the Gear wheel. Names come from Config/Bounce
+			-- (B.Names: one table for a rename); `pumped` = the Gear 2 version, Config/Bounce Gear3 = the giant version.
+			-- Every move stretches the REAL limb (Controllers/LimbRig): no separate fake arm.
+			{ id = "F_StretchPistol", name = BounceCfg.Names.Pistol, kind = "Ranged", sp = 10, cd = 3, range = 32, width = 4, mult = 2.3, travel = 0.16, charge = true, anim = "Bounce_Pistol", chargeAnim = "Bounce_Wind",
+				pumped = { line = 4.5, range = 40, travel = 0.06 }, mastery = 1, fx = "None", desc = "Hold to wind the arm back, release: your real arm stretches out into a straight punch at mid-long range." },
+			{ id = "F_BounceGatling", name = BounceCfg.Names.Gatling, kind = "Melee", sp = 18, cd = 6, range = 14, width = 9, mult = 0.5, hold = { tick = 0.15, sp = 2, max = 4, dmg = 0.8, fxEvery = 0.3 },
+				pumped = { hold = { tick = 0.075, sp = 1.2, max = 4, dmg = 0.8, fxEvery = 0.15 } }, anim = "Bounce_Gatling", mastery = 10, fx = "None", desc = "Hold: a storm of stretching punches in front of you until you let go or run out of SP (up to 4 s). Gear 2 punches twice as fast." },
+			{ id = "F_RecoilCannon", name = BounceCfg.Names.Bazooka, kind = "Ranged", sp = 24, cd = 9, range = 24, mult = 3.2, charge = true, anim = "Bounce_Cannon", chargeAnim = "Bounce_WindBoth", splash = 8, knockDist = 26, knockPower = 3,
+				pumped = { splash = 12, knockDist = 34, rush = true }, mastery = 30, fx = "None", desc = "Hold to stretch both arms far back, release: a double palm strike that sends enemies flying. Gear 2: you rush the enemy in front first." },
+			-- replaces Balloon Body (its Mastery 35 slot; FruitService migrates the old save keys); the balloon is Gear 3's passive now
+			{ id = "F_BounceAxe", name = BounceCfg.Names.Axe, kind = "Melee", sp = 22, cd = 10, range = 26, width = 5, height = 14, mult = 3.0, stun = 0.5, knockDist = 5, knockPower = 2, anim = "Bounce_Axe",
+				mastery = 35, fx = "None", desc = "Stretch one leg high into the sky, then slam it down: a long, narrow strike along a line in front of you." },
+			{ id = "F_GearUp", name = BounceCfg.Names.Gear2, kind = "Buff", sp = 35, cd = 45, duration = 18, buff = { speedPct = BounceCfg.Gear2.Speed }, anim = "Bounce_Gear2", mastery = 50, fx = "None", forms = {
+				-- 0.1.85 (owner: Bounce forms are picked on a wheel, hold the key, and may be called Gear). Tap = Gear 2.
+				-- 0.1.366: Gear 3 = inflate (Config/Bounce Gear3): a balloon body for Seconds s, the next move goes giant
+				Gear3 = { name = BounceCfg.Names.Gear3, form = "Gear3", buffId = "F_Gear3", anim = "Bounce_Inflate", mastery = 75, sp = 45, cd = 60, duration = BounceCfg.Gear3.Seconds, buff = { def = BounceCfg.Gear3.Def },
+					desc = "Blow air into your body: you puff up like a balloon (DEF up, blunt blows and bullets bounce back). Your next move pushes all that air into the limb: a GIANT version, then you deflate." },
+				Gear4 = { name = BounceCfg.Names.Gear4, form = "Gear4", buffId = "F_Gear4", mastery = 100, questLock = true, -- 0.1.253 (owner): locked until its unlock quest exists
 					 sp = 60, cd = 90, duration = 15, buff = { atk = 0.45, def = 0.35, aspd = 0.15 }, desc = "Harden your rubber skin and bounce on the spot: hits harder and faster and shrugs blows off." },
 				-- 0.1.253 (owner): Gear 5 shows on the wheel, locked; its moves come with the unlock quest (never castable yet)
-				Gear5 = { name = "Gear 5", form = "Gear5", mastery = 100, questLock = true, desc = "Unlocks with a quest (coming later)." },
-			}, desc = "Pump your blood: steam pours off you, ATK and attack speed way up, and every Bounce move turns into a blast of compressed air: faster, shorter cooldowns, and Slingshot Launch rockets you straight through enemies." },
+				Gear5 = { name = BounceCfg.Names.Gear5, form = "Gear5", mastery = 100, questLock = true, desc = "Unlocks with a quest (coming later)." },
+			}, desc = "Pump your blood: your skin flushes pink and steams. Move speed +40%, every Bounce move starts 30% sooner and cools down 30% faster. Hold the key for the Gear wheel." },
+			{ id = "F_BounceRifle", name = BounceCfg.Names.Rifle, kind = "Ranged", sp = 26, cd = 11, range = 48, width = 5, line = 2.5, pierce = true, mult = 3.2, travel = 0.24, charge = true, anim = "Bounce_Pistol", chargeAnim = "Bounce_Wind",
+				pumped = { range = 62, travel = 0.08 }, mastery = 75, fx = "None", desc = "Hold to twist the arm round and round, release: it spins out like a drill in a spiral of wind, piercing everyone in a long line." },
 		},
 	},
 	{
@@ -143,7 +156,7 @@ F.FruitDtype = { Split = "Slash" }
 -- Body fruits: the player blow types their body shrugs off in PvP (by the Willpower chance below). Bounce: shots
 -- always, blunt only puffed up (Balloon Body); Slick: blunt during Slip Away; the Shield wall blocks from the front.
 F.BodyGuard = {
-	Bounce = { Pierce = true, BluntBuff = "F_BalloonBody" },
+	Bounce = { Pierce = true, BluntBuff = "F_Gear3" }, -- 0.1.366: the balloon body is Gear 3 now
 	Split = { Slash = true },
 	Slick = { BluntBuff = "F_SlipAway" },
 }
@@ -198,7 +211,7 @@ end
 -- `mastery` (1 / 10 / 30 / 50, Bounce Balloon 35), the Space passive (flight, barrier steps, skate, slingshot) at
 -- SpaceAt. Every fruit keeps its own Mastery (p.fruitShelf[id]): eat it again later and carry on.
 F.Mastery = { Max = 100, ExpPerHit = 1, HitsPerCast = 3, ExpPerKill = 6, BossMult = 2, PvPMult = 2, LowMobGap = 10, LowMobMult = 0.25,
-	Base = 20, PerLevel = 4, DamagePerLevel = 0.01, SpaceAt = 20, SaveVersion = 3 }
+	Base = 20, PerLevel = 4, DamagePerLevel = 0.01, SpaceAt = 20, SaveVersion = 4 } -- 4 = 0.1.366 Bounce v2 (Balloon -> Axe)
 
 -- 0.1.222 Fruits v3 F2b (owner OK 8 Dec): Fruit Points buy the Skill Tree nodes of fruit skills (Config/SkillTree
 -- makes 4-6 per skill like weapon skills). One point every Every levels of Fruit Mastery (20 at Mastery 100) and a

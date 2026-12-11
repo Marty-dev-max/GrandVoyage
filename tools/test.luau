@@ -1263,7 +1263,7 @@ do
 		local seen = {}
 		for i, s in ipairs(f.skills) do
 			-- 0.1.244 F6: a 5th move at Mastery 75 (Bounce: Gear 3, a form of Pump Up)
-			check(s.mastery == ({ 1, 10, 30, 50, 75 })[i] or (f.id == "Bounce" and ((i == 4 and s.mastery == 35) or (i == 5 and s.mastery == 50))), f.id .. " skill " .. i .. " unlock " .. tostring(s.mastery))
+			check(s.mastery == ({ 1, 10, 30, 50, 75 })[i] or (f.id == "Bounce" and ((i == 4 and s.mastery == 35) or (i == 5 and s.mastery == 50) or (i == 6 and s.mastery == 75))), f.id .. " skill " .. i .. " unlock " .. tostring(s.mastery))
 			seen[s.mastery] = true
 		end
 		check(not seen[25] and not seen[M.SpaceAt], f.id .. ": nothing unlocks at 25 / SpaceAt any more")
@@ -2462,6 +2462,75 @@ do
 	check(C.SkillById.F_BounceGatling.pumped.hold.tick < HB.HoldOf(C.SkillById.F_BounceGatling).tick, "Gear 2 speeds the gatling tick up")
 	local ff = C.SkillById.F_FireFist
 	check(ff.range == 55 and ff.width == 9 and ff.fade == 10, "Blaze Fist: 55 studs, 9 wide, fades over the last 10")
+	-- 0.1.366 Bounce v2 (owner 11 Dec 2026): exactly 5 moves + the Gear skill, names from Config/Bounce, Balloon gone
+	do
+		local BC = req(Shared.Config.Bounce)
+		local Fr = req(Shared.Config.Fruits)
+		local ids = {}
+		for _, s in ipairs(Fr.ById.Bounce.skills) do
+			table.insert(ids, s.id)
+		end
+		check(table.concat(ids, ",") == "F_StretchPistol,F_BounceGatling,F_RecoilCannon,F_BounceAxe,F_GearUp,F_BounceRifle", "Bounce v2 kit order: " .. table.concat(ids, ","))
+		for _, m in ipairs(BC.Moves) do
+			check(C.SkillById[m.id] ~= nil and C.SkillById[m.id].name == BC.Names[m.key], "Bounce move name from Config/Bounce: " .. m.id)
+			check(BC.NameOf(m.id, "Gear2") == "Gear 2: " .. BC.Names[m.key] and BC.NameOf(m.id, "Gear3") == "Gear 3: " .. BC.Names[m.key], "Gear name prefix: " .. m.id)
+			check(BC.Gear3.Limbs[m.id] ~= nil, "Gear 3 giant limb listed: " .. m.id)
+		end
+		check(C.SkillById.F_BalloonBody == nil, "Balloon Body left the kit")
+		check(C.SkillById.F_RecoilCannon.pumped and C.SkillById.F_RecoilCannon.pumped.rush == true, "Gear 2 Bazooka rushes")
+		check(C.SkillById.F_BounceRifle.range > C.SkillById.F_StretchPistol.range and C.SkillById.F_BounceRifle.pierce, "Rifle: longer than Pistol, pierces")
+		local banned = { "gomu", "gigant", "soru", "jet ", "hiken", "mera" }
+		local function clean(text)
+			text = string.lower(tostring(text or ""))
+			for _, w in ipairs(banned) do
+				if string.find(text, w, 1, true) then
+					return false
+				end
+			end
+			return true
+		end
+		for _, s in ipairs(Fr.ById.Bounce.skills) do
+			check(clean(s.name) and clean(s.desc), "IP-safe Bounce text: " .. s.id)
+		end
+		for k, v in pairs(BC.Names) do
+			check(clean(v), "IP-safe Bounce name: " .. k)
+		end
+		-- the save migration: a Balloon unlock becomes the Axe, its Skill Tree points come back
+		local svc = place:GetService("ServerScriptService"):FindFirstChild("FruitService", true)
+		local ok, FSv = pcall(function()
+			local stub = { Handle = function() end, Push = function() end, FX = function() end, AfterHandle = function() end }
+			-- Players / CollectionService stand-ins: the service hooks events at load (only Migrate is exercised)
+			local sigs = setmetatable({}, { __index = function(_, k)
+				if k == "GetPlayers" or k == "GetTagged" then
+					return function() return {} end
+				end
+				return { Connect = function() end }
+			end })
+			local fakeGame = setmetatable({ GetService = function(_, n)
+				if n == "Players" or n == "CollectionService" or n == "RunService" then return sigs end
+				return place:GetService(n)
+			end }, { __index = function(_, k) return place[k] end })
+			local env = setmetatable({ script = svc, game = fakeGame, require = function(m)
+				if m.Name == "Net" then return stub end
+				return req(m)
+			end }, { __index = getfenv() })
+			return luau.load(svc.Source, { debugName = "FruitService", environment = env })()
+		end)
+		check(ok, "FruitService does not load offline: " .. tostring(FSv))
+		if ok then
+			local p = { fruit = { id = "Bounce", v = 3, mastery = 60, spent = 5, keep = { F_BalloonBody = true }, nodes = { F_BalloonBody = { M = true, A = true }, F_StretchPistol = { A = true } } } }
+			FSv.Migrate(p)
+			local f = p.fruit
+			check(f.v == Fr.Mastery.SaveVersion and f.keep.F_BounceAxe == true and f.keep.F_BalloonBody == nil, "Bounce v2 migration: Balloon keep -> Axe")
+			check(f.nodes.F_BalloonBody == nil and f.nodes.F_StretchPistol.A == true and f.spent == 2, "Bounce v2 migration: Balloon nodes refunded (" .. tostring(f.spent) .. ")")
+			local again = table.clone(f)
+			FSv.Migrate(p)
+			check(p.fruit.spent == again.spent, "Bounce v2 migration runs once")
+			local other = { fruit = { id = "Blaze", v = 3, mastery = 10, keep = { Space = true } } }
+			FSv.Migrate(other)
+			check(other.fruit.v == Fr.Mastery.SaveVersion and other.fruit.keep.Space == true, "other fruits only get the version bump")
+		end
+	end
 	print("  frontal hitboxes + skill archetypes (0.1.365):", errors == before)
 end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))

@@ -12,6 +12,8 @@ return {
 	EagleEye = "rbxassetid://118283329031388",
 	EdgeStorm = "rbxassetid://82091951357800",
 	F_BalloonBody = "rbxassetid://115094452366244",
+	F_BounceAxe = "rbxassetid://115094452366244", -- 0.1.366: placeholder (the old Balloon icon) until its own icon is rendered
+	F_BounceRifle = "rbxassetid://76523890002477", -- 0.1.366: placeholder (Pistol icon)
 	F_BarrierBash = "rbxassetid://137279668967718",
 	F_BarrierCrash = "rbxassetid://87437352206292",
 	F_BarrierDome = "rbxassetid://88370481538382",

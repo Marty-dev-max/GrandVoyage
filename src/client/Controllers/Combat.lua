@@ -293,7 +293,7 @@ function Combat.Pumped()
 end
 local function cdOf(skill)
 	local cd = SkillTree.Apply(skill, SkillTree.Effects(State.profile, skill)).cd -- 0.1.84 Haste nodes
-	return cd * ((skill.fruit == "Bounce" and skill.id ~= "F_GearUp" and Combat.Pumped()) and 0.6 or 1)
+	return cd * ((skill.fruit == "Bounce" and skill.id ~= "F_GearUp" and Combat.Pumped()) and require(Shared.Config.Bounce).Gear2.Cooldown or 1) -- 0.1.366 Gear 2: -30%
 end
 
 -- ===== v0.25.79 Channel skills (Shield's Barrier Wall / Dome): held while the key is down, released on key up =====
@@ -561,7 +561,7 @@ function Combat.GearWheel(held, touch)
 	local m = p.fruit.mastery or 0
 	local pink = Color3.fromRGB(255, 150, 200)
 	local items = { { id = "Base", label = "Base", icon = "fruit_bounce", color = Color3.fromRGB(200, 200, 210), sub = "End your Gear" } }
-	table.insert(items, { id = "Gear2", label = "Gear 2", icon = "fruit_bounce", color = pink, locked = m < (sk.mastery or 0), sub = m < (sk.mastery or 0) and ("Fruit Mastery " .. sk.mastery) or sk.desc })
+	table.insert(items, { id = "Gear2", label = require(Shared.Config.Bounce).Names.Gear2, icon = "fruit_bounce", color = pink, locked = m < (sk.mastery or 0), sub = m < (sk.mastery or 0) and ("Fruit Mastery " .. sk.mastery) or sk.desc })
 	for _, f in ipairs({ "Gear3", "Gear4", "Gear5" }) do
 		local fd = sk.forms[f]
 		if fd then
@@ -571,7 +571,7 @@ function Combat.GearWheel(held, touch)
 			table.insert(items, { id = f, label = fd.name, icon = "fruit_bounce", color = pink, locked = locked, sub = sub })
 		end
 	end
-	require(script.Parent.Parent.UI.Wheel).Open({ title = "Gear", items = items, held = held, touch = touch, onPick = function(id)
+	require(script.Parent.Parent.UI.Wheel).Open({ title = require(Shared.Config.Bounce).Names.Gear, items = items, held = held, touch = touch, onPick = function(id)
 		if id == "Base" then
 			Net.Request("GearOff")
 		else
@@ -617,7 +617,8 @@ function Combat.CastSkill(skillId, targetModel, aim, charge, form)
 		return true
 	end
 	local now = os.clock()
-	if (State.cooldowns[skillId] or 0) > now then
+	local cdId = form and (skillId .. ":" .. form) or skillId -- 0.1.366: each Gear form cools down on its own (server too)
+	if (State.cooldowns[cdId] or 0) > now then
 		return false
 	end
 	if (player:GetAttribute("SP") or 0) < skill.sp then
@@ -660,12 +661,12 @@ function Combat.CastSkill(skillId, targetModel, aim, charge, form)
 			else
 				payload.dir = dir3 or dir
 			end
-			State.cooldowns[skillId] = now + cdOf(skill)
+			State.cooldowns[cdId] = now + cdOf(skill)
 			State.Fire("cooldown")
 			task.spawn(function()
 				local res = Net.Request("CastSkill", payload)
 				if not res.ok then
-					State.cooldowns[skillId] = 0
+					State.cooldowns[cdId] = 0
 					State.Fire("cooldown")
 					if res.msg and res.msg ~= "On cooldown" then
 						UI.Toast(res.msg, "bad")
@@ -699,12 +700,12 @@ function Combat.CastSkill(skillId, targetModel, aim, charge, form)
 			return false
 		end
 	end
-	State.cooldowns[skillId] = now + cdOf(skill) -- optimistic
+	State.cooldowns[cdId] = now + cdOf(skill) -- optimistic
 	State.Fire("cooldown")
 	task.spawn(function()
 		local res = Net.Request("CastSkill", payload)
 		if not res.ok then
-			State.cooldowns[skillId] = 0
+			State.cooldowns[cdId] = 0
 			State.Fire("cooldown")
 			if res.msg and res.msg ~= "On cooldown" then
 				UI.Toast(res.msg, "bad")
@@ -1176,7 +1177,9 @@ function Combat.Dash()
 	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
 	lv.PrimaryTangentAxis = Vector3.xAxis
 	lv.SecondaryTangentAxis = Vector3.zAxis
-	lv.PlaneVelocity = Vector2.new(dir.X, dir.Z) * cfg.Speed
+	-- 0.1.366 Gear 2 dash (owner): a faster warp, the body flickers out and a pink afterimage stays (FruitFX.Gear2Dash)
+	local gear2 = player:GetAttribute("Fruit") == "Bounce" and Combat.Pumped()
+	lv.PlaneVelocity = Vector2.new(dir.X, dir.Z) * cfg.Speed * (gear2 and require(Shared.Config.Bounce).Gear2.Dash.SpeedMult or 1)
 	lv.RelativeTo = Enum.ActuatorRelativeTo.World
 	lv.Parent = r
 	turnTo(r, r.Position + dir)
@@ -1215,7 +1218,11 @@ function Combat.Dash()
 	end)
 	-- ghost trail right away (others see it from the Dash FX) and a quick FOV kick
 	local char = r.Parent
-	require(script.Parent.VFX).Afterimages(char, cfg.Duration + 0.02, 0.03)
+	if gear2 then
+		require(script.Parent.FruitFX).Gear2Dash(char, r.Position, dir)
+	else
+		require(script.Parent.VFX).Afterimages(char, cfg.Duration + 0.02, 0.03)
+	end
 	local cam = workspace.CurrentCamera
 	local fov0 = cam.FieldOfView
 	TweenService:Create(cam, TweenInfo.new(cfg.Duration * 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = fov0 + 9 }):Play()

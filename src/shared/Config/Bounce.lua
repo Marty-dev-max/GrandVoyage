@@ -1,0 +1,140 @@
+-- Bounce Bounce no Mi v2 (0.1.366-remake, owner 11 Dec 2026): the rubber fruit's names, rig and Gear numbers in ONE
+-- place. Server (CombatService) and clients (FruitFX, LimbRig, Combat) all read this table.
+--
+-- NAMES: the source story's move names never appear (IP rule; only "Gear 2..5" are allowed, owner 4 + 11 Dec 2026).
+-- Everything players see comes from B.Names below, so a rename is this table only. Internal ids stay plain English.
+local B = {}
+
+B.Names = {
+	Pistol = "Bounce Pistol",
+	Gatling = "Bounce Gatling",
+	Bazooka = "Bounce Bazooka",
+	Axe = "Bounce Axe",
+	Rifle = "Bounce Rifle",
+	Gear = "Gear",
+	Gear2 = "Gear 2",
+	Gear3 = "Gear 3",
+	Gear4 = "Gear 4",
+	Gear5 = "Gear 5",
+	-- a move while a Gear runs shows as "<prefix><move>": "Gear 2: Bounce Pistol", "Gear 3: Bounce Axe"
+	Gear2Prefix = "Gear 2: ",
+	Gear3Prefix = "Gear 3: ",
+}
+
+-- the 5 moves (skill ids are saved in fruit nodes / mastery keeps: never rename an id)
+B.Moves = {
+	{ key = "Pistol", id = "F_StretchPistol" },
+	{ key = "Gatling", id = "F_BounceGatling" },
+	{ key = "Bazooka", id = "F_RecoilCannon" },
+	{ key = "Axe", id = "F_BounceAxe" },
+	{ key = "Rifle", id = "F_BounceRifle" },
+}
+B.MoveKey = {}
+for _, m in ipairs(B.Moves) do
+	B.MoveKey[m.id] = m.key
+end
+B.GearSkill = "F_GearUp" -- the Gear wheel's skill (tap = Gear 2, hold = the wheel)
+
+-- the name players see for a Bounce move, with the running Gear ("Gear2" / "Gear3" / nil)
+function B.NameOf(skillId, gear)
+	local key = B.MoveKey[skillId]
+	local name = key and B.Names[key] or nil
+	if not name then
+		return nil
+	end
+	if gear == "Gear2" then
+		return B.Names.Gear2Prefix .. name
+	elseif gear == "Gear3" then
+		return B.Names.Gear3Prefix .. name
+	end
+	return name
+end
+
+-- ===== the R15 rig (owner: part / joint names in a table at the top, easy to change) =====
+-- LimbRig finds every joint by the two parts it links (Motor6D or the Avatar Joint Upgrade's AnimationConstraint), so the
+-- joint names are documentation + a fallback. VoxelBody = the model of voxel blocks welded to these parts
+-- (Shared/Modules/VoxelChar.Apply): the visible body. The R15 parts themselves are invisible under the blocks.
+B.Rig = {
+	Body = "VoxelBody",
+	Root = "HumanoidRootPart",
+	Torso = { upper = "UpperTorso", lower = "LowerTorso", head = "Head", neck = "Neck", waist = "Waist" },
+	Arms = {
+		Right = { upper = "RightUpperArm", lower = "RightLowerArm", hand = "RightHand", shoulder = "RightShoulder", elbow = "RightElbow", wrist = "RightWrist" },
+		Left = { upper = "LeftUpperArm", lower = "LeftLowerArm", hand = "LeftHand", shoulder = "LeftShoulder", elbow = "LeftElbow", wrist = "LeftWrist" },
+	},
+	Legs = {
+		Right = { upper = "RightUpperLeg", lower = "RightLowerLeg", foot = "RightFoot", hip = "RightHip", knee = "RightKnee", ankle = "RightAnkle" },
+		Left = { upper = "LeftUpperLeg", lower = "LeftLowerLeg", foot = "LeftFoot", hip = "LeftHip", knee = "LeftKnee", ankle = "LeftAnkle" },
+	},
+}
+
+-- ===== rubber stretch (all moves): the REAL forearm / shin grows along its length, the hand / foot rides out on the
+-- wrist / ankle joint, the shoulder / hip never moves. Seconds and studs.
+B.Stretch = {
+	Out = 0.16, -- shooting out (quart out)
+	Back = 0.22, -- snapping back (a damped wobble)
+	Hold = 0.05,
+	Trail = Color3.fromRGB(255, 255, 255), -- the faint speed-line Trail at the wrist
+}
+
+-- ===== Gear 2 (speed): pumped blood, pink skin + steam =====
+B.Gear2 = {
+	Speed = 0.4, -- WalkSpeed +40% (buff speedPct)
+	Startup = 0.7, -- every Bounce move's strike comes at 70% of the time (clips play 1/0.7 x faster)
+	Cooldown = 0.7, -- and its cooldown is 70%
+	PumpPose = 0.4, -- the blood-pump pose before the pink + steam (clip Bounce_Gear2)
+	Pink = Color3.fromRGB(255, 120, 150),
+	SkinTint = 0.42, -- skin blocks lerp this far toward Pink (clothes ClothTint): colours stay in proportion
+	ClothTint = 0.12,
+	Steam = Color3.fromRGB(255, 245, 245),
+	-- Dash (Q) in Gear 2: fade to 0.8 for a moment, a pink afterimage stays, then a warp forward faster
+	Dash = { Fade = 0.8, FadeTime = 0.16, SpeedMult = 1.55, Ghost = Color3.fromRGB(255, 150, 190) },
+	BazookaDash = 20, -- Gear 2 Bazooka: rush this far at the enemy in front first, then the palms land at once
+	BazookaDashSpeed = 110,
+}
+
+-- ===== Gear 3 (inflate) =====
+B.Gear3 = {
+	Seconds = 15, -- IsGear3Inflated stays true this long (player attribute Gear3Until, server time)
+	Inflate = 0.55, -- the torso blows up (EasingStyle.Back) after the thumb-blow clip's puff
+	Deflate = 0.18,
+	-- the balloon body: torso blocks scale (part space X, Y, Z) round the torso centre, joints pushed out to match
+	Torso = Vector3.new(1.65, 1.3, 1.85),
+	LowerTorso = Vector3.new(1.45, 1.05, 1.6),
+	Def = 0.5, -- the old Balloon Body passive: DEF up, blunt blows + bullets bounce back (Fruits.BodyGuard)
+	-- air transfer: a move used while inflated = its giant form, then deflated and the Gear 3 cooldown starts
+	Giant = {
+		Charge = 0.5, -- the inflation phase before the smash (smoke from the mouth and the arm, the fist grows)
+		Dmg = 1.9, -- damage x
+		Width = 2.2, -- hitbox width x
+		Range = 1.2, -- reach x
+		Knock = 1.6, -- knockback distance x
+		Fist = 4.5, -- the fist (hand blocks) grows this much (EasingStyle.Back), pushed forward off the wrist
+		Arm = 2.1, -- arm thickness x (upper + forearm)
+		Leg = 2.0, -- leg thickness x
+		Foot = 3.6, -- the foot grows this much
+		Shake = 0.9, -- camera shake on impact (near the hit)
+	},
+	-- which limbs a move inflates (owner: Pistol / Rifle = right arm, Gatling / Bazooka = both arms, Axe = leg)
+	Limbs = {
+		F_StretchPistol = { "RightArm" },
+		F_BounceRifle = { "RightArm" },
+		F_BounceGatling = { "RightArm", "LeftArm" },
+		F_RecoilCannon = { "RightArm", "LeftArm" },
+		F_BounceAxe = { "RightLeg" },
+	},
+	-- the giant moves' own clips (raise, inflate, smash); a move not listed keeps its own clip
+	Anims = { F_StretchPistol = "Bounce_GiantPunch", F_BounceRifle = "Bounce_GiantPunch", F_RecoilCannon = "Bounce_GiantCannon" },
+}
+
+-- true while a player is inflated (the Gear 3 balloon body). Works on the server and on every client.
+function B.Gear3Inflated(player)
+	local u = player and player:GetAttribute("Gear3Until")
+	return type(u) == "number" and u > workspace:GetServerTimeNow()
+end
+function B.Gear2On(player)
+	local u = player and player:GetAttribute("PumpUntil")
+	return type(u) == "number" and u > workspace:GetServerTimeNow()
+end
+
+return B

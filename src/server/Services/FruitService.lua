@@ -27,17 +27,44 @@ end
 
 -- 0.1.221 Fruits v3 F2: an older save keeps what it had open under the old table (skill 3 at Mastery 25, the Space
 -- passive from Mastery 1); every fruit keeps its own Mastery on a shelf (p.fruitShelf[id]) when you eat another
+-- 0.1.366 (SaveVersion 4, Bounce v2): Balloon Body left the Bounce kit and Bounce Axe took its Mastery 35 slot. An
+-- unlock the old save kept for Balloon carries over to the Axe, and the Fruit Points spent on Balloon's Skill Tree
+-- nodes come back (the Axe starts with none; node M cost 2, the rest 1, as Config/SkillTree). Old ids never stay.
+local function bounceV2(f)
+	if f.id ~= "Bounce" then
+		return
+	end
+	if type(f.keep) == "table" and f.keep.F_BalloonBody then
+		f.keep.F_BalloonBody = nil
+		f.keep.F_BounceAxe = true
+	end
+	if type(f.nodes) == "table" and type(f.nodes.F_BalloonBody) == "table" then
+		local refund = 0
+		for id, on in pairs(f.nodes.F_BalloonBody) do
+			if on then
+				refund += id == "M" and 2 or 1
+			end
+		end
+		f.nodes.F_BalloonBody = nil
+		f.spent = math.max(0, (f.spent or 0) - refund)
+	end
+end
+FS.BounceV2 = bounceV2 -- (tools/test.luau)
+
 local function migrate(p)
 	local f = p.fruit
 	if f and (f.v or 1) < M.SaveVersion then
-		f.keep = type(f.keep) == "table" and f.keep or {}
-		local def = Fruits.ById[f.id]
-		for _, s in ipairs(def and def.skills or {}) do
-			if s.mastery == 30 and (f.mastery or 0) >= 25 then
-				f.keep[s.id] = true
+		if (f.v or 1) < 3 then
+			f.keep = type(f.keep) == "table" and f.keep or {}
+			local def = Fruits.ById[f.id]
+			for _, s in ipairs(def and def.skills or {}) do
+				if s.mastery == 30 and (f.mastery or 0) >= 25 then
+					f.keep[s.id] = true
+				end
 			end
+			f.keep.Space = true
 		end
-		f.keep.Space = true
+		bounceV2(f)
 		f.v = M.SaveVersion
 	end
 end

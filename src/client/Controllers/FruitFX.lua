@@ -116,7 +116,79 @@ local function armFlame(char, side, seconds)
 end
 FX.ArmFlame = armFlame
 
--- Blaze Fist: the arm bursts into flame, a GIANT fist of fire flies (server: strike 0.08 + 0.2 travel), explodes
+-- Blaze Fist (0.1.366 remake, owner 11 Dec 2026: "no box parts that fade"): the arm bursts into flame, then a fist of
+-- living fire flies (server: strike + travel): a stretched Neon sphere core (SpecialMesh) that spins every frame
+-- (RunService), a flame ParticleEmitter (LightEmission 1, LockedToPart false: the fire stays in the air behind it,
+-- yellow -> orange -> dark red, size shrinking to 0), a fire Trail and an orange PointLight; explodes on arrival.
+-- Fired at nothing it fades out over its last `fade` studs (no burst).
+local FIRE_SEQ = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 245, 140)), ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 160, 40)), ColorSequenceKeypoint.new(0.75, Color3.fromRGB(220, 60, 25)), ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 18, 10)) })
+local function fireCore(scale)
+	local Textures = require(game:GetService("ReplicatedStorage").Shared.Config.Textures)
+	local core = Instance.new("Part")
+	core.Name = "BlazeCore"
+	core.Anchored, core.CanCollide, core.CanQuery, core.CanTouch, core.CastShadow = true, false, false, false, false
+	core.Size = Vector3.new(1, 1, 1)
+	core.Material = Enum.Material.Neon
+	core.Color = C.fire2
+	core.Transparency = 0.08
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Scale = Vector3.new(2.6, 1.9, 4.4) * scale -- stretched along the flight (and flat across, so the spin shows)
+	mesh.Parent = core
+	local inner = Instance.new("Part")
+	inner.Name = "BlazeInner"
+	inner.Anchored, inner.CanCollide, inner.CanQuery, inner.CanTouch, inner.CastShadow = true, false, false, false, false
+	inner.Size = Vector3.new(1, 1, 1)
+	inner.Material = Enum.Material.Neon
+	inner.Color = C.fire1
+	inner.Transparency = 0.05
+	local im = Instance.new("SpecialMesh")
+	im.MeshType = Enum.MeshType.Sphere
+	im.Scale = Vector3.new(1.3, 1.6, 3) * scale
+	im.Parent = inner
+	local at = Instance.new("Attachment")
+	at.Parent = core
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = Textures.flame or Textures.px_flame or ""
+	e.Color = FIRE_SEQ
+	e.LightEmission, e.LightInfluence = 1, 0
+	e.LockedToPart = false
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.6 * scale), NumberSequenceKeypoint.new(0.5, 1.6 * scale), NumberSequenceKeypoint.new(1, 0) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.7, 0.35), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime = NumberRange.new(0.3, 0.5)
+	e.Speed = NumberRange.new(2, 5)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Drag = 4
+	e.Acceleration = Vector3.new(0, 6, 0)
+	e.Rotation = NumberRange.new(0, 360)
+	e.RotSpeed = NumberRange.new(-180, 180)
+	e.Rate = 160
+	e.Parent = at
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(0, 1.1 * scale, 0)
+	a0.Parent = core
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(0, -1.1 * scale, 0)
+	a1.Parent = core
+	local tr = Instance.new("Trail")
+	tr.Attachment0, tr.Attachment1 = a0, a1
+	tr.Color = FIRE_SEQ
+	tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
+	tr.WidthScale = NumberSequence.new(1, 0)
+	tr.Lifetime = 0.22
+	tr.LightEmission = 1
+	tr.LightInfluence = 0
+	tr.FaceCamera = true
+	tr.Parent = core
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 140, 40)
+	light.Range = 18
+	light.Brightness = 3
+	light.Shadows = false
+	light.Parent = core
+	return { core = core, mesh = mesh, inner = inner, innerMesh = im, emitter = e, trail = tr, light = light }
+end
+FX.FireCore = fireCore
 FX.F_FireFist = function(d)
 	local to = d.to or d.from
 	local from = d.from + Vector3.new(0, 1, 0)
@@ -128,34 +200,58 @@ FX.F_FireFist = function(d)
 	if dir.Magnitude < 0.5 then
 		return
 	end
-	armFlame(d.char, "Right", 0.45)
-	task.delay(0.08, function()
-		local fromCF = CFrame.lookAt(from, to)
-		local parts = fistBlocks(fromCF, { C.fire2, C.fire1 }, 2.6, true)
-		table.insert(parts, blk(Vector3.new(3.6, 3.6, 3.6), C.fire3, fromCF * CFrame.new(0, 0, 1.2), true, 0.45))
-		table.insert(parts, blk(Vector3.new(2.4, 2.4, 4.5), C.fire1, fromCF * CFrame.new(0, 0, 2.6), true, 0.55))
-		moveAll(parts, fromCF, CFrame.lookAt(to, to + dir.Unit), 0.2)
-		for k = 1, 8 do
-			task.delay(0.2 * k / 8, function()
-				Voxels.Pixels(from:Lerp(to, k / 8), { count = 14, colors = { C.fire1, C.fire2, C.fire3 }, size = 0.45, speed = 4, gravity = -10, life = 0.55, glow = 1, spread = 2 })
-			end)
+	local strike = math.max(0, d.strike or 0.08)
+	local travel = math.max(0.06, d.travel or 0.2)
+	armFlame(d.char, "Right", strike + 0.2)
+	task.delay(strike, function()
+		if hand and hand.Parent then
+			from = hand.Position -- launched from where the fist is now
+			dir = to - from
 		end
-		-- 0.1.365 (owner): fired at nothing, the fist fades out over its last `fade` studs (no damage there, server)
-		local k = d.fade and math.clamp(d.fade / dir.Magnitude, 0, 1) or 0
-		for _, p in ipairs(parts) do
-			if k > 0 then
-				fade(p, 0.2 * (1 - k), 0.2 * k + 0.02)
-			else
-				fade(p, 0.2, 0.15)
+		local f = fireCore(1)
+		local unit = dir.Magnitude > 0.01 and dir.Unit or Vector3.zAxis
+		f.core.CFrame = CFrame.lookAt(from, from + unit)
+		f.inner.CFrame = f.core.CFrame
+		f.core.Parent = folder or workspace
+		f.inner.Parent = folder or workspace
+		local len = dir.Magnitude
+		local fadeFrom = d.fade and math.clamp(1 - d.fade / len, 0, 1) or nil
+		local t0 = os.clock()
+		local conn
+		conn = game:GetService("RunService").RenderStepped:Connect(function()
+			local u = os.clock() - t0
+			local k = math.min(1, u / travel)
+			local pos = from + dir * k
+			local spin = CFrame.Angles(0, 0, u * 26) -- spins round its flight every frame
+			local pulse = 1 + math.sin(u * 40) * 0.06
+			f.core.CFrame = CFrame.lookAt(pos, pos + unit) * spin
+			f.inner.CFrame = CFrame.lookAt(pos, pos + unit) * CFrame.Angles(0, 0, -u * 34)
+			f.mesh.Scale = Vector3.new(2.6, 1.9, 4.4) * pulse
+			if fadeFrom and k > fadeFrom then
+				local fk = (k - fadeFrom) / math.max(0.01, 1 - fadeFrom)
+				f.core.Transparency = 0.08 + 0.92 * fk
+				f.inner.Transparency = 0.05 + 0.95 * fk
+				f.light.Brightness = 3 * (1 - fk)
+				f.emitter.Rate = 160 * (1 - fk)
 			end
-		end
+			if k >= 1 then
+				conn:Disconnect()
+				f.emitter.Enabled = false
+				f.trail.Enabled = false
+				f.core.Transparency, f.inner.Transparency = 1, 1
+				tw(f.light, 0.25, { Brightness = 0, Range = 4 })
+				Debris:AddItem(f.core, 0.7)
+				Debris:AddItem(f.inner, 0.1)
+			end
+		end)
 	end)
-	task.delay(0.28, function()
+	task.delay(strike + travel, function()
 		if d.fade then
 			return -- it faded away in the air: no burst at the end
 		end
 		fireBurst(to, 2)
 		local V = require(script.Parent.VFX)
+		V.Flames(to, C.fire2, 14, 4)
 		V.Shockwave(to, dir, C.fire2, 9)
 		V.Ring(ground(to) + Vector3.new(0, 0.3, 0), 10, C.fire2, 0.4)
 	end)
@@ -1427,9 +1523,6 @@ local function rubberArm(o)
 	return h
 end
 FX.RubberArm = rubberArm
-local function boing(pos, size)
-	Voxels.Pixels(pos, { count = 18 + math.floor(size * 4), colors = { C.white, C.pink, C.lilac }, size = 0.35, speed = 10 + size * 2, gravity = 0, life = 0.4, glow = 0.6, spread = 1 })
-end
 
 -- Pump Up running (fxData.pumped, v0.25.69 owner): the moves are compressed air: a ring of air bursts off the elbow
 -- and rings fly down the path ahead of a fist that is there in a blink
@@ -1451,258 +1544,12 @@ local function airBlast(from, to, size)
 end
 FX.AirBlast = airBlast
 
-FX.F_StretchPistol = function(d)
-	local to = d.to or d.from
-	local base = elbow(d.char, "Right", d.from + Vector3.new(0, 1, 0))
-	local dir = to - base
-	if dir.Magnitude < 1 then
-		return
-	end
-	if d.pumped then
-		-- pumped: strike 0.05 + 0.06 of air travel (server)
-		hideArm(d.char, "Right", 0.38)
-		task.delay(0.05, airBlast, base, to, 5)
-		rubberArm({ char = d.char, side = "Right", from = d.from, to = to, delay = 0.05, tOut = 0.06, hold = 0.05, tBack = 0.13 })
-		task.delay(0.11, function()
-			local V = vfx()
-			V.ImpactSplit(to, dir, AIR, 6.5)
-			V.Shockwave(to, dir, C.pink, 8)
-			boing(to, 3)
-		end)
-		return
-	end
-	-- server: damage lands at strike 0.08 + 0.2 (Ranged)
-	hideArm(d.char, "Right", 0.62)
-	rubberArm({ char = d.char, side = "Right", from = d.from, to = to, delay = 0.08, tOut = 0.2, hold = 0.06, tBack = 0.24 })
-	task.delay(0.28, function()
-		vfx().ImpactSplit(to, dir, C.pink, 5)
-		boing(to, 2)
-	end)
-end
--- Bounce Gatling (owner v0.25.69: "many Stretch Pistols"): real stretching arms, both sides in turn, each one shooting
--- out to a spot around the target and snapping back; pumped = twice as many, faster, each with a puff of air
-FX.F_BounceGatling = function(d)
-	local to = d.to or d.from
-	if (to - d.from).Magnitude < 1 then
-		return
-	end
-	local pumped = d.pumped
-	local arms = pumped and 24 or 16
-	local first, span = pumped and 0.025 or 0.04, pumped and 0.5 or 0.5
-	local hits, every = pumped and 12 or 8, pumped and 0.045 or 0.07
-	hideArm(d.char, "Right", first + span + 0.2)
-	hideArm(d.char, "Left", first + span + 0.2)
-	for k = 0, arms - 1 do
-		local sideName = k % 2 == 0 and "Right" or "Left"
-		local jitter = Vector3.new(math.random() - 0.5, (math.random() - 0.5) * 0.8, math.random() - 0.5) * 3.6
-		local at = first + k * span / arms
-		rubberArm({ char = d.char, side = sideName, from = d.from, to = to + jitter, delay = at, tOut = pumped and 0.035 or 0.05,
-			hold = 0.015, tBack = pumped and 0.045 or 0.065, thick = 0.75, seg = 1.4 })
-		if pumped and k % 3 == 0 then
-			task.delay(at, function()
-				airBlast(elbow(d.char, sideName, d.from), to + jitter, 2.5)
-			end)
-		end
-	end
-	-- one impact per server hit
-	for i = 0, hits - 1 do
-		task.delay(first + (pumped and 0.035 or 0.05) + i * every, function()
-			vfx().ImpactSplit(to + Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2, to - d.from, pumped and AIR or C.pink, 2.6)
-		end)
-	end
-end
-FX.F_RecoilCannon = function(d)
-	local to = d.to or d.from
-	local dir = to - d.from
-	if dir.Magnitude < 1 then
-		return
-	end
-	local pumped = d.pumped
-	-- normal: strike 0.1 + 0.2 travel; pumped: 0.06 + 0.06
-	local strike, travel = pumped and 0.06 or 0.1, pumped and 0.06 or 0.2
-	hideArm(d.char, "Right", pumped and 0.5 or 0.75)
-	hideArm(d.char, "Left", pumped and 0.5 or 0.75)
-	local side = dir.Unit:Cross(Vector3.yAxis)
-	side = side.Magnitude > 0.05 and side.Unit or Vector3.xAxis
-	for _, s in ipairs({ { "Right", 1 }, { "Left", -1 } }) do
-		rubberArm({ char = d.char, side = s[1], from = d.from, to = to + side * s[2] * 1.1 + Vector3.new(0, 0.6, 0), delay = strike, tOut = travel,
-			hold = pumped and 0.1 or 0.12, tBack = pumped and 0.2 or 0.28, palm = true, thick = 0.95 })
-	end
-	-- the recoil: dust ring at your feet as you shove
-	task.delay(strike, function()
-		vfx().Ring(ground(d.from) + Vector3.new(0, 0.3, 0), pumped and 9 or 6, C.white, 0.35)
-		if pumped then
-			airBlast(d.from + Vector3.new(0, 1, 0), to, 11)
-		end
-	end)
-	task.delay(strike + travel, function()
-		local V = vfx()
-		V.Shockwave(to, dir, C.white, pumped and 18 or 13)
-		V.ImpactSplit(to, dir, pumped and AIR or C.pink, pumped and 10 or 8)
-		V.Ring(ground(to) + Vector3.new(0, 0.3, 0), pumped and 24 or 16, C.pink, 0.5)
-		Voxels.Blocks(to, { count = pumped and 24 or 16, colors = { C.pink, C.white, C.lilac }, size = { 0.3, 0.7 }, speed = pumped and 30 or 22, up = 8, neon = true, collide = false, life = 0.6, spread = 2 })
-		boing(to, pumped and 6 or 4)
-	end)
-end
--- Balloon Body: a round voxel balloon grows around the torso (shirt color, lighter top) for the whole buff
-local function balloonShell()
-	local out = {}
-	local rx, ry, rz = 2.7, 2.1, 2.5
-	for x = -3, 3 do
-		for y = -3, 3 do
-			for z = -3, 3 do
-				local e = (x / rx) ^ 2 + (y / ry) ^ 2 + (z / rz) ^ 2
-				local inner = ((math.abs(x) + 1) / rx) ^ 2 + ((math.abs(y) + 1) / ry) ^ 2 + ((math.abs(z) + 1) / rz) ^ 2
-				if e <= 1 and inner > 1 then
-					table.insert(out, Vector3.new(x, y, z))
-				end
-			end
-		end
-	end
-	return out
-end
-local SHELL = balloonShell()
-FX.F_BalloonBody = function(d)
-	local char = d.char
-	local torso = typeof(char) == "Instance" and char:FindFirstChild("UpperTorso")
-	if not torso then
-		return
-	end
-	local old = char:FindFirstChild("GVBalloon")
-	if old then
-		old:Destroy()
-	end
-	local body = voxBody(char)
-	local shirtB = body and body:FindFirstChild("UpperTorso")
-	local shirt = shirtB and shirtB.Color or C.pink
-	local hum = char:FindFirstChildOfClass("Humanoid")
-	local Fruits = require(game:GetService("ReplicatedStorage").Shared.Config.Fruits)
-	local skill
-	for _, s in ipairs(Fruits.ById.Bounce.skills) do
-		if s.id == "F_BalloonBody" then
-			skill = s
-		end
-	end
-	local dur = skill and skill.duration or 12
-	local model = Instance.new("Model")
-	model.Name = "GVBalloon"
-	local center = CFrame.new(0, -0.55, -0.25)
-	local cells = {}
-	for _, v in ipairs(SHELL) do
-		local c = v.Y >= 2 and shirt:Lerp(C.white, 0.25) or (v.Y <= -2 and shirt:Lerp(Color3.new(0, 0, 0), 0.15) or shirt)
-		local b = Instance.new("Part")
-		b.Size = Vector3.new(0.05, 0.05, 0.05)
-		b.Color = c
-		b.Material = Enum.Material.SmoothPlastic
-		b.CanCollide, b.CanQuery, b.CanTouch, b.Massless, b.CastShadow = false, false, false, true, false
-		b.CFrame = torso.CFrame
-		local w = Instance.new("Weld")
-		w.Part0, w.Part1 = torso, b
-		w.C0 = center
-		w.Parent = b
-		b.Parent = model
-		table.insert(cells, { w = w, b = b, v = v })
-	end
-	model.Parent = char
-	local function scale(k)
-		for _, e in ipairs(cells) do
-			e.w.C0 = center * CFrame.new(e.v * k)
-			e.b.Size = Vector3.new(1.02, 1.02, 1.02) * math.max(0.05, k)
-		end
-	end
-	scale(0.05)
-	local t0 = os.clock() + 0.3 -- grows on the inhale (Bounce_Balloon strike 0.45)
-	local conn
-	conn = RunService.RenderStepped:Connect(function()
-		local t = os.clock() - t0
-		if not model.Parent or not char.Parent or (hum and hum.Health <= 0) or char:GetAttribute("Downed") then
-			t = math.max(t, dur)
-		end
-		if t < 0 then
-			return
-		elseif t < 0.3 then
-			local k = t / 0.3
-			scale(k + math.sin(k * math.pi) * 0.25) -- overshoot
-		elseif t < dur then
-			scale(1 + math.sin(t * 5) * 0.025) -- breathing wobble
-		elseif t < dur + 0.25 then
-			scale(1 - (t - dur) / 0.25)
-		else
-			conn:Disconnect()
-			model:Destroy()
-		end
-	end)
-	task.delay(0.3, function()
-		Voxels.Pixels(torso.Position, { count = 20, colors = { C.pink, C.white }, size = 0.35, speed = 10, gravity = 0, life = 0.5, glow = 0.4, spread = 3 })
-	end)
-	-- deflating: air rushes out of the mouth
-	task.delay(0.3 + dur, function()
-		if torso.Parent then
-			Voxels.Pixels(torso.Position + Vector3.new(0, 1.6, 0), { count = 26, colors = { C.white, Color3.fromRGB(225, 240, 255) }, size = 0.4, speed = 16, gravity = 0, life = 0.45, glow = 0.2, spread = 0.8 })
-		end
-	end)
-end
 -- a blow bounced off the balloon (CombatService fruitBody): a pink spring ring at you, a pop at the attacker
 FX.F_BalloonBounce = function(d)
 	local to = d.to or d.from
 	vfx().Shockwave(d.from, to - d.from, C.pink, 6)
 	task.delay(0.12, function()
 		vfx().ImpactSplit(to, to - d.from, C.pink, 3)
-	end)
-end
--- Pump Up: steam pours off you and the skin flushes red for the whole buff
-FX.F_GearUp = function(d)
-	if d.form == "Gear3" then -- 0.1.244 F6: Gear 3 has its own look (FX.F_Gear3)
-		return FX.F_Gear3(d)
-	end
-	local char = d.char
-	local r = charRoot(d)
-	if not r then
-		return
-	end
-	local hum = char:FindFirstChildOfClass("Humanoid")
-	local Fruits = require(game:GetService("ReplicatedStorage").Shared.Config.Fruits)
-	local dur = 18
-	for _, s in ipairs(Fruits.ById.Bounce.skills) do
-		if s.id == "F_GearUp" then
-			dur = s.duration or dur
-		end
-	end
-	local old = char:FindFirstChild("GVPumpUp")
-	if old then
-		old:Destroy()
-	end
-	local hl = Instance.new("Highlight")
-	hl.Name = "GVPumpUp"
-	hl.FillColor = Color3.fromRGB(255, 70, 70)
-	hl.FillTransparency = 1
-	hl.OutlineTransparency = 1
-	hl.DepthMode = Enum.HighlightDepthMode.Occluded
-	hl.Parent = char
-	local steam = { Color3.fromRGB(255, 235, 235), C.white, Color3.fromRGB(255, 200, 205) }
-	task.delay(0.5, function() -- the flex (Bounce_PumpUp strike)
-		if not r.Parent then
-			return
-		end
-		tw(hl, 0.25, { FillTransparency = 0.68 })
-		vfx().Ring(ground(r.Position) + Vector3.new(0, 0.3, 0), 9, Color3.fromRGB(255, 120, 120), 0.45)
-		Voxels.Pixels(r.Position + Vector3.new(0, 1, 0), { count = 50, colors = steam, size = 0.5, speed = 12, gravity = -12, life = 1, glow = 0.2, spread = 2.5 })
-	end)
-	task.spawn(function()
-		local t0 = os.clock()
-		while os.clock() - t0 < dur + 0.5 and hl.Parent and r.Parent and not (hum and hum.Health <= 0) do
-			local t = os.clock() - t0
-			if t > 0.5 then
-				-- thick at first, then a light steady steam (and a pulse in the red)
-				Voxels.Pixels(r.Position + Vector3.new(0, 0.8, 0), { count = t < 2 and 10 or 4, colors = steam, size = 0.45, speed = 3, gravity = -9, life = 0.9, glow = 0.2, spread = 2.2 })
-				hl.FillTransparency = 0.68 + math.sin(t * 6) * 0.06
-			end
-			task.wait(t < 2 and 0.12 or 0.35)
-		end
-		if hl.Parent then
-			tw(hl, 0.4, { FillTransparency = 1 })
-			Debris:AddItem(hl, 0.45)
-		end
 	end)
 end
 
@@ -2769,79 +2616,13 @@ FX.F_RicochetSlide = function(d)
 end
 
 
--- 0.1.244 F6 Gear 3 (Bounce, Mastery 75): its own look instead of Pump Up's steam. Thumb to the mouth: puffs of air
--- (Bounce_Gear3 clip 0.15-0.45), both fists swell into giant skin-coloured fists that stay for the buff, and the
--- slam (strike 0.82) sends two shockwave rings across the ground. The fists shrink away with a puff at the end.
-FX.F_Gear3 = function(d)
-	local char = d.char
-	local r = charRoot(d)
-	if not r then
-		return
-	end
-	local hum = char:FindFirstChildOfClass("Humanoid")
-	local dur = math.clamp(tonumber(d.duration) or 15, 1, 30)
-	local head = char:FindFirstChild("VoxelHead") or char:FindFirstChild("Head")
-	for k = 0, 2 do
-		task.delay(0.15 + k * 0.14, function()
-			if head and head.Parent then
-				local front = head.CFrame * CFrame.new(0, -0.2, -0.9)
-				Voxels.Pixels(front.Position, { count = 10, colors = { C.white, Color3.fromRGB(220, 235, 255) }, size = 0.35, speed = 5, gravity = 0, life = 0.4, glow = 0.3, spread = 0.4 })
-			end
-		end)
-	end
-	local skin = skinOf(char) or C.skin
-	local fists = {}
-	for _, side in ipairs({ "Right", "Left" }) do
-		local hand = char:FindFirstChild(side .. "Hand")
-		if hand then
-			local cf0 = CFrame.new()
-			local parts = fistBlocks(cf0, { skin, skin:Lerp(Color3.new(0, 0, 0), 0.15) }, 2.2, false)
-			local rel, size = {}, {}
-			for i, p in ipairs(parts) do
-				rel[i] = p.CFrame
-				size[i] = p.Size
-				p.Size = Vector3.new(0.05, 0.05, 0.05)
-			end
-			table.insert(fists, { hand = hand, parts = parts, rel = rel, size = size })
-		end
-	end
-	local t0 = os.clock()
-	local conn
-	conn = game:GetService("RunService").RenderStepped:Connect(function()
-		local t = os.clock() - t0
-		local grow = math.clamp((t - 0.55) / 0.22, 0, 1)
-		local shrink = math.clamp((dur - t) / 0.3, 0, 1)
-		local k = math.min(1 - (1 - grow) ^ 3, shrink)
-		local gone = t > dur or not r.Parent or (hum and hum.Health <= 0)
-		for _, f in ipairs(fists) do
-			local base = f.hand.CFrame * CFrame.new(0, -0.5 - 0.9 * k, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
-			for i, p in ipairs(f.parts) do
-				if gone then
-					p:Destroy()
-				elseif p.Parent then
-					p.Size = f.size[i] * math.max(0.05, k)
-					p.CFrame = base * CFrame.new(f.rel[i].Position * k) * f.rel[i].Rotation
-					p.Transparency = k < 0.05 and 1 or 0
-				end
-			end
-		end
-		if gone then
-			conn:Disconnect()
-			Voxels.Pixels(r.Position + Vector3.new(0, 1, 0), { count = 24, colors = { C.white, Color3.fromRGB(220, 235, 255) }, size = 0.4, speed = 9, gravity = 0, life = 0.5, glow = 0.2, spread = 1.5 })
-		end
-	end)
-	task.delay(0.82, function()
-		if not r.Parent then
-			return
-		end
-		local g = floorAt(r.Position + r.CFrame.LookVector * 2.5)
-		vfx().Ring(g + Vector3.new(0, 0.3, 0), 10, C.pink, 0.4)
-		task.delay(0.1, function()
-			vfx().Ring(g + Vector3.new(0, 0.3, 0), 17, Color3.fromRGB(255, 225, 200), 0.5)
-		end)
-		Voxels.Blocks(g + Vector3.new(0, 0.5, 0), { count = 18, colors = { Color3.fromRGB(150, 130, 105), Color3.fromRGB(110, 95, 75), skin }, size = { 0.3, 0.8 }, speed = 16, up = 12, collide = false, life = 0.7, spread = 2.5 })
-		vfx().ImpactSplit(g + Vector3.new(0, 1, 0), Vector3.new(0, -1, 0), C.pink, 4)
-	end)
+
+-- 0.1.366 Bounce v2 (owner 11 Dec 2026): every Bounce move + the Gear look live in Controllers/BounceFX (real limbs
+-- through Controllers/LimbRig, no fake arms); F_BalloonBounce above stays (the Gear 3 passive bounce).
+local BounceFX = require(script.Parent.BounceFX)
+for id, fn in pairs(BounceFX.Handlers) do
+	FX[id] = fn
 end
+FX.Gear2Dash = BounceFX.Gear2Dash
 
 return FX

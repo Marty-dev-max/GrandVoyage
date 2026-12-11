@@ -5289,7 +5289,7 @@ function Panels.Settings(args)
 			-- Sea Beasts v2 (SeaBeastService): a real boss fight near your ship (or you), the gallery (both species, harmless,
 			-- 2 min), rare looks, next-sea tiers, phases and single moves on the nearest beast
 			devGrid("Sea Beasts", "🐉", T.Red, { { "Sea Beast Gallery", "seabeast", "gallery" }, { "Fight Bramblejaw", "seabeast", "Bramblejaw" },
-				{ "Fight Lanternmaw", "seabeast", "Lanternmaw" }, { "Random Beast", "seabeast", "random" }, { "Shiny Beast", "seabeast", "random:shiny" },
+				{ "Fight Lanternmaw", "seabeast", "Lanternmaw" }, { "Doldrums Pack (4-5)", "seabeast", "pack" }, { "Random Beast", "seabeast", "random" }, { "Shiny Beast", "seabeast", "random:shiny" },
 				{ "Albino Beast", "seabeast", "random:albino" }, { "Sea 2 size", "seabeast", "random:sea2" }, { "Sea 3 size", "seabeast", "random:sea3" },
 				{ "Phase 2 (60%)", "seabeast", "phase2" }, { "Phase 3 (30%)", "seabeast", "phase3" }, { "Expose head", "seabeast", "exposed" },
 				{ "Move: Bite", "seabeast", "move:Bite" }, { "Move: Coil", "seabeast", "move:Coil" }, { "Move: Roar", "seabeast", "move:Roar" },

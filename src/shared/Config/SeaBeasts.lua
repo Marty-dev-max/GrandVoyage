@@ -148,6 +148,7 @@ SB.FirstSail = {
 	Monster = "BaySerpent",
 	Delay = 3,
 	Margin = 60, -- studs beyond the island radius = "left the island"
+	Leave = 80, -- 0.1.393: ... and this far from where the ship was launched (the Daybreak dock is beyond radius + Margin)
 	GiveUpDist = 1500, -- beyond island radius + this the moment is gone (flag set, nothing spawns)
 	Ahead = 70, -- spawn this far ahead of the ship (along its heading)
 	MaxLive = 3,

@@ -5791,3 +5791,12 @@ New version notes go at the END of the remake section.
     (gui x + 47, gui y) on this layout; a long mouse hold can leave the sim in pinch emulation (every tap a mirrored
     two-finger pair: Activated never fires, the top finger hits the window veil); a keyPress of Alt / Ctrl / Shift clears
     it. Under Server Authority a client PivotTo of your own character is undone: move it from the Server datamodel.
+
+  * 0.1.393-remake (Studio check of 0.1.370 sea chase, fresh TempSaves Castaway): first-sail Bay Serpent rose and
+    hunted (fight, TargetId = the player), kept hunting the player swimming after the Lv1 starter ship sank (fast:
+    the Lv12 serpent nearly kills a Lv1), dived and was destroyed (oneShot) once the player stood on Daybreak grass;
+    the island's own Bay Serpent stayed hidden at its spot. Bug: the Daybreak DockMarker (x -498) is beyond island
+    radius 375 + Margin 60, so the trigger fired at the pier 3 s after LaunchShip. Fix: `SB.FirstSail.Leave` 80 =
+    the ship must also be that far from where it was first seen (BossService sailedOff, ship.firstSailFrom).
+    Admin `seabeast` "pack" (Dev tab Sea Beasts -> "Doldrums Pack (4-5)") = `SeaBeastService.SpawnPack(your ship)`
+    (CalmTick's pack spawn, now its own function returning the count).

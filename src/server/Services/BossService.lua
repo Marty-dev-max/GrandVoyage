@@ -227,6 +227,14 @@ local function firstSpawn(ship, player)
 	return true
 end
 
+-- 0.1.393 (Studio check): the Daybreak dock lies beyond radius + Margin, so "out at sea" alone fired at the pier 3 s
+-- after the launch. The ship must also have sailed FS.Leave studs from where it was first seen (its launch spot).
+local function sailedOff(ship)
+	local p = ship.root.Position
+	ship.firstSailFrom = ship.firstSailFrom or p
+	return Vector2.new(p.X - ship.firstSailFrom.X, p.Z - ship.firstSailFrom.Z).Magnitude >= FS.Leave
+end
+
 function Boss.FirstSailTick()
 	local island = Islands.ById[FS.Island]
 	if not island then
@@ -249,7 +257,8 @@ function Boss.FirstSailTick()
 			if older or (d and d > island.radius + FS.GiveUpDist) then
 				firstMarkDone(pl)
 				firstLeft[pl] = nil
-			elseif not ship or ship.npc or ship.sinking or not d or d < island.radius + FS.Margin then
+			elseif not ship or ship.npc or ship.sinking or not d or d < island.radius + FS.Margin
+				or not sailedOff(ship) then
 				firstLeft[pl] = nil
 			else
 				firstLeft[pl] = firstLeft[pl] or now

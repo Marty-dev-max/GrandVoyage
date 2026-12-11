@@ -847,6 +847,15 @@ function GW.Start()
 				SBS.Expose(near, 6)
 				return true
 			end
+			if v == "pack" then
+				-- 0.1.393: the Doldrums pack (4-5 at once) round your ship, without sailing into the Calm Belt
+				local own = R.ShipService.GetShipOf(caller)
+				if not own then
+					return false, "launch your ship first"
+				end
+				local n = SBS.SpawnPack(own)
+				return n > 0, n > 0 and ("pack of " .. n) or "server sea beast cap reached"
+			end
 			local mv = v:match("^move:(%a+)$")
 			if mv then
 				if not near then

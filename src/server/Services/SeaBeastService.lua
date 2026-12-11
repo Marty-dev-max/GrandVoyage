@@ -1305,11 +1305,15 @@ function S.CalmTick(ship)
 			return
 		end
 	end
-	-- 0.1.370 (owner): a whole pack of 4-5 comes at once, spread evenly round the ship, all circling the same way on
-	-- rings of different size, breaking the surface PackRise s apart (MaxServer caps the total)
+	S.SpawnPack(ship)
+end
+
+-- 0.1.370 (owner): a whole pack of 4-5 comes at once, spread evenly round the ship, all circling the same way on
+-- rings of different size, breaking the surface PackRise s apart (MaxServer caps the total). Also Admin seabeast "pack".
+function S.SpawnPack(ship)
 	local n = math.min(math.random(E.Pack[1], E.Pack[2]), E.MaxServer - #beasts)
 	if n <= 0 then
-		return
+		return 0
 	end
 	shipCd[ship] = os.clock() + E.KillCooldown -- a fresh pack only after this one is gone + its cooldown
 	local a0 = math.random() * math.pi * 2
@@ -1329,6 +1333,7 @@ function S.CalmTick(ship)
 			end)
 		end
 	end
+	return n
 end
 
 -- the ship sank / was put away: the beast looks for another one (or gives up)

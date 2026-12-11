@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.433-remake",
+	Version = "0.1.434-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SandRamps = true, -- 0.1.336-remake: a sand ramp from the sea floor up onto every voxel island (VoxelBase.Ramp; map change = bump WORLD_VERSION)
 	SagaName = "Azure East Saga",
@@ -181,7 +181,12 @@ local GameConfig = {
 		Enabled = true,
 		MinLevel = 1,
 		Down = true, -- a lethal open-world PvP blow knocks down instead of killing (KnockdownService)
-		Default = false, -- a character with no saved choice starts with PvP OFF
+		-- 0.1.434 (owner 12 Dec): ON by default for every player, new and existing saves (SaveVersion: a save with an
+		-- older settings.pvpV forgets its old choice once). Beaten by another player (knocked down or killed, not in a
+		-- duel / the arena) = PvP goes OFF (OffOnDefeat, applied once they are up again or respawned) + a toast.
+		Default = true,
+		SaveVersion = 2,
+		OffOnDefeat = true,
 		OffDelay = 20, -- ON -> OFF: s with no PvP damage dealt or taken (countdown on the button); OFF -> ON is instant
 		RespawnProtect = 10, -- s of protection after every spawn / respawn, ended early by attacking
 		ForceBounty = 20000, -- a bounty at or above this forces PvP ON (= Bounties.MinBounty: WANTED targets are huntable)

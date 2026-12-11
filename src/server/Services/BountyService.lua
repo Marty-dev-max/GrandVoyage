@@ -45,7 +45,7 @@ local function refuse(hunter, target)
 	if not hp or not tp or target == hunter then
 		return "No such notice"
 	end
-	if (tp.bounty or 0) < Cfg.MinBounty then
+	if (tp.bounty or 0) < (Cfg.PosterMin or Cfg.MinBounty) then
 		return "Their bounty is too small to post"
 	end
 	if sameSide(hunter, target) then
@@ -77,7 +77,7 @@ function BS.List(hunter)
 	local mine = hunts[hunter] and hunts[hunter].target
 	for _, pl in ipairs(Players:GetPlayers()) do
 		local p = pl ~= hunter and R.DataService.Get(pl)
-		if p and (p.bounty or 0) >= Cfg.MinBounty and not sameSide(hunter, pl) then
+		if p and (p.bounty or 0) >= (Cfg.PosterMin or Cfg.MinBounty) and not sameSide(hunter, pl) then
 			table.insert(list, {
 				userId = pl.UserId,
 				name = pl.DisplayName,
@@ -88,6 +88,8 @@ function BS.List(hunter)
 				hunting = mine == pl,
 				shield = math.max(0, (shield[pl.UserId] or 0) - os.time()),
 				cooldown = claimLeft(R.DataService.Get(hunter) or {}, pl),
+				pvp = pl:GetAttribute("PvPOk") == true, -- 0.1.434: the poster shows PVP OFF (they cannot be taken down right now)
+				reward = BS.Reward(p.bounty),
 			})
 		end
 	end
@@ -97,17 +99,31 @@ function BS.List(hunter)
 	return { list = list, mine = mine and mine.UserId or nil, min = Cfg.MinBounty }
 end
 
+-- 0.1.434: Doubloons for collecting on a bounty. Big notices (>= MinBounty) pay at least RewardMin; small posters
+-- only their RewardShare (anti-farm), see Config/Bounties
+function BS.Reward(bounty)
+	bounty = bounty or 0
+	return math.max(bounty >= Cfg.MinBounty and Cfg.RewardMin or 0, math.floor(bounty * Cfg.RewardShare))
+end
+
 -- the hunter's blow knocked `victim` down (open-world PvP)
 function BS.OnDowned(victim, hunter)
 	local h = hunts[hunter]
-	if not h or h.target ~= victim or refuse(hunter, victim) then
+	if not h or h.target ~= victim then
+		return
+	end
+	if refuse(hunter, victim) then
+		-- 0.1.434 (owner: the target clears on a kill): nothing to collect any more, but the notice is done
+		setHunt(hunter, nil)
 		return
 	end
 	local hp, vp = R.DataService.Get(hunter), R.DataService.Get(victim)
 	local bounty = vp.bounty or 0
-	local beli = math.max(Cfg.RewardMin, math.floor(bounty * Cfg.RewardShare))
+	local beli = BS.Reward(bounty)
 	R.PlayerService.AddBeli(hunter, beli)
-	R.PlayerService.GiveExp(hunter, (vp.baseLevel or 1) * Cfg.ExpPerLevel, 0, nil)
+	-- small posters give EXP in proportion (bounty / MinBounty), big notices the full target level x ExpPerLevel
+	local expShare = math.min(1, bounty / Cfg.MinBounty)
+	R.PlayerService.GiveExp(hunter, math.floor((vp.baseLevel or 1) * Cfg.ExpPerLevel * expShare), 0, nil)
 	if hp.faction == "Marine" then
 		hp.merit = (hp.merit or 0) + Cfg.MarineMerit
 		hunter:SetAttribute("Merit", hp.merit)
@@ -135,7 +151,9 @@ function BS.OnDowned(victim, hunter)
 	Net.Push(hunter, "Loot", { items = {}, beli = beli })
 	R.PlayerService.Notify(hunter, "Bounty collected: 🪙" .. beli .. "!", "good")
 	R.PlayerService.Notify(victim, "A bounty hunter collected the price on your head.", "bad")
-	Net.PushAll("Announce", { text = "🎯 " .. hunter.DisplayName .. " collected the bounty on " .. victim.DisplayName .. "!", kind = "ship" })
+	if bounty >= Cfg.MinBounty then -- 0.1.434: small posters stay between the two of them
+		Net.PushAll("Announce", { text = "🎯 " .. hunter.DisplayName .. " collected the bounty on " .. victim.DisplayName .. "!", kind = "ship" })
+	end
 	pcall(R.QuestService.Event, hunter, "Bounty", nil)
 end
 

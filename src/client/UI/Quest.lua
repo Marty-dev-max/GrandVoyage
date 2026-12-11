@@ -95,6 +95,10 @@ local function targetOf(step)
 			local away = Vector3.new(me.X - c.X, 0, me.Z - c.Z)
 			return away.Magnitude > 1 and c + away.Unit * (dest.radius - 20) or c
 		end
+	elseif step.goal and step.goal.kind == "Talk" and type(step.goal.target) == "string" then
+		-- 0.1.434 (owner: the Bounty Hunter's board step must lead to the Bounty Board): a "Talk to X" step without
+		-- its own `at` points at that NPC on the step's island
+		return npcPos(step.goal.target, step.goal.island or step.island)
 	end
 	return nil
 end

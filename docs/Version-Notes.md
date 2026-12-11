@@ -6370,3 +6370,38 @@ New version notes go at the END of the remake section.
       offline with a 403 store, merge order / ties / live-best, empty in-server view), ui_harness PC + phone NO RUNTIME
       ERRORS. Render: side-session-notes .../power-board/power_board.png + power_board_rank73.png. Not checked in
       Studio (OWNER PUBLISH active); Studio needs Enable Studio Access to API Services for the global list.
+  * 0.1.434-remake (owner, 12 Dec, PvP default + Bounty Board lane; other lanes: carry-execute on downed players,
+    global Power board, untouched):
+    - PvP ON by default for every player: `GameConfig.PvPOpen.Default = true`, `SaveVersion = 2`. PvPService `wants()`
+      drops an old saved `settings.pvp` once when `settings.pvpV ~= SaveVersion` (existing saves start ON too), then
+      the player's own choice sticks. Safe zone (Daybreak plaza), respawn protection, Origin tutorial safety
+      (`TutorialService.Safe`), forced ON reasons and the 20 s ON -> OFF wait are unchanged.
+    - Beaten by another player = PvP OFF (`PvPOpen.OffOnDefeat`): `PvP.OnDefeated(victim, killer)` is called from
+      CombatService's open-PvP knockdown branch (next to BountyService.OnDowned) and from `PvP.OnPlayerKilled` (real
+      deaths). Duels and arena fights do not count. It only records `lostTo[victim]`; `refresh` applies it once the
+      victim is no longer downed (stood up, revived, executed / respawned), so the carry / execute lane's downed
+      state is never cut short. Applying = `settings.pvp = false` (no 20 s wait), MarkDirty, Toast "<killer> defeated
+      you. PvP is now OFF ... Switch it on again with the PvP button" (+ "still forced ON while: <reason>" when a force
+      applies). Switching back on is the player's own L / HUD button.
+    - Bounty Board = a wall of WANTED posters (Panels.BossBoard wantedSection -> wantedPoster): one parchment poster per
+      player on the server with bounty >= `Bounties.PosterMin` (1; not own party / crew): headshot
+      (GetUserThumbnailAsync, cached per userId), name, bounty, Lv + where last seen, reward, PVP OFF tag (target's
+      PvPOk), cooldown "wait m:ss". Click a poster = `BountyTake` (server validates: online, not self, bounty >=
+      PosterMin, not same side, no shield, no pair cooldown). One notice at a time (a new one replaces the old). The
+      hunted poster: red tint, rotated HUNTING stamp, pixel skull, CANCEL (= `BountyDrop`). The wall refreshes every
+      6 s while open. A notice clears on the takedown (now also when nothing is left to collect), target leaving,
+      CANCEL or Expire.
+    - Small posters (< MinBounty 20000): `BS.Reward` = floor(bounty x RewardShare) without the RewardMin floor, EXP x
+      (bounty / MinBounty), no server-wide announce: friends cannot farm each other. Big notices pay as before.
+    - Red pixel skull: `UI.PixelGlyph(parent, "skull", color, props)` (UIKit GLYPHS bitmap, Frames placed by scale,
+      auto dark outline + filled holes, light top rim, PxKeep). `Controllers/BountyHunt.Target()` = smoothed target
+      position + name; the skull shows on the compass strip (Readability, HuntSkull), the Sea Chart (HeldMap
+      markLayer, HuntSkull + name) and above the tag over the target's head (billboard).
+    - Quest arrow: Quest.lua `targetOf` falls back to `npcPos(goal.target, goal.island or step.island)` for a Talk step
+      with no `at` (PB1 "Read the Bounty Board" already had at.npc = BossBoard; Origin chapter steps live in the Legends
+      panel, not the tracker, so they still have no arrow). No camera glance was added.
+    - Checked offline: selene 0 errors, test.luau ALL CHECKS PASSED (PvPOpen.Default / SaveVersion / OffOnDefeat,
+      Bounties.PosterMin), ui_harness PC + phone NO RUNTIME ERRORS (fake BountyList wall; new shots held_map_hunt,
+      hunt_skull). Renders: side-session-notes .../pvp-bounty/ (board_pc, board_phone, sea_chart_skull_pc/phone,
+      skull_compass_sizes). Not checked in Studio (OWNER PUBLISH active): the toast after a real PvP knockdown, the
+      headshots, the skull following a live target.

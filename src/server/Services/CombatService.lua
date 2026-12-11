@@ -300,6 +300,7 @@ function Combat.DamagePlayer(player, amount, info)
 		R.KnockdownService.Down(player)
 		if info and info.killer then
 			pcall(R.BountyService.OnDowned, player, info.killer) -- R4: a hunter's takedown collects the notice
+			pcall(R.PvPService.OnDefeated, player, info.killer) -- 0.1.434: beaten by a player = their PvP goes OFF
 		end
 		return
 	end

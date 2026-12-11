@@ -3794,35 +3794,98 @@ function Panels.BossBoard()
 			end
 		end
 	end
+	-- 0.1.434 (owner): the Wanted section is a wall of parchment WANTED posters, one per player on this server with a
+	-- bounty (Config/Bounties.PosterMin): headshot, name, bounty, level, where they were seen, the reward. Click a
+	-- poster = take that notice (server BountyTake validates); the one you hunt wears a red HUNTING stamp + CANCEL.
+	-- Your target then shows as a red pixel skull on the compass strip, the sea chart and over their head.
+	local thumbs = {}
+	local function headshot(img, userId)
+		if thumbs[userId] then
+			img.Image = thumbs[userId]
+			return
+		end
+		task.spawn(function()
+			local ok, url = pcall(Players.GetUserThumbnailAsync, Players, userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
+			if ok and url then
+				thumbs[userId] = url
+				if img.Parent then
+					img.Image = url
+				end
+			end
+		end)
+	end
+	local function wantedPoster(grid, w, i)
+		local hunted = w.hunting
+		local waitFor = math.max(w.shield or 0, w.cooldown or 0)
+		local paper = hunted and Color3.fromRGB(240, 200, 170) or Color3.fromRGB(244, 226, 186)
+		local card = New("TextButton", { Name = "Poster_" .. w.userId, Text = "", AutoButtonColor = false, BackgroundColor3 = paper, LayoutOrder = i, Parent = grid })
+		card:SetAttribute("UserId", w.userId)
+		UI.Corner(card, 4)
+		UI.Stroke(card, hunted and Color3.fromRGB(170, 30, 24) or Color3.fromRGB(110, 76, 40), hunted and 3 or 2)
+		local function line(text, y, h, kind, color, props)
+			local t = New("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 6, 0, y), Size = UDim2.new(1, -12, 0, h), Text = text, TextScaled = true, FontFace = UI.Fonts[kind], TextColor3 = color or ink, TextTruncate = Enum.TextTruncate.AtEnd, Parent = card })
+			for k, v in pairs(props or {}) do
+				t[k] = v
+			end
+			return t
+		end
+		line("WANTED", 5, 22, "Display")
+		local photo = New("ImageLabel", { Name = "Photo", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 31), Size = UDim2.fromOffset(84, 84), BackgroundColor3 = Color3.fromRGB(220, 200, 160), Parent = card })
+		UI.Stroke(photo, ink, 2)
+		headshot(photo, w.userId)
+		if not w.pvp then
+			local tag = New("TextLabel", { Name = "PvPOff", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, -4), Size = UDim2.fromOffset(56, 16), BackgroundColor3 = Color3.fromRGB(60, 60, 66), Text = "PVP OFF", TextScaled = true, FontFace = UI.Fonts.Bold, TextColor3 = Color3.new(1, 1, 1), ZIndex = photo.ZIndex + 2, Parent = photo })
+			UI.Corner(tag, 3)
+		end
+		if hunted then
+			local stamp = New("TextLabel", { Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.new(1.15, 0, 0, 24), Rotation = -14, BackgroundTransparency = 1, Text = "HUNTING", TextScaled = true, FontFace = UI.Fonts.Display, TextColor3 = Color3.fromRGB(200, 30, 24), ZIndex = photo.ZIndex + 3, Parent = photo })
+			New("UIStroke", { Color = Color3.fromRGB(200, 30, 24), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = stamp })
+			UI.PixelGlyph(photo, "skull", Color3.fromRGB(220, 40, 36), { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(-6, -6), Size = UDim2.fromOffset(22, 22), ZIndex = photo.ZIndex + 3 })
+		end
+		line(string.upper(w.name), 120, 18, "Display")
+		line(COIN .. " " .. UI.Format(w.bounty), 140, 20, "Number", Color3.fromRGB(150, 40, 24))
+		line("Lv." .. tostring(w.level or 1) .. "  " .. tostring(w.near or "?"), 162, 14, "Semi")
+		line("Reward " .. COIN .. " " .. UI.Format(w.reward or 0), 177, 14, "Semi")
+		if hunted then
+			local _, h = UI.Button(card, "CANCEL", T.Red, UDim2.new(1, -12, 0, 28), function()
+				loadWanted(req("BountyDrop", {}))
+			end)
+			h.Position = UDim2.new(0, 6, 0, 197)
+		else
+			local foot = waitFor > 0 and string.format("wait %d:%02d", waitFor // 60, waitFor % 60) or "CLICK TO HUNT"
+			line(foot, 201, 18, "Bold", waitFor > 0 and Color3.fromRGB(120, 100, 80) or Color3.fromRGB(150, 40, 24))
+			card.Activated:Connect(function()
+				loadWanted(req("BountyTake", { userId = w.userId }, "BlkClick"))
+			end)
+			UI.Tactile(card)
+		end
+		return card
+	end
 	local function wantedSection()
-		UI.Section(list, "🎯", "Wanted", T.Gold, wanted and ("from " .. COIN .. " " .. UI.Format(wanted.min)) or "...")
+		UI.Section(list, "🎯", "Wanted", T.Gold, wanted and "click a poster to hunt" or "...")
 		if not wanted then
 			return
 		end
 		if #wanted.list == 0 then
-			UI.Text(list, "No wanted pirates on this server right now.", 15, T.TextSoft, "Semi", { Size = UDim2.new(1, -12, 0, 22) })
+			UI.Text(list, "Nobody on this server has a price on their head right now.", 15, T.TextSoft, "Semi", { Size = UDim2.new(1, -12, 0, 22) })
+			return
 		end
-		for _, w in ipairs(wanted.list) do
-			local card = UI.Card(list, UDim2.new(1, -12, 0, 70), w.hunting and Color3.fromRGB(120, 40, 30) or nil)
-			UI.Pad(card, 8)
-			UI.Text(card, w.name .. "  Lv." .. w.level, 19, w.faction == "Marine" and T.Marine or T.Pirate, "Display", { Size = UDim2.new(0.62, 0, 0, 22) })
-			UI.Text(card, COIN .. " " .. UI.Format(w.bounty) .. "  •  last seen: " .. w.near, 14, T.Gold, "Semi", { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(0.62, 0, 0, 30) })
-			local label, color, fn = "TAKE", T.Gold, function()
-				loadWanted(req("BountyTake", { userId = w.userId }, "BlkClick"))
-			end
-			if w.hunting then
-				label, color, fn = "DROP", T.Red, function()
-					loadWanted(req("BountyDrop", {}))
-				end
-			elseif w.shield > 0 or w.cooldown > 0 then
-				local s = math.max(w.shield, w.cooldown)
-				label, color, fn = string.format("%d:%02d", s // 60, s % 60), T.TextSoft, nil
-			end
-			local _, h = UI.Button(card, label, color, UDim2.new(0.34, 0, 0, 40), fn)
-			h.Position = UDim2.new(0.66, 0, 0, 4)
+		local grid = New("Frame", { Name = "WantedWall", BackgroundTransparency = 1, Size = UDim2.new(1, -12, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = list })
+		New("UIGridLayout", { CellSize = UDim2.new(1 / 3, -8, 0, 232), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = grid })
+		for i, w in ipairs(wanted.list) do
+			wantedPoster(grid, w, i)
 		end
 	end
-	task.spawn(loadWanted)
+	task.spawn(function()
+		loadWanted()
+		-- 0.1.434: the wall stays current while open (who joined / left, bounties, where they were seen)
+		while win.frame.Parent do
+			task.wait(6)
+			if win.frame.Parent then
+				loadWanted()
+			end
+		end
+	end)
 	render = function()
 		clear(list)
 		UI.List(list, nil, 6)

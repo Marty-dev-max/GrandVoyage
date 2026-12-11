@@ -23,6 +23,7 @@ local Audio = require(script.Parent.Audio)
 local Settings = require(script.Parent.Settings)
 local ChartsView = require(script.Parent.ChartsView)
 local UI = require(script.Parent.Parent.UI.UIKit)
+local BountyHunt = require(script.Parent.BountyHunt)
 
 local HeldMap = {}
 local player = Players.LocalPlayer
@@ -179,7 +180,7 @@ end
 -- ===== the sheet =====
 local gui, arm, paper, content, fogLayer, markLayer, panels, sheen, hands
 local fogCells = {}
-local youMark, youArrow, shipMark, eventPin
+local youMark, youArrow, shipMark, eventPin, huntMark
 local open, busy = false, false
 
 local function skinColor()
@@ -395,6 +396,11 @@ local function drawChart()
 	youArrow.BackgroundTransparency = 1
 	youArrow.ZIndex = 22
 	frame(youArrow, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.5, 0, 0, 3), BackgroundColor3 = Color3.fromRGB(200, 40, 30), ZIndex = 22 })
+	-- 0.1.434 (owner): the player you hunt (Bounty Board poster) = a red pixel skull + their name, like a quest pin
+	local hp = square(0, 0, 0.034)
+	hp.Name, hp.Visible, hp.ZIndex = "HuntSkull", false, 25
+	huntMark = UI.PixelGlyph(markLayer, "skull", BountyHunt.RED, hp)
+	text(huntMark, "", { Name = "Who", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 1.05), Size = UDim2.fromScale(7, 0.75), TextColor3 = Color3.fromRGB(170, 30, 24), ZIndex = 25 })
 	eventPin = nil
 end
 
@@ -426,6 +432,13 @@ local function updateMarks()
 		local pos = ship:GetPivot().Position
 		local u, v = mapXY(pos.X, pos.Z)
 		shipMark.Position = UDim2.fromScale(u, v)
+	end
+	local huntPos, huntName = BountyHunt.Target()
+	huntMark.Visible = huntPos ~= nil
+	if huntPos then
+		local u, v = mapXY(huntPos.X, huntPos.Z)
+		huntMark.Position = UDim2.fromScale(math.clamp(u, 0, 1), math.clamp(v, 0, 1))
+		huntMark.Who.Text = string.upper(huntName or "")
 	end
 	-- the running sea event (Controllers/SeaEvents)
 	local ok, ev = pcall(function()

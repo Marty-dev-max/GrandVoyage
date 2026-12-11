@@ -207,11 +207,55 @@ end
 
 local function wants(player)
 	local p = R.DataService.Get(player)
-	local v = p and p.settings and p.settings.pvp
+	local s = p and p.settings
+	-- 0.1.434 (owner): PvP ON by default for every save. A save from before (settings.pvpV older than SaveVersion) drops
+	-- its old choice once, so it starts ON like a new one; after that the player's own choice sticks
+	if s and s.pvpV ~= OPEN.SaveVersion then
+		s.pvp = nil
+		s.pvpV = OPEN.SaveVersion
+		R.PlayerService.MarkDirty(player)
+	end
+	local v = s and s.pvp
 	if v == nil then
 		return OPEN.Default == true
 	end
 	return v == true
+end
+
+-- 0.1.434 (owner): a player beaten by another player gets PvP OFF (they switch it back on themselves). `lostTo` is set
+-- when the lethal PvP blow lands (the knockdown, or a real death); it is applied once they are no longer downed (stood
+-- up, revived, or died and respawned), so the carry / execute on a downed player is not cut short.
+local lostTo = setmetatable({}, { __mode = "k" }) -- victim -> killer
+function PvP.OnDefeated(victim, killer)
+	if not OPEN.OffOnDefeat or typeof(victim) ~= "Instance" or typeof(killer) ~= "Instance" or victim == killer then
+		return
+	end
+	if not killer:IsA("Player") or duels[victim] == killer or (PvP.InArena(victim) and PvP.InArena(killer)) then
+		return -- duels and the arena are fights you signed up for
+	end
+	lostTo[victim] = killer
+end
+
+local function applyDefeat(pl)
+	local killer = lostTo[pl]
+	lostTo[pl] = nil
+	local p = R.DataService.Get(pl)
+	if not p then
+		return
+	end
+	p.settings = p.settings or {}
+	if p.settings.pvp == false and not offAt[pl] then
+		return
+	end
+	p.settings.pvp = false
+	offAt[pl] = nil -- no countdown: OFF at once
+	R.PlayerService.MarkDirty(pl)
+	local who = killer and killer.Parent and killer.DisplayName or "Another player"
+	local forced = PvP.ForcedReason(pl)
+	Net.Push(pl, "Toast", {
+		text = who .. " defeated you. PvP is now OFF" .. (forced and (" (still forced ON while: " .. forced .. ")") or "") .. ". Switch it on again with the PvP button.",
+		kind = "pvp",
+	})
 end
 
 local function setAttr(pl, k, v)
@@ -223,6 +267,9 @@ end
 -- recompute one player's flags (twice a second, and right after a SetPvP request)
 local function refresh(pl)
 	local now = clock()
+	if lostTo[pl] ~= nil and not R.KnockdownService.IsDowned(pl) then
+		applyDefeat(pl)
+	end
 	local want = wants(pl)
 	if want or (offAt[pl] and now >= offAt[pl]) then
 		offAt[pl] = nil
@@ -269,6 +316,7 @@ function PvP.OnPlayerKilled(victim, killer)
 	if not kp or not vp then
 		return
 	end
+	PvP.OnDefeated(victim, killer) -- 0.1.434: killed by a player = PvP OFF
 	pcall(R.RecruitService.Ideal, killer, "PvPWin") -- N6 (Glory)
 	if kp.faction == "Pirate" and vp.faction == "Marine" then
 		kp.bounty += 50000 + vp.baseLevel * 2000

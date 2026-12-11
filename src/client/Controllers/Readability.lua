@@ -18,6 +18,7 @@ local GameConfig = require(Shared.Config.GameConfig)
 local State = require(script.Parent.Parent.State)
 local Settings = require(script.Parent.Settings)
 local UI = require(script.Parent.Parent.UI.UIKit)
+local BountyHunt = require(script.Parent.BountyHunt)
 
 local R = {}
 local player = Players.LocalPlayer
@@ -199,6 +200,7 @@ end
 
 -- ===== compass / arrows / nav =====
 local compass, compassMarks, navLabel, arrowHolder
+local huntSkull -- 0.1.434: your bounty target, a red pixel skull on the strip
 local markerPool = {}
 local arrows = {}
 
@@ -342,6 +344,9 @@ local function updateNav()
 	for _, a in pairs(arrows) do
 		a.Visible = false
 	end
+	if huntSkull then
+		huntSkull.Visible = false
+	end
 	if not root then
 		return
 	end
@@ -400,6 +405,17 @@ local function updateNav()
 			local m = compassMark(i, mk.text, mk.color)
 			m.Position = UDim2.new(0.5 + rel / math.pi, 0, 0.5, 0)
 		end
+	end
+	-- 0.1.434 (owner): the player you hunt (Bounty Board poster) = a red pixel skull on the strip, like a quest mark
+	local huntPos = BountyHunt.Target()
+	if huntPos then
+		if not huntSkull then
+			huntSkull = UI.PixelGlyph(compassMarks, "skull", BountyHunt.RED, { Name = "HuntSkull", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(20, 20), ZIndex = compassMarks.ZIndex + 2 })
+		end
+		local dir = huntPos - pos
+		local rel = (math.atan2(dir.X, -dir.Z) - heading + math.pi) % (2 * math.pi) - math.pi
+		huntSkull.Visible = math.abs(rel) < math.pi / 2
+		huntSkull.Position = UDim2.new(0.5 + rel / math.pi, 0, 0.5, 0)
 	end
 	-- screen-edge arrows for off-screen targets (0.1.332, owner: off by default, GameConfig.EdgeArrows; the compass
 	-- strip above already shows every target)

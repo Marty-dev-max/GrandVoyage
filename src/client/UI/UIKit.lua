@@ -1166,6 +1166,80 @@ function UI.PixelCheck(parent, kind, size, props)
 	return box
 end
 
+-- 0.1.434 (owner: the bounty target is a RED SKULL, pixel style): small pixel-art glyphs drawn with Frames placed by
+-- scale, so the holder can take any size (compass strip, sea chart, billboards). "X" = filled cell, "." = empty.
+-- An empty cell touching the shape becomes a dark outline (that is what draws the eye sockets and teeth gaps); a
+-- filled cell with nothing above it gets a lighter rim. The holder carries PxKeep so PixelUI never rounds it.
+local GLYPHS = {
+	skull = {
+		"...XXXXX...",
+		".XXXXXXXXX.",
+		"XXXXXXXXXXX",
+		"XX...X...XX",
+		"XX...X...XX",
+		"XXX.XXX.XXX",
+		"XXXXX.XXXXX",
+		".XXXXXXXXX.",
+		"..XXXXXXX..",
+		"..X.X.X.X..",
+		"..XXXXXXX..",
+	},
+}
+UI.GLYPHS = GLYPHS
+function UI.PixelGlyph(parent, name, color, props)
+	local rows = GLYPHS[name]
+	local z = (props and props.ZIndex) or (parent and parent:IsA("GuiObject") and parent.ZIndex + 1) or 1
+	local holder = New("Frame", { Name = "PixelGlyph", BackgroundTransparency = 1, Size = UDim2.fromOffset(22, 22), ZIndex = z, Parent = parent })
+	holder:SetAttribute("PxKeep", true)
+	holder:SetAttribute("Glyph", name)
+	if rows then
+		local h, w = #rows, #rows[1]
+		local W, H = w + 2, h + 2
+		local function at(x, y)
+			return y >= 1 and y <= h and x >= 1 and x <= w and string.sub(rows[y], x, x) ~= "."
+		end
+		local function kind(x, y)
+			if at(x, y) then
+				return at(x, y - 1) and "f" or "l"
+			end
+			if at(x - 1, y) or at(x + 1, y) or at(x, y - 1) or at(x, y + 1) then
+				return "o"
+			end
+			-- a hole inside the shape (fill on both sides of the row) is ink too, never see-through
+			local l, r = false, false
+			for i = 1, x - 1 do
+				l = l or at(i, y)
+			end
+			for i = x + 1, w do
+				r = r or at(i, y)
+			end
+			return (l and r) and "o" or nil
+		end
+		local dark = Color3.fromRGB(14, 10, 12)
+		local light = color:Lerp(Color3.new(1, 1, 1), 0.35)
+		for y = 0, h + 1 do
+			local x = 0
+			while x <= w + 1 do
+				local k = kind(x, y)
+				local x2 = x
+				while x2 + 1 <= w + 1 and kind(x2 + 1, y) == k do
+					x2 += 1
+				end
+				if k then
+					-- a hair taller than one cell so rows never leave a seam at odd pixel sizes
+					New("Frame", { Name = k == "o" and "Ink" or "Fill", BorderSizePixel = 0, BackgroundColor3 = k == "o" and dark or (k == "l" and light or color),
+						Position = UDim2.fromScale(x / W, y / H), Size = UDim2.fromScale((x2 - x + 1) / W, 1.04 / H), ZIndex = z, Parent = holder })
+				end
+				x = x2 + 1
+			end
+		end
+	end
+	for k, v in pairs(props or {}) do
+		holder[k] = v
+	end
+	return holder
+end
+
 -- a thin divider line (1 px, light) across the parent
 function UI.Divider(parent, props)
 	local d = New("Frame", { Name = "Divider", BackgroundColor3 = T.Line, BackgroundTransparency = 0.55, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1), Parent = parent })

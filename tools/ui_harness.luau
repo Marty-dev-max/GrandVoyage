@@ -221,6 +221,13 @@ local fakeResponses = {
 	MenuSaveLook = { ok = true, data = { look = {}, heritage = "Islander", variant = 1, spins = 3, level = 1, class = "Brawler", jobLevel = 1, played = 0 } },
 	StoreInfo = { ok = true, data = { gems = 960, boosts = { exp = os.time() + 600 }, tokens = { FruitRemover = 1 } } },
 	GuildList = { ok = true, data = { { id = "a", name = "Sea Wolves", faction = "Pirate", count = 12 }, { id = "b", name = "Blue Anchor", faction = "Marine", count = 8 } } },
+	-- 0.1.434: the Bounty Board's wanted wall (one hunted, one PvP OFF, one on cooldown)
+	BountyList = { ok = true, data = { mine = 101, min = 20000, list = {
+		{ userId = 101, name = "SaltyJack", level = 34, bounty = 48000, faction = "Pirate", near = "Smuggler's Hollow", hunting = true, shield = 0, cooldown = 0, pvp = true, reward = 3840 },
+		{ userId = 102, name = "Marlin", level = 22, bounty = 21500, faction = "Pirate", near = "the sea near Daybreak", hunting = false, shield = 0, cooldown = 0, pvp = false, reward = 2000 },
+		{ userId = 103, name = "Coraline", level = 15, bounty = 6400, faction = "Pirate", near = "Daybreak", hunting = false, shield = 0, cooldown = 0, pvp = true, reward = 512 },
+		{ userId = 104, name = "Bosun Pike", level = 9, bounty = 900, faction = "None", near = "Daybreak", hunting = false, shield = 0, cooldown = 1500, pvp = true, reward = 72 },
+	} } },
 }
 roblox.implementMethod("RemoteFunction", "InvokeServer", function(_, action)
 	return fakeResponses[action] or { ok = true }
@@ -842,7 +849,32 @@ do
 			arm.Paper.Size = UDim2.fromScale(1, 1)
 		end
 		snapshot("held_map", g)
+		-- 0.1.434: the red pixel skull of a taken bounty notice on the chart (normally placed from BountyHunt.Target())
+		local skull = g and g:FindFirstChild("HuntSkull", true)
+		if skull then
+			skull.Visible = true
+			skull.Position = UDim2.fromScale(0.42, 0.38)
+			skull.Who.Text = "SALTYJACK"
+			snapshot("held_map_hunt", g)
+		end
 	end
+end
+-- 0.1.434: the red pixel skull of a bounty target as the compass strip and the over-head tag draw it
+do
+	local g = Instance.new("ScreenGui")
+	g.Name = "HuntSkullSheet"
+	g.Parent = playerGui
+	local pill = UI.New("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.fromOffset(440, 28), BackgroundColor3 = Color3.fromRGB(40, 40, 44), Parent = g })
+	UI.Corner(pill, 14)
+	for i, c in ipairs({ "NW", "N", "NE" }) do
+		UI.Text(pill, c, 13, Color3.new(1, 1, 1), "Display", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(i / 4, 0.5), Size = UDim2.fromOffset(40, 22), TextXAlignment = roblox.Enum.TextXAlignment.Center })
+	end
+	UI.PixelGlyph(pill, "skull", Color3.fromRGB(220, 40, 36), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.62, 0.5), Size = UDim2.fromOffset(20, 20) })
+	for i, s in ipairs({ 22, 32, 64, 128 }) do
+		UI.PixelGlyph(g, "skull", Color3.fromRGB(220, 40, 36), { Position = UDim2.fromOffset(40 + (i - 1) * 150, 80), Size = UDim2.fromOffset(s, s) })
+	end
+	snapshot("hunt_skull", g)
+	g:Destroy()
 end
 -- U5: the Echo Conch window (Talk with one sailor listed + a thread, then the Shop tab)
 do

@@ -702,10 +702,11 @@ function BX.Gear2Dash(char, from, dir)
 	if not body then
 		return
 	end
-	local blocks = {}
+	local blocks, was = {}, {}
 	for _, b in ipairs(body:GetChildren()) do
 		if b:IsA("BasePart") then
 			table.insert(blocks, b)
+			was[b] = b.LocalTransparencyModifier -- (some blocks are hidden by other systems: give back their own value)
 		end
 	end
 	local t0 = os.clock()
@@ -714,7 +715,7 @@ function BX.Gear2Dash(char, from, dir)
 		local done = os.clock() - t0 >= D.FadeTime or not char.Parent
 		for _, b in ipairs(blocks) do
 			if b.Parent then
-				b.LocalTransparencyModifier = done and 0 or D.Fade
+				b.LocalTransparencyModifier = done and (was[b] or 0) or math.max(was[b] or 0, D.Fade)
 			end
 		end
 		if done then

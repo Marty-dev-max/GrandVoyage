@@ -11,12 +11,14 @@ B.Names = {
 	Bazooka = "Bounce Bazooka",
 	Axe = "Bounce Axe",
 	Rifle = "Bounce Rifle",
+	Short = { Pistol = "Pistol", Gatling = "Gatling", Bazooka = "Bazooka", Axe = "Axe", Rifle = "Rifle" },
 	Gear = "Gear",
 	Gear2 = "Gear 2",
 	Gear3 = "Gear 3",
 	Gear4 = "Gear 4",
 	Gear5 = "Gear 5",
-	-- a move while a Gear runs shows as "<prefix><move>": "Gear 2: Bounce Pistol", "Gear 3: Bounce Axe"
+	-- a move while a Gear runs shows as "<prefix><short>": "Gear 2: Pistol", "Gear 3: Axe" (the full "Gear 2: Bounce Gatling"
+	-- did not fit the HUD skill list, Studio check 0.1.366)
 	Gear2Prefix = "Gear 2: ",
 	Gear3Prefix = "Gear 3: ",
 }
@@ -42,10 +44,11 @@ function B.NameOf(skillId, gear)
 	if not name then
 		return nil
 	end
+	local short = B.Names.Short[key] or name
 	if gear == "Gear2" then
-		return B.Names.Gear2Prefix .. name
+		return B.Names.Gear2Prefix .. short
 	elseif gear == "Gear3" then
-		return B.Names.Gear3Prefix .. name
+		return B.Names.Gear3Prefix .. short
 	end
 	return name
 end

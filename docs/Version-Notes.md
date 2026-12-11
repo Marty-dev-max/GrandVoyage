@@ -5491,3 +5491,55 @@ New version notes go at the END of the remake section.
     MobNav "Attempt to shapecast with distance ~1900. The maximum distance is 1024" spam from Clown Grunts chasing a
     target that teleported 2000 studs away (test teleport; Nav.Go shortcut cast is not clamped, pre-existing).
     Shots: side-session-notes/0.1.365-after-m1-frontbox.jpg, 0.1.365-after-hold-gatling-box.jpg.
+  * 0.1.366-remake (owner 11 Dec 2026, "Bounce fruit v2"): the rubber fruit remade on the player's REAL limbs.
+  - Controllers/LimbRig (new, client, started by Controllers/BounceFX from init.client.lua): cosmetic shapes on any
+    character on this client; the server never resizes the replicated character. Joints: offset multiplied onto
+    joint.Transform in PreSimulation, restored in PreAnimation (the Lean method; R15 joints are AnimationConstraints).
+    The hand rides out on the WRIST joint (translation along the forearm), the shoulder never moves. Visible body =
+    VoxelBody blocks: a shaped part's blocks get a local Weld "GVLimbWeld" (C0 = their weld offset, WeldConstraint
+    disabled on this client only); C0 + Size follow a 3x3 map (stretch along the limb from the elbow / knee, inflate,
+    torso swell with a barrel "round" bulge) and go back to the saved offset / size (attr GVSize0) when no layer
+    shapes the part. Layers: LR.Add(char, fn(t) -> pose | nil, maxSeconds); hard end time, Humanoid.Died -> LR.Clear.
+    Pose = joints (pos / rot in the parent part's space), parts (map, pivot, spin, round), aims (turn a joint so an
+    axis points at a world dir), tint (skin / cloth lerp toward a colour, GVColor0 saved + restored).
+  - Config/Bounce (new): display names (Bounce Pistol / Gatling / Bazooka / Axe / Rifle; Gear form = "Gear 2: Pistol",
+    short names because "Gear 2: Bounce Gatling" did not fit the HUD skill list), rig part / joint names, Stretch,
+    Gear2 (Speed 0.4, Startup 0.7, Cooldown 0.7, pink tint, dash), Gear3 (15 s, torso scale, Giant numbers, limbs
+    per move, giant clips). B.Gear3Inflated(player) = player attr Gear3Until (server time) > now.
+  - Kit (Config/Fruits, Bounce skills in order): F_StretchPistol (Mastery 1), F_BounceGatling (10, hold), F_RecoilCannon
+    = Bounce Bazooka (30; Gear 2: rush up to 20 studs at the enemy first), F_BounceAxe (35, NEW, replaces Balloon Body:
+    long thin frontal box range 26 width 5), F_GearUp = Gear 2 (50) with forms Gear3 (75) / Gear4 / Gear5 (quest-locked),
+    F_BounceRifle (75, NEW: range 48, pierce). Fruit key set E R V Z X C (first 6).
+  - Saves: Fruits.Mastery.SaveVersion 4; FruitService.migrate -> bounceV2: keep.F_BalloonBody -> keep.F_BounceAxe,
+    nodes.F_BalloonBody removed and its Fruit Points refunded (node M 2, others 1). Talents HardRubber now gives the
+    Axe +6 studs. The Gear 3 passive = the old Balloon one (blunt blows + bullets bounce back): fruitBody checks
+    HasBuff F_Gear3 or Gear3Inflated.
+  - Server (CombatService): cdKey per form (Gear 3 keeps "F_GearUp:Gear3"; math.huge while inflated, its 60 s start
+    when it deflates); Gear3Shape(player, skill) = giant overlay (width x2.2, range x1.2, dmg x1.9, knock x1.6,
+    giant clip); Gear3Consume after the SP is paid (torso deflates, the limb takes the air); hold Gatling: a giant
+    flurry waits Giant.Charge for its fists first. Gear 2: strikes / 0.7, cooldowns x0.7, WalkSpeed +40%, Dash x1.55.
+  - Client (Controllers/BounceFX): Pistol (aim + stretch + faint wrist Trail; Gear 2 white Beam + pink wind + sonic
+    rings), Gatling (both real arms in turn while HoldSkill, one impact per punch, Gear 2 light fists), Bazooka (pull
+    back, double palm; Gear 2 rush afterimages), Axe (leg up into the sky, chop down, cracks along the line), Rifle
+    (hand spins round the forearm, helix trails, drill rings, pierce burst), giant moves (limb inflates on Back
+    easing, mouth + arm puffs, big wind trail, ring mesh rbxassetid://3270017, camera shake), Gear watcher (Gear 2
+    pink tint + steam on torso / shoulders; Gear 3 balloon torso from Gear3Until), Gear2Dash (blocks fade to 0.8 then
+    back to their OWN previous LocalTransparencyModifier, pink afterimage). Old fake-arm handlers + F_BalloonBody /
+    F_Gear3 FX removed (rubberArm kept: Slingshot uses it).
+  - Blaze Fist (FruitFX.F_FireFist): stretched Neon sphere core (SpecialMesh) spinning every RenderStepped + inner
+    core, flame ParticleEmitter (LightEmission 1, LockedToPart false, yellow > orange > dark red, size to 0), fire
+    Trail, orange PointLight; fades over the last `fade` studs. Colours deep on purpose: a bright orange Neon + rate
+    160 particles bloomed into a white-blue blob at night (Studio); now Rate 60, Brightness 0.8, core (215, 65, 15).
+  - Studio check (11 Dec, Treezaa2 Lv70 Bounce Mastery 100, 3 anchored Clown Grunts): Pistol hit (real forearm across
+    to the grunt), Rifle hand reach 47.4 studs, Axe leg straight up then slam, Gatling hold impacts, Gear 2 (pink skin,
+    3 steam emitters, "Gear 2: ..." names; after it ended 0 tinted blocks left, steam off, all sizes restored),
+    Gear 3 (torso blocks x2.08 with the bulge, names "Gear 3: ..."; expiry restored every block), giant Pistol (fist
+    x4.85 Back overshoot, upper arm x1.91, reach 39.9, all restored after). Died mid-Gatling (server kill 0.5 s into
+    the hold): left hand 13.8 studs out at death, 0.9 studs 0.4 s later, 0 sizes left. Console: no LimbRig / BounceFX
+    / CombatService errors. Quirks seen: after a respawn MCP key presses stopped reaching skills / the Gear wheel
+    (casts done through the CastSkill remote), V once opened the Menu ring as well. Shots: side-session-notes/
+    0.1.366-pistol-real-arm-stretch.jpg, -gear2-pink-steam.jpg, -gear3-inflated-torso.jpg, -gear3-giant-fist.jpg,
+    -axe-leg-up.jpg, -blaze-fist-fire-core.jpg (+ -blaze-fist-core-only.jpg).
+  - Not uploaded: clips Bounce_Gear2 / Bounce_Inflate / Bounce_Axe / Bounce_GiantPunch / Bounce_GiantCannon are
+    built at runtime (KeyframeSequenceProvider) until tools/build_anims.luau + upload_models.py run. Icons for the
+    Axe / Rifle reuse balloon / pistol.

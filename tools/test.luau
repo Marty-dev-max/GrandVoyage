@@ -2473,7 +2473,7 @@ do
 		check(table.concat(ids, ",") == "F_StretchPistol,F_BounceGatling,F_RecoilCannon,F_BounceAxe,F_GearUp,F_BounceRifle", "Bounce v2 kit order: " .. table.concat(ids, ","))
 		for _, m in ipairs(BC.Moves) do
 			check(C.SkillById[m.id] ~= nil and C.SkillById[m.id].name == BC.Names[m.key], "Bounce move name from Config/Bounce: " .. m.id)
-			check(BC.NameOf(m.id, "Gear2") == "Gear 2: " .. BC.Names[m.key] and BC.NameOf(m.id, "Gear3") == "Gear 3: " .. BC.Names[m.key], "Gear name prefix: " .. m.id)
+			check(BC.NameOf(m.id, "Gear2") == "Gear 2: " .. BC.Names.Short[m.key] and BC.NameOf(m.id, "Gear3") == "Gear 3: " .. BC.Names.Short[m.key], "Gear name prefix: " .. m.id)
 			check(BC.Gear3.Limbs[m.id] ~= nil, "Gear 3 giant limb listed: " .. m.id)
 		end
 		check(C.SkillById.F_BalloonBody == nil, "Balloon Body left the kit")

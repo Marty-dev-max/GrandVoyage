@@ -17,6 +17,82 @@ local Inv = {}
 local R
 local itemCooldowns = {}
 
+-- 0.1.407 eat scene (owner: "เวลากินเนื้อเติมเลือด เราให้หยิบเนื้อขึ้นมากินตามขนาดของเนื้อที่กิน"): the food's own voxel
+-- model (ItemModels.BuildHeld, the Bag look, feasts = a giant bone-in meat / fish) welded in the right fist; each bite
+-- of its clip (AnimClips Food_Eat_S / _M / _L `bites`) takes blocks away and it is gone at the clip's end. The eater's
+-- client plays the clip (it replicates); every client near adds crumbs, crunch and chewing faces (reliable FX
+-- FoodEat, Controllers/FoodEat). The heal stays instant in UseItem, so this is only the show: an attack, a skill or a
+-- dash puts the food away (the hand is needed), walking and being hit do not (the clip is upper body only).
+local ItemModels = require(Shared.Modules.ItemModels)
+local AnimClips = require(Shared.Config.AnimClips)
+local eating = {} -- player -> { model }
+local EAT_CANCEL = { Attack = true, Swing = true, CastSkill = true, ChannelStart = true, Dash = true }
+
+local function stopEating(player)
+	local e = eating[player]
+	eating[player] = nil
+	if e and e.model then
+		e.model:Destroy()
+	end
+end
+
+local function eatScene(player, def)
+	local h = ItemModels.Held(def)
+	local clipName = h and ("Food_Eat_" .. h.tier)
+	local clip = clipName and AnimClips[clipName]
+	local char = player.Character
+	local hand = char and char:FindFirstChild("RightHand")
+	if not (clip and hand) then
+		return
+	end
+	stopEating(player)
+	local bites = clip.bites or {}
+	local m = ItemModels.BuildHeld(def, #bites)
+	if not m then
+		return
+	end
+	local grip = hand.CFrame * (h.bowl and ItemModels.BOWL_MOUNT or ItemModels.HAND_MOUNT)
+	local vol, best = {}, nil -- the crumbs take the colour most of the food is
+	for _, p in ipairs(m:GetChildren()) do
+		if p:IsA("BasePart") then
+			p.CFrame = grip * p.CFrame
+			p.Anchored = false
+			p.Massless = true
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = hand, p
+			w.Parent = p
+			if p:GetAttribute("Bite") then
+				local k = p.Color:ToHex()
+				vol[k] = (vol[k] or 0) + p.Size.X * p.Size.Y * p.Size.Z
+				if not best or vol[k] > vol[best] then
+					best = k
+				end
+			end
+		end
+	end
+	m.Parent = char
+	local e = { model = m }
+	eating[player] = e
+	for i, t in ipairs(bites) do
+		task.delay(t, function()
+			if eating[player] ~= e then
+				return
+			end
+			for _, p in ipairs(m:GetChildren()) do
+				if p:GetAttribute("Bite") == i then
+					p:Destroy()
+				end
+			end
+		end)
+	end
+	task.delay(clip.keys[#clip.keys].t, function()
+		if eating[player] == e then
+			stopEating(player)
+		end
+	end)
+	Net.FX("FoodEat", { char = char, clip = clipName, bites = bites, color = best and Color3.fromHex(best) or nil }, hand.Position, 200)
+end
+
 function Inv.Init(registry)
 	R = registry
 end
@@ -607,12 +683,21 @@ local function setup()
 		if not (def.shipRepair and math.random() < (dd and dd.plankSave or 0)) then
 			Inv.RemoveUid(player, entry.uid, 1)
 		end
+		if def.heal and ItemModels.Held(def) then
+			eatScene(player, def) -- 0.1.407: take it out and eat it (the heal above is already in)
+		end
 		local root = R.PlayerService.Root(player)
 		if root then
 			Net.FX("UseItem", { pos = root.Position, id = def.id }, root.Position, 200)
 		end
 		return true
 	end, 0.2)
+	-- 0.1.407: an attack, a skill or a dash puts the food away (the hand is needed)
+	Net.AfterHandle(function(player, action)
+		if EAT_CANCEL[action] and eating[player] then
+			stopEating(player)
+		end
+	end)
 
 	Net.Handle("InsertCard", function(player, data)
 		local p = profile(player)

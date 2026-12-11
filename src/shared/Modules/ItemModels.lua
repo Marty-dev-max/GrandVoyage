@@ -1371,6 +1371,100 @@ function IM.Build(def)
 	return m
 end
 
+-- ===== held food (0.1.407, owner: "เวลากินเนื้อเติมเลือด เราให้หยิบเนื้อขึ้นมากินตามขนาดของเนื้อที่กิน") =====
+-- The eat scene (InventoryService eatScene + client Controllers/FoodEat) puts the item's own voxel model in the right
+-- fist. Per base food: recipe (the Bag one unless a feast, which you cannot hold: a giant bone-in meat / a giant fish
+-- instead), tier = clip size (Food_Eat_S / _M / _L in Config/AnimClips), len = longest side in studs, grip = the
+-- voxel the fist closes on, axis = from the grip towards the food (it ends up pointing out of the thumb), keep =
+-- colours that are never eaten (bone, stick, bowl), topOnly = only blocks above this voxel height (the stew).
+local HELD = {
+	MeatOnBone = { tier = "S", len = 1.7, grip = Vector3.new(8.5, 0, 0), axis = Vector3.new(-1, 0, 0) },
+	RoastShank = { tier = "M", len = 2.3, recipe = { "meat", { roast = true, big = true } }, grip = Vector3.new(8.5, 0, 0), axis = Vector3.new(-1, 0, 0) },
+	BigFeast = { tier = "L", len = 3.7, recipe = { "meat", { roast = true, big = true } }, grip = Vector3.new(8.5, 0, 0), axis = Vector3.new(-1, 0, 0) },
+	GrilledFish = { tier = "S", len = 2.1, grip = Vector3.new(11, 0.9, 0), axis = Vector3.new(-1, 0, 0) },
+	LeviathanFeast = { tier = "L", len = 3.9, recipe = { "fish", { cooked = true } }, grip = Vector3.new(11, 0.9, 0), axis = Vector3.new(-1, 0, 0) },
+	PepperSkewer = { tier = "S", len = 1.9, grip = Vector3.new(0, -9, 0), axis = Vector3.new(0, 1, 0) },
+	FishStew = { tier = "M", len = 1.6, grip = Vector3.new(0, -5, 0), axis = Vector3.new(0, 1, 0), topOnly = 0, bowl = true },
+}
+IM.HELD = HELD
+local KEEP = { P.bone, P.woodL }
+-- RightHand CFrame * HAND_MOUNT = the grip: the bone / stick runs through the fist front to back, the food points
+-- across the palm towards the body and a little forward: in the bite pose it lies across the mouth (checked in
+-- tools/export_pose.luau renders, "./ItemId" spec); a bowl sits on the palm
+IM.HAND_MOUNT = CFrame.new(0, -0.2, 0.3) * CFrame.Angles(0, math.rad(40), math.rad(90))
+IM.BOWL_MOUNT = CFrame.new(0, -0.1, -0.35) * CFrame.Angles(math.rad(-60), 0, 0)
+
+-- Held(def) -> the HELD entry of this food (cooked "_2" / "_3" dishes use their plain one) or nil
+function IM.Held(def)
+	if not def or not def.heal or def.healSp then
+		return nil
+	end
+	return HELD[def.cookedFrom or def.id]
+end
+
+local function nearColor(a, b)
+	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.02
+end
+
+-- BuildHeld(def) -> Model, entry: the pivot is the grip (origin), the food points up +Y from it, longest side = len.
+-- Edible blocks carry attribute Bite = 1..bites (1 = eaten first: the far end); the rest is the bone / stick / bowl.
+function IM.BuildHeld(def, bites)
+	local h = IM.Held(def)
+	if not h then
+		return nil
+	end
+	local V = IM.Canvas()
+	local rec = h.recipe or RECIPE[def.cookedFrom or def.id]
+	R[rec[1]](V, rec[2])
+	local m = V:model("EatingFood")
+	-- turn the axis to +Y about the grip, then scale so the longest side is len
+	local a = h.axis.Unit
+	local rot = a:Dot(Vector3.new(0, 1, 0)) > 0.999 and CFrame.new() or CFrame.fromAxisAngle(a:Cross(Vector3.new(0, 1, 0)).Unit, math.acos(math.clamp(a:Dot(Vector3.new(0, 1, 0)), -1, 1)))
+	local T = rot * CFrame.new(-h.grip * IM.VOX)
+	local lo, hi = Vector3.new(1e9, 1e9, 1e9), Vector3.new(-1e9, -1e9, -1e9)
+	local parts = {}
+	for _, p in ipairs(m:GetChildren()) do
+		if p:IsA("BasePart") then
+			local cf = T * p.CFrame
+			-- the box of a turned block: the axis turns are multiples of 90 degrees here, so its size swaps axes
+			local s = cf:VectorToWorldSpace(p.Size)
+			s = Vector3.new(math.abs(s.X), math.abs(s.Y), math.abs(s.Z))
+			lo = Vector3.new(math.min(lo.X, cf.Position.X - s.X / 2), math.min(lo.Y, cf.Position.Y - s.Y / 2), math.min(lo.Z, cf.Position.Z - s.Z / 2))
+			hi = Vector3.new(math.max(hi.X, cf.Position.X + s.X / 2), math.max(hi.Y, cf.Position.Y + s.Y / 2), math.max(hi.Z, cf.Position.Z + s.Z / 2))
+			table.insert(parts, { p = p, cf = cf })
+		end
+	end
+	local ext = hi - lo
+	local k = h.len / math.max(ext.X, ext.Y, ext.Z, 0.01)
+	local edible = {}
+	for _, e in ipairs(parts) do
+		local p, cf = e.p, e.cf
+		p.Size = p.Size * k
+		p.CFrame = CFrame.new(cf.Position * k) * cf.Rotation
+		p.Massless = true
+		local keep = false
+		for _, c in ipairs(KEEP) do
+			keep = keep or nearColor(p.Color, c)
+		end
+		if h.topOnly and cf.Position.Y < (h.topOnly - h.grip.Y) * IM.VOX - 0.01 then
+			keep = true
+		end
+		if not keep then
+			table.insert(edible, { p = p, d = cf.Position.Magnitude })
+		end
+	end
+	-- the far end goes first; each bite takes an equal share of the edible blocks
+	table.sort(edible, function(x, y)
+		return x.d > y.d
+	end)
+	bites = math.max(1, bites or 3)
+	for i, e in ipairs(edible) do
+		e.p:SetAttribute("Bite", math.min(bites, math.floor((i - 1) / #edible * bites) + 1))
+	end
+	m:SetAttribute("Tier", h.tier)
+	return m, h
+end
+
 -- every id this module knows how to draw (the contact sheet / tests)
 IM.Recipes = R
 return IM

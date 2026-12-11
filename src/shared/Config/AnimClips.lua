@@ -1053,6 +1053,60 @@ C.Fruit_Eat = { rig = "R15", priority = "Action", strike = 2.2, trail = false, k
 	{ t = 2.7, pose = { UpperTorso = { -10, 0, 0 }, RightUpperArm = { 70, 0, -30 }, RightLowerArm = { 120, 0, 0 }, Head = { 2, 8, 0 } } },
 	{ t = 2.95 },
 } }
+-- 0.1.407 eating food (owner: "หยิบเนื้อขึ้นมากินตามขนาดของเนื้อที่กิน"): the item's own voxel model sits in the right
+-- fist (ItemModels.BuildHeld, InventoryService eatScene) and these clips raise it, bite (the bitten blocks vanish on
+-- `bites`), pull it away to chew and lower it. Upper body only: you can walk while you eat. S = a snack (2 bites),
+-- M = a big shank / a bowl (3 bites), L = a feast-size bone-in meat held up with both hands (3 big tearing bites).
+-- `bites` = when the teeth close (blocks go, crumbs + crunch); the clip length is the last key.
+local FOOD_LIFT = { RightUpperArm = { 48, 0, -16 }, RightLowerArm = { 96, 0, 0 }, Head = { -4, 0, 0 } }
+local FOOD_BITE = { RightUpperArm = { 58, 0, -26 }, RightLowerArm = { 122, 0, 0 }, Head = { -10, 0, 0 }, UpperTorso = { -5, 0, 0 } }
+local FOOD_CHEW = { RightUpperArm = { 34, 0, -14 }, RightLowerArm = { 92, 0, 0 }, Head = { -2, 0, 0 } }
+C.Food_Eat_S = { rig = "R15", priority = "Action", strike = 0.4, trail = false, bites = { 0.4, 0.82 }, keys = {
+	{ t = 0 },
+	{ t = 0.22, pose = FOOD_LIFT },
+	{ t = 0.4, pose = FOOD_BITE },
+	{ t = 0.54, pose = with(FOOD_CHEW, { Head = { 4, 0, 0 } }) },
+	{ t = 0.68, pose = FOOD_LIFT },
+	{ t = 0.82, pose = FOOD_BITE },
+	{ t = 0.96, pose = with(FOOD_CHEW, { Head = { 4, 0, 0 } }) },
+	{ t = 1.1, pose = with(FOOD_CHEW, { Head = { -3, 0, 0 } }) },
+	{ t = 1.24, pose = with(FOOD_CHEW, { Head = { 3, 0, 0 } }) },
+	{ t = 1.45 },
+} }
+C.Food_Eat_M = { rig = "R15", priority = "Action", strike = 0.42, trail = false, bites = { 0.42, 0.86, 1.3 }, keys = {
+	{ t = 0 },
+	{ t = 0.24, pose = FOOD_LIFT },
+	{ t = 0.42, pose = FOOD_BITE },
+	{ t = 0.58, pose = with(FOOD_CHEW, { Head = { 5, 0, 0 } }) },
+	{ t = 0.72, pose = FOOD_LIFT },
+	{ t = 0.86, pose = with(FOOD_BITE, { Head = { -12, 6, 0 } }) },
+	{ t = 1.02, pose = with(FOOD_CHEW, { Head = { 5, 0, 0 } }) },
+	{ t = 1.16, pose = FOOD_LIFT },
+	{ t = 1.3, pose = with(FOOD_BITE, { Head = { -12, -6, 0 } }) },
+	{ t = 1.46, pose = with(FOOD_CHEW, { Head = { 4, 0, 0 } }) },
+	{ t = 1.62, pose = with(FOOD_CHEW, { Head = { -3, 0, 0 } }) },
+	{ t = 1.85 },
+} }
+-- feast size: the left hand comes up under the meat, the head tears sideways on each bite
+local FEAST_LIFT = { RightUpperArm = { 52, 0, -10 }, RightLowerArm = { 88, 0, 0 }, LeftUpperArm = { 40, 0, 20 }, LeftLowerArm = { 80, 0, 0 }, Head = { -2, 0, 0 } }
+local FEAST_BITE = { RightUpperArm = { 60, 0, -20 }, RightLowerArm = { 108, 0, 0 }, LeftUpperArm = { 48, 0, 26 }, LeftLowerArm = { 92, 0, 0 },
+	Head = { -8, 0, 0 }, UpperTorso = { -6, 0, 0 } }
+local FEAST_TEAR = { RightUpperArm = { 44, 0, -12 }, RightLowerArm = { 90, 0, 0 }, LeftUpperArm = { 36, 0, 20 }, LeftLowerArm = { 78, 0, 0 },
+	Head = { 6, -18, -6 }, UpperTorso = { 2, -6, 0 } }
+C.Food_Eat_L = { rig = "R15", priority = "Action", strike = 0.5, trail = false, bites = { 0.5, 1.08, 1.66 }, keys = {
+	{ t = 0 },
+	{ t = 0.3, pose = FEAST_LIFT },
+	{ t = 0.5, pose = FEAST_BITE },
+	{ t = 0.68, pose = FEAST_TEAR },
+	{ t = 0.86, pose = FEAST_LIFT },
+	{ t = 1.08, pose = FEAST_BITE },
+	{ t = 1.26, pose = with(FEAST_TEAR, { Head = { 6, 18, 6 }, UpperTorso = { 2, 6, 0 } }) },
+	{ t = 1.44, pose = FEAST_LIFT },
+	{ t = 1.66, pose = FEAST_BITE },
+	{ t = 1.84, pose = FEAST_TEAR },
+	{ t = 2.02, pose = with(FEAST_LIFT, { Head = { 4, 0, 0 } }) },
+	{ t = 2.3 },
+} }
 -- Slingshot Launch: braced and leaning back while both arms hold the far point, then flying arms-first after them
 C.Bounce_SlingGrab = { rig = "R15", loop = true, priority = "Action", length = 0.4, keys = {
 	{ t = 0, pose = { RightUpperArm = { 98, 0, -6 }, LeftUpperArm = { 98, 0, 6 }, UpperTorso = { 16, 0, 0 }, Head = { -10, 0, 0 },

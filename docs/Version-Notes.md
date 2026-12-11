@@ -6014,3 +6014,23 @@ New version notes go at the END of the remake section.
     the species default. Assumption to check in Studio (lane 74): a MeshPart's Color shows through the transparent
     pixels of its TextureID (a Blender render with the same overlay maths looked right). Not checked in
     Studio yet.
+  * 0.1.407-remake (owner: "เวลากินเนื้อเติมเลือด เราให้หยิบเนื้อขึ้นมากินตามขนาดของเนื้อที่กิน ทำโมเดลออกมาด้วย"): eating
+    food shows the food. `ItemModels.HELD` / `Held(def)` / `BuildHeld(def, bites)`: per base food (cooked _2/_3 use
+    the plain one) a recipe (the Bag one; feasts cannot be held, so BigFeast = a giant roast bone-in meat and
+    LeviathanFeast = a giant grilled fish), tier S/M/L, len (longest side, studs), grip voxel, axis (grip -> food),
+    keep colours (bone, stick) and topOnly (stew: only the soup is eaten). The model pivots on the grip, food along +Y;
+    edible blocks get attr Bite = 1..n, far end first. `IM.HAND_MOUNT` (RightHand * CFrame(0, -0.2, 0.3) *
+    Angles(0, 40, 90)) lays it across the mouth in the bite pose, `BOWL_MOUNT` for the stew; picked from
+    tools/export_pose.luau renders (new spec suffix "/ItemId" draws the food in the fist with the bites taken before
+    t; env GV_MOUNT "x,y,z,rx,ry,rz" tries another grip). Clips `Food_Eat_S` (1.45 s, 2 bites), `_M` (1.85 s, 3),
+    `_L` (2.3 s, 3 tearing bites, left hand under the meat), upper body only (walking works), field `bites`.
+    Server `InventoryService.eatScene` (UseItem, after the heal, which stays instant): welds BuildHeld in the
+    RightHand (WeldConstraint like FruitService putInHand), destroys the Bite=i blocks at bites[i], the model at the
+    clip end, reliable FX `FoodEat` { char, clip, bites, color = most of the food }. Interrupts: Attack / Swing /
+    CastSkill / ChannelStart / Dash put the food away (Net.AfterHandle), walking and being hit do not (the heal is
+    already in, so this only cuts the show). Client `Controllers/FoodEat` (VFX handlers.FoodEat): the eater plays the
+    clip (stops it when the model goes early), every client: Bite / Chew faces, crumbs in the food colour + the
+    EatFood sound per bite (pitch up a little each bite), right-hand drawn weapon hidden locally meanwhile; VFX
+    itemSound no longer plays EatFood on use for held foods. test.luau: every heal food has a held model + a clip
+    whose bites each take blocks. Preview: docs/screenshots/food_eat_preview.png. Clips need uploading (Studio
+    open_cloud_invoke) or the runtime copy plays only on the eater's own screen.

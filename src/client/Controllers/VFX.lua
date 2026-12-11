@@ -1643,6 +1643,10 @@ end
 handlers.FruitEat = function(d)
 	require(script.Parent.FruitEat).Play(d)
 end
+-- 0.1.407: eating food (raise, bites, crumbs + crunch, chewing faces: Controllers/FoodEat)
+handlers.FoodEat = function(d)
+	require(script.Parent.FoodEat).Play(d)
+end
 handlers.LevelUp = function(d)
 	local gold, pale = Color3.fromRGB(255, 215, 80), Color3.fromRGB(255, 245, 200)
 	-- glowing cubes bursting out and floating up around the character (voxel level up)
@@ -2749,6 +2753,7 @@ end
 
 -- 0.1.391 (owner: every action has a sound): which sound an item use makes (Config/Items flags)
 local itemDefs
+local ItemModels = require(ReplicatedStorage.Shared.Modules.ItemModels) -- 0.1.407 held food (Held)
 local function itemSound(id, cook)
 	if cook then
 		return "CookSizzle"
@@ -2766,7 +2771,8 @@ local function itemSound(id, cook)
 	elseif def.healSp then
 		return "Potion" -- juice, grog, kegs
 	elseif def.heal then
-		return "EatFood"
+		-- 0.1.407: food you take out and eat crunches on every bite (Controllers/FoodEat) instead of one sound here
+		return not ItemModels.Held(def) and "EatFood" or nil
 	elseif def.allyHeal or def.cure then
 		return "Heal"
 	elseif def.expBoost then

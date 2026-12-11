@@ -126,6 +126,7 @@ Net.ReliableFX = {
 	BatteryShell = true, -- O8: a fort gun fires at your ship (warning shot or real shell; the landing marker is a Telegraph)
 	SovereignRise = true, WallWard = true, -- 0.1.129 council: the ruler unmasks (every sky darkens); the Crimson Wall Ward strikes
 	FruitEat = true, -- 0.1.248 F7: the fruit-eating scene (Controllers/FruitEat)
+	FoodEat = true, -- 0.1.407: eating food (the clip, bites, crumbs: Controllers/FoodEat)
 	Cuffed = true, CuffsBreak = true, JailDoor = true, -- F5b: Marine handcuffs + jail (Controllers/Cuffs)
 	BeastFX = true, -- Sea Beasts v2: body moves (coil, lure, gulp, wave, enrage) drawn by Controllers/BeastBody
 	TokiRoar = true, TokiClash = true, -- 0.1.265: Conqueror's Roar (dims the world, shoves, knocks out) + two Roars clash

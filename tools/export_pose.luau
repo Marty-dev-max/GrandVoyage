@@ -34,6 +34,8 @@ local VC = req(RS.Shared.Modules.VoxelChar)
 local Looks = req(RS.Shared.Config.Looks)
 local Clips = req(RS.Shared.Config.AnimClips)
 local AnimBuild = req(RS.Shared.Modules.AnimBuild)
+local ItemModels = req(RS.Shared.Modules.ItemModels)
+local Items = req(RS.Shared.Config.Items).Items
 local PARENT = AnimBuild.R15_PARENT
 local REST = VC.Rest
 
@@ -129,7 +131,7 @@ for i = 2, #process.args do
 	-- 0.1.226: "A+B@t" layers clips (A wins, B fills the parts A leaves out: an attack over the standing legs, like the
 	-- Action priority over the Idle legs in game); a label is framed gold when
 	-- t is the first clip's strike frame
-	local names, t, wep = string.match(spec, "^([%w_%+]+)@?([%d%.]*):?(%w*)$")
+	local names, t, wep, food = string.match(spec, "^([%w_%+]+)@?([%d%.]*):?(%w*)/?([%w_]*)$")
 	assert(names, "bad spec " .. spec)
 	local list = string.split(names, "+")
 	local name = list[1]
@@ -168,6 +170,32 @@ for i = 2, #process.args do
 			if w.head then
 				local tip = pivot * CFrame.new(0, 0, -(1 - grip) * len + w.head.Z / 2)
 				table.insert(out.parts, { pose = n, kind = "weapon", cf = cfArr(tip), size = { w.head.X, w.head.Y, w.head.Z }, color = { 0.55, 0.42, 0.3 } })
+			end
+		end
+		-- 0.1.407 "/ItemId": the food in the right fist (ItemModels.BuildHeld on IM.HAND_MOUNT), bites taken before t gone
+		if food ~= "" then
+			local def = assert(Items[food], "no item " .. food)
+			local bites = clip.bites or {}
+			local fm, h = ItemModels.BuildHeld(def, #bites)
+			assert(fm, "not a held food " .. food)
+			local eaten = 0
+			for _, bt in bites do
+				if t >= bt + 0.02 then
+					eaten += 1
+				end
+			end
+			local mount = h.bowl and ItemModels.BOWL_MOUNT or ItemModels.HAND_MOUNT
+			local env = process.env.GV_MOUNT -- "x,y,z,rx,ry,rz" (studs, degrees) to try another grip
+			if env and env ~= "" then
+				local v = string.split(env, ",")
+				mount = CFrame.new(tonumber(v[1]), tonumber(v[2]), tonumber(v[3])) * CFrame.Angles(math.rad(tonumber(v[4])), math.rad(tonumber(v[5])), math.rad(tonumber(v[6])))
+			end
+			local grip = off * world.RightHand * mount
+			for _, b in fm:GetChildren() do
+				if b:IsA("BasePart") and (b:GetAttribute("Bite") or math.huge) > eaten then
+					local c = b.Color
+					table.insert(out.parts, { pose = n, cf = cfArr(grip * b.CFrame), size = { b.Size.X, b.Size.Y, b.Size.Z }, color = { c.R, c.G, c.B } })
+				end
 			end
 		end
 		table.insert(out.labels, { x = n * 7, text = names .. "@" .. t, strike = clip.strike ~= nil and math.abs(t - clip.strike) < 1e-3 })

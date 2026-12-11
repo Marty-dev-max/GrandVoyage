@@ -1487,6 +1487,40 @@ do
 	end
 	print("  fruits v3 F7:", errors == 0, nFaces, "faces")
 end
+-- 0.1.407 eating food: every food that heals has a held model (ItemModels.BuildHeld) and a Food_Eat clip whose bites
+-- each take blocks away, all before the clip ends
+do
+	local IM = req(Shared.Modules.ItemModels)
+	local Clips = req(Shared.Config.AnimClips)
+	local n = 0
+	for id, def in pairs(req(Shared.Config.Items).Items) do
+		if def.kind == "Consumable" and def.heal and not def.healSp then
+			local h = IM.Held(def)
+			check(h ~= nil, "held food model for " .. id)
+			local clip = h and Clips["Food_Eat_" .. h.tier]
+			check(h == nil or (clip and clip.bites and #clip.bites >= 2), "Food_Eat clip with bites for " .. id)
+			if clip and clip.bites then
+				local ok, m = pcall(IM.BuildHeld, def, #clip.bites)
+				check(ok and m ~= nil, "BuildHeld " .. id .. ": " .. tostring(m))
+				if ok and m then
+					local bitten = {}
+					for _, p in m:GetChildren() do
+						local b = p:GetAttribute("Bite")
+						if b then
+							bitten[b] = true
+						end
+					end
+					for i = 1, #clip.bites do
+						check(bitten[i] == true, id .. " bite " .. i .. " takes blocks")
+					end
+				end
+				check(clip.bites[#clip.bites] < clip.keys[#clip.keys].t, "Food_Eat bites inside the clip (" .. id .. ")")
+				n += 1
+			end
+		end
+	end
+	print("  eating food:", errors == 0, n, "foods")
+end
 -- Fruits v3 F5b: Marine handcuffs + Navy jails + ARREST / SPARE
 do
 	local M = GameConfig.Marine

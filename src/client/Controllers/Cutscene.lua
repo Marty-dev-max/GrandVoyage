@@ -439,8 +439,12 @@ function Build.rowboat(folder, o)
 	for _, z in ipairs({ -1.4, 1.2 }) do
 		part(m, CFrame.new(0, 0.2, z), V3(2.5, 0.2, 0.7), hex("8a6a4a"), W)
 	end
-	for _, sx in ipairs({ -1, 1 }) do -- oars resting in the locks
-		part(m, CFrame.new(sx * 2.4, 0.3, 0.6) * CFrame.Angles(0, rad(sx * 70), rad(sx * -12)), V3(0.18, 0.18, 4.4), hex("9a7a52"), Enum.Material.Wood)
+	for _, sx in ipairs({ -1, 1 }) do -- oars in the locks (cutscenes v3: driven by the rower's hands, see rowOars)
+		local oar = part(m, CFrame.new(sx * 2.4, 0.3, 0.6) * CFrame.Angles(0, rad(sx * 70), rad(sx * -12)), V3(0.18, 0.18, 4.4), hex("9a7a52"), Enum.Material.Wood)
+		oar.Name = sx < 0 and "OarL" or "OarR"
+		local blade = part(m, oar.CFrame * CFrame.new(0, 0, -2.0), V3(0.5, 0.08, 1.1), hex("8a6a44"), Enum.Material.Wood)
+		blade.Name = sx < 0 and "BladeL" or "BladeR"
+		part(m, CFrame.new(sx * 1.35, 0.72, 0.6), V3(0.22, 0.25, 0.22), hex("3a3a40"), Enum.Material.Metal) -- the oarlock
 	end
 	if o.lantern then
 		cyl(m, CFrame.new(0, 1.4, -2.6), 2.4, 0.16, hex("3a2a1c"), Enum.Material.Wood)
@@ -452,22 +456,58 @@ function Build.rowboat(folder, o)
 end
 
 -- a WANTED poster drawn on a part's front (-Z) face. opt: face = captain | red, dark = a shadowed future target,
--- amount, text (a name line)
-local function posterGui(p, o)
+-- amount, text (a name line). cutscenes v3 (owner: "the wanted poster needs real detail: paper, a picture, name and
+-- bounty; its target should be a boss that exists on the map"): aged paper (yellowed edges, stains, a torn corner,
+-- a nail), WANTED / DEAD OR ALIVE, a framed portrait, the name, BOUNTY + the sum in Doubloons. opt.target = a
+-- monster id: its real model (UI.MonsterModel, the boss kit when loaded) photographed head-and-shoulders in sepia,
+-- named from Config/Monsters. slice = { i, n }: this part shows strip i (0-based, top first) of n of the same sheet.
+local MonstersCfg = require(Shared.Config.Monsters)
+local function posterGui(p, o, slice)
 	local gui = New("SurfaceGui", { Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 40,
 		LightInfluence = 1, Parent = p })
-	local function t(text, y, h, color)
-		New("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, h), Position = UDim2.fromScale(0, y), Text = text,
-			FontFace = FRED, TextScaled = true, TextColor3 = color or hex("3a2414"), Parent = gui })
+	local i, n = slice and slice[1] or 0, slice and slice[2] or 1
+	local canvas = New("Frame", { BackgroundColor3 = hex(o.paper or "efe0bc"), BorderSizePixel = 0, Size = UDim2.fromScale(1, n),
+		Position = UDim2.fromScale(0, -i), Parent = gui })
+	New("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, hex("d8c090")), ColorSequenceKeypoint.new(0.12, hex("f2e4c2")),
+		ColorSequenceKeypoint.new(0.85, hex("eadab2")), ColorSequenceKeypoint.new(1, hex("c8a874")) }), Parent = canvas })
+	local inner = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.9, 0.93), Parent = canvas })
+	New("UIStroke", { Color = hex("6a4a2a"), Thickness = 2, Transparency = 0.25, Parent = inner }) -- the printed border
+	local function t(text, y, h, color, x, w, font)
+		return New("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(w or 1, h), Position = UDim2.fromScale(x or 0, y), Text = text,
+			FontFace = font or FRED, TextScaled = true, TextColor3 = color or hex("3a2414"), Parent = canvas })
 	end
-	t("WANTED", 0.03, 0.14)
-	local face = New("Frame", { BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.2),
-		Size = UDim2.fromScale(0.62, 0.46), BackgroundColor3 = o.dark and hex("1a1614") or hex("e8d4b0"), Parent = gui })
+	t("WANTED", 0.035, 0.13)
+	t("DEAD OR ALIVE", 0.165, 0.045, hex("5a3a20"), 0.2, 0.6)
+	local frame = New("Frame", { BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.22),
+		Size = UDim2.fromScale(0.68, 0.43), BackgroundColor3 = o.dark and hex("1a1614") or hex("d8c098"), Parent = canvas })
+	New("UIStroke", { Color = hex("3a2414"), Thickness = 3, Parent = frame })
+	local def = o.target and MonstersCfg[o.target]
+	local photo = false
+	if def and not o.dark then -- the real boss, sepia, head and shoulders
+		local ok, m = pcall(UI.MonsterModel, o.target)
+		if ok and m then
+			local vp = New("ViewportFrame", { BackgroundColor3 = hex("cdb58c"), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1),
+				Ambient = Color3.fromRGB(150, 120, 90), LightColor = Color3.fromRGB(255, 230, 190), LightDirection = Vector3.new(-0.5, -0.8, -0.6),
+				ImageColor3 = Color3.fromRGB(235, 205, 160), Parent = frame })
+			m:PivotTo(CFrame.new())
+			m.Parent = vp
+			local box, ext = m:GetBoundingBox()
+			local cam = Instance.new("Camera")
+			cam.FieldOfView = 26
+			local head = box.Position + Vector3.new(0, ext.Y * 0.3, 0)
+			local dist = ext.X * 0.95 / math.tan(math.rad(13))
+			cam.CFrame = CFrame.lookAt(head + Vector3.new(dist * 0.18, ext.Y * 0.04, -dist), head)
+			cam.Parent = vp
+			vp.CurrentCamera = cam
+			photo = true
+		end
+	end
 	if o.dark then
-		t("?", 0.26, 0.3, hex("8a7a60"))
-	else
+		t("?", 0.3, 0.26, hex("8a7a60"))
+	elseif not photo then
 		local skin = o.face == "red" and hex("c8906c") or hex("e0b088")
-		local f = New("Frame", { BorderSizePixel = 0, Position = UDim2.fromScale(0.2, 0.22), Size = UDim2.fromScale(0.6, 0.7), BackgroundColor3 = skin, Parent = face })
+		local f = New("Frame", { BorderSizePixel = 0, Position = UDim2.fromScale(0.2, 0.22), Size = UDim2.fromScale(0.6, 0.7), BackgroundColor3 = skin, Parent = frame })
 		New("Frame", { BorderSizePixel = 0, Position = UDim2.fromScale(-0.05, -0.12), Size = UDim2.fromScale(1.1, 0.3),
 			BackgroundColor3 = o.face == "red" and hex("b02a24") or hex("2a2420"), Parent = f }) -- bandana / hat
 		for _, x in ipairs({ 0.18, 0.62 }) do
@@ -475,13 +515,32 @@ local function posterGui(p, o)
 		end
 		New("Frame", { BorderSizePixel = 0, Position = UDim2.fromScale(0.25, 0.7), Size = UDim2.fromScale(0.5, 0.08), BackgroundColor3 = hex("5a2a20"), Parent = f })
 	end
-	if o.text then
-		t(o.text, 0.67, 0.08)
+	local name = o.text or (def and string.upper(def.name))
+	if name then
+		t(name, 0.67, 0.07)
 	end
-	t(o.amount or "???", 0.76, 0.16, hex("7a1e14"))
+	t("BOUNTY", 0.745, 0.04, hex("5a3a20"), 0.3, 0.4)
+	t(o.amount or "???", 0.78, 0.12, hex("7a1e14"))
+	t("DOUBLOONS", 0.9, 0.035, hex("5a3a20"), 0.3, 0.4)
+	-- age: coffee-brown stains, a torn corner, the nail it hangs from
+	local rnd = Random.new(#(name or "") * 7 + #(o.amount or ""))
+	for _ = 1, 3 do
+		local d = rnd:NextNumber(0.08, 0.2)
+		local st = New("Frame", { BorderSizePixel = 0, BackgroundColor3 = hex("8a6438"), BackgroundTransparency = rnd:NextNumber(0.82, 0.9),
+			Position = UDim2.fromScale(rnd:NextNumber(0.02, 0.85), rnd:NextNumber(0.05, 0.9)), Size = UDim2.fromScale(d, d * 0.75), Parent = canvas })
+		New("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = st })
+	end
+	local tear = New("Frame", { BorderSizePixel = 0, BackgroundColor3 = hex("2a1e14"), AnchorPoint = Vector2.new(0.5, 0.5), Rotation = 45,
+		Position = UDim2.fromScale(1, 1), Size = UDim2.fromScale(0.16, 0.12), Parent = canvas })
+	tear.BackgroundTransparency = 0.6
+	if o.nail ~= false then
+		local nail = New("Frame", { BorderSizePixel = 0, BackgroundColor3 = hex("4a4a50"), AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.018), Size = UDim2.fromScale(0.05, 0.0375), Parent = canvas })
+		New("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = nail })
+	end
 	if o.seal then -- the Navy's anchor seal, bottom right
 		local sl = New("Frame", { BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.84, 0.88),
-			Size = UDim2.fromScale(0.22, 0.165), BackgroundColor3 = hex("2c468c"), Parent = gui })
+			Size = UDim2.fromScale(0.22, 0.165), BackgroundColor3 = hex("2c468c"), Parent = canvas })
 		New("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = sl })
 		New("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "M", FontFace = FRED, TextScaled = true,
 			TextColor3 = hex("e8e0c0"), Parent = sl })
@@ -489,20 +548,99 @@ local function posterGui(p, o)
 	return gui
 end
 
+-- cutscenes v3 (owner: "when the poster is pulled off the wall and carried, it moves like paper: flutter, bend"):
+-- a sheet = PAPER_N strips hinged along their edges under a root at the top edge. Flat while it hangs still; once
+-- it moves it bends back against the air and ripples (a wave running down the sheet), more the faster it goes.
+-- Anchored (a prop): strips are placed from the root each frame. Held (welded to a hand): the hold code gives every
+-- strip a Weld GVPaperWeld from the root and the bend writes Weld.C0.
+local PAPER_N = 5
+local function paperSheet(m, rootCF, w, h, o)
+	local root = part(m, rootCF, V3(0.1, 0.1, 0.1), Color3.new(1, 1, 1))
+	root.Transparency = 1
+	root.Name = "PaperRoot"
+	local sh = h / PAPER_N
+	local strips = {}
+	for i = 1, PAPER_N do
+		local sp = part(m, rootCF * CFrame.new(0, -(i - 0.5) * sh, 0), V3(w, sh + 0.015, o.thick or 0.04), hex(o.paper or "efe0bc"), Enum.Material.Fabric)
+		sp:SetAttribute("GVPaperStrip", i)
+		posterGui(sp, o, { i - 1, PAPER_N })
+		strips[i] = sp
+	end
+	local last, speed = nil, 0
+	return function(fq)
+		local pos = root.Position
+		if last then
+			local d = (pos - last.p).Magnitude / math.max(1e-3, fq - last.f)
+			if fq > last.f then
+				speed += (math.clamp(d / 0.3, 0, 1) - speed) * 0.25 -- 0.3 studs / frame (7 studs/s) = full flutter
+			end
+		end
+		last = { p = pos, f = fq }
+		local amp = (o.held and 0.35 or 0) + speed
+		local cur = CFrame.new()
+		for i, sp in ipairs(strips) do
+			local k = i / PAPER_N
+			local a = amp * (6 * k + (5 + 9 * amp) * math.sin(fq * (0.55 + 0.4 * amp) - i * 1.15) * k)
+			cur = cur * CFrame.Angles(rad(a), 0, 0)
+			local c = cur * CFrame.new(0, -sh / 2, 0)
+			if root.Anchored then
+				sp.CFrame = root.CFrame * c
+			else
+				local wd = sp:FindFirstChild("GVPaperWeld")
+				if wd then
+					wd.C0 = c
+				end
+			end
+			cur = cur * CFrame.new(0, -sh, 0)
+		end
+	end
+end
+
 function Build.poster(folder, o)
 	local m = newModel(folder, "CutPoster")
 	local k = o.size or 1
-	local p = part(m, CFrame.new(), V3(2.4 * k, 3.2 * k, 0.05), hex(o.paper or "efe0bc"), Enum.Material.Fabric)
-	posterGui(p, o)
+	local w, h = 2.4 * k, 3.2 * k
+	local bend = paperSheet(m, CFrame.new(0, h / 2, 0), w, h, o)
 	pivotAt(m, CFrame.new())
+	PropAnim[m] = function(fq)
+		bend(fq)
+	end
 	return m
 end
 
--- a poster held at its edge (pivot = the grip)
+-- a poster held at its top edge (pivot = the grip); it bends and flutters as it is carried
 function Build.poster_item(folder, o)
 	local m = newModel(folder, "CutPosterItem")
-	local p = part(m, CFrame.new(0, -0.9, -0.5) * CFrame.Angles(rad(-70), 0, rad(o.tilt or 10)), V3(1.6, 2.1, 0.04), hex("efe0bc"), Enum.Material.Fabric)
-	posterGui(p, o)
+	local ho = table.clone(o)
+	ho.held, ho.nail = true, false
+	local bend = paperSheet(m, CFrame.new(0, -0.9, -0.5) * CFrame.Angles(rad(-70), 0, rad(o.tilt or 10)) * CFrame.new(0, 1.05, 0), 1.6, 2.1, ho)
+	pivotAt(m, CFrame.new())
+	PropAnim[m] = function(fq)
+		bend(fq)
+	end
+	return m
+end
+
+-- cutscenes v3 (owner: "the player carries a sack holding someone's head; keep it Roblox-safe: a tied sack with a
+-- round bulge, no gore"): a coarse sack, the neck twisted and tied with rope (pivot = the knot, so it hangs from a
+-- fist), one round head-sized bulge at the bottom, the cloth slack around it. Nothing shows through.
+function Build.headsack(folder, o)
+	local m = newModel(folder, "CutHeadsack")
+	local c = hex(o.color or "9a845e")
+	local dark = c:Lerp(Color3.new(0, 0, 0), 0.18)
+	local F = Enum.Material.Fabric
+	part(m, CFrame.new(0, 0.05, 0), V3(0.32, 0.32, 0.32), hex("6a5030"), F) -- the knot
+	for k, a in ipairs({ -30, 30, 0 }) do -- rope ends
+		part(m, CFrame.new(0.12 * (k - 2), 0.28, 0) * CFrame.Angles(0, 0, rad(a)), V3(0.08, 0.42, 0.08), hex("5a4026"), F)
+	end
+	part(m, CFrame.new(0, -0.2, 0), V3(0.4, 0.3, 0.38), dark, F) -- twisted neck
+	part(m, CFrame.new(0, -0.42, 0), V3(0.62, 0.2, 0.58), c, F) -- gathers
+	part(m, CFrame.new(0, -0.62, 0), V3(0.9, 0.24, 0.86), dark, F)
+	-- the round bulge: a ball inside a loose sleeve of cloth
+	part(m, CFrame.new(0, -1.35, 0), V3(1.42, 1.42, 1.42), c, F, Enum.PartType.Ball)
+	part(m, CFrame.new(0, -1.05, 0), V3(1.25, 0.7, 1.2), c, F)
+	part(m, CFrame.new(0.06, -1.95, 0.04), V3(1.05, 0.3, 1.0), dark, F) -- the sagging bottom
+	part(m, CFrame.new(-0.55, -1.5, 0.3) * CFrame.Angles(0, 0, rad(18)), V3(0.3, 0.7, 0.5), dark, F) -- a fold
 	pivotAt(m, CFrame.new())
 	return m
 end
@@ -2318,12 +2456,21 @@ local function run(def, ctx, opts)
 							base, off = torso, SHOULDER_SACK[side]
 						end
 						lm:PivotTo(base.CFrame * off)
+						local proot = lm:FindFirstChild("PaperRoot")
 						for _, bp in ipairs(lm:GetDescendants()) do
 							if bp:IsA("BasePart") then
+								if proot and bp:GetAttribute("GVPaperStrip") then -- a bending sheet: hinged to its root
+									New("Weld", { Name = "GVPaperWeld", Part0 = proot, Part1 = bp, C0 = proot.CFrame:ToObjectSpace(bp.CFrame), Parent = bp })
+								else
+									New("WeldConstraint", { Part0 = base, Part1 = bp, Parent = bp })
+								end
 								bp.Anchored = false
 								bp.Massless = true
-								New("WeldConstraint", { Part0 = base, Part1 = bp, Parent = bp })
 							end
+						end
+						if PropAnim[lm] then
+							s.heldAnims = s.heldAnims or {}
+							table.insert(s.heldAnims, PropAnim[lm])
 						end
 					end
 				end
@@ -2383,7 +2530,69 @@ local function run(def, ctx, opts)
 	end
 
 	-- where the props are on frame fq (rocking on twos)
-	local function propCF(s, entry, fq)
+	-- cutscenes v3 (owner: "actually rowing, with a stroke rhythm and oars hitting the water (splash)"): a rowboat prop
+-- with oars = "<actor id>" has its oars driven by that rower's hands: each oar runs from the hand through its lock,
+-- the blade sweeps out beyond; during the drive half of the stroke the blade is buried, on the recovery it lifts and
+-- feathers flat. The catch (blade into the water) throws a splash + an oar sound, the release a few drips.
+local SEA_Y = 0
+local function rowOars(s, e, fq)
+	local a
+	for _, x in ipairs(s.actors) do
+		if x.spec.id == e.spec.oars then
+			a = x
+		end
+	end
+	local m = e.model
+	if not (a and a.actor and a.actor.model) then
+		return
+	end
+	local hands = { a.actor.model:FindFirstChild("LeftHand"), a.actor.model:FindFirstChild("RightHand") }
+	local cf = m:GetPivot()
+	local period = e.spec.oarPeriod or 24
+	local ph = ((fq - (e.spec.oarPhase or 0)) % period) / period -- 0 = catch, 0.5 = finish
+	local dip = math.sin(math.min(ph, 0.5) * 2 * math.pi) -- 0..1..0 through the drive
+	local lift = ph > 0.5 and math.sin((ph - 0.5) * 2 * math.pi) or 0
+	e.oarWet = e.oarWet or {}
+	for k, sx in ipairs({ -1, 1 }) do
+		local oar, blade = m:FindFirstChild(sx < 0 and "OarL" or "OarR"), m:FindFirstChild(sx < 0 and "BladeL" or "BladeR")
+		local lock = (cf * CFrame.new(sx * 1.35, 0.8, 0.6)).Position
+		local hand
+		for _, h in ipairs(hands) do
+			if h and (not hand or (h.Position - lock).Magnitude < (hand.Position - lock).Magnitude) then
+				hand = h
+			end
+		end
+		if oar and blade and hand then
+			local hp = hand.Position
+			local flat = Vector3.new(lock.X - hp.X, 0, lock.Z - hp.Z)
+			if flat.Magnitude < 0.05 then
+				flat = cf:VectorToWorldSpace(Vector3.new(sx, 0, 0))
+			end
+			local out = flat.Unit
+			local tipY = SEA_Y + 0.35 - 0.75 * dip + 0.9 * lift
+			local tip = lock + out * 3.4
+			tip = Vector3.new(tip.X, tipY, tip.Z)
+			local mid = (hp + tip) / 2
+			local len = (tip - hp).Magnitude
+			local look = CFrame.lookAt(mid, tip)
+			oar.CFrame = look
+			oar.Size = Vector3.new(0.18, 0.18, len)
+			-- the blade: square to the water while it pulls, feathered flat on the way back
+			local feather = rad(90 * (1 - dip) * (ph > 0.5 and 1 or 0.3))
+			blade.CFrame = CFrame.lookAt(tip - (tip - hp).Unit * 0.5, tip) * CFrame.Angles(0, 0, rad(90) - feather)
+			local wet = tipY < SEA_Y + 0.05
+			if wet and not e.oarWet[k] then
+				burst(s.folder, "splash", Vector3.new(tip.X, SEA_Y + 0.2, tip.Z), 14)
+				Audio.Play(k == 1 and "CutOarStroke" or "CutOarStroke2", { volume = 0.7, pos = tip })
+			elseif not wet and e.oarWet[k] then
+				burst(s.folder, "splash", Vector3.new(tip.X, SEA_Y + 0.1, tip.Z), 5)
+			end
+			e.oarWet[k] = wet
+		end
+	end
+end
+
+local function propCF(s, entry, fq)
 		local p = entry.spec
 		local ids = {}
 		local onCF = p.on and s.propCF[p.on]
@@ -2394,6 +2603,12 @@ local function run(def, ctx, opts)
 			local per = p.rock[3] or 60
 			local ph = fq / per * math.pi * 2
 			cf = cf * CFrame.new(0, 0.9 * math.sin(ph + 0.5), 0) * CFrame.Angles(rad(p.rock[1] * math.sin(ph)), 0, rad(p.rock[2] * math.sin(ph * 0.8 + 1.3)))
+		end
+		-- cutscenes v3: surge = { period, amp, pitch, phase }: a rowed boat runs on in pulses, fastest mid-stroke, and
+		-- noses up a little as the blades pull (period = the rowing clip's cycle in frames)
+		if p.surge then
+			local ph = (fq - (p.surge.phase or 6)) / (p.surge.period or 24) * math.pi * 2
+			cf = cf * CFrame.new(0, 0, -(p.surge.amp or 0.5) * math.sin(ph)) * CFrame.Angles(rad((p.surge.pitch or 1.2) * math.cos(ph)), 0, 0)
 		end
 		-- cutscenes v3: opt.capsize = { from, to, rollDeg, sinkStuds }: the ship rolls over onto its side (about its keel
 		-- line, slow then faster) and settles under the sea
@@ -2443,6 +2658,9 @@ local function run(def, ctx, opts)
 	end
 
 	local function updateProps(s, fq)
+		for _, fn in ipairs(s.heldAnims or {}) do
+			fn(fq)
+		end
 		for _, e in ipairs(s.props) do
 			local cf = propCF(s, e, fq)
 			if e.spec.id then
@@ -2467,6 +2685,9 @@ local function run(def, ctx, opts)
 			e.model:PivotTo(cf)
 			if e.anim then
 				e.anim(fq, cf)
+			end
+			if e.spec.oars then
+				rowOars(s, e, fq)
 			end
 			if e.top and k >= 0 then -- hinge at the break point (0, 13, 5), the spar's centre 10.5 above it
 				local fall = (e.spec.opt or {}).fall or 1 -- cutscenes v3: -1 = the mast falls to port (the way the wave pushes)

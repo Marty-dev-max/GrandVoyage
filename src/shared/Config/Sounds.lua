@@ -383,6 +383,16 @@ add("CutEnvelopeSlam", "SFX", 0.9, "", { id = "rbxassetid://9114348888" }) -- En
 add("CutPaperFlutter", "SFX", 0.7, "", { id = "rbxassetid://9117075371" }) -- Newspaper Flutter 8
 add("CutWingFlaps", "SFX", 0.7, "", { id = "rbxassetid://9113444620" }) -- Bird Wing Flaps Pigeon Two 1
 add("CutWingBurst", "SFX", 0.7, "", { id = "rbxassetid://9125739067" }) -- Pigeon Surges Sudden Bursts Of Birds Flying
+-- Bounty Hunter (cutscenes v3)
+add("CutMusicBounty", "Music", 0.45, "", { looped = true, id = "rbxassetid://1845309388" }) -- Bounty Hunter (APM)
+add("CutBedCave", "Ambience", 0.5, "", { looped = true, id = "rbxassetid://9126190860" }) -- Water Drips Into Filled Bowl Cave Water Drop
+add("CutBedRowboat", "Ambience", 0.55, "", { looped = true, id = "rbxassetid://9118729626" }) -- Rowboat Water Laps 1
+add("CutBedMarket", "Ambience", 0.4, "", { looped = true, id = "rbxassetid://9112841064" }) -- Outdoor Walla 2
+add("CutOarStroke", "SFX", 0.6, "", { id = "rbxassetid://9117137915", vary = 0.06 }) -- Oars Fast Rowing In Water Away At Tail 1
+add("CutOarStroke2", "SFX", 0.6, "", { id = "rbxassetid://9117137917", vary = 0.06 }) -- Oars Fast Rowing In Water Away At Tail 2
+add("CutHammerNail", "SFX", 0.9, "", { id = "rbxassetid://9114756916" }) -- Hammer Nail Into Wood 25
+add("CutPaperTear", "SFX", 0.8, "", { id = "rbxassetid://9117233449" }) -- Paper Tear Tear Heavy Paper Bag Rustle 4
+add("CutSackThud", "SFX", 0.9, "", { id = "rbxassetid://9113477865" }) -- Body Falls 7
 
 -- ===== 0.1.441 ElevenLabs pass (owner bought ElevenLabs, 12 Dec 2026): eleven_text_to_sound_v3 takes, loudness
 -- normalized (peak -1.5 dBFS, mean <= -17 dB, 35 Hz highpass, treble -4 dB on bright ones, 4 ms fade in, short fade out),

@@ -6585,3 +6585,26 @@ New version notes go at the END of the remake section.
       flutter, wing flaps / burst. All ProSoundEffects, listed in Config/Sounds.
     - Voice entries for Halyard and the Cadets in def.voices (used only when CS.Voice = "tts").
     - Checked offline: test.luau ALL CHECKS PASSED, selene 0 errors. NOT checked in Studio.
+  * 0.1.443-remake (owner, 12 Dec, via the coordinator: cutscenes v3, part 3 = Bounty Hunter):
+    - Rowing: a rowboat prop with `oars = "<actor id>"` gets its oars driven by that rower's hands every frame
+      (`rowOars`). Each oar runs from the hand through its lock; the blade sweeps out 3.4 studs beyond. A cycle of
+      `oarPeriod` frames (Cut_Row = 24): the drive buries the blade square, the recovery lifts and feathers it flat.
+      Each catch bursts a splash and plays CutOarStroke / CutOarStroke2; each release leaves a few drips. Prop
+      `surge = {period, amp, pitch, phase}` makes the boat run on in pulses (fastest mid-drive) and nose up on the pull.
+    - Head sack (Roblox-safe): Build.headsack = a coarse sack tied with rope, one round head-sized bulge, no gore.
+      It hangs from the hero's fist while walking into the market (shot 2), thumps onto Old Gaff's table (shot 4,
+      CutSackThud, the coins jump) and lies there on its side (shot 5).
+    - Wanted poster: posterGui is redone as aged paper (yellowed edges via UIGradient, a printed border, stains, a
+      torn corner, a nail), WANTED / DEAD OR ALIVE, a framed portrait, the name, BOUNTY + sum + DOUBLOONS.
+      `opt.target` = a monster id: the portrait is its real model (UI.MonsterModel, the boss kit when loaded) in a
+      sepia ViewportFrame, head and shoulders, named from Config/Monsters. Target = BanditChief ("Bandit Chief
+      Ragmaw", Lv10 boss on Daybreak, has a model kit), 8,000: on the board (shot 3), nailed up fresh (shot 6), and
+      carried off (shot 7).
+    - Paper that moves like paper: posters are PAPER_N = 5 strips hinged under a root at the top edge, each drawing
+      its slice of the same canvas. They lie flat while still; moving, they bend back and a ripple runs down the
+      sheet, more with speed (anchored props: strips placed from the root; held: Weld GVPaperWeld per strip, C0
+      written each frame; the hold code welds only the root to the hand and runs held PropAnims via s.heldAnims).
+    - Score Bounty Hunter (APM). Beds: cave drips, rowboat laps, outdoor market walla, shore. SFX: hammer on nail,
+      paper tear, sack thud, coins, footsteps (ProSoundEffects).
+    - Checked offline: test.luau ALL CHECKS PASSED, selene 0 errors, ui_harness NO RUNTIME ERRORS. NOT checked in
+      Studio (oar geometry and the paper bend need a look in the frame strips).

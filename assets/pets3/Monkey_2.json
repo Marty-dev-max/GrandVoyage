@@ -1,0 +1,80 @@
+{
+ "name": "Monkey_2",
+ "voxel": 0.2,
+ "joints": {
+  "Body": {
+   "pivot": [
+    0.0,
+    0.0,
+    4.4
+   ],
+   "parent": null
+  },
+  "Head": {
+   "pivot": [
+    0.0,
+    -0.4,
+    6.6
+   ],
+   "parent": "Body"
+  },
+  "ArmL": {
+   "pivot": [
+    -1.4,
+    -0.4,
+    6.0
+   ],
+   "parent": "Body"
+  },
+  "LegL": {
+   "pivot": [
+    -0.8,
+    0.2,
+    3.0
+   ],
+   "parent": "Body"
+  },
+  "ArmR": {
+   "pivot": [
+    1.4,
+    -0.4,
+    6.0
+   ],
+   "parent": "Body"
+  },
+  "LegR": {
+   "pivot": [
+    0.8,
+    0.2,
+    3.0
+   ],
+   "parent": "Body"
+  },
+  "Tail1": {
+   "pivot": [
+    0.0,
+    1.0,
+    3.2
+   ],
+   "parent": "Body"
+  },
+  "Tail2": {
+   "pivot": [
+    0.0,
+    2.6,
+    2.8
+   ],
+   "parent": "Tail1"
+  }
+ },
+ "parts": [
+  "Body",
+  "Head",
+  "ArmL",
+  "LegL",
+  "ArmR",
+  "LegR",
+  "Tail1",
+  "Tail2"
+ ]
+}

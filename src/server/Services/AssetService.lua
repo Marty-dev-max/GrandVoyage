@@ -33,7 +33,7 @@ local R
 
 -- largest side in studs
 local PET_SIZE = { 2.6, 3.3, 4.2 }
-local PET_SIZE_MULT = { Leviathan = 1.25, Puffer = 0.9, Dragon = 1.25 } -- pets v3 sizes per stage come with the new models (phase 2b)
+local PET_SIZE_MULT = { Leviathan = 1.25, Puffer = 0.9, Dragon = 1.25 } -- pets v3 (0.1.406): stage sizes kept, mounts rescale in phase 4
 local FRUIT_SIZE = 2.6
 local MonstersCfg = require(ReplicatedStorage.Shared.Config.Monsters)
 local SeaBeastsCfg = require(ReplicatedStorage.Shared.Config.SeaBeasts)
@@ -146,6 +146,13 @@ local function normalize(container, name, size, folder)
 		-- matte: SmoothPlastic gave rocks and ledges a plastic sheen under Future lighting
 		p.Material = folder == "Env" and Enum.Material.Plastic or Enum.Material.SmoothPlastic
 		p.Reflectance = 0
+		-- pets v3 (tools/blender/voxel_pets3.py export_tinted): "<Part>_s<n>" meshes are palette slot n; their
+		-- texture only shades, the client sets Color from the pet's palette (Controllers/Pets, UI.TintPet)
+		local base, slot = string.match(p.Name, "^(.-)_s(%d)$")
+		if folder == "Pets" and base then
+			p.Name = base
+			p:SetAttribute("Slot", tonumber(slot))
+		end
 		if p:IsA("MeshPart") then
 			-- the toon outline is an inverted hull: it only works with back faces culled
 			pcall(function()

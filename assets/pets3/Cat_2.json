@@ -1,0 +1,98 @@
+{
+ "name": "Cat_2",
+ "voxel": 0.2,
+ "joints": {
+  "Body": {
+   "pivot": [
+    0.0,
+    -0.2,
+    3.6
+   ],
+   "parent": null
+  },
+  "Head": {
+   "pivot": [
+    0.0,
+    -2.8,
+    4.8
+   ],
+   "parent": "Body"
+  },
+  "EarL": {
+   "pivot": [
+    -0.88,
+    -3.7,
+    6.8
+   ],
+   "parent": "Head"
+  },
+  "LegFL": {
+   "pivot": [
+    -0.76,
+    -2.2,
+    3.0
+   ],
+   "parent": "Body"
+  },
+  "LegBL": {
+   "pivot": [
+    -0.84,
+    2.0,
+    3.4
+   ],
+   "parent": "Body"
+  },
+  "EarR": {
+   "pivot": [
+    0.88,
+    -3.7,
+    6.8
+   ],
+   "parent": "Head"
+  },
+  "LegFR": {
+   "pivot": [
+    0.76,
+    -2.2,
+    3.0
+   ],
+   "parent": "Body"
+  },
+  "LegBR": {
+   "pivot": [
+    0.84,
+    2.0,
+    3.4
+   ],
+   "parent": "Body"
+  },
+  "Tail1": {
+   "pivot": [
+    0.0,
+    2.5,
+    4.0
+   ],
+   "parent": "Body"
+  },
+  "Tail2": {
+   "pivot": [
+    0.0,
+    3.8,
+    5.2
+   ],
+   "parent": "Tail1"
+  }
+ },
+ "parts": [
+  "Body",
+  "Head",
+  "EarL",
+  "LegFL",
+  "LegBL",
+  "EarR",
+  "LegFR",
+  "LegBR",
+  "Tail1",
+  "Tail2"
+ ]
+}

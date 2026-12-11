@@ -1,0 +1,116 @@
+{
+ "name": "Dragon_2",
+ "voxel": 0.2,
+ "joints": {
+  "Body": {
+   "pivot": [
+    0.0,
+    -7.6,
+    3.4
+   ],
+   "parent": null
+  },
+  "Seg1": {
+   "pivot": [
+    0.0,
+    -5.314,
+    3.357
+   ],
+   "parent": "Body"
+  },
+  "Seg2": {
+   "pivot": [
+    0.0,
+    -2.629,
+    3.314
+   ],
+   "parent": "Seg1"
+  },
+  "Seg3": {
+   "pivot": [
+    0.0,
+    0.057,
+    3.271
+   ],
+   "parent": "Seg2"
+  },
+  "Seg4": {
+   "pivot": [
+    0.0,
+    2.743,
+    3.229
+   ],
+   "parent": "Seg3"
+  },
+  "Seg5": {
+   "pivot": [
+    0.0,
+    5.429,
+    3.186
+   ],
+   "parent": "Seg4"
+  },
+  "Tail": {
+   "pivot": [
+    0.0,
+    8.114,
+    3.143
+   ],
+   "parent": "Seg5"
+  },
+  "LegFL": {
+   "pivot": [
+    -0.812,
+    -5.556,
+    3.013
+   ],
+   "parent": "Body"
+  },
+  "LegFR": {
+   "pivot": [
+    0.812,
+    -5.556,
+    3.013
+   ],
+   "parent": "Body"
+  },
+  "LegBL": {
+   "pivot": [
+    -0.812,
+    1.4,
+    2.902
+   ],
+   "parent": "Seg3"
+  },
+  "LegBR": {
+   "pivot": [
+    0.812,
+    1.4,
+    2.902
+   ],
+   "parent": "Seg3"
+  },
+  "Head": {
+   "pivot": [
+    0.0,
+    -7.8,
+    3.8
+   ],
+   "parent": "Body"
+  }
+ },
+ "parts": [
+  "Body",
+  "Seg1",
+  "Seg2",
+  "Seg3",
+  "Seg4",
+  "Seg5",
+  "Tail",
+  "LegFL",
+  "LegFR",
+  "LegBL",
+  "LegBR",
+  "Head"
+ ]
+}

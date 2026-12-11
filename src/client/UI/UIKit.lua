@@ -1346,7 +1346,33 @@ function UI.ModelView(parent, folder, key, size, spin, props)
 	if not src then
 		return nil
 	end
-	return UI.ModelViewOf(parent, src:Clone(), size, spin, props)
+	local m = src:Clone()
+	if folder == "Pets" then
+		UI.TintPet(m, string.match(key, "^(%w+)_"), nil) -- species default palette (Index, gallery)
+	end
+	return UI.ModelViewOf(parent, m, size, spin, props)
+end
+
+-- pets v3: palette slot meshes (attribute Slot, set by AssetService) take the pet's palette colour
+function UI.TintPet(m, speciesId, pal)
+	local cols = require(ReplicatedStorage.Shared.Config.Pets).PaletteColors(speciesId or "", pal)
+	for _, p in ipairs(m:GetDescendants()) do
+		local s = p:IsA("BasePart") and p:GetAttribute("Slot")
+		if s and cols[s] then
+			p.Color = cols[s]
+		end
+	end
+end
+
+-- one owned pet (its stage + rolled palette), spinning
+function UI.PetView(parent, pet, size, spin, props)
+	local src = UI.ModelAsset("Pets", (pet.species or "") .. "_" .. (pet.stage or 1))
+	if not src then
+		return nil
+	end
+	local m = src:Clone()
+	UI.TintPet(m, pet.species, pet.pal)
+	return UI.ModelViewOf(parent, m, size, spin, props)
 end
 
 -- v0.25.98 (owner: every grade looked the same): weapon previews = the grade's own voxel icon (w_<Type>_<Grade>),

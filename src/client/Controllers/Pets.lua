@@ -127,23 +127,45 @@ local function build(key)
 	if custom then
 		local c = custom:Clone()
 		m:SetAttribute("HalfHeight", c:GetAttribute("HalfHeight"))
+		-- pets v3: one voxel part can be several meshes (fixed colours + one per palette slot, same Name), so the
+		-- hinge is taken from the box around every mesh of that part (else the pieces of a leg swing apart)
+		local pivot = c:GetPivot()
+		local box = {}
+		for _, p in ipairs(c:GetDescendants()) do
+			if p:IsA("BasePart") then
+				local lo, hi = box[p.Name] and box[p.Name][1], box[p.Name] and box[p.Name][2]
+				for _, sx in ipairs({ -0.5, 0.5 }) do
+					for _, sy in ipairs({ -0.5, 0.5 }) do
+						for _, sz in ipairs({ -0.5, 0.5 }) do
+							local q = pivot:PointToObjectSpace((p.CFrame * CFrame.new(p.Size * Vector3.new(sx, sy, sz))).Position)
+							lo = lo and lo:Min(q) or q
+							hi = hi and hi:Max(q) or q
+						end
+					end
+				end
+				box[p.Name] = { lo, hi }
+			end
+		end
 		for _, p in ipairs(c:GetDescendants()) do
 			if p:IsA("BasePart") then
 				p.Anchored = true
 				p.CanCollide = false
-				p:SetAttribute("Offset", c:GetPivot():ToObjectSpace(p.CFrame))
+				p:SetAttribute("Offset", pivot:ToObjectSpace(p.CFrame))
 				-- joint for the voxel part animation (see place): hip/shoulder at the top, wing root on the inner edge...
-				local size, n = p.Size, p.Name
+				local b = box[p.Name]
+				local size, n = b[2] - b[1], p.Name
+				local centre = (b[1] + b[2]) / 2
 				local hinge = Vector3.zero
 				if string.sub(n, 1, 3) == "Leg" or string.sub(n, 1, 3) == "Arm" then
 					hinge = Vector3.new(0, size.Y / 2, 0)
 				elseif string.sub(n, 1, 4) == "Wing" then
-					local side = c:GetPivot():PointToObjectSpace(p.Position).X
+					local side = centre.X
 					hinge = Vector3.new(side > 0 and -size.X / 2 or size.X / 2, 0, 0)
 				elseif n == "Tail" then
 					hinge = Vector3.new(0, 0, -size.Z / 2)
 				end
-				p:SetAttribute("Hinge", hinge)
+				-- hinge was measured from the part's box centre; store it relative to this mesh
+				p:SetAttribute("Hinge", p.CFrame:PointToObjectSpace(pivot:PointToWorldSpace(centre + hinge)))
 				local slot = p:GetAttribute("Slot")
 				if slot and cols[slot] then
 					p.Color = cols[slot]

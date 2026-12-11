@@ -848,7 +848,7 @@ function Panels.Inventory(args)
 		end)
 		if pet then
 			if btn then
-				local view = UI.ModelView(btn, "Pets", (pet.species or "") .. "_" .. (pet.stage or 1), 80, 0.6, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 5 })
+				local view = UI.PetView(btn, pet, 80, 0.6, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 5 })
 				if view then
 					for _, c in ipairs(btn:GetChildren()) do
 						if c:IsA("ImageLabel") or c:IsA("TextLabel") then
@@ -6093,7 +6093,7 @@ function Panels.Pets()
 			UI.RarityStyle(tile, sp.rarity, pet.uid == selected)
 			UI.Tactile(tile)
 			local key = sp.id .. "_" .. pet.stage
-			local view = UI.ModelAsset("Pets", key) and UI.ModelView(tile, "Pets", key, 84, false, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 4 })
+			local view = UI.ModelAsset("Pets", key) and UI.PetView(tile, pet, 84, false, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 4 })
 			if not view then
 				local chip = UI.IconChip(tile, sp.icon, PetsCfg.PaletteColors(sp.id, pet.pal)[1], 56)
 				chip.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -6167,7 +6167,7 @@ function Panels.Pets()
 			UI.Corner(head, 12)
 			UI.RarityStyle(head, sp.rarity, true)
 			New("ImageLabel", { BackgroundTransparency = 1, Image = Tex.glow, ImageColor3 = sp.color:Lerp(Color3.new(1, 1, 1), 0.4), ImageTransparency = 0.25, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(190, 190), ZIndex = 3, Parent = head })
-			UI.ModelView(head, "Pets", key, 170, 0.7, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 5 })
+			UI.PetView(head, pet, 170, 0.7, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 5 })
 		else
 			local chip = UI.IconChip(right, sp.icon, PetsCfg.PaletteColors(sp.id, pet.pal)[1], 96)
 			chip.Rotation = -5

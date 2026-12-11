@@ -1186,6 +1186,136 @@ def build_objects(g, name):
     return objs, by
 
 
+# ---------------------------------------------------------------- game export: palette-tintable meshes (Plan sec 4)
+SHADE_STEP = 0.04
+
+
+def shade_rgba(k):
+    """overlay for a palette slot: the game sets MeshPart.Color to the palette colour and the texture's alpha lays
+    black (darker) or white (lighter) over it, so voxel shading survives any colour"""
+    if k <= 1:
+        return (0.0, 0.0, 0.0, min(0.85, 1 - k))
+    return (1.0, 1.0, 1.0, min(0.6, (k - 1) * 1.4))
+
+
+def export_tinted(g, name):
+    """one object per (part, slot): slot 0 = fixed colours (opaque cells), slot s = '<Part>_s<s>' with a shade-only
+    overlay (alpha cells). Faces between slots of the same part are not built (exposure tests the whole part)."""
+    saved = g.col.copy()
+    limit_colors(g)
+    fill = g.fill
+    cells, lut = [], {}
+
+    def cell(key, rgba):
+        if key not in lut:
+            lut[key] = len(cells)
+            cells.append(rgba)
+        i = lut[key]
+        cx, cy = i % K.PAL_CELLS, i // K.PAL_CELLS
+        return ((cx + 0.5) / K.PAL_CELLS, 1 - (cy + 0.5) / K.PAL_CELLS)
+
+    q16 = np.round(np.clip(g.col, 0, 1) * 15).astype(np.int32)
+    ckey = np.where(g.slot == 0, q16[..., 0] * 256 + q16[..., 1] * 16 + q16[..., 2],
+                    100000 + np.round(np.clip(g.shd, 0.2, 1.6) / SHADE_STEP).astype(np.int32))
+    nx, ny, nz = fill.shape
+
+    def keyinfo(c):
+        if c >= 100000:
+            return shade_rgba((c - 100000) * SHADE_STEP)
+        return ((c // 256) / 15, ((c // 16) % 16) / 15, (c % 16) / 15, 1.0)
+
+    def build(mask, partmask, objname):
+        verts, faces, uvs = [], [], []
+        pad = np.pad(partmask, 1)
+        for axis in range(3):
+            for sgn in (-1, 1):
+                nb = np.roll(pad, -sgn, axis)[1:-1, 1:-1, 1:-1]
+                exposed = mask & ~nb
+                u_ax, v_ax = [a for a in range(3) if a != axis]
+                for s_ in range(mask.shape[axis]):
+                    sl = [slice(None)] * 3
+                    sl[axis] = s_
+                    m2 = exposed[tuple(sl)]
+                    if not m2.any():
+                        continue
+                    ids = np.where(m2, ckey[tuple(sl)], -1)
+                    done = np.zeros_like(m2)
+                    H, W = ids.shape
+                    for i in range(H):
+                        for j in range(W):
+                            c = ids[i, j]
+                            if c < 0 or done[i, j]:
+                                continue
+                            w = 1
+                            while j + w < W and ids[i, j + w] == c and not done[i, j + w]:
+                                w += 1
+                            h = 1
+                            while i + h < H and np.all(ids[i + h, j:j + w] == c) and not done[i + h, j:j + w].any():
+                                h += 1
+                            done[i:i + h, j:j + w] = True
+                            plane = s_ + (1 if sgn > 0 else 0)
+                            quad = []
+                            for (a, b) in ((0, 0), (h, 0), (h, w), (0, w)):
+                                p = [0.0, 0.0, 0.0]
+                                p[axis] = plane
+                                p[u_ax] = i + a
+                                p[v_ax] = j + b
+                                quad.append(p)
+                            nrm = np.cross(np.subtract(quad[1], quad[0]), np.subtract(quad[3], quad[0]))
+                            if (nrm[axis] > 0) != (sgn > 0):
+                                quad.reverse()
+                            base = len(verts)
+                            verts += quad
+                            faces.append((base, base + 1, base + 2, base + 3))
+                            uvs.append(cell(int(c), keyinfo(int(c))))
+        me = bpy.data.meshes.new(objname)
+        v = (np.array(verts, np.float32) - np.array([nx / 2, ny / 2, 0], np.float32)) * VOX
+        me.from_pydata(v.tolist(), [], faces)
+        me.update()
+        uvl = me.uv_layers.new(name="UVMap")
+        for poly, uv in zip(me.polygons, uvs):
+            for li in poly.loop_indices:
+                uvl.data[li].uv = uv
+        o = bpy.data.objects.new(objname, me)
+        bpy.context.scene.collection.objects.link(o)
+        return o
+
+    objs = []
+    for pi, pn in enumerate(g.part_names):
+        pm = fill & (g.tag == pi)
+        if not pm.any():
+            continue
+        for s in (0, 1, 2, 3):
+            m = pm & (g.slot == s)
+            if m.any():
+                objs.append(build(m, pm, pn if s == 0 else "%s_s%d" % (pn, s)))
+    assert len(cells) < K.PAL_CELLS * K.PAL_CELLS, "too many cells: %d" % len(cells)
+    size = K.PAL_CELLS * 16
+    img = bpy.data.images.new(name + "_tex", size, size, alpha=True)
+    px = np.zeros((size, size, 4), np.float32)
+    for i, rgba in enumerate(cells):
+        cx, cy = i % K.PAL_CELLS, i // K.PAL_CELLS
+        px[size - (cy + 1) * 16:size - cy * 16, cx * 16:cx * 16 + 16] = rgba
+    img.pixels = px.ravel().tolist()
+    img.pack()
+    mat = bpy.data.materials.new(name + "_mat")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value = 0.8
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    tex.interpolation = "Closest"
+    nt.links.new(tex.outputs["Color"], b.inputs["Base Color"])
+    nt.links.new(tex.outputs["Alpha"], b.inputs["Alpha"])
+    mat.blend_method = "BLEND"
+    for o in objs:
+        o.data.materials.append(mat)
+    g.col = saved
+    print("TINTED", name, "objects", len(objs), "cells", len(cells))
+    return objs
+
+
 def write_json(g, name, path):
     data = {"name": name, "voxel": VOX, "joints": {}}
     for part, (piv, parent) in g.joints.items():
@@ -1525,7 +1655,7 @@ def main():
                     continue
                 K.reset()
                 g = fn(st, pal_of(sp))
-                objs, _ = build_objects(g, name)
+                objs = export_tinted(g, name)
                 V.export_parts(objs, os.path.join(OUT, name + ".glb"))
                 write_json(g, name, os.path.join(OUT, name + ".json"))
                 print("PET", name)

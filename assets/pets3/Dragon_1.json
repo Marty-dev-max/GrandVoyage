@@ -1,0 +1,98 @@
+{
+ "name": "Dragon_1",
+ "voxel": 0.2,
+ "joints": {
+  "Body": {
+   "pivot": [
+    0.0,
+    0.2,
+    2.4
+   ],
+   "parent": null
+  },
+  "Head": {
+   "pivot": [
+    0.0,
+    -1.4,
+    3.6
+   ],
+   "parent": "Body"
+  },
+  "WingL": {
+   "pivot": [
+    -1.52,
+    -0.4,
+    3.6
+   ],
+   "parent": "Body"
+  },
+  "LegFL": {
+   "pivot": [
+    -1.0,
+    -1.4,
+    1.4
+   ],
+   "parent": "Body"
+  },
+  "LegBL": {
+   "pivot": [
+    -1.0,
+    1.2,
+    1.4
+   ],
+   "parent": "Body"
+  },
+  "WingR": {
+   "pivot": [
+    1.52,
+    -0.4,
+    3.6
+   ],
+   "parent": "Body"
+  },
+  "LegFR": {
+   "pivot": [
+    1.0,
+    -1.4,
+    1.4
+   ],
+   "parent": "Body"
+  },
+  "LegBR": {
+   "pivot": [
+    1.0,
+    1.2,
+    1.4
+   ],
+   "parent": "Body"
+  },
+  "Tail1": {
+   "pivot": [
+    0.0,
+    2.0,
+    1.6
+   ],
+   "parent": "Body"
+  },
+  "Tail2": {
+   "pivot": [
+    0.0,
+    3.2,
+    1.2
+   ],
+   "parent": "Tail1"
+  }
+ },
+ "parts": [
+  "Body",
+  "Head",
+  "WingL",
+  "LegFL",
+  "LegBL",
+  "WingR",
+  "LegFR",
+  "LegBR",
+  "Tail1",
+  "Tail2"
+ ]
+}

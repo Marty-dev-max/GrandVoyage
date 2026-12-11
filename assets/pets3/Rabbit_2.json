@@ -1,0 +1,89 @@
+{
+ "name": "Rabbit_2",
+ "voxel": 0.2,
+ "joints": {
+  "Body": {
+   "pivot": [
+    0.0,
+    0.2,
+    3.0
+   ],
+   "parent": null
+  },
+  "Head": {
+   "pivot": [
+    0.0,
+    -1.4,
+    4.8
+   ],
+   "parent": "Body"
+  },
+  "EarL": {
+   "pivot": [
+    -0.56,
+    -1.8,
+    7.2
+   ],
+   "parent": "Head"
+  },
+  "LegFL": {
+   "pivot": [
+    -0.6,
+    -1.6,
+    2.8
+   ],
+   "parent": "Body"
+  },
+  "LegBL": {
+   "pivot": [
+    -1.2,
+    0.8,
+    2.4
+   ],
+   "parent": "Body"
+  },
+  "EarR": {
+   "pivot": [
+    0.56,
+    -1.8,
+    7.2
+   ],
+   "parent": "Head"
+  },
+  "LegFR": {
+   "pivot": [
+    0.6,
+    -1.6,
+    2.8
+   ],
+   "parent": "Body"
+  },
+  "LegBR": {
+   "pivot": [
+    1.2,
+    0.8,
+    2.4
+   ],
+   "parent": "Body"
+  },
+  "Tail": {
+   "pivot": [
+    0.0,
+    2.2,
+    2.2
+   ],
+   "parent": "Body"
+  }
+ },
+ "parts": [
+  "Body",
+  "Head",
+  "EarL",
+  "LegFL",
+  "LegBL",
+  "EarR",
+  "LegFR",
+  "LegBR",
+  "Tail"
+ ]
+}

@@ -1,0 +1,89 @@
+{
+ "name": "Parrot_3",
+ "voxel": 0.2,
+ "joints": {
+  "Body": {
+   "pivot": [
+    0.0,
+    -1.2,
+    4.2
+   ],
+   "parent": null
+  },
+  "Head": {
+   "pivot": [
+    0.0,
+    -5.4,
+    5.4
+   ],
+   "parent": "Body"
+  },
+  "WingL": {
+   "pivot": [
+    -1.9,
+    -2.4,
+    5.0
+   ],
+   "parent": "Body"
+  },
+  "WingL2": {
+   "pivot": [
+    -8.0,
+    -1.6,
+    5.0
+   ],
+   "parent": "WingL"
+  },
+  "LegL": {
+   "pivot": [
+    -1.0,
+    -1.0,
+    2.6
+   ],
+   "parent": "Body"
+  },
+  "WingR": {
+   "pivot": [
+    1.9,
+    -2.4,
+    5.0
+   ],
+   "parent": "Body"
+  },
+  "WingR2": {
+   "pivot": [
+    8.0,
+    -1.6,
+    5.0
+   ],
+   "parent": "WingR"
+  },
+  "LegR": {
+   "pivot": [
+    1.0,
+    -1.0,
+    2.6
+   ],
+   "parent": "Body"
+  },
+  "Tail": {
+   "pivot": [
+    0.0,
+    3.2,
+    4.2
+   ],
+   "parent": "Body"
+  }
+ },
+ "parts": [
+  "Body",
+  "Head",
+  "WingL",
+  "WingL2",
+  "LegL",
+  "WingR",
+  "WingR2",
+  "LegR",
+  "Tail"
+ ]
+}

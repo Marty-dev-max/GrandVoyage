@@ -6000,3 +6000,17 @@ New version notes go at the END of the remake section.
     GrabBack 0.38 s (letGoArms never quicker), punch Stretch.Back 0.22 -> 0.32, Hold 0.05 -> 0.09. Pistol / Rifle /
     Gear 3 punches and ArmsHold use Rope; Gatling / Bazooka / Axe still use LR.Stretch (thick now too). LR.Inflate
     multiplies onto an existing upper-arm shape (Gear 3 + rope). Not checked in Studio yet.
+  * 0.1.406-remake: pets v3 phase 2b (models). `tools/blender/voxel_pets3.py --glb` now writes palette-tintable GLBs
+    (`export_tinted`): per voxel part one mesh for fixed colours (opaque texture cells) plus one `<Part>_s<n>` mesh per
+    palette slot whose texture cells are shade-only overlays (black / white with alpha from the voxel shade, SHADE_STEP
+    0.04), all in one RGBA 256 px texture. Uploaded through Studio MCP open_cloud_invoke from assets/pets3 (15 GLBs:
+    Cat / Rabbit / Monkey / Parrot / Dragon x 3 stages; Duck waits for the owner's OK on the Duck sheets and stays a
+    placeholder), ids in Config/Models. Old pet ids removed except Gull_1 (the Castaway cutscene gull). Checked with a
+    non-parented InsertService.LoadAsset: 22 MeshParts for Cat_1, names keep `_sN`, TextureID set, no
+    SurfaceAppearance. AssetService.normalize (folder Pets) strips `_s<n>` from the name and sets attribute Slot = n.
+    Client Controllers/Pets: hinge per part name from the box around all its meshes (else the slot pieces of one leg
+    swing apart); Slot parts get Color from `Pets.PaletteColors`. UIKit: `UI.TintPet(model, species, pal)`,
+    `UI.PetView(parent, pet, ...)` (pet list tiles, pet header, Bag pet slot), `UI.ModelView("Pets", ...)` tints with
+    the species default. Assumption to check in Studio (lane 74): a MeshPart's Color shows through the transparent
+    pixels of its TextureID (a Blender render with the same overlay maths looked right). Not checked in
+    Studio yet.

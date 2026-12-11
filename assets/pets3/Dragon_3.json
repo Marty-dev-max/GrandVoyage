@@ -1,0 +1,143 @@
+{
+ "name": "Dragon_3",
+ "voxel": 0.2,
+ "joints": {
+  "Body": {
+   "pivot": [
+    0.0,
+    -14.0,
+    5.2
+   ],
+   "parent": null
+  },
+  "Seg1": {
+   "pivot": [
+    0.0,
+    -11.08,
+    5.17
+   ],
+   "parent": "Body"
+  },
+  "Seg2": {
+   "pivot": [
+    0.0,
+    -7.76,
+    5.14
+   ],
+   "parent": "Seg1"
+  },
+  "Seg3": {
+   "pivot": [
+    0.0,
+    -4.44,
+    5.11
+   ],
+   "parent": "Seg2"
+  },
+  "Seg4": {
+   "pivot": [
+    0.0,
+    -1.12,
+    5.08
+   ],
+   "parent": "Seg3"
+  },
+  "Seg5": {
+   "pivot": [
+    0.0,
+    2.2,
+    5.05
+   ],
+   "parent": "Seg4"
+  },
+  "Seg6": {
+   "pivot": [
+    0.0,
+    5.52,
+    5.02
+   ],
+   "parent": "Seg5"
+  },
+  "Seg7": {
+   "pivot": [
+    0.0,
+    8.84,
+    4.99
+   ],
+   "parent": "Seg6"
+  },
+  "Seg8": {
+   "pivot": [
+    0.0,
+    12.16,
+    4.96
+   ],
+   "parent": "Seg7"
+  },
+  "Tail": {
+   "pivot": [
+    0.0,
+    15.48,
+    4.93
+   ],
+   "parent": "Seg8"
+  },
+  "LegFL": {
+   "pivot": [
+    -1.148,
+    -10.084,
+    4.669
+   ],
+   "parent": "Seg1"
+  },
+  "LegFR": {
+   "pivot": [
+    1.148,
+    -10.084,
+    4.669
+   ],
+   "parent": "Seg1"
+  },
+  "LegBL": {
+   "pivot": [
+    -1.148,
+    3.86,
+    4.543
+   ],
+   "parent": "Seg5"
+  },
+  "LegBR": {
+   "pivot": [
+    1.148,
+    3.86,
+    4.543
+   ],
+   "parent": "Seg5"
+  },
+  "Head": {
+   "pivot": [
+    0.0,
+    -14.2,
+    5.6
+   ],
+   "parent": "Body"
+  }
+ },
+ "parts": [
+  "Body",
+  "Seg1",
+  "Seg2",
+  "Seg3",
+  "Seg4",
+  "Seg5",
+  "Seg6",
+  "Seg7",
+  "Seg8",
+  "Tail",
+  "LegFL",
+  "LegFR",
+  "LegBL",
+  "LegBR",
+  "Head"
+ ]
+}

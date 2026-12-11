@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local Underwater = {}
 local k = 0 -- 0 dry .. 1 submerged (eased)
 local under = false
+local underAt = 0 -- os.clock() when the camera last went under
 
 -- 0.1.283 (Ship Home H4): down in a Cargo Hold (character attribute InHold) the camera sits under the waterline
 -- inside a dry room: no underwater look, and the sea's water planes (they cut through the room) are hidden locally
@@ -100,10 +101,17 @@ function Underwater.Start()
 		if now ~= under then
 			under = now
 			if now then
-				Audio.Play("WaterPlunge", { volume = 0.9 })
+				underAt = os.clock()
+				-- 0.1.425 (S2 QA): WaterFX already splashed for this entry (fall / dash into the sea): one plunge, not two
+				if Audio.Since("WaterPlunge") > 0.4 and Audio.Since("Splash") > 0.4 then
+					Audio.Play("WaterPlunge", { volume = 0.9 })
+				end
 				Audio.Loop("underwater", "AmbienceUnderwater", 0.4)
 			else
-				Audio.Play("WaterSurface")
+				-- a camera dip shorter than 0.5 s (bobbing at the surface) makes no surfacing sound
+				if os.clock() - underAt > 0.5 then
+					Audio.Play("WaterSurface")
+				end
 				Audio.Loop("underwater", nil, 0.6)
 			end
 		end

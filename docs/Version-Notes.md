@@ -6186,3 +6186,9 @@ New version notes go at the END of the remake section.
     stub returning false, so PvPOpen.OriginTutorialSafe never applied. Now Islands.List + TutorialSource =
     TutorialService.Safe (p.tut.safe, the no-death training): a player in the training on an Origin home island is
     PvP-protected (PvP.SafeReason "Tutorial"). Not checked in Studio (OWNER PUBLISH active).
+  * 0.1.425-remake (sound lane; S2 QA listen check of 0.1.386 + 0.1.391: PASS, all 31 ids load, one sound per action,
+    Roblox's default Jumping / Landing / Climbing / Swimming / Splash stay at volume 0 after respawn): falling or dashing
+    into the sea played WaterPlunge twice ~0.1 s apart (WaterFX enter-sea splash + Underwater camera-under plunge).
+    New Audio.Since(key) = seconds since that key last played (the existing lastPlayed table); Underwater skips its
+    plunge when WaterPlunge or Splash played in the last 0.4 s, and skips WaterSurface when the camera was under
+    < 0.5 s (bobbing at the surface). A dive from surface swimming (no WaterFX splash) still plunges.

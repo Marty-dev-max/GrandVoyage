@@ -57,6 +57,13 @@ local function source(def)
 	return real(def.fallback) and def.fallback or nil
 end
 
+-- seconds since this key last played here (math.huge if never): lets two controllers that react to the same
+-- moment skip the second copy (0.1.425: WaterFX splash + Underwater plunge both fired on falling into the sea)
+function Audio.Since(name)
+	local t = lastPlayed[name]
+	return t and os.clock() - t or math.huge
+end
+
 -- true once the key has a real id of its own (placeholders "rbxassetid://0" do not count)
 function Audio.Has(name)
 	local def = Sounds[name]

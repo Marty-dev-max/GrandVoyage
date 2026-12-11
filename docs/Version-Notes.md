@@ -6198,3 +6198,22 @@ New version notes go at the END of the remake section.
     each size played late (track weight 0 at 0.5 s while the asset loaded), so the server took the bites with the arm
     still down. Fix: Controllers/FoodEat loads Food_Eat_S/M/L + Fruit_Eat with Anim.Track 2 s after the local
     character spawns, and VFX requires FoodEat at load (handlers.FoodEat = require(...).Play) so that runs.
+  * 0.1.427-remake (owner, 12 Dec: character creation reads badly): the CHOOSE YOUR ORIGIN / CHOOSE YOUR WEAPON
+    screens (UI/Menu buildOrigin / buildWeapon) are a split screen now: LEFT = a cube-frame list (icon + name only,
+    `pickRow`: picked row 1.05x UIScale, coloured edge + see-through glow stroke + UI.Brackets, BlkHover / BlkClick),
+    CENTRE = the open stage (CAMS.origin frames the whole body), RIGHT = one detail panel of the picked entry
+    (Origin: lore in faded grey, the perk on a green strip with a "+" mark, the limit on a red strip with a "!" mark;
+    weapon: header, damage badge in its own colour BADGE Blunt orange / Slash blue / Pierce teal / Element purple (owner
+    exception to "bright colour only on bars / icons"), "GROWS WITH" + the mastery in cyan with the stats icon, the
+    description, then the damage type + mastery explanation in grey). Body text is Builder Sans with a cap
+    (`bodyText`, attr PickCap), box heights from `textH` (rough wrap estimate; TextScaled still guards). Phones
+    (UIScale < 0.6, `pickFits` from fitScreens): list 400 / detail 640 design px, every cap x1.5, the detail redrawn.
+    On the weapon screen the stage character HOLDS the picked weapon (`syncHeld` in stepCamera: model MenuHeld in the
+    preview, the CharacterView grips, BladeModel for blades, bare for Fists / Kicks; retries each second until
+    Assets.Weapons is there). `Menu.CreatePick(kind, id)` = a row click (the UI harness snapshots menu_origin /
+    menu_weapon with it). Flow, MenuSaveLook and saves unchanged. Owner: the Baton start is a **Wooden Staff**
+    (Origins.Weapons.Baton.name, id Baton + item StormBaton_Plain kept). Picker icons (menu only, the Bag item icons
+    are unchanged): gen_pixel_icons `pick_slingshot` (Y fork, rubber band, leather pouch with a stone) and `pick_staff`
+    (one long straight wooden pole, the owner's reference), uploaded through Studio MCP open_cloud_invoke
+    (Config/Icons, assets/icons/uploaded.json). Checked offline: ui_harness PC + phone NO RUNTIME ERRORS, test.luau,
+    selene, renders. Not checked in Studio (OWNER PUBLISH active): the 3D held weapon and the camera framing.

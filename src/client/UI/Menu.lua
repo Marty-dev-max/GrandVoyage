@@ -33,8 +33,6 @@ local F = UI.Fonts
 
 Menu.IsOpen = false
 local gui, scaleObj, screens = nil, nil, {}
-local pickRows = {} -- 0.1.380: the Origin / Weapon card rows (fitScreens makes them taller on small screens)
-local pickStories = {} -- 0.1.384: their flavour lines (fitScreens sizes the text)
 local hidden = {} -- ScreenGui -> Enabled it wants once the menu closes
 local hideConns = {}
 local slots = {} -- [i] = summary | false
@@ -345,10 +343,80 @@ end
 local CAMS = {
 	title = { pos = Vector3.new(4.5, 5.2, -17), at = Vector3.new(1.2, 4.2, 0), fov = 50 },
 	slots = { pos = Vector3.new(0, 7, -22), at = Vector3.new(0, 5.5, 0), fov = 50 },
-	origin = { pos = Vector3.new(0, 3.4, -18), at = Vector3.new(0, 1.0, 0), fov = 50 }, -- remake R2: character above the cards
+	origin = { pos = Vector3.new(0, 3.6, -16.5), at = Vector3.new(0, 3.0, 0), fov = 40 }, -- 0.1.427: full body in the open middle (list left, detail right)
 	edit = { pos = Vector3.new(0.4, 4.4, -10.5), at = Vector3.new(0.4, 3.6, 0), fov = 42 },
 }
 local camPos, camAt
+
+-- 0.1.427 (owner): on the weapon screen the character on the stage holds the picked starting weapon at once
+-- (grips as UI.CharacterView / WeaponService draw them; Fists / Kicks = bare hands and legs)
+local ItemDB = require(ReplicatedStorage.Shared.Modules.ItemDB)
+local HELD_GRIP = {
+	Sword = { "RightHand", CFrame.new(0, -0.15, 0) * CFrame.Angles(math.rad(-35), 0, 0) },
+	Slingshot = { "LeftHand", CFrame.new(0, -0.15, 0) },
+	MedKit = { "RightHand", CFrame.new(0, -0.45, -0.1) },
+	Knuckles = false,
+	Shoes = false,
+	Fists = false,
+}
+local heldTry = { key = nil, at = 0 }
+local function syncHeld()
+	if not preview then
+		return
+	end
+	local want = camMode == "origin" and creating and screens.weapon and screens.weapon.Visible and creating.weapon or nil
+	local cur = preview:FindFirstChild("MenuHeld")
+	if cur and cur:GetAttribute("Key") == want then
+		return
+	end
+	if cur then
+		cur:Destroy()
+	end
+	if not want then
+		return
+	end
+	-- the weapon models load at server start (AssetService): try again every second until one is there
+	if heldTry.key == want and os.clock() - heldTry.at < 1 then
+		return
+	end
+	heldTry.key, heldTry.at = want, os.clock()
+	local w = Origins.Weapons[want]
+	local def = w and ItemDB.Get(w.item)
+	local wType = def and def.weaponType
+	local grip = wType and HELD_GRIP[wType]
+	if grip == false or not wType then
+		local none = Instance.new("Model") -- bare hands: nothing to hold
+		none.Name = "MenuHeld"
+		none:SetAttribute("Key", want)
+		none.Parent = preview
+		return
+	end
+	grip = grip or { "RightHand", CFrame.new(0, -0.15, 0) }
+	local tpl
+	if def.blade then
+		local ok, m = pcall(function()
+			return require(ReplicatedStorage.Shared.Modules.BladeModel).Build(def.blade, "drawn")
+		end)
+		tpl = ok and m or nil
+	end
+	tpl = tpl or (def.model and UI.ModelAsset("Weapons", def.model)) or UI.ModelAsset("Weapons", wType)
+	local rest = VoxelChar.Rest and VoxelChar.Rest[grip[1]]
+	if not tpl or not rest then
+		return
+	end
+	local m = tpl:Clone()
+	m.Name = "MenuHeld"
+	m:SetAttribute("Key", want)
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = true, false, false, false
+		elseif d:IsA("Script") or d:IsA("LocalScript") or d:IsA("Sound") then
+			d:Destroy()
+		end
+	end
+	m:PivotTo(preview:GetPivot() * CFrame.new(rest[2]) * grip[2])
+	m.Parent = preview
+end
 -- creator camera: free orbit around the character (drag = turn around it / look up-down, wheel or pinch = zoom)
 local orbit = { yaw = 0, pitch = 0.12, dist = 13.5 } -- 0.1.63 (owner): 10.5 framed the character too close
 local ORBIT_AT = Vector3.new(0, 3.4, 0)
@@ -396,6 +464,7 @@ local function stepCamera(dt)
 		board.CFrame = STAGE_CF * CFrame.new(1.4, 11.9 + math.sin(t * 1.3) * 0.25, 10) * CFrame.Angles(0, 0, math.sin(t * 0.9) * 0.015)
 	end
 	if preview then
+		syncHeld()
 		local bob = math.sin(t * 2.2) * 0.04
 		preview:PivotTo(STAGE_CF * CFrame.new(0, bob, 0) * CFrame.Angles(0, camMode == "edit" and 0 or yaw, 0))
 	end
@@ -647,106 +716,285 @@ local function buildSlots()
 end
 
 -- ===== remake R2: Origin + starting weapon (Config/Origins), picked once after the look =====
+-- 0.1.427 (owner): split screen. LEFT = a compact list (icon + name), CENTRE = the open stage with the character
+-- full body (holding the picked weapon, see stepCamera / setHeld), RIGHT = one big detail panel of the picked entry
+-- (lore faded, pro on a green strip, con on a red strip with a warning mark; weapons: coloured damage badge +
+-- "grows with"). Rows: cube frames, the picked one 1.05x with a glowing edge + white corner brackets, BlkHover /
+-- BlkClick. The flow (BACK / NEXT / SET SAIL, MenuSaveLook origin + weapon) is unchanged.
 local refreshOrigin, refreshWeapon
-local RED = Color3.fromRGB(255, 120, 110)
+local pickFits = {} -- fit(s) per pick screen (fitScreens: wider panels + bigger text on phones)
+local PRO = { fill = Color3.fromRGB(34, 70, 40), bar = Color3.fromRGB(150, 236, 120), text = Color3.fromRGB(226, 250, 218) }
+local CON = { fill = Color3.fromRGB(78, 32, 34), bar = Color3.fromRGB(255, 128, 116), text = Color3.fromRGB(255, 226, 222) }
+local LORE = Color3.fromRGB(168, 172, 192)
+-- owner: damage type badges in their own colour (an approved exception to "bright colour only on bars / icons")
+local BADGE = {
+	Blunt = Color3.fromRGB(255, 160, 60),
+	Slash = Color3.fromRGB(96, 172, 255),
+	Pierce = Color3.fromRGB(80, 214, 170),
+	Element = Color3.fromRGB(176, 112, 255),
+}
 
--- one pick card: { icon, title, color, lines = { {text, color, height} } } -> card frame, select(on)
-local function pickCard(parent, order, spec, onPick)
-	local card = pixelFrame(parent, { Size = UDim2.new(spec.w or 0.2, -12, 1, 0), LayoutOrder = order })
-	local stroke = card:FindFirstChildOfClass("UIStroke")
-	local glow = New("Frame", { Name = "Pick", BackgroundColor3 = spec.color, BackgroundTransparency = 0.82, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Visible = false, Parent = card })
-	local band = New("Frame", { BackgroundColor3 = spec.color, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 6), Parent = card })
-	band.ZIndex = 2
-	UI.Icon(card, spec.icon, 52, { Position = UDim2.fromOffset(12, 16) })
-	label(card, string.upper(spec.title), 15, spec.color, { Position = UDim2.fromOffset(72, 20), Size = UDim2.new(1, -80, 0, 44) })
-	-- 0.1.379 (newbie playtest: the Relic Seeker story was cut off): the lines sit in a list and a long one grows
-	-- (AutomaticSize Y over its usual height), so the rows still line up across cards when nothing overflows
-	local body = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 76), Size = UDim2.new(1, -24, 1, -82), ClipsDescendants = true, Parent = card }) -- 0.1.385: never spills under the buttons
-	UI.List(body, Enum.FillDirection.Vertical, 6)
-	for i, l in ipairs(spec.lines) do
-		local t = label(body, l[1], l[4] or 10, l[2], { Size = UDim2.new(1, 0, 0, l[3]), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i })
-		if i == 1 then
-			-- 0.1.384 (phone): the flavour story is sized by fitScreens (not grown by MENU_TEXT on small screens) so the
-			-- perk / limit stay on the card
-			t:SetAttribute("MenuGrown", true)
-			t:SetAttribute("BaseText", t.TextSize)
-			table.insert(pickStories, t)
+-- readable body text (Builder Sans) that shrinks to its box; size = the cap at PC scale (fit grows it on phones)
+local function bodyText(parent, text, size, color, props)
+	local t = UI.Label(parent, text, "Body", props)
+	t.TextColor3 = color or T.TextBody
+	t.TextYAlignment = Enum.TextYAlignment.Top
+	t:SetAttribute("MenuGrown", true) -- growText leaves it alone: its cap is set by fitScreens (PickCap)
+	t:SetAttribute("PickCap", size)
+	t.TextScaled = true
+	local c = New("UITextSizeConstraint", { Name = "PickCap", MaxTextSize = size, MinTextSize = 8, Parent = t })
+	c:SetAttribute("PickCap", true)
+	return t
+end
+
+-- pixel-font text with a fixed cap (same rules as bodyText)
+local function pixText(parent, text, size, color, props)
+	local t = label(parent, text, size, color, props)
+	t:SetAttribute("MenuGrown", true)
+	t:SetAttribute("PickCap", size)
+	t.TextScaled = true
+	New("UITextSizeConstraint", { Name = "PickCap", MaxTextSize = size, MinTextSize = 7, Parent = t })
+	return t
+end
+
+-- rough wrapped height of body text (Builder Sans ~0.5 em per char): the strips and the lore box fit their text
+-- (TextScaled still shrinks a line that runs over)
+local function textH(text, size, width)
+	local perLine = math.max(1, math.floor(width / (size * 0.56)))
+	local lines = 0
+	for para in string.gmatch(text .. "\n", "([^\n]*)\n") do
+		lines += math.max(1, math.ceil(#para / perLine))
+	end
+	return math.ceil(lines * size * 1.35)
+end
+
+-- phone = UIScale < 0.6: wider panels, text caps x1.5 (design px)
+local function pickPhone()
+	return scaleObj ~= nil and scaleObj.Scale < 0.6
+end
+
+-- phones (UIScale < 0.6): text caps x1.5 in design px (the cube frames grow wider to hold it)
+local function capAll(root, k)
+	for _, d in ipairs(root:GetDescendants()) do
+		if (d:IsA("TextLabel") or d:IsA("TextButton")) and d:GetAttribute("PickCap") then
+			for _, c in ipairs(d:GetChildren()) do
+				if c:IsA("UITextSizeConstraint") and c.Name ~= "PickCap" then
+					c:Destroy() -- PixelUI's own cap (it would undo the phone size)
+				end
+			end
+			local cap = d:FindFirstChild("PickCap")
+			if cap then
+				cap.MaxTextSize = math.floor(d:GetAttribute("PickCap") * k + 0.5)
+			end
+			d.TextSize = math.floor(d:GetAttribute("PickCap") * k + 0.5)
+			d.TextScaled = true
 		end
 	end
-	local hit = New("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 5, Parent = card })
-	hit.Activated:Connect(function()
+end
+
+-- one list row: { icon, title, color } -> holder, select(on)
+local function pickRow(parent, order, h, spec, onPick)
+	local holder = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, h), LayoutOrder = order, Parent = parent })
+	local btn = New("TextButton", { Name = "Row", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Parent = holder })
+	UI.CubeFrame(btn, { fill = PIXEL.panelHi, alpha = 0.12 })
+	local scale = New("UIScale", { Parent = btn })
+	-- soft glow ring around the picked row (a second, wider see-through stroke)
+	local glow = New("Frame", { Name = "Glow", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 8, 1, 8), Visible = false, Parent = btn })
+	New("UICorner", { CornerRadius = UDim.new(0, 6), Parent = glow })
+	local glowStroke = New("UIStroke", { Color = spec.color, Thickness = 4, Transparency = 0.45, Parent = glow })
+	New("Frame", { Name = "Accent", BackgroundColor3 = spec.color, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 6), Size = UDim2.new(0, 5, 1, -12), Parent = btn })
+	local isz = math.floor(h * 0.66)
+	UI.Icon(btn, spec.icon, isz, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 18, 0.5, 0) })
+	local name = pixText(btn, string.upper(spec.title), 15, PIXEL.cream, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 30 + isz, 0.5, 0), Size = UDim2.new(1, -(40 + isz), 0, math.floor(h * 0.62)) })
+	local on, hover = false, false
+	local function paint()
+		UI.CubeFrame(btn, {
+			fill = on and PIXEL.panelHi:Lerp(spec.color, 0.28) or (hover and PIXEL.panelHi:Lerp(Color3.new(1, 1, 1), 0.08) or PIXEL.panelHi),
+			alpha = on and 0.02 or 0.12,
+			edgeColor = on and spec.color or Color3.new(0, 0, 0),
+			edge = on and 3 or 2,
+		})
+		glow.Visible = on
+		name.TextColor3 = on and Color3.new(1, 1, 1) or PIXEL.cream
+		UI.Tween(scale, 0.12, { Scale = on and 1.05 or (hover and 1.02 or 1) })
+	end
+	btn.MouseEnter:Connect(function()
+		hover = true
+		if not on then
+			Audio.Play("BlkHover")
+		end
+		paint()
+	end)
+	btn.MouseLeave:Connect(function()
+		hover = false
+		paint()
+	end)
+	btn.Activated:Connect(function()
 		Audio.Play("BlkClick")
 		onPick()
 	end)
-	local function select(on)
-		glow.Visible = on
-		stroke.Color = on and PIXEL.gold or PIXEL.edge
-		stroke.Thickness = on and 4 or 3
+	local function select(v)
+		if v == on then
+			return
+		end
+		on = v
+		UI.Brackets(btn, on)
+		glowStroke.Color = spec.color
+		paint()
 	end
-	return card, select
+	return holder, select
 end
 
-local function pickScreen(name, title, sub)
+local function pickScreen(name, title, sub, listTitle)
 	local f = New("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, Parent = gui })
 	screens[string.lower(name)] = f
-	label(f, title, 30, PIXEL.cream, { TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 34), Size = UDim2.fromOffset(800, 40) })
-	-- 0.1.378 (newbie playtest: the subtitle was hard to read over the sky): a dark plate behind the title + subtitle
-	pixelFrame(f, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 24), Size = UDim2.fromOffset(840, 84), BackgroundTransparency = 0.25, ZIndex = 0 })
-	label(f, sub, 11, PIXEL.cream, { TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 80), Size = UDim2.fromOffset(800, 18) })
-	local row = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 6, 1, -110), Size = UDim2.new(0.96, 0, 0, 400), Parent = f }) -- 0.1.380: 330 -> 400, long stories fit
-	table.insert(pickRows, row)
-	UI.List(row, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center)
-	return f, row
+	local plate = New("Frame", { Name = "TitlePlate", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 18), Size = UDim2.fromOffset(720, 78), Parent = f })
+	UI.CubeFrame(plate, { fill = PIXEL.panel, alpha = 0.15 })
+	pixText(plate, title, 26, PIXEL.cream, { TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -32, 0, 32) })
+	pixText(plate, sub, 11, LORE, { TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(16, 50), Size = UDim2.new(1, -32, 0, 16) })
+	-- LEFT: the list
+	local list = New("Frame", { Name = "List", Position = UDim2.fromOffset(36, 112), Size = UDim2.new(0, 300, 1, -216), Parent = f })
+	UI.CubeFrame(list, { fill = PIXEL.panel, alpha = 0.18 })
+	pixText(list, listTitle, 11, LORE, { Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -36, 0, 16) })
+	local rows = New("Frame", { Name = "Rows", BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 38), Size = UDim2.new(1, -32, 1, -50), Parent = list })
+	UI.List(rows, Enum.FillDirection.Vertical, 10)
+	-- RIGHT: the detail of the picked entry
+	local detail = New("Frame", { Name = "Detail", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -36, 0, 112), Size = UDim2.new(0, 430, 1, -216), Parent = f })
+	UI.CubeFrame(detail, { fill = PIXEL.panel, alpha = 0.12 })
+	local body = New("Frame", { Name = "Body", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, Parent = detail })
+	local state = { refill = nil } -- refill(): redraw the detail for the new panel width
+	table.insert(pickFits, function(s)
+		local phone = s < 0.6
+		list.Size = UDim2.new(0, phone and 400 or 300, 1, -216)
+		detail.Size = UDim2.new(0, phone and 640 or 430, 1, -216)
+		plate.Size = UDim2.fromOffset(phone and 980 or 720, 78)
+		capAll(f, phone and 1.5 or 1)
+		if state.refill then
+			state.refill()
+		end
+	end)
+	return f, rows, body, state
+end
+
+-- a strip: tinted fill + bright bar on the left + a mark in a square + the text (pro / con of an Origin)
+local function strip(parent, y, style, mark, text)
+	local phone = pickPhone()
+	local h = math.max(56, textH(text, 20 * (phone and 1.5 or 1), (phone and 640 or 430) - 112) + 26)
+	local s = New("Frame", { Name = "Strip", Position = UDim2.fromOffset(20, y), Size = UDim2.new(1, -40, 0, h), Parent = parent })
+	UI.CubeFrame(s, { fill = style.fill, alpha = 0.05, lineColor = style.bar, lineT = 0.55 })
+	New("Frame", { Name = "Bar", BackgroundColor3 = style.bar, BorderSizePixel = 0, Size = UDim2.new(0, 6, 1, 0), Parent = s })
+	local box = New("Frame", { Name = "Mark", BackgroundColor3 = style.bar, BorderSizePixel = 0, Position = UDim2.fromOffset(18, 12), Size = UDim2.fromOffset(30, 30), Parent = s })
+	UI.CubeFrame(box, { fill = style.bar, alpha = 0, line = 0 })
+	pixText(box, mark, 16, Color3.fromRGB(24, 20, 30), { TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, Size = UDim2.fromScale(1, 1) })
+	bodyText(s, text, 20, style.text, { Position = UDim2.fromOffset(60, 13), Size = UDim2.new(1, -72, 1, -24) })
+	return s, h
+end
+
+local function header(parent, icon, name, color, kicker)
+	UI.Icon(parent, icon, 76, { Position = UDim2.fromOffset(20, 18) })
+	pixText(parent, kicker, 11, LORE, { Position = UDim2.fromOffset(110, 26), Size = UDim2.new(1, -126, 0, 16) })
+	pixText(parent, string.upper(name), 24, color, { Position = UDim2.fromOffset(110, 48), Size = UDim2.new(1, -126, 0, 40) })
+	rule(parent, 360, PIXEL.line, 0).Position = UDim2.fromOffset(20, 106)
 end
 
 local function buildOrigin()
-	local f, row = pickScreen("Origin", "CHOOSE YOUR ORIGIN", "Where your story starts. You cannot change it later.")
+	local f, rows, body, state = pickScreen("Origin", "CHOOSE YOUR ORIGIN", "Where your story starts. You cannot change it later.", "ORIGINS")
 	local selects = {}
 	for i, id in ipairs(Origins.Order) do
 		local o = Origins.List[id]
-		local _, sel = pickCard(row, i, {
-			icon = o.icon, title = o.name, color = o.color,
-			lines = { { o.story, Color3.fromRGB(205, 212, 236), 78 }, { "+ " .. o.perk, PIXEL.green, 72 }, { "- " .. o.limit, RED, 60 } },
-		}, function()
-			creating.origin = id
-			refreshOrigin()
+		local _, sel = pickRow(rows, i, 84, { icon = o.icon, title = o.name, color = o.color }, function()
+			Menu.CreatePick("origin", id)
 		end)
 		selects[id] = sel
+	end
+	local shown
+	local function fill(id)
+		if shown == id then
+			return
+		end
+		shown = id
+		body:ClearAllChildren()
+		local o = id and Origins.List[id]
+		if not o then
+			pixText(body, "PICK AN ORIGIN", 16, PIXEL.cream, { TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.new(1, -40, 0, 26) })
+			bodyText(body, "Choose where your story starts from the list on the left.", 16, LORE, { TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.new(1, -60, 0, 60) })
+		else
+			header(body, o.icon, o.name, o.color, "ORIGIN")
+			local k, w = pickPhone() and 1.5 or 1, pickPhone() and 640 or 430
+			local loreH = textH(o.story, 19 * k, w - 40) + 6
+			bodyText(body, o.story, 19, LORE, { Position = UDim2.fromOffset(20, 124), Size = UDim2.new(1, -40, 0, loreH) })
+			local y = 124 + loreH + 16
+			local _, h = strip(body, y, PRO, "+", o.perk)
+			strip(body, y + h + 12, CON, "!", o.limit)
+		end
+		capAll(body, scaleObj and scaleObj.Scale < 0.6 and 1.5 or 1)
 	end
 	pixelButton(f, "BACK", PIXEL.cream, UDim2.fromOffset(180, 46), function()
 		show("title")
 		refreshTitle()
 	end, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 40, 1, -36) })
-	local nextBtn = pixelButton(f, "NEXT", PIXEL.green, UDim2.fromOffset(220, 50), function()
+	local nextBtn = pixelButton(f, "NEXT", PIXEL.green, UDim2.fromOffset(260, 50), function()
 		if creating and creating.origin then
 			show("weapon")
 			refreshWeapon()
 		end
 	end, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -40, 1, -34) })
 	refreshOrigin = function()
-		for id, sel in pairs(selects) do
-			sel(creating ~= nil and creating.origin == id)
+		local id = creating and creating.origin
+		for oid, sel in pairs(selects) do
+			sel(id == oid)
 		end
-		nextBtn.Text = (creating and creating.origin) and ("NEXT: " .. string.upper(Origins.List[creating.origin].name)) or "PICK ONE"
+		fill(id)
+		nextBtn.Text = id and ("NEXT: " .. string.upper(Origins.List[id].name)) or "PICK ONE"
+	end
+	state.refill = function()
+		shown = false
+		fill(creating and creating.origin)
 	end
 end
 
 local function buildWeapon()
-	local f, row = pickScreen("Weapon", "CHOOSE YOUR WEAPON", "Anyone can use any weapon later. This is the one you start with.")
+	local f, rows, body, state = pickScreen("Weapon", "CHOOSE YOUR WEAPON", "Anyone can use any weapon later. This is the one you start with.", "WEAPONS")
 	local selects = {}
-	local n = #Origins.WeaponOrder
 	for i, id in ipairs(Origins.WeaponOrder) do
 		local w = Origins.Weapons[id]
-		local dt = DamageTypes.Info[w.dtype]
-		local st = Formulas.StatInfo[w.stat]
-		local _, sel = pickCard(row, i, {
-			icon = w.icon, title = w.name, color = dt.color, w = 1 / n,
-			lines = { { string.upper(dt.name) .. " DAMAGE", dt.color, 22, 11 }, { "Grows with " .. (st and st.name or w.stat), PIXEL.gold, 40 }, { w.desc, Color3.fromRGB(205, 212, 236), 80 } },
-		}, function()
-			creating.weapon = id
-			refreshWeapon()
+		local _, sel = pickRow(rows, i, 62, { icon = w.icon, title = w.name, color = BADGE[w.dtype] or DamageTypes.Info[w.dtype].color }, function()
+			Menu.CreatePick("weapon", id)
 		end)
 		selects[id] = sel
+	end
+	local shown
+	local function fill(id)
+		if shown == id then
+			return
+		end
+		shown = id
+		body:ClearAllChildren()
+		local w = id and Origins.Weapons[id]
+		if not w then
+			pixText(body, "PICK A WEAPON", 16, PIXEL.cream, { TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.new(1, -40, 0, 26) })
+		else
+			local dt = DamageTypes.Info[w.dtype]
+			local st = Formulas.StatInfo[w.stat]
+			local col = BADGE[w.dtype] or dt.color
+			header(body, w.icon, w.name, Color3.new(1, 1, 1), "STARTING WEAPON")
+			-- damage type badge
+			local badge = New("Frame", { Name = "Badge", Position = UDim2.fromOffset(20, 124), Size = UDim2.fromOffset(250, 40), Parent = body })
+			UI.CubeFrame(badge, { fill = col, alpha = 0, lineColor = Color3.new(1, 1, 1), lineT = 0.5 })
+			UI.Icon(badge, dt.icon, 26, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0) })
+			pixText(badge, string.upper(dt.name) .. " DAMAGE", 14, Color3.fromRGB(22, 18, 30), { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 44, 0.5, 0), Size = UDim2.new(1, -52, 0, 22) })
+			-- grows with: small icon + short text
+			UI.Icon(body, "stats", 26, { Position = UDim2.fromOffset(20, 180) })
+			pixText(body, "GROWS WITH", 11, LORE, { Position = UDim2.fromOffset(56, 178), Size = UDim2.new(1, -76, 0, 14) })
+			pixText(body, string.upper(st and st.name or w.stat), 14, T.Value, { Position = UDim2.fromOffset(56, 194), Size = UDim2.new(1, -76, 0, 20) })
+			rule(body, 360, PIXEL.line, 0).Position = UDim2.fromOffset(20, 232)
+			local k, pw = pickPhone() and 1.5 or 1, pickPhone() and 640 or 430
+			local descH = textH(w.desc, 22 * k, pw - 40) + 6
+			bodyText(body, w.desc, 22, PIXEL.cream, { Position = UDim2.fromOffset(20, 250), Size = UDim2.new(1, -40, 0, descH) })
+			local more = string.upper(dt.name) .. ": " .. dt.desc .. ".\n" .. (st and (st.name .. ": " .. st.desc .. ".") or "")
+			bodyText(body, more, 17, LORE, { Position = UDim2.fromOffset(20, 250 + descH + 18), Size = UDim2.new(1, -40, 0, textH(more, 17 * k, pw - 40) + 6) })
+		end
+		capAll(body, scaleObj and scaleObj.Scale < 0.6 and 1.5 or 1)
 	end
 	pixelButton(f, "BACK", PIXEL.cream, UDim2.fromOffset(180, 46), function()
 		show("origin")
@@ -756,10 +1004,30 @@ local function buildWeapon()
 		Menu.FinishCreate()
 	end, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -40, 1, -34) })
 	refreshWeapon = function()
-		for id, sel in pairs(selects) do
-			sel(creating ~= nil and creating.weapon == id)
+		local id = creating and creating.weapon
+		for wid, sel in pairs(selects) do
+			sel(id == wid)
 		end
-		startBtn.Text = (creating and creating.weapon) and "SET SAIL" or "PICK ONE"
+		fill(id)
+		startBtn.Text = id and "SET SAIL" or "PICK ONE"
+	end
+	state.refill = function()
+		shown = false
+		fill(creating and creating.weapon)
+	end
+end
+
+-- a row click (and the UI harness): pick an Origin / starting weapon for the character being created
+function Menu.CreatePick(kind, id)
+	if not creating then
+		return
+	end
+	if kind == "origin" and Origins.List[id] then
+		creating.origin = id
+		refreshOrigin()
+	elseif kind == "weapon" and Origins.Weapons[id] then
+		creating.weapon = id
+		refreshWeapon()
 	end
 end
 
@@ -1795,8 +2063,7 @@ function Menu.Open()
 	Menu.IsOpen = true
 	Atmos.SetClock(9) -- 0.1.61 (owner): the title / creator stage is always in morning light (colors read true)
 	screens = {}
-	pickRows = {}
-	pickStories = {}
+	pickFits = {}
 	camPos, camAt = nil, nil
 	if Menu.menuButton then
 		Menu.menuButton.Enabled = false
@@ -1846,24 +2113,9 @@ function Menu.Open()
 		for _, f in pairs(screens) do
 			f.Size = UDim2.fromOffset(math.max(900, v.X / s), math.max(620, v.Y / s))
 		end
-		-- 0.1.380 (newbie playtest, phone): menu text is grown for small screens, so the pick cards take all the
-		-- height between the title plate and the buttons there; PC keeps the 400 px row under the character
-		for _, row in ipairs(pickRows) do
-			row.Size = s < 0.6 and UDim2.new(0.96, 0, 1, -214) or UDim2.new(0.96, 0, 0, 400)
-			row.Position = s < 0.6 and UDim2.new(0.5, 6, 1, -96) or UDim2.new(0.5, 6, 1, -110)
-		end
-		for _, t in ipairs(pickStories) do
-			local base = t:GetAttribute("BaseText") or 10
-			-- 0.1.387: PixelUI gives every new label a TextScaled cap (min 11) the moment it is parented; drop it, the
-			-- line grows in height (AutomaticSize Y) at the size set here
-			local cap = t:FindFirstChildOfClass("UITextSizeConstraint")
-			if cap then
-				cap:Destroy()
-			end
-			t.TextScaled = false
-			-- small screens: about 3/4 of the old capped size in REAL pixels (the cap was real px; TextSize is scaled by UIScale)
-			-- (PC keeps the old real size)
-			t.TextSize = math.floor(base * (s < 0.6 and 0.75 or 1) / s + 0.5)
+		-- 0.1.427: the Origin / weapon screens widen their list + detail panels and grow their text on phones
+		for _, fit in ipairs(pickFits) do
+			fit(s)
 		end
 	end
 	fitScreens()

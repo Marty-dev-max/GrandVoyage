@@ -1649,6 +1649,42 @@ for _i, _g in enumerate(GRADES):
     ICONS['w_Sling_%s' % _g] = w_sling(_i + 1)
 
 
+# 0.1.427 (owner): the starting-weapon picker (Menu, Config/Origins icon) shows a real slingshot and a wooden staff.
+# Menu only: the Slingshot_* / StormBaton_* item icons stay as they are.
+def pick_slingshot(s):
+    wood, wood_d, leather, band = (176, 116, 62), (120, 74, 38), (112, 70, 44), (214, 84, 64)
+    s.line([(16, 30), (16, 18)], wood, 4)  # handle
+    s.line([(16, 19), (8, 5)], wood, 4)  # fork arms
+    s.line([(16, 19), (24, 5)], wood, 4)
+    s.oval(8, 5, 2, 2, wood_d)  # fork tips
+    s.oval(24, 5, 2, 2, wood_d)
+    s.rect(14, 23, 18, 28, leather)  # grip wrap
+    for y in (24, 26):
+        s.line([(14, y), (18, y + 1)], lerp(leather, DARK, 0.35), 1)
+    s.line([(9, 7), (13, 14)], band, 2)  # rubber band from each tip to the pouch
+    s.line([(23, 7), (19, 14)], band, 2)
+    s.poly([(12, 13), (20, 13), (19, 17), (13, 17)], leather)  # pouch
+    s.line([(13, 16), (19, 16)], lerp(leather, DARK, 0.3), 1)
+    pellet(s, 16, 14, 2, IRON)  # the stone in the pouch
+    s.line([(15, 29), (15, 20)], lerp(wood, WHITE, 0.35), 1, True)  # shine on the handle
+
+
+def pick_staff(s):
+    # owner (12 Dec): the Baton start is a plain Wooden Staff: one long straight pole, rounded ends, wood grain
+    wood, wood_d = (124, 92, 62), (84, 60, 40)
+    a, b = (4.5, 28.5), (27.5, 3.5)
+    s.line([a, b], wood, 3)
+    s.oval(a[0], a[1], 1.6, 1.6, wood)  # rounded ends
+    s.oval(b[0], b[1], 1.6, 1.6, wood)
+    for t in (0.2, 0.47, 0.73):  # grain marks
+        x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+        s.px(x + 1, y + 1, wood_d, False)
+    s.line([(7, 25), (25, 5)], lerp(wood, WHITE, 0.35), 1, True)  # shine along the pole
+
+
+ICONS.update({'pick_slingshot': pick_slingshot, 'pick_staff': pick_staff})
+
+
 def render(name):
     spr = Spr()
     ICONS[name](spr)

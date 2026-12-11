@@ -942,6 +942,31 @@ do
 	step("Menu.BuySpins", Menu.BuySpins)
 	snapshot("menu_buyspins", playerGui:FindFirstChild("TitleMenu"))
 	step("Menu.Done", Menu.Done)
+	-- 0.1.427: the new character's Origin + starting weapon screens (Menu.Done -> StartCreate without an origin)
+	-- only that screen shows (the spin dialogs opened above stay on top otherwise)
+	local function onlyScreen(name)
+		local tm = playerGui:FindFirstChild("TitleMenu")
+		for _, f in (tm and tm:GetChildren() or {}) do
+			if f:IsA("GuiObject") and f.Name ~= "MenuSparkles" then
+				f.Visible = f.Name == name
+			end
+		end
+	end
+	step("Menu.StartCreate", function()
+		Menu.StartCreate(1)
+		if Menu.CreatePick then
+			Menu.CreatePick("origin", "BountyHunter")
+		end
+		onlyScreen("Origin")
+	end)
+	snapshot("menu_origin", playerGui:FindFirstChild("TitleMenu"))
+	step("Menu weapon screen", function()
+		if Menu.CreatePick then
+			Menu.CreatePick("weapon", "Katana")
+		end
+		onlyScreen("Weapon")
+	end)
+	snapshot("menu_weapon", playerGui:FindFirstChild("TitleMenu"))
 	step("Menu.Close", Menu.Close)
 end
 fs.writeFile(outDir .. "/index.json", serde.encode("json", { shots = shots, errors = errors, view = { VIEW.X, VIEW.Y }, topbar = TOPBAR }))

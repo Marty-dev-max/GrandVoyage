@@ -224,6 +224,8 @@ return {
 	w_StormBaton_Master = "rbxassetid://126426748454645",
 	w_StormBaton_Plain = "rbxassetid://100281319459679",
 	w_StormBaton_Supreme = "rbxassetid://73358751029978",
+	pick_slingshot = "rbxassetid://98463864798008", -- 0.1.427 starting-weapon picker: Y slingshot (gen_pixel_icons pick_slingshot)
+	pick_staff = "rbxassetid://119578896387795", -- 0.1.427 starting-weapon picker: Wooden Staff (gen_pixel_icons pick_staff)
 	w_Sword_Grand = "rbxassetid://93533685586806",
 	w_Sword_Keen = "rbxassetid://112416525666241",
 	w_Sword_Master = "rbxassetid://104240111575836",

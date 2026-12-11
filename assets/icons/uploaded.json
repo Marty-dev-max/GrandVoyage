@@ -543,6 +543,14 @@
   "id": "136751456366108",
   "sha1": "8cb1da14db95afac9eee05c5eb8852552ad81758"
  },
+ "pick_slingshot": {
+  "id": "98463864798008",
+  "sha1": "bc676b3c777e27902fb2e79378ecf2857d2c825a"
+ },
+ "pick_staff": {
+  "id": "119578896387795",
+  "sha1": "9b653cb5bbf4042b18dc2f5d88efc37c8ed3cd9c"
+ },
  "poster": {
   "id": "126151566026033",
   "sha1": "401c931be136b04132658c9868d35d805e71272f"

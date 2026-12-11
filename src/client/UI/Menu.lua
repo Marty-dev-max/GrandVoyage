@@ -34,6 +34,7 @@ local F = UI.Fonts
 Menu.IsOpen = false
 local gui, scaleObj, screens = nil, nil, {}
 local pickRows = {} -- 0.1.380: the Origin / Weapon card rows (fitScreens makes them taller on small screens)
+local pickStories = {} -- 0.1.384: their flavour lines (fitScreens sizes the text)
 local hidden = {} -- ScreenGui -> Enabled it wants once the menu closes
 local hideConns = {}
 local slots = {} -- [i] = summary | false
@@ -664,9 +665,12 @@ local function pickCard(parent, order, spec, onPick)
 	UI.List(body, Enum.FillDirection.Vertical, 6)
 	for i, l in ipairs(spec.lines) do
 		local t = label(body, l[1], l[4] or 10, l[2], { Size = UDim2.new(1, 0, 0, l[3]), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i })
-		if i == 1 and scaleObj and scaleObj.Scale < 0.6 then
-			-- 0.1.383 (phone): the flavour story is not grown (MENU_TEXT) on small screens so the perk / limit stay on the card
+		if i == 1 then
+			-- 0.1.384 (phone): the flavour story is sized by fitScreens (not grown by MENU_TEXT on small screens) so the
+			-- perk / limit stay on the card
 			t:SetAttribute("MenuGrown", true)
+			t:SetAttribute("BaseText", t.TextSize)
+			table.insert(pickStories, t)
 		end
 	end
 	local hit = New("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 5, Parent = card })
@@ -1792,6 +1796,7 @@ function Menu.Open()
 	Atmos.SetClock(9) -- 0.1.61 (owner): the title / creator stage is always in morning light (colors read true)
 	screens = {}
 	pickRows = {}
+	pickStories = {}
 	camPos, camAt = nil, nil
 	if Menu.menuButton then
 		Menu.menuButton.Enabled = false
@@ -1846,6 +1851,10 @@ function Menu.Open()
 		for _, row in ipairs(pickRows) do
 			row.Size = s < 0.6 and UDim2.new(0.96, 0, 1, -214) or UDim2.new(0.96, 0, 0, 400)
 			row.Position = s < 0.6 and UDim2.new(0.5, 6, 1, -96) or UDim2.new(0.5, 6, 1, -110)
+		end
+		for _, t in ipairs(pickStories) do
+			local base = t:GetAttribute("BaseText") or 10
+			t.TextSize = s < 0.6 and base or math.floor(base * MENU_TEXT + 0.5)
 		end
 	end
 	fitScreens()

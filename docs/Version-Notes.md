@@ -6492,7 +6492,7 @@ New version notes go at the END of the remake section.
       Longnose (slingshot; long nose, curls, bandana, overalls, goggles), Baratie = Sanzo Curlbrow (legs; black suit,
       curly brow, toothpick, NEVER a cigarette and never the name "Black Leg"), Conomi = Nemi Tangerine (staff),
       Shells Town = Rivet Mallory (hammer, new), Loguetown = Doc Tonic (powders). Every name and line lives in
-      `Styles.Trainers` (IP rule: original names close to the source; change `name` there only). Looks:
+      `Styles.Trainers` (OWNER DECISION 12 Dec, relayed by the top session: trainer NPCs get NEAR-SOUND original names, like the boss rule, never the exact source names; their looks may resemble the characters; every name stays in that one table, change `name` there only). Looks:
       ModelFactory NPC_LOOK keys Trainer* + new voxelHat kinds strawhat / longnose / curlbrow / tangerine /
       carpenter / doctor / shopkeep (`MF.NPC(name, color, hat, lookKey)`, `extra.Look`).
     - Placement without moving any rng draw: Daybreak + Epilogue trainers stand on spots the layout reserved already;
@@ -6502,3 +6502,16 @@ New version notes go at the END of the remake section.
       "Style".
     - Bug fix (hotbar did not follow a Backpack weapon swap): EquipItem now swaps the hotbar slot of the same Hotbar
       category to the new weapon (old key hidden); Backpack.Place drags a bag weapon onto the slot in hand -> Hold it.
+  * 0.1.438-remake (owner, 12 Dec, via the top session: style-trainers lane follow-up):
+    - Martial-arts styles are FIGHTING STYLES: the Fist Style / Leg Style lines (weaponType Knuckles / Shoes: Street
+      Fists, Deckhand Leg and their upgrades) never get a hotbar slot of their own; once picked at creation or learned
+      they take over the basic "Fists" slot (`Hotbar.MartialEntry`: `p.martial` = uid, "" = plain bare fists by
+      choice, nil = the equipped martial weapon, else the first one in the bag whose style is learned). The slot
+      shows the item's name + icon; holding it equips that weapon (server Hold). They stay real weapon items in the
+      Backpack (Martial Arts section), refinable like weapons; equipping one in the Bag or dragging it onto the bar
+      makes it the Fists slot's style (EquipItem / SetHotbar set `p.martial`), unequipping it sets plain fists.
+      "w:<martial uid>" keys in old layouts / p.held map to "Fists" (Layout, Held, Sanitize); CatOf ignores them, so
+      they never count against the one-melee-one-ranged rule. A trainer's martial gift goes into the Fists slot.
+    - Weapon-type styles (katana, slingshot, staff, mallet, pouch) stay normal weapon slots.
+    - Checked offline: test.luau (new Hotbar martial checks) ALL CHECKS PASSED, selene 0 errors, ui_harness PC +
+      phone NO RUNTIME ERRORS. Not checked in Studio.

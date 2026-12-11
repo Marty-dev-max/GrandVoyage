@@ -23,6 +23,7 @@ local ClassesCfg = require(Shared.Config.Classes)
 local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local FruitsCfg = require(Shared.Config.Fruits)
 local WeaponInfo = require(Shared.Modules.WeaponInfo)
+local StylesCfg = require(Shared.Config.Styles)
 
 local H = {}
 H.Size = 10
@@ -64,10 +65,58 @@ function H.WeaponEntry(p, key)
 	return nil
 end
 
--- 0.1.227: "melee" / "ranged" for a weapon key you have, nil for anything else (Fists, fruit, Toki, tools)
+-- 0.1.437 (owner): the martial-arts lines (Fist Style = weaponType Knuckles, Leg Style = Shoes) are FIGHTING STYLES:
+-- they never get a slot of their own, they ride the "Fists" slot. Holding Fists = fighting with your martial style
+-- weapon (still a real, refinable weapon item in the Backpack, Martial Arts section). Which one: p.martial = its uid
+-- ("" = plain bare fists by choice); nil = the equipped martial weapon, else the first one in the bag whose style you
+-- know (Config/Styles). Weapon-type styles (katana, slingshot, staff, mallet, pouch) stay normal weapon slots.
+function H.IsMartial(def)
+	return def ~= nil and def.slot == "weapon" and (def.weaponType == "Knuckles" or def.weaponType == "Shoes")
+end
+local function martialOk(p, e)
+	local def = e and ItemDB.ForEntry(e)
+	if H.IsMartial(def) and StylesCfg.Learned(p, StylesCfg.ByWeaponType[def.weaponType]) then
+		return def
+	end
+	return nil
+end
+-- the martial style weapon the Fists slot fights with: entry, def (nil = plain bare fists)
+function H.MartialEntry(p)
+	if not p or p.martial == "" then
+		return nil
+	end
+	if type(p.martial) == "string" then
+		local e = Formulas.FindItem(p, p.martial)
+		local def = martialOk(p, e)
+		if def then
+			return e, def
+		end
+	end
+	local uid = p.equipment and p.equipment.weapon
+	local e = uid and Formulas.FindItem(p, uid)
+	local def = martialOk(p, e)
+	if def then
+		return e, def
+	end
+	for _, x in ipairs(p.inventory or {}) do
+		def = martialOk(p, x)
+		if def then
+			return x, def
+		end
+	end
+	return nil
+end
+-- is this a "w:<uid>" key of a martial weapon? (it means the Fists slot)
+function H.IsMartialKey(p, key)
+	local _, def = H.WeaponEntry(p, key)
+	return H.IsMartial(def)
+end
+
+-- 0.1.227: "melee" / "ranged" for a weapon key you have, nil for anything else (Fists, fruit, Toki, tools; 0.1.437:
+-- martial weapons too, they ride the Fists slot)
 function H.CatOf(p, key)
 	local _, def = H.WeaponEntry(p, key)
-	return def and WeaponInfo.Category(def) or nil
+	return def and not H.IsMartial(def) and WeaponInfo.Category(def) or nil
 end
 
 -- one weapon of each kind: keep the one in slot `keep` (the one just put in), else the first; the others leave the
@@ -99,6 +148,10 @@ function H.Resolve(p, key)
 		return nil
 	end
 	if key == "Fists" then
+		local e, def = H.MartialEntry(p) -- 0.1.437: your martial style shows (and fights) in the Fists slot
+		if e then
+			return { kind = "fists", key = key, name = def.name or e.id, icon = def.weaponType == "Shoes" and "boots" or "knuckles", entry = e, def = def, martial = true }
+		end
 		return { kind = "fists", key = key, name = "Fists", icon = "knuckles" }
 	elseif key == "Fruit" then
 		local f = p.fruit and FruitsCfg.ById[p.fruit.id]
@@ -131,9 +184,10 @@ function H.Entries(p)
 		end
 	end
 	add("Fists")
+	local me = H.MartialEntry(p) -- 0.1.437: the martial style in the Fists slot is not listed twice
 	for _, e in ipairs(p and p.inventory or {}) do
 		local def = ItemDB.ForEntry(e)
-		if def and def.slot == "weapon" then
+		if def and def.slot == "weapon" and e ~= me then
 			add("w:" .. e.uid)
 		end
 	end
@@ -182,6 +236,9 @@ end
 
 local function equippedKey(p)
 	local uid = p and p.equipment and p.equipment.weapon
+	if uid and H.IsMartialKey(p, "w:" .. uid) then
+		return "Fists" -- 0.1.437: a martial weapon in hand = the Fists slot
+	end
 	return uid and ("w:" .. uid) or nil
 end
 
@@ -193,6 +250,9 @@ function H.Layout(p)
 	local saved = p and type(p.hotbar) == "table" and p.hotbar or {}
 	for i = 1, H.Size do
 		local k = saved[i]
+		if type(k) == "string" and H.IsMartialKey(p, k) then
+			k = "Fists" -- 0.1.437: martial weapons ride the Fists slot
+		end
 		if type(k) == "string" and k ~= "" and not used[k] and H.Resolve(p, k) then
 			slots[i] = k
 			used[k] = true
@@ -276,6 +336,9 @@ function H.Held(p)
 	if k == nil then
 		return equippedKey(p) or "Fists"
 	end
+	if H.IsMartialKey(p, k) then
+		return "Fists" -- 0.1.437
+	end
 	if k ~= "" and not H.Resolve(p, k) then
 		return ""
 	end
@@ -294,6 +357,9 @@ function H.Sanitize(p, slots)
 	local out, used = {}, {}
 	for i = 1, H.Size do
 		local k = type(slots) == "table" and slots[i]
+		if type(k) == "string" and #k <= 48 and H.IsMartialKey(p, k) then
+			k = "Fists" -- 0.1.437: a martial weapon dragged onto the bar = the Fists slot (SetHotbar picks it as p.martial)
+		end
 		if type(k) == "string" and #k <= 48 and k ~= "" and not used[k] and H.Resolve(p, k) then
 			out[i] = k
 			used[k] = true

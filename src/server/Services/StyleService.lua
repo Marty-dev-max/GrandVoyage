@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Styles = require(Shared.Config.Styles)
 local ItemDB = require(Shared.Modules.ItemDB)
+local Formulas = require(Shared.Modules.Formulas)
+local Hotbar = require(Shared.Modules.Hotbar)
 local Net = require(Shared.Modules.Net)
 
 local S = {}
@@ -31,18 +33,24 @@ end
 
 -- put a freshly given weapon in empty / bare hands (as EquipItem would)
 local function equipGift(player, p, uid)
-	if p.equipment.weapon or player:GetAttribute("Vending") then
+	local entry = Formulas.FindItem(p, uid)
+	local martial = Hotbar.IsMartial(entry and ItemDB.ForEntry(entry))
+	if martial then
+		-- 0.1.437 (owner): a martial style (Street Fists, Deckhand Leg) takes over the Fists slot, no slot of its own
+		p.martial = uid
+	end
+	if player:GetAttribute("Vending") or (p.equipment.weapon and not martial) then
 		return false
 	end
-	local held = p.held
-	if held ~= nil and held ~= "" and held ~= "Fists" then
-		return false -- (the fruit, a Toki or a tool is in hand: leave it)
+	local held = Hotbar.Held(p)
+	if held ~= "" and held ~= "Fists" then
+		return false -- (a weapon, the fruit, a Toki or a tool is in hand: leave it)
 	end
 	p.equipment.weapon = uid
 	R.PlayerService.Recompute(player)
 	R.WeaponService.RefreshOutfit(player)
 	R.PlayerService.FollowWeapon(player)
-	p.held = "w:" .. uid
+	p.held = martial and "Fists" or ("w:" .. uid)
 	player:SetAttribute("Held", p.held)
 	return true
 end
@@ -80,7 +88,9 @@ function S.Learn(player, styleId)
 	if gift and not learned then
 		msg ..= " + " .. gift.name
 	end
-	if gift and not equipped then
+	if gift and Hotbar.IsMartial(gift) then
+		msg ..= " (it fights in your Fists slot)" -- 0.1.437: martial styles ride the Fists slot
+	elseif gift and not equipped then
 		msg ..= " (in your Backpack: press ` and drag it onto the hotbar)"
 	end
 	R.PlayerService.Notify(player, msg, "good")

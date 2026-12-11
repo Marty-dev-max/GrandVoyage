@@ -1949,7 +1949,7 @@ local function refresh()
 		if s.slot:GetAttribute("GuideHeld") ~= on then
 			s.slot:SetAttribute("GuideHeld", on)
 		end
-		s.sp.Text = r and (r.kind == "weapon" and "" or string.upper(r.kind == "fists" and "FISTS" or r.kind == "fruit" and "FRUIT" or r.kind == "toki" and string.sub(r.toki, 1, 4) or "")) or ""
+		s.sp.Text = r and ((r.kind == "weapon" or r.def) and "" or string.upper(r.kind == "fists" and "FISTS" or r.kind == "fruit" and "FRUIT" or r.kind == "toki" and string.sub(r.toki, 1, 4) or "")) or ""
 		local sec = Hotbar.Section(r)
 		s.sp.TextColor3 = on and T.Gold or (sec and sec.color:Lerp(T.TextSoft, 0.35) or T.TextSoft)
 		if s.secBar then

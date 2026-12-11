@@ -1699,6 +1699,19 @@ do
 	check(Hb.Resolve(pNew, "ShipBottle") == nil and Hb.Resolve(pNew, "SeaChart") == nil, "Hotbar: a new character has no bottle + chart")
 	local pKit = { tools = { ShipBottle = true, SeaChart = true }, inventory = {}, hotbar = {} }
 	check(Hb.Resolve(pKit, "ShipBottle") ~= nil and table.find(Hb.Layout(pKit), "ShipBottle") ~= nil, "Hotbar: the bottle must show once the kit is given")
+	-- 0.1.437 (owner): martial styles ride the Fists slot; weapon styles keep their own slot
+	local pM = { inventory = { { uid = "k1", id = "Knuckles_Plain" }, { uid = "s1", id = "Sword_Plain" } }, equipment = {}, styles = { Brawler = true, Swordsman = true }, hotbar = { "w:k1", "w:s1", "", "", "", "", "", "", "", "" }, held = "w:k1" }
+	local rf = Hb.Resolve(pM, "Fists")
+	check(rf and rf.def and rf.def.id == "Knuckles_Plain", "Hotbar: the Fists slot shows the learned martial style (Street Fists)")
+	local lay = Hb.Layout(pM)
+	check(lay[1] == "Fists" and table.find(lay, "w:k1") == nil and table.find(lay, "w:s1") ~= nil, "Hotbar: a martial weapon key turns into the Fists slot, a sword keeps its slot")
+	check(Hb.Held(pM) == "Fists", "Hotbar: holding a martial weapon = holding Fists")
+	local san = Hb.Sanitize(pM, { "w:k1", "w:s1" })
+	check(san[1] == "Fists" and san[2] == "w:s1", "Hotbar: Sanitize maps a dragged martial weapon to Fists")
+	pM.styles = { Swordsman = true }
+	check(Hb.Resolve(pM, "Fists").def == nil, "Hotbar: an unlearned martial style does not take the Fists slot")
+	pM.styles, pM.martial = { Brawler = true }, ""
+	check(Hb.Resolve(pM, "Fists").def == nil, "Hotbar: p.martial = '' = plain bare fists")
 	check(place:GetService("StarterPlayer").StarterPlayerScripts.Client.Controllers:FindFirstChild("TutorialHints") ~= nil, "Controllers/TutorialHints missing")
 	print("  tutorial C3:", errors == 0)
 end

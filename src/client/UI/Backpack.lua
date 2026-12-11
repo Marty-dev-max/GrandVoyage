@@ -31,7 +31,7 @@ function Backpack.IconOf(r)
 	if not r then
 		return nil
 	end
-	if r.kind == "weapon" then
+	if r.kind == "weapon" or (r.kind == "fists" and r.def) then -- 0.1.437: the Fists slot shows your martial style
 		return UI.ItemIconId(r.def)
 	elseif r.kind == "tool" then
 		return SkillLook.IconId(r.skill)

@@ -347,25 +347,31 @@ local function setup()
 			return false
 		end
 		p.hotbar = Hotbar.Layout(p) -- keep what the bar shows before the gear changes
+		if Hotbar.IsMartialKey(p, key) then
+			-- 0.1.437 (owner): a martial style weapon (Fist / Leg Style line) is held through the Fists slot
+			p.martial = string.sub(key, 3)
+			key = "Fists"
+		end
 		if key ~= "" then
 			local r = Hotbar.Resolve(p, key)
 			if not r then
 				return false, "You do not have that any more"
 			end
-			if r.kind == "fists" and p.equipment.weapon then
-				if player:GetAttribute("Vending") then
-					return false, "Close your stall first"
-				end
-				p.equipment.weapon = nil
-				R.PlayerService.Recompute(player)
-				R.WeaponService.RefreshOutfit(player)
-				R.PlayerService.FollowWeapon(player)
-			elseif r.kind == "weapon" and p.equipment.weapon ~= r.entry.uid then
+			-- 0.1.437: the Fists slot fights with your martial style weapon (Street Fists, Deckhand Leg ...) when you have one
+			if (r.kind == "weapon" or (r.kind == "fists" and r.entry)) and p.equipment.weapon ~= r.entry.uid then
 				local ok, why = canEquip(player, p, r.entry)
 				if not ok then
 					return false, why
 				end
 				p.equipment.weapon = r.entry.uid
+				R.PlayerService.Recompute(player)
+				R.WeaponService.RefreshOutfit(player)
+				R.PlayerService.FollowWeapon(player)
+			elseif r.kind == "fists" and not r.entry and p.equipment.weapon then
+				if player:GetAttribute("Vending") then
+					return false, "Close your stall first"
+				end
+				p.equipment.weapon = nil
 				R.PlayerService.Recompute(player)
 				R.WeaponService.RefreshOutfit(player)
 				R.PlayerService.FollowWeapon(player)
@@ -381,6 +387,15 @@ local function setup()
 		local p = profile(player)
 		if not p or type(data) ~= "table" then
 			return false
+		end
+		-- 0.1.437: a martial weapon dragged onto the bar becomes the Fists slot's style
+		if type(data.slots) == "table" then
+			for i = 1, Hotbar.Size do
+				local k = data.slots[i]
+				if type(k) == "string" and #k <= 48 and Hotbar.IsMartialKey(p, k) then
+					p.martial = string.sub(k, 3)
+				end
+			end
 		end
 		local slots, dropped = Hotbar.Sanitize(p, data.slots)
 		p.hotbar = slots
@@ -444,9 +459,13 @@ local function setup()
 			-- 0.1.437 (owner bug: a swapped weapon did not show on the hotbar): the new weapon takes the bar slot of the
 			-- weapon of its kind (melee / ranged) at once; the old one goes back to the Backpack
 			local key = "w:" .. entry.uid
+			local martial = Hotbar.IsMartial(def) -- 0.1.437: a martial style weapon becomes the Fists slot's style
+			if martial then
+				p.martial = entry.uid
+			end
 			p.hotbarHidden = type(p.hotbarHidden) == "table" and p.hotbarHidden or {}
 			p.hotbarHidden[key] = nil
-			if type(p.hotbar) == "table" and not table.find(p.hotbar, key) then
+			if not martial and type(p.hotbar) == "table" and not table.find(p.hotbar, key) then
 				local cat = Hotbar.CatOf(p, key)
 				for i = 1, Hotbar.Size do
 					local k = p.hotbar[i]
@@ -460,7 +479,7 @@ local function setup()
 			R.PlayerService.FollowWeapon(player) -- remake R3 Weapon Arts
 			local h = Hotbar.Held(p) -- 0.1.207: fists / a weapon in hand -> this weapon is in hand now
 			if h == "Fists" or string.sub(h, 1, 2) == "w:" or h == "" then
-				p.held = "w:" .. entry.uid
+				p.held = martial and "Fists" or ("w:" .. entry.uid)
 				player:SetAttribute("Held", p.held)
 			end
 		end
@@ -470,6 +489,10 @@ local function setup()
 	Net.Handle("UnequipItem", function(player, data)
 		local p = profile(player)
 		if type(data.slot) == "string" then
+			local was = data.slot == "weapon" and p.equipment.weapon
+			if was and Hotbar.IsMartialKey(p, "w:" .. was) then
+				p.martial = "" -- 0.1.437: took the martial style weapon off = plain bare fists in the Fists slot
+			end
 			p.equipment[data.slot] = nil
 		end
 		R.PlayerService.Recompute(player)

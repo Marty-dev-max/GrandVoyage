@@ -64,7 +64,8 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
   ใช้ตามเรื่องไปเลย ถ้าจะโดนค่อยเปลี่ยนกลับ". Devil fruits, skills and weapon models now use the One Piece names/looks; display
   names only (internal ids and save keys stay, so a rollback is a table swap). Island names too (owner: "ชื่อเกาะด้วย";
   island ids, baked map and WORLD_VERSION unchanged). Monsters + bosses do NOT take the exact source names (owner reversed it: "ชื่อมอนกับบอสไม่ต้องดีกว่า"):
-  they get original names that sound close to the source character or come from its signature trait (like Don Kriex). Every other name (NPCs,
+  they get original names that sound close to the source character or come from its signature trait (like Don Kriex),
+  but their LOOKS resemble the source characters (owner: "แต่รูปลักษณ์อยากให้เหมือนๆ"; voxel_monsters.py). Every other name (NPCs,
   factions) stays original unless the owner widens it. Keep each renamed display string in one table per system.
 - All game logic and rewards are computed on the server. Client requests go through `Net.Handle(action, fn, minInterval)`
   (one RemoteFunction `Request`, a `Push` RemoteEvent, unreliable `FX`). Validate every payload.

@@ -657,13 +657,12 @@ local function pickCard(parent, order, spec, onPick)
 	band.ZIndex = 2
 	UI.Icon(card, spec.icon, 52, { Position = UDim2.fromOffset(12, 16) })
 	label(card, string.upper(spec.title), 15, spec.color, { Position = UDim2.fromOffset(72, 20), Size = UDim2.new(1, -80, 0, 44) })
-	local y = 76
-	for _, l in ipairs(spec.lines) do
-		-- 0.1.378 (newbie playtest: the Relic Seeker story was cut off): long text shrinks to fit its box
-		local t = label(card, l[1], l[4] or 10, l[2], { Position = UDim2.fromOffset(12, y), Size = UDim2.new(1, -24, 0, l[3]) })
-		t.TextScaled = true
-		New("UITextSizeConstraint", { MaxTextSize = l[4] or 10, MinTextSize = 6, Parent = t })
-		y += l[3] + 6
+	-- 0.1.379 (newbie playtest: the Relic Seeker story was cut off): the lines sit in a list and a long one grows
+	-- (AutomaticSize Y over its usual height), so the rows still line up across cards when nothing overflows
+	local body = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 76), Size = UDim2.new(1, -24, 1, -82), Parent = card })
+	UI.List(body, Enum.FillDirection.Vertical, 6)
+	for i, l in ipairs(spec.lines) do
+		label(body, l[1], l[4] or 10, l[2], { Size = UDim2.new(1, 0, 0, l[3]), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i })
 	end
 	local hit = New("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 5, Parent = card })
 	hit.Activated:Connect(function()

@@ -495,6 +495,14 @@ function QG.Start()
 			if dlg and dlg.Visible then
 				current = nil
 			end
+			-- 0.1.379: the hotbar is a CanvasGroup that fades out when calm (HUD): keep the group we point into awake
+			-- (HUD reads GuideAwake), else the frame flashes around an invisible slot
+			for _, t in ipairs(current and current.targets or {}) do
+				local cg = t:FindFirstAncestorWhichIsA("CanvasGroup")
+				if cg then
+					cg:SetAttribute("GuideAwake", os.clock())
+				end
+			end
 		end
 		draw()
 	end)

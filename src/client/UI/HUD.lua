@@ -2390,6 +2390,7 @@ function HUD.Start()
 		end
 		local now = os.clock()
 		local awake = now - math.max(lastActive, State.lastCombat or -99) < fadeCfg.Calm or State.blocking
+			or now - (bar:GetAttribute("GuideAwake") or -99) < 0.5 -- 0.1.379: QuestGuide points at a slot
 		if not awake and not UI.IsMobile then
 			local ok, near = pcall(function()
 				local cam = workspace.CurrentCamera

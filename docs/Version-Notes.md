@@ -5731,3 +5731,7 @@ New version notes go at the END of the remake section.
       story no longer clips.
     - Quests: optional `hintTouch` (tracker hint on UI.IsMobile); T06/T07/T09 say "Tap your Level orb" on phones.
     - Intro skip already reads HOLD TO SKIP on touch-only devices (Cutscene.lua), no change.
+  * 0.1.381-remake (owner: "สร้าง Robux dev products"): Talent Reset (99 R$, productId 3743051635) and Legend Rewind
+    (79 R$, productId 3743051667) created with Studio MCP open_cloud_invoke POST /developer-products/v2/universes/<id>/developer-products
+    (multipart, scope developer-product:write, granted by the owner in Assistant MCP Permissions); ids set in Config/Store.
+    The Legend Rewind POST returned "Target is not reachable" but the product WAS created: list before retrying (no duplicates).

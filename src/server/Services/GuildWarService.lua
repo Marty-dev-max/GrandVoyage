@@ -163,6 +163,9 @@ function GW.Start()
 			p.statPoints = math.max(0, Formulas.PointsAt(p.baseLevel) - Formulas.Spent(p.stats)) -- every point of the new level
 			p.skillPoints += 20
 			R.PlayerService.Recompute(player)
+		elseif data.cmd == "talentpick" then
+			-- 0.1.389 (newbie playtest): one Talent pick, as a level-up gives, to test the PICK guide chain
+			R.TalentService.OnLevelUp(player, 1)
 		elseif data.cmd == "resetlevel" then
 			-- back to a fresh Lv 1 character (class, items, quests kept) to test early combat
 			local p = R.DataService.Get(player)

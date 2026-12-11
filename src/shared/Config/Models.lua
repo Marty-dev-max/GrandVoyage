@@ -6,6 +6,12 @@ return {
 	Beast_Lanternmaw_Head = 79558113515362,
 	Beast_Lanternmaw_Seg = 133659043066734,
 	Beast_Lanternmaw_Tail = 136814190947919,
+	Boss_ArmadaAdmiral = 137829676271910, -- boss kit (0.1.416-remake, Studio MCP open_cloud_invoke)
+	Boss_AxeCaptain = 108314272287490, -- boss kit (0.1.416-remake, Studio MCP open_cloud_invoke)
+	Boss_CaptainConfetti = 79007793567387, -- boss kit (0.1.416-remake, Studio MCP open_cloud_invoke)
+	Boss_MistCommodore = 118305164372095, -- boss kit (0.1.416-remake, Studio MCP open_cloud_invoke)
+	Boss_SawtoothOverlord = 123153396272255, -- boss kit (0.1.416-remake, Studio MCP open_cloud_invoke)
+	Boss_SilentClaw = 121084330833308, -- boss kit (0.1.416-remake, Studio MCP open_cloud_invoke)
 	Cat_1 = 129578611821464, -- pets v3 (0.1.406, tinted, Studio MCP open_cloud_invoke)
 	Cat_2 = 111336400351576, -- pets v3 (0.1.406, tinted, Studio MCP open_cloud_invoke)
 	Cat_3 = 129875808370992, -- pets v3 (0.1.406, tinted, Studio MCP open_cloud_invoke)

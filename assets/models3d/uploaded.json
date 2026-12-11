@@ -11,6 +11,30 @@
   "id": "99729862663953",
   "sha1": "ed785b9a7cd93d8e387b3de1570e4dc18141ddbc"
  },
+ "Boss_ArmadaAdmiral": {
+  "id": "137829676271910",
+  "sha1": "0ee8da5492f925ed0a3a7f432d733975fe33cf17"
+ },
+ "Boss_AxeCaptain": {
+  "id": "108314272287490",
+  "sha1": "0dc3231a46da1a3a7566f207075dfe77e403fb7e"
+ },
+ "Boss_CaptainConfetti": {
+  "id": "79007793567387",
+  "sha1": "30392b2c951a778ce2c7f14f258857c3e0af7d80"
+ },
+ "Boss_MistCommodore": {
+  "id": "118305164372095",
+  "sha1": "9742d2ee6003827c069781b4294d0434fa41dba8"
+ },
+ "Boss_SawtoothOverlord": {
+  "id": "123153396272255",
+  "sha1": "063fe92a54b56aa7bec84efcc7d903a02b2415e2"
+ },
+ "Boss_SilentClaw": {
+  "id": "121084330833308",
+  "sha1": "95d28371f6110153086bf19a8a28ba992845bee6"
+ },
  "Env_Boulder_1": {
   "id": "128828294577189",
   "sha1": "95bac2cc0af2452aa781aa3c47262b5b51452b9e"

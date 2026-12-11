@@ -6080,3 +6080,19 @@ New version notes go at the END of the remake section.
     OWNER DECISION (12 Dec, after the before/after frames): "เอาแบบ 0.1.415 ไปเลย" = the real-arm rope look of 0.1.415 is
     final. No segmented / fake-segment arm (the 0.1.224 chain look is not coming back). Arm look closed unless the owner
     raises something new. Still open: Rocket latch-and-pull check in Studio (owner test or a later slot).
+  * 0.1.416-remake (boss kits lane): boss model kits set 1 (owner: "ทำ asset ชุด ผม ตัว accessories กับอาวุธเป็นโมเดล
+    มาเลยของแต่ละตัว", OK "บอสชุด 1 โอเค อัปโหลดแล้วเปลี่ยนในเกมเลย"). tools/blender/voxel_bosses.py builds one GLB per boss
+    (Boss_<MonsterId>): numpy SDF voxels on a 0.1-stud grid, pixel-art faces, greedy mesh per (R15 limb x layer) named
+    K_<Limb>__<Layer> (Skin / Hair / Hat / Coat / Cape / Fur / Weapon ...), one palette texture, built in the R15 REST pose
+    (VoxelChar.Rest) + marker cubes GV_O / GV_X / GV_Y (feet centre, +1 stud right, +1 stud up). Uploaded with Studio MCP
+    open_cloud_invoke; Roblox imports them 1:1 in studs, no rotation, names kept (checked with LoadAsset). AssetService
+    loads Boss_* into Assets.Bosses unscaled and sets ReplicatedStorage attr AssetsLoaded when its load pass ends.
+    Modules/BossKit.Apply (ModelFactory.VoxelMonster, after VoxelChar.Apply; waits up to 30 s for AssetsLoaded) welds
+    every mesh onto its live limb like VoxelChar (rest offset x limb size ratio) inside "VoxelBody" (head skin =
+    "VoxelHead", no VoxelFace tag: the face is painted), Weapon meshes in Model BossWeapon_<Limb> with GVWeapon (swing
+    trails), and skips the MonsterLooks accessories / held. UI.MonsterModel shows the kit too (BossKit.Preview).
+    Table swap: Config/BossModels.Kits (rollback = remove the entry or On = false; a missing / failed kit = old look).
+    Set 1: AxeCaptain, CaptainConfetti (v2 per owner: big skull pirate bicorne, blue hair, fur-stole cape), SilentClaw,
+    ArmadaAdmiral, SawtoothOverlord, MistCommodore. Review sheets: tools/boss_sheet.py. Next: set 2 (BanditChief,
+    SpoiledEnsign, BeastTamer, RingMaster, DepthsWarden, IronreedTwin / IronreedPhantom). The secret duel boss lane adds
+    PeerlessHawk to the same table.

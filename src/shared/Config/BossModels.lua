@@ -1,4 +1,4 @@
--- 0.1.400 boss model kits (owner: "ทำ asset ชุด ผม ตัว accessories กับอาวุธเป็นโมเดลมาเลยของแต่ละตัว"):
+-- 0.1.416 boss model kits (owner: "ทำ asset ชุด ผม ตัว accessories กับอาวุธเป็นโมเดลมาเลยของแต่ละตัว"):
 -- monster id -> the uploaded kit "Boss_<Id>" (tools/blender/voxel_bosses.py: one mesh per R15 limb x layer, the face
 -- painted on, hair / outfit / accessories / the signature weapon as their own meshes). ModelFactory.VoxelMonster and
 -- UI.MonsterModel dress the boss with it instead of the VoxelChar blocks + Accessories (Modules/BossKit).

@@ -684,7 +684,7 @@ local function pickScreen(name, title, sub)
 	-- 0.1.378 (newbie playtest: the subtitle was hard to read over the sky): a dark plate behind the title + subtitle
 	pixelFrame(f, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 24), Size = UDim2.fromOffset(840, 84), BackgroundTransparency = 0.25, ZIndex = 0 })
 	label(f, sub, 11, PIXEL.cream, { TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 80), Size = UDim2.fromOffset(800, 18) })
-	local row = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 6, 1, -110), Size = UDim2.new(0.96, 0, 0, 330), Parent = f })
+	local row = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 6, 1, -110), Size = UDim2.new(0.96, 0, 0, 400), Parent = f }) -- 0.1.380: 330 -> 400, long stories fit
 	UI.List(row, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center)
 	return f, row
 end
@@ -1837,6 +1837,11 @@ function Menu.Open()
 	end
 	fitScreens()
 	scaleObj:GetPropertyChangedSignal("Scale"):Connect(fitScreens)
+	-- 0.1.380 (newbie playtest, phone): the scale is clamped at 0.42, so on a phone it often does not change when the
+	-- viewport settles: the screens stayed 900 design px wide (Origin cards 67 px, text spilling). Refit on resize too.
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitScreens)
+	end
 	growText(gui)
 	Audio.SetMenuMusic("MusicJazz", 2)
 	camConn = RunService.RenderStepped:Connect(stepCamera)

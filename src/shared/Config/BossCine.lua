@@ -19,6 +19,8 @@ C.Default = {
 	fov = 50,
 	nameAt = 1.0, -- s after the start the name slams into the middle (the camera has arrived)
 	back = 0.6, -- s for the camera to glide back to the player once the name is at the top
+	above = 6, -- 0.1.420: the camera stays at least this many studs above SeaLevel, aimed no lower than the surface
+	-- (the sea serpent spawns under water and rises: the first frames were under the sea, dark blue)
 }
 
 C.ById = {

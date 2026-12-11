@@ -10,6 +10,7 @@ local Audio = require(script.Parent.Audio)
 local State = require(script.Parent.Parent.State)
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
 local BossCine = require(ReplicatedStorage.Shared.Config.BossCine)
+local SEA_Y = require(ReplicatedStorage.Shared.Config.GameConfig).SeaLevel or 0
 local RunService = game:GetService("RunService")
 
 local BossIntro = {}
@@ -37,12 +38,14 @@ local function cineOpen(gui, model, c)
 	local function shot()
 		local cf, size = model:GetBoundingBox()
 		local base = cf.Position - Vector3.new(0, size.Y / 2, 0)
+		base = Vector3.new(base.X, math.max(base.Y, SEA_Y), base.Z) -- 0.1.420: a boss still under water is framed at the surface
 		local look = base + Vector3.new(0, size.Y * c.lookAt, 0)
 		local from = proot and proot.Position or cam0.Position
 		local dir = Vector3.new(from.X - base.X, 0, from.Z - base.Z)
 		dir = dir.Magnitude > 0.5 and dir.Unit or Vector3.xAxis
 		local side = Vector3.new(-dir.Z, 0, dir.X)
 		local pos = base + (dir * (1 - c.side) + side * c.side).Unit * c.dist + Vector3.new(0, c.height + size.Y * 0.25, 0)
+		pos = Vector3.new(pos.X, math.max(pos.Y, SEA_Y + c.above), pos.Z) -- never under the sea
 		return CFrame.lookAt(pos, look)
 	end
 	local mode, t0, from = "in", os.clock(), cam0

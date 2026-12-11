@@ -6139,3 +6139,12 @@ New version notes go at the END of the remake section.
     standing off the face (3D rings, no lens tint), big yellow eyes behind them, bridge + arms over the ears (the
     rectangular pale-lens glasses are gone). Re-uploaded Boss_CaptainConfetti + Boss_SilentClaw only (new ids in
     Config/Models); the other 4 kits unchanged.
+
+  * 0.1.420-remake (Studio check of 0.1.396 + 0.1.398, fresh TempSaves Castaway Lv1, Dinghy 766 HP bought for 1500):
+    first-sail serpent spawned 3.2-3.9 s after the ship left 150 studs west; bars + zoom + name centre -> top seen;
+    first hit at 4.6 s (freeze 3 s holds). Serpent alone: ship hits 24-36 every ~6.7 s (766 -> 499 in 60 s, ~4.4 HP/s,
+    so ~170 s to sink; before 0.1.396 a 419 HP Dinghy sank in ~30 s), player hits 22-33 (193 HP, lowest 79, never the
+    1 HP TutorialSafe floor). The test Dinghy sank at 97.9 s because an NPC pirate ship (Mountain Bandits, patrols
+    west of Daybreak) joined at ~64 s (-45 cannon hits + leak ticks). Fix: the intro camera went under the sea while
+    the serpent was still rising (dark blue frames): BossIntro clamps the shot's base to SeaLevel and the camera to
+    SeaLevel + BossCine.above (6).

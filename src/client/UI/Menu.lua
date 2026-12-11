@@ -33,6 +33,7 @@ local F = UI.Fonts
 
 Menu.IsOpen = false
 local gui, scaleObj, screens = nil, nil, {}
+local pickRows = {} -- 0.1.380: the Origin / Weapon card rows (fitScreens makes them taller on small screens)
 local hidden = {} -- ScreenGui -> Enabled it wants once the menu closes
 local hideConns = {}
 local slots = {} -- [i] = summary | false
@@ -685,6 +686,7 @@ local function pickScreen(name, title, sub)
 	pixelFrame(f, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 24), Size = UDim2.fromOffset(840, 84), BackgroundTransparency = 0.25, ZIndex = 0 })
 	label(f, sub, 11, PIXEL.cream, { TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 80), Size = UDim2.fromOffset(800, 18) })
 	local row = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 6, 1, -110), Size = UDim2.new(0.96, 0, 0, 400), Parent = f }) -- 0.1.380: 330 -> 400, long stories fit
+	table.insert(pickRows, row)
 	UI.List(row, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center)
 	return f, row
 end
@@ -1785,6 +1787,7 @@ function Menu.Open()
 	Menu.IsOpen = true
 	Atmos.SetClock(9) -- 0.1.61 (owner): the title / creator stage is always in morning light (colors read true)
 	screens = {}
+	pickRows = {}
 	camPos, camAt = nil, nil
 	if Menu.menuButton then
 		Menu.menuButton.Enabled = false
@@ -1833,6 +1836,12 @@ function Menu.Open()
 		local s = scaleObj.Scale
 		for _, f in pairs(screens) do
 			f.Size = UDim2.fromOffset(math.max(900, v.X / s), math.max(620, v.Y / s))
+		end
+		-- 0.1.380 (newbie playtest, phone): menu text is grown for small screens, so the pick cards take all the
+		-- height between the title plate and the buttons there; PC keeps the 400 px row under the character
+		for _, row in ipairs(pickRows) do
+			row.Size = s < 0.6 and UDim2.new(0.96, 0, 1, -214) or UDim2.new(0.96, 0, 0, 400)
+			row.Position = s < 0.6 and UDim2.new(0.5, 6, 1, -96) or UDim2.new(0.5, 6, 1, -110)
 		end
 	end
 	fitScreens()

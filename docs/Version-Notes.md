@@ -5483,3 +5483,11 @@ New version notes go at the END of the remake section.
   - Yellow range lines (owner: not needed): the skill aim line + spot (Combat aimPart) are invisible and the hovered
     skill's yellow ring (Readability) is gone unless workspace attr HitboxDebug (Dev tab -> Hitboxes -> Show Hitboxes,
     Admin "hitbox on"). HitboxDebug.Box / Cylinder draw every real hit shape then (green = hit a body, red = empty).
+  - Studio check (11 Dec, Lv70 Brawler + Bounce fruit, Forest Monkeys anchored around the player facing +X, Dev
+    Hitboxes on): M1 Attack at the front monkey killed it AND the second one 9 studs ahead (cleave), the ones 6 studs
+    behind / 9 to the side / back-left kept full HP over 3 swings. Bounce Gatling hold: front pair died in the first
+    0.3 s, rear ones untouched; ChannelEnd at 1.15 s -> HoldSkill attr cleared + HoldEnd ticks 8 cd 6 at once; no
+    release -> auto-stop at 4.04 s, 25 ticks. Console: no CombatService / Hitbox errors. Seen in the log only:
+    MobNav "Attempt to shapecast with distance ~1900. The maximum distance is 1024" spam from Clown Grunts chasing a
+    target that teleported 2000 studs away (test teleport; Nav.Go shortcut cast is not clamped, pre-existing).
+    Shots: side-session-notes/0.1.365-after-m1-frontbox.jpg, 0.1.365-after-hold-gatling-box.jpg.

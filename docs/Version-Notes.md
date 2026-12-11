@@ -6217,3 +6217,21 @@ New version notes go at the END of the remake section.
     (one long straight wooden pole, the owner's reference), uploaded through Studio MCP open_cloud_invoke
     (Config/Icons, assets/icons/uploaded.json). Checked offline: ui_harness PC + phone NO RUNTIME ERRORS, test.luau,
     selene, renders. Not checked in Studio (OWNER PUBLISH active): the 3D held weapon and the camera framing.
+  * 0.1.428-remake (owner, 12 Dec: "fix the rest too" after 0.1.427): the Slingshot and Wooden Staff weapon lines
+    match their new picker look everywhere. Bag icons: gen_pixel_icons `w_slingshot(g)` (Y fork + band + leather
+    pouch + pebble; grade = frame colour, Master feathers, Grand+ gem, Supreme wings) and `w_staff(g)` (one straight
+    wooden pole; caps from Keen: iron / steel / cyan orb / gold + orb, rope grip Keen, iron bands Master) replace the
+    musket-looking w_Slingshot_* and the bamboo / steel w_StormBaton_* icons (uploaded through Studio MCP, ids in
+    Config/Icons + assets/icons/uploaded.json; Config/IconVoxels entries patched for those 10 only: a full
+    gen_icon_voxels run stops on the older seastone_cuffs.png, "too many colors"). Items: StormBaton_Plain is named
+    "Wooden Staff" (was Bamboo Staff). ItemModels: Slingshot_Gull / Slingshot_Reed are slingshots (were muskets,
+    Gull gets white feathers), StormBaton_Plain a plain wooden pole (`staff`), Master a hardwood pole with iron bands,
+    Grand / Supreme hardwood with caps + orb (the unused `musket` recipe branch stays). Held models
+    (tools/blender/voxel_weapons.py, uploaded as Model assets, Config/Models + assets/models3d/uploaded.json):
+    Wep_StormBaton = one plain wooden pole (same 74-voxel length: AssetService size 5.4 / grip 0.35 unchanged),
+    Wep_Slingshot gets a leather pouch with a pebble in the band. Holster (WeaponService dress): a plain staff (no item
+    model, no blade spec) rides across the back like the third sword, centred on its length, lifted above the
+    thighs; the steel StormBatonPack is now only the Clima-Tact / Jitte fallback. Clima-Tact and Kabuto items keep
+    their own held models. Checked offline: item_models.luau 238 models 0 fails + render_items sheet, ui_harness PC
+    + phone NO RUNTIME ERRORS, test.luau, selene 0 errors, bpy workbench renders of the GLBs. Not checked in Studio
+    (OWNER PUBLISH active): the staff on the back (angle / depth) and the new GLBs in hand.

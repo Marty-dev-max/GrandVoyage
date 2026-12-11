@@ -1685,6 +1685,80 @@ def pick_staff(s):
 ICONS.update({'pick_slingshot': pick_slingshot, 'pick_staff': pick_staff})
 
 
+# 0.1.428 (owner): the whole Slingshot line draws a real slingshot (fork + band + pouch, never a gun) and the
+# StormBaton line a wooden staff (never bamboo); grades keep their trims (the Bag item models match).
+def w_slingshot(g):
+    frame = [(196, 146, 92), (216, 172, 86), (116, 74, 42), (60, 90, 170), (246, 196, 64)][g - 1]
+    band = [(214, 84, 64), (90, 60, 50), (150, 70, 50), (60, 60, 90), (60, 140, 220)][g - 1]
+    leather = (112, 70, 44)
+
+    def draw(s):
+        if g == 5:  # Supreme: little white wings on the fork
+            for x, d in ((7, -1), (25, 1)):
+                s.poly([(x, 9), (x + 5 * d, 4), (x + 5 * d, 9), (x + 2 * d, 12)], (245, 245, 250))
+        s.line([(16, 30), (16, 18)], frame, 4)
+        s.line([(16, 19), (8, 5)], frame, 4)
+        s.line([(16, 19), (24, 5)], frame, 4)
+        s.oval(8, 5, 2, 2, lerp(frame, DARK, 0.3))
+        s.oval(24, 5, 2, 2, lerp(frame, DARK, 0.3))
+        s.rect(14, 23, 18, 28, leather)
+        for y in (24, 26):
+            s.line([(14, y), (18, y + 1)], lerp(leather, DARK, 0.35), 1)
+        if g == 3:  # Falcon: feathers tied on the fork tips
+            for x, d in ((8, -1), (24, 1)):
+                s.poly([(x, 6), (x + 4 * d, 3), (x + 5 * d, 7), (x + 2 * d, 9)], (245, 240, 225))
+        s.line([(9, 7), (13, 14)], band, 2)
+        s.line([(23, 7), (19, 14)], band, 2)
+        s.poly([(12, 13), (20, 13), (19, 17), (13, 17)], leather)
+        s.line([(13, 16), (19, 16)], lerp(leather, DARK, 0.3), 1)
+        pellet(s, 16, 14, 2, IRON if g < 4 else (120, 220, 255))
+        if g >= 4:  # gem set at the fork
+            s.oval(16, 20, 1.5, 1.5, (255, 236, 120) if g == 4 else (140, 230, 255))
+        s.line([(15, 29), (15, 20)], lerp(frame, WHITE, 0.35), 1, True)
+        tier_fx(s, g)
+    return draw
+
+
+def w_staff(g):
+    wood = [(124, 92, 62), (140, 96, 58), (92, 62, 40), (120, 84, 54), (84, 56, 36)][g - 1]
+    cap = [None, IRON, (92, 98, 112), (120, 220, 240), GOLD][g - 1]
+
+    def draw(s):
+        a, b = (4.5, 28.5), (27.5, 3.5)
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        s.line([a, b], wood, 3)
+        s.oval(a[0], a[1], 1.6, 1.6, wood)
+        s.oval(b[0], b[1], 1.6, 1.6, wood)
+        for t in (0.2, 0.47, 0.73):  # grain marks
+            s.px(a[0] + dx * t + 1, a[1] + dy * t + 1, lerp(wood, DARK, 0.35), False)
+        if cap:
+            for t in (0.0, 1.0):  # end caps
+                s.oval(a[0] + dx * t, a[1] + dy * t, 2, 2, cap)
+        if g == 2:  # Deckhand: rope grip
+            for t in (0.36, 0.42, 0.48):
+                x, y = a[0] + dx * t, a[1] + dy * t
+                s.line([(x - 1.5, y - 1.5), (x + 1.5, y + 1.5)], (204, 172, 112), 1)
+        if g == 3:  # iron bands at the thirds
+            for t in (0.33, 0.66):
+                x, y = a[0] + dx * t, a[1] + dy * t
+                s.line([(x - 2, y - 2), (x + 2, y + 2)], cap, 2)
+        if g >= 4:  # glowing orb on the top end
+            s.oval(b[0] - 1, b[1] + 1, 3.2, 3.2, (140, 240, 255) if g == 5 else cap)
+            s.arc(b[0] - 1, b[1] + 1, 2, 200, 330, WHITE, 1, True)
+        if g == 5:
+            star(s, b[0] - 1, b[1] + 1, 2.5, 1, 4, WHITE, -90, True)
+        s.line([(7, 25), (24, 6)], lerp(wood, WHITE, 0.35), 1, True)
+        tier_fx(s, g)
+    return draw
+
+
+for _i, _g in enumerate(GRADES):
+    ICONS['w_Slingshot_%s' % _g] = w_slingshot(_i + 1)
+    ICONS['w_StormBaton_%s' % _g] = w_staff(_i + 1)
+    WEAPON_GRADE_ICONS['w_Slingshot_%s' % _g] = ICONS['w_Slingshot_%s' % _g]
+    WEAPON_GRADE_ICONS['w_StormBaton_%s' % _g] = ICONS['w_StormBaton_%s' % _g]
+
+
 def render(name):
     spr = Spr()
     ICONS[name](spr)

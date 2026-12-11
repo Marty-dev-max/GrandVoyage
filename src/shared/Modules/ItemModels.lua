@@ -1030,15 +1030,17 @@ WEAPON.Slingshot_Keen = { frame = P.brass, band = C(80, 60, 50) }
 WEAPON.Slingshot_Master = { frame = P.woodD, band = C(90, 60, 50), feathers = true }
 WEAPON.Slingshot_Grand = { frame = C(60, 90, 170), band = C(40, 40, 60), gem = C(255, 236, 120) }
 WEAPON.Slingshot_Supreme = { frame = P.gold, band = C(40, 120, 200), gem = C(140, 230, 255), wings = true }
-WEAPON.Slingshot_Gull = { musket = true, stock = P.wood, barrel = P.iron }
-WEAPON.Slingshot_Reed = { musket = true, stock = C(176, 160, 96), barrel = P.brass }
-WEAPON.StormBaton_Plain = { shaft = C(200, 190, 110), cap = C(150, 140, 70), bamboo = true }
+-- 0.1.428 (owner): every Slingshot is a real slingshot (the Gull / Reed muskets are gone) and every StormBaton a
+-- wooden staff (Plain = the plain Wooden Staff, no bamboo; the Clima-Tact grades are hardwood with their fittings)
+WEAPON.Slingshot_Gull = { frame = P.wood, band = C(70, 70, 90), gull = true }
+WEAPON.Slingshot_Reed = { frame = C(176, 160, 96), band = C(120, 90, 50) }
+WEAPON.StormBaton_Plain = { shaft = C(124, 92, 62), staff = true }
 WEAPON.StormBaton_Keen = { shaft = P.wood, cap = P.iron, grip = P.rope }
 WEAPON.StormBaton_Kelp = { shaft = C(70, 130, 80), cap = C(40, 90, 60), grip = C(120, 170, 90) }
 WEAPON.StormBaton_Compass = { shaft = P.woodD, cap = P.brass, compass = true }
-WEAPON.StormBaton_Master = { shaft = P.steel, cap = P.ironD, segments = true }
-WEAPON.StormBaton_Grand = { shaft = C(50, 100, 180), cap = C(120, 220, 240), orb = C(120, 220, 255) }
-WEAPON.StormBaton_Supreme = { shaft = P.gold, cap = P.white, orb = C(140, 240, 255), grip = C(40, 60, 130) }
+WEAPON.StormBaton_Master = { shaft = C(92, 62, 40), cap = P.ironD, segments = true }
+WEAPON.StormBaton_Grand = { shaft = C(120, 84, 54), cap = C(120, 220, 240), orb = C(120, 220, 255) }
+WEAPON.StormBaton_Supreme = { shaft = C(84, 56, 36), cap = P.gold, orb = C(140, 240, 255), grip = C(40, 60, 130) }
 IM.WEAPON = WEAPON
 
 function R.Hammer(V, o, g)
@@ -1152,6 +1154,10 @@ function R.Slingshot(V, o)
 		V:path({ { 4, 5, 0 }, { 6, 1, -1 } }, 0.6, P.white)
 		V:path({ { -4, 5, 0 }, { -6, 1, -1 } }, 0.6, C(120, 90, 70))
 	end
+	if o.gull then -- Gullsight: a white gull feather on each fork tip
+		V:path({ { 4, 5, 0 }, { 6, 2, -1 } }, 0.6, P.white)
+		V:path({ { -4, 5, 0 }, { -6, 2, -1 } }, 0.6, P.white)
+	end
 	if o.gem then
 		V:ball(0, -2, -1.2, 1.4, o.gem, "Neon")
 	end
@@ -1161,14 +1167,14 @@ function R.Slingshot(V, o)
 	end
 end
 function R.StormBaton(V, o)
-	if o.bamboo then
-		V:cyl("y", 0, 0, 0, 1.2, -13, 13, function(_, y) return (y % 6 == 0) and o.cap or o.shaft end)
+	if o.staff then -- the plain Wooden Staff: one long straight pole, rounded ends, faint grain
+		V:cyl("y", 0, 0, 0, 1.1, -14, 14, function(_, y) return (y % 7 == 3) and lit(o.shaft, -0.12) or o.shaft end)
+		V:ball(0, -14.5, 0, 1.1, o.shaft)
+		V:ball(0, 14.5, 0, 1.1, o.shaft)
 		return TILT
 	end
-	if o.segments then
-		for _, s in ipairs({ { -13, -5 }, { -4, 4 }, { 5, 13 } }) do
-			V:cyl("y", 0, 0, 0, 1.2, s[1], s[2], o.shaft)
-		end
+	if o.segments then -- hardwood with iron bands at the thirds
+		V:cyl("y", 0, 0, 0, 1.2, -13, 12, o.shaft)
 		V:cyl("y", 0, 0, 0, 1.5, -5, -4, o.cap)
 		V:cyl("y", 0, 0, 0, 1.5, 4, 5, o.cap)
 	else

@@ -217,6 +217,11 @@ local function dress(char, wType, out)
 	elseif not out and form == "Jitte" then
 		-- 0.1.238: the Seastone Jitte hangs through the belt at the right hip, tip down and back (the sword's angle, mirrored)
 		list = { { "LowerTorso", "StormBatonPack", CFrame.new(1.08, -0.3, 0.3) * A(rad(-143), 0, 0) } }
+	elseif not out and wType == "StormBaton" and not itemModel and not spec then
+		-- 0.1.428 (owner: "it is a Wooden Staff"): a plain wooden pole cannot fold into the steel 3-piece belt pack, so it
+		-- rides across the back like the third sword (centred: the pivot sits on the grip, 0.15 of its 5.4 length
+		-- off centre toward the handle end, +Z), lifted above the thighs. Clima-Tacts keep their own folded packs.
+		list = { { "UpperTorso", "StormBaton", CFrame.new(0, 0.1, 0.72) * A(0, 0, rad(40)) * A(rad(90), 0, 0) * CFrame.new(0, 0, 0.81), true } }
 	end
 	mount(char, list, "GVWeapon", spec, itemModel, wType)
 	char:SetAttribute("WeaponItem", id) -- UI.CharacterView reads it to hold the same blade

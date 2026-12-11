@@ -77,18 +77,20 @@ def hammer():
 
 
 def baton():
-    # navigator's storm staff: three segments that lock together (brass joint rings), capped tips, no orb
+    # 0.1.428 (owner: "it is not a Baton, it is a Wooden Staff"): one plain long hardwood pole, darker grain stripes,
+    # a few knots and rounded worn ends (was a 3-segment steel storm staff). Same grid + length: AssetService size/grip stay.
     g = Grid(14, 74, 14)
     P = Painter(g)
     cx, cz = 7, 7
-    seg = [(4, 26), (26, 48), (48, 70)]
-    shades = [STEEL, shade(STEEL, 0.85), STEEL]
-    for (a, b), col in zip(seg, shades):
-        P.tube([(cx, a, cz), (cx, b, cz)], [1.3, 1.3], col)
-        P.tube([(cx, a + 2, cz), (cx, b - 2, cz)], [1.45, 1.45], shade(col, 0.75))  # grip groove band
-    for y in (4, 26, 48, 70):
-        P.box((cx, y, cz), (2.0, 1.0, 2.0), BRASS, 0.02)  # joint rings / caps
-    P.box((cx, 2.5, cz), (1.0, 1.2, 1.0), BLUE, 0.0)  # little storm-glass tip
+    STAFF = rgb(124, 86, 54)
+    P.tube([(cx, 4, cz), (cx, 70, cz)], [1.35, 1.35], STAFF)
+    for y in range(8, 68, 7):
+        P.box((cx + 0.9, y, cz), (0.5, 2.2, 0.6), shade(STAFF, 0.78), 0.0)  # grain streaks
+        P.box((cx, y + 3.5, cz - 0.9), (0.6, 1.6, 0.5), shade(STAFF, 0.82), 0.0)
+    for y, sx in ((19, 1), (41, -1), (57, 1)):
+        P.box((cx + sx * 1.2, y, cz + 0.6), (0.7, 1.0, 0.9), shade(STAFF, 0.6), 0.0)  # knots
+    for y in (4, 70):
+        P.ball((cx, y, cz), 1.45, shade(STAFF, 0.86), 0.02)  # rounded worn ends
     g.bake_ao(0.25)
     return g
 
@@ -115,7 +117,10 @@ def slingshot():
     P.tube([(cx, 38, cz), (cx, 20, cz)], [1.6, 1.8], WOOD)
     for sx in (-1, 1):
         P.tube([(cx, 21, cz), (cx + sx * 4, 15, cz), (cx + sx * 7, 5, cz)], [1.7, 1.4, 1.2], WOOD)
-    P.tube([(cx - 7, 4, cz), (cx, 9, cz), (cx + 7, 4, cz)], [0.55, 0.9, 0.55], RED)  # band + pouch
+    P.tube([(cx - 7, 4, cz), (cx - 2, 8.5, cz)], [0.55, 0.6], RED)  # band
+    P.tube([(cx + 7, 4, cz), (cx + 2, 8.5, cz)], [0.55, 0.6], RED)
+    P.rbox((cx, 9.2, cz), (2.6, 1.3, 1.9), LEATHER, r=0.6, n=0.02)  # 0.1.428: leather pouch in the band's middle
+    P.ball((cx, 8.0, cz), 1.1, rgb(150, 150, 160), 0.02)  # pebble in the pouch
     for y in (29, 33):
         P.box((cx, y, cz), (2.1, 0.6, 2.1), LEATHER, 0.02)
     g.bake_ao(0.3)

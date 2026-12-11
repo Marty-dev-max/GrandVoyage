@@ -5848,3 +5848,11 @@ New version notes go at the END of the remake section.
     reaches its neck. Island Bay Serpent and sea kings unchanged (no opts.tune, Monsters def). Before (Studio 0.1.393,
     Lv1 Castaway in Little Dinghy 419 HP): Dinghy sunk in ~30 s, player at 1 HP (TutorialSafe floor) in the first
     exchange. tools/test.luau checks Tune is gentler than the Monsters def.
+  * Studio check of 0.1.372-0.1.376 (story-names lane, on 0.1.395, 11 Dec ~09:45 UTC): PASS. Server: 6 fruit names
+    (Gomu Gomu .. Sube Sube no Mi), islands (Dawn Island, Shells Town, Orange Town, Syrup Village, Baratie, Conomi
+    Islands), Kabuto / Kuro Kabuto item names + models (Assets.Weapons Kabuto 3.4, KuroKabuto 3.9 long), famed sword
+    names + recolours, S.Looks merged (AxeCaptain HeldAxeHand, SilentClaw HeldLongClaws, DepthsWarden no held). Client:
+    HUD skill list wraps "Gomu Gomu no Pistol" etc., no "Toki" in any PlayerGui text, update log shows STORY NAMES. 12
+    bosses built with MF.VoxelMonster in the plaza + the 3 slingshots and 7 famed swords: shots in side-session-notes
+    0.1.395-studio-*.jpg. Console: no game errors (new Kabuto texture said "being generated" for a minute after the
+    upload; rbxassetid 203785492 type mismatch is older). Depths Warden: the Tidekin race keeps its pale blue skin.

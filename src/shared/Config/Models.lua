@@ -8,11 +8,11 @@ return {
 	Beast_Lanternmaw_Tail = 136814190947919,
 	Boss_ArmadaAdmiral = 137829676271910, -- boss kit (0.1.416-remake, Studio MCP open_cloud_invoke)
 	Boss_AxeCaptain = 108314272287490, -- boss kit (0.1.416-remake, Studio MCP open_cloud_invoke)
-	Boss_CaptainConfetti = 79007793567387, -- boss kit (0.1.416-remake, Studio MCP open_cloud_invoke)
+	Boss_CaptainConfetti = 104705810620639, -- boss kit (0.1.419-remake v1 look, Studio MCP open_cloud_invoke)
 	Boss_MistCommodore = 118305164372095, -- boss kit (0.1.416-remake, Studio MCP open_cloud_invoke)
 	Boss_PeerlessHawk = 82212525449463, -- secret duel boss kit (tools/blender/voxel_hawk.py, Studio MCP open_cloud_invoke)
 	Boss_SawtoothOverlord = 123153396272255, -- boss kit (0.1.416-remake, Studio MCP open_cloud_invoke)
-	Boss_SilentClaw = 121084330833308, -- boss kit (0.1.416-remake, Studio MCP open_cloud_invoke)
+	Boss_SilentClaw = 108656600528821, -- boss kit (0.1.419-remake old round glasses, Studio MCP open_cloud_invoke)
 	Cat_1 = 129578611821464, -- pets v3 (0.1.406, tinted, Studio MCP open_cloud_invoke)
 	Cat_2 = 111336400351576, -- pets v3 (0.1.406, tinted, Studio MCP open_cloud_invoke)
 	Cat_3 = 129875808370992, -- pets v3 (0.1.406, tinted, Studio MCP open_cloud_invoke)

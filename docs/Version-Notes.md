@@ -6131,3 +6131,11 @@ New version notes go at the END of the remake section.
     (any unlocked island other than Daybreak) then marked the save done before the 3 s delay ran out (also the
     unexplained miss in the 0.1.393 check). The test now runs once, the first time BossService sees the save, and is
     kept in `p.firstSailOld` (nil until then; not in DataService defaults on purpose).
+  * 0.1.419-remake (boss kits lane): OWNER DECISIONS on set 1 (12 Dec): Captain Confetti uses the v1 kit ("Captain
+    Confetti เป็นแบบ v1", pointing at the set-1 sheet: the orange bicorne crescent that reads as hair, blue side hair,
+    purple scarf, red / white stripes, back cape with a fur collar, mint pants, 3 knives per hand). The v2 look (big skull
+    bicorne, blue locks, fur stole down the front) is rejected; do not bring it back. voxel_bosses.py captain_confetti is the
+    b4b2bb48 recipe again. Captain Kurou keeps his OLD round glasses ("captain kuro เอาแว่นแบบเดิม"): round dark rims
+    standing off the face (3D rings, no lens tint), big yellow eyes behind them, bridge + arms over the ears (the
+    rectangular pale-lens glasses are gone). Re-uploaded Boss_CaptainConfetti + Boss_SilentClaw only (new ids in
+    Config/Models); the other 4 kits unchanged.

@@ -1095,6 +1095,77 @@ function UI.Label(parent, text, style, props)
 	return UI.Text(parent, text, s[1], T[s[3]], s[2], props)
 end
 
+-- 0.1.432 (owner's pixel-art reference, tutorial v2): a square pixel check box. kind "ok" = green with a white pixel
+-- tick, "no" = red with a white pixel X, "todo" = an empty dark box. Dark 2 px outline, a lighter strip along the
+-- top and left edges (the highlight), glyph drawn from square pixels (scale sizes: any `size` stays crisp-ish).
+-- Returns the Frame; UI.SetPixelCheck(frame, kind) switches it later.
+local CHECK_GLYPH = {
+	ok = { "......#", ".....##", "#...##.", "##.##..", ".###...", "..#....", "......." },
+	no = { "#.....#", "##...##", ".##.##.", "..###..", ".##.##.", "##...##", "#.....#" },
+}
+local CHECK_FILL = {
+	ok = { Color3.fromRGB(70, 178, 78), Color3.fromRGB(140, 222, 130) },
+	no = { Color3.fromRGB(206, 62, 56), Color3.fromRGB(240, 128, 112) },
+	todo = { Color3.fromRGB(34, 36, 44), Color3.fromRGB(62, 66, 78) },
+}
+function UI.SetPixelCheck(box, kind)
+	local fills = CHECK_FILL[kind] or CHECK_FILL.todo
+	local fill = box:FindFirstChild("Fill")
+	if not fill then
+		return
+	end
+	fill.BackgroundColor3 = fills[1]
+	for _, n in ipairs({ "HiTop", "HiLeft" }) do
+		local h = fill:FindFirstChild(n)
+		if h then
+			h.BackgroundColor3 = fills[2]
+		end
+	end
+	local g = fill:FindFirstChild("Glyph")
+	if g then
+		g:ClearAllChildren()
+		local rows = CHECK_GLYPH[kind]
+		if rows then
+			local n = #rows
+			for y, row in ipairs(rows) do
+				-- one frame per run of pixels in a row
+				local x = 1
+				while x <= #row do
+					if string.sub(row, x, x) == "#" then
+						local x2 = x
+						while string.sub(row, x2 + 1, x2 + 1) == "#" do
+							x2 += 1
+						end
+						New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Position = UDim2.fromScale((x - 1) / n, (y - 1) / n), Size = UDim2.fromScale((x2 - x + 1) / n, 1 / n), ZIndex = g.ZIndex, Parent = g })
+						x = x2 + 1
+					else
+						x += 1
+					end
+				end
+			end
+		end
+	end
+	box:SetAttribute("Check", kind)
+end
+
+function UI.PixelCheck(parent, kind, size, props)
+	size = size or 22
+	local edge = size >= 20 and 3 or 2
+	local z = (props and props.ZIndex) or (parent:IsA("GuiObject") and parent.ZIndex + 1) or 1
+	local box = New("Frame", { Name = "PixelCheck", BackgroundColor3 = Color3.fromRGB(14, 14, 18), BorderSizePixel = 0, Size = UDim2.fromOffset(size, size), ZIndex = z, Parent = parent })
+	local fill = New("Frame", { Name = "Fill", BorderSizePixel = 0, Position = UDim2.fromOffset(edge, edge), Size = UDim2.new(1, -edge * 2, 1, -edge * 2), ZIndex = z, Parent = box })
+	local hi = math.max(1, math.floor(size / 10))
+	New("Frame", { Name = "HiTop", BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, hi), ZIndex = z, Parent = fill })
+	New("Frame", { Name = "HiLeft", BorderSizePixel = 0, Size = UDim2.new(0, hi, 1, 0), ZIndex = z, Parent = fill })
+	local pad = math.max(2, math.floor(size * 0.14))
+	New("Frame", { Name = "Glyph", BackgroundTransparency = 1, Position = UDim2.fromOffset(pad - edge + hi, pad - edge + hi), Size = UDim2.new(1, -(pad - edge) * 2 - hi, 1, -(pad - edge) * 2 - hi), ZIndex = z + 1, Parent = fill })
+	UI.SetPixelCheck(box, kind)
+	for k, v in pairs(props or {}) do
+		box[k] = v
+	end
+	return box
+end
+
 -- a thin divider line (1 px, light) across the parent
 function UI.Divider(parent, props)
 	local d = New("Frame", { Name = "Divider", BackgroundColor3 = T.Line, BackgroundTransparency = 0.55, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1), Parent = parent })

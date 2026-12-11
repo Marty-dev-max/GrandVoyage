@@ -477,7 +477,7 @@ function CP.Build(body)
 			live[s.seed] = card(scroll, i, s, apply)
 		end
 		if #list == 0 then
-			UI.Text(scroll, "No sailors yet. Sailors looking for a ship hang around the Tavern Keeper: walk up to one and press E.", 15, T.TextSoft, "Semi",
+			UI.Text(scroll, "No sailors yet. Sailors looking for a ship hang around the Tavern Keeper: walk up to one and press T.", 15, T.TextSoft, "Semi",
 				{ Size = UDim2.new(1, -8, 0, 44), LayoutOrder = 1, TextWrapped = true })
 		end
 		-- Ships v3 N7: your consort fleet (ships that struck their colours and joined you): they eat from the Larder at

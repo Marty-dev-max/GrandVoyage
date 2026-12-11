@@ -310,7 +310,7 @@ function MS.OnDowned(player, root)
 	prompt.HoldDuration = CFG.CuffHold
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false
-	prompt.KeyboardKeyCode = Enum.KeyCode.F
+	prompt.KeyboardKeyCode = Enum.KeyCode.T -- 0.1.432 (owner): T interacts with everything (was F)
 	prompt:SetAttribute("OnlyFaction", "Marine")
 	prompt.Parent = root
 	prompt.Triggered:Connect(function(marine)

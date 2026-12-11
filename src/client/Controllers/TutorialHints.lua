@@ -4,6 +4,9 @@
 -- Touch screens get the on-screen control's name instead, and that control pulses (gold ring).
 -- Later story steps keep a short key reminder (the island's fights, the mini boss, the sailing step shows the hotbar
 -- key the Ship in a Bottle sits on). It also reports what the server cannot see: jumps and climbs (request "Tut").
+-- 0.1.432 tutorial v2 (owner 12 Dec): step 1's moves (walk / look around / zoom) are reported and ticked one by one
+-- the moment each is done (UI.PixelCheck on its cap), and a TRAINING checklist on the left shows the 7 steps with a
+-- green pixel tick on every finished one (a red X flashes on Guard Up when the sparring figure's blow lands).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -44,6 +47,8 @@ local FIGHT_TOUCH = { { label = "Attack button", pulse = "attack" }, { label = "
 
 local card, titleL, progL, row, pulseRing
 local current -- { step, keys, touch }
+local basicsDone = {} -- 0.1.432: step 1 moves done (server push TutBasics + reported here)
+local list, listRows -- the TRAINING checklist (left edge)
 local want = false -- the card has something to show (it hides while the quest dialog sits in the same spot)
 
 local function capText(e)
@@ -67,17 +72,21 @@ end
 local function addCap(parent, e, order)
 	local holder = New("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 30), LayoutOrder = order, Parent = parent })
 	local x = 0
+	if e.sub then -- 0.1.432: this move gets its own tick the moment it is done
+		UI.PixelCheck(holder, basicsDone[e.sub] and "ok" or "todo", 22, { Name = "Tick", Position = UDim2.fromOffset(0, 4) })
+		x = 28
+	end
 	if not UI.IsMobile then
 		local txt = capText(e)
 		local font = plainGlyphs(txt) and "Display" or "Semi"
 		local cw = math.max(30, textW(txt, 13, font) + 16)
-		local cap = New("Frame", { BackgroundColor3 = T.Inset, Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(cw, 26), Parent = holder })
+		local cap = New("Frame", { BackgroundColor3 = T.Inset, Position = UDim2.fromOffset(x, 2), Size = UDim2.fromOffset(cw, 26), Parent = holder })
 		UI.Corner(cap, 6)
 		UI.Stroke(cap, T.Trim, 1.5)
 		UI.Text(cap, txt, 13, T.Gold, font, {
 			Size = UDim2.fromScale(1, 1), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center,
 		})
-		x = cw + 6
+		x += cw + 6
 	end
 	local label = e.label or ""
 	local lw = textW(label, 14, "Semi")
@@ -106,6 +115,23 @@ local function build()
 	titleL = UI.Text(card, "", 13, T.Gold, "Display", { Position = UDim2.fromOffset(PAD_X, 8), Size = UDim2.fromOffset(100, 18), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left })
 	progL = UI.Text(card, "", 13, T.Positive, "Display", { Position = UDim2.fromOffset(PAD_X, 8), Size = UDim2.fromOffset(60, 18), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left })
 	row = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(PAD_X, 32), Size = UDim2.fromOffset(100, 30), Parent = card })
+	-- 0.1.432: the TRAINING checklist (left edge, middle): one row per step, a pixel check box each
+	list = New("Frame", {
+		Name = "TrainingList", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.46, 0),
+		Size = UDim2.fromOffset(212, 34 + #Tutorial.Steps * 26), Visible = false, Parent = UI.Root,
+	})
+	UI.CubeFrame(list)
+	if UI.IsMobile then
+		New("UIScale", { Scale = 1.15, Parent = list })
+	end
+	UI.Text(list, "TRAINING", 12, T.Gold, "Display", { Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 0, 16), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left })
+	listRows = {}
+	for i, st in ipairs(Tutorial.Steps) do
+		local r = New("Frame", { Name = "Step" .. st.n, BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 28 + (i - 1) * 26), Size = UDim2.new(1, -16, 0, 24), Parent = list })
+		local box = UI.PixelCheck(r, "todo", 20, { Position = UDim2.fromOffset(0, 2) })
+		local lab = UI.Text(r, st.title, 13, T.TextBody, "Semi", { Position = UDim2.fromOffset(28, 0), Size = UDim2.new(1, -28, 1, 0), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
+		listRows[st.n] = { row = r, box = box, label = lab }
+	end
 	-- the gold ring that pulses over a touch control
 	pulseRing = New("Frame", { Name = "TutorialPulse", BackgroundTransparency = 1, Visible = false, ZIndex = 50, Parent = UI.Root })
 	UI.Corner(pulseRing, 999)
@@ -221,6 +247,18 @@ local function render()
 	for _, c in ipairs(row:GetChildren()) do
 		if c:IsA("Frame") then
 			c:Destroy()
+		end
+	end
+	-- 0.1.432: the checklist shows while a training step (1-7) is the quest
+	local cur = step and step.tut and step.tut <= 7 and step.tut or nil
+	list.Visible = cur ~= nil
+	if cur then
+		for n, r in pairs(listRows) do
+			if not r.flash then
+				UI.SetPixelCheck(r.box, n < cur and "ok" or "todo")
+			end
+			r.label.TextColor3 = n == cur and T.Text or (n < cur and T.Positive or T.TextMeta)
+			UI.Brackets(r.row, n == cur)
 		end
 	end
 	if not step or not step.prologue and not (step.tut or step.tutEnd) then
@@ -342,11 +380,33 @@ local function stepWants(kind)
 	return step and step.goal.kind == "Tut" and step.goal.target == kind
 end
 
+local function flashMiss(n)
+	local r = listRows and listRows[n]
+	if not r or r.flash then
+		return
+	end
+	r.flash = true
+	UI.SetPixelCheck(r.box, "no")
+	task.delay(0.9, function()
+		r.flash = nil
+		local step = current and current.step
+		UI.SetPixelCheck(r.box, step and step.tut and step.tut > n and "ok" or "todo")
+	end)
+end
+
 local function watchCharacter(char)
 	local hum = char:WaitForChild("Humanoid", 10)
 	if not hum then
 		return
 	end
+	local hp = hum.Health
+	hum.HealthChanged:Connect(function(h)
+		local step = current and current.step
+		if h < hp - 0.5 and step and step.goal.kind == "Parry" then
+			flashMiss(step.tut) -- the sparring figure's blow landed: no parry
+		end
+		hp = h
+	end)
 	hum.StateChanged:Connect(function(_, new)
 		if new == Enum.HumanoidStateType.Jumping and stepWants("Jump") then
 			task.spawn(Net.Request, "Tut", { kind = "Jump" })
@@ -359,7 +419,7 @@ function TH.Start()
 	local function refresh()
 		render()
 		local st = current and current.step
-		muteTeacher(st ~= nil and st.tut ~= nil and st.tut >= 2 and st.tut <= 7)
+		muteTeacher(st ~= nil and st.tut ~= nil and st.tut >= 1 and st.tut <= 7) -- 0.1.432: from step 1 (no talk first)
 	end
 	State.Changed:Connect(function(kind)
 		if kind == "quest" or kind == "profile" then
@@ -372,12 +432,54 @@ function TH.Start()
 		task.spawn(watchCharacter, player.Character)
 	end
 	player.CharacterAdded:Connect(watchCharacter)
+	-- 0.1.432 step 1: each move ticks the moment it is done
+	Net.OnPush("TutBasics", function(d)
+		basicsDone = type(d) == "table" and type(d.done) == "table" and table.clone(d.done) or {}
+		render()
+	end)
+	local walkT, lookA, zoomD, lastLook, lastDist = 0, 0, 0, nil, nil
+	local function basic(kind)
+		if basicsDone[kind] then
+			return
+		end
+		basicsDone[kind] = true
+		render()
+		task.spawn(Net.Request, "Tut", { kind = kind })
+	end
 	-- climbing: Parkour says "climb" for a moment = one climb
 	local climbFor, reported = 0, false
 	RunService.Heartbeat:Connect(function(dt)
 		local dlg = UI.Root:FindFirstChild("QuestDialog")
 		card.Visible = want and not (dlg and dlg.Visible)
 		followPulse()
+		if stepWants("Basics") then
+			local cam = workspace.CurrentCamera
+			local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			if hum and hum.MoveDirection.Magnitude > 0.3 then
+				walkT += dt
+				if walkT >= 0.7 then
+					basic("Walk")
+				end
+			end
+			if cam then
+				local look, dist = cam.CFrame.LookVector, (cam.CFrame.Position - cam.Focus.Position).Magnitude
+				if lastLook then
+					lookA += math.acos(math.clamp(look:Dot(lastLook), -1, 1))
+					if lookA >= 0.9 then
+						basic("Look")
+					end
+				end
+				if lastDist and math.abs(dist - lastDist) > 0.05 and math.abs(dist - lastDist) < 8 then
+					zoomD += math.abs(dist - lastDist)
+					if zoomD >= 4 then
+						basic("Zoom")
+					end
+				end
+				lastLook, lastDist = look, dist
+			end
+		else
+			walkT, lookA, zoomD, lastLook, lastDist = 0, 0, 0, nil, nil
+		end
 		if not stepWants("Climb") then
 			climbFor, reported = 0, false
 			return
@@ -407,4 +509,9 @@ function TH.Start()
 end
 
 TH.Render = render
+-- step 1 ticks from outside (the UI harness snapshot; the game uses the TutBasics push)
+function TH.SetBasics(done)
+	basicsDone = table.clone(done or {})
+	render()
+end
 return TH

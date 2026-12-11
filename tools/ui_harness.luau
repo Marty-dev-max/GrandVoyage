@@ -755,6 +755,43 @@ do
 			snapshot(q.shot)
 		end
 	end
+	-- 0.1.432 tutorial v2: step 1 with WASD ticked (per-move ticks + the TRAINING checklist), step 6 checklist,
+	-- the TrainingStage caption over a prop demo
+	if step("Tutorial hints TU1M basics", function()
+		State.quest = { id = "TU1M", progress = 1 }
+		TH.SetBasics({ Walk = true })
+	end) then
+		snapshot("tutorial_basics")
+	end
+	local TSt = mod("Controllers.TrainingStage")
+	step("TrainingStage.Start", TSt.Start)
+	if step("TrainingStage caption", function()
+		State.quest = { id = "TU6M", progress = 0 }
+		TH.SetBasics({})
+		TSt.Say("GUARD UP", "Hold F to block. Press it just as it glows YELLOW and keep holding: PARRY.")
+	end) then
+		snapshot("training_caption")
+	end
+	TSt.Say(nil)
+	-- the three pixel check boxes, big (owner's pixel-art reference)
+	local UIK = mod("UI.UIKit")
+	local holder
+	if step("PixelCheck x3", function()
+		holder = Instance.new("Frame")
+		holder.Name = "PixelCheckDemo"
+		holder.BackgroundTransparency = 1
+		holder.Position = UDim2.fromOffset(560, 300)
+		holder.Size = UDim2.fromOffset(300, 90)
+		holder.Parent = UIK.Root
+		for i, k in { "ok", "no", "todo" } do
+			UIK.PixelCheck(holder, k, 72, { Position = UDim2.fromOffset((i - 1) * 100, 0) })
+		end
+	end) then
+		snapshot("pixel_checks")
+	end
+	if holder then
+		holder:Destroy()
+	end
 	State.quest = nil
 	TH.Render()
 end

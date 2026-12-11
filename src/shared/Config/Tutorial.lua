@@ -11,7 +11,12 @@
 --     "skip the training?" offer for accounts that already finished it once.
 --   * Controllers/TutorialHints: the key caps for the current step (real keys from Controllers/Hotkeys, so a rebind
 --     shows; touch screens get the on-screen button's name and the button itself pulses), and the Tut reports
---     (Jump / Climb) the server cannot see.
+--     (Walk / Look / Zoom / Jump / Climb) the server cannot see.
+--   * 0.1.432 tutorial v2 (owner 12 Dec: "train first, no 'talk to NPC' at the start, tick each thing the moment it is
+--     done"): step 1 is no longer "Walk to the teacher" (a Talk goal, so WASD / camera / zoom only counted once you
+--     talked to him) but three moves ticked one by one (goal Tut "Basics", sub = Walk / Look / Zoom). Every prop pops
+--     in with a smoke puff, the camera shows it and a shadow figure shows what to do (Controllers/TrainingStage), and
+--     after step 7 the camera tours the island's Shipwright / Blacksmith / Tavern Keeper (T.Tour).
 local T = {}
 
 -- the teacher (quest role "Guide" on the Origin's island) and the island's mini boss = the final test
@@ -29,9 +34,11 @@ T.Origins = {
 -- ids: "TU<n>" + the Origin letter (Quests: TU1M, TU1B, ...); `n` = the plan's step number.
 T.Steps = {
 	{
-		n = 1, title = "Find Your Feet", kind = "Talk", text = "Walk to %s",
-		keys = { { key = "W A S D", label = "Walk" }, { key = "Right-drag", label = "Look around" }, { key = "Wheel", label = "Zoom" } },
-		touch = { { label = "Left thumb: walk" }, { label = "Drag the screen: look" }, { label = "Pinch: zoom" } },
+		-- 0.1.432: each cap with a `sub` gets its own tick the moment that move is done (TutorialHints reports it)
+		n = 1, title = "Find Your Feet", kind = "Tut", target = "Basics", count = 3, text = "Walk, look around and zoom",
+		keys = { { key = "W A S D", label = "Walk", sub = "Walk" }, { key = "Right-drag", label = "Look around", sub = "Look" }, { key = "Wheel", label = "Zoom", sub = "Zoom" } },
+		touch = { { label = "Left thumb: walk", sub = "Walk" }, { label = "Drag the screen: look", sub = "Look" }, { label = "Pinch: zoom", sub = "Zoom" } },
+		hint = "Walk with W A S D, hold the right mouse button and drag to look around, roll the wheel to zoom. Each one ticks green when done.",
 	},
 	{
 		n = 2, title = "Run and Jump", kind = "Tut", target = "Jump", count = 3, text = "Jump 3 times",
@@ -131,16 +138,31 @@ T.SafeUntil = { Castaway = "T05" }
 
 -- props: studs from the teacher (TutorialService searches outward for flat, dry, free ground)
 T.Yard = {
-	near = 10, far = 34, -- search ring around the teacher
+	near = 10, far = 40, -- search ring around the teacher (0.1.432: 40, room for the bigger wall)
 	avoid = 20, -- 0.1.298: studs a prop keeps from any other NPC / prompt (Talk range 12 + where you stand to hit it)
-	wall = { size = Vector3.new(10, 11, 2) }, -- climbing wall (one stamina bar climbs it with room to spare)
+	-- climbing wall (one stamina bar climbs it with room to spare: ClimbStart 8 + 16/s at 11 studs/s = ~32 of 100).
+	-- 0.1.432 (owner: "taller and wider"): 10 x 11 -> 16 x 16
+	wall = { size = Vector3.new(16, 16, 2.5) },
 	dummy = { atk = 0 },
-	sparring = { atk = 6, every = 3.2, windup = 0.55, reach = 8 }, -- slow, telegraphed swings
+	-- 0.1.432 (owner: "too slow next to a real monster, and you cannot see the swing"): a living wooden figure with a
+	-- smiley face that raises its club (Mon_Attack, slowed over the windup) and slams it down, every 1.9 s like a mob
+	sparring = { atk = 6, every = 1.9, windup = 0.42, reach = 8 },
 	cleanAfter = 20, -- s after the training is over
 }
 
 -- the boss step: a personal copy if the island's own mini boss is dead / far away for this long
 T.BossWait = 6
+
+-- 0.1.432: after the training (step 7 done) the camera shows the island's key NPCs, found at run time by their Role
+-- (CollectionService tag "NPC", nearest one to you within `range`), so moved NPCs are still found
+T.Tour = {
+	range = 700, hold = 2.6, fly = 1.1,
+	stops = {
+		{ role = "Shipwright", title = "SHIPWRIGHT", text = "Buys and builds ships. Your first boat comes from here." },
+		{ role = "Blacksmith", title = "BLACKSMITH", text = "Forges and upgrades your weapons and gear." },
+		{ role = "Tavern", title = "TAVERN KEEPER", text = "Food, rumours, and sailors looking for a crew." },
+	},
+}
 
 -- 0.1.368 source-story display names in every sentence (Config/StoryNames)
 require(script.Parent.StoryNames).Deep(T)

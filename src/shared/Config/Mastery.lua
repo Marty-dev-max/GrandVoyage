@@ -33,7 +33,7 @@ M.Fields = {
 	},
 	Cook = {
 		name = "Cook", icon = "meat_m", color = Color3.fromRGB(240, 150, 60),
-		how = "Cook at any campfire (press E there). Better timing = tastier food",
+		how = "Cook at any campfire (press T there). Better timing = tastier food",
 		perks = {
 			{ lv = 10, name = "Good Seasoning", text = "Food and drinks heal you +30%. Unlocks M recipes", bonus = { foodMult = 0.3 } },
 			{ lv = 30, name = "Combat Cuisine", text = "Unlocks L recipes + the Pepper Skewer (damage buff)" },

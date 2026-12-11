@@ -6310,3 +6310,37 @@ New version notes go at the END of the remake section.
     renders of the four combos + run / dash / climb / Hurt (side-session-notes .../crew-npc-v2). NOT checked in Studio
     (OWNER PUBLISH active): rig animating with an anchored root, weapon mount on the rig, bar height, dash FX on a
     rig, KO lying pose of a rig, deck figure bars.
+  * 0.1.432-remake (owner, 12 Dec, tutorial v2 / training lane; other lanes: starter-quests, npc-docks, crew-orders):
+    - Training first, no "talk to NPC" at the start: Origin step 1 "Find Your Feet" is no longer a Talk goal ("Walk to
+      <teacher>", so WASD / right-drag / wheel only counted once you talked to him: the owner's bug) but goal Tut
+      "Basics" count 3: Walk / Look / Zoom reported by TutorialHints (MoveDirection 0.7 s, camera turned 0.9 rad, camera
+      distance moved 4 studs), each counted once on the server (p.tut.basics, push TutBasics) and ticked the moment it is
+      done. Training steps have no `at = { npc = "Guide" }` any more (no arrow to the teacher; prop steps still point at
+      their prop). The teacher's prompt is muted from step 1. Step ids / order unchanged: no save migration. The Sea
+      Chart (kit) now comes when step 7 is done (was step 1), T01 unchanged.
+    - Ticks: `UI.PixelCheck(parent, kind, size)` / `UI.SetPixelCheck` (UIKit) = the owner's pixel-art reference: square,
+      dark 2-3 px outline, lighter strip top + left, white pixel glyph; kind ok (green tick) / no (red X) / todo (empty).
+      Step 1's caps each carry one; a TRAINING checklist (left edge) lists the 7 steps, green tick on every finished one,
+      brackets on the current one, a red X flashes 0.9 s on Guard Up when the sparring blow lands (no parry).
+    - Props: TutorialService picks all three spots when the training starts (same order, spacing 10 -> 14) but builds
+      each prop when its step begins (`showProp`: wall step 3, straw dummy step 5 / 7, sparring step 6) and pushes
+      TutProp to the trainee. New client controller `Controllers/TrainingStage`: the prop pops in out of a smoke puff
+      (VFX.Smoke x2 + Ring, existing sound PowderPoof pitch 0.72; no upload), the camera flies over (Scriptable, back
+      after), and a shadow clone of your character (dark, pale Highlight rim, local only) demonstrates: climbs the wall
+      (Parkour_Climb) and kicks off (Parkour_WallJump) / Jab-Cross-Backfist on the dummy / holds Guard_Block before
+      the sparring figure. Caption top middle with the real keys (Hotkeys.Label). One show at a time (queue); skipped
+      while a cutscene holds the camera. Training Wall 10 x 11 -> 16 x 16 x 2.5 (Yard.far 34 -> 40).
+    - Sparring dummy -> a living wooden figure with a smiley face (`sparringModel`: LegL/R, Body, Head, ArmL/R on
+      Motor6Ds like a voxel monster, club + pad on ArmR, red sash, eyes / cheeks / smile blocks on the head, attr
+      RealModel so MonsterService.StartLoops plays Mon_Idle and MS.Swing plays Mon_Attack slowed over the windup = a
+      clear club raise then the slam). Yard.sparring every 3.2 -> 1.9 s, windup 0.55 -> 0.42 (normal-mob pace).
+      Render: side-session-notes .../tutorial-v2/sparring_figure.png (idle / wind-up / strike).
+    - After step 7: push TutTour with the nearest Shipwright / Blacksmith / Tavern NPC within Tutorial.Tour.range of
+      you, read from WorldBuilder.NPCs() at that moment (moved NPCs are found); TrainingStage flies the camera to each
+      (RequestStreamAroundAsync first) with a caption, any key / click / tap skips.
+    - Interact key = T everywhere (owner): Interact.claim sets every ProximityPrompt's KeyboardKeyCode = Interact.KEY (T)
+      on the client; BossService respawn + Marine cuff prompts set T on the server too; Combat passes the interact key
+      to a shown prompt (was E), the helm's dock key E -> T (Sailing, "T: DOCK"); every "press E" text -> T.
+    - Checked offline: selene 0 errors, test.luau ALL CHECKS PASSED, ui_harness PC + phone NO RUNTIME ERRORS (new shots
+      tutorial_basics, training_caption, pixel_checks). Not checked in Studio (OWNER PUBLISH active): the props popping
+      in, the camera + shadow demo, the sparring figure's swing (Mon_Attack sign on this rig), the tour, T on prompts.

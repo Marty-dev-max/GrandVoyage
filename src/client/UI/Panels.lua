@@ -3042,7 +3042,7 @@ end
 
 -- ===================== TAVERN =====================
 -- v0.25.142 (owner): crew are recruited, not bought. The Tavern Keeper shows your crew; sailors walking around the
--- tavern are talked to one by one (Panels.Recruit, opened by the server when you press E on one).
+-- tavern are talked to one by one (Panels.Recruit, opened by the server when you press T on one).
 local Recruits = require(Shared.Config.Recruits)
 
 local function wantText(w)
@@ -3137,7 +3137,7 @@ function Panels.Tavern()
 		})
 	end
 	if #list == 0 then
-		UI.Text(scroll, "No one yet. Sailors looking for a ship hang around this tavern: walk up to one and press E.", 15, T.TextSoft, "Semi",
+		UI.Text(scroll, "No one yet. Sailors looking for a ship hang around this tavern: walk up to one and press T.", 15, T.TextSoft, "Semi",
 			{ Size = UDim2.new(1, -8, 0, 44), LayoutOrder = 500, TextWrapped = true })
 	end
 	-- Crew Contracts in your bag (bought in a stall, or your own): sign one to take that sailor on

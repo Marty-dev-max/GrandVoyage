@@ -1,4 +1,4 @@
--- Interact (client): our own look for every "press E" ProximityPrompt and for NPC nameplates.
+-- Interact (client): our own look for every "press T" ProximityPrompt (0.1.432: was E) and for NPC nameplates.
 --  * Prompts: Roblox's default grey prompt is replaced (Style = Custom) by a slanted game-styled card that slides in:
 --    a key cap (E, or a tap icon on touch screens) + the action ("Talk") in the display font + what it is ("Rowan").
 --    Touch / click on the card triggers it too. Keyboard E keeps working through ProximityPromptService.
@@ -150,7 +150,7 @@ local function buildPrompt(prompt, inputType)
 	shown[prompt] = { bb = bb, conns = conns, plate = plate }
 end
 
--- a prompt card is on screen (Combat lets E go to it instead of casting skill 1)
+-- a prompt card is on screen (Combat lets the interact key go to it instead of a skill bound to that key)
 function Interact.AnyShown()
 	return next(shown) ~= nil
 end
@@ -170,9 +170,14 @@ local function hidePrompt(prompt)
 	end
 end
 
+-- 0.1.432 (owner, tutorial v2): T interacts with everything in the world (talk, board, open, sit, cook ...), so E
+-- is only ever Skill 1. Set here for every prompt (the card's key cap reads KeyboardKeyCode).
+Interact.KEY = Enum.KeyCode.T
+
 local function claim(prompt)
 	if prompt:IsA("ProximityPrompt") then
 		prompt.Style = Enum.ProximityPromptStyle.Custom
+		prompt.KeyboardKeyCode = Interact.KEY
 	end
 end
 

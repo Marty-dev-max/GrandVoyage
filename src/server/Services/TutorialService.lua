@@ -11,6 +11,13 @@
 --     0.1.394 (owner): the chart comes when the FIRST quest step of a chain is done (QuestGuide then points at it), and
 --     new characters own NO ship: they buy the Dinghy from a Shipwright, which hands over the bottle (GiveBottle).
 --   * Skip: an account that finished the training once (acct record tutDone) is offered "Skip the training?".
+--   * 0.1.432 tutorial v2 (owner 12 Dec): the spots are picked when the training starts, but each prop is built only
+--     when the step that uses it begins (wall step 3, straw dummy step 5, sparring figure step 6) and the client is
+--     told (push "TutProp": smoke puff + poof, the camera shows it, a shadow figure shows what to do; Controllers/
+--     TrainingStage). Step 1 = three moves the client reports (Walk / Look / Zoom), each ticked on its own
+--     (p.tut.basics, push "TutBasics"). The sparring dummy is a living wooden figure with a smiley face, rigged like a
+--     voxel monster (Motor6D per part) so Mon_Idle / Mon_Attack play on it: a clear raise of the club, then the slam.
+--     Step 7 done = push "TutTour" (the camera shows the island's Shipwright / Blacksmith / Tavern Keeper).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
@@ -162,7 +169,7 @@ local function findSpot(center, sx, sz, h, taken, avoid)
 			local x, z = center.X + math.cos(a) * r, center.Z + math.sin(a) * r
 			local clear = true
 			for _, t in ipairs(taken) do
-				if (Vector2.new(t.X, t.Z) - Vector2.new(x, z)).Magnitude < 10 then
+				if (Vector2.new(t.X, t.Z) - Vector2.new(x, z)).Magnitude < 14 then -- 0.1.432: 10 -> 14 (16-wide wall)
 					clear = false
 					break
 				end
@@ -253,6 +260,82 @@ local function dummyModel(folder, at, face, kind)
 	return m
 end
 
+-- 0.1.432 (owner: "a living wooden figure with a smiley face that just stands and swings"): the sparring dummy.
+-- Built facing -Z at `at`, then turned to face `face`. Parts named like a voxel monster (Body / Head / ArmL / ArmR /
+-- LegL / LegR) on Motor6Ds at their joints (AssetService rig rules), RealModel = MonsterService.StartLoops plays
+-- Mon_Idle and MS.Swing plays Mon_Attack (slowed over the windup: the club goes up slowly, then slams down).
+local FACE = Color3.fromRGB(40, 26, 18)
+local function sparringModel(folder, at, face)
+	local m = Instance.new("Model")
+	m.Name = "SparringDummy"
+	local o = CFrame.new(at)
+	local root = part(m, "HumanoidRootPart", Vector3.new(2.4, 2, 1.6), o * CFrame.new(0, 3, 0), WOOD, Enum.Material.Wood)
+	root.Transparency = 1
+	root.CanCollide = false
+	local LIGHT = Color3.fromRGB(196, 150, 98)
+	local pieces = {
+		-- name, size, centre (studs above the ground), colour, material, hinge (offset from the centre)
+		{ "LegL", Vector3.new(0.9, 2.2, 0.9), Vector3.new(-0.6, 1.1, 0), DARK, Enum.Material.Wood, Vector3.new(0, 1.1, 0) },
+		{ "LegR", Vector3.new(0.9, 2.2, 0.9), Vector3.new(0.6, 1.1, 0), DARK, Enum.Material.Wood, Vector3.new(0, 1.1, 0) },
+		{ "Body", Vector3.new(2.4, 2.6, 1.5), Vector3.new(0, 3.5, 0), WOOD, Enum.Material.WoodPlanks, Vector3.new(0, -1.3, 0) },
+		{ "Head", Vector3.new(2, 1.8, 1.8), Vector3.new(0, 5.7, 0), LIGHT, Enum.Material.Wood, Vector3.new(0, -0.9, 0) },
+		{ "ArmL", Vector3.new(0.8, 2.3, 0.8), Vector3.new(-1.65, 3.65, 0), DARK, Enum.Material.Wood, Vector3.new(0, 1.15, 0) },
+		{ "ArmR", Vector3.new(0.8, 2.3, 0.8), Vector3.new(1.65, 3.65, 0), DARK, Enum.Material.Wood, Vector3.new(0, 1.15, 0) },
+	}
+	local byName = {}
+	for _, d in ipairs(pieces) do
+		local p = part(m, d[1], d[2], o * CFrame.new(d[3]), d[4], d[5])
+		p.Anchored = false
+		p.CanCollide = false
+		byName[d[1]] = p
+		local hinge = o * CFrame.new(d[3] + d[6])
+		local motor = Instance.new("Motor6D")
+		motor.Name = d[1]
+		motor.Part0, motor.Part1 = root, p
+		motor.C0 = root.CFrame:ToObjectSpace(hinge)
+		motor.C1 = p.CFrame:ToObjectSpace(hinge)
+		motor.Parent = root
+	end
+	-- welded details: the padded club in the right fist (pointing forward), a red sash, the painted smiley face
+	local function stuck(name, size, cf, color, mat, to)
+		local p = part(m, name, size, cf, color, mat)
+		p.Anchored = false
+		p.CanCollide = false
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = to, p
+		w.Parent = p
+		return p
+	end
+	local arm, head, body = byName.ArmR, byName.Head, byName.Body
+	stuck("Club", Vector3.new(0.75, 0.75, 3), o * CFrame.new(1.65, 2.75, -1.1), Color3.fromRGB(120, 78, 44), Enum.Material.Wood, arm)
+	stuck("ClubPad", Vector3.new(1.1, 1.1, 1.2), o * CFrame.new(1.65, 2.75, -2.4), Color3.fromRGB(230, 214, 170), Enum.Material.Fabric, arm)
+	stuck("Sash", Vector3.new(2.6, 0.55, 1.7), o * CFrame.new(0, 2.9, 0), Color3.fromRGB(190, 50, 45), Enum.Material.Fabric, body)
+	local fz = -0.9 - 0.06 -- the head's front face (-Z)
+	for _, x in ipairs({ -0.45, 0.45 }) do
+		stuck("Eye", Vector3.new(0.3, 0.42, 0.12), o * CFrame.new(x, 6.0, fz), FACE, Enum.Material.SmoothPlastic, head)
+		stuck("Cheek", Vector3.new(0.32, 0.18, 0.1), o * CFrame.new(x * 1.55, 5.45, fz), Color3.fromRGB(232, 120, 110), Enum.Material.SmoothPlastic, head)
+	end
+	-- the smile: a flat bottom + two raised corners
+	stuck("Smile", Vector3.new(0.75, 0.18, 0.12), o * CFrame.new(0, 5.22, fz), FACE, Enum.Material.SmoothPlastic, head)
+	for _, x in ipairs({ -0.46, 0.46 }) do
+		stuck("Smile", Vector3.new(0.18, 0.2, 0.12), o * CFrame.new(x, 5.37, fz), FACE, Enum.Material.SmoothPlastic, head)
+	end
+	-- the base plank it stands on (anchored, not part of the rig)
+	part(m, "Base", Vector3.new(3, 0.3, 2.4), o * CFrame.new(0, 0.15, 0), DARK, Enum.Material.WoodPlanks).CanCollide = false
+	local hum = Instance.new("Humanoid")
+	hum.RigType = Enum.HumanoidRigType.R15
+	hum.HipHeight = 2
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	hum.Parent = m
+	m.PrimaryPart = root
+	root.Anchored = true
+	m:PivotTo(CFrame.lookAt(at, Vector3.new(face.X, at.Y, face.Z)) * CFrame.new(0, 3, 0)) -- (the pivot = the root, 3 up)
+	m:SetAttribute("TutProp", "sparring")
+	m:SetAttribute("RealModel", true) -- MonsterService.StartLoops: Mon_Idle + the walk track Swing needs
+	m.Parent = workspace:FindFirstChild("Monsters") or folder
+	return m
+end
+
 local function dummyDef(kind)
 	local spar = kind == "sparring"
 	return {
@@ -296,7 +379,7 @@ local function onDummyHit(player)
 end
 
 local function spawnDummy(player, y, kind, at, face)
-	local model = dummyModel(y.folder, at, face, kind)
+	local model = kind == "sparring" and sparringModel(y.folder, at, face) or dummyModel(y.folder, at, face, kind)
 	local mob = R.MonsterService.Spawn(nil, at, {
 		def = dummyDef(kind), model = model, static = true, noRep = true, noRespawn = true,
 		onDamage = onDummyHit(player),
@@ -408,23 +491,53 @@ local function ensureYard(player, origin)
 	local function spot(sx, sz, h)
 		return findSpot(center, sx, sz, h, taken, avoid) or findSpot(center, sx, sz, h, taken)
 	end
+	-- 0.1.432: the spots are all picked now (same order as before), the props come when their step begins (showProp)
+	y.spots = {}
 	local s = Y.wall.size
-	local wallAt = spot(s.X + 2, s.Z + 5, s.Y)
-	if wallAt then
-		table.insert(taken, wallAt)
-		y.wall = buildWall(folder, wallAt, center)
+	y.spots.wall = spot(s.X + 2, s.Z + 5, s.Y)
+	if y.spots.wall then
+		table.insert(taken, y.spots.wall)
 	end
-	local dAt = spot(4, 4, 7)
-	if dAt then
-		table.insert(taken, dAt)
-		y.dummy = spawnDummy(player, y, "dummy", dAt, center)
+	y.spots.dummy = spot(4, 4, 7)
+	if y.spots.dummy then
+		table.insert(taken, y.spots.dummy)
 	end
-	local sAt = spot(4, 4, 7)
-	if sAt then
-		y.sparring = spawnDummy(player, y, "sparring", sAt, center)
-		sparLoop(player, y)
-	end
+	y.spots.sparring = spot(4, 4, 7)
 	return y
+end
+
+-- 0.1.432: build one prop if it is not standing yet, and tell its trainee (TrainingStage: smoke puff + poof, camera,
+-- the shadow figure's demo). demo = the step that uses it has just begun (a rejoin mid-step shows it too).
+local PROP_KEY = { wall = "wall", dummy = "dummy", sparring = "sparring" }
+local function showProp(player, y, kind, step)
+	local key = PROP_KEY[kind]
+	local at = key and y.spots and y.spots[key]
+	if not at then
+		return
+	end
+	local model
+	if key == "wall" then
+		if y.wall and y.wall.Parent then
+			return
+		end
+		y.wall = buildWall(y.folder, at, y.center)
+		model = y.wall
+	else
+		local mob = y[key]
+		if mob and not mob.dead and mob.model and mob.model.Parent then
+			return
+		end
+		mob = spawnDummy(player, y, key, at, y.center)
+		y[key] = mob
+		model = mob and mob.model
+		if key == "sparring" and mob then
+			sparLoop(player, y)
+		end
+	end
+	if model then
+		local cf, size = model:GetBoundingBox()
+		Net.Push(player, "TutProp", { kind = key, model = model, pos = cf.Position, size = size, step = step, center = y.center })
+	end
 end
 
 -- ===== the mini boss step =====
@@ -542,9 +655,16 @@ function TS.Sync(player, s)
 		player:SetAttribute("TutorialSafe", true)
 	end
 	local origin = s and s.prologue
-	local training = s and s.tut and s.tut >= 2 and s.tut <= 7
+	local training = s and s.tut and s.tut >= 1 and s.tut <= 7
 	if training then
-		ensureYard(player, origin)
+		local y = ensureYard(player, origin)
+		local prop = s.at and s.at.prop
+		if y and prop then
+			showProp(player, y, prop, s.tut)
+		end
+		if s.tut == 1 then
+			Net.Push(player, "TutBasics", { done = tutOf(p).basics or {} })
+		end
 		if s.tut == 7 then
 			teachFirstArt(player, p, origin)
 		end
@@ -573,19 +693,50 @@ function TS.Sync(player, s)
 	end
 end
 
+-- 0.1.432: the tour stops = the nearest NPC of each Tutorial.Tour role to the player, read from the live NPC list
+-- (where the map put them, so a moved Shipwright / Tavern Keeper is still found); none in range = that stop is skipped
+local function pushTour(player)
+	local root = R.PlayerService.Root(player)
+	if not root then
+		return
+	end
+	local stops = {}
+	for _, st in ipairs(Tutorial.Tour.stops) do
+		local best, bestD
+		for _, n in ipairs(R.WorldBuilder.NPCs()) do
+			if n.role == st.role then
+				local cf = n.model and n.model.Parent and n.model:GetPivot() or (n.pos and CFrame.new(n.pos))
+				local d = cf and (cf.Position - root.Position).Magnitude
+				if d and d <= Tutorial.Tour.range and (not bestD or d < bestD) then
+					best, bestD = { role = st.role, pos = cf.Position, look = cf.LookVector, model = n.model }, d
+				end
+			end
+		end
+		if best then
+			table.insert(stops, best)
+		end
+	end
+	if #stops > 0 then
+		Net.Push(player, "TutTour", { stops = stops })
+	end
+end
+
 -- QuestService complete(): a step is done
 function TS.OnStepDone(player, s)
 	local p = profileOf(player)
 	if not p or not s then
 		return
 	end
-	if s.kit or s.tut == 1 or s.id == "T01" then -- 0.1.394 (owner): the map after the first quest step
+	-- 0.1.394 (owner): the map after the first quest step; 0.1.432 (owner: training first): after the training
+	if s.kit or s.tut == 7 or s.id == "T01" then
 		TS.GiveKit(player)
 	end
 	if s.tut == 7 then
 		tutOf(p).done = true
+		tutOf(p).basics = nil
 		R.PlayerService.MarkDirty(player)
 		markAccount(player)
+		pushTour(player) -- 0.1.432: the camera shows the island's key NPCs (Controllers/TrainingStage)
 	end
 	if s.tutEnd or Tutorial.SafeUntil[p.origin or ""] == s.id then
 		endSafe(player, p)
@@ -622,7 +773,10 @@ function TS.Init(registry)
 end
 
 function TS.Start()
-	-- Jump / Climb (client reports; Controllers/TutorialHints): only counts toward a Tut step of that kind
+	-- Jump / Climb (client reports; Controllers/TutorialHints): only counts toward a Tut step of that kind;
+	-- 0.1.432: Walk / Look / Zoom toward step 1 (Basics), each once
+	local BASICS = { Walk = true, Look = true, Zoom = true }
+	local TUT_KINDS = { Jump = true, Climb = true, Walk = true, Look = true, Zoom = true }
 	local last = {}
 	local wallRays = {}
 	for i = 0, 7 do
@@ -630,16 +784,29 @@ function TS.Start()
 		table.insert(wallRays, Vector3.new(math.cos(a), 0, math.sin(a)) * 3.5)
 	end
 	Net.Handle("Tut", function(player, data)
-		if type(data) ~= "table" or (data.kind ~= "Jump" and data.kind ~= "Climb") then
+		if type(data) ~= "table" or not TUT_KINDS[data.kind] then
 			return false
 		end
 		local now = os.clock()
-		if now - (last[player] or 0) < 0.35 then
+		if now - (last[player] or 0) < (BASICS[data.kind] and 0.1 or 0.35) then
 			return false
 		end
 		last[player] = now
 		local p = profileOf(player)
 		local s = p and R.QuestService.StepOf(p)
+		-- 0.1.432 step 1 "Basics": Walk / Look / Zoom, each counted once (its own tick on the client)
+		if s and s.goal.kind == "Tut" and s.goal.target == "Basics" and BASICS[data.kind] then
+			local t = tutOf(p)
+			t.basics = type(t.basics) == "table" and t.basics or {}
+			if t.basics[data.kind] then
+				return false
+			end
+			t.basics[data.kind] = true
+			R.PlayerService.MarkDirty(player)
+			Net.Push(player, "TutBasics", { done = t.basics })
+			R.QuestService.Event(player, "Tut", "Basics")
+			return true
+		end
 		if not s or s.goal.kind ~= "Tut" or s.goal.target ~= data.kind then
 			return false
 		end

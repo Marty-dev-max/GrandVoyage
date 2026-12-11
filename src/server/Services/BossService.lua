@@ -113,7 +113,7 @@ local function showBoard(island)
 	prompt.Name = "RespawnPrompt"
 	prompt.ActionText = "Respawn Boss"
 	prompt.ObjectText = def.name
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.KeyboardKeyCode = Enum.KeyCode.T -- 0.1.432 (owner): T interacts with everything (Controllers/Interact)
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 16
 	prompt.RequiresLineOfSight = false

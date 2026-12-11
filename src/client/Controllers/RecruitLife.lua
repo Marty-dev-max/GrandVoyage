@@ -1,6 +1,6 @@
 -- RecruitLife (v0.25.142, owner): the sailors looking for a ship (RecruitService, tag "Recruit") stroll around their
 -- spot in the tavern: walk to a random point (legs and arms swing), stand a few seconds, walk again. When you come
--- close they stop and turn to you (press E to talk). Everything is local: the server keeps them anchored at home.
+-- close they stop and turn to you (press T to talk). Everything is local: the server keeps them anchored at home.
 -- 0.1.47: crew that FOLLOW their captain (tag "CrewFollower", RecruitService followTick) use the same walk: they go to
 -- the model's "At" attribute (the server's spot for them), face "Face" while fighting, punch on the "CrewSwing" FX.
 -- 0.1.49: attr "Down" = knocked out (lie on the back), FX "CrewHurt" = red flash.

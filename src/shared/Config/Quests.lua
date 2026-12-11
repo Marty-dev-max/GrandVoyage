@@ -53,7 +53,7 @@ Q.Guide = {
 	InkwellIsle = "Professor Quill", -- 0.1.128 (owner): a sea-going scholar, was "Sage Quill"
 }
 
-local SHIP_HINT = "Walk to the Shipwright and press E, then BUY A SHIP and BUY under the Dinghy. Follow the flashing yellow frame."
+local SHIP_HINT = "Walk to the Shipwright and press T, then BUY A SHIP and BUY under the Dinghy. Follow the flashing yellow frame."
 local SHIP_HINT_TOUCH = "Walk to the Shipwright and tap Talk, then BUY A SHIP and BUY under the Dinghy. Follow the flashing yellow frame."
 
 Q.Main = {
@@ -70,7 +70,7 @@ Q.Main = {
 			RelicSeeker = { "Professor Quill's student! Name's Rowan. So that old tide-script points under Daybreak, does it?", "Ruins or not, you'll need muscle, a crew and a ship to go digging. Talk to me and we'll get you started." },
 		},
 		goal = { kind = "Talk", target = "Guide" }, text = "Talk to Rowan",
-		hint = "Walk up to the glowing NPC by the campfire and press E (tap Talk on phones).",
+		hint = "Walk up to the glowing NPC by the campfire and press T (tap Talk on phones).",
 		at = { npc = "Guide" }, reward = { beli = 100, exp = 20, job = 10 },
 	},
 	{
@@ -169,7 +169,7 @@ Q.Main = {
 			"Sail west and follow the yellow dots. Keep north of the dark, still water far to the south: that is the Doldrums, no wind and Leviathans. And keep your fists ready past the harbor.",
 		},
 		goal = { kind = "Reach", target = "ConchBay" }, text = "Reach Conch Bay",
-		hint = "Pick the Ship in a Bottle, click open water, then follow the dotted line west. Dock with E near the pier.",
+		hint = "Pick the Ship in a Bottle, click open water, then follow the dotted line west. Dock with T near the pier.",
 		at = { island = "ConchBay" }, reward = { beli = 800, exp = 400, job = 200 },
 	},
 
@@ -422,8 +422,10 @@ local function training(origin)
 			dialog = dialog,
 			goal = { kind = st.kind, target = st.kind == "Talk" and "Guide" or st.target, count = st.count },
 			text = st.n == 1 and string.format(st.text, o.teacher) or st.text,
-			hint = st.hint or ("Walk up to " .. o.teacher .. " and press E (tap Talk on phones)."),
-			at = st.prop and { prop = st.prop } or { npc = "Guide" },
+			hint = st.hint or ("Walk up to " .. o.teacher .. " and press T (tap Talk on phones)."),
+			-- 0.1.432 (owner: no "talk to NPC" before the training is done): no step points at the teacher any more;
+			-- a prop step points at its prop, the rest at nothing (you train where you stand)
+			at = st.prop and { prop = st.prop } or (st.kind == "Talk" and { npc = "Guide" } or nil),
 			reward = st.n == 1 and { beli = 100, exp = 20, job = 10 } or { beli = 20, exp = 15, job = 10 },
 		})
 	end
@@ -496,7 +498,7 @@ Q.Prologue = {
 			id = "PB1", island = "SmugglersHollow", title = "Fresh Paper",
 			dialog = { "Not bad, kid. Now go read the Bounty Board by the wanted wall. That's where every hunter's money starts." },
 			goal = { kind = "Talk", target = "BossBoard" }, text = "Read the Bounty Board",
-			hint = "The Bounty Board stands by the wanted wall. Walk up and press E.",
+			hint = "The Bounty Board stands by the wanted wall. Walk up and press T.",
 			at = { npc = "BossBoard" }, reward = { beli = 100, exp = 20, job = 10 },
 		},
 		{

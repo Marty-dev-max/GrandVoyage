@@ -208,7 +208,7 @@ local function buildHud()
 	UI.List(acts, nil, 8)
 	UI.Text(acts, "SHIP", 12, T.Gold, "Display", { Size = UDim2.new(1, 0, 0, 14), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 0 })
 	local AW, AH = 180, 36
-	btnIn(acts, "E: DOCK", T.Green, AW, AH, 1, function()
+	btnIn(acts, "T: DOCK", T.Green, AW, AH, 1, function()
 		local res = Net.Request("DockShip")
 		UI.Toast(res.msg or (res.ok and "Docked" or "Cannot dock"), res.ok and "good" or "bad") -- v0.25.117 (owner): no bell
 	end)
@@ -1137,7 +1137,7 @@ function Sailing.Start()
 			end
 		elseif input.KeyCode == Enum.KeyCode.X then
 			Sailing.DropKeg()
-		elseif input.KeyCode == Enum.KeyCode.E then
+		elseif input.KeyCode == Enum.KeyCode.T then -- 0.1.432 (owner): T = interact everywhere (was E)
 			local res = Net.Request("DockShip")
 			if res.msg then
 				UI.Toast(res.msg, res.ok and "good" or "bad")

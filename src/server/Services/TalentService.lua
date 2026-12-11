@@ -165,7 +165,7 @@ function TS.OnLevelUp(player, n)
 		return
 	end
 	p.talentPicks = (p.talentPicks or 0) + n
-	R.PlayerService.Notify(player, "New Talent card to pick! (press T)", "level")
+	R.PlayerService.Notify(player, "New Talent card to pick! Menu (Level orb or M), Skills, TALENTS", "level")
 	TS.Refresh(player)
 end
 

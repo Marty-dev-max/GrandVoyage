@@ -5657,3 +5657,22 @@ New version notes go at the END of the remake section.
       model) + `python tools/render_items.py build/item_models.json docs/screenshots/items3d_sheet.png` (Pillow
       contact sheet, same rest view). Lune has no Model:GetBoundingBox / PivotTo / Part.Position: shared code uses
       CFrame.Position and moves parts itself.
+  * 0.1.371 + 0.1.374-remake (owner, 11 Dec: "guide before the quest asks: a yellow frame like the Bag selection, but
+    flashing and glowing"; report docs/Playtest-Newbie.md): `Controllers/QuestGuide` frames the exact control step by step.
+    - Controls are marked with `UI.GuideTag(obj, id, attrs)` (CollectionService tag GuideTarget + attribute Guide; nil id
+      removes it). Ids: MenuOrb, Wheel:<window>, Page:<page>, Item:<itemId>, Equip:<itemId>, StatPlus (GuideUnion),
+      StatApply (GuidePlanned, GuideCanMore), TalentPickBtn, TalentCard, Hotbar:<key> (GuideHeld), WinClose (GuideWin).
+    - `CHAINS[goal.kind]` (Stat, Talent, Equip, Launch, prologue Arrive) = ordered links {id, win, when, label}; the deepest
+      shown link wins; a link whose window is open but whose target is missing blocks stepping back; a chain that falls
+      back to MenuOrb while another window is open frames that window's X (CLOSE). Equip uses step.guideItem or Bandana.
+    - Drawing: ScreenGui QuestGuide DisplayOrder 80, non-Active frames only (never blocks input), yellow 255,214,48 L
+      brackets that breathe + 4 glow UIStroke rings + wash, blink sin(t*7); label under the target (above it in the lower
+      40% of the screen). Resolved every 0.15 s, drawn every frame. Hidden while UI.Root.QuestDialog is visible (0.1.374:
+      that box eats clicks). `QuestGuide.Point(target, label)` = external pointer (TutorialHints training touch pointers),
+      used only when no quest chain is active. New guided step = tag the control + add a chain.
+    - Studio TempSaves: `workspace:SetAttribute("TempSaves", true)` in Edit (never save the place), then Play: DataService
+      useMemory (fresh NEW CHARACTER slot, no DataStore), PearlService skips the ledger store. `DataService.IsTemp()`.
+    - Quests: T06/T07/T09 text names the menu path; T06/T07 lost `at = { npc = "Guide" }` (menu-only steps showed a
+      142 m arrow back to Rowan). TalentService level-up toast no longer says "press T" (no T on phones).
+    - Checked live (PC): Equip chain end to end, Talent chain up to PICK A CARD. Not live yet: Stat chain, PICK buttons,
+      Ship Bottle step, Device Simulator (Studio MCP mouse/screenshot bridge timed out mid-run).

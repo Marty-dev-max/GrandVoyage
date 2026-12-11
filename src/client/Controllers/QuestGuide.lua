@@ -490,6 +490,11 @@ function QG.Start()
 			if not current and external and external.targets[1].Parent and shown(external.targets[1]) then
 				current = external
 			end
+			-- the NPC dialog box eats clicks until it is dismissed: never flash a control the player cannot press yet
+			local dlg = UI.Root and UI.Root:FindFirstChild("QuestDialog")
+			if dlg and dlg.Visible then
+				current = nil
+			end
 		end
 		draw()
 	end)

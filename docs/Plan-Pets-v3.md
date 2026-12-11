@@ -11,8 +11,9 @@ a long sky-serpent legendary, a giant riding duck and riding parrots from a pira
 Rule for this plan: **nothing is copied** (names, silhouettes, colour schemes, signature props). Every design below
 starts from the real animal + a pirate-sea job, and lists what keeps it away from the reference.
 
-Concept renders: `docs/screenshots/pets-v3-lineup.png` (all 18), one sheet per species in
-`docs/screenshots/pets-v3-<Species>.png`. Built by `tools/blender/voxel_pets3.py`.
+Concept renders: one sheet per species (3 stages) in
+`docs/screenshots/pets-v3-<Species>.png`, 5 random palettes of stage 2 in
+`docs/screenshots/pets-v3-<Species>-palettes.png`, perch spots in `docs/screenshots/pets-v3-perch.png`. Built by `tools/blender/voxel_pets3.py`.
 
 ## 1. Roster
 
@@ -77,6 +78,37 @@ archetypes (`Config/Hitboxes`): no radius ball around the pet.
 * Input: new keys and the touch button go through the **Input Action System** (InputContext `Mount`: Ride toggle,
   Ascend, Descend), per Roblox's current guidance. Key: R (free today; checked against Hotkeys before building).
 * Everyone sees the mount: the client draws it from player attributes (`Pet` + `Riding`), like pets today.
+
+## 3b. Perch: small pets ride on you (owner, 11 Dec 2026)
+
+Owner: "ถ้ายังเป็นตัวเล็กๆอยู่ก็ให้มันมาขี่คอหรือเกาะตัวละครเราได้ด้วยนะ". While a pet is small, it can sit on or
+cling to the character instead of following on the ground. Preview: `docs/screenshots/pets-v3-perch.png`.
+
+| Species | Stage 1 spot | Stage 2 spot | Stage 3 |
+|---|---|---|---|
+| Cat | sits on the head (loaf) | lies draped across the shoulders behind the neck | too big: follows / no perch |
+| Rabbit | sits on the left shoulder | too big: follows | follows |
+| Duck | sits on the head | too big: follows | mount |
+| Monkey | rides piggyback, arms round the neck | rides on the back, head over the left shoulder | mount |
+| Parrot | stands on the left shoulder | stands on the left shoulder (the classic pirate look) | mount |
+| Dragon | clings to the back, head over the shoulder | too long for v1: follows (a scarf-wrap may come later) | mount |
+
+* Spots are data in `Config/Pets` (`perch = { [1] = { spot = "Head" | "ShoulderL" | "Back" | "Drape", offset = ... } }`).
+  The LEFT side is used for shoulder spots, so nothing sits on the weapon hand (right) or in front of the face.
+* Attaching: the pet's root is held by a client-local `RigidConstraint` to an attachment found on the character by name
+  (`HatAttachment`, `LeftShoulderAttachment`, `BodyBackAttachment`, `NeckAttachment`, found with
+  `FindFirstChild(name, true)`), the pet's parts are Massless with no collision, so it never changes how the player
+  moves. Rig attachments are never moved (Avatar Joint Upgrade rule); the pet gets its own attachment child.
+* Animations (real clips through Anim, per species and stage): `PerchIdle` (tail sway, looks around, ear flicks),
+  `PerchHold` (grips tight, ears back) blended in by the owner's speed and while airborne / falling, `HopOff` and
+  `HopOn`. No hand-posed joints.
+* Camera and weapon: a perched pet is hidden on the owner's own screen when the camera is close (first person or
+  zoomed in under 4 studs, `LocalTransparencyModifier`), never collides with the camera (CanQuery off), and sits
+  outside the weapon swing path (left side / head / back).
+* Toggle: "Perch" / "Follow" button in the Pets window (saved per player, `settings.petPerch`), only for stages that
+  have a spot. Everyone sees the perch (attribute `PetPerch` on the player; each client draws it).
+* Fighting: when the owner attacks, a perched pet hops off (HopOff clip, lands beside you), attacks as usual, and
+  hops back on 4 s after the fight goes quiet. Swimming, riding a mount, sailing and ragdoll / death unperch it.
 
 ## 4. Random colour palette
 
@@ -155,8 +187,8 @@ level, exp, stage and the active-pet choice; a palette is rolled and the name st
    AssetService rigs. Pets show with palettes and names; old saves converted.
 3. **Animations + combat**: ~60 clips built, previewed, uploaded; pets play Idle / Move / Fly / Attack; abilities
    live (loot roll, speed, splash, chest ping, breath).
-4. **Mounts**: ride / dismount with the Input Action System, ground + flying mounts, rider clips, water run, server
-   rules. Studio check of all four mounts.
+4. **Mounts + perch**: ride / dismount with the Input Action System, ground + flying mounts, rider clips, water run,
+   server rules; perch spots, perch clips, hop off to fight and back. Studio check of all four mounts and every perch.
 
 ## 10. Questions for the owner
 

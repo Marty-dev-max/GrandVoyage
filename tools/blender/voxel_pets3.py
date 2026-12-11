@@ -1248,6 +1248,99 @@ def lineup(species, outdir):
     label(path, ["default", "random", "random", "random", "random"], "%s: %s, random palettes" % (species, NAMES[species][1]), xs)
 
 
+# ---------------------------------------------------------------- perch preview (plan sec 3b)
+def mat_color(name, c):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*[float(v) for v in c], 1)
+    b.inputs["Roughness"].default_value = 0.8
+    return m
+
+
+def mannequin(x0):
+    """a blocky R15-sized stand-in (studs), facing -Y, feet on z=0, at x = x0; returns its objects"""
+    skin, shirt, pants, hair = (0.95, 0.78, 0.62), (0.16, 0.24, 0.45), (0.42, 0.3, 0.2), (0.2, 0.14, 0.1)
+    parts = [  # (size, centre, colour)
+        ((0.95, 0.95, 2.0), (-0.5, 0, 1.0), pants), ((0.95, 0.95, 2.0), (0.5, 0, 1.0), pants),
+        ((2.0, 1.0, 2.0), (0, 0, 3.0), shirt),
+        ((0.95, 0.95, 2.0), (-1.5, 0, 3.0), shirt), ((0.95, 0.95, 2.0), (1.5, 0, 3.0), shirt),
+        ((1.2, 1.2, 1.2), (0, 0, 4.6), skin), ((1.26, 1.26, 0.35), (0, 0.03, 5.1), hair),
+        ((0.18, 0.05, 0.22), (-0.25, -0.61, 4.68), (0.1, 0.08, 0.1)), ((0.18, 0.05, 0.22), (0.25, -0.61, 4.68), (0.1, 0.08, 0.1)),
+    ]
+    objs = []
+    for i, (size, c, col) in enumerate(parts):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(x0 + c[0], c[1], c[2]))
+        o = bpy.context.object
+        o.scale = size
+        o.data.materials.append(mat_color("man%d_%d" % (i, int(x0 * 10)), col))
+        objs.append(o)
+    return objs
+
+
+def place_pet(objs, height, pos, rot=(0, 0, 0), anchor="bottom"):
+    """scale a pet group to `height` studs, rotate (degrees), put its anchor point at pos"""
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    k = height / max(hi.z - lo.z, 1e-3)
+    a = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z if anchor == "bottom" else (lo.z + hi.z) / 2))
+    R = Matrix.Rotation(math.radians(rot[2]), 4, "Z") @ Matrix.Rotation(math.radians(rot[1]), 4, "Y") @ Matrix.Rotation(math.radians(rot[0]), 4, "X")
+    M = Matrix.Translation(pos) @ R @ Matrix.Scale(k, 4) @ Matrix.Translation(-a)
+    for o in objs:
+        o.matrix_world = M @ o.matrix_world
+
+
+# species, stage, caption, height (studs), anchor position relative to the mannequin, rotation, FK pose
+PERCH = [
+    ("Cat", 1, "Bilgekit: head", 1.5, (0, 0.05, 5.25), (0, 0, 0), None, "bottom"),
+    ("Cat", 2, "Deckmouser: shoulders", 1.25, (0, 0.45, 4.95), (0, 0, 90), {"LegFL": (0, -60, 0), "LegFR": (0, 60, 0), "LegBL": (0, -60, 0), "LegBR": (0, 60, 0), "Tail1": (0, 0, 40)}, "center"),
+    ("Rabbit", 1, "Dunebun: left shoulder", 1.55, (1.45, 0.05, 4.0), (0, 0, 0), None, "bottom"),
+    ("Duck", 1, "Puddlebill: head", 1.25, (0, 0.0, 5.25), (0, 0, 0), None, "bottom"),
+    ("Monkey", 1, "Powderpip: piggyback", 1.9, (0, 0.95, 3.7), (0, 0, 0), {"ArmL": (-80, 0, 0), "ArmR": (-80, 0, 0), "LegL": (-50, 0, 0), "LegR": (-50, 0, 0)}, "center"),
+    ("Monkey", 2, "Fusehand: on the back", 2.6, (-0.15, 0.95, 3.4), (0, 0, 0), {"ArmL": (-85, 0, 0), "ArmR": (-85, 0, 0), "LegL": (-60, 0, 0), "LegR": (-60, 0, 0)}, "center"),
+    ("Parrot", 1, "Squawklet: left shoulder", 1.3, (1.45, 0.05, 4.0), (0, 0, 0), None, "bottom"),
+    ("Parrot", 2, "Chartwing: left shoulder", 2.1, (1.45, 0.05, 4.0), (0, 0, 0), None, "bottom"),
+    ("Dragon", 1, "Saltling: clings to the back", 1.6, (-0.25, 0.85, 3.6), (70, 0, 15), {"LegFL": (-40, 0, 0), "LegFR": (-40, 0, 0)}, "center"),
+]
+
+
+def perch_sheet(outdir):
+    K.reset()
+    sc = setup_scene((2600, 760))
+    groups = []
+    for i, (sp, st, cap, h, pos, rot, rots, anchor) in enumerate(PERCH):
+        man = mannequin(0.0)
+        g = BUILDERS[sp](st, pal_of(sp))
+        objs, by = build_objects(g, "%s_%d_p%d" % (sp, st, i))
+        if rots:
+            pose(g, by, rots)
+        place_pet(objs, h, Vector(pos), rot, anchor)
+        if pos[1] > 0.3:  # back perches: turn the pair so the camera sees the back
+            T = Matrix.Rotation(math.radians(200), 4, "Z")
+            for o in man + objs:
+                o.matrix_world = T @ o.matrix_world
+        groups.append(man + objs)
+    place_row(groups, 1.4)
+    frame_camera(sc, [o for gr in groups for o in gr], yaw=-35, pitch=14, margin=1.05)
+    xs = label_x(groups)
+    path = os.path.join(outdir, "pets-v3-perch.png")
+    render(path)
+    from PIL import Image, ImageDraw, ImageFont
+    label(path, ["" for _ in PERCH], "Perch: small pets ride on you (left side: the weapon hand stays free)", xs)
+    im = Image.open(path)
+    dr = ImageDraw.Draw(im)
+    f = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 21)
+    W = im.size[0]
+    for k, row in enumerate(PERCH):
+        name, where = row[2].split(": ")
+        for j, t in enumerate((name, where)):
+            tw = dr.textlength(t, font=f)
+            dr.text((xs[k] * W - tw / 2, im.size[1] - 58 + j * 26), t, fill=(255, 255, 255), font=f)
+    im.save(path)
+
+
 def main():
     if LINEUP:
         os.makedirs(LINEUP, exist_ok=True)
@@ -1256,6 +1349,9 @@ def main():
                 continue
             lineup(sp, LINEUP)
             print("LINEUP", sp)
+        if not ONLY or "Perch" in ONLY:
+            perch_sheet(LINEUP)
+            print("PERCH sheet")
     if GLB:
         os.makedirs(OUT, exist_ok=True)
         for sp, fn in BUILDERS.items():

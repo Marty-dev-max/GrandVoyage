@@ -5834,3 +5834,8 @@ New version notes go at the END of the remake section.
       steps on the north quay (Shipwright) and inside the Sunrise Tavern (barkeep); same creation order (Daybreak rng).
       The generated islands already put both at the dock that faces the next island (WorldBuilder.buildShipyard, east /
       north / west, never the south front harbor): left as they are.
+  * 0.1.395-remake: Wep_Kabuto (115428890090670) + Wep_KuroKabuto (131840539367670) uploaded through the Studio MCP
+    `open_cloud_invoke` (POST /assets/v1/assets, fileContent = the GLB, creator userId 1527424396, scopes asset:read +
+    asset:write; poll GET /assets/v1/operations/<id> until done). No ROBLOX_API_KEY needed: the Studio Assistant token
+    has the asset scopes and the worktree assets folder is approved. Ids in Config/Models; InsertService loads Kabuto
+    as one MeshPart 6.4 x 1.4 x 15.4 (AssetService.WEAPONS sizes it to 3.4).

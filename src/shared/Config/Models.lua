@@ -112,7 +112,9 @@ return {
 	Serp_Seg = 112109123502706,
 	Serp_Tail = 88523262077688,
 	Wep_Hammer = 81214219279307,
+	Wep_Kabuto = 115428890090670, -- 0.1.395 story names (uploaded via Studio MCP open_cloud_invoke)
 	Wep_Knuckles = 95909761190035,
+	Wep_KuroKabuto = 131840539367670, -- 0.1.395 story names
 	Wep_MedKit = 123870336785434,
 	Wep_Scabbard = 87782503392512,
 	Wep_Shoes = 105051046246422,

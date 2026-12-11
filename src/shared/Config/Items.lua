@@ -450,6 +450,12 @@ do
 	local SN = require(script.Parent.StoryNames)
 	if SN.On then
 		SN.Names(Items, SN.Items)
+		-- 0.1.372: Kabuto / Kuro Kabuto get their own model (WeaponService + the Bag statue read def.model)
+		for id, model in pairs(SN.ItemModels) do
+			if Items[id] then
+				Items[id].model = model
+			end
+		end
 		for _, def in pairs(Items) do
 			if def.weaponType and SN.TypeLabels[def.weaponType] then
 				def.typeLabel = SN.TypeLabels[def.weaponType]

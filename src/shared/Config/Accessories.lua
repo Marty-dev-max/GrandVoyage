@@ -326,4 +326,67 @@ A.StillhandWatch = {
 	{ "LowerTorso", V(0.08, 0.06, 0.06), V(-0.3, 0.21, -0.56), C(235, 195, 80), M.Metal }, { "LowerTorso", V(0.34, 0.03, 0.04), V(-0.1, 0.28, -0.56), C(220, 180, 70), M.Metal },
 }
 
+-- ===== 0.1.372 story names (owner 11 Dec 2026): boss looks toward the source characters (Config/StoryNames S.Looks) =====
+local SN_STEEL, SN_EDGE, SN_IRON = C(200, 206, 218), C(240, 244, 250), C(70, 74, 84)
+-- Axe-Arm Captain: a steel plate over the lower jaw, riveted, strapped to the ears
+A.JawPlate = {
+	{ "Head", V(0.86, 0.3, 0.1), V(0, -0.3, -0.53), SN_STEEL, M.Metal }, { "Head", V(0.88, 0.05, 0.11), V(0, -0.16, -0.535), SN_IRON, M.Metal },
+	{ "Head", V(0.07, 0.07, 0.04), V(-0.32, -0.3, -0.585), SN_IRON, M.Metal }, { "Head", V(0.07, 0.07, 0.04), V(0.32, -0.3, -0.585), SN_IRON, M.Metal },
+	{ "Head", V(0.06, 0.12, 0.5), V(-0.48, -0.25, -0.28), SN_IRON, M.Metal }, { "Head", V(0.06, 0.12, 0.5), V(0.48, -0.25, -0.28), SN_IRON, M.Metal },
+}
+-- the axe IS the right hand: an iron socket over the fist, a short neck, a broad blade
+A.HeldAxeHand = {
+	{ "RightHand", V(1.35, 1.35, 1.35), Vector3.zero, SN_IRON, M.Metal }, { "RightHand", V(0.5, 0.7, 1.7), V(0, 0, -1.3), SN_IRON, M.Metal },
+	{ "RightHand", V(0.22, 5.0, 2.3), V(0, 0.5, -2.9), SN_STEEL, M.Metal }, { "RightHand", V(0.24, 5.2, 0.22), V(0, 0.5, -4.1), SN_EDGE, M.Metal },
+}
+-- Captain Confetti: a big round nose, a red captain hat with a white skull + crossbones
+A.BigClownNose = { { "Head", V(0.34, 0.32, 0.3), V(0, -0.06, -0.64), C(235, 35, 40) }, { "Head", V(0.08, 0.06, 0.03), V(-0.07, 0.02, -0.795), C(255, 170, 170) } }
+A.SkullCaptainHat = {
+	{ "Head", V(1.5, 0.1, 1.45), V(0, 0.6, 0), C(150, 30, 40) }, { "Head", V(1.12, 0.48, 1.08), V(0, 0.86, 0), C(175, 36, 46) },
+	{ "Head", V(1.14, 0.09, 1.1), V(0, 0.68, 0), C(255, 200, 60) },
+	{ "Head", V(0.28, 0.22, 0.04), V(0, 0.92, -0.56), C(250, 250, 245) }, { "Head", V(0.06, 0.06, 0.03), V(-0.06, 0.93, -0.585), C(30, 26, 34) },
+	{ "Head", V(0.06, 0.06, 0.03), V(0.06, 0.93, -0.585), C(30, 26, 34) }, { "Head", V(0.5, 0.06, 0.03), V(0, 0.8, -0.575), C(250, 250, 245) },
+}
+-- a throwing knife in each hand
+A.HeldKnives = {
+	{ "RightHand", V(0.22, 0.3, 0.6), Vector3.zero, C(60, 40, 30) }, { "RightHand", V(0.09, 0.3, 1.7), V(0, 0, -1.1), SN_STEEL, M.Metal },
+	{ "LeftHand", V(0.22, 0.3, 0.6), Vector3.zero, C(60, 40, 30) }, { "LeftHand", V(0.09, 0.3, 1.7), V(0, 0, -1.1), SN_STEEL, M.Metal },
+}
+-- Captain Kurou: five long cat-claw blades on each hand
+A.HeldLongClaws = {}
+for _, hand in ipairs({ "RightHand", "LeftHand" }) do
+	table.insert(A.HeldLongClaws, { hand, V(1.1, 0.5, 0.5), V(0, -0.1, -0.3), C(40, 36, 44), M.Metal })
+	for i = -2, 2 do
+		table.insert(A.HeldLongClaws, { hand, V(0.07, 0.36, 2.6), V(i * 0.2, -0.2, -1.8 + math.abs(i) * 0.15), SN_STEEL, M.Metal })
+	end
+end
+-- Don Kriex: a giant lance (gold guard, stepped steel cone)
+A.HeldGreatLance = {
+	{ "RightHand", V(0.42, 0.42, 7.2), V(0, 0, -1.8), C(60, 50, 40), M.Metal }, { "RightHand", V(1.9, 1.9, 0.3), V(0, 0, -5.4), C(230, 190, 70), M.Metal },
+	{ "RightHand", V(1.3, 1.3, 1.0), V(0, 0, -6.1), SN_STEEL, M.Metal }, { "RightHand", V(0.85, 0.85, 1.0), V(0, 0, -7.1), SN_STEEL, M.Metal },
+	{ "RightHand", V(0.42, 0.42, 1.0), V(0, 0, -8.1), SN_EDGE, M.Metal },
+}
+-- Sawtooth: a long serrated saw nose
+A.SawNose = { { "Head", V(0.22, 0.18, 1.5), V(0, -0.04, -1.25), C(90, 130, 180) } }
+for k = 0, 4 do
+	table.insert(A.SawNose, { "Head", V(0.08, 0.1, 0.1), V(-0.15, -0.04, -0.75 - k * 0.24), C(240, 240, 235) })
+	table.insert(A.SawNose, { "Head", V(0.08, 0.1, 0.1), V(0.15, -0.04, -0.75 - k * 0.24), C(240, 240, 235) })
+end
+-- a long saw-sword (the Kiribachi look): a broad bar with big teeth along the top
+A.HeldSawSword = { { "RightHand", V(0.26, 0.32, 1.1), V(0, 0, 0.1), C(50, 40, 34) }, { "RightHand", V(0.16, 1.1, 5.2), V(0, 0.25, -3.1), SN_STEEL, M.Metal } }
+for k = 0, 6 do
+	table.insert(A.HeldSawSword, { "RightHand", V(0.13, 0.4, 0.36), V(0, 0.95, -1.0 - k * 0.68), SN_EDGE, M.Metal })
+end
+-- Commodore Smokar: two cigars, a fur collar, a long jitte
+A.TwinCigars = {
+	{ "Head", V(0.08, 0.08, 0.46), V(-0.13, -0.3, -0.7), C(110, 70, 40) }, { "Head", V(0.08, 0.08, 0.46), V(0.13, -0.3, -0.7), C(110, 70, 40) },
+	{ "Head", V(0.09, 0.09, 0.06), V(-0.13, -0.3, -0.95), C(255, 120, 40), M.Neon }, { "Head", V(0.09, 0.09, 0.06), V(0.13, -0.3, -0.95), C(255, 120, 40), M.Neon },
+}
+A.FurCollar = { { "UpperTorso", V(1.2, 0.26, 1.2), V(0, 0.5, 0), C(236, 230, 214), M.Fabric }, { "LowerTorso", V(1.16, 0.2, 1.16), V(0, -0.45, 0), C(236, 230, 214), M.Fabric } }
+A.HeldLongJitte = {
+	{ "RightHand", V(0.42, 0.42, 1.2), V(0, 0, 0.2), C(40, 36, 30) }, { "RightHand", V(0.34, 0.34, 5.4), V(0, 0, -3.0), C(60, 66, 76), M.Metal },
+	{ "RightHand", V(0.2, 0.2, 1.3), V(0.38, 0, -1.4), C(60, 66, 76), M.Metal }, { "RightHand", V(0.2, 0.2, 0.2), V(0.25, 0, -0.85), C(60, 66, 76), M.Metal },
+	{ "RightHand", V(0.46, 0.46, 0.7), V(0, 0, -5.9), C(40, 60, 70), M.Metal },
+}
+
 return A

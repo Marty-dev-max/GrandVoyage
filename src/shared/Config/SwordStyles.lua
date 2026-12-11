@@ -4,6 +4,8 @@
 -- reach, Weapon Arts (Config/Classes, PlayerService.ArtsOf), mounts and VFX all follow. Saved as p.swordStyle (the one
 -- in use) + p.swordStyles (learned set). Server: PlayerService "SwordStyle" { op = "learn" | "use", style }.
 -- Phantom Edge = two blades in hand + a third that floats at your shoulder (our own idea: never a blade in the mouth).
+-- 0.1.372 (owner 11 Dec 2026, story names): shown as Santoryu, the third blade is held in the MOUTH while
+-- Config/StoryNames S.SantoryuMouth is on; S.MouthGrip = where (Head space, pivot = the blade's grip).
 local S = {}
 
 S.Order = { "Single", "Dual", "Triple" }
@@ -23,6 +25,8 @@ S.Styles = {
 	},
 }
 S.Master = "SwordMaster" -- NPC role
+-- the bitten grip in front of the mouth, the blade out to the character's right (+X); BladeModel: tip along -Z
+S.MouthGrip = CFrame.new(0, -0.2, -1.0) * CFrame.Angles(0, math.rad(-90), 0) -- Studio-checked 0.1.372 (voxel head cube 1.85, face at z -0.93)
 S.Island = "Whetstone"
 
 -- 0.1.75: passed the master's trial for this style (saved p.swordTrials)

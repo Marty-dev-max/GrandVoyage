@@ -120,6 +120,9 @@ S.Skills = {
 
 -- ===== Sword styles (Config/SwordStyles) + the arts classes that carry the same names (Config/Classes) =====
 S.Styles = { Single = "Ittoryu", Dual = "Nitoryu", Triple = "Santoryu" }
+-- owner 11 Dec 2026: Santoryu holds the third sword in the MOUTH (WeaponService, the Bag statue, VFX colour).
+-- false = the old Phantom Edge look (a see-through violet blade floating at the right shoulder)
+S.SantoryuMouth = true
 S.Classes = { DualBlade = "Nitoryu", TriBlade = "Santoryu" }
 
 -- ===== Weapons + items by item id (Config/Items) =====
@@ -155,6 +158,8 @@ S.Ammo = { Musket = "Lead Star", Ember = "Flame Star", Blast = "Exploding Star",
 
 -- ===== Origin weapon picks (Config/Origins O.Weapons[id].name) =====
 S.OriginWeapons = { Musket = "Slingshot" }
+-- per-item weapon models (0.1.372; tools/blender/voxel_weapons.py Wep_<model>): Items `model` = Assets.Weapons/<model>
+S.ItemModels = { Slingshot_Grand = "Kabuto", Slingshot_Supreme = "KuroKabuto" }
 
 -- ===== Islands (Config/Islands: island name + the world names) =====
 S.Islands = {
@@ -171,6 +176,19 @@ S.Islands = {
 S.World = { RedLine = "Red Line", Peak = "Reverse Mountain", NextSea = "Grand Line", Calm = "Calm Belt" }
 
 -- ===== Monsters + bosses by monster id (Config/Monsters): only the owner's two picks =====
+-- ===== Boss looks (0.1.372, owner: "แต่รูปลักษณ์อยากให้เหมือนๆ"): fields merged over Config/MonsterLooks (false = remove) =====
+S.Looks = {
+	AxeCaptain = { hair = "Spiky Top", hair1 = "F0D060", mark = false, acc = { "JawPlate", "CapeNavy" }, held = "HeldAxeHand" },
+	CaptainConfetti = { hair = "Twin Tails", hair1 = "3A6AD8", shirt1 = "E8502C", shirt2 = "FFFFFF", acc = { "BigClownNose", "SkullCaptainHat", "CapeCrimson" },
+		held = "HeldKnives", attack = "Sword_Slash" },
+	SilentClaw = { hair = "Slick Back", hair1 = "1C1A22", eyes = "Calm", mouth = "Flat", mark = false, shirt = "Open Jacket", shirt1 = "1E1E26", shirt2 = "F0F0F0",
+		pants1 = "1E1E26", shoes = "Buckle Boots", acc = { "HushglassSpecs" }, held = "HeldLongClaws" },
+	ArmadaAdmiral = { hair = "Buzz", hair1 = "1C1A20", acc = { "ArmadaPlate", "CapeCrimson" }, held = "HeldGreatLance", attack = "Hammer_Smash" },
+	SawtoothOverlord = { acc = { "SawNose", "SharkToothNecklace" }, shirt = "Open Vest", shirt1 = "F2F0E8", shirt2 = "4A7A3A", held = "HeldSawSword", attack = "Sword_Slash" },
+	MistCommodore = { hair = "Slick Back", hair1 = "E8E8EE", eyes = "Stern", mouth = "Flat", mark = false, shirt = "Open Jacket", shirt1 = "EBEBF5", shirt2 = "E2C8AA",
+		acc = { "TwinCigars", "FurCollar" }, held = "HeldLongJitte", attack = "Hammer_Smash" },
+}
+
 S.Monsters = { SilentClaw = "Captain Kurou", MistCommodore = "Commodore Smokar" }
 
 -- ===== Phrases for sentences (see the header). Longest first is sorted for you. =====
@@ -198,6 +216,10 @@ S.Phrases = {
 	{ "Silent Claw Captain", "Captain Kurou" }, { "Mist Commodore", "Commodore Smokar" },
 	-- sword styles, leg style, sword grades
 	{ "Phantom Edge", "Santoryu" }, { "Twin Blades", "Nitoryu" }, { "One Blade", "Ittoryu" },
+	-- Santoryu bites the third sword (S.SantoryuMouth)
+	{ "a third that floats at your shoulder and cuts on its own", "a third held in your mouth" },
+	{ "a phantom third at your shoulder", "a third held in your mouth" }, { "then the phantom blade", "then the blade in your mouth" },
+	{ "The phantom blade pulls you", "The blade in your mouth pulls you" }, { "(two swords + a floating third)", "(two swords + a third in the mouth)" },
 	{ "Leg Style", "Black Leg Style" },
 	{ "Forty Fathoms", "Ryo Wazamono" }, { "Twenty Tides", "O Wazamono" }, { "Seven Crowns", "Saijo O Wazamono" },
 	-- weapons

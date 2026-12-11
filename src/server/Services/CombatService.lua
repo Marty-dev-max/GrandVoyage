@@ -315,7 +315,9 @@ end
 -- v0.25.65 fruit passives (docs/Plan-Fruits-v2.md): how a monster's blows land. Gunners shoot, blades/claws/axes
 -- cut, everything else is blunt. Bosses / elites with Tōki (def.toki) or Seastone weapons ignore Logia bodies.
 local MonsterLooks = require(Shared.Config.MonsterLooks)
-local HELD_DMG = { HeldRifle = "shot", HeldPistol = "shot", HeldCutlass = "slash", HeldClaws = "slash", HeldBattleAxe = "slash", HeldTrident = "slash" }
+local HELD_DMG = { HeldRifle = "shot", HeldPistol = "shot", HeldCutlass = "slash", HeldClaws = "slash", HeldBattleAxe = "slash", HeldTrident = "slash",
+	-- 0.1.372 story-name boss weapons (Config/StoryNames S.Looks); the long jitte stays blunt
+	HeldAxeHand = "slash", HeldKnives = "slash", HeldLongClaws = "slash", HeldGreatLance = "slash", HeldSawSword = "slash" }
 local function monsterDmgType(def)
 	if def.dmgType then
 		return def.dmgType

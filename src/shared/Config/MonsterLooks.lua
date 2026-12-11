@@ -168,6 +168,26 @@ function L.Race(id)
 	return e and e.race, e and e.variant or 1
 end
 
+-- 0.1.372 story names (owner 11 Dec 2026): boss looks move toward the source characters (Config/StoryNames S.Looks:
+-- fields merged over the entries above, false removes one). S.On = false = the looks above again.
+do
+	local SN = require(script.Parent.StoryNames)
+	if SN.On then
+		for id, over in pairs(SN.Looks) do
+			local e = ById[id]
+			if e then
+				for k, v in pairs(over) do
+					if v == false then
+						e[k] = nil
+					else
+						e[k] = v
+					end
+				end
+			end
+		end
+	end
+end
+
 -- self-check: every style name and accessory exists (a typo would silently fall back to the defaults)
 do
 	local Acc = require(script.Parent.Accessories)

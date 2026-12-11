@@ -5600,3 +5600,30 @@ New version notes go at the END of the remake section.
       5000 studs away.
     - MobNav `clearLine` Spherecast length clamped to `MobAI.Nav.CastLen` 300 (the 1024-stud limit errors seen in
       0.1.365 when a mob chased a far player).
+  * 0.1.372-remake: story names PART 2 (looks; owner answers 3, 4, 8 of 11 Dec 2026). All behind Config/StoryNames, so
+    S.On = false brings the old looks back too.
+    - Santoryu (S.SantoryuMouth): WeaponService DRAWN.TriSword[3] = { "Head", "SwordM", SwordStyles.MouthGrip } (BLADE_MODE
+      SwordM = drawn; never named SwordF, so Controllers/PhantomBlade leaves it alone and phantom() is not applied: a
+      solid blade). UI.CharacterView HOLD.TriSword[3] the same (Bag statue). VFX TriSword cuts steel-green instead of
+      violet. MouthGrip = CFrame.new(0, -0.2, -1.0) * Angles(0, -90 deg, 0): grip between the teeth, blade out to the
+      character's right. Checked in Studio (voxel head cube 1.85 studs, 0.24 above Head; face at z -0.93), front + side
+      shots in side-session-notes 0.1.372-santoryu-*.jpg. Descs: phrases "a third held in your mouth" etc.
+    - Slingshots: voxel_weapons.py `_staff_sling` -> Wep_Kabuto / Wep_KuroKabuto (staff slingshots: wide U fork, beetle
+      horn, band, wrapped grip, T-bar butt; Kuro = black + red, spiked prongs). StoryNames S.ItemModels -> Items
+      `model`; WeaponService.mount uses template(def.model) for the type's own slot when the asset exists (falls back
+      to Wep_Slingshot), UI.CharacterView too; AssetService.WEAPONS Kabuto 3.4 / grip 0.3, KuroKabuto 3.9 / 0.28.
+      NOT UPLOADED: ROBLOX_API_KEY was not in this session's environment. Owner command:
+      `ROBLOX_API_KEY=... python3 tools/upload_models.py assets/models3d src/shared/Config/Models.lua --user 1527424396 --only Wep_Kabuto,Wep_KuroKabuto`
+      then commit Config/Models. bpy for the build: uv venv (python 3.11, bpy 4.2.0, numpy<2) with UV_PYTHON_INSTALL_DIR
+      outside %APPDATA% (the Roaming uv python dir is app-private and broke). UIKit WEAPON_ICON.Slingshot = "slingshot".
+    - Boss looks (StoryNames S.Looks merged over MonsterLooks before its self-check; false removes a field): AxeCaptain
+      (Spiky Top blond, JawPlate, HeldAxeHand, no beard / cap), CaptainConfetti (Twin Tails blue, BigClownNose,
+      SkullCaptainHat, orange coat, HeldKnives), SilentClaw (Slick Back, HushglassSpecs, black suit, HeldLongClaws 5 per
+      hand), ArmadaAdmiral (Buzz black, ArmadaPlate, no crown, HeldGreatLance), SawtoothOverlord (SawNose, open shirt,
+      HeldSawSword), MistCommodore (Slick Back white, TwinCigars, FurCollar, HeldLongJitte). New Accessories at the end
+      of Config/Accessories. CombatService HELD_DMG: the new blades/axe/lance/claws = slash (jitte stays blunt): Captain
+      Confetti's knives now cut instead of bashing (Split fruit slash resist applies to him now). Gallery before/after:
+      tools/export_gallery.luau + render_gallery.py -> side-session-notes 0.1.372-boss-looks-before-after.png.
+    - Not done: Clima-Tact models (map D4), Bay Serpent Sea King head + Circus Lion mane (upload needed), the other
+      bosses' looks (Ragmaw, Velour, Bristle, Ringmaster, Depths Warden, Ironreed) and grunt looks.
+    Checked: rojo build, test.luau ALL PASSED, selene 0 errors, UI harness no runtime errors.

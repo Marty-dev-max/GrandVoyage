@@ -122,6 +122,56 @@ def slingshot():
     return g
 
 
+def _staff_sling(g, P, cx, cz, top, butt, wood, trim, cap, wrap, horn, band, pouch, spread=15, spikes=False):
+    """0.1.372 story names (owner 11 Dec 2026): Usopp-style staff slingshots. A wide U fork at the striking end (-Y),
+    a curved beetle horn between the prongs, a rubber band across the tips, a wrapped staff handle, a T-bar butt (+Y)."""
+    collar = top + 30
+    P.tube([(cx, butt, cz), (cx, collar, cz)], [1.8, 1.9], wood)                       # shaft
+    for i, y in enumerate(range(collar + 8, collar + 26, 2)):                           # grip wrap
+        P.box((cx, y, cz), (2.15, 0.6, 2.15), wrap if i % 2 else shade(wrap, 0.78), 0.02)
+    for y in (collar + 6, collar + 27):
+        P.box((cx, y, cz), (2.3, 0.6, 2.3), trim, 0.0)                                  # wrap rings
+    P.box((cx, butt, cz), (6.0, 1.4, 1.8), wood, 0.02)                                  # T-bar butt
+    for sx in (-1, 1):
+        P.box((cx + sx * 6.0, butt, cz), (1.1, 1.6, 2.0), cap, 0.0)
+    P.rbox((cx, collar, cz), (3.6, 2.0, 2.6), trim, r=0.9, n=0.02)                      # fork collar
+    tipY = top + 1
+    for sx in (-1, 1):
+        P.tube([(cx, collar - 1, cz), (cx + sx * spread * 0.7, collar - 5, cz), (cx + sx * spread, collar - 15, cz),
+                (cx + sx * spread * 0.96, tipY, cz)], [2.1, 1.9, 1.6, 1.35], wood)      # U prongs
+        P.ball((cx + sx * spread * 0.96, tipY, cz), 1.7, cap, 0.0)                      # prong caps
+        if spikes:  # Kuro Kabuto: a back-swept spike on each prong
+            P.tube([(cx + sx * spread, collar - 14, cz), (cx + sx * (spread + 6), collar - 20, cz)], [1.1, 0.5], trim)
+    # beetle horn, curving up to a forked tip
+    P.tube([(cx, collar - 2, cz), (cx, collar - 13, cz + 1.0), (cx, top + 14, cz + 2.8)], [2.2, 1.6, 0.9], horn)
+    for sx in (-1, 1):
+        P.tube([(cx, top + 14, cz + 2.8), (cx + sx * 2.2, top + 11, cz + 3.4)], [0.8, 0.45], horn)
+    P.tube([(cx - spread * 0.96, tipY, cz), (cx, top + 5, cz - 1.0), (cx + spread * 0.96, tipY, cz)], [0.55, 0.8, 0.55], band)  # band
+    P.box((cx, top + 5.5, cz - 1.0), (1.9, 1.1, 1.0), pouch, 0.02)                       # pouch
+
+
+def kabuto():
+    # Kabuto: Usopp's big beetle-horn staff slingshot (warm wood, brass, a green grip, a black band)
+    g = Grid(40, 82, 18)
+    P = Painter(g)
+    _staff_sling(g, P, 20, 9, top=3, butt=77, wood=rgb(176, 112, 52), trim=BRASS, cap=GOLD, wrap=rgb(70, 120, 60),
+                 horn=rgb(236, 176, 56), band=rgb(40, 36, 44), pouch=RED, spread=15)
+    g.bake_ao(0.3)
+    return g
+
+
+def kuro_kabuto():
+    # Kuro Kabuto: the black upgrade, bigger, red trims, silver caps, spiked prongs and a red-tipped horn
+    g = Grid(58, 96, 18)
+    P = Painter(g)
+    black = rgb(44, 40, 50)
+    _staff_sling(g, P, 29, 9, top=3, butt=91, wood=black, trim=rgb(196, 40, 48), cap=rgb(210, 214, 224),
+                 wrap=rgb(150, 30, 40), horn=rgb(78, 70, 88), band=rgb(196, 40, 48), pouch=GOLD, spread=19, spikes=True)
+    P.ball((29, 16, 12.0), 1.0, rgb(230, 50, 50), 0.0)  # red horn tip
+    g.bake_ao(0.3)
+    return g
+
+
 def knuckles():
     # a padded fighting glove with a brass knuckle plate on the punching face (-z = the fist's front when punching)
     g = Grid(24, 24, 18)
@@ -212,6 +262,7 @@ WEAPONS = {
     "Wep_Sword": sword, "Wep_Hammer": hammer, "Wep_StormBaton": baton, "Wep_Slingshot": slingshot,
     "Wep_Knuckles": knuckles, "Wep_Shoes": shoes, "Wep_MedKit": medkit,
     "Wep_StormBatonPack": baton_pack, "Wep_SwordSheathed": sword_sheathed, "Wep_Scabbard": scabbard, "Wep_SlingBag": sling_bag,
+    "Wep_Kabuto": kabuto, "Wep_KuroKabuto": kuro_kabuto,  # 0.1.372 story names: per-item models (Items `model`)
 }
 
 

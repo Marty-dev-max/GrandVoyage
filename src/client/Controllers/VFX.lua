@@ -1122,6 +1122,11 @@ local weaponFX = {
 		local cf = CFrame.lookAt(d.from, d.to) * CFrame.new(0, 0, -3)
 		local at = hitPoint(d)
 		local ghost = Color3.fromRGB(200, 170, 255)
+		-- 0.1.372 Santoryu (story names): three real blades, the third in the mouth: steel cuts, not phantom violet
+		local SN = require(ReplicatedStorage.Shared.Config.StoryNames)
+		if SN.On and SN.SantoryuMouth then
+			ghost = Color3.fromRGB(190, 255, 225)
+		end
 		if isFin("TriSword", n) then
 			for k = 0, 2 do
 				VFX.Slash(cf * CFrame.Angles(0, 0, k * math.pi / 3), ghost, 9.5)

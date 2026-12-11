@@ -14,6 +14,8 @@ local Formulas = require(ReplicatedStorage.Shared.Modules.Formulas)
 local Net = require(ReplicatedStorage.Shared.Modules.Net)
 local ItemDB = require(ReplicatedStorage.Shared.Modules.ItemDB)
 local BladeModel = require(ReplicatedStorage.Shared.Modules.BladeModel)
+local SwordStyles = require(ReplicatedStorage.Shared.Config.SwordStyles)
+local StoryNames = require(ReplicatedStorage.Shared.Config.StoryNames)
 
 local WS = {}
 local R
@@ -41,6 +43,11 @@ local DRAWN = {
 	Fists = {},
 }
 -- at rest (LowerTorso: x = right, -z = front; UpperTorso back = +z)
+-- 0.1.372 Santoryu (owner, story names): the third blade between the teeth instead of the floating phantom (SwordM is
+-- never named SwordF, so Controllers/PhantomBlade leaves it alone and it stays solid)
+if StoryNames.On and StoryNames.SantoryuMouth then
+	DRAWN.TriSword[3] = { "Head", "SwordM", SwordStyles.MouthGrip }
+end
 local HOLSTERED = {
 	Sword = { { "LowerTorso", "SwordSheathed", CFrame.new(-1.1, -0.3, 0.35) * A(rad(-143), 0, 0) } },
 	DualSword = { { "LowerTorso", "SwordSheathed", CFrame.new(-1.1, -0.3, 0.35) * A(rad(-143), 0, 0) }, { "LowerTorso", "SwordSheathedR", CFrame.new(1.1, -0.3, 0.35) * A(rad(-143), 0, 0) } },
@@ -95,7 +102,7 @@ end
 
 -- v0.25.104: swords are block models built from the equipped item's `blade` spec (every blade its own look)
 local BLADE_MODE = { Sword = "drawn", SwordSheathed = "sheathed", Scabbard = "scabbard", SwordL = "drawn", SwordSheathedR = "sheathed", ScabbardR = "scabbard", SwordF = "drawn", SwordSheathedB = "sheathed", Hammer = "drawn",
-	StormBaton = "drawn", StormBatonPack = "sheathed" } -- Hammer: only a hammer with a blade spec (0.1.97 Siege Maul); batons: the Seastone Jitte (0.1.238)
+	StormBaton = "drawn", StormBatonPack = "sheathed", SwordM = "drawn" } -- Hammer: only a hammer with a blade spec (0.1.97 Siege Maul); batons: the Seastone Jitte (0.1.238)
 
 -- the Phantom Edge floating blade: see-through, no collisions, a violet glow
 local function phantom(w)
@@ -115,11 +122,12 @@ local function phantom(w)
 	end
 end
 
-local function mount(char, list, tag, spec)
+local function mount(char, list, tag, spec, itemModel, wType)
 	for _, m in ipairs(list or {}) do
 		local limb = char:FindFirstChild(m[1])
 		local mode = spec and BLADE_MODE[m[2]]
-		local tpl = not mode and template(m[2])
+		-- 0.1.372: an item with its own model (Items `model`, e.g. Kabuto) replaces its type's model
+		local tpl = not mode and ((itemModel and m[2] == wType and template(itemModel)) or template(m[2]))
 		if limb and (tpl or mode) then
 			local w = mode and BladeModel.Build(spec, mode) or tpl:Clone()
 			w.Name = tag .. "_" .. m[2]
@@ -178,13 +186,13 @@ local function equipped(player)
 	local uid = p and p.equipment and p.equipment.weapon
 	local e = uid and Formulas.FindItem(p, uid)
 	local def = e and ItemDB.ForEntry(e)
-	return e and e.id or "", def and def.blade
+	return e and e.id or "", def and def.blade, def and def.model
 end
 
 -- put the right things where they belong for this character's weapon type and state
 local function dress(char, wType, out)
 	clear(char, "GVWeapon")
-	local id, spec = equipped(Players:GetPlayerFromCharacter(char))
+	local id, spec, itemModel = equipped(Players:GetPlayerFromCharacter(char))
 	local list = out and DRAWN[wType] or HOLSTERED[wType]
 	-- 0.1.90 (owner: boss weapons hung oddly at the hip): no scabbard for these forms. Claws stay worn on the hands;
 	-- axes / saw blades rest across the back (a second one crosses it), like the Phantom Edge third blade
@@ -208,7 +216,7 @@ local function dress(char, wType, out)
 		-- 0.1.238: the Seastone Jitte hangs through the belt at the right hip, tip down and back (the sword's angle, mirrored)
 		list = { { "LowerTorso", "StormBatonPack", CFrame.new(1.08, -0.3, 0.3) * A(rad(-143), 0, 0) } }
 	end
-	mount(char, list, "GVWeapon", spec)
+	mount(char, list, "GVWeapon", spec, itemModel, wType)
 	char:SetAttribute("WeaponItem", id) -- UI.CharacterView reads it to hold the same blade
 	char:SetAttribute("Weapon", wType)
 	char:SetAttribute("WeaponOut", out == true)

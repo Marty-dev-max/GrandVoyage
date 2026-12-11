@@ -58,6 +58,8 @@ AS.WEAPONS = {
 	Slingshot = { size = 1.9, grip = 0.23 }, Knuckles = { size = 1.3 }, Shoes = { size = 1.55 }, MedKit = { size = 1.05 },
 	-- worn / holstered gear (pivot at the center)
 	StormBatonPack = { size = 1.7 }, SwordSheathed = { size = 4.5 }, Scabbard = { size = 3.4 }, SlingBag = { size = 1.6 },
+	-- 0.1.372 story names: Usopp-style staff slingshots (Items `model`), held near the butt like a staff
+	Kabuto = { size = 3.4, grip = 0.3 }, KuroKabuto = { size = 3.9, grip = 0.28 },
 }
 
 local ENV_HEIGHT = 10 -- Env models are normalized to this height with the pivot at the bottom center

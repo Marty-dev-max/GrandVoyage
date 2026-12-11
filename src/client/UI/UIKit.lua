@@ -1162,6 +1162,10 @@ local ITEM_ICON = {
 	StripedFang = "striped_fang", -- 0.1.108 (was the ore fallback)
 }
 local WEAPON_ICON = { Sword = "sword", Knuckles = "knuckles", Slingshot = "musket", Shoes = "boots", StormBaton = "staff", MedKit = "medkit", Hammer = "hammer", DualSword = "dual_swords", TriSword = "tri_swords" }
+-- 0.1.372 story names: the gun line is Usopp-style slingshots, so its type icon is the slingshot, not the musket
+if require(ReplicatedStorage.Shared.Config.StoryNames).On then
+	WEAPON_ICON.Slingshot = "slingshot"
+end
 local KIND_ICON = { Armor = "armor", Headgear = "hat", Accessory = "charm", Card = "card", Egg = "egg", Consumable = "potion", Material = "ore" }
 function UI.ItemIconName(def)
 	if not def then
@@ -1857,11 +1861,22 @@ function UI.CharacterView(parent, props, opts)
 			Shoes = {},
 			Fists = {},
 		}
+		-- 0.1.372 Santoryu: the statue bites the third blade too (WeaponService DRAWN.TriSword)
+		local SN = require(ReplicatedStorage.Shared.Config.StoryNames)
+		if SN.On and SN.SantoryuMouth then
+			HOLD.TriSword[3] = { "Head", require(ReplicatedStorage.Shared.Config.SwordStyles).MouthGrip }
+		end
 		local tpl = weaponType and UI.ModelAsset("Weapons", weaponType)
 		-- v0.25.104: hold the same blade the character carries (WeaponService sets WeaponItem)
 		local heldDef = (weaponType == "Sword" or weaponType == "DualSword" or weaponType == "TriSword" or weaponType == "Hammer") and require(ReplicatedStorage.Shared.Modules.ItemDB).Get(char:GetAttribute("WeaponItem") or "")
 		if heldDef and heldDef.blade then
 			tpl = require(ReplicatedStorage.Shared.Modules.BladeModel).Build(heldDef.blade, "drawn")
+		end
+		-- 0.1.372: an item with its own model (Kabuto, Kuro Kabuto) is held instead of its type's model
+		local ownDef = weaponType and require(ReplicatedStorage.Shared.Modules.ItemDB).Get(char:GetAttribute("WeaponItem") or "")
+		local own = ownDef and ownDef.model and ownDef.weaponType == weaponType and UI.ModelAsset("Weapons", ownDef.model)
+		if own then
+			tpl = own
 		end
 		for _, h in ipairs(tpl and (HOLD[weaponType] or { { "RightHand", CFrame.new(0, -0.15, 0) } }) or {}) do
 			local limb = copy:FindFirstChild(h[1])

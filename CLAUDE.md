@@ -290,6 +290,13 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
   RIGHT edge, party list top-left with colour dots (`UI/PartyColors`, same dots on the World Map), no window hotkeys
   except M; Sailors + Party + Crew = one "Crew" window (tabs). Studio layouts can copy `StarterGui.UITemplates.CubeFrame`. Check UI changes with the harness + `lune run tools/ui_render.luau build/ui [bg] [shot]` (headless Edge, PNGs).
 
+- Real-limb shapes (0.1.366, owner: "no fake arm, stretch the REAL arm"): `Controllers/LimbRig` (started by
+  `Controllers/BounceFX`) is the ONLY way to stretch / inflate a player's limbs or torso. Joints: offset onto
+  `joint.Transform` in PreSimulation (restored in PreAnimation, Lean method), never C0 / RigAttachments. Visible body:
+  the VoxelBody blocks of that part get a local Weld GVLimbWeld (WeldConstraint off, this client only) whose C0 + Size
+  follow the shape and go back to the saved offset / size (attr GVSize0, colours GVColor0) when no shape touches them.
+  Every shape is a layer with a hard end; death clears them. Never fake a limb or an effect with plain box Parts that
+  fade. Bounce names / rig names / Gear numbers live in `Config/Bounce` only.
 - **Per-version notes (v0.24 voxel overhaul .. v0.25.160 and every 0.1.x-remake version)** live in
   `docs/Version-Notes.md`: before touching a system, grep it there for the module name (they record owner decisions,
   pitfalls and numbers). Add the note for each new version at the END of its remake section, not here.

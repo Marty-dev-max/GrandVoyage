@@ -2272,12 +2272,13 @@ C.Carry_Hold = { rig = "R15", loop = true, priority = "Action", length = 1.6, ke
 		LeftUpperArm = { 8, 0, -10 }, LeftLowerArm = { 20, 0, 0 } } },
 } }
 -- carried: folded at the hips over the shoulder, head and arms hanging down the carrier's back, legs in front
-local LIMP = { UpperTorso = { -55, 0, 0 }, Head = { -30, 0, 0 }, RightUpperArm = { 70, 0, 6 }, RightLowerArm = { 15, 0, 0 },
-	LeftUpperArm = { 74, 0, -6 }, LeftLowerArm = { 15, 0, 0 }, RightUpperLeg = { 78, 0, 4 }, RightLowerLeg = { -30, 0, 0 },
-	LeftUpperLeg = { 74, 0, -4 }, LeftLowerLeg = { -26, 0, 0 } }
+-- (0.1.458 Studio check: arms ~130 so they hang toward the ground behind the carrier, not straight out)
+local LIMP = { UpperTorso = { -55, 0, 0 }, Head = { -30, 0, 0 }, RightUpperArm = { 130, 0, 6 }, RightLowerArm = { 10, 0, 0 },
+	LeftUpperArm = { 135, 0, -6 }, LeftLowerArm = { 10, 0, 0 }, RightUpperLeg = { 84, 0, 4 }, RightLowerLeg = { -22, 0, 0 },
+	LeftUpperLeg = { 80, 0, -4 }, LeftLowerLeg = { -18, 0, 0 } }
 C.Carried_Limp = { rig = "R15", loop = true, priority = "Action4", length = 1.6, keys = {
 	{ t = 0, pose = LIMP },
-	{ t = 0.8, pose = with(LIMP, { RightUpperArm = { 80, 0, 4 }, LeftUpperArm = { 66, 0, -4 }, Head = { -34, 0, 0 } }) },
+	{ t = 0.8, pose = with(LIMP, { RightUpperArm = { 138, 0, 4 }, LeftUpperArm = { 127, 0, -4 }, Head = { -34, 0, 0 } }) },
 	{ t = 1.6, pose = LIMP },
 } }
 

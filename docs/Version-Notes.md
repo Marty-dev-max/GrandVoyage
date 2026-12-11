@@ -6784,3 +6784,15 @@ New version notes go at the END of the remake section.
     silently fell back to Street Fists. Shots: notes folder style-trainers/studio_*.jpg. Notes: the tutorial moves the
     player between steps (teleport first, then request at once); Auto Battle switches the held weapon by itself.
     The Mystery Blade card icon is the old General Store one (a hand emoji fallback for id MysteryBlade), not changed.
+  * 0.1.458-remake (carry-execute lane, Studio check #100 of 0.1.436 on 0.1.456, TempSaves): PASS on one client:
+    hit-stun from a DockRat chains 0.30 -> 0.27 -> 0.24 -> 0.22 s, then HitStunUntil clears (poise break, no stunlock);
+    a lethal monster hit downs the player (Downed + DownedPose, root anchored on the ground, DOWNED screen says "A monster
+    is about to EXECUTE you!"), the beast Mon_Execute finisher kills at ~4 s and the player respawns. Test tip: a fresh
+    character carries attr TutorialSafe (HP held at 1), clear it on the server first. Per-weapon pairs (Fists / Kicks /
+    Blade / Staff / Shoot / Hammer / Powder) checked with two still avatar clones posed by the uploaded clips at
+    Executions.OffsetCF: every pair meets (no gap, no clipping through the floor). Real 2-player V / B over the network
+    not run (Studio MCP drives one client); ExecuteService only targets Players.
+    Fix: the carried body lay flat at shoulder height with its arms sticking out straight behind. Carried_Limp arms
+    now 130 / 135 (hang toward the ground), legs 84 / 80 with knees -22 / -18, Executions.Carry.at 1.05, 2.5, 1.0
+    (hips on the shoulder, head down the back, feet in front). Re-uploaded Carried_Limp = 86613608186878 (Studio MCP
+    open_cloud_invoke). Shots: notes folder carry-execute/studio_*.jpg.

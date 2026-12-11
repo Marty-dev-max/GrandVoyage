@@ -41,7 +41,7 @@ return {
 	Brawler_Stance = 90219880518776,
 	Brawler_StanceLegs = 88843119307300,
 	Brawler_Uppercut = 109788619117717,
-	Carried_Limp = 74917359906775,
+	Carried_Limp = 86613608186878,
 	Carry_Hold = 95821927307111,
 	Cook_AxeKick = 98696425254419,
 	Cook_BackKick = 93312398452587,

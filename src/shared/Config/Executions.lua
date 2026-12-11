@@ -55,7 +55,7 @@ end
 
 -- Carry (V): the carrier's upper body holds the legs over the right shoulder; the victim's root is welded to the
 -- carrier's root at CarryAt (studs) turned CarryRot (degrees x, y, z: belly on the shoulder, head down the back)
-E.Carry = { carrier = "Carry_Hold", victim = "Carried_Limp", at = { 1.05, 2.05, 0.15 }, rot = { -90, 180, 0 } }
+E.Carry = { carrier = "Carry_Hold", victim = "Carried_Limp", at = { 1.05, 2.5, 1.0 }, rot = { -90, 180, 0 } }
 function E.CarryOffsetCF(CF)
 	local c = E.Carry
 	return CF.new(c.at[1], c.at[2], c.at[3]) * CF.Angles(0, math.rad(c.rot[2]), 0) * CF.Angles(math.rad(c.rot[1]), 0, math.rad(c.rot[3]))

@@ -10,6 +10,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Modules.Net)
@@ -438,6 +439,22 @@ function TH.Start()
 		render()
 	end)
 	local walkT, lookA, zoomD, lastLook, lastDist = 0, 0, 0, nil, nil
+	-- 0.1.454 (Studio check #81): the camera snapping back after the intro cutscene ticked "Look" by itself.
+	-- A turn now counts only while the player is turning it: right-drag / shift-lock mouse, a touch drag or the
+	-- right stick in the last moment, with a Custom camera, and never a one-frame snap.
+	local turnInputT = -1
+	UserInputService.InputChanged:Connect(function(input)
+		local t = input.UserInputType
+		if t == Enum.UserInputType.MouseMovement then
+			if UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+				or UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+				turnInputT = os.clock()
+			end
+		elseif t == Enum.UserInputType.Touch
+			or (input.KeyCode == Enum.KeyCode.Thumbstick2 and input.Position.Magnitude > 0.2) then
+			turnInputT = os.clock()
+		end
+	end)
 	local function basic(kind)
 		if basicsDone[kind] then
 			return
@@ -463,13 +480,15 @@ function TH.Start()
 			end
 			if cam then
 				local look, dist = cam.CFrame.LookVector, (cam.CFrame.Position - cam.Focus.Position).Magnitude
-				if lastLook then
-					lookA += math.acos(math.clamp(look:Dot(lastLook), -1, 1))
+				local turn = lastLook and math.acos(math.clamp(look:Dot(lastLook), -1, 1)) or 0
+				if lastLook and cam.CameraType == Enum.CameraType.Custom and turn < 0.35
+					and os.clock() - turnInputT < 0.3 then
+					lookA += turn
 					if lookA >= 0.9 then
 						basic("Look")
 					end
 				end
-				if lastDist and math.abs(dist - lastDist) > 0.05 and math.abs(dist - lastDist) < 8 then
+				if lastDist and cam.CameraType == Enum.CameraType.Custom and math.abs(dist - lastDist) > 0.05 and math.abs(dist - lastDist) < 8 then
 					zoomD += math.abs(dist - lastDist)
 					if zoomD >= 4 then
 						basic("Zoom")

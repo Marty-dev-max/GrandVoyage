@@ -6724,3 +6724,11 @@ New version notes go at the END of the remake section.
     skill Slam; no errors. Fix: Parkour_Climb played on every 2-stud ground step (8x in 16 s): it now needs a rise
     above Recruits.Fight.ClimbAt = 2.4 (players auto-step up to GameConfig StepMax 2.3). Not checked: KO pose, deck
     figure bars. Shots: side-session notes crew-npc-v2/0.1.431-studio-*.jpg.
+  * 0.1.454-remake (Studio check #81 of tutorial v2 = 0.1.432, fresh Marine Cadet on 0.1.451): all 7 items pass
+    (training before any Talk step, ticks + red X on a missed parry, 16x16 wall pops with camera + shadow climb, wooden
+    sparring figure swings Mon_Attack and a parry clears step 6, every ProximityPrompt on T (226), NPC tour to the Tavern
+    Keeper). Fix: "Look" ticked by itself when the camera snapped back after the intro cutscene. TutorialHints now counts
+    a turn only with a Custom camera, under 0.35 rad per frame, and within 0.3 s of turn input (right-drag / shift-lock
+    mouse, touch drag, right stick); zoom also needs a Custom camera. Minor, left: the step-7 teacher dialog overlaps the
+    tour. Test tip: a client PivotTo is pulled back by MoveGuard, teleport from the Server datamodel. Shots: side-session
+    notes tutorial-v2/studio_*.jpg.

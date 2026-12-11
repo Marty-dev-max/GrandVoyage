@@ -5713,6 +5713,15 @@ New version notes go at the END of the remake section.
     API key): clips Bounce_Gear2 90303129330847, Bounce_Inflate 138391435261389, Bounce_Axe 119264893680611,
     Bounce_GiantPunch 127069732024717, Bounce_GiantCannon 127016064596378; pixel icons F_BounceAxe 112206783477468,
     F_BounceRifle 74787357303792 (tools/gen_skill_icons.py bounce_axe / bounce_rifle).
+  - Studio check (12 Dec 08:35-08:45, slot 1, Play clean, server ready ~20 s, no game errors): the reported "keys +
+    Gear wheel dead after a respawn, V opened the Menu ring" did NOT reproduce in 5 deaths (plain, Gear wheel open, Gatling
+    held, right mouse held): E / Z / V cast (SP drops) and the X wheel opens every time. Pitfalls found while testing:
+    E next to an NPC with a prompt card goes to the prompt by design (Combat Skill handler); requiring a client module
+    that loads Controllers/Hotkeys from execute_luau runs Hotkeys.Sync() and rebinds "GVHotkeys" with that copy's
+    empty handlers = every hotkey dead until Play restarts (never require Combat / Hotkeys / BounceRocket / Slingshot
+    there). Studio MCP mouse button input does NOT reach UserInputService in Play, so the right-button lock / slam
+    cannot be driven by MCP. A Net "BounceRocket" slam sent by hand was accepted (ok) but did no damage to a ForestMonkey
+    pivoted 4500 studs from its zone into Marmalade town: NOT verified yet, recheck by hand on a monster in its own area.
   * 0.1.378-remake (coordinator, from the newbie playtest docs/Playtest-Newbie.md): clear newbie bugs.
     - Quest.lua: QuestDialog ZIndex 14 -> 30 (UI.Window frames are 20 in the Sibling GrandVoyageUI): an NPC talk that
       opens while a window is up (Rowan after equipping the Bandana) now draws over it instead of behind it.

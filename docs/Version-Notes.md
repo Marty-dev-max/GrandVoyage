@@ -6192,3 +6192,9 @@ New version notes go at the END of the remake section.
     New Audio.Since(key) = seconds since that key last played (the existing lastPlayed table); Underwater skips its
     plunge when WaterPlunge or Splash played in the last 0.4 s, and skips WaterSurface when the camera was under
     < 0.5 s (bobbing at the surface). A dive from surface swimming (no WaterFX splash) still plunges.
+  * 0.1.426-remake: eating food checked in Studio (11 Dec 16:30 UTC, lock #75, Play clean): Food_Eat_S/M/L play from
+    the uploaded ids, the bites take blocks (feast 122 -> 86 -> 50 -> 14, the bone stays), the model is gone at the
+    clip end, hand at the mouth (shots docs/screenshots/food_eat_studio_L.jpg / _M.jpg). Bug found: the FIRST meal of
+    each size played late (track weight 0 at 0.5 s while the asset loaded), so the server took the bites with the arm
+    still down. Fix: Controllers/FoodEat loads Food_Eat_S/M/L + Fruit_Eat with Anim.Track 2 s after the local
+    character spawns, and VFX requires FoodEat at load (handlers.FoodEat = require(...).Play) so that runs.

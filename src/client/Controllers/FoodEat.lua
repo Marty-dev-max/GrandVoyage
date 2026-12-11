@@ -124,4 +124,30 @@ function FoodEat.Play(d)
 	end
 end
 
+-- 0.1.426: the clips are uploaded assets that load on first use, so the first meal of each size started late (the
+-- server took the bites while the arm was still down; seen in Studio). Load the eat clips (and the fruit one) as soon
+-- as the local character spawns: Anim.Track caches them per Animator, so the first Play starts at once.
+local WARM = { "Food_Eat_S", "Food_Eat_M", "Food_Eat_L", "Fruit_Eat" }
+local function warm(char)
+	local hum = char:WaitForChild("Humanoid", 10)
+	if not hum then
+		return
+	end
+	task.wait(2) -- after the spawn rush (Locomotion loads its tracks first)
+	for _, name in ipairs(WARM) do
+		if hum.Parent then
+			Anim.Track(hum, name)
+		end
+	end
+end
+local lp = Players.LocalPlayer
+if lp then
+	lp.CharacterAdded:Connect(function(c)
+		task.spawn(warm, c)
+	end)
+	if lp.Character then
+		task.spawn(warm, lp.Character)
+	end
+end
+
 return FoodEat

@@ -1644,9 +1644,8 @@ handlers.FruitEat = function(d)
 	require(script.Parent.FruitEat).Play(d)
 end
 -- 0.1.407: eating food (raise, bites, crumbs + crunch, chewing faces: Controllers/FoodEat)
-handlers.FoodEat = function(d)
-	require(script.Parent.FoodEat).Play(d)
-end
+-- 0.1.426: required with VFX (not on the first meal) so it warms the eat clips at spawn
+handlers.FoodEat = require(script.Parent.FoodEat).Play
 handlers.LevelUp = function(d)
 	local gold, pale = Color3.fromRGB(255, 215, 80), Color3.fromRGB(255, 245, 200)
 	-- glowing cubes bursting out and floating up around the character (voxel level up)

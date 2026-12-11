@@ -886,6 +886,8 @@ do
 	check(type(P.SaveVersion) == "number" and P.SaveVersion >= 2, "PvPOpen.SaveVersion >= 2 (old saves drop their old OFF once)")
 	check(P.OffOnDefeat == true, "0.1.434 (owner): a player beaten by another player gets PvP OFF")
 	check(type(B.PosterMin) == "number" and B.PosterMin >= 1 and B.PosterMin <= B.MinBounty, "0.1.434: Bounties.PosterMin in 1..MinBounty (every player with a price on their head gets a poster)")
+	local BG = GameConfig.BoardGuide
+	check(type(BG) == "table" and BG.ZoomRange > 0 and BG.Fly > 0 and BG.Hold > 0 and BG.Back > 0, "0.1.435: GameConfig.BoardGuide (pin + camera glance at the Bounty Board)")
 	check(type(P.OffDelay) == "number" and P.OffDelay > 0 and P.OffDelay <= 60, "PvPOpen.OffDelay 1..60 s")
 	check(type(P.RespawnProtect) == "number" and P.RespawnProtect >= 0 and P.RespawnProtect <= 30, "PvPOpen.RespawnProtect 0..30 s")
 	check(type(P.ForceOutlaw) == "number" and P.ForceOutlaw > 0, "PvPOpen.ForceOutlaw > 0")

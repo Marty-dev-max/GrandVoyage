@@ -19,6 +19,7 @@ local State = require(script.Parent.Parent.State)
 local Settings = require(script.Parent.Settings)
 local UI = require(script.Parent.Parent.UI.UIKit)
 local BountyHunt = require(script.Parent.BountyHunt)
+local BoardGuide = require(script.Parent.BoardGuide)
 
 local R = {}
 local player = Players.LocalPlayer
@@ -371,6 +372,12 @@ local function updateNav()
 	end
 	if State.questTarget then
 		table.insert(targets, 1, { pos = State.questTarget, text = "📜", color = T.Green, label = State.questLabel })
+	end
+	-- 0.1.435: an open "Talk to the Bounty Board" step (Origin chapters too) = a gold mark at the board, unless the quest
+	-- mark already sits on it
+	local boardPos = BoardGuide.Target()
+	if boardPos and not (State.questTarget and (State.questTarget - boardPos).Magnitude < 30) then
+		table.insert(targets, 1, { pos = boardPos, text = "📜", color = T.Gold, label = "Bounty Board" })
 	end
 	local board = State.bossBoard
 	if board then

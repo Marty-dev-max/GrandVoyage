@@ -222,6 +222,8 @@ end
 
 function refreshTracker()
 	local step = data and Quests.ById[data.id or ""]
+	-- 0.1.435: a "Talk to the Bounty Board" step = Controllers/BoardGuide pins the board and zooms the camera to it once
+	State.questBoard = step and step.goal and step.goal.kind == "Talk" and step.goal.target == "BossBoard" and { key = "q:" .. tostring(step.id), island = step.island } or nil
 	if not step then
 		tracker.Visible = data ~= nil and data.done == true and not Quest.collapsed
 		if tracker.Visible then

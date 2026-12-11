@@ -6405,3 +6405,19 @@ New version notes go at the END of the remake section.
       hunt_skull). Renders: side-session-notes .../pvp-bounty/ (board_pc, board_phone, sea_chart_skull_pc/phone,
       skull_compass_sizes). Not checked in Studio (OWNER PUBLISH active): the toast after a real PvP knockdown, the
       headshots, the skull following a live target.
+  * 0.1.435-remake (owner via the top session, 12 Dec: the Bounty Hunter's board quest must take the player to see
+    the Bounty Board; every "Talk BossBoard" step, chapters included; no new quest step):
+    - `Controllers/BoardGuide` (new): the open board step = UI/Quest's `State.questBoard` (set in refreshTracker when
+      the main step's goal is Talk BossBoard, key "q:<step id>") or the first Origin chapter in
+      `State.legends.chapters.active` whose current step (Config/OriginChapters) is Talk BossBoard (key
+      "c:<chapter>:<step>", island from goal.island). The nearest BossBoard NPC on that island gets a gold
+      always-on-top billboard "BOUNTY BOARD  Nm" (in PlayerGui, Adornee = the NPC). `BoardGuide.Target()` feeds a gold
+      📜 compass mark (Readability; skipped when the quest mark already sits within 30 studs of it).
+    - Camera glance: once per step key per session, the first time you are within `GameConfig.BoardGuide.ZoomRange`
+      (110) of the board: camera Scriptable, glides (Fly 0.9 s) to Back 12 / Up 3.5 studs in front of the board
+      (NPC pivot LookVector), holds 1.8 s, glides back 0.5 s, restores the camera type. Any key / click / tap skips.
+      Skipped (and retried later) while the camera is already Scriptable (cutscene, training tour, boss intro).
+    - The main tracker's arrow (QuestPath) still follows the main quest; a chapter step is shown by the pin + compass
+      mark, not by moving the main arrow.
+    - Checked offline: selene 0 errors, test.luau ALL CHECKS PASSED (GameConfig.BoardGuide), ui_harness PC + phone NO
+      RUNTIME ERRORS. Not checked in Studio (OWNER PUBLISH active): the pin, the glance, the skip.

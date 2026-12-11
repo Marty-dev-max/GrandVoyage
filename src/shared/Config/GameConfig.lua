@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.434-remake",
+	Version = "0.1.435-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SandRamps = true, -- 0.1.336-remake: a sand ramp from the sea floor up onto every voxel island (VoxelBase.Ramp; map change = bump WORLD_VERSION)
 	SagaName = "Azure East Saga",
@@ -171,6 +171,11 @@ local GameConfig = {
 
 	-- ===== PvP / Guild =====
 	PvPMinLevel = 20,
+	-- 0.1.435 (owner 12 Dec: the Bounty Hunter board quest must take you to the Bounty Board): while any "Talk to the
+	-- Bounty Board" step is open (main quest or Origin chapter), Controllers/BoardGuide pins the board (gold, always on
+	-- top, with the distance) + a compass mark, and once per step the camera glides over to it when you come within
+	-- ZoomRange studs: Fly s there, Hold s on the board, back (any key / tap skips).
+	BoardGuide = { ZoomRange = 110, Fly = 0.9, Hold = 1.8, Back = 12, Up = 3.5 },
 	-- 0.1.44 (owner playtest: friends could not hit each other): OPEN PvP (remake, Deepwoken feel). A lethal open-world
 	-- hit knocks the victim DOWN (KnockdownService: crewmates revive, will power) instead of killing.
 	-- 0.1.136 (owner, 7 Dec: "safe zones everywhere; islands and the sea should have none, it is

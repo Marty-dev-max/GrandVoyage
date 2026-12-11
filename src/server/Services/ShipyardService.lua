@@ -84,6 +84,10 @@ local function enter(player, slot)
 	if root and not returnTo[player] and (root.Position - plot.part.Position).Magnitude > 220 then
 		returnTo[player] = root.CFrame
 	end
+	-- 0.1.394 (owner): no free ship any more: the very first one is bought (BUY A SHIP), an empty slot is not a free Dinghy
+	if not R.QuestService.HasShip(p) then
+		return false, "Buy your first ship first: BUY A SHIP"
+	end
 	Yard.ExitBuild(player)
 	if not p.ships[slot] then
 		-- v0.25.154 (owner review of the first build): an empty slot starts as a free Dinghy that can sail at once
@@ -276,7 +280,11 @@ local function setupPresets()
 			return false, "Leave the builder first"
 		end
 		local p = R.DataService.Get(player)
-		local cost = ShipPresets.Cost(preset.design)
+		local first = not R.QuestService.HasShip(p)
+		if first then
+			slot = 1 -- (the save's ship list stays an array)
+		end
+		local cost = ShipPresets.PriceOf(preset) -- 0.1.394: the Dinghy has a flat price
 		local ok, msg, q
 		if data.order == true then -- 0.1.199 (owner): the Shipwright orders the missing Wood into the same payment
 			ok, msg, q = R.InventoryService.PayOrdered(player, cost, tonumber(data.maxOrder))
@@ -300,10 +308,16 @@ local function setupPresets()
 		end
 		local d = ShipHull.Clone(preset.design)
 		d.paid = ShipHull.Cost(d) -- as if its materials were paid (they were, in Doubloons)
+		if preset.price then
+			d.gift = table.clone(d.paid) -- a flat-price ship: taking it apart refunds nothing (no profit on the discount)
+		end
 		p.ships[slot] = d
 		p.activeShip = slot
 		p.shipSunk = false
 		R.PlayerService.MarkDirty(player)
+		-- 0.1.394: your first ship comes corked in a bottle; the quest's "A Ship of Your Own" step completes
+		R.TutorialService.GiveBottle(player)
+		task.defer(R.QuestService.Check, player)
 		return true, preset.name .. " is yours! Edit it any time here"
 	end, 1)
 
@@ -311,7 +325,7 @@ local function setupPresets()
 	Net.Handle("ShipOrderQuote", function(player)
 		local out = {}
 		for _, e in ipairs(ShipPresets.List) do
-			out[e.id] = R.InventoryService.OrderQuote(player, ShipPresets.Cost(e.design))
+			out[e.id] = R.InventoryService.OrderQuote(player, ShipPresets.PriceOf(e))
 		end
 		return true, nil, out
 	end, 0.5)

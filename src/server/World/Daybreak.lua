@@ -1029,10 +1029,14 @@ local function npcs(ctx, api)
 	put("Shop", "General Store", Color3.fromRGB(240, 170, 80), nil, spot, { SubTitle = "Shop", Lift = lift }, P0)
 	spot, lift = hallSpot(ctx, 1.35)
 	put("Blacksmith", "Blacksmith", Color3.fromRGB(110, 90, 80), "bandana", spot, { SubTitle = "Refine & Cards", Lift = lift }, P0)
-	spot, lift = hallSpot(ctx, -0.62)
-	put("Tavern", "Tavern Keeper", Color3.fromRGB(200, 90, 90), nil, spot, { SubTitle = "Recruit Crew", Lift = lift }, P0)
-	-- harbor: shipwright by the shipyard, courier gulls by the north dock
-	put("Shipwright", "Shipwright", Color3.fromRGB(90, 140, 200), "bandana", Vector2.new(230, -58), { SubTitle = "Shipyard & Launch" }, Vector2.new(150, -40))
+	-- 0.1.394 (owner: "NPC Tavern Keeper กับ NPC Shipwright ... อยากให้ไปอยู่ท่าเรือฝั่ง west ของแต่ละเกาะหรือไม่ก็ข้างหน้าเกาะ"):
+	-- both stand at the land end of the launch dock (local east = the island's WEST harbor in the world, yaw pi), one each
+	-- side of the planks, turned toward the dock: you see them the moment you step off a ship, and the quest arrow
+	-- ("A Ship of Your Own") ends there. The barkeep used to stand inside the Sunrise Tavern, the Shipwright by the
+	-- shipyard steps on the north quay.
+	local DOCK_IN = Vector2.new(QUAY_IN + 21, 0)
+	put("Tavern", "Tavern Keeper", Color3.fromRGB(200, 90, 90), nil, DOCK_IN + Vector2.new(0, 12), { SubTitle = "Recruit Crew" }, DOCK_IN + Vector2.new(30, 3))
+	put("Shipwright", "Shipwright", Color3.fromRGB(90, 140, 200), "bandana", DOCK_IN + Vector2.new(0, -12), { SubTitle = "Shipyard & Launch" }, DOCK_IN + Vector2.new(30, -3))
 	ctx.reserve(228, 50, 8) -- 0.1.61 (owner): fast travel removed, the Courier Gull Post's spot stays reserved
 end
 

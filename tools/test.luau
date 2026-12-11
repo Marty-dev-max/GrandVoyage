@@ -121,9 +121,12 @@ do
 	local WS = req(Shared.Config.WeaponSkills)
 	local p = { class = "Swordsman", skills = {}, inventory = { { uid = "w1", id = "Blade_Hushclaw" } }, equipment = { weapon = "w1" }, settings = {} }
 	local set = SkillSets.Skills(p, 1)
-	local ok = #set == 6 and set[5].skill.id == "W_SilentSteps" and set[5].ready and set[6].ready == false
+	-- 0.1.394 (owner): a skill you have not unlocked is hidden (was a dim slot)
+	-- (the 4 unlearned class skills are hidden too: only the ready Silent Steps is listed)
+	local ok = #set == 1 and set[1].skill.id == "W_SilentSteps" and set[1].ready
 	p.weaponKills = { Blade_Hushclaw = WS.Unlock }
-	ok = ok and SkillSets.Skills(p, 1)[6].ready == true
+	local after = SkillSets.Skills(p, 1)
+	ok = ok and #after == 2 and after[2].ready == true
 	for _, sk in ipairs(WS.List) do
 		ok = ok and Classes.SkillById[sk.id] == sk
 	end

@@ -3351,7 +3351,7 @@ local function shipShop(body, reopen)
 		UI.Text(card, string.format("%d parts  •  HP %d  •  %d guns\nSpeed %d  •  Crew %d", st.partCount, st.hp, #st.cannons, ShipStats.Speed(st, 1), st.crewCap), 13, T.Text, "Semi",
 			{ Position = UDim2.fromOffset(10, 252), Size = UDim2.new(1, -20, 0, 34) })
 		-- cost chips: red when you are short
-		local cost = ShipPresets.Cost(e.design)
+		local cost = ShipPresets.PriceOf(e) -- 0.1.394: the Dinghy has a flat price
 		local can = true
 		local costRow = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 292), Size = UDim2.new(1, -20, 0, 24), Parent = card })
 		UI.List(costRow, Enum.FillDirection.Horizontal, 12)
@@ -3416,6 +3416,7 @@ local function shipShop(body, reopen)
 		end)
 		buy.AnchorPoint = Vector2.new(0, 1)
 		buy.Position = UDim2.new(0, 10, 1, -10)
+		UI.GuideTag(buy, "ShipBuy:" .. e.id) -- QuestGuide: "A Ship of Your Own" flashes the Dinghy's BUY
 	end
 end
 
@@ -3424,6 +3425,11 @@ function Panels.Shipwright(opts)
 		shipwrightTab = opts.tab -- (0.1.199: the UI harness opens the Buy tab)
 	end
 	UI.CloseWindow("Shipyard")
+	-- 0.1.394: no ship yet (new characters buy their first) = open on BUY A SHIP
+	local ships = State.profile and State.profile.ships or {}
+	if not (ships[1] or ships[2] or ships[3]) then
+		shipwrightTab = "buy"
+	end
 	local win = UI.Window("Shipyard", "Shipyard", UDim2.fromOffset(820, 600), T.OceanDark, "⚓")
 	local function reopen()
 		win:Destroy()

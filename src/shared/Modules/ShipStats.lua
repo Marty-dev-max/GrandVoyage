@@ -45,6 +45,8 @@ end
 
 function S.Compute(design, crew, bonus)
 	bonus = bonus or {}
+	-- 0.1.394 (owner): new characters own no ship until they buy one (Tavern / Recruit read the active ship's bunks)
+	design = design or { parts = {} }
 	if design.v == 2 then
 		local r = require(Shared.Modules.ShipHull).Compute(design)
 		r.hp = math.floor(r.hp * (1 + (bonus.shipHp or 0)))

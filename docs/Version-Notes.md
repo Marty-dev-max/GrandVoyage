@@ -5800,3 +5800,37 @@ New version notes go at the END of the remake section.
     the ship must also be that far from where it was first seen (BossService sailedOff, ship.firstSailFrom).
     Admin `seabeast` "pack" (Dev tab Sea Beasts -> "Doldrums Pack (4-5)") = `SeaBeastService.SpawnPack(your ship)`
     (CalmTick's pack spawn, now its own function returning the count).
+
+  * 0.1.394-remake (owner decisions, relayed by the coordinator 12 Dec; WORLD_VERSION 76):
+    - Locked skills are HIDDEN (owner: "ให้ล็อคซ่อนไว้ก่อน"): `SkillSets.Skills` drops every entry that is not ready, so
+      a weapon's / class's skills you have not unlocked are not listed at all (they were dim slots new players tried to
+      press); they appear the moment they unlock. Every consumer (HUD row, keys, tooltips, Auto Battle) reads that list.
+      The skill-tree windows (learning) do not use it. The HUD "(locked)" dimming code is now dead but harmless.
+      The MENU top-left button (back to the title) stays as it is (owner).
+    - No free ship (owner: "ยังไม่ต้องได้เรือตั้งแต่แรก ซื้อปุ๊บถึงค่อยได้ขวดเรือเข้ามา"): `TutorialService.NewCharacter`
+      sets `ships = {}`. The first ship is bought at a Shipwright (BUY A SHIP); `BuyShipPreset` hands over the Ship in a
+      Bottle (`TutorialService.GiveBottle`) and re-checks the quest. New quest goal kind `Ship` (state: owns any ship;
+      a save that already owned one passes at once and gets the bottle there): main step **T10S "A Ship of Your Own"**
+      before "Set Sail!" (Quests.SaveVersion 4: saves on step >= 12 move up one; TutorialEnd 13 -> 14) and a prologue
+      step **PS<letter>** after each Origin's kit step (ProVersion 3; v2 saves are moved by id with `Quests.ProOld2`).
+      The tutorial skip lands on T10S when you own no ship. The builder refuses an empty slot until you own a ship
+      (an empty slot used to start as a free Dinghy). `ShipStats.Compute(nil)` = no ship (Tavern / Recruit bunks).
+      SummonShip: "You have no ship yet: buy one from the Shipwright".
+    - Dinghy price (owner: "ราคาเรือ Dinghy ไม่ต้องแพงมาก ให้ซื้อได้หลังจากจบเควสเกาะแรก"): flat **1,500 Doubloons**, no
+      Wood (`ShipPresets` entry `price`, `P.PriceOf`; was its blocks: 2,980 Doubloons + 19 Wood). Measured money at
+      the end of the first island, quest rewards + StartBeli 1000 only: Castaway (Daybreak chain to Bandit Hill) 3,570
+      (+ about 570 from the quest kills' Doubloon drops = ~4,100); the 4 prologue Origins at their kit step 1,720
+      (+ ~200 drops = ~1,900). 1,500 sits under the poorer of the two so every Origin can buy it when its first island
+      is done. A flat-price ship is all gift (d.gift = d.paid): taking it apart refunds nothing.
+    - World Map after the first quest (owner: "หลังจากทำเควสแรกเสร็จค่อยได้แผนที่ จากนั้นค่อยไกด์ว่าให้ลองเปิดแผนที่"): the Sea
+      Chart (GiveKit, now the chart only) comes when the first step of any chain is done (TU1x / T01); QuestGuide then
+      frames it on the hotbar, "OPEN YOUR MAP", whenever the quest step has no chain of its own, until HeldMap opens once
+      (Settings `mapTried`). Ship step guide: the quest arrow walks you to the Shipwright, his window opens on BUY A SHIP
+      when you own no ship, the frame goes on the tab (`Tab:<id>`, every UI.TabBar tab is tagged now) then on the
+      Dinghy's BUY (`ShipBuy:Dinghy`); after the buy, T11's bottle guide takes over.
+    - Daybreak Shipwright + Tavern Keeper (owner: "...อยากให้ไปอยู่ท่าเรือฝั่ง west ของแต่ละเกาะหรือไม่ก็ข้างหน้าเกาะ"):
+      Daybreak is turned 180 degrees (yaw pi), so its local-east harbor IS the island's west harbor. Both now stand at
+      the land end of the launch dock (local (243, -12) / (243, 12)), turned toward the dock, instead of by the shipyard
+      steps on the north quay (Shipwright) and inside the Sunrise Tavern (barkeep); same creation order (Daybreak rng).
+      The generated islands already put both at the dock that faces the next island (WorldBuilder.buildShipyard, east /
+      north / west, never the south front harbor): left as they are.

@@ -40,6 +40,12 @@ function S.Skills(p, n)
 		return out
 	end
 	local function add(sk, ready)
+		-- 0.1.394 (owner: "ให้ล็อคซ่อนไว้ก่อน"): a skill you have not unlocked yet is not listed at all (it showed as a
+		-- dim slot and new players thought it should work); it appears once ready. Every consumer (HUD row, keys,
+		-- tooltips, Auto Battle) reads this list, so the slots stay in step.
+		if not ready then
+			return
+		end
 		if #out < S.Size then
 			table.insert(out, { skill = sk, ready = ready })
 		end

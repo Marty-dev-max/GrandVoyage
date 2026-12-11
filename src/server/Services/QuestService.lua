@@ -28,7 +28,18 @@ local ACTION_EVENTS = {
 	LaunchShip = "Launch",
 	Dash = "Dash", -- C3 Tutorial step 4
 }
-local STATE_KINDS = { Reach = true, JobLevel = true, Level = true, Class = true, Talent = true, Arrive = true, Trials = true }
+local STATE_KINDS = { Reach = true, JobLevel = true, Level = true, Class = true, Talent = true, Arrive = true, Trials = true, Ship = true }
+
+-- 0.1.394: owns any ship (new characters start with none and buy the Dinghy; old saves keep theirs)
+local function hasShip(p)
+	for slot = 1, 3 do
+		if type(p.ships) == "table" and p.ships[slot] then
+			return true
+		end
+	end
+	return false
+end
+QS.HasShip = hasShip
 
 -- C3: a TutorialService call that never breaks the quest flow (nil when it is missing / fails)
 local function tut(fn, ...)
@@ -58,6 +69,12 @@ local function questOf(p)
 		end
 		q.v = 3
 	end
+	if q.v < 4 then
+		if q.step >= 12 then -- v4 (0.1.394): "A Ship of Your Own" at 12, before "Set Sail!"
+			q.step += 1
+		end
+		q.v = 4
+	end
 	return q
 end
 
@@ -68,9 +85,11 @@ local function migratePro(q)
 	if (pro.v or 1) >= Quests.ProVersion then
 		return
 	end
+	local was = pro.v or 1
 	pro.v = Quests.ProVersion
 	local chain = Quests.Prologue[pro.origin or ""]
-	local old = Quests.ProOld[pro.origin or ""]
+	-- v1 saves: the chains before the Tutorial; v2: before the Ship step (0.1.394)
+	local old = was < 2 and Quests.ProOld[pro.origin or ""] or Quests.ProOld2[pro.origin or ""]
 	if not chain or not old then
 		return
 	end
@@ -445,13 +464,12 @@ function QS.TrialEvent(player, kind, target, info)
 end
 
 -- C3: the Daybreak steps the Origin training already taught pass by themselves; a character still without its
--- Sea Chart + Ship in a Bottle gets them from Rowan before "Set Sail!" (T11), at the latest
-local T11 = Quests.ById.T11
+-- Sea Chart gets it from Rowan on the main chain at the latest (0.1.394: the chart only; the ship is bought)
 local function tutorialCheck(player, p, s)
 	local q = questOf(p)
-	if p.kitPending and not proChain(q) and T11 and q.step >= T11.index then
+	if p.kitPending and not proChain(q) and q.step >= 2 then
 		if tut("GiveKit", player, true) then
-			Net.Push(player, "QuestDialog", { speaker = Quests.Guide.Daybreak, lines = { "Before you go, take these. My old sea chart, and your own little ship, corked in a bottle.", "Pick the bottle on your hotbar and uncork it on open water." } })
+			Net.Push(player, "QuestDialog", { speaker = Quests.Guide.Daybreak, lines = { "Here, take my old sea chart. Pick it on your hotbar to look at it." } })
 		end
 	end
 	if s and not s.prologue and Tutorial.AutoPass[s.id] and type(p.tut) == "table" and p.tut.done then
@@ -504,7 +522,11 @@ function QS.Check(player)
 		or (g.kind == "Level" and p.baseLevel >= g.count)
 		or (g.kind == "Class" and (p.classSwitches or 0) > 0)
 		or (g.kind == "Talent" and #(p.talents or {}) >= (g.count or 1))
+		or (g.kind == "Ship" and hasShip(p))
 	if done then
+		if g.kind == "Ship" then
+			tut("GiveBottle", player) -- (an old save that owned its ship before the step existed gets the bottle here)
+		end
 		complete(player)
 	else
 		local q = questOf(p)
@@ -594,6 +616,11 @@ function QS.Start()
 			return false, "The tutorial is already over"
 		end
 		q.step = Quests.TutorialEnd + 1
+		-- 0.1.394: no free ship any more: without one, the skip lands on "A Ship of Your Own" (then Set Sail, Serpent)
+		local shipStep = Quests.ById.T10S
+		if not hasShip(p) and shipStep then
+			q.step = shipStep.index
+		end
 		q.progress = 0
 		q.pro = nil -- the Origin prologue goes with it
 		tut("Release", player) -- C3: the ship + chart, no-death off, the yard cleared

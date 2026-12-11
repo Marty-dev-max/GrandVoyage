@@ -24,12 +24,15 @@
 --   Dash     dash (the Dash request), count
 --   Combo    a 3-hit combo on the training dummy (TutorialService)
 --   Parry    parry a blow (GuardService)
+--   Ship     own a ship (0.1.394: new characters buy their first, the Dinghy, from a Shipwright) [checked from player state]
 --
 -- at (where the quest marker points): { npc = role } | { spawn = monsterId } (island spawns + minis) | { island = id }
 --   | { sea = true } | { prop = "wall" | "dummy" | "sparring" } (C3 training props, TutorialService)
 -- reward: { beli, exp, job, items = { { id, qty } } }
 -- C3 step flags: tut = plan step number (training), tutEnd = no death until this step is done (TutorialService),
--- kit = completing it hands over the Sea Chart + Ship in a Bottle (new characters start without them, p.kitPending)
+-- kit = completing it hands over the Sea Chart (new characters start without it, p.kitPending). 0.1.394 (owner): the
+-- chart now comes with the first step of every chain (TutorialService.OnStepDone); the Ship in a Bottle comes with the
+-- first ship you buy (a "Ship" step, ShipyardService BuyShipPreset)
 -- speaker: who says the dialog (default: the island's Guide). originDialog[originId]: lines that replace `dialog`
 -- for players of that Origin (Quests.DialogFor).
 local BOSS = require(script.Parent.BossNames) -- display names still open with the owner
@@ -49,6 +52,9 @@ Q.Guide = {
 	ShackleReef = "Rattle Jack",
 	InkwellIsle = "Professor Quill", -- 0.1.128 (owner): a sea-going scholar, was "Sage Quill"
 }
+
+local SHIP_HINT = "Walk to the Shipwright and press E, then BUY A SHIP and BUY under the Dinghy. Follow the flashing yellow frame."
+local SHIP_HINT_TOUCH = "Walk to the Shipwright and tap Talk, then BUY A SHIP and BUY under the Dinghy. Follow the flashing yellow frame."
 
 Q.Main = {
 	-- ========== Daybreak Island: tutorial ==========
@@ -143,10 +149,18 @@ Q.Main = {
 		at = { spawn = "MountainBandit" }, reward = { beli = 400, exp = 300, job = 200, items = { { "SteelOre", 3 } } },
 	},
 	{
+		-- 0.1.394 (owner): no free ship at the start; buy the Dinghy before leaving Daybreak (save v4 inserted it here)
+		id = "T10S", island = "Daybreak", title = "A Ship of Your Own", ship = true,
+		dialog = { "You're ready for the sea, but the sea wants a boat. The Shipwright sells a little Dinghy, and the Doubloons you earned on this island cover it.", "Buy it and it comes corked in a bottle, ready to uncork on open water." },
+		goal = { kind = "Ship" }, text = "Buy a Dinghy from the Shipwright",
+		hint = SHIP_HINT, hintTouch = SHIP_HINT_TOUCH,
+		at = { npc = "Shipwright" }, reward = { exp = 60, job = 30 },
+	},
+	{
 		id = "T11", island = "Daybreak", title = "Set Sail!",
-		dialog = { "You're ready. Walk down to the harbor past the plaza, where the water is open.", "Your ship lives in a bottle now: press 0 on the hotbar (Ship in a Bottle) and click open water. Steer with A/D, raise sails with W." },
+		dialog = { "You're ready. Walk down to the water, where it is open.", "Your ship lives in a bottle now: pick the Ship in a Bottle on your hotbar and click open water. Steer with A/D, raise sails with W." },
 		goal = { kind = "Launch" }, text = "Uncork your ship",
-		hint = "Hotbar 0 = Ship in a Bottle, then click open water.",
+		hint = "Pick the Ship in a Bottle on your hotbar, then click open water.",
 		at = { npc = "Shipwright" }, reward = { beli = 300, exp = 100, job = 50, items = { { "RepairKit", 2 } } },
 	},
 	{
@@ -390,7 +404,7 @@ Q.Main = {
 local Tutorial = require(script.Parent.Tutorial)
 local SAIL_HINT = "Pick the Ship in a Bottle on your hotbar (its number key, or tap it), aim at open water, uncork. Then row or sail toward the arrow."
 local function sailLines(teacher)
-	return { teacher .. ": Before you go, take these. A sea chart, and your own little ship, corked in a bottle. Uncork it at the shore.", "Daybreak lies west. Follow the arrow." }
+	return { teacher .. ": Your new ship is corked in its bottle. Uncork it at the shore, on open water.", "Daybreak lies west. Follow the arrow." }
 end
 local LETTER = { Castaway = "C", MarineCadet = "M", BountyHunter = "B", Outlaw = "O", RelicSeeker = "R" }
 Q.TutLetter = LETTER
@@ -433,6 +447,19 @@ local function bossStep(origin, title, dialog, name, hint)
 	}
 end
 
+-- 0.1.394 (owner): no free ship; before sailing to Daybreak, buy the Dinghy from the home island's Shipwright
+-- (pro v3 inserted it after the kit step; Q.ProOld2 moves v2 saves by step id)
+local function shipStep(origin)
+	local o = Tutorial.Origins[origin]
+	return {
+		id = "PS" .. LETTER[origin], island = o.island, title = "A Ship of Your Own", ship = true,
+		dialog = { "One more thing before you sail: you need a boat. The Shipwright by the docks sells a little Dinghy, and what you earned here covers it.", "Buy it and it comes corked in a bottle." },
+		goal = { kind = "Ship" }, text = "Buy a Dinghy from the Shipwright",
+		hint = SHIP_HINT, hintTouch = SHIP_HINT_TOUCH,
+		at = { npc = "Shipwright" }, reward = { exp = 30, job = 20 },
+	}
+end
+
 local function chain(origin, story)
 	local out = training(origin)
 	for _, s in ipairs(story) do
@@ -457,9 +484,10 @@ Q.Prologue = {
 			id = "PM3", island = "BastionRock", title = "Your First Posting", kit = true,
 			dialog = { "Squall down! Not bad for a greenhorn. Report to me in front of the academy.", "Your posting is Daybreak Island, just west of here. Old Rowan there trains every new sailor in these waters." },
 			goal = { kind = "Talk", target = "Guide" }, text = "Report to Instructor Halyard",
-			hint = "Instructor Halyard stands in front of the academy. He has your sea chart and your ship.",
+			hint = "Instructor Halyard stands in front of the academy. Then buy your first ship from the Shipwright.",
 			at = { npc = "Guide" }, reward = { beli = 100, exp = 30, job = 20 },
 		},
+		shipStep("MarineCadet"),
 		{
 			id = "PM4", island = "BastionRock", title = "Posted to Daybreak",
 			dialog = sailLines("Instructor Halyard"),
@@ -489,9 +517,10 @@ Q.Prologue = {
 			id = "PB3", island = "SmugglersHollow", title = "Small Jobs Pay Rent", kit = true,
 			dialog = { "Nibbs, down? Ha! Come get your pay.", "And that Ragmaw poster: you're not ready for him. Not yet. Go to Daybreak. Rowan trains every greenhorn in these waters." },
 			goal = { kind = "Talk", target = "Guide" }, text = "Collect your pay from Old Gaff",
-			hint = "Old Gaff waits on the wharf street. He has your sea chart and your ship.",
+			hint = "Old Gaff waits on the wharf street. Then buy your first ship from the Shipwright.",
 			at = { npc = "Guide" }, reward = { beli = 100, exp = 30, job = 20 },
 		},
+		shipStep("BountyHunter"),
 		{
 			id = "PB4", island = "SmugglersHollow", title = "The Hunt Begins",
 			dialog = sailLines("Old Gaff"),
@@ -514,9 +543,10 @@ Q.Prologue = {
 			id = "PO3", island = "ShackleReef", title = "A Price on Your Head", kit = true,
 			dialog = { "You beat the Warden! Come back to the fire.", "But your face is on a poster now. Go to Daybreak. Old Rowan there asks no questions." },
 			goal = { kind = "Talk", target = "Guide" }, text = "Report to Rattle Jack",
-			hint = "Back to the camp fire. Rattle Jack has a sea chart and a ship for you.",
+			hint = "Back to the camp fire. Then buy your first ship from the Shipwright.",
 			at = { npc = "Guide" }, reward = { beli = 100, exp = 30, job = 20 },
 		},
+		shipStep("Outlaw"),
 		{
 			id = "PO4", island = "ShackleReef", title = "Slip Away",
 			dialog = sailLines("Rattle Jack"),
@@ -539,9 +569,10 @@ Q.Prologue = {
 			id = "PR3", island = "InkwellIsle", title = "Under Daybreak", kit = true,
 			dialog = { "The dig is safe. Bring me what you found.", "With your notes and the books back, the old tide-script lines up: the ruins lie under Daybreak." },
 			goal = { kind = "Talk", target = "Guide" }, text = "Bring the books to Professor Quill",
-			hint = "Professor Quill waits by the path below the library. He has a sea chart and a ship for you.",
+			hint = "Professor Quill waits by the path below the library. Then buy your first ship from the Shipwright.",
 			at = { npc = "Guide" }, reward = { beli = 100, exp = 30, job = 20 },
 		},
+		shipStep("RelicSeeker"),
 		{
 			id = "PR4", island = "InkwellIsle", title = "Follow the Map",
 			dialog = sailLines("Professor Quill"),
@@ -553,7 +584,7 @@ Q.Prologue = {
 }
 -- C3: the prologue save version, and the step ids of the chains before it (an old save's pro.i is moved by id; a
 -- step that no longer exists lands on the first story step after the training)
-Q.ProVersion = 2
+Q.ProVersion = 3 -- v3 (0.1.394): the Ship step after the kit step (Q.ProOld2)
 Q.ProOld = {
 	MarineCadet = { "PM1", "PM2", "PM3", "PM4" },
 	BountyHunter = { "PB1", "PB2", "PB3", "PB4" },
@@ -561,9 +592,21 @@ Q.ProOld = {
 	RelicSeeker = { "PR1", "PR2", "PR3", "PR4" },
 }
 
-Q.TutorialEnd = 13 -- steps 1..13 are the Daybreak tutorial (skippable)
+Q.TutorialEnd = 14 -- steps 1..14 are the Daybreak tutorial (skippable; 0.1.394: +1 for "A Ship of Your Own")
 -- quest save version: v2 inserted T12 (Bay Serpent) before "Next Port: Conch Bay" (QuestService migrates old saves)
-Q.SaveVersion = 3 -- v2: Bay Serpent step inserted at 12; v3: Boar Hunt inserted at 10
+Q.SaveVersion = 4 -- v2: Bay Serpent step inserted at 12; v3: Boar Hunt inserted at 10; v4: Buy a ship at 12 (0.1.394)
+
+-- v2 prologue ids (before the Ship step): pro.i of a v2 save -> step id -> new index (QuestService.migratePro)
+Q.ProOld2 = {}
+for origin, ch in pairs(Q.Prologue) do
+	local ids = {}
+	for _, s in ipairs(ch) do
+		if not s.ship then
+			table.insert(ids, s.id)
+		end
+	end
+	Q.ProOld2[origin] = ids
+end
 
 Q.ById = {}
 for i, s in ipairs(Q.Main) do

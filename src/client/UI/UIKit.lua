@@ -2306,6 +2306,7 @@ function UI.TabBar(parent, tabs, current, onPick, height)
 			onPick(t[1])
 		end)
 		holder.LayoutOrder = i
+		UI.GuideTag(btn, "Tab:" .. tostring(t[1])) -- QuestGuide (0.1.394: the Shipwright's BUY A SHIP tab)
 		btn.TextScaled = false
 		btn.TextSize = tsz -- (pixel font: PixelUI.TEXT_SCALE, set after PixelUI ran)
 		btn:SetAttribute("PxDone", true) -- (already final: PixelUI must not scale it again)

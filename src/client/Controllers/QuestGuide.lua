@@ -21,6 +21,7 @@ local Quests = require(Shared.Config.Quests)
 local State = require(script.Parent.Parent.State)
 local UI = require(script.Parent.Parent.UI.UIKit)
 local Hotkeys = require(script.Parent.Hotkeys)
+local Settings = require(script.Parent.Settings)
 
 local QG = {}
 local player = Players.LocalPlayer
@@ -133,6 +134,30 @@ local function bottleChain()
 	}
 end
 CHAINS.Launch = bottleChain
+
+-- 0.1.394 (owner): "A Ship of Your Own": the quest arrow walks you to the Shipwright; in his window the frame goes on
+-- BUY A SHIP, then on the Dinghy's BUY
+CHAINS.Ship = function()
+	return {
+		{ id = "Tab:buy", label = "BUY A SHIP", win = { "Shipyard" } },
+		{ id = "ShipBuy:Dinghy", label = "BUY THE DINGHY", win = { "Shipyard" } },
+	}
+end
+
+-- 0.1.394 (owner: "หลังจากทำเควสแรกเสร็จค่อยได้แผนที่ จากนั้นค่อยไกด์ว่าให้ลองเปิดแผนที่"): once the Sea Chart is on the
+-- hotbar of a new character (p.tools is a table), the frame points at it until the map has been opened once
+-- (Settings.Values.mapTried, set by HeldMap.Open). It runs when the quest step has no chain of its own.
+local function mapChain()
+	local p = State.profile
+	if not p or type(p.tools) ~= "table" or not p.tools.SeaChart or Settings.Values.mapTried then
+		return nil
+	end
+	return {
+		{ id = "Hotbar:SeaChart", label = function()
+			return "OPEN YOUR MAP"
+		end },
+	}
+end
 CHAINS.Arrive = function(step)
 	if step.prologue then -- the Origin prologue's "sail to Daybreak" step (TutorialHints shows its keys too)
 		return bottleChain()
@@ -449,7 +474,7 @@ local function draw()
 end
 
 -- the chain for the current quest step, nil = nothing to guide
-local function chainNow()
+local function questChain()
 	local q = State.quest
 	local step = q and Quests.ById[q.id or ""]
 	if not step or not step.goal or q.done then
@@ -462,6 +487,14 @@ local function chainNow()
 	local fn = CHAINS[step.goal.kind]
 	local chain = fn and fn(step) or nil
 	return chain, step, q
+end
+
+local function chainNow()
+	local chain, step, q = questChain()
+	if chain then
+		return chain, step, q
+	end
+	return mapChain(), step, q -- 0.1.394: "open your map" when the step has nothing to frame
 end
 
 -- other guides use the same frame: TutorialHints points at the touch control a training step teaches (JUMP, DASH,

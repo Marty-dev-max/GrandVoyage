@@ -5361,8 +5361,18 @@ function Ship.Start()
 			return false
 		end
 		local pk = R.DataService.Get(player)
-		if pk and pk.kitPending and not ship then
-			return false, "You have no ship yet: your teacher will hand it over" -- C3 (TutorialService.GiveKit)
+		-- C3 / 0.1.394 (owner): new characters own no ship until they buy one from a Shipwright (that hands over the
+		-- bottle, TutorialService.GiveBottle); an old save (tools = nil) owns both
+		if pk and not ship and (not R.QuestService.HasShip(pk) or (type(pk.tools) == "table" and not pk.tools.ShipBottle)) then
+			return false, "You have no ship yet: buy one from the Shipwright"
+		end
+		if pk and not ship and not pk.ships[pk.activeShip or 1] then
+			for s = 1, 3 do -- (the active slot is empty: use the first ship you own)
+				if pk.ships[s] then
+					pk.activeShip = s
+					break
+				end
+			end
 		end
 		local spot = type(data) == "table" and typeof(data.pos) == "Vector3" and data.pos or nil
 		if spot and not ship then

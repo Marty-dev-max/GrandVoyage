@@ -8,6 +8,8 @@
 --   * The mini boss step: the island's own one, or a personal copy near its spot when that one is dead.
 --   * The kit (owner 8 Dec): new characters start without the Sea Chart + Ship in a Bottle (p.tools = {} for
 --     Hotbar.HasTool, p.kitPending = still to hand over; ShipService refuses to summon); a `kit` step hands them over (GiveKit).
+--     0.1.394 (owner): the chart comes when the FIRST quest step of a chain is done (QuestGuide then points at it), and
+--     new characters own NO ship: they buy the Dinghy from a Shipwright, which hands over the bottle (GiveBottle).
 --   * Skip: an account that finished the training once (acct record tutDone) is offered "Skip the training?".
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -64,12 +66,28 @@ function TS.GiveKit(player, quiet)
 	end
 	p.kitPending = nil
 	-- Hotbar.HasTool: a table = only the tools set true; they take the next free hotbar slot by themselves
+	-- (0.1.394: the chart only; the bottle comes with your first ship, GiveBottle)
 	if type(p.tools) == "table" then
-		p.tools.ShipBottle, p.tools.SeaChart = true, true
+		p.tools.SeaChart = true
 	end
 	R.PlayerService.MarkDirty(player)
 	if not quiet then
-		Net.Push(player, "Banner", { title = "🧭 Sea Chart + ⛵ Ship in a Bottle", subtitle = "They are on your hotbar now: pick the bottle and uncork it on open water." })
+		Net.Push(player, "Banner", { title = "🧭 Sea Chart", subtitle = "It is on your hotbar now: pick it to look at the map." })
+	end
+	return true
+end
+
+-- 0.1.394: the Ship in a Bottle, with the first ship you own (ShipyardService BuyShipPreset, or the quest's Ship step
+-- for a save that had its ship already). true = handed over now.
+function TS.GiveBottle(player, quiet)
+	local p = profileOf(player)
+	if not p or type(p.tools) ~= "table" or p.tools.ShipBottle then
+		return false
+	end
+	p.tools.ShipBottle = true
+	R.PlayerService.MarkDirty(player)
+	if not quiet then
+		Net.Push(player, "Banner", { title = "⛵ Ship in a Bottle", subtitle = "Your ship is corked in a bottle on your hotbar: pick it and uncork it on open water." })
 	end
 	return true
 end
@@ -561,7 +579,7 @@ function TS.OnStepDone(player, s)
 	if not p or not s then
 		return
 	end
-	if s.kit then
+	if s.kit or s.tut == 1 or s.id == "T01" then -- 0.1.394 (owner): the map after the first quest step
 		TS.GiveKit(player)
 	end
 	if s.tut == 7 then
@@ -577,7 +595,10 @@ end
 -- a new character (OriginService.Apply)
 function TS.NewCharacter(d)
 	d.kitPending = true
-	d.tools = {} -- no Sea Chart / Ship in a Bottle until GiveKit (Shared/Modules/Hotbar.HasTool)
+	d.tools = {} -- no Sea Chart / Ship in a Bottle until GiveKit / GiveBottle (Shared/Modules/Hotbar.HasTool)
+	-- 0.1.394 (owner: "ยังไม่ต้องได้เรือตั้งแต่แรก ซื้อปุ๊บถึงค่อยได้ขวดเรือเข้ามา"): no free starter boat; the first ship is
+	-- bought from a Shipwright (quest step "A Ship of Your Own", ShipPresets Dinghy price)
+	d.ships = {}
 	d.tut = { safe = true }
 end
 
@@ -588,6 +609,9 @@ function TS.Release(player)
 		return
 	end
 	TS.GiveKit(player, true)
+	if R.QuestService.HasShip(p) then
+		TS.GiveBottle(player, true)
+	end
 	tutOf(p).done = true
 	endSafe(player, p)
 	clearYard(player)

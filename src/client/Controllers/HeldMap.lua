@@ -531,6 +531,9 @@ function HeldMap.Open()
 	open, busy = true, true
 	token += 1
 	local my = token
+	if not Settings.Values.mapTried then
+		Settings.Set("mapTried", true) -- 0.1.394: QuestGuide's "OPEN YOUR MAP" frame is done
+	end
 	drawChart()
 	local skin = skinColor()
 	for _, h in ipairs(hands) do

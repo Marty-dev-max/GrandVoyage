@@ -206,7 +206,9 @@ local function galleon()
 end
 
 P.List = {
-	{ id = "Dinghy", name = "Dinghy", desc = "A nimble little boat for one or two sailors.", design = dinghy() },
+	-- 0.1.394 (owner: "ราคาเรือ Dinghy ไม่ต้องแพงมาก ให้ซื้อได้หลังจากจบเควสเกาะแรก"): new characters start without a ship and
+	-- buy this one as their first; a flat price (no Wood) that every Origin's first island pays for (P.PriceOf)
+	{ id = "Dinghy", name = "Dinghy", desc = "A nimble little boat for one or two sailors.", design = dinghy(), price = { beli = 1500 } },
 	{ id = "Sloop", name = "Sloop", desc = "A decked sloop: captain's cabin under the helm, cargo hold, crew quarters with a galley stove, four guns, two masts.", design = sloop() },
 	{ id = "Galleon", name = "Galleon", desc = "A war galleon: captain's cabin, crew quarters with four bunks, galley stove, cargo hold, eight guns, three masts.", design = galleon() },
 }
@@ -513,6 +515,11 @@ function P.Cost(design)
 		end
 	end
 	return { beli = beli, Wood = wood }
+end
+
+-- what a preset sells for at the Shipwright: its flat price (Dinghy), else its blocks
+function P.PriceOf(e)
+	return e.price and table.clone(e.price) or P.Cost(e.design)
 end
 
 -- self-check: every preset survives the server's sanitize, floats, stays upright and can sail

@@ -296,25 +296,25 @@ add("Evasive", "SFX", 0.7, "", { id = "rbxassetid://9126229255" }) -- Whoosh By 
 -- 0.1.336 sand ramps: a hull grinding over the sand under an island (ShipScrape FX, ShipService shallow water)
 add("ShipScrape", "SFX", 0.75, "", { id = "rbxassetid://9120958412", pitch = 0.75, rolloff = 260 }) -- Wood Scrape Gritty Sliding On Ground Dirt 2 (ProSoundEffects)
 
--- ===== 0.1.329-remake sound system (owner): keys still waiting for a Creator Store id =====
--- NEVER guess an id (a made-up number plays nothing or is not allowed in this game). "rbxassetid://0" = not picked yet:
--- Audio skips it silently, and the caller keeps playing the old sound meanwhile (Audio.Pick). To fill one: Studio ->
--- Toolbox -> Audio (or create.roblox.com/store/audio), search the keywords below, play it, copy its id, replace the 0.
--- Full list with Thai notes: docs/Sound-Keywords.md. `use` = 2D (UI, heard everywhere) or 3D (at a character / skill).
-local TODO = "rbxassetid://0"
+-- ===== 0.1.329-remake sound system keys, filled 0.1.386 with real Creator Store recordings =====
+-- All ProSoundEffects (verified creator, free, licensed for every Roblox game), found with
+-- apis.roblox.com/toolbox-service/v1/marketplace/3?keyword=... and checked with /v1/items/details (creator + length).
+-- NEVER guess an id: a key with no good match stays "rbxassetid://0" (Audio skips it silently, callers keep the old
+-- sound via Audio.Pick). Keywords per key: docs/Sound-Keywords.md. `use` = 2D (UI) or 3D (at a character / skill).
+-- Bright takes are pitched down and/or `warm` (high-cut EQ) because the owner dislikes shrill sounds.
 -- Combat + Toki
-add("ParryClash", "SFX", 0.85, "", { id = TODO, vary = 0.06, rolloff = 220, use = "3D" }) -- search: "sword clash metal parry" / "blade clang ring"; replaces ShieldBlock on a PARRY
--- Fruits (one release sound per element; GroundSlam layers under ground blasts)
-add("FruitCharge", "SFX", 0.6, "", { id = TODO, use = "3D" }) -- search: "power charge up energy" / "magic charge rising"; while a fruit skill is held
-add("FireRelease", "SFX", 0.75, "", { id = TODO, vary = 0.05, rolloff = 320, use = "3D" }) -- search: "fire burst whoosh" / "flame blast"; Blaze skills
-add("IceRelease", "SFX", 0.75, "", { id = TODO, vary = 0.05, rolloff = 320, use = "3D" }) -- search: "ice freeze crack" / "frost magic burst"; no ice fruit yet (ready for one)
-add("LightningRelease", "SFX", 0.8, "", { id = TODO, vary = 0.05, rolloff = 450, use = "3D" }) -- search: "electric zap lightning strike" / "thunder bolt magic"; lightning skills (weather thunder keeps ThunderCrack)
-add("LightRelease", "SFX", 0.7, "", { id = TODO, vary = 0.05, rolloff = 320, use = "3D" }) -- search: "light beam laser shimmer" / "holy magic shine"; Ward's Prism Lance
-add("GroundSlam", "SFX", 0.85, "", { id = TODO, vary = 0.05, rolloff = 420, use = "3D" }) -- search: "ground slam impact explosion" / "earth smash heavy"; fruit ground blasts
+add("ParryClash", "SFX", 0.8, "", { id = "rbxassetid://9119747138", pitch = 0.92, vary = 0.06, rolloff = 220, use = "3D" }) -- Sword Impact 202 (1 s); replaces ShieldBlock on a PARRY
+-- Fruits (one release sound per element; GroundSlam layers under real ground slams)
+add("FruitCharge", "SFX", 0.5, "", { id = "rbxassetid://9117887793", pitch = 0.85, warm = true, use = "3D" }) -- Power Up Sweeteners 8 (4 s, cut on release); while a fruit skill is held
+add("FireRelease", "SFX", 0.7, "", { id = "rbxassetid://9117985933", pitch = 0.95, vary = 0.05, rolloff = 320, use = "3D" }) -- Pyro Fire Ball Burst 7 (2 s); Blaze skills
+add("IceRelease", "SFX", 0.65, "", { id = "rbxassetid://9125611419", pitch = 0.9, vary = 0.05, rolloff = 320, use = "3D" }) -- Ice Freeze Large Piece Crackles Liquid Nitro (2 s); no ice fruit yet
+add("LightningRelease", "SFX", 0.7, "", { id = "rbxassetid://9116276946", pitch = 0.9, warm = true, vary = 0.05, rolloff = 450, use = "3D" }) -- Lightning Flashes Quick Electrical Bursts 21 (2 s); lightning skills (weather thunder keeps ThunderCrack)
+add("LightRelease", "SFX", 0.6, "", { id = "rbxassetid://9125647212", pitch = 0.9, warm = true, vary = 0.05, rolloff = 320, use = "3D" }) -- Magic Whooshes Pass Bys Metallic Shimmering (3 s); Ward's Prism Lance
+add("GroundSlam", "SFX", 0.8, "", { id = "rbxassetid://9125893684", vary = 0.05, rolloff = 420, use = "3D" }) -- Sandy Whoosh Impact Big Earth Crumble Groan (4 s); Bounce Axe + Flame Pillar
 -- Movement
-add("Dash", "SFX", 0.45, "", { id = TODO, vary = 0.06, rolloff = 160, use = "3D" }) -- search: "fast whoosh dash" / "quick swoosh air"; Q dash (Whoosh until filled)
-add("SkyStep", "SFX", 0.5, "", { id = TODO, vary = 0.06, rolloff = 160, use = "3D" }) -- search: "air jump puff" / "double jump whoosh"; a mid-air step (no air-step move yet)
+add("Dash", "SFX", 0.45, "", { id = "rbxassetid://9120718279", vary = 0.06, rolloff = 160, use = "3D" }) -- Whoosh Fast Swish By 1 (2 s); Q dash
+add("SkyStep", "SFX", 0.5, "", { id = "rbxassetid://9113840530", vary = 0.06, rolloff = 160, use = "3D" }) -- Cloth Whooshes Pass Bys Light And Air Wind 1 (2 s); a mid-air step (no air-step move yet)
 -- UI + system
-add("FruitEat", "SFX", 0.6, "", { id = TODO, use = "3D" }) -- search: "eating fruit bite crunch" / "apple bite chew"; eating a Cursed Fruit (bite layer)
+add("FruitEat", "SFX", 0.6, "", { id = "rbxassetid://9113138343", use = "3D" }) -- Apple Chew 1 (2 s); eating a Cursed Fruit (bite + chew)
 
 return S

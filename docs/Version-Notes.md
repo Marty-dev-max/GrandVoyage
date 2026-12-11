@@ -5735,3 +5735,17 @@ New version notes go at the END of the remake section.
     (79 R$, productId 3743051667) created with Studio MCP open_cloud_invoke POST /developer-products/v2/universes/<id>/developer-products
     (multipart, scope developer-product:write, granted by the owner in Assistant MCP Permissions); ids set in Config/Store.
     The Legend Rewind POST returned "Target is not reachable" but the product WAS created: list before retrying (no duplicates).
+  * 0.1.386-remake (sound lane; owner: "find the 10 sounds that are still 0"): every 0.1.329 placeholder in
+    Config/Sounds now has a real ProSoundEffects recording (verified creator, free, SoundEffect; searched with
+    toolbox-service marketplace/3, checked with /v1/items/details): ParryClash 9119747138 Sword Impact 202, FruitCharge
+    9117887793 Power Up Sweeteners 8, FireRelease 9117985933 Pyro Fire Ball Burst 7, IceRelease 9125611419 Ice Freeze
+    Large Piece Crackles Liquid Nitro, LightningRelease 9116276946 Lightning Flashes Quick Electrical Bursts 21,
+    LightRelease 9125647212 Magic Whooshes Pass Bys Metallic Shimmering, GroundSlam 9125893684 Sandy Whoosh Impact Big
+    Earth Crumble Groan, Dash 9120718279 Whoosh Fast Swish By 1, SkyStep 9113840530 Cloth Whooshes Pass Bys Light And
+    Air Wind 1, FruitEat 9113138343 Apple Chew 1. Bright takes pitched 0.85-0.95 and the charge / lightning / light ones
+    `warm` (owner dislikes shrill). With ids in, Audio.Pick switches every caller to the new key at pitch 1 (Dash
+    Whoosh 1.15 -> Dash, parry ShieldBlock -> ParryClash, fruit bite PunchHit 1.9 -> Apple Chew). VFX: GroundSlam no
+    longer layers under every GroundAoE fruit skill (it would have rumbled under Smoke Screen / Oil Slick / Cinder
+    Rain, and the old check sat inside the fruit-element branch so only Blaze ever reached it): `GROUND_SLAM` =
+    F_BounceAxe (delayed 0.62 s = Bounce_Axe strike) + F_FlamePillar. IceRelease and SkyStep still have no caller (no ice
+    fruit, no air-step move). Nobody could listen here: picked by name + length only, listen check queued with S2 QA.

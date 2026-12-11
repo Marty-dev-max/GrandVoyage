@@ -2722,9 +2722,11 @@ handlers.Repair = function(d)
 end
 
 -- 0.1.329 fruit skill id -> its element release key (Config/Sounds). Blaze = fire, Ward's Prism Lance = light;
--- IceRelease waits for an ice fruit. Ground-blast kinds (GroundAoE) also get the GroundSlam layer.
+-- IceRelease waits for an ice fruit. 0.1.386: GroundSlam only under skills that really hit the ground (a crumbling
+-- earth boom sounded wrong under smoke / oil / ash clouds), delayed to the clip's strike (AnimClips Bounce_Axe 0.62)
 local FRUIT_ELEMENT = { Blaze = "FireRelease" }
 local SKILL_ELEMENT = { F_PrismLance = "LightRelease" }
+local GROUND_SLAM = { F_BounceAxe = 0.62, F_FlamePillar = 0 }
 local fruitSkillInfo
 local function skillInfo(id)
 	if not fruitSkillInfo then
@@ -2743,10 +2745,6 @@ end
 local function fruitSkillSound(id)
 	local info = skillInfo(id)
 	return info and info.key
-end
-local function groundSkill(id)
-	local info = skillInfo(id)
-	return info ~= nil and info.kind == "GroundAoE"
 end
 
 -- Sounds tied to effects (3D positioned)
@@ -2800,11 +2798,12 @@ local fxSounds = {
 		end
 		-- 0.1.329 fruit skills: an element release sound (Config/Sounds, filled by the owner) + a slam under ground blasts;
 		-- until an id is pasted the old MagicCast plays, exactly as before
+		local slamAt = type(d.skill) == "string" and GROUND_SLAM[d.skill]
+		if slamAt and Audio.Has("GroundSlam") then
+			task.delay(slamAt, Audio.Play3D, "GroundSlam", typeof(d.to) == "Vector3" and d.to or d.from)
+		end
 		local fruitKey = fruitSkillSound(d.skill)
 		if fruitKey then
-			if Audio.Has("GroundSlam") and groundSkill(d.skill) then
-				Audio.Play3D("GroundSlam", typeof(d.to) == "Vector3" and d.to or d.from)
-			end
 			return Audio.Pick(fruitKey, "MagicCast"), d.from
 		end
 		if d.fx == "CycloneCall" or d.fx == "Tornado" or d.fx == "Wind" then

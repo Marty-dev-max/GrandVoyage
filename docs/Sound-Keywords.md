@@ -12,7 +12,8 @@
 
 ห้ามเดาเลข id เด็ดขาด: id ที่เดามาจะไม่มีเสียง หรือเกมไม่มีสิทธิ์ใช้
 key ที่ยังเป็น `rbxassetid://0` จะไม่มีเสียงและไม่มี error ใน Output
-ระหว่างที่ยังไม่ได้ใส่ id เกมจะเล่นเสียงเดิมแทน (คอลัมน์ "ตอนนี้เล่น")
+ระหว่างที่ยังไม่ได้ใส่ id เกมจะเล่นเสียงเดิมแทน
+0.1.386: ทั้ง 10 key ใส่ id จริงของ ProSoundEffects แล้ว (ใช้ได้ทุกเกม) ถ้าฟังแล้วไม่ชอบ ค้นคำในตารางแล้วเปลี่ยนเลขได้เลย
 
 **2D** = เสียง UI ได้ยินเท่ากันทุกที่ / **3D** = เสียงออกจากตัวละครหรือจุดที่ใช้สกิล ยิ่งไกลยิ่งเบา
 
@@ -25,7 +26,7 @@ key ที่ยังเป็น `rbxassetid://0` จะไม่มีเส�
 | `Whoosh` | 3D | punch whoosh swing, fast swing air | มี id แล้ว (เสียงเหวี่ยงหมัด) |
 | `Slash` | 3D | sword slash swing whoosh, blade swing | มี id แล้ว (เสียงเหวี่ยงดาบ) |
 | `SliceHit` / `SliceCut` | 3D | sword slice hit, blade cut flesh | มี id แล้ว |
-| `ParryClash` | 3D | sword clash metal parry, blade clang ring | **ยังไม่มี** -> ShieldBlock (pitch สูง) |
+| `ParryClash` | 3D | sword clash metal parry, blade clang ring | ใส่แล้ว (0.1.386): Sword Impact 202 (9119747138) |
 | `TokiArmament` | 3D | power up armor activate, dark energy harden | มี id แล้ว (เปิดเกราะ Toki) |
 | `TokiObservation` | 3D | magic shimmer sense, sixth sense tone | มี id แล้ว |
 | `Evasive` | 3D | dodge whoosh, quick evade swoosh | มี id แล้ว (หลบด้วยสัมผัส) |
@@ -36,12 +37,12 @@ key ที่ยังเป็น `rbxassetid://0` จะไม่มีเส�
 
 | Key | ใช้ | คำค้นหา | สถานะ / ตอนนี้เล่น |
 |---|---|---|---|
-| `FruitCharge` | 3D | power charge up energy, magic charge rising | **ยังไม่มี** -> เงียบ (ตอนกดค้างสกิลผล) |
-| `FireRelease` | 3D | fire burst whoosh, flame blast | **ยังไม่มี** -> MagicCast (สกิล Blaze) |
-| `IceRelease` | 3D | ice freeze crack, frost magic burst | **ยังไม่มี** -> ยังไม่มีผลน้ำแข็ง (เตรียมไว้) |
-| `LightningRelease` | 3D | electric zap lightning strike, thunder bolt magic | **ยังไม่มี** -> ThunderCrack (สกิลสายฟ้า) |
-| `LightRelease` | 3D | light beam laser shimmer, holy magic shine | **ยังไม่มี** -> MagicCast (Prism Lance ของ Ward) |
-| `GroundSlam` | 3D | ground slam impact explosion, earth smash heavy | **ยังไม่มี** -> เงียบ (เสียงเสริมใต้สกิลระเบิดพื้น) |
+| `FruitCharge` | 3D | power charge up energy, magic charge rising | ใส่แล้ว (0.1.386): Power Up Sweeteners 8 (9117887793) |
+| `FireRelease` | 3D | fire burst whoosh, flame blast | ใส่แล้ว (0.1.386): Pyro Fire Ball Burst 7 (9117985933) |
+| `IceRelease` | 3D | ice freeze crack, frost magic burst | ใส่แล้ว (0.1.386): Ice Freeze Large Piece Crackles Liquid Nitro (9125611419), ยังไม่มีผลน้ำแข็งที่เรียกใช้ |
+| `LightningRelease` | 3D | electric zap lightning strike, thunder bolt magic | ใส่แล้ว (0.1.386): Lightning Flashes Quick Electrical Bursts 21 (9116276946) |
+| `LightRelease` | 3D | light beam laser shimmer, holy magic shine | ใส่แล้ว (0.1.386): Magic Whooshes Pass Bys Metallic Shimmering (9125647212) |
+| `GroundSlam` | 3D | ground slam impact explosion, earth smash heavy | ใส่แล้ว (0.1.386): Sandy Whoosh Impact Big Earth Crumble Groan (9125893684), เฉพาะ Bounce Axe + Flame Pillar |
 | `ChargeUp` | 3D | charge up hum | มี id แล้ว (มอนสเตอร์ง้างตี, ชาร์จหมัดหนัก) |
 | `Explosion` / `FinisherBoom` | 3D | explosion boom, impact boom | มี id แล้ว |
 
@@ -49,8 +50,8 @@ key ที่ยังเป็น `rbxassetid://0` จะไม่มีเส�
 
 | Key | ใช้ | คำค้นหา | สถานะ / ตอนนี้เล่น |
 |---|---|---|---|
-| `Dash` | 3D | fast whoosh dash, quick swoosh air | **ยังไม่มี** -> Whoosh (ปุ่ม Q) |
-| `SkyStep` | 3D | air jump puff, double jump whoosh | **ยังไม่มี** -> ยังไม่มีท่ากระโดดกลางอากาศ (เตรียมไว้) |
+| `Dash` | 3D | fast whoosh dash, quick swoosh air | ใส่แล้ว (0.1.386): Whoosh Fast Swish By 1 (9120718279) |
+| `SkyStep` | 3D | air jump puff, double jump whoosh | ใส่แล้ว (0.1.386): Cloth Whooshes Pass Bys Light And Air Wind 1 (9113840530), ยังไม่มีท่ากระโดดกลางอากาศที่เรียกใช้ |
 
 ## UI + ระบบ
 
@@ -58,7 +59,7 @@ key ที่ยังเป็น `rbxassetid://0` จะไม่มีเส�
 |---|---|---|---|
 | `UIClick` | 2D | button click, ui click soft | มี id แล้ว |
 | `UIOpen` / `UIClose` | 2D | menu open whoosh, ui pop open / menu close | มี id แล้ว |
-| `FruitEat` | 3D | eating fruit bite crunch, apple bite chew | **ยังไม่มี** -> PunchHit pitch สูง (ตอนกัดผล) |
+| `FruitEat` | 3D | eating fruit bite crunch, apple bite chew | ใส่แล้ว (0.1.386): Apple Chew 1 (9113138343) |
 | `LevelUp` | 3D | level up fanfare, achievement chime | มี id แล้ว |
 
 ## สำหรับโค้ด (SoundManager = `Controllers/Audio.lua`)

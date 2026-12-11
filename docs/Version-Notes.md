@@ -6421,3 +6421,50 @@ New version notes go at the END of the remake section.
       mark, not by moving the main arrow.
     - Checked offline: selene 0 errors, test.luau ALL CHECKS PASSED (GameConfig.BoardGuide), ui_harness PC + phone NO
       RUNTIME ERRORS. Not checked in Studio (OWNER PUBLISH active): the pin, the glance, the skip.
+  * 0.1.436-remake (owner, 12 Dec, combat lane: hit-stun + downed + carry + execute; worktree elastic-northcutt):
+    - Hit-stun = `Services/HitStunService` (GameConfig.HitStun). Every landed blow stuns: player hit by a player 0.5 s,
+      by a monster 0.3 s, monster hit by a player 0.55 s (bosses, mini-bosses, sea / chain / static mobs never).
+      Each chained hit lasts x Decay (0.9) while the chain is younger than Window; hit MaxChain (player 4, mob 5) =
+      poise break: "BREAK FREE!" / "UNSHAKEN", free at once, Immune 2-2.5 s (no stunlock). Player: attr
+      HitStunUntil + "HitStun" push -> `Controllers/CarryExecute` freezes walk / jump (hum attr HitStunned, read by
+      Combat busyHands, Sprint, Parkour). Server refuses Attack / Swing / CastSkill / Dash / hold skills while stunned,
+      carrying or executing (`CombatService.Busy`). A queued strike is dropped if its owner got stunned between the
+      swing and the strike frame (hitLater / boxStrike via `HS.Since`; monsters: MS.Swing checks mob.flinchAt). A
+      blocked hit does not stun.
+    - Downed pose: the old KnockdownService ragdoll swapped Motor6Ds for BallSockets, which did nothing on these R15
+      rigs (joints are AnimationConstraints), so the body just tumbled. Now `ExecuteService.PoseDowned` puts the root
+      on the ground under it (raycast, characters excluded), anchors it (or welds it to a moving deck: DownedWeld) and
+      plays `Downed_Idle` (kneel, head down). Attr DownedPose; stand up / revive undoes it (`ES.OnStandUp`). The
+      client setRagdoll (Physics state) in init.client is unchanged.
+    - Carry (V, `Carry` request): nearest downed player in Carry.Reach 8 who is in your party or a legal PvP target
+      (CanFight + no safe zone). Victim massless + no-collide, PlatformStand, Weld CarryWeld on your root
+      (`Executions.CarryOffsetCF`: over the right shoulder, face down), clips Carry_Hold + Carried_Limp, attrs
+      Carrying / CarriedBy, revive prompt off, recovery timer paused. Walk at Carry.SpeedMult 0.72, no swings / skills /
+      dash / sprint. V again = drop 3 studs ahead, back to the kneel pose. Ends by itself when either side dies,
+      stands up, sits, swims or starts an execution.
+    - Execute (B, `Execute` request): downed PvP target only (both PvP on, neither in a safe zone, never a party
+      member), in Execute.Reach 8, on solid ground. Set by the executor's weapon (`Config/Executions` E.ByWeapon,
+      WeaponInfo.TypeOf / Projectiles): Fists = straddle, 3 punches, two-hand hammer fist; Kicks = 3 side kicks to
+      the face of the kneeling enemy + axe kick; Blade (Sword/Dual/Tri) = draw cut at the neck of the kneeling enemy,
+      white flash, the victim slumps (no gore); Staff = overhead strike on the head; Shoot (Slingshot / any shooter)
+      = point-blank shot to the face; Hammer = smash on the head of the enemy lying down; Powder = powder thrown in
+      the face of the enemy lying down. Executor placed at the set's offset, welded to the victim root, paired clips
+      Exec_<Set> / ExecV_<Set> start together (`Execute` FX, ReliableFX), kill on the set's `kill` time ("Executed"
+      push = YOU DIED screen, PvPService.OnPlayerKilled), cleanup at `length`. A hit on the executor cancels it
+      ("INTERRUPTED!", Execute.CancelOnHit). Client FX: sparks / smoke / flash + hit sound on every `hits` time, impact
+      frame for the two players involved.
+    - Monsters: KnockdownService.TryExecute (the 4 s telegraph) now plays a finisher too: beasts `Mon_Execute`
+      (a finishing pounce) with the victim on ExecV_Staff, R15 fighters (MobFighter) the set of their weapon.
+      Hitting the monster during the wind-up still cancels it (MobCancel). A carried / being-executed player cannot
+      be taken by a monster.
+    - Keys: Hotkeys context actions (`ctx = true`): Carry V, Execute B share their key with another action and are
+      tried first; the handler returns false when nobody downed is in reach, so V still casts skill 3. Rebindable in
+      Controls. Card "[V] CARRY / DROP  [B] EXECUTE" (bottom centre on PC, clickable; phone: CARRY / EXECUTE buttons
+      above BLOCK) shows only while one is possible.
+    - Clips (AnimClips "EXECUTIONS + CARRY + DOWNED", priority Action3 / Action4): Downed_Idle, Carry_Hold, Carried_Limp,
+      Exec_* / ExecV_* x7, Mon_Execute, uploaded to Config/Animations (owner account, open_cloud_invoke). Victim
+      clips have no `strike` (swing_audit treats a strike as an attack clip). Pose previews:
+      `tools/export_pose.luau` specs "EXEC:<Set>@t", "CARRY@t", "CARRYV@t", "&spec" (same tile), "#x,y,z,ry".
+    - Checked offline: selene 0 errors, test.luau ALL CHECKS PASSED, ui_harness PC + phone NO RUNTIME ERRORS,
+      swing_audit all good, key-frame renders in the coordinator notes folder carry-execute/. Not checked in Studio
+      (OWNER PUBLISH active): the stun feel in PvE / PvP, the weld offsets in motion, the monster finisher.

@@ -1493,6 +1493,19 @@ function WB.RemoveStaleMaps(keep)
 	return n
 end
 
+-- 0.1.401: a full rebuild (a place saved with an older WORLD_VERSION) takes 40-60 s. Between the voxel terrain's own
+-- yields the island layouts, Voxelize, the Crimson Wall and the final parenting of ~200k parts ran in one stretch, and
+-- on a busy PC that stretch passed the script timeout ("Script timeout: exhausted allowed execution time"): Init
+-- died and no save ever loaded. Build now yields between its steps (and Init right after it). The Lune bake has no
+-- `task`: there it does nothing.
+local lastBreath = 0
+local function breathe(force)
+	if (force or os.clock() - lastBreath > 0.5) and typeof(task) == "table" and task.wait then
+		task.wait()
+		lastBreath = os.clock()
+	end
+end
+
 function WB.Build()
 	if not workspace:FindFirstChild("Handmade") then
 		local hm = Instance.new("Folder")
@@ -1526,28 +1539,35 @@ function WB.Build()
 	-- so clients joined mid-build and cached islands / NPCs at their raw spot before placeIsland moved + scaled them
 	-- (WorldCull hid island ground by a stale centre, NpcZones rings stood where the shop NPCs no longer were).
 	Kit.parent = world
+	breathe(true)
 	buildOcean(world)
 	buildSeaFloor(world)
+	breathe(true)
 	for _, island in ipairs(IslandsCfg.List) do
 		buildIsland(island)
+		breathe(true)
 	end
 	buildForts()
 	buildIslets(world)
+	breathe(true)
 	-- v0.24.0 (owner): everything round or sloped becomes blocks (World/Voxelize)
 	local okVox, voxErr = pcall(require(script.Parent.Voxelize).Run, world)
 	if not okVox then
 		warn("[WorldBuilder] voxelize failed:", voxErr)
 	end
+	breathe(true)
 	-- v0.25.112 (owner): lift pieces off coplanar faces so nothing z-fights (World/DeFlicker)
 	local okDf, dfErr = pcall(require(script.Parent.DeFlicker).Run, world)
 	if not okDf then
 		warn("[WorldBuilder] deflicker failed:", dfErr)
 	end
+	breathe(true)
 	-- W1 wall v2: after Voxelize / DeFlicker (thousands of plain blocks they never need to look at)
 	local okRl, rlErr = pcall(buildRedLine, world)
 	if not okRl then
 		warn("[WorldBuilder] Crimson Wall failed:", rlErr)
 	end
+	breathe(true)
 	-- 0.1.204 (z-fight audit): the wall's ledges share the side planes of their drums and the drums the
 	-- body slab's faces (tools/zfight_audit: ~8k pairs). Seen from 300+ studs, so its lifts are half a stud.
 	local redLine = world:FindFirstChild("RedLine")
@@ -1558,8 +1578,11 @@ function WB.Build()
 		end
 	end
 	setupLighting()
-	world.Parent = workspace
+	breathe(true)
+	world.Parent = workspace -- one big op (~200k parts): start it on a fresh time budget
+	breathe(true)
 	WB.RemoveStaleMaps(world)
+	breathe(true)
 	pcall(require(script.Parent.FlagDress).Run, world) -- 0.1.126: island flags fly their group's emblem
 	return world
 end
@@ -1641,6 +1664,7 @@ end
 function WB.Init(registry)
 	R = registry
 	WB.Build()
+	breathe(true)
 	register()
 	-- v0.25.112 (owner): shop NPCs stand in a glowing ring; walking into it opens their window (client
 	-- Controllers/NpcZones asks, the server checks the player really stands in that NPC's ring)

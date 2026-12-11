@@ -5972,3 +5972,13 @@ New version notes go at the END of the remake section.
     with a `Slot` attribute (phase 2b models), BillboardGui name tag. Pets window: name over stage name, palette
     swatches + RARE COAT, Duck looks line, ability line, Name it / Rename (`UI.AskText`, new in UIKit), Ride (soon) on
     stage-3 mounts. Egg item descriptions updated. Not checked in Studio yet.
+  * 0.1.404-remake (coordinator, urgent: the open Studio place had no World, Play rebuilt it at runtime and Init died with
+    "Script timeout: exhausted allowed execution time" in WB.Build (called from WorldBuilder Init), so no save ever
+    loaded and the slots sat on "Reading your save"). The voxel terrain and DeFlicker yield on their own, but the island
+    layouts, Voxelize, the Crimson Wall, setupLighting and the final `world.Parent = workspace` (~200k parts in one
+    op) ran back to back; with little free RAM (1.5 GB free, Studio 4.1 GB) that stretch passed the timeout.
+    WorldBuilder now has `breathe(force)` (task.wait; nothing in the Lune bake, which has no `task`) and Build calls it
+    after the ocean + sea floor, after every island, after forts / islets, Voxelize, DeFlicker and the Crimson Wall,
+    before and after the big parenting and after RemoveStaleMaps; Init yields once after Build. The map itself is
+    unchanged (WORLD_VERSION stays 76). The owner's place was baked again with World v76 (tools/studio_bake_world.luau)
+    and saved, so a Play does not rebuild it at all.

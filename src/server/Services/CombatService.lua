@@ -5,6 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local ClassesCfg = require(Shared.Config.Classes)
 local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
+local StylesCfg = require(Shared.Config.Styles) -- 0.1.437 style trainers (Arts locks)
+local Islands = require(Shared.Config.Islands)
 local DamageTypes = require(Shared.Config.DamageTypes)
 local MasteryCfg = require(Shared.Config.Mastery)
 local TalentsCfg = require(Shared.Config.Talents)
@@ -1407,6 +1409,12 @@ local function skillLevel(player, p, skill)
 		lv = 1
 	else
 		lv = p.skills[skill.id]
+		-- 0.1.437 (owner): a style's Arts need its trainer's lesson first (Config/Styles)
+		if lv and not StylesCfg.ArtsOpen(p, skill.class) then
+			return nil, StylesCfg.LockText(skill.class, function(id)
+				return Islands.ById[id] and Islands.ById[id].name or id
+			end)
+		end
 	end
 	if not lv then
 		return nil, "Skill not learned"

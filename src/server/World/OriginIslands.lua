@@ -1371,7 +1371,7 @@ local function whetstone(ctx, api)
 	Kit.House(CFrame.lookAt(top, top + Vector3.new(0, 0, 1)), W, D, WHITE, RED, {
 		floorHeight = 12, hollow = "dojo", trim = Color3.fromRGB(60, 40, 34), shutter = Color3.fromRGB(200, 80, 70), stone = STONE, sign = "WHETSTONE DOJO",
 	})
-	api.npc(ctx, "SwordMaster", "Master Ironreed", Color3.fromRGB(230, 90, 80), nil, 0, -56 - Kit.InteriorSpot(D), { SubTitle = "⚔️ Sword Styles", Lift = topY + 1.4 - GROUND }, v(0, 0))
+	api.npc(ctx, "SwordMaster", "Master Ironreed", Color3.fromRGB(230, 90, 80), nil, 0, -56 - Kit.InteriorSpot(D), { SubTitle = "⚔️ Sword Styles", Style = "Swordsman", Lift = topY + 1.4 - GROUND }, v(0, 0))
 	for _, sx in ipairs({ -1, 1 }) do
 		Kit.Flag(ctx.at(sx * 22, -30), RED, 12)
 		Kit.Lamp(ctx.at(sx * 6, -24))

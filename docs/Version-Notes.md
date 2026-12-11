@@ -6468,3 +6468,37 @@ New version notes go at the END of the remake section.
     - Checked offline: selene 0 errors, test.luau ALL CHECKS PASSED, ui_harness PC + phone NO RUNTIME ERRORS,
       swing_audit all good, key-frame renders in the coordinator notes folder carry-execute/. Not checked in Studio
       (OWNER PUBLISH active): the stun feel in PvE / PvP, the weld offsets in motion, the monster finisher.
+  * 0.1.437-remake (owner, 12 Dec, via the top session: style-trainers lane; worktree focused-haibt-eb983a):
+    - Shops sell no weapons and no styles any more: the 7 `*_Plain` weapons (Street Fists, Iron Katana, Twig
+      Slingshot, Deckhand Leg, Wooden Staff, Herb Pouch, Wooden Mallet) left `ItemDB.Shop`. The Mystery Blade gacha
+      left the General Store: only the Loguetown sword shop sells it (role `BladeShop`, keeper "Onepine",
+      `Panels.BladeShop`; server BladeLook / BladeBuy need `NearNPC "BladeShop"`). The shop is a hollow house in
+      Epilogue (house ring 124 slot 5, same rng draws, `opts.blankBack`) with `Kit.BladeShopInterior`: long counter
+      with the keeper behind it, a back-wall rack of sheathed katanas, a barrel of upright swords, a horned helmet over
+      crossed swords, sabres on the side wall, a glass case of pistols.
+    - Styles (`Config/Styles`, `Services/StyleService`): a style = the Arts of one weapon family (Brawler = Fists +
+      Knuckles, Swordsman = Sword / DualSword / TriSword, Sniper, Cook, Navigator, Shipwright = hammer, Doctor).
+      `p.styles[id] = true` once learned, `p.styleGifts[id]` once its trainer handed over the weapon. The lock:
+      `Styles.ArtsOpen(p, classId)` in SkillSets (Arts set skills), CombatService skillLevel (cast refused with
+      `Styles.LockText`) and PlayerService LearnSkill; the Skills window shows the lock line instead of Learn.
+      Signature skills of special weapons (WeaponSkills) are never locked. `p.styles == nil` = everything open.
+    - Start = style: the Origin weapon pick is the style you play (`Styles.ByOrigin`). Fists (`bare = true`) = bare
+      Fists, no Street Fists (the starter Knuckles are taken back, held = "Fists").
+    - Old saves: `Styles.Migrate` once (`p.stylesV = 1`, NOT in the template: reconcile would fill it): Brawler + the
+      style of every weapon owned (gift marked) + the current Arts + every class with progress or learned skills.
+    - Trainers (role `Trainer`, model attribute `Style`, OpenUI carries `style`; `Panels.Trainer`): Dawn Island =
+      Mugi Strawcap (fists; straw hat, red open vest, blue shorts, sandals), Shimotsuki = Master Ironreed (the dojo:
+      `Panels.SwordMaster` gained the LEARN row; role stays SwordMaster with Style = "Swordsman"), Syrup = Fibb
+      Longnose (slingshot; long nose, curls, bandana, overalls, goggles), Baratie = Sanzo Curlbrow (legs; black suit,
+      curly brow, toothpick, NEVER a cigarette and never the name "Black Leg"), Conomi = Nemi Tangerine (staff),
+      Shells Town = Rivet Mallory (hammer, new), Loguetown = Doc Tonic (powders). Every name and line lives in
+      `Styles.Trainers` (IP rule: original names close to the source; change `name` there only). Looks:
+      ModelFactory NPC_LOOK keys Trainer* + new voxelHat kinds strawhat / longnose / curlbrow / tangerine /
+      carpenter / doctor / shopkeep (`MF.NPC(name, color, hat, lookKey)`, `extra.Look`).
+    - Placement without moving any rng draw: Daybreak + Epilogue trainers stand on spots the layout reserved already;
+      ConchBay / Honeyslope / Barracuda / Mikan trainers are added after the chests, by the spawn. WORLD_VERSION 78.
+    - LearnStyle `{ style }` (Net.Handle, 1 s): style id checked against `Styles.List`, the trainer must be in reach
+      (NearNPC 24). Gives the weapon once (bag full = refused), puts it in empty / bare hands, QuestService.Event
+      "Style".
+    - Bug fix (hotbar did not follow a Backpack weapon swap): EquipItem now swaps the hotbar slot of the same Hotbar
+      category to the new weapon (old key hidden); Backpack.Place drags a bag weapon onto the slot in hand -> Hold it.

@@ -410,6 +410,53 @@ local NPC_LOOK = {
 		race = "Tidekin", variant = 1, hair1 = "F4F4F4", hair2 = "C8E6FA", shirt1 = "F08A2A", shirt2 = "FFE0A0",
 		pants1 = "2A6E8C", pants2 = "FFE0A0", shoes1 = "8C6E46", shoes2 = "462C1E", skin = "FFE2C4",
 	},
+	-- 0.1.437 (owner 12 Dec 2026) style trainers + the Rogue Town sword shop (Config/Styles: names there, looks here by
+	-- `look` key so a name swap never touches them). Owner: their LOOKS may resemble the source characters.
+	-- Fist trainer: straw hat, red open vest, blue shorts, sandals, a stitched scar under the left eye
+	TrainerFist = {
+		shirt = "Open Vest", pants = "Shorts", shoes = "Sandals", hat = "strawhat", hair = "Messy", eyes = "Bright",
+		mouth = "Wide Grin", scar = "Stitched Wound", body = 4, hair1 = "1C1A22", hair2 = "1C1A22", shirt1 = "C8282A",
+		shirt2 = "E8B84A", pants1 = "3A5AAE", pants2 = "F2EEE4", shoes1 = "8C6E46", shoes2 = "5A3C28", eyes1 = "1C1A22",
+		skin = "F6D0AA",
+	},
+	-- Slingshot trainer: long nose, curly black hair, bandana, overalls, goggles
+	TrainerSling = {
+		shirt = "Tank", pants = "Overalls", shoes = "Boots", hat = "longnose", hair = "Messy Curls", eyes = "Round",
+		mouth = "Buck Teeth", hair1 = "1C1A22", hair2 = "2A2430", shirt1 = "F2EEE4", shirt2 = "D8C8A0", pants1 = "8A7A4A",
+		pants2 = "5A4A2A", shoes1 = "5A3C28", shoes2 = "3A2618", eyes1 = "1C1A22", skin = "BE8860",
+	},
+	-- Leg-style trainer: blond hair over one eye, curly eyebrow, black suit, blue shirt, toothpick (never a cigarette)
+	TrainerLeg = {
+		shirt = "Open Jacket", pants = "Long Pants", shoes = "Buckle Boots", hat = "curlbrow", hair = "Eye Cover",
+		eyes = "Cool", mouth = "Flat", beard = "Soul Patch", body = 3, hair1 = "F2D27A", hair2 = "D8B050", beard1 = "E0C060",
+		shirt1 = "1C1A22", shirt2 = "3A5A9A", pants1 = "1C1A22", pants2 = "2A2830", shoes1 = "1C1A22", shoes2 = "1C1A22",
+		eyes1 = "3A6AD8", skin = "F6D0AA",
+	},
+	-- Staff trainer: orange hair, blue-and-white blouse, orange skirt, sandals, a tangerine pin + a tangerine on the belt
+	TrainerStaff = {
+		shirt = "Wrap Top", pants = "Skirt", shoes = "Sandals", hat = "tangerine", hair = "Long Waves", eyes = "Doe",
+		mouth = "Smirk", body = 2, hair1 = "F08A2A", hair2 = "D86A18", shirt1 = "F4F4F4", shirt2 = "3A6AD8",
+		pants1 = "F08A2A", pants2 = "F4F4F4", shoes1 = "8C6E46", shoes2 = "5A3C28", eyes1 = "8A5A2A", skin = "F6D0AA",
+	},
+	-- Hammer trainer (Shell Town carpenter, our own): headband, full beard, tank + overalls, a big mallet on his back
+	TrainerHammer = {
+		shirt = "Tank", pants = "Overalls", shoes = "Boots", hat = "carpenter", hair = "Buzz", eyes = "Determined",
+		mouth = "Grin", beard = "Full Beard", body = 5, hair1 = "6A4A30", hair2 = "4A3020", beard1 = "6A4A30",
+		shirt1 = "F2EEE4", shirt2 = "D8C8A0", pants1 = "3C5A8A", pants2 = "2A3A5A", shoes1 = "5A3C28", shoes2 = "3A2618",
+		eyes1 = "5A6A80", skin = "D6A478",
+	},
+	-- Doctor (Rogue Town, our own): white coat, head mirror, round glasses, stethoscope, a medicine bag at the hip
+	TrainerDoctor = {
+		shirt = "Captain Coat", pants = "Long Pants", shoes = "Slippers", hat = "doctor", hair = "Bun", eyes = "Calm",
+		mouth = "Small Smile", hair1 = "E8E8EE", hair2 = "B8BCC8", shirt1 = "F4F4F4", shirt2 = "E07890", pants1 = "5A5A6A",
+		pants2 = "3A3A4A", shoes1 = "E8E0CC", shoes2 = "8C6E46", eyes1 = "5A6A80", skin = "E2C8AA",
+	},
+	-- the Rogue Town sword-shop keeper: topknot, thin moustache, brown work coat + apron
+	BladeShopKeeper = {
+		shirt = "Belted Tunic", pants = "Wide Hakama", shoes = "Sandals", hat = "shopkeep", hair = "Topknot", eyes = "Happy",
+		mouth = "Smile", beard = "Pencil Mustache", hair1 = "2A2430", hair2 = "1C1A22", beard1 = "2A2430", shirt1 = "8A5A3A",
+		shirt2 = "E8D8B0", pants1 = "4A3A30", pants2 = "2A2420", shoes1 = "8C6E46", shoes2 = "5A3C28", skin = "D6A478",
+	},
 	["Harbor Master Vane"] = {
 		shirt = "Captain Coat", pants = "Cargo", shoes = "Tall Boots", hat = "captain", hair = "Long Straight",
 		eyes = "Cool", mouth = "Smirk", mark = "Scar", hair1 = "545662", hair2 = "1C1A22", shirt1 = "1E3A5A",
@@ -480,6 +527,82 @@ local function voxelHat(model, kind)
 		blk(Vector3.new(0.3, 0.6, 0.15), Color3.fromRGB(170, 50, 60), Vector3.new(0.15, top - 0.85, 1.2))
 	elseif kind == "clown" then
 		blk(Vector3.new(0.45, 0.45, 0.45), Color3.fromRGB(255, 40, 40), Vector3.new(0, 5.35, -0.95))
+	-- ===== 0.1.437 style trainers (NPC_LOOK Trainer*) =====
+	-- (head cube: centre y 5.54, 1.75 wide, face at z -0.875; -Z = face, +X = his right; eyes y 5.6 at x +-0.42)
+	elseif kind == "strawhat" then
+		local straw, band = Color3.fromRGB(236, 200, 110), Color3.fromRGB(200, 40, 42)
+		blk(Vector3.new(3.5, 0.16, 3.5), straw, Vector3.new(0, top + 0.02, 0), Enum.Material.Fabric) -- wide brim
+		blk(Vector3.new(3.1, 0.12, 3.1), straw:Lerp(Color3.new(0, 0, 0), 0.12), Vector3.new(0, top - 0.1, 0), Enum.Material.Fabric) -- under-brim shade
+		blk(Vector3.new(2.06, 0.26, 2.06), band, Vector3.new(0, top + 0.23, 0), Enum.Material.Fabric) -- red band
+		blk(Vector3.new(2.0, 0.62, 2.0), straw, Vector3.new(0, top + 0.6, 0), Enum.Material.Fabric) -- crown
+		blk(Vector3.new(1.7, 0.12, 1.7), straw:Lerp(Color3.new(1, 1, 1), 0.15), Vector3.new(0, top + 0.96, 0), Enum.Material.Fabric)
+	elseif kind == "longnose" then
+		local skin = Color3.fromRGB(190, 136, 96)
+		blk(Vector3.new(0.26, 0.26, 1.55), skin, Vector3.new(0, 5.32, -1.62)) -- the long nose
+		blk(Vector3.new(0.3, 0.3, 0.22), skin, Vector3.new(0, 5.32, -0.98)) -- (its root on the face)
+		blk(Vector3.new(2.22, 0.42, 2.22), Color3.fromRGB(120, 136, 60), Vector3.new(0, top - 0.32, 0), Enum.Material.Fabric) -- bandana
+		blk(Vector3.new(0.4, 0.36, 0.5), Color3.fromRGB(100, 114, 48), Vector3.new(0, top - 0.42, 1.3), Enum.Material.Fabric) -- its knot
+		local brass, lens = Color3.fromRGB(150, 110, 60), Color3.fromRGB(255, 170, 60)
+		for _, sx in ipairs({ -1, 1 }) do -- goggles pushed up on the bandana
+			blk(Vector3.new(0.6, 0.5, 0.2), brass, Vector3.new(sx * 0.42, top - 0.05, -1.16), Enum.Material.Metal)
+			blk(Vector3.new(0.4, 0.32, 0.06), lens, Vector3.new(sx * 0.42, top - 0.05, -1.28), Enum.Material.Glass)
+		end
+		blk(Vector3.new(0.3, 0.14, 0.14), brass, Vector3.new(0, top - 0.05, -1.16), Enum.Material.Metal)
+	elseif kind == "curlbrow" then
+		local hair = Color3.fromRGB(226, 194, 100)
+		-- the curly eyebrow over the visible (right) eye: a bar that rolls into a small spiral at the outer end
+		blk(Vector3.new(0.5, 0.08, 0.06), hair, Vector3.new(0.36, 5.9, -0.91))
+		blk(Vector3.new(0.08, 0.16, 0.06), hair, Vector3.new(0.65, 5.97, -0.91))
+		blk(Vector3.new(0.14, 0.08, 0.06), hair, Vector3.new(0.6, 6.06, -0.91))
+		blk(Vector3.new(0.08, 0.08, 0.06), hair, Vector3.new(0.54, 6.0, -0.91))
+		-- a toothpick at the mouth corner (owner rule: no cigarette)
+		local rot = function(size, color, cf)
+			local b = part(model, Enum.PartType.Block, size, color, cf, { material = Enum.Material.Wood, name = "NpcHat" })
+			b.Anchored = true
+			return b
+		end
+		rot(Vector3.new(0.06, 0.06, 0.62), Color3.fromRGB(232, 210, 160), CFrame.new(0.28, 5.1, -1.12) * CFrame.Angles(math.rad(-8), math.rad(-28), 0))
+		-- a dark tie on the shirt
+		blk(Vector3.new(0.22, 0.9, 0.06), Color3.fromRGB(26, 34, 70), Vector3.new(0, 3.9, -0.46), Enum.Material.Fabric)
+		blk(Vector3.new(0.3, 0.18, 0.08), Color3.fromRGB(26, 34, 70), Vector3.new(0, 4.4, -0.46), Enum.Material.Fabric)
+	elseif kind == "tangerine" then
+		local orange, leaf = Color3.fromRGB(246, 140, 30), Color3.fromRGB(70, 150, 60)
+		blk(Vector3.new(0.42, 0.42, 0.42), orange, Vector3.new(0.78, 6.15, -0.45)) -- tangerine hair pin
+		blk(Vector3.new(0.3, 0.08, 0.16), leaf, Vector3.new(0.85, 6.4, -0.45))
+		blk(Vector3.new(0.5, 0.5, 0.5), orange, Vector3.new(-0.85, 2.9, -0.2)) -- a tangerine tied at her hip
+		blk(Vector3.new(0.34, 0.1, 0.2), leaf, Vector3.new(-0.85, 3.2, -0.2))
+		blk(Vector3.new(0.06, 0.5, 0.06), Color3.fromRGB(110, 80, 50), Vector3.new(-0.85, 3.35, -0.2)) -- (its string)
+	elseif kind == "carpenter" then
+		blk(Vector3.new(2.06, 0.3, 2.06), Color3.fromRGB(240, 236, 226), Vector3.new(0, top - 0.5, 0), Enum.Material.Fabric) -- headband
+		blk(Vector3.new(0.3, 0.26, 0.45), Color3.fromRGB(220, 214, 200), Vector3.new(0.35, top - 0.55, 1.15), Enum.Material.Fabric)
+		-- a big wooden mallet slung across his back, head up over the right shoulder
+		local wood, dark = Color3.fromRGB(176, 128, 80), Color3.fromRGB(120, 84, 52)
+		local cf = CFrame.new(0, 3.7, 0.82) * CFrame.Angles(0, 0, math.rad(-30))
+		local h = part(model, Enum.PartType.Block, Vector3.new(0.26, 3.6, 0.26), dark, cf, { material = Enum.Material.Wood, name = "NpcHat" })
+		h.Anchored = true
+		local hd = part(model, Enum.PartType.Block, Vector3.new(1.4, 0.9, 0.9), wood, cf * CFrame.new(0, 1.8, 0), { material = Enum.Material.Wood, name = "NpcHat" })
+		hd.Anchored = true
+		local ring = part(model, Enum.PartType.Block, Vector3.new(0.16, 0.96, 0.96), Color3.fromRGB(150, 150, 160), cf * CFrame.new(0.45, 1.8, 0), { material = Enum.Material.Metal, name = "NpcHat" })
+		ring.Anchored = true
+	elseif kind == "doctor" then
+		local silver = Color3.fromRGB(210, 214, 222)
+		blk(Vector3.new(2.04, 0.18, 2.04), Color3.fromRGB(60, 60, 70), Vector3.new(0, top - 0.42, 0), Enum.Material.Fabric) -- head band
+		blk(Vector3.new(0.56, 0.56, 0.08), silver, Vector3.new(-0.3, top - 0.32, -1.06), Enum.Material.Metal) -- head mirror
+		blk(Vector3.new(0.3, 0.3, 0.04), Color3.fromRGB(240, 246, 255), Vector3.new(-0.3, top - 0.32, -1.12), Enum.Material.Glass)
+		for _, sx in ipairs({ -1, 1 }) do -- round glasses + the stethoscope tubes down the chest
+			blk(Vector3.new(0.42, 0.06, 0.05), silver, Vector3.new(sx * 0.42, 5.82, -0.92), Enum.Material.Metal)
+			blk(Vector3.new(0.42, 0.06, 0.05), silver, Vector3.new(sx * 0.42, 5.38, -0.92), Enum.Material.Metal)
+			blk(Vector3.new(0.06, 0.44, 0.05), silver, Vector3.new(sx * 0.42 - 0.2, 5.6, -0.92), Enum.Material.Metal)
+			blk(Vector3.new(0.06, 0.44, 0.05), silver, Vector3.new(sx * 0.42 + 0.2, 5.6, -0.92), Enum.Material.Metal)
+			blk(Vector3.new(0.1, 1.1, 0.1), Color3.fromRGB(40, 40, 46), Vector3.new(sx * 0.32, 4.15, -0.55))
+		end
+		blk(Vector3.new(0.3, 0.3, 0.12), silver, Vector3.new(-0.32, 3.55, -0.58), Enum.Material.Metal) -- chest piece
+		blk(Vector3.new(0.9, 0.7, 0.5), Color3.fromRGB(150, 60, 70), Vector3.new(0.95, 2.95, 0), Enum.Material.Fabric) -- medicine bag
+		blk(Vector3.new(0.3, 0.3, 0.06), Color3.fromRGB(245, 245, 245), Vector3.new(0.95, 2.95, -0.27))
+	elseif kind == "shopkeep" then
+		blk(Vector3.new(2.06, 0.26, 2.06), Color3.fromRGB(240, 236, 226), Vector3.new(0, top - 0.55, 0), Enum.Material.Fabric) -- hachimaki
+		blk(Vector3.new(0.26, 0.24, 0.4), Color3.fromRGB(220, 214, 200), Vector3.new(0, top - 0.6, 1.15), Enum.Material.Fabric)
+		blk(Vector3.new(1.5, 1.6, 0.08), Color3.fromRGB(70, 60, 54), Vector3.new(0, 2.7, -0.56), Enum.Material.Fabric) -- work apron
 	elseif kind == "professor" then
 		-- head cube: centre y 5.54, 1.75 wide, front face at z -0.875 (-Z = face, +X = his right)
 		local gold, white = Color3.fromRGB(214, 170, 60), Color3.fromRGB(240, 240, 236)
@@ -520,7 +643,7 @@ local function voxelHat(model, kind)
 	end
 end
 
-function MF.NPC(name, color, hatKind)
+function MF.NPC(name, color, hatKind, lookKey)
 	local Looks = require(ReplicatedStorage.Shared.Config.Looks)
 	local VoxelChar = require(ReplicatedStorage.Shared.Modules.VoxelChar)
 	local style = { "Tee", "Long Pants", "Boots" }
@@ -549,7 +672,7 @@ function MF.NPC(name, color, hatKind)
 		shoes1 = "462C1E", shoes2 = "1C1A22",
 		skin = skin,
 	}
-	local fixed = NPC_LOOK[name]
+	local fixed = NPC_LOOK[lookKey or name] or NPC_LOOK[name]
 	if fixed then
 		for k, v in pairs(fixed) do
 			if k == "hair" then

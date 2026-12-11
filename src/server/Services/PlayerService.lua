@@ -1104,6 +1104,11 @@ local function setupHandlers()
 		if skill.class ~= p.class and skill.class ~= "Common" then
 			return false, "Your class cannot learn this skill"
 		end
+		if not require(Shared.Config.Styles).ArtsOpen(p, skill.class) then -- 0.1.437: learn the style from its trainer first
+			return false, require(Shared.Config.Styles).LockText(skill.class, function(id)
+				return Islands.ById[id] and Islands.ById[id].name or id
+			end)
+		end
 		local lv = p.skills[skill.id] or 0
 		if lv >= 1 then
 			return false, "Already learned: buy its upgrade nodes" -- 0.1.84 Skill Tree

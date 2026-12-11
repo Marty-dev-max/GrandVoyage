@@ -105,7 +105,9 @@ O.Default = "Castaway"
 -- starting weapons: anyone can pick any of them (remake: no class locks). `item` = the Plain grade of that line.
 O.WeaponOrder = { "Fists", "Kicks", "Katana", "Baton", "Musket", "Hammer", "Powders" }
 O.Weapons = {
-	Fists = { name = "Fists", item = "Knuckles_Plain", dtype = "Blunt", stat = "MAR", icon = "w_Knuckles_Plain", desc = "Fast jabs, big finisher" },
+	-- 0.1.437 (owner): bare = you start with bare fists, no item (Street Fists are taught on Dawn Island, Config/Styles);
+	-- `item` stays for the pick card's look and the Apply check
+	Fists = { name = "Fists", item = "Knuckles_Plain", bare = true, dtype = "Blunt", stat = "MAR", icon = "w_Knuckles_Plain", desc = "Fast jabs, big finisher" },
 	Kicks = { name = "Kicks", item = "Shoes_Plain", dtype = "Blunt", stat = "MAR", icon = "w_Shoes_Plain", desc = "Long reach, heavy kicks" },
 	Katana = { name = "Katana", item = "Sword_Plain", dtype = "Slash", stat = "WPN", icon = "w_Sword_Plain", desc = "One blade. A sword master teaches two and three" },
 	Baton = { name = "Wooden Staff", item = "StormBaton_Plain", dtype = "Blunt", stat = "WPN", icon = "pick_staff", desc = "A long wooden staff: quick taps, tricks and a vault" }, -- 0.1.58: the Navigator's weapon; 0.1.427 (owner): shown as "Wooden Staff"

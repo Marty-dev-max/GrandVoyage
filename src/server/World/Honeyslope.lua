@@ -317,6 +317,8 @@ function HS.Build(island, api)
 	local spawnPart = P(Vector3.new(8, 1, 8), Color3.fromRGB(255, 240, 160), CFrame.new(ctx.c + Vector3.new(0, GROUND + 0.2, 176)), { name = "SpawnPoint", material = M.Neon, transparency = 1, collide = false, shadow = false })
 	spawnPart:SetAttribute("Island", island.id)
 	CollectionService:AddTag(spawnPart, "IslandSpawn")
+	-- 0.1.437 style trainer (added last so no layout rng moves): the Slingshot Style teacher by the spawn
+	api.trainer(ctx, "Sniper", 14, 182, Vector2.new(0, 160))
 	api.banner(island, c)
 	Kit.parent = prev
 	return f

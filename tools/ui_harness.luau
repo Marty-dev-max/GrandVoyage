@@ -312,7 +312,7 @@ local Shared = RS.Shared
 local Formulas = req(Shared.Modules.Formulas)
 local State = mod("State")
 local profile = {
-	class = "Swordsman", baseLevel = 34, baseExp = 0, jobLevel = 22, jobExp = 0, statPoints = 6, skillPoints = 3,
+	class = "Swordsman", baseLevel = 34, baseExp = 0, jobLevel = 22, jobExp = 0, statPoints = 6, skillPoints = 3, styles = { Brawler = true, Swordsman = true, Cook = true }, styleGifts = { Brawler = true, Swordsman = true }, stylesV = 1, -- 0.1.437: Sniper unlearned (LEARN), Cook learned without its gift (TAKE)
 	stats = { VIT = 28, END = 22, WIL = 6, WPN = 34, MAR = 0, FRU = 0 },
 	skills = { Bash = 3, FirstAid = 1, OniSlash = 5, TornadoCut = 3, FlyingSlash = 2, IronBody = 1 },
 	skillBar = { "OniSlash", "TornadoCut", "FlyingSlash", "IronBody", "FirstAid" },
@@ -709,6 +709,8 @@ local panels = {
 	{ "Inventory" }, { "Inventory", { select = "w", tab = "Detail" } }, { "Inventory", { totals = true, tab = "Totals" } }, { "Stats" }, { "TokiColor" }, { "Skills" }, { "Skills", { tab = "Sets" } }, { "JobMaster" }, { "Refine" }, { "Refine", { island = "ShackleReef" } }, { "Shop" }, { "BlackMarket", { panel = "BlackMarket" } }, { "Commissary", { panel = "Commissary" } }, { "Fence" }, { "Tavern" }, { "Shipwright" },
 	{ "Map" }, { "BossBoard" }, { "Guild", { tab = "crew" } }, { "Guild", { tab = "flag" } }, { "Crew", { tab = "guild" } }, { "Dungeon", { dungeonId = "CircusTent" } }, { "Party" },
 	{ "Stall", { sellerId = 2 } }, { "StallSetup" }, { "PearlShop" }, { "PearlShop", { tab = "Benefits" } }, { "PearlShop", { tab = "Boosts" } }, { "Pets" }, { "Quests" }, { "Quests", { tab = "Ach" } }, { "Quests", { tab = "Story" } }, { "Quests", { tab = "Legends" } }, { "MenuHub" }, { "Settings" }, { "Settings", { tab = "Hotkeys", cat = "Hotkeys" } }, { "Settings", { tab = "Developer", cat = "Developer" } }, { "Settings", { tab = "Council", cat = "Council" } }, { "AutoBattle" }, { "Potion", { kind = "hp" } }, { "Potion", { kind = "sp" } }, { "ShipChest", { slot = 1, name = "Little Dinghy" } }, { "ShipHold", { slot = 1, name = "Sloop" } },
+	-- 0.1.437 style trainers + the Loguetown sword shop (`tab` only names the snapshot)
+	{ "Trainer", { style = "Sniper", tab = "Sniper" } }, { "Trainer", { style = "Cook", tab = "Cook" } }, { "BladeShop" }, { "SwordMaster" },
 }
 for _, p in panels do
 	step("CloseAll", UI.CloseAll)

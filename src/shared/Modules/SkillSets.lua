@@ -14,6 +14,7 @@ local TokiCfg = require(Shared.Config.Toki)
 local MasteryCfg = require(Shared.Config.Mastery)
 local WeaponSkills = require(Shared.Config.WeaponSkills)
 local FinishersCfg = require(Shared.Config.Finishers)
+local StylesCfg = require(Shared.Config.Styles)
 local WeaponInfo = require(Shared.Modules.WeaponInfo)
 
 local S = {}
@@ -52,8 +53,11 @@ function S.Skills(p, n)
 	end
 	if set.id == "Class" then
 		local cls = ClassesCfg.Classes[p.class]
+		-- 0.1.437 (owner): the Arts of a style you have not learned from its trainer stay locked (Config/Styles); a
+		-- famous weapon's own signature skills below do not need the lesson
+		local open = StylesCfg.ArtsOpen(p, p.class)
 		for _, sk in ipairs(cls and cls.skills or {}) do
-			add(sk, (p.skills[sk.id] or 0) > 0)
+			add(sk, open and (p.skills[sk.id] or 0) > 0)
 		end
 		for _, e in ipairs(WeaponSkills.For(WeaponInfo.WeaponId(p), p)) do -- 0.1.102 boss weapon signature skills
 			add(e.skill, e.ready)

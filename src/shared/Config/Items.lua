@@ -442,7 +442,8 @@ local Shop = {
 	"MeatOnBone", "RoastShank", "BigFeast", "TangerineJuice", "SeaGrog", "CaptainsKeg", "Bandage", "Antidote", "PatchPlanks", "CarpenterHammer", "RepairKit", "RawMeat", "FreshFish", "Tangerine", "Spice", "Gunpowder", "SeaBait", "TideRune", "SteelOre", "Wood", "SailCloth",
 	"SeastoneBracer", -- 0.1.81 (owner): other gear is farmed from bosses and minibosses, not sold
 	"Ammo_Musket",
-	"Knuckles_Plain", "Sword_Plain", "Slingshot_Plain", "Shoes_Plain", "StormBaton_Plain", "MedKit_Plain", "Hammer_Plain",
+	-- 0.1.437 (owner 12 Dec 2026): no weapons or fighting styles in any shop. The starter weapons come from the style
+	-- trainers on their islands (Config/Styles); the Mystery Blade only from the Rogue Town sword shop (role BladeShop).
 }
 
 -- 0.1.81 (owner: cards would not go into some accessories): every headgear / armor / accessory without a slot

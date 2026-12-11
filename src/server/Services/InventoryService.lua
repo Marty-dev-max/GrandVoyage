@@ -441,6 +441,22 @@ local function setup()
 		R.PlayerService.Recompute(player)
 		R.WeaponService.RefreshOutfit(player)
 		if def.slot == "weapon" then
+			-- 0.1.437 (owner bug: a swapped weapon did not show on the hotbar): the new weapon takes the bar slot of the
+			-- weapon of its kind (melee / ranged) at once; the old one goes back to the Backpack
+			local key = "w:" .. entry.uid
+			p.hotbarHidden = type(p.hotbarHidden) == "table" and p.hotbarHidden or {}
+			p.hotbarHidden[key] = nil
+			if type(p.hotbar) == "table" and not table.find(p.hotbar, key) then
+				local cat = Hotbar.CatOf(p, key)
+				for i = 1, Hotbar.Size do
+					local k = p.hotbar[i]
+					if cat and type(k) == "string" and k ~= "" and Hotbar.CatOf(p, k) == cat then
+						p.hotbar[i] = key
+						p.hotbarHidden[k] = true
+						break
+					end
+				end
+			end
 			R.PlayerService.FollowWeapon(player) -- remake R3 Weapon Arts
 			local h = Hotbar.Held(p) -- 0.1.207: fists / a weapon in hand -> this weapon is in hand now
 			if h == "Fists" or string.sub(h, 1, 2) == "w:" or h == "" then
@@ -990,10 +1006,11 @@ local function setup()
 
 	-- v0.25.123 blade roll (GameConfig.BladeRoll): pay the fee to see one random blade, then BUY it or PASS
 	local offers = {} -- [player] = { id, at }
+	-- 0.1.437 (owner): only the Rogue Town sword shop (role BladeShop, Config/Styles.BladeShop) sells it now
 	Net.Handle("BladeLook", function(player)
 		local cfg = GameConfig.BladeRoll
-		if not R.WorldBuilder.NearNPC(player, "Shop") then
-			return false, "Stand near a shop"
+		if not R.WorldBuilder.NearNPC(player, "BladeShop") then
+			return false, "Only the sword shop in " .. SN.Text("Epilogue Town") .. " sells those"
 		end
 		if not R.PlayerService.AddBeli(player, -cfg.Fee) then
 			return false, "Not enough Doubloons"
@@ -1014,8 +1031,8 @@ local function setup()
 			offers[player] = nil
 			return false, "The merchant put that blade away"
 		end
-		if not R.WorldBuilder.NearNPC(player, "Shop") then
-			return false, "Stand near a shop"
+		if not R.WorldBuilder.NearNPC(player, "BladeShop") then
+			return false, "Stand near the sword shop"
 		end
 		local def = ItemDB.Get(o.id)
 		if not R.PlayerService.AddBeli(player, -def.price) then

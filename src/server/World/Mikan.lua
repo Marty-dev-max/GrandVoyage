@@ -367,6 +367,8 @@ function MK.Build(island, api)
 	local spawnPart = P(Vector3.new(8, 1, 8), Color3.fromRGB(255, 240, 160), CFrame.new(ctx.c + Vector3.new(0, GROUND + 0.2, 204)), { name = "SpawnPoint", material = M.Neon, transparency = 1, collide = false, shadow = false })
 	spawnPart:SetAttribute("Island", island.id)
 	CollectionService:AddTag(spawnPart, "IslandSpawn")
+	-- 0.1.437 style trainer (added last so no layout rng moves): the Staff Style teacher by the spawn
+	api.trainer(ctx, "Navigator", 14, 212, Vector2.new(0, 190))
 	api.banner(island, c)
 	Kit.parent = prev
 	return f

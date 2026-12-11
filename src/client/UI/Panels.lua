@@ -1729,7 +1729,13 @@ function Panels.Skills(args)
 		end
 		local btns = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 60), Parent = right })
 		UI.List(btns, Enum.FillDirection.Horizontal, 10)
-		if not sk.fruit and not sk.toki and lv == 0 then
+		local StyleCfg = require(Shared.Config.Styles)
+		if not sk.fruit and not sk.toki and not StyleCfg.ArtsOpen(p, sk.class) then
+			-- 0.1.437 (owner): a style you have not learned stays locked (its trainer teaches it)
+			UI.Text(btns, StyleCfg.LockText(sk.class, function(islandId)
+				return Islands.ById[islandId] and Islands.ById[islandId].name or islandId
+			end), 14, T.Red, "Semi", { Size = UDim2.new(1, 0, 0, 52), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Center })
+		elseif not sk.fruit and not sk.toki and lv == 0 then
 			local can = (p.skillPoints or 0) > 0
 			UI.Button(btns, "Learn (1 point)", can and T.Green or T.Grey, UDim2.new(0.5, -5, 0, 52), function()
 				if can then
@@ -2660,12 +2666,8 @@ function Panels.Shop()
 	elseif pm > 1 then
 		UI.Toast("The shopkeeper eyes you warily: prices +" .. math.floor((pm - 1) * 100 + 0.5) .. "%", "bad")
 	end
-	-- v0.25.123 (owner): the blade merchant shows one random blade for a fee; BUY or PASS without knowing its tier
-	local fee = GameConfig.BladeRoll.Fee
-	local _, _, lookBtns = shopCard(grid, { def = { id = "MysteryBlade", name = "Mystery Blade", kind = "Weapon", weaponType = "Sword", grade = "Keen", rarity = "Common", desc = "Pay to see one blade from the merchant's chest. Most are plain good steel, a few are famous. Can you tell which?" }, order = 0, price = COIN .. " " .. UI.Format(fee), buttons = { { "LOOK", T.Gold, function()
-		Panels.BladeOffer()
-	end } } })
-	table.insert(buys, { lookBtns[1], fee })
+	-- 0.1.437 (owner): no weapons or styles in the General Store any more; the Mystery Blade moved to the Loguetown
+	-- sword shop (Panels.BladeShop), the styles' weapons come from the style trainers (Config/Styles)
 	for order, it in ipairs(items) do
 		local def, id = it.def, it.def.id
 		local gems = it.i >= 1000 and AffinityCfg.SecretGems[id] -- U5: a secret piece sold for Gems (the Echo Conch)
@@ -2739,6 +2741,81 @@ function Panels.BladeOffer()
 		req("BladePass")
 		win:Destroy()
 	end)
+end
+
+-- 0.1.437 (owner): the Loguetown sword shop, the only place that sells the Mystery Blade (server BladeLook / BladeBuy
+-- check you stand by its keeper, role "BladeShop")
+function Panels.BladeShop()
+	local StyleCfg = require(Shared.Config.Styles)
+	local keeper = StyleCfg.BladeShop
+	local win = UI.Window("BladeShop", keeper.name .. " - " .. keeper.sub, UDim2.fromOffset(540, 400), T.Gold, "⚔️")
+	UI.List(win.body, nil, 8)
+	UI.Text(win.body, keeper.line, 15, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 58), LayoutOrder = 1 })
+	local grid = shopGrid(win.body, UDim2.new(1, 0, 0, 250))
+	grid.LayoutOrder = 2
+	-- v0.25.123 (owner): the blade merchant shows one random blade for a fee; BUY or PASS without knowing its tier
+	local fee = GameConfig.BladeRoll.Fee
+	local _, _, lookBtns = shopCard(grid, { def = { id = "MysteryBlade", name = "Mystery Blade", kind = "Weapon", weaponType = "Sword", grade = "Keen", rarity = "Common", desc = "Pay to see one blade from the shop's chest. Most are plain good steel, a few are famous. Can you tell which?" }, order = 0, price = COIN .. " " .. UI.Format(fee), buttons = { { "LOOK", T.Gold, function()
+		Panels.BladeOffer()
+	end } } })
+	local function recolor()
+		local have = State.profile and State.profile.beli or 0
+		UI.SetButtonColor(lookBtns[1], have >= fee and T.Gold or T.Red)
+	end
+	recolor()
+	onProfile(win, recolor)
+end
+
+-- 0.1.437 (owner): a style trainer (role "Trainer", Config/Styles). Talking teaches the style (its Arts open) and hands
+-- over the style's weapon once; server StyleService "LearnStyle".
+function Panels.Trainer(args)
+	local StyleCfg = require(Shared.Config.Styles)
+	local id = args and args.style
+	local st, tr = StyleCfg.List[id or ""], StyleCfg.Trainers[id or ""]
+	if not st or not tr then
+		return
+	end
+	local def = ItemDB.Get(st.item)
+	local win = UI.Window("Trainer", tr.name, UDim2.fromOffset(520, 560), T.Orange, st.icon)
+	local body = win.body
+	local function render()
+		local p = State.profile
+		clear(body)
+		UI.List(body, nil, 8, Enum.HorizontalAlignment.Center)
+		UI.Text(body, string.upper(tr.sub), 14, T.Value, "Display", { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1 })
+		local learned = StyleCfg.Learned(p, id)
+		local gifted = p and type(p.styleGifts) == "table" and p.styleGifts[id] == true
+		local line, label
+		if not learned then
+			line, label = tr.lines.greet, "LEARN " .. string.upper(st.name)
+		elseif def and not gifted and type(p and p.styles) == "table" then
+			line, label = tr.lines.gift, "TAKE " .. string.upper(def.name)
+		else
+			line = tr.lines.done
+		end
+		UI.Text(body, line, 15, T.TextSoft, "Semi", { Size = UDim2.new(1, -16, 0, 64), TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 2 })
+		local stage = New("Frame", { BackgroundColor3 = T.PanelDeep, Size = UDim2.fromOffset(220, 190), LayoutOrder = 3, Parent = body })
+		UI.Corner(stage, 8)
+		if def then
+			local vp = UI.WeaponView(stage, def, 190, true)
+			if vp then
+				vp.AnchorPoint = Vector2.new(0.5, 0.5)
+				vp.Position = UDim2.fromScale(0.5, 0.5)
+			end
+		end
+		UI.Text(body, st.name .. (def and ("  •  " .. def.name) or ""), 16, T.Text, "Display", { Size = UDim2.new(1, 0, 0, 24), TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 4 })
+		UI.Text(body, learned and "You know this style: its Arts skills are open in the Skills window." or "Learning opens this style's Arts skills.", 13, learned and T.Green or T.TextSoft, "Semi", { Size = UDim2.new(1, -16, 0, 34), TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 5 })
+		if label then
+			local _, h = UI.Button(body, label, "primary", UDim2.fromOffset(300, 50), function()
+				if req("LearnStyle", { style = id }).ok then
+					UI.Toast(tr.lines.teach, "good")
+				end
+			end)
+			h.LayoutOrder = 6
+		end
+	end
+	render()
+	onProfile(win, render)
 end
 
 -- O3 (0.1.147-remake): a faction shop (Config/FactionShops): Rumhold's Black Market, Bastion Rock's Navy Commissary.
@@ -4244,7 +4321,22 @@ function Panels.SwordMaster()
 		local p = State.profile
 		clear(body)
 		UI.List(body, nil, 8)
-		UI.Text(body, "\"Every blade starts as one. Master it, and I will teach you to carry more.\"", 15, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 1 })
+		-- 0.1.437 (owner): the dojo is the Sword Style trainer too: learn the style (+ a katana once) before the forms
+		local StyleCfg = require(Shared.Config.Styles)
+		local tr = StyleCfg.Trainers.Swordsman
+		local known = StyleCfg.Learned(p, "Swordsman")
+		local gifted = p and type(p.styleGifts) == "table" and p.styleGifts.Swordsman == true
+		local giftDef = ItemDB.Get(StyleCfg.List.Swordsman.item)
+		local open = not known or (giftDef and not gifted and type(p and p.styles) == "table")
+		UI.Text(body, not known and tr.lines.greet or open and tr.lines.gift or tr.lines.done, 15, T.TextSoft, "Semi", { Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 1 })
+		if open then
+			local _, h = UI.Button(body, known and ("TAKE " .. string.upper(giftDef.name)) or "LEARN THE SWORD STYLE", "primary", UDim2.fromOffset(320, 48), function()
+				if req("LearnStyle", { style = "Swordsman" }).ok then
+					UI.Toast(tr.lines.teach, "good")
+				end
+			end)
+			h.LayoutOrder = 1
+		end
 		local cur = Styles.Current(p)
 		for i, id in ipairs(Styles.Order) do
 			local st = Styles.Styles[id]
@@ -6948,7 +7040,7 @@ end
 -- Blade Ledger (every blade: stats, where it comes from, found yet) + Monsters + Bosses (how many you defeated).
 -- p.index = { blades = { [id] = true }, kills = { [monsterId] = n } } (InventoryService / MonsterService).
 local BLADE_LEDGER = {
-	{ "Fathom", SN.Text("Forty Fathoms"), "General Store (Mystery Blade), monsters Lv.8+" },
+	{ "Fathom", SN.Text("Forty Fathoms"), "Sword shop in " .. SN.Text("Epilogue Town") .. " (Mystery Blade), monsters Lv.8+" },
 	{ "Tide", SN.Text("Twenty Tides"), "Mystery Blade (rare), MVP bosses" },
 	{ "Awakened", SN.Text("Twenty Tides, Awakened"), "Coming soon" },
 }

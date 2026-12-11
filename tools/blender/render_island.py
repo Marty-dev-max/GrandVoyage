@@ -324,6 +324,21 @@ if _os.environ.get("ONLY") == "rumhold":
     shot("docks", (130, -200, 60), (0, -280, 8), lens=28)              # the lashed ships + stilt houses from the east
     shot("wreck", (70, 500, 60), (-45, 330, 8), lens=30)               # Shackle Reef from the sea: the Marine prison hulk + reef
     raise SystemExit
+if _os.environ.get("ONLY") == "cams":
+    # 0.1.437: any shots, in ROBLOX world coordinates: SHOTS='[["name", [x,y,z], [tx,ty,tz], lens], ...]'
+    scene.render.resolution_x, scene.render.resolution_y = 1200, 800
+    # an optional 5th field = a point light [x, y, z, watts] (interiors: the sun does not reach inside a house)
+    for s in json.loads(_os.environ["SHOTS"]):
+        nm, loc, tgt, lens = s[:4]
+        if len(s) > 4:
+            lamp = bpy.data.lights.new(nm + "_lamp", "POINT")
+            lamp.energy = s[4][3]
+            lamp.shadow_soft_size = 2
+            lo = bpy.data.objects.new(nm + "_lamp", lamp)
+            lo.location = (s[4][0], -s[4][2], s[4][1])
+            scene.collection.objects.link(lo)
+        shot(nm, (loc[0], -loc[2], loc[1]), (tgt[0], -tgt[2], tgt[1]), lens=lens)
+    raise SystemExit
 if _os.environ.get("ONLY") == "close":
     scene.render.resolution_x, scene.render.resolution_y = 1200, 800
     shot("close", (150, -60, 40), (70, 0, 12), lens=35)

@@ -210,6 +210,21 @@ local function gate(ctx)
 	ctx.reserve(38, z, 22)
 end
 
+-- 0.1.437 (owner's reference): the sword shop (Config/Styles.BladeShop, the only seller of the Mystery Blade) takes the
+-- place of one outer-ring house between the ring road and the gate, east of the main street. Same rng draws + reserve
+-- as that house, so the rest of the town is unchanged. Door towards the square, the keeper behind his counter.
+local SWORD_SHOP = { r = 124, i = 5 }
+local SHOP_W, SHOP_D, SHOP_FH = 16, 14, 10
+local swordShopAt -- Vector2 (raw island x, z) once built
+local function swordShop(ctx, x, z)
+	local p = ctx.at(x, z)
+	Kit.House(CFrame.lookAt(p, ctx.at(0, 0)), SHOP_W, SHOP_D, Color3.fromRGB(214, 176, 128), Color3.fromRGB(150, 64, 44), {
+		floorHeight = SHOP_FH, hollow = "blades", blankBack = true, timber = true, chimney = false, trim = Color3.fromRGB(96, 62, 40),
+		shutter = Color3.fromRGB(120, 50, 40), stone = STONE, sign = "SWORDS", signBg = Color3.fromRGB(70, 44, 30),
+	})
+	swordShopAt = v(x, z)
+end
+
 -- white houses with terracotta / blue roofs: an inner ring inside the ring road, an outer ring outside it
 local function houses(ctx)
 	local rng = Kit.rng
@@ -223,9 +238,14 @@ local function houses(ctx)
 			if ctx.free(x, z, 9) then
 				k += 1
 				local p = ctx.at(x, z)
-				Kit.House(CFrame.lookAt(p, ctx.at(0, 0)), rng:NextInteger(12, 16), rng:NextInteger(10, 13), walls[k % #walls + 1], roofs[k % #roofs + 1], {
-					floors = floors + (k % 2), trim = TRIM, shutter = k % 3 == 0 and BLUE or Color3.fromRGB(70, 130, 90), chimney = false,
-				})
+				local hw, hd = rng:NextInteger(12, 16), rng:NextInteger(10, 13) -- (drawn for the shop too: same stream)
+				if r == SWORD_SHOP.r and i == SWORD_SHOP.i then
+					swordShop(ctx, x, z)
+				else
+					Kit.House(CFrame.lookAt(p, ctx.at(0, 0)), hw, hd, walls[k % #walls + 1], roofs[k % #roofs + 1], {
+						floors = floors + (k % 2), trim = TRIM, shutter = k % 3 == 0 and BLUE or Color3.fromRGB(70, 130, 90), chimney = false,
+					})
+				end
 				ctx.reserve(x, z, 10)
 			end
 		end
@@ -395,9 +415,12 @@ local function npcs(ctx, api)
 	-- the last island keeps the Bounty Board + Job Master (as Daybreak): on the square sides, facing the bell tower (off the main street: the Power board stands beside the Bounty Board)
 	put("BossBoard", "Bounty Board", Color3.fromRGB(255, 220, 120), nil, -36, 30, { SubTitle = "Bosses & Bounties" }, v(0, 0))
 	ctx.reserve(36, 30, 8) -- remake 0.1.10 (owner): no Job Master; its spot stays reserved (same layout)
+	-- 0.1.437 (owner): the doctor who teaches Powder Medicine (Config/Styles) stands on that kept spot (same reservation)
+	api.trainer(ctx, "Doctor", 36, 30, v(0, 0))
 end
 
 function EP.Build(island, api)
+	swordShopAt = nil
 	local f = api.folderOf(island.id, Kit.parent)
 	local prev = Kit.parent
 	Kit.parent = f
@@ -443,6 +466,10 @@ function EP.Build(island, api)
 	-- 4. the town, then trees outside it, chests
 	market(ctx)
 	houses(ctx)
+	if swordShopAt then -- 0.1.437: the keeper behind his counter (floor top 1.4 above the street), facing the door
+		local at = swordShopAt + swordShopAt.Unit * Kit.InteriorSpot(SHOP_D)
+		api.bladeShop(ctx, at.X, at.Y, v(0, 0), { Lift = 1.4 })
+	end
 	L.Coast(ctx, 30)
 	api.placeChests(ctx)
 	trees(ctx)

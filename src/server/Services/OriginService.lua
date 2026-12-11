@@ -10,6 +10,7 @@ local Cutscenes = require(Shared.Config.Cutscenes)
 local GameConfig = require(Shared.Config.GameConfig)
 local ItemDB = require(Shared.Modules.ItemDB)
 local Net = require(Shared.Modules.Net)
+local Styles = require(Shared.Config.Styles)
 
 local O = {}
 local R
@@ -77,12 +78,30 @@ function O.Apply(d, originId, weaponId)
 	d.inventory = d.inventory or {}
 	d.equipment = d.equipment or {}
 	local starter
-	for _, e in ipairs(d.inventory) do
+	for i, e in ipairs(d.inventory) do
 		if e.uid == "starter_w" and e.id == "Knuckles_Plain" then
 			starter = e
+			-- 0.1.437 (owner): the pick is your STYLE. Fists = bare fists (the Street Fists come from Dawn Island's trainer)
+			if w.bare then
+				table.remove(d.inventory, i)
+				if d.equipment.weapon == "starter_w" then
+					d.equipment.weapon = nil
+				end
+			end
+			break
 		end
 	end
-	if starter then
+	-- 0.1.437: the one style you know (Config/Styles); the others are taught by trainers on their islands
+	local style = Styles.ByOrigin[weaponId]
+	d.styles, d.styleGifts = {}, {}
+	if style then
+		d.styles[style] = true
+		d.styleGifts[style] = not w.bare or nil -- (you already carry its weapon; Fists still get Street Fists from the trainer)
+	end
+	d.stylesV = 1
+	if w.bare then
+		d.held = "Fists"
+	elseif starter then
 		starter.id = w.item
 		d.equipment.weapon = starter.uid
 	else

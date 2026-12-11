@@ -221,6 +221,16 @@ function DataService.Load(player, slot)
 		data.talentOffer = nil
 		data.mastery = type(data.mastery) == "table" and data.mastery or {}
 	end
+	-- 0.1.437 (owner): fighting styles are learned from trainers (Config/Styles). An old save keeps every style it could
+	-- already fight with (bare fists, the styles of its weapons, its Arts progress). stylesV is not in the template.
+	do
+		local Styles = require(Shared.Config.Styles)
+		local ItemDB = require(Shared.Modules.ItemDB)
+		Styles.Migrate(data, function(id)
+			local def = ItemDB.Get(id)
+			return def and def.slot == "weapon" and def.weaponType or nil
+		end, require(Shared.Config.Classes))
+	end
 	-- 0.1.57 (owner: swordsmen start with ONE blade, the master teaches two / three): the 0.1.56 Dual Katana items
 	-- become the matching swords and their owners keep Twin Blades as a learned style
 	local GRADES = { Plain = true, Keen = true, Master = true, Grand = true, Supreme = true } -- the greens (Spray / Ember) -> Keen

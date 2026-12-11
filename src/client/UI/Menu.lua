@@ -954,7 +954,7 @@ local function buildOrigin()
 end
 
 local function buildWeapon()
-	local f, rows, body, state = pickScreen("Weapon", "CHOOSE YOUR WEAPON", "Anyone can use any weapon later. This is the one you start with.", "WEAPONS")
+	local f, rows, body, state = pickScreen("Weapon", "CHOOSE YOUR STYLE", "The fighting style you start with. Trainers on other islands teach the other styles.", "STYLES") -- 0.1.437 (owner): the pick is a style
 	local selects = {}
 	for i, id in ipairs(Origins.WeaponOrder) do
 		local w = Origins.Weapons[id]
@@ -972,12 +972,12 @@ local function buildWeapon()
 		body:ClearAllChildren()
 		local w = id and Origins.Weapons[id]
 		if not w then
-			pixText(body, "PICK A WEAPON", 16, PIXEL.cream, { TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.new(1, -40, 0, 26) })
+			pixText(body, "PICK A STYLE", 16, PIXEL.cream, { TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.new(1, -40, 0, 26) })
 		else
 			local dt = DamageTypes.Info[w.dtype]
 			local st = Formulas.StatInfo[w.stat]
 			local col = BADGE[w.dtype] or dt.color
-			header(body, w.icon, w.name, Color3.new(1, 1, 1), "STARTING WEAPON")
+			header(body, w.icon, w.name, Color3.new(1, 1, 1), "STARTING STYLE")
 			-- damage type badge
 			local badge = New("Frame", { Name = "Badge", Position = UDim2.fromOffset(20, 124), Size = UDim2.fromOffset(250, 40), Parent = body })
 			UI.CubeFrame(badge, { fill = col, alpha = 0, lineColor = Color3.new(1, 1, 1), lineT = 0.5 })

@@ -548,6 +548,9 @@ function Kit.House(cf, w, d, wall, roof, opts)
 			local x = -w / 2 + w * (i - 0.5) / cols
 			if not (f == 1 and math.abs(x) < (hollow and DW / 2 + 1.6 or 2.5)) then
 				for _, side in ipairs({ -1, 1 }) do
+					if side > 0 and opts.blankBack then
+						continue -- 0.1.437: a shop with racks on its back wall has no windows there
+					end
 					local zc = side * (d / 2 + 0.12)
 					local frame = cf * CFrame.new(x, wy, zc)
 					P(Vector3.new(2.8, 3.2, 0.25), trim, frame, decor())
@@ -803,7 +806,93 @@ function Kit.Interior(cf, w, d, kind, fh)
 		for k = 0, 2 do
 			P(Vector3.new(5.2, 0.25, 0.3), Color3.fromRGB(215, 220, 230), cf * CFrame.new(4.5, FLOOR + 1.6 + k * 0.7, id - 1.4), decor({ material = M.Metal, collide = false }))
 		end
+	elseif kind == "blades" then
+		Kit.BladeShopInterior(cf, iw, id, npcZ, fh)
 	end
+end
+
+-- 0.1.437 (owner's reference): the Rogue Town sword shop. A small wooden weapon shop: a long wooden counter with the
+-- keeper behind it, a wall rack of sheathed katanas behind him, a horned helmet over crossed swords, curved sabres
+-- hung on the left wall, a barrel stuffed with swords by the door, pistols in a glass display case. Room local frame
+-- as Kit.Interior (door at -Z, floor top FLOOR, inner half sizes iw x id, the keeper at z npcZ).
+local STEEL, HILT, SHEATH = Color3.fromRGB(214, 218, 228), Color3.fromRGB(40, 34, 38), Color3.fromRGB(40, 30, 32)
+local GOLD = Color3.fromRGB(214, 170, 70)
+-- a sheathed katana lying along local X (centre cf): dark scabbard, gold guard, wrapped hilt
+local function katanaFlat(cf, len, sheathColor)
+	P(Vector3.new(len * 0.7, 0.28, 0.22), sheathColor or SHEATH, cf * CFrame.new(-len * 0.15, 0, 0), decor({ material = M.Wood, collide = false }))
+	P(Vector3.new(0.12, 0.5, 0.5), GOLD, cf * CFrame.new(len * 0.2 + 0.06, 0, 0), decor({ material = M.Metal, collide = false }))
+	P(Vector3.new(len * 0.24, 0.24, 0.2), HILT, cf * CFrame.new(len * 0.33, 0, 0), decor({ material = M.Fabric, collide = false }))
+end
+-- a bare blade standing along its local Y (grip down at cf, blade up)
+local function bladeUp(cf, len)
+	P(Vector3.new(0.2, 0.9, 0.2), HILT, cf * CFrame.new(0, 0.45, 0), decor({ material = M.Fabric, collide = false }))
+	P(Vector3.new(0.7, 0.12, 0.3), GOLD, cf * CFrame.new(0, 0.95, 0), decor({ material = M.Metal, collide = false }))
+	P(Vector3.new(0.3, len, 0.08), STEEL, cf * CFrame.new(0, 1 + len / 2, 0), decor({ material = M.Metal, collide = false }))
+end
+function Kit.BladeShopInterior(cf, iw, id, npcZ, fh)
+	local wood, dark = Color3.fromRGB(150, 98, 60), Color3.fromRGB(92, 60, 38)
+	-- the long counter in front of the keeper (a gap at the right end to walk behind)
+	local cz = npcZ - 2.6
+	local cw = iw * 2 - 5
+	P(Vector3.new(cw, 3.4, 1.8), wood, cf * CFrame.new(-1.5, FLOOR + 1.7, cz), { material = M.WoodPlanks })
+	P(Vector3.new(cw + 0.6, 0.4, 2.4), Color3.fromRGB(176, 124, 80), cf * CFrame.new(-1.5, FLOOR + 3.6, cz), { material = M.Wood })
+	-- two katanas laid out on the counter for a customer + a whetstone
+	katanaFlat(cf * CFrame.new(-3.2, FLOOR + 3.95, cz - 0.3) * CFrame.Angles(0, math.rad(8), 0), 4.4)
+	katanaFlat(cf * CFrame.new(0.4, FLOOR + 3.95, cz + 0.2) * CFrame.Angles(0, math.rad(-6), 0), 4.2, Color3.fromRGB(120, 30, 36))
+	P(Vector3.new(1.2, 0.3, 0.6), Color3.fromRGB(120, 120, 126), cf * CFrame.new(2.8, FLOOR + 3.95, cz), decor({ material = M.Slate, collide = false }))
+	-- the katana rack on the back wall, behind the keeper: two posts, five sheathed blades
+	local back = cf * CFrame.new(0, 0, id - 0.2)
+	local rx = -iw * 0.35
+	for _, sx in ipairs({ -1, 1 }) do
+		P(Vector3.new(0.5, 8, 0.5), dark, back * CFrame.new(rx + sx * 3.2, FLOOR + 4, -0.3), decor({ material = M.Wood }))
+		for k = 0, 4 do
+			P(Vector3.new(0.6, 0.25, 0.7), dark, back * CFrame.new(rx + sx * 3.2, FLOOR + 1.9 + k * 1.45, -0.7), decor({ material = M.Wood, collide = false }))
+		end
+	end
+	for k = 0, 4 do
+		katanaFlat(back * CFrame.new(rx, FLOOR + 2.2 + k * 1.45, -0.85), 7.6, k % 2 == 0 and SHEATH or Color3.fromRGB(70, 40, 30))
+	end
+	-- a horned helmet over two crossed swords, back wall right
+	local hx = iw * 0.5
+	for _, a in ipairs({ 35, -35 }) do
+		P(Vector3.new(0.3, 6, 0.1), STEEL, back * CFrame.new(hx, FLOOR + 6.2, -0.25) * CFrame.Angles(0, 0, math.rad(a)), decor({ material = M.Metal, collide = false }))
+		P(Vector3.new(0.9, 0.18, 0.2), GOLD, back * CFrame.new(hx, FLOOR + 6.2, -0.28) * CFrame.Angles(0, 0, math.rad(a)) * CFrame.new(0, -2.2, 0), decor({ material = M.Metal, collide = false }))
+	end
+	P(Vector3.new(2.2, 1.6, 1.4), Color3.fromRGB(176, 180, 190), back * CFrame.new(hx, FLOOR + 6.4, -0.9), decor({ material = M.Metal, collide = false }))
+	P(Vector3.new(2.3, 0.3, 1.5), Color3.fromRGB(120, 124, 134), back * CFrame.new(hx, FLOOR + 5.7, -0.9), decor({ material = M.Metal, collide = false }))
+	P(Vector3.new(0.3, 0.9, 0.1), Color3.fromRGB(120, 124, 134), back * CFrame.new(hx, FLOOR + 6.2, -1.62), decor({ material = M.Metal, collide = false })) -- nose guard
+	for _, sx in ipairs({ -1, 1 }) do -- the horns, curling up
+		P(Vector3.new(1.2, 0.36, 0.36), Color3.fromRGB(240, 232, 210), back * CFrame.new(hx + sx * 1.6, FLOOR + 6.9, -0.9) * CFrame.Angles(0, 0, math.rad(sx * 25)), decor({ collide = false }))
+		P(Vector3.new(0.3, 0.9, 0.3), Color3.fromRGB(240, 232, 210), back * CFrame.new(hx + sx * 2.15, FLOOR + 7.6, -0.9) * CFrame.Angles(0, 0, math.rad(sx * -12)), decor({ collide = false }))
+	end
+	-- curved sabres hung on the left wall
+	local left = cf * CFrame.new(-iw + 0.2, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0) -- local -Z faces into the room
+	for k = -1, 1 do
+		local base = left * CFrame.new(k * 3, FLOOR + 6.4, -0.2)
+		for s = 0, 3 do -- a blade bent in four steps
+			P(Vector3.new(0.34, 1.2, 0.08), STEEL, base * CFrame.Angles(0, 0, math.rad(-10 * s)) * CFrame.new(0.12 * s * s, -0.6 - s * 1.1, 0), decor({ material = M.Metal, collide = false }))
+		end
+		P(Vector3.new(0.9, 0.2, 0.16), GOLD, base * CFrame.new(0, 0.05, 0), decor({ material = M.Metal, collide = false }))
+		P(Vector3.new(0.22, 1, 0.2), HILT, base * CFrame.new(0, 0.6, 0), decor({ material = M.Fabric, collide = false }))
+		P(Vector3.new(0.5, 0.3, 0.3), dark, base * CFrame.new(0, 1.2, 0.08), decor({ material = M.Wood, collide = false })) -- wall peg
+	end
+	-- a barrel stuffed with swords by the door (front left)
+	local bp = cf * CFrame.new(-iw + 1.8, FLOOR, -id + 2.2)
+	Kit.Barrel(bp.Position)
+	for k, a in ipairs({ { -0.4, 10, 5 }, { 0.35, -12, -4 }, { 0, 4, -14 }, { -0.2, -6, 12 }, { 0.4, 14, 10 } }) do
+		bladeUp(bp * CFrame.new(a[1], 2.6, (k - 3) * 0.22) * CFrame.Angles(math.rad(a[3]), 0, math.rad(a[2])), 2.8 + (k % 3) * 0.5)
+	end
+	-- pistols in a glass display case (front right)
+	local dc = cf * CFrame.new(iw - 2.2, FLOOR, -id + 3.2)
+	P(Vector3.new(3.2, 2.6, 4.6), wood, dc * CFrame.new(0, 1.3, 0), { material = M.WoodPlanks })
+	P(Vector3.new(2.8, 0.1, 4.2), Color3.fromRGB(120, 40, 44), dc * CFrame.new(0, 2.66, 0), decor({ material = M.Fabric, collide = false })) -- red velvet
+	for k = -1, 1 do
+		local g = dc * CFrame.new(0, 2.85, k * 1.3) * CFrame.Angles(0, math.rad(90 + k * 8), 0)
+		P(Vector3.new(1.6, 0.22, 0.22), Color3.fromRGB(60, 60, 66), g * CFrame.new(0.3, 0, 0), decor({ material = M.Metal, collide = false })) -- barrel
+		P(Vector3.new(0.5, 0.26, 0.6), Color3.fromRGB(120, 78, 46), g * CFrame.new(-0.6, 0, 0.18), decor({ material = M.Wood, collide = false })) -- grip
+	end
+	P(Vector3.new(3.2, 1.4, 4.6), Color3.fromRGB(200, 230, 245), dc * CFrame.new(0, 3.3, 0), decor({ material = M.Glass, transparency = 0.7, collide = false }))
+	P(Vector3.new(3.3, 0.2, 4.7), dark, dc * CFrame.new(0, 4.05, 0), decor({ material = M.Wood }))
 end
 
 function Kit.Tower(pos, diameter, height, wall, roof, opts)

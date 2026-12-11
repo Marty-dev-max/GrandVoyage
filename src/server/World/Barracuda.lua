@@ -300,6 +300,8 @@ function BB.Build(island, api)
 	local spawnPart = P(Vector3.new(8, 1, 8), Color3.fromRGB(255, 240, 160), CFrame.new(ctx.c + Vector3.new(0, GROUND + 0.2, 124)), { name = "SpawnPoint", material = M.Neon, transparency = 1, collide = false, shadow = false })
 	spawnPart:SetAttribute("Island", island.id)
 	CollectionService:AddTag(spawnPart, "IslandSpawn")
+	-- 0.1.437 style trainer (added last so no layout rng moves): the Leg Style teacher by the spawn
+	api.trainer(ctx, "Cook", 14, 134, Vector2.new(0, 124))
 	api.banner(island, c)
 	Kit.parent = prev
 	return f

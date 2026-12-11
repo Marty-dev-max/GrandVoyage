@@ -11,6 +11,7 @@ local order = {
 	"DataService",
 	"PlayerService",
 	"OriginService",
+	"StyleService", -- 0.1.437: style trainers teach fighting styles (Config/Styles)
 	"MasteryService",
 	"TalentService",
 	"InventoryService",

@@ -997,6 +997,10 @@ local function npcs(ctx, api)
 	-- (no classes); its spot stays reserved so the rest of the island lays out the same.
 	local jm = onPlaza(2.75)
 	ctx.reserve(jm.X, jm.Y, 8)
+	-- 0.1.437 (owner): the Fist Style trainer (Config/Styles) stands in front of the Hall of Firsts board on that kept
+	-- spot, facing the fountain (npc() draws no rng and reserves nothing, so nothing else moves)
+	local tf = jm + (P0 - jm).Unit * 5
+	api.trainer(ctx, "Brawler", tf.X, tf.Y, P0)
 	local bb = onPlaza(-2.7, 50)
 	put("BossBoard", "Bounty Board", Color3.fromRGB(255, 220, 120), nil, bb, { SubTitle = "Bosses & Bounties" }, P0) -- v0.25.119 (owner): by the small house at the west street
 	-- v0.25.120 (owner): the TOP 50 POWER board stands on the NPC's left, in front of the house (off the trail), and is

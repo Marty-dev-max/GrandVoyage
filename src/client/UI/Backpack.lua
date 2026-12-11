@@ -98,6 +98,11 @@ end
 function Backpack.Place(key, i, from)
 	local slots, hidden = current()
 	local was = table.find(slots, key)
+	-- 0.1.437 (owner bug: swapping a weapon in the Backpack did not update the hotbar slot right away): when the new
+	-- thing replaces the slot of what is in your hands, it goes into your hands too (gear, arts, skill row follow)
+	local Combat = require(script.Parent.Parent.Controllers.Combat)
+	local held = Combat.Held()
+	local fromBag = i ~= nil and was == nil and held ~= "" and key ~= held -- (a move along the bar keeps hands)
 	if i == nil then
 		if was then
 			slots[was] = ""
@@ -120,6 +125,13 @@ function Backpack.Place(key, i, from)
 	end
 	local _ = from
 	save(slots, hidden)
+	-- (what was in hand left the bar: it was in slot i, or the new weapon of its kind pushed it off)
+	if fromBag and not table.find(slots, held) then
+		local r = Hotbar.Resolve(State.profile, key)
+		if r and r.kind ~= "tool" then -- (a tool would be USED: the Sea Chart opens, the bottle uncorks)
+			Combat.Hold(key)
+		end
+	end
 end
 
 local function tapTile(key)

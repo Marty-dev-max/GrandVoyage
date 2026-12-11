@@ -6816,3 +6816,8 @@ New version notes go at the END of the remake section.
     sea surface. The on-foot arrow logic is unchanged (still hidden while seated: the dots lead at sea).
     Checked: build (ALL CHECKS PASSED), UI harness (no runtime errors), selene 0 errors. Not checked in Studio yet
     (queued in studio-lock.md).
+  * 0.1.460-remake (cutscenes v3, Studio slot #101): the 3 new Castaway clips are uploaded as the owner's Animation
+    assets through open_cloud_invoke, all Approved / Active: Cut_Flail 83255836832883, Cut_DriftUp 79921291643645,
+    Cut_WashedUp 85381146689823 (Config/Animations). `preview` is dropped in AnimClips. The CutsceneScrub frame strips and the
+    blur / flag / oars / paper / voice checks were NOT run: Studio reloaded the place mid-Play and the owner paused every
+    Studio test at 23:38 UTC ("I will test myself"). They stay on the owner's list.

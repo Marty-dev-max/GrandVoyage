@@ -115,6 +115,9 @@ return {
 	Cut_Throw_Hold = 114204787175684,
 	Cut_Thrown = 130634139984257,
 	Cut_Thrown_Hold = 120896238654698,
+	Cut_Flail = 83255836832883, -- 0.1.460 cutscenes v3 (Castaway)
+	Cut_DriftUp = 79921291643645,
+	Cut_WashedUp = 85381146689823,
 	Cut_Unlock = 131569863147352,
 	Cut_Write = 113190021900387,
 	Downed_Idle = 83742858447306,

@@ -27,7 +27,7 @@ gives each line its twist.
 | 3 | Duck (`Duck`) | Rare | **Puddlebill** | **Wakewader** | **Galleon Drake** | the harbour runner: cork life-ring, then a leather saddle with brass stirrups and a rudder-shaped tail | ground runner, can run on water |
 | 4 | Monkey (`Monkey`) | Epic | **Powderpip** | **Fusehand** | **Kegback** | the powder monkey (real ship job: boys who carried gunpowder): powder pouch, then flask bandolier, then a big knuckle-walking ape with keg saddlebags | ground runner, big leap |
 | 5 | Parrot (`Parrot`) | Legendary | **Squawklet** | **Chartwing** | **Compass Macaw** | the navigator's parrot: crest shaped like a compass rose, long tail feathers like ship pennants | flying mount |
-| 6 | Dragon (`Dragon`) | Secret (Golden Egg only) | **Saltling** | **Squallwyrm** | **Typhoon Sailwyrm** | the sea-storm dragon: dorsal fins built like battened junk sails, coral horns, whisker barbels, foam mane | flying mount (fastest) |
+| 6 | Dragon (`Dragon`) | Mythic (Golden Egg only) | **Saltling** | **Squallwyrm** | **Typhoon Sailwyrm** | the sea-storm dragon: dorsal fins built like battened junk sails, coral horns, whisker barbels, foam mane | flying mount (fastest) |
 
 ### How each one stays away from the references
 
@@ -35,7 +35,7 @@ gives each line its twist.
 |---|---|---|
 | Cat | grass-cat starter line (green, ends as a standing magician with a cape/mask) | stays a four-legged real cat at every stage; no mask, no cape, no flower; colours are real coat colours (ginger, tabby, black, calico...); props are rope, bell, ear tufts, tail ring |
 | Rabbit | fire-rabbit starter line (white/red, hoodie scarf, ends as a standing football kicker) | four-legged hare that sits up, never a standing striker; no hood, no scarf, no fire, no ball; sailor-stripe collar + signal ribbons; attack is forepaw "boxing" like real hares, not kicks |
-| Duck | the giant riding duck of the pirate manga (yellow-brown spot-billed duck, goggles, cap, water barrel) | mallard look by default (green head, grey body, chestnut chest) and random palettes; no goggles, no cap, no barrel; leather saddle + rudder tail; it runs on water |
+| Duck | the giant riding duck of the pirate manga (yellow-brown spot-billed duck, goggles, cap, water barrel) | one solid body colour (head included) from 8, never a fixed look: each duck rolls its own headgear / neckwear / face marking from our pirate-sea set (tricorn, knit beanie, bandana, brass diving goggles, captain's cap, sou'wester; scarf, shell necklace, rope collar), so no duck wears one signature outfit; no barrel; life-ring, leather saddle + rudder tail; it runs on water |
 | Monkey | grass-monkey starter line (stick on the head, ends as a green gorilla with a tree-stump drum and leaf hair) | no stick, no drum, no leaves, never green by default (brown / gold / grey coats); powder-monkey props: pouch, flask bandolier, keg saddlebags; attack throws powder bombs |
 | Parrot | music-note parrot line (note-shaped head, metronome) and the manga's giant coloured parrots | no note shapes or music theme; compass-rose crest and pennant tail; default palette teal + coral + cream (not the scarlet/blue/yellow macaw of the manga page); stage 1 is a fluffy chick that cannot fly |
 | Dragon | sky-serpent legendary (green body, yellow ring markings, red-edged fins, specific crest) and the blue-white serpent dragon line (white ear wings, orb on the neck) | feel only: long coiling flyer. Default palette deep indigo + coral sails + pale gold belly; NO ring markings, no ear wings, no neck orb; the head has coral antlers + whiskers; fins are junk-ship sails with battens; stage 1 is a chubby four-legged hatchling with stub wings |
@@ -66,6 +66,10 @@ archetypes (`Config/Hitboxes`): no radius ball around the pet.
 | Kegback (Monkey) | ground | 30 | jump x1.6 (big leap) |
 | Compass Macaw (Parrot) | flying | 58 | take-off from the ground |
 | Typhoon Sailwyrm (Dragon) | flying | 72 | take-off from the ground |
+
+* Later (owner, 11 Dec 2026: Cat / Rabbit final forms become mounts too, NOT built now): the data already has a
+  `mount` field per species (`nil` for Cat / Rabbit); Rigging Lynx = ground mount (pounce leap), Gale Hare = ground
+  mount (double hop). Their models get a saddle and their own clips when that is built.
 
 * Rules: summon the mount only out of combat (no damage taken or dealt for 4 s); a hit you take while riding does
   not throw you off, but attacking dismounts you (no fighting from the saddle in v1). Ships, dungeons and PvP arenas
@@ -122,12 +126,32 @@ cling to the character instead of following on the ground. Preview: `docs/screen
   Fixed colours stay opaque in the texture. (To be confirmed in Studio before the art is uploaded; fallback: a few
   shade-level MeshParts per slot with plain colours.)
 
+### 4a. Duck looks (owner, 11 Dec 2026)
+
+Owner: "แก้หน้าตาเป็ด ให้หัวสีเดียวกับตัว แต่จะสุ่ม accessories สี กับลายบนหน้า". The head is the body colour
+(no mallard green head). Each duck also rolls, once, together with its palette:
+
+* `hat`: none / tricorn / knit beanie (pompom) / bandana (white dots, knot tails) / brass diving goggles (up on the
+  forehead) / captain's cap / sou'wester.
+* `neck`: none / scarf (neckerchief) / shell necklace / rope collar with a brass tag.
+* `mark` (face marking, in slot 2 colour, also the wing patch): plain / eye stripe / mask band / spots / blaze /
+  cheek patches / eye rings.
+* Slot 1 = body + head, slot 2 = markings, slot 3 = accessory colour (hat, scarf, the big shell, saddle blanket).
+  The roll re-picks slot 2 when it is too close to slot 1, so a marking always shows.
+* Saved on the pet with the palette: `pal = { a, b, c, hat = i, neck = j, mark = k }` (indices into
+  `Config/Pets` `Looks.Duck`). Our own set: nothing is taken from the mood reference.
+* In game: hats and neckwear are their own small meshes per stage (`DuckHat_<hat>_<stage>`, `DuckNeck_<neck>_<stage>`)
+  welded to the Head / Neck parts at fixed offsets; the head mesh comes per marking (`Duck_<stage>_Head_<mark>`), so
+  no decal or overlapping surface (no z-fighting).
+* Preview: `docs/screenshots/pets-v3-Duck.png` and `pets-v3-Duck-palettes.png`.
+
 ## 5. Names
 
 * "Rename" in the Pets window. 1 to 20 characters, letters / digits / spaces.
 * Filtered on the server with `TextService:FilterStringAsync` + `GetNonChatStringForBroadcastAsync` (Roblox guidance
   for pet names); if filtering fails, nothing is shown (the stage name is used). One rename per 60 s per player,
-  enforced on the server; renaming is free.
+  enforced on the server. The first name is free; every later rename costs **2,000 Doubloons** (`Pets.RenameCost`,
+  a small sink; about half an early armour piece). The fee is only taken once the filter has passed.
 * The raw text is saved on the pet (`name`); it is filtered again whenever its owner joins (Roblox rule: the author
   must be in the server), and the filtered text goes to everyone through the `PetName` attribute (a small nameplate
   over the pet).
@@ -172,7 +196,7 @@ level, exp, stage and the active-pet choice; a palette is rolled and the name st
 | Gull (Rare) | Duck | Sail Cloth |
 | Puffer (Epic) | Monkey | Sharkfolk Fin |
 | Lantern (Legendary) | Parrot | Tidecore Shard |
-| Leviathan (Secret) | Dragon | Leviathan Scale |
+| Leviathan (Secret) | Dragon (Mythic) | Leviathan Scale |
 
 * Done once per profile (`p.petsV = 3`), in `PetService` when the slot loads; unknown species ids are mapped, never
   deleted. Old model ids stay in `Config/Models` until v3 has shipped, so nothing shows a blank pet meanwhile.
@@ -192,6 +216,9 @@ level, exp, stage and the active-pet choice; a palette is rolled and the name st
 
 ## 10. Questions for the owner
 
-* Rarity of the Dragon: Secret (5 stars, same as the old Baby Leviathan) or Mythic?
-* Is renaming free (with the 60 s limit), or should it cost Doubloons / Gems after the first name?
-* Should Cat and Rabbit get small mounts too later, or stay companions only?
+Answered by the owner (11 Dec 2026):
+
+* Dragon = **Mythic** (still Golden Egg only). Old Baby Leviathan owners (Secret) still get a Dragon.
+* Renaming costs: first name free, later renames 2,000 Doubloons (see sec 5).
+* Cat and Rabbit final forms become mounts **later** (sec 3: data field ready, not built now).
+* Duck redesign: body-colour head + random hat / neckwear / face marking (sec 4a).

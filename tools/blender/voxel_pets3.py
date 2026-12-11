@@ -83,6 +83,8 @@ class G3(Grid):
     def recolor(self, pal):
         self.pal = pal
         for s, c in pal.items():
+            if not isinstance(s, int):
+                continue
             m = self.fill & (self.slot == s)
             self.col[m] = np.clip(np.array(c, np.float32)[None, :] * self.shd[m][:, None], 0, 1)
 
@@ -197,9 +199,9 @@ PALETTES = {
         3: [rgb(40, 60, 140), rgb(210, 50, 56), rgb(30, 150, 140), rgb(236, 180, 40), rgb(60, 60, 70)],
     },
     "Duck": {
-        1: [rgb(36, 112, 72), rgb(30, 120, 146), rgb(140, 80, 50), rgb(248, 248, 248), rgb(46, 44, 52), rgb(150, 150, 158), rgb(110, 70, 150)],
-        2: [rgb(176, 176, 182), rgb(236, 226, 200), rgb(248, 248, 248), rgb(150, 118, 86), rgb(112, 118, 134)],
-        3: [rgb(176, 112, 60), rgb(200, 50, 50), rgb(40, 60, 130), rgb(50, 48, 56), rgb(120, 40, 50)],
+        1: [rgb(248, 246, 238), rgb(240, 226, 196), rgb(180, 180, 188), rgb(150, 108, 74), rgb(74, 70, 80), rgb(246, 214, 116), rgb(124, 138, 166), rgb(190, 110, 66)],
+        2: [rgb(92, 62, 42), rgb(46, 44, 52), rgb(248, 248, 248), rgb(30, 130, 130), rgb(196, 92, 52), rgb(52, 110, 74), rgb(120, 70, 150)],
+        3: [rgb(206, 46, 50), rgb(40, 62, 140), rgb(30, 140, 130), rgb(232, 176, 40), rgb(120, 60, 160), rgb(56, 120, 60), rgb(54, 50, 60), rgb(246, 246, 246), rgb(240, 120, 40)],
     },
     "Monkey": {
         1: [rgb(134, 88, 56), rgb(204, 154, 72), rgb(132, 132, 138), rgb(58, 52, 52), rgb(172, 92, 50), rgb(222, 204, 164)],
@@ -492,38 +494,174 @@ def webfoot(P, x, y, z, s, col=ORANGE):
         P.box((x + k * 1.6 * s, y - 4.2 * s, z), (0.45 * s, 0.9 * s, 0.6 * s), rgb(220, 130, 30), 0)
 
 
+# ---- duck looks (owner, 11 Dec 2026): head = body colour; a random hat, neckwear and face marking per duck.
+# Rolled once like the palette and saved on the pet (pal.hat / pal.neck / pal.mark, indices into these lists).
+# Our own pirate-sea set: nothing copied from the mood reference.
+DUCK_HATS = ["none", "tricorn", "beanie", "bandana", "goggles", "captain", "sou'wester"]
+DUCK_NECKS = ["none", "scarf", "shells", "rope"]
+DUCK_MARKS = ["plain", "eyestripe", "mask", "spots", "blaze", "cheeks", "eyering"]
+FELT = rgb(44, 40, 50)
+GLASS = rgb(150, 214, 226)
+
+
+def head_ring(hc, hr, zr, pad=0.5):
+    """radii of the head ellipsoid's cross-section at height zr (+ pad), so straps hug the head"""
+    k = math.sqrt(max(0.05, 1 - ((zr - hc[2]) / hr[2]) ** 2))
+    return hr[0] * k + pad, hr[1] * k + pad
+
+
+def _clip_below(g, d, zb):
+    """keep an SDF only above height zb (hats sit on the head, never over the eyes)"""
+    return np.maximum(d, zb - g.P[..., 2])
+
+
+def duck_marks(P, hc, hr, s, mark, ez, edx):
+    """face marking in the marking colour (slot 2), painted on the head before the eyes"""
+    g, x, y, z = P.g, hc[0], hc[1], hc[2]
+    M = T(2)
+    if mark == "eyestripe":
+        P.paint(g.d_box((x, y + 1, ez), (hr[0] + 1, hr[1] + 1, 0.8 * s)), M)
+    elif mark == "mask":
+        P.paint(g.d_box((x, y - hr[1] * 0.45, ez), (hr[0] + 1, hr[1] * 0.6, 1.9 * s)), M)
+    elif mark == "spots":
+        for sx in (-1, 1):
+            for d in ((0.9, -0.25, -0.35), (0.8, 0.3, -0.1), (0.85, 0.05, 0.45), (0.6, 0.6, 0.3)):
+                v = np.array((sx * d[0], d[1], d[2]), np.float32)
+                v /= np.linalg.norm(v)
+                P.paint(g.d_sphere((x + hr[0] * v[0], y + hr[1] * v[1], z + hr[2] * v[2]), 1.5 * s), M)
+    elif mark == "blaze":
+        P.paint(g.d_box((x, y, z + hr[2] * 0.55), (1.3 * s, hr[1] + 1, hr[2] * 0.6)), M)
+    elif mark == "cheeks":
+        for sx in (-1, 1):
+            P.paint(g.d_sphere((x + sx * hr[0] * 0.85, y - hr[1] * 0.25, z - 1.4 * s), 2.6 * s), M)
+    elif mark == "eyering":
+        for sx in (-1, 1):
+            P.paint(g.d_box((x + sx * edx, surf_y(hc, hr, edx, ez - z) + 0.6, ez), (2.0 * s, 1.4, 2.4 * s)), M)
+
+
+def duck_hat(P, hc, hr, s, hat, hb):
+    """headgear on the Head part; hb = lowest height (just above the eyes)"""
+    g, x, y, z = P.g, hc[0], hc[1], hc[2]
+    top = z + hr[2]
+    A, AD, AL = T(3), T(3, 0.7), T(3, 1.25)
+    if hat == "tricorn":
+        # felt crown + a three-point brim, point to the front, trim in the accessory colour
+        P.ell((x, y + 0.4 * s, top + 0.6 * s), (4.4 * s, 4.6 * s, 2.6 * s), FELT, 0.01)
+        tri = [(x, y - 7.2 * s, top - 0.2 * s), (x - 7.0 * s, y + 4.8 * s, top + 0.8 * s),
+               (x + 7.0 * s, y + 4.8 * s, top + 0.8 * s), (x, y - 7.2 * s, top - 0.2 * s)]
+        P.ell((x, y + 0.2 * s, top - 0.4 * s), (6.0 * s, 6.2 * s, 0.7 * s), FELT, 0.01)
+        P.tube(tri, [1.0 * s] * 4, A, 0.01)
+        P.ring((x, y + 0.4 * s, top - 0.1 * s), 4.5 * s, 4.7 * s, 0.6 * s, AD, segs=16)
+    elif hat == "beanie":
+        d = _clip_below(g, g.d_ellipsoid((x, y + 0.3, z), (hr[0] + 0.7, hr[1] + 0.7, hr[2] + 1.2)), hb + 1.0 * s)
+        P._add(d, A, 0.05)
+        rx, ry = head_ring(hc, hr, hb + 1.0 * s, 0.6)
+        P.ring((x, y, hb + 1.0 * s), rx, ry, 0.9 * s, AD, segs=18)
+        P.ball((x, y + 0.6, top + 2.2 * s), 1.9 * s, WHITE, 0.02)
+    elif hat == "bandana":
+        d = _clip_below(g, g.d_ellipsoid((x, y + 0.5, z), (hr[0] + 0.6, hr[1] * 0.95 + 0.6, hr[2] + 0.6)), hb + 0.6 * s)
+        P._add(d, A, 0.02)
+        for (dx, dy) in ((-0.5, -0.4), (0.4, -0.1), (-0.2, 0.4), (0.6, 0.5), (0.0, 0.0)):
+            P.paint(g.d_sphere((x + dx * hr[0], y + dy * hr[1], top + 0.2), 0.8 * s), WHITE, 0)
+        bk = y + hr[1] * 0.95
+        P.ball((x, bk + 0.4 * s, hb + 1.6 * s), 1.3 * s, AD, 0.02)
+        for sx in (-1, 1):
+            P.tube([(x, bk + 0.6 * s, hb + 1.4 * s), (x + sx * 1.8 * s, bk + 3.0 * s, hb - 1.6 * s)], [0.9 * s, 0.5 * s], A, 0.02)
+    elif hat == "goggles":
+        # brass diving goggles pushed up on the forehead, strap round the head
+        zb = hb + 1.3 * s
+        rx, ry = head_ring(hc, hr, zb, 0.3)
+        P.ring((x, y, zb), rx, ry, 0.7 * s, DARKLEATHER, segs=20)
+        for sx in (-1, 1):
+            gx = x + sx * 2.3 * s
+            gy = surf_y(hc, hr, 2.3 * s, zb - z) - 0.6 * s
+            pts = [(gx + 1.6 * s * math.cos(a), gy, zb + 0.4 * s + 1.6 * s * math.sin(a)) for a in np.linspace(0, math.tau, 13)]
+            P.tube(pts, [0.65 * s] * len(pts), BRASS, 0.01)
+            P.box((gx, gy + 0.2, zb + 0.4 * s), (1.1 * s, 0.5, 1.1 * s), GLASS, 0)
+        P.box((x, surf_y(hc, hr, 0, zb - z) - 0.4 * s, zb + 0.4 * s), (0.7 * s, 0.6, 0.45 * s), BRASS, 0)
+    elif hat == "captain":
+        P.ell((x, y + 0.2 * s, top + 1.0 * s), (hr[0] * 0.9, hr[1] * 0.85, 2.3 * s), WHITE, 0.01)
+        rx, ry = head_ring(hc, hr, top - 0.4 * s, 0.4)
+        P.ring((x, y + 0.2 * s, top - 0.4 * s), max(rx, hr[0] * 0.8), max(ry, hr[1] * 0.75), 0.9 * s, A, segs=18)
+        P.ell((x, y - hr[1] * 0.78, top - 0.9 * s), (3.6 * s, 2.6 * s, 0.55 * s), FELT, 0.01)
+        P.box((x, y - hr[1] * 0.72, top + 0.0 * s), (0.8 * s, 0.6, 0.8 * s), BRASS, 0)
+    elif hat == "sou'wester":
+        # oilskin storm hat: round crown, brim long at the back
+        P.ell((x, y + 0.6 * s, top + 0.3 * s), (hr[0] * 0.85, hr[1] * 0.85, 2.6 * s), A, 0.02)
+        P.ell((x, y + 1.6 * s, top - 1.0 * s), (hr[0] + 1.6 * s, hr[1] + 2.4 * s, 0.6 * s), AD, 0.02)
+
+
+def duck_neck(P, c, rx, ry, s, neck):
+    """neckwear ring centred at c (horizontal), front = -Y"""
+    g = P.g
+    A, AD = T(3), T(3, 0.7)
+    if neck == "scarf":
+        P.ring(c, rx, ry, 1.0 * s, A, segs=16)
+        fy = c[1] - ry
+        P.tube([(c[0], fy - 0.4 * s, c[2]), (c[0], fy - 0.9 * s, c[2] - 3.0 * s)], [1.8 * s, 0.4 * s], A, 0.02)
+        P.ball((c[0], fy - 0.6 * s, c[2] + 0.2 * s), 1.1 * s, AD, 0.02)
+    elif neck == "shells":
+        P.ring(c, rx, ry, 0.4 * s, DARKLEATHER, segs=16)
+        for k, a in enumerate(np.linspace(-1.2, 1.2, 5)):
+            ang = -math.pi / 2 + a
+            px, py = c[0] + rx * math.cos(ang), c[1] + ry * math.sin(ang) - 0.3 * s
+            big = k == 2
+            P.ell((px, py, c[2] - (1.5 if big else 0.8) * s), ((1.6 if big else 1.1) * s, 0.9 * s, (1.9 if big else 1.2) * s),
+                  A if big else (IVORY if k % 2 else PINK), 0.02)
+    elif neck == "rope":
+        n = 14
+        for k in range(n):
+            a0, a1 = k / n * math.tau, (k + 1) / n * math.tau
+            P.tube([(c[0] + rx * math.cos(a0), c[1] + ry * math.sin(a0), c[2]),
+                    (c[0] + rx * math.cos(a1), c[1] + ry * math.sin(a1), c[2])], [0.8 * s, 0.8 * s],
+                   rgb(214, 186, 130) if k % 2 else rgb(176, 146, 96), 0.01)
+        P.box((c[0], c[1] - ry - 0.2 * s, c[2] - 1.6 * s), (1.0 * s, 0.6 * s, 1.6 * s), BRASS, 0)
+
+
+def duck_look(pal):
+    lk = pal.get("look", {})
+    return (DUCK_HATS[lk.get("hat", 0) % len(DUCK_HATS)], DUCK_NECKS[lk.get("neck", 0) % len(DUCK_NECKS)],
+            DUCK_MARKS[lk.get("mark", 0) % len(DUCK_MARKS)])
+
+
 def duck(st, pal):
+    hat, neck, mark = duck_look(pal)
     if st == 1:
-        g = G3(42, 44, 40); P = P3(g, pal); cx = 21
+        g = G3(42, 44, 44); P = P3(g, pal); cx = 21
         P.part("Body"); g.joints["Body"] = ((cx, 25, 9), None)
-        P.ell((cx, 25, 9.5), (8, 10, 8), T(2, 1.08))
-        P.ell((cx, 19.5, 8.5), (5.6, 4, 6), T(2, 1.2))
+        P.ell((cx, 25, 9.5), (8, 10, 8), T(1, 1.0))
+        P.ell((cx, 19.5, 8.5), (5.6, 4, 6), T(1, 1.12))
         hc, hr = (cx, 15, 20), (7.2, 7.0, 6.6)
+        s = hr[0] / 7.2
         P.part("Head", (cx, 19, 14))
-        P.ell(hc, hr, T(2, 1.08))
-        P.paint(g.d_ellipsoid((cx, 16, 25.5), (6, 6.4, 3.4)), MAIN)  # cap of the adult colour
-        for k in (-1, 1):
-            P.tube([(cx + k * 0.8, 16, 26), (cx + k * 1.8, 17.5, 30)], [0.9, 0.4], MAIN)
+        P.ell(hc, hr, T(1, 1.04))
+        duck_marks(P, hc, hr, s, mark, hc[2] + 1.4, 3.6)
         P.rbox((cx, 7.8, 18.6), (3.4, 2.8, 1.4), ORANGE, 0.8, 0.01)
         P.box((cx, 6.6, 17.4), (2.8, 1.4, 0.35), rgb(220, 120, 30), 0)
         eyes(P, hc, hr, 3.6, 1.4, 1.2, 1.6)
         blush(P, hc, hr, 5.4, -1.6)
+        if hat == "none":  # a downy tuft when bare-headed
+            for k in (-1, 1):
+                P.tube([(cx + k * 0.8, 16, 26), (cx + k * 1.8, 17.5, 30)], [0.9, 0.4], T(1, 0.8))
+        duck_hat(P, hc, hr, s, hat, hc[2] + 1.4 + 1.6 + 0.4)
+        P.part("Body")
+        duck_neck(P, (cx, 18.5, 13.4), 5.6, 4.6, 0.85, neck)
         for sx in (-1, 1):
             side = "L" if sx < 0 else "R"
             P.part("Wing" + side, (cx + sx * 7, 23, 12))
-            P.ell((cx + sx * 8.0, 26, 10.5), (1.8, 5, 3.6), T(2, 0.95))
+            P.ell((cx + sx * 8.0, 26, 10.5), (1.8, 5, 3.6), T(1, 0.9))
             P.part("Leg" + side, (cx + sx * 3.6, 24, 3))
             P.tube([(cx + sx * 3.6, 24, 3), (cx + sx * 3.6, 23, 1)], [1.0, 0.9], ORANGE)
             webfoot(P, cx + sx * 3.6, 22.5, 0.6, 0.85)
         P.part("Tail", (cx, 33, 11))
-        P.ell((cx, 34.5, 13), (2.4, 2.4, 2.6), T(2, 1.05))
+        P.ell((cx, 34.5, 13), (2.4, 2.4, 2.6), T(1, 0.95))
         g.bake_ao(0.25)
         return g
     if st == 2:
-        g = G3(50, 60, 58); P = P3(g, pal); cx = 25
+        g = G3(50, 60, 60); P = P3(g, pal); cx = 25
         P.part("Body"); g.joints["Body"] = ((cx, 31, 17), None)
-        P.ell((cx, 32, 17), (9, 13, 9), SEC)
-        P.ell((cx, 21.5, 18), (7.4, 5.8, 7.6), T(2, 0.78))
+        P.ell((cx, 32, 17), (9, 13, 9), MAIN)
+        P.ell((cx, 21.5, 18), (7.4, 5.8, 7.6), T(1, 1.1))
         # cork life-ring round the waist, four colour bands
         n = 16
         for k in range(n):
@@ -533,36 +671,39 @@ def duck(st, pal):
             P.tube([p0, p1], [2.3, 2.3], rgb(214, 52, 52) if (k // 2) % 2 == 0 else WHITE, 0.01)
         P.part("Neck", (cx, 22, 23))
         P.tube([(cx, 22, 22), (cx, 18, 31)], [4.0, 3.8], MAIN)
-        P.ring((cx, 20.5, 25.5), 3.9, 3.6, 0.9, WHITE, segs=14)
+        duck_neck(P, (cx, 20.6, 25.0), 4.5, 4.2, 1.0, neck)
         hc, hr = (cx, 15, 35), (6.0, 7.0, 5.6)
+        s = hr[0] / 6.4
         P.part("Head", (cx, 18, 31), "Neck")
         P.ell(hc, hr, MAIN)
+        duck_marks(P, hc, hr, s, mark, hc[2] + 1.2, 3.2)
         P.rbox((cx, 6.2, 33.6), (2.9, 3.6, 1.3), ORANGE, 0.8, 0.01)
         P.box((cx, 4.4, 34.2), (1.6, 1.0, 0.7), rgb(60, 50, 40), 0)
         eyes(P, hc, hr, 3.2, 1.2, 1.0, 1.3)
+        duck_hat(P, hc, hr, s, hat, hc[2] + 1.2 + 1.3 + 0.4)
         for sx in (-1, 1):
             side = "L" if sx < 0 else "R"
             P.part("Wing" + side, (cx + sx * 7.5, 26, 21))
-            P.ell((cx + sx * 8.6, 33, 19.5), (2.2, 10, 5.6), T(2, 0.82))
-            P.box((cx + sx * 10.4, 35, 18.5), (0.7, 2.6, 1.6), rgb(50, 90, 210), 0)
-            P.ell((cx + sx * 8.8, 42.5, 19.5), (1.4, 2.8, 3.0), T(2, 0.55), 0.01)
+            P.ell((cx + sx * 8.6, 33, 19.5), (2.2, 10, 5.6), T(1, 0.84))
+            P.box((cx + sx * 10.4, 35, 18.5), (0.7, 2.6, 1.6), T(2), 0)
+            P.ell((cx + sx * 8.8, 42.5, 19.5), (1.4, 2.8, 3.0), T(1, 0.6), 0.01)
             P.part("Leg" + side, (cx + sx * 4, 33, 9))
             P.tube([(cx + sx * 4, 33, 9), (cx + sx * 4, 31, 1.5)], [1.4, 1.2], ORANGE)
             webfoot(P, cx + sx * 4, 30.5, 0.6, 1.0)
         P.part("Tail", (cx, 44, 19))
-        P.tube([(cx, 44, 19), (cx, 47, 22), (cx, 46, 25.5)], [2.0, 1.5, 0.9], MAIN)
+        P.tube([(cx, 44, 19), (cx, 47, 22), (cx, 46, 25.5)], [2.0, 1.5, 0.9], T(1, 0.9))
         g.bake_ao(0.25)
         return g
     # stage 3: Galleon Drake (ground mount)
-    g = G3(66, 96, 72); P = P3(g, pal); cx = 33
+    g = G3(66, 96, 76); P = P3(g, pal); cx = 33
     P.part("Body"); g.joints["Body"] = ((cx, 50, 25.0), None)
-    P.ell((cx, 51, 25.0), (14, 22, 13), SEC)
-    P.ell((cx, 33, 25.0), (12, 9.5, 12), T(2, 0.74))
-    P.ell((cx, 51, 16.0), (11, 16, 5), T(2, 1.1))
-    # saddle: blanket, seat, cantle, brass pommel, girth, stirrups
+    P.ell((cx, 51, 25.0), (14, 22, 13), MAIN)
+    P.ell((cx, 33, 25.0), (12, 9.5, 12), T(1, 1.08))
+    P.ell((cx, 51, 16.0), (11, 16, 5), T(1, 1.14))
+    # saddle: blanket in the accessory colour, leather seat, cantle, brass pommel, girth, stirrups
     P.rbox((cx, 49, 37.0), (12.5, 11.5, 1.6), ACC_D, 0.8)
-    P.rbox((cx, 49, 39.0), (9, 9, 2.4), ACC, 1.2)
-    P.rbox((cx, 57.4, 42.0), (8, 1.8, 3.6), ACC, 0.8)
+    P.rbox((cx, 49, 39.0), (9, 9, 2.4), LEATHER, 1.2)
+    P.rbox((cx, 57.4, 42.0), (8, 1.8, 3.6), LEATHER, 0.8)
     P.rbox((cx, 40.6, 41.6), (2.8, 1.6, 2.8), BRASS, 0.8, 0.01)
     P.tube([(cx - 14.2, 48, 33.0), (cx - 14.6, 48, 23.0), (cx - 10, 48, 13.0), (cx, 48, 11.4), (cx + 10, 48, 13.0), (cx + 14.6, 48, 23.0), (cx + 14.2, 48, 33.0)], [0.8] * 7, DARKLEATHER)
     for sx in (-1, 1):
@@ -570,32 +711,35 @@ def duck(st, pal):
         P.box((cx + sx * 15.2, 47, 26.6), (0.6, 2.0, 0.6), BRASS, 0)
     P.part("Neck", (cx, 33, 33.0))
     P.tube([(cx, 33, 31.0), (cx, 25, 45.0), (cx, 23, 52.0)], [6.2, 5.2, 5.0], MAIN)
-    P.ring((cx, 28.6, 39.0), 5.9, 5.4, 1.1, WHITE, segs=16)
+    duck_neck(P, (cx, 28.6, 39.0), 6.1, 5.6, 1.4, neck)
     hc, hr = (cx, 19, 56.0), (8, 10, 7.4)
+    s = hr[0] / 6.4
     P.part("Head", (cx, 23, 51.0), "Neck")
     P.ell(hc, hr, MAIN)
+    duck_marks(P, hc, hr, s, mark, hc[2] + 1.6, 4.4)
     P.rbox((cx, 6.6, 54.2), (3.9, 5.2, 1.8), ORANGE, 1.0, 0.01)
     P.box((cx, 2.6, 54.8), (2.2, 1.4, 1.0), rgb(60, 50, 40), 0)
     P.box((cx, 7.5, 52.6), (3.4, 4.6, 0.5), rgb(220, 120, 30), 0)
-    eyes(P, hc, hr, 4.4, 1.6, 1.2, 1.4, lid=MAIN_DD)
+    eyes(P, hc, hr, 4.4, 1.6, 1.2, 1.4, lid=MAIN_D)
+    duck_hat(P, hc, hr, s, hat, hc[2] + 1.6 + 1.4 + 0.8)
     # reins from the bill to the pommel
     for sx in (-1, 1):
         P.tube([(cx + sx * 3.8, 9, 53.6), (cx + sx * 5, 22, 47.0), (cx + sx * 2.6, 40, 42.0)], [0.4, 0.4, 0.4], DARKLEATHER)
     for sx in (-1, 1):
         side = "L" if sx < 0 else "R"
         P.part("Wing" + side, (cx + sx * 12, 40, 30.0))
-        P.ell((cx + sx * 13.6, 53, 27.0), (3.2, 17, 8.6), T(2, 0.82))
-        P.box((cx + sx * 16.2, 56, 26.0), (0.9, 4, 2.4), rgb(50, 90, 210), 0)
-        P.ell((cx + sx * 13.8, 68, 27.0), (2.2, 4.0, 5.0), T(2, 0.5), 0.01)
+        P.ell((cx + sx * 13.6, 53, 27.0), (3.2, 17, 8.6), T(1, 0.84))
+        P.box((cx + sx * 16.2, 56, 26.0), (0.9, 4, 2.4), T(2), 0)
+        P.ell((cx + sx * 13.8, 68, 27.0), (2.2, 4.0, 5.0), T(1, 0.58), 0.01)
         P.part("Leg" + side, (cx + sx * 7.5, 56, 17))
-        P.ell((cx + sx * 7.5, 56, 15), (4.6, 5.6, 5.4), SEC)
+        P.ell((cx + sx * 7.5, 56, 15), (4.6, 5.6, 5.4), MAIN)
         P.tube([(cx + sx * 7.5, 56, 11), (cx + sx * 7.5, 54, 2)], [3.0, 2.6], ORANGE)
         webfoot(P, cx + sx * 7.5, 53, 0.9, 1.8)
-    # rudder tail: a flat upright fan + the drake's curl
+    # rudder tail: a flat upright fan + a curl
     P.part("Tail", (cx, 70, 29.0))
-    P.ell((cx, 75, 33.0), (1.4, 7.0, 8.8), T(2, 0.7), 0.02)
+    P.ell((cx, 75, 33.0), (1.4, 7.0, 8.8), T(1, 0.74), 0.02)
     P.box((cx, 82, 32.0), (1.4, 0.6, 8.6), BRASS, 0)
-    P.tube([(cx, 72, 37.0), (cx, 75, 43.0), (cx, 72, 46.0)], [1.2, 1.0, 0.7], MAIN)
+    P.tube([(cx, 72, 37.0), (cx, 75, 43.0), (cx, 72, 46.0)], [1.2, 1.0, 0.7], T(1, 0.9))
     g.bake_ao(0.25)
     return g
 
@@ -1009,7 +1153,7 @@ NAMES = {
     "Parrot": ("Squawklet", "Chartwing", "Compass Macaw"),
     "Dragon": ("Saltling", "Squallwyrm", "Typhoon Sailwyrm"),
 }
-RARITY = {"Cat": "Common", "Rabbit": "Uncommon", "Duck": "Rare", "Monkey": "Epic", "Parrot": "Legendary", "Dragon": "Secret"}
+RARITY = {"Cat": "Common", "Rabbit": "Uncommon", "Duck": "Rare", "Monkey": "Epic", "Parrot": "Legendary", "Dragon": "Mythic"}
 
 
 # ---------------------------------------------------------------- export + posing
@@ -1209,6 +1353,13 @@ def place_row(groups, gap):
     bpy.context.view_layer.update()
 
 
+DUCK_SHEET_LOOKS = [{"hat": 2, "neck": 0, "mark": 3}, {"hat": 3, "neck": 1, "mark": 1}, {"hat": 1, "neck": 3, "mark": 2}]
+DUCK_SHEET_VARIANTS = [{"hat": 4, "neck": 2, "mark": 4}, {"hat": 5, "neck": 1, "mark": 3}, {"hat": 6, "neck": 0, "mark": 6},
+                       {"hat": 0, "neck": 3, "mark": 2}, {"hat": 2, "neck": 2, "mark": 1}]
+DUCK_STAGE_PALS = [(5, 3, 1), (0, 4, 0), (3, 1, 3)]
+DUCK_SHEET_PALS = [(2, 1, 4), (3, 2, 1), (5, 0, 0), (4, 2, 7), (6, 4, 2)]
+
+
 def lineup(species, outdir):
     """one sheet per species: the three stages left to right, then 4 palette variants of stage 2"""
     fn = BUILDERS[species]
@@ -1216,7 +1367,11 @@ def lineup(species, outdir):
     sc = setup_scene((2100, 820))
     groups = []
     for st in (1, 2, 3):
-        g = fn(st, pal_of(species))
+        pal = pal_of(species)
+        if species == "Duck":
+            pal = pal_of(species, DUCK_STAGE_PALS[st - 1])
+            pal["look"] = DUCK_SHEET_LOOKS[st - 1]
+        g = fn(st, pal)
         objs, by = build_objects(g, "%s_%d" % (species, st))
         if species == "Dragon" and st > 1:
             pose(g, by, serpent_pose(g, st))
@@ -1235,7 +1390,13 @@ def lineup(species, outdir):
     groups = []
     for v in range(5):
         idx = (0, 0, 0) if v == 0 else tuple(int(rng.integers(0, 10)) for _ in range(3))
-        g.recolor(pal_of(species, idx))
+        if species == "Duck":
+            idx = DUCK_SHEET_PALS[v]
+            pal = pal_of(species, idx)
+            pal["look"] = DUCK_SHEET_VARIANTS[v]
+            g = fn(2, pal)
+        else:
+            g.recolor(pal_of(species, idx))
         objs, by = build_objects(g, "%s_v%d" % (species, v))
         if species == "Dragon":
             pose(g, by, serpent_pose(g, 2))
@@ -1245,7 +1406,10 @@ def lineup(species, outdir):
     xs = label_x(groups)
     path = os.path.join(outdir, "pets-v3-%s-palettes.png" % species)
     render(path)
-    label(path, ["default", "random", "random", "random", "random"], "%s: %s, random palettes" % (species, NAMES[species][1]), xs)
+    caps = ["default", "random", "random", "random", "random"]
+    if species == "Duck":
+        caps = ["%s / %s / %s" % (DUCK_HATS[v["hat"]], DUCK_NECKS[v["neck"]], DUCK_MARKS[v["mark"]]) for v in DUCK_SHEET_VARIANTS]
+    label(path, caps, "%s: %s, random palettes" % (species, NAMES[species][1]) + (" + hat / neck / face" if species == "Duck" else ""), xs)
 
 
 # ---------------------------------------------------------------- perch preview (plan sec 3b)

@@ -6764,3 +6764,7 @@ New version notes go at the END of the remake section.
     before. UI harness snapshots loading + loading_press (PC + phone). Checked offline: harness PC + phone NO
     RUNTIME ERRORS, test.luau, selene 0 errors, renders. Not checked in Studio yet (queued in studio-lock.md): real
     load times, PreloadAsync progress, the wipe -> slots hand-over, music.
+    Same version (owner addition): the CHARACTERS slot cards are TextButtons now (Menu pixelFrame takes a class; its
+    edge stroke is named SlotRim): the picked slot (`current`) gets the Bag selection frame through UI.SlotSelect
+    (white corner brackets + white rim; off = the 3 px pixel edge again) and every card the Bag hover jump through
+    UI.Tactile; a click on a card picks that slot (stage preview + title line follow). No new style drawn.

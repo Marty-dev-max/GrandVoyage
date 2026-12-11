@@ -64,14 +64,14 @@ local PIXEL = {
 }
 
 -- ===== pixel widgets =====
-local function pixelFrame(parent, props)
-	local f = New("Frame", {
+local function pixelFrame(parent, props, class)
+	local f = New(class or "Frame", {
 		BackgroundColor3 = PIXEL.panel,
 		BackgroundTransparency = 0.08,
 		BorderSizePixel = 0,
 		Parent = parent,
 	})
-	New("UIStroke", { Color = PIXEL.edge, Thickness = 3, LineJoinMode = Enum.LineJoinMode.Miter, Parent = f })
+	New("UIStroke", { Name = "SlotRim", Color = PIXEL.edge, Thickness = 3, LineJoinMode = Enum.LineJoinMode.Miter, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
 	-- hard pixel drop shadow
 	New("Frame", { Name = "PxShadow", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(6, 6), ZIndex = 0, Parent = f })
 	for k, v in pairs(props or {}) do
@@ -612,7 +612,19 @@ local function buildSlots()
 	UI.List(row, Enum.FillDirection.Horizontal, 24, Enum.HorizontalAlignment.Center)
 	local cards = {}
 	for i = 1, Looks.Slots do
-		local card = pixelFrame(row, { Size = UDim2.fromOffset(220, 370), LayoutOrder = i })
+		-- 0.1.456 (owner): a card is a button: the picked slot gets the Bag's selection frame (UI.SlotSelect = white
+		-- corner brackets + white rim) and the same hover jump (UI.Tactile); a click picks it (stage + title follow)
+		local card = pixelFrame(row, { Size = UDim2.fromOffset(220, 370), LayoutOrder = i, Text = "", AutoButtonColor = false }, "TextButton")
+		card:SetAttribute("RimColor", PIXEL.edge)
+		card:SetAttribute("RimT", 0)
+		UI.Tactile(card)
+		card.Activated:Connect(function()
+			if current ~= i and not slotLocked[i] then
+				current = i
+				show("slots")
+				refreshSlots()
+			end
+		end)
 		local title = label(card, "SLOT " .. i, 14, PIXEL.gold, { Position = UDim2.fromOffset(14, 12), Size = UDim2.new(1, -28, 0, 20) })
 		local vp = New("ViewportFrame", { BackgroundColor3 = Color3.fromRGB(40, 70, 110), BorderSizePixel = 0, Position = UDim2.fromOffset(14, 40), Size = UDim2.new(1, -28, 0, 200), Ambient = Color3.fromRGB(170, 170, 190), LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(-0.4, -1, -0.6), Parent = card })
 		New("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(110, 180, 240), Color3.fromRGB(40, 60, 110)), Rotation = 90, Parent = vp })
@@ -653,6 +665,10 @@ local function buildSlots()
 	end, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -40) })
 	refreshSlots = function()
 		for i, c in ipairs(cards) do
+			UI.SlotSelect(c.card, slotsLoaded and i == current)
+			if not (slotsLoaded and i == current) then
+				c.card.SlotRim.Thickness = 3 -- (SlotSelect's off state is the thin Bag rim; the card keeps its pixel edge)
+			end
 			local s = slots[i]
 			c.vp:ClearAllChildren()
 			local look = s and s.look or Looks.Default()

@@ -1655,9 +1655,10 @@ local function setup()
 	-- envelope (distance from the start, height) while it flies: anything past it is pulled back (Fruits.BounceRocket)
 	local rockets = {} -- player -> { to, at, last }
 	-- pull (0.1.227: a tap) = pulled to the spot and stopping there: no soar past it, no climb above it
-	local function rocketGuard(player, start, to, k, pull)
+	local function rocketGuard(player, start, to, k, pull, mult)
 		local cfg = FruitsCfg.BounceRocket
-		local speed = cfg.MinSpeed + (cfg.MaxSpeed - cfg.MinSpeed) * k
+		-- 0.1.368: Gear 2 flies x Rocket.Gear2Mult; a pull now lets go a few studs early and carries on (Config/Bounce)
+		local speed = (cfg.MinSpeed + (cfg.MaxSpeed - cfg.MinSpeed) * k) * (mult or 1)
 		local over = pull and 0 or cfg.MinOver + (cfg.MaxOver - cfg.MinOver) * k
 		local reach = ((to - start) * Vector3.new(1, 0, 1)).Magnitude + over + cfg.Slack
 		local top = math.max(to.Y, start.Y) + 5 + (pull and 8 or cfg.SoarUp * cfg.SoarUp / (2 * cfg.Gravity)) + cfg.Slack
@@ -1708,6 +1709,55 @@ local function setup()
 		if player:GetAttribute("Vending") or player:GetAttribute("Cuffed") ~= nil or R.KnockdownService.IsDowned(player) then
 			return false
 		end
+		-- 0.1.368 the Rocket into an enemy (owner spec): the client grabs a monster / fair-game player in reach with both
+		-- arms and flies in; we check reach + cooldown here and land the damage + knockback only if the body really got
+		-- there by the time it should have (Rocket.Slam.Reach). Gear 3 = Gigant Cannonball: everyone round the impact.
+		if data.phase == "slam" then
+			local S = BounceCfg.Rocket.Slam
+			local tgt = resolveTarget(player, data.target)
+			local m = tgt and tgt.kind ~= "ship" and modelOf(tgt)
+			if not m then
+				return false, "Nothing to grab there"
+			end
+			local gap = Reach.Gap(root.Position, m)
+			if gap > cfg.Range + 8 then
+				return false, "Too far"
+			end
+			if now - (st.slam or -math.huge) < S.Cooldown * 0.85 then
+				return false, "Arms still stretched"
+			end
+			st.slam, st.to = now, nil
+			local gm = Combat.Pumped(player) and BounceCfg.Rocket.Gear2Mult or 1
+			local giant = BounceCfg.Gear3Inflated(player)
+			local t = S.Grab / gm + math.clamp(gap / (S.Speed * gm), 0, S.MaxFlight)
+			Net.FX("Sling", { char = player.Character, phase = "slam", target = m, t = t, giant = giant or nil }, root.Position, 350)
+			rocketGuard(player, root.Position, m:GetPivot().Position, 0, true, gm * (S.Speed / FruitsCfg.BounceRocket.MinSpeed))
+			task.delay(t + 0.05, function()
+				local r2 = R.PlayerService.Root(player)
+				if not r2 or not alive(player) or not m.Parent then
+					return
+				end
+				if tgt.kind == "mob" and tgt.mob.dead then
+					return
+				end
+				local C = giant and BounceCfg.Rocket.Cannonball or S
+				if Reach.Gap(r2.Position, m) > C.Reach then
+					return -- never got there (a wall, a dodge): no slam
+				end
+				local at = r2.Position
+				local o = { knock = C.Knock, knockPower = C.KnockPower, knockFrom = at }
+				if giant then
+					for _, z in ipairs(zoneTargets(player, at, C.Radius, C.Height)) do
+						hitTarget(player, z, C.Mult, "fruit", table.clone(o))
+					end
+				else
+					tgt.pos = m:GetPivot().Position
+					hitTarget(player, tgt, C.Mult, "fruit", o)
+				end
+				Net.FX("BounceSlam", { char = player.Character, pos = at, to = m:GetPivot().Position, giant = giant or nil, gear2 = gm > 1 or nil }, at, 300)
+			end)
+			return true
+		end
 		if data.phase == "grab" then
 			local to = data.to
 			if typeof(to) ~= "Vector3" or to.Magnitude ~= to.Magnitude or to.Magnitude > 1e6 then
@@ -1742,7 +1792,7 @@ local function setup()
 			local passT = (to - root.Position).Magnitude / speed
 			Net.FX("Sling", { char = player.Character, to = to, phase = "go", t = passT }, root.Position, 350)
 			Net.FX("BounceRocket", { char = player.Character, t = passT + over / (speed * 0.8) }, root.Position, 300)
-			rocketGuard(player, root.Position, to, k, pull)
+			rocketGuard(player, root.Position, to, k, pull, Combat.Pumped(player) and BounceCfg.Rocket.Gear2Mult or 1)
 			return true
 		end
 		return false

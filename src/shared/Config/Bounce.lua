@@ -1,8 +1,9 @@
 -- Bounce Bounce no Mi v2 (0.1.366-remake, owner 11 Dec 2026): the rubber fruit's names, rig and Gear numbers in ONE
 -- place. Server (CombatService) and clients (FruitFX, LimbRig, Combat) all read this table.
 --
--- NAMES: the source story's move names never appear (IP rule; only "Gear 2..5" are allowed, owner 4 + 11 Dec 2026).
--- Everything players see comes from B.Names below, so a rename is this table only. Internal ids stay plain English.
+-- NAMES: the plain (IP-safe) names live here; Config/StoryNames (S.On, owner 11 Dec 2026) turns them into the source
+-- names at the end of this file ("Gomu Gomu no Pistol", Jet / Gigant forms, Soru, Hito Hito no Mi, Model: Nika), so a
+-- rollback is S.On = false. Internal ids stay plain English (saves).
 local B = {}
 
 B.Names = {
@@ -17,10 +18,17 @@ B.Names = {
 	Gear3 = "Gear 3",
 	Gear4 = "Gear 4",
 	Gear5 = "Gear 5",
-	-- a move while a Gear runs shows as "<prefix><short>": "Gear 2: Pistol", "Gear 3: Axe" (the full "Gear 2: Bounce Gatling"
-	-- did not fit the HUD skill list, Studio check 0.1.366)
+	-- a move while a Gear runs: "Gear 2: Pistol" / "Gear 3: Axe" (StoryNames: "Gomu Gomu no Jet Pistol" ...); owner:
+	-- never shorten a name to fit, the HUD skill list wraps + shrinks the text instead
 	Gear2Prefix = "Gear 2: ",
 	Gear3Prefix = "Gear 3: ",
+	Gear2Dash = "Gear 2 Dash", -- the Gear 2 dash (Q while Gear 2 runs; StoryNames: Soru)
+	Gear5Fruit = "Bounce Bounce no Mi", -- the fruit's name while Gear 5 runs (quest-locked for now; StoryNames: Nika)
+	-- the grab passive (Controllers/BounceRocket): a tap pull / an enemy grab-slam = Rocket, the held launch = Pachinko,
+	-- the Gear 3 slam = Gigant Cannonball (owner picks 11 Dec 2026)
+	Rocket = "Bounce Rocket",
+	Pachinko = "Slingshot Launch",
+	Cannonball = "Giant Cannonball",
 }
 
 -- the 5 moves (skill ids are saved in fruit nodes / mastery keeps: never rename an id)
@@ -131,6 +139,32 @@ B.Gear3 = {
 }
 
 -- true while a player is inflated (the Gear 3 balloon body). Works on the server and on every client.
+-- ===== the grab passive v2 (0.1.368, owner 11 Dec 2026; Controllers/BounceRocket + CombatService "BounceRocket") =====
+-- hold RIGHT mouse = aim; pointing at a monster / player in reach = a red Highlight lock (FillTransparency 0.5); letting go
+-- of the right button (or a left click) while locked = both real arms grab it, you fly in and SLAM it (server-checked
+-- damage + knockback); phones: tap the enemy to lock, then the ROCKET button. Tap on a spot = pulled to it, the pull
+-- lets go Carry studs before it and you fly on with the momentum; hold = pinned, arms taut, let go = flung in an arc.
+B.Rocket = {
+	Gear2Mult = 1.8, -- Gear 2: arm speed + launch force x this (+80%)
+	Carry = 6, -- a pull lets go this far from the spot (studs): you keep flying on its momentum
+	CarryKeep = 0.85, -- of the pull speed kept as you fly on
+	CarryUp = 10, -- at least this much upward speed as the pull lets go (clears a ledge / wall top)
+	Arc = { MinUp = 14, MaxUp = 95, Clear = 2.5 }, -- the held launch: vertical speed range; pass Clear studs over the spot
+	LockColor = Color3.fromRGB(255, 45, 45),
+	Slam = {
+		Grab = 0.14, -- arms out before the body follows
+		Speed = 105, -- flying in (studs/s; Gear 2 x Gear2Mult)
+		MaxFlight = 1.3, -- s
+		Hit = 3.6, -- the body touches the target this close (Reach.Gap)
+		Reach = 10, -- server: the slam lands only if the body really got this close
+		Mult = 2.4, Knock = 9, KnockPower = 2.4, -- the hit (x fruit ATK)
+		Bounce = 24, BounceUp = 28, -- a small bounce back off the target
+		Cooldown = 3,
+	},
+	-- Gear 3: Gigant Cannonball (the balloon body hits): every enemy round the impact
+	Cannonball = { Radius = 16, Height = 14, Mult = 3.6, Knock = 14, KnockPower = 3.2, Reach = 15, Bounce = 34, BounceUp = 40 },
+}
+
 function B.Gear3Inflated(player)
 	local u = player and player:GetAttribute("Gear3Until")
 	return type(u) == "number" and u > workspace:GetServerTimeNow()

@@ -15,6 +15,11 @@
 -- The server ("BounceRocket" grab / go / cancel in CombatService) checks the fruit in hand, range and cooldown, shows
 -- the arms + wind lines to everyone (FX "Sling" + "BounceRocket") and clamps how far / fast the body may travel
 -- (a pull = no soar margin); this client owns its character's physics and moves itself (like Dash).
+-- 0.1.368 (owner spec, names in Config/Bounce): the arms are the REAL arms (BounceFX.ArmsHold on LimbRig); a pointed
+-- monster / player gets a red Highlight lock and letting go of the right button (or a left click) grabs it and slams
+-- into it (Rocket; Gear 3 = Gigant Cannonball, an area blast); a tap pull lets go Carry studs before the spot and you
+-- fly on with the momentum (never stopping dead in the air); a hold pins you with the arms taut and flings you in a
+-- real-gravity arc through the spot (Pachinko). Gear 2: speed + force x1.8, white trail + pink afterimages.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -24,6 +29,11 @@ local Net = require(Shared.Modules.Net)
 local Anim = require(Shared.Modules.Anim)
 local Fruits = require(Shared.Config.Fruits)
 local Audio = require(script.Parent.Audio)
+local BC = require(Shared.Config.Bounce)
+local Reach = require(Shared.Modules.Reach)
+local function BX()
+	return require(script.Parent.BounceFX)
+end
 
 local Rocket = {}
 local player = Players.LocalPlayer
@@ -111,11 +121,32 @@ local function letGoArms(t)
 	end
 end
 
+-- the speed multiplier of the grab passive (Gear 2: +80%, Config/Bounce Rocket.Gear2Mult)
+local function gearMult()
+	return BC.Gear2On(player) and BC.Rocket.Gear2Mult or 1
+end
+local function pop(name)
+	pcall(function()
+		require(script.Parent.Combat).RhythmPop(name, PINK)
+	end)
+end
+local function dropPin()
+	if st.pin then
+		st.pin:Destroy()
+		st.pin = nil
+	end
+	if st.pinAtt then
+		st.pinAtt:Destroy()
+		st.pinAtt = nil
+	end
+end
+
 local function cancel(tell)
 	if tell and st.phase == "wind" then
 		task.spawn(Net.Request, "BounceRocket", { phase = "cancel" })
 	end
 	stopSound()
+	dropPin()
 	letGoArms(0.15)
 	local h = hum()
 	if h then
@@ -226,12 +257,220 @@ local function clearPoint(to, normal, from)
 	return p, p
 end
 
+-- ===== 0.1.368 target lock + grab-slam (owner spec): hold the right button on a monster / player = red Highlight; let
+-- go of the right button (or left click) = the Rocket into it (Gear 3: Gigant Cannonball). Phones: tap it, then ROCKET.
+local lock = { model = nil, hl = nil, touch = false }
+local function enemyModel(inst)
+	local m = inst and inst:FindFirstAncestorOfClass("Model")
+	while m do
+		local hh = m:FindFirstChildOfClass("Humanoid")
+		if hh then
+			if m == char() or hh.Health <= 0 then
+				return nil
+			end
+			if m:GetAttribute("MobUid") ~= nil or Players:GetPlayerFromCharacter(m) then
+				return m
+			end
+			return nil
+		end
+		m = m:FindFirstAncestorOfClass("Model")
+	end
+	return nil
+end
+local function lockValid(m)
+	local r = root()
+	local hh = m and m.Parent and m:FindFirstChildOfClass("Humanoid")
+	return hh ~= nil and hh.Health > 0 and r ~= nil and Reach.Gap(r.Position, m) <= CFG.Range
+end
+local function clearLock()
+	if lock.hl then
+		lock.hl:Destroy()
+	end
+	lock.model, lock.hl, lock.touch = nil, nil, false
+end
+local function setLock(m, touch)
+	if m == lock.model then
+		lock.touch = touch or lock.touch
+		return
+	end
+	clearLock()
+	if not m then
+		return
+	end
+	local hl = Instance.new("Highlight")
+	hl.Name = "GVRocketLock"
+	hl.FillColor = BC.Rocket.LockColor
+	hl.FillTransparency = 0.5
+	hl.OutlineColor = BC.Rocket.LockColor
+	hl.OutlineTransparency = 0.1
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
+	hl.Adornee = m
+	hl.Parent = m
+	lock.model, lock.hl, lock.touch = m, hl, touch == true
+end
+-- the enemy under a screen point (viewport coords), in reach, or nil
+local function enemyAt(loc)
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return nil
+	end
+	local ray = cam:ViewportPointToRay(loc.X, loc.Y)
+	local skip = { char() }
+	for _, n in ipairs({ "ClientFX", "FruitFX", "VFX", "VoxelFX" }) do
+		local f = workspace:FindFirstChild(n)
+		if f then
+			table.insert(skip, f)
+		end
+	end
+	aimParams.FilterDescendantsInstances = skip
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * 500, aimParams)
+	local m = hit and enemyModel(hit.Instance)
+	return m and lockValid(m) and m or nil
+end
+function Rocket.Locked()
+	return lock.model
+end
+
+-- the Rocket into an enemy: both real arms grab it, the body flies in, slams it and bounces back a little. The server
+-- ("BounceRocket" slam) checks reach + cooldown and lands the damage only if the body really got there.
+function Rocket.Slam(target)
+	if st.phase or not Rocket.Ready() or not lockValid(target) then
+		return false
+	end
+	local S = BC.Rocket.Slam
+	if os.clock() - lastGo < S.Cooldown then
+		toast("Arms still stretched")
+		return true
+	end
+	local c, h, r = char(), hum(), root()
+	local gm = gearMult()
+	local giant = BC.Gear3Inflated(player)
+	local speed = S.Speed * gm
+	clearLock()
+	st.phase, st.t0 = "slam", os.clock()
+	lastGo = os.clock()
+	local function tpos()
+		local tr = target.Parent and target:FindFirstChild("HumanoidRootPart")
+		return tr and tr.Position or (target.Parent and target:GetPivot().Position) or nil
+	end
+	st.arms = Sling().ArmsTo(c, tpos, 3, { giant = giant, tOut = S.Grab / gm })
+	h.AutoRotate = false
+	local first = tpos()
+	if first then
+		local f = (first - r.Position) * Vector3.new(1, 0, 1)
+		if f.Magnitude > 0.5 then
+			r.CFrame = CFrame.lookAt(r.Position, r.Position + f.Unit)
+		end
+	end
+	Anim.Play(h, "Bounce_SlingGrab", { fade = 0.06 })
+	Audio.Play("RubberStretch", { pitch = 1.1 })
+	local refused = false
+	task.spawn(function()
+		local res = Net.Request("BounceRocket", { phase = "slam", target = target })
+		if not (res == true or (type(res) == "table" and res.ok)) then
+			refused = true
+			if type(res) == "table" and res.msg then
+				toast(res.msg)
+			end
+		end
+	end)
+	task.delay(S.Grab / gm, function()
+		if st.phase ~= "slam" then
+			return
+		end
+		if refused or not r.Parent or h.Health <= 0 then
+			letGoArms(0.12)
+			Anim.Stop(h, "Bounce_SlingGrab", 0.1)
+			h.AutoRotate = true
+			st.phase = nil
+			return
+		end
+		Anim.Stop(h, "Bounce_SlingGrab", 0.04)
+		Anim.Play(h, "Bounce_SlingFly", { fade = 0.05 })
+		Audio.Play("RocketWhoosh", { volume = 0.8, pitch = gm > 1 and 1.15 or 1 })
+		pop(giant and BC.Names.Cannonball or BC.Names.Rocket)
+		if gm > 1 then
+			pcall(function()
+				BX().Gear2Air(c, S.MaxFlight * 0.6)
+			end)
+		end
+		Rocket.WindLines(c, S.MaxFlight * 0.6)
+		local att = Instance.new("Attachment")
+		att.Name = "GVRocketAtt"
+		att.Parent = r
+		local lv = Instance.new("LinearVelocity")
+		lv.Attachment0 = att
+		lv.RelativeTo = Enum.ActuatorRelativeTo.World
+		lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+		lv.MaxForce = math.huge
+		lv.Parent = r
+		h:ChangeState(Enum.HumanoidStateType.Freefall)
+		local wall = RaycastParams.new()
+		wall.FilterType = Enum.RaycastFilterType.Exclude
+		wall.FilterDescendantsInstances = { c, target, workspace:FindFirstChild("ClientFX"), workspace:FindFirstChild("FruitFX") }
+		wall.RespectCanCollide = true
+		local t0 = os.clock()
+		local conn
+		local function finish(hit)
+			conn:Disconnect()
+			lv:Destroy()
+			att:Destroy()
+			letGoArms(0.1)
+			Anim.Stop(h, "Bounce_SlingFly", 0.12)
+			h.AutoRotate = true
+			st.phase = nil
+			if not r.Parent then
+				return
+			end
+			local tp = tpos() or r.Position
+			local away = (r.Position - tp) * Vector3.new(1, 0, 1)
+			away = away.Magnitude > 0.1 and away.Unit or -r.CFrame.LookVector
+			if hit then
+				local C = giant and BC.Rocket.Cannonball or S
+				r.AssemblyLinearVelocity = away * C.Bounce + Vector3.new(0, C.BounceUp, 0) -- a small bounce back off it
+				Audio.Play("PunchHeavy", { pos = tp, volume = 0.9, pitch = giant and 0.7 or 1 })
+				pcall(function()
+					BX().SlamImpact((r.Position + tp) / 2, -away, giant, gm > 1)
+				end)
+			else
+				local v = r.AssemblyLinearVelocity
+				r.AssemblyLinearVelocity = Vector3.new(v.X * 0.4, math.min(v.Y, 0), v.Z * 0.4)
+			end
+		end
+		conn = RunService.Heartbeat:Connect(function(dt)
+			local t = os.clock() - t0
+			local tp = tpos()
+			if not tp or not r.Parent or h.Health <= 0 or t > S.MaxFlight then
+				return finish(false)
+			end
+			if Reach.Gap(r.Position, target) <= S.Hit * (giant and 1.6 or 1) then
+				return finish(true)
+			end
+			local d = tp - r.Position
+			local v = d.Unit * speed
+			if workspace:Raycast(r.Position, v * math.max(dt, 1 / 240) * 2 + d.Unit * 1.5, wall) then
+				return finish(false) -- a wall in the way: no slam
+			end
+			lv.VectorVelocity = v
+			local face = Vector3.new(d.X, 0, d.Z)
+			if face.Magnitude > 0.5 then
+				r.CFrame = CFrame.lookAt(r.Position, r.Position + face.Unit)
+			end
+		end)
+	end)
+	return true
+end
+
 -- the arms shoot out and latch onto the aimed spot. button: "L" left mouse (aiming with the right), "K" the Sling
 -- hotkey, "T" the touch ROCKET button (input = that touch). Returns true when the press is the rocket's (it never
 -- punches then, even when there is nothing to grab)
 function Rocket.Begin(button, input)
 	if st.phase or not Rocket.Ready() then
 		return false
+	end
+	-- 0.1.368: an enemy locked (the right button on it / a tap on a phone) = the Rocket into it instead
+	if lock.model and lockValid(lock.model) then
+		return Rocket.Slam(lock.model)
 	end
 	if os.clock() - lastGo < CFG.Cooldown then
 		toast("Arms still stretched")
@@ -246,7 +485,21 @@ function Rocket.Begin(button, input)
 	st.aimAt, st.onTop = clearPoint(to, normal, root().Position)
 	st.snd = Audio.Play("RubberStretch", { pitch = 0.8 })
 	local c, h, r = char(), hum(), root()
-	st.arms = Sling().ArmsTo(c, to, CFG.HoldMax + 3)
+	st.arms = Sling().ArmsTo(c, to, CFG.HoldMax + 3, { giant = BC.Gear3Inflated(player), taut = Rocket.Charge, tOut = 0.16 / gearMult() })
+	if r then
+		-- pinned while the arms hold on (the held launch winds up from right here)
+		local pa = Instance.new("Attachment")
+		pa.Name = "GVRocketPin"
+		pa.Parent = r
+		local pin = Instance.new("LinearVelocity")
+		pin.Attachment0 = pa
+		pin.RelativeTo = Enum.ActuatorRelativeTo.World
+		pin.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+		pin.VectorVelocity = Vector3.zero
+		pin.MaxForce = 1e6
+		pin.Parent = r
+		st.pin, st.pinAtt = pin, pa
+	end
 	if h and r then
 		h.AutoRotate = false
 		local flat = (to - r.Position) * Vector3.new(1, 0, 1)
@@ -315,9 +568,11 @@ function Rocket.WindLines(c, seconds)
 	end)
 end
 
--- let go: a tap = pulled to the spot and stop there; a hold = yanked at the spot, past it, and soaring on
+-- let go: a tap = pulled at the spot, the arms let go Carry studs before it and you fly on with the momentum (0.1.368:
+-- never stopping dead in the air); a hold = flung from where you stand in an arc through the spot (Pachinko)
 local function launch()
 	local h, r, c = hum(), root(), char()
+	dropPin()
 	if st.phase ~= "wind" or not h or not r or not st.to then
 		cancel(true)
 		return nil
@@ -325,10 +580,12 @@ local function launch()
 	local held = os.clock() - st.t0
 	local tap = held < CFG.MinHold
 	local k = tap and 0 or Rocket.Charge()
+	local gm = gearMult()
+	local gear2 = gm > 1
 	stopSound()
 	st.phase = "fly"
 	lastGo = os.clock()
-	local speed = CFG.MinSpeed + (CFG.MaxSpeed - CFG.MinSpeed) * k
+	local speed = (CFG.MinSpeed + (CFG.MaxSpeed - CFG.MinSpeed) * k) * gm
 	local over = tap and 0 or CFG.MinOver + (CFG.MaxOver - CFG.MinOver) * k
 	local start = r.Position
 	-- the waypoints: over the edge (clearPoint), and for a pull, on to the top past the edge
@@ -340,7 +597,6 @@ local function launch()
 	local target = legs[1]
 	local path = target - start
 	local dir = path.Magnitude > 0.5 and path.Unit or r.CFrame.LookVector
-	-- the soar keeps the pull's heading; a pull straight up heads where the camera looks
 	local flat = Vector3.new(dir.X, 0, dir.Z)
 	if flat.Magnitude < 0.25 then
 		local cam = workspace.CurrentCamera
@@ -352,8 +608,14 @@ local function launch()
 	for i = 2, #legs do
 		pathLen += (legs[i] - legs[i - 1]).Magnitude
 	end
-	local passT = pathLen / speed
-	local soarT = tap and 0 or over / (speed * 0.8)
+	local g = workspace.Gravity
+	-- the held launch: horizontal speed by the stretch, vertical so the arc passes Arc.Clear studs over the spot
+	local A = BC.Rocket.Arc
+	local D = ((target - start) * Vector3.new(1, 0, 1)).Magnitude
+	local vh = speed
+	local t1 = math.max(D / vh, 0.15)
+	local vy = math.clamp((target.Y - start.Y + A.Clear) / t1 + g * t1 / 2, A.MinUp, A.MaxUp * math.sqrt(gm))
+	local flightT = tap and pathLen / speed or (t1 + over / vh + 0.4)
 	-- the server rate-limits requests (0.1 s): a quick tap waits a beat after its "grab" before saying "go"
 	task.delay(math.max(0, 0.12 - held), function()
 		Net.Request("BounceRocket", { phase = "go", charge = k, pull = tap or nil })
@@ -361,48 +623,68 @@ local function launch()
 	h.AutoRotate = false
 	r.CFrame = CFrame.lookAt(r.Position, r.Position + flat)
 	Anim.Stop(h, "Bounce_SlingGrab", 0.04)
-	Anim.Play(h, "Bounce_SlingFly", { fade = 0.06 })
-	Audio.Play("RocketWhoosh", { volume = 0.7 + 0.3 * k, pitch = 0.95 + 0.15 * k })
+	Anim.Play(h, tap and "Bounce_SlingFly" or "Bounce_RocketFly", { fade = 0.06 })
+	Audio.Play("RocketWhoosh", { volume = 0.7 + 0.3 * k, pitch = (0.95 + 0.15 * k) * (gear2 and 1.12 or 1) })
+	pop(tap and BC.Names.Rocket or BC.Names.Pachinko)
 	pcall(function()
 		local V = require(script.Parent.VFX)
 		V.Ring(start - Vector3.new(0, 2.6, 0), 5 + 5 * k, Color3.new(1, 1, 1), 0.35)
-		V.Afterimages(c, (passT + soarT) * 0.7, 0.05)
+		V.Afterimages(c, flightT * 0.7, 0.05)
+		if gear2 then
+			BX().Gear2Air(c, flightT)
+		end
 	end)
-	Rocket.WindLines(c, passT + soarT)
-	local att = Instance.new("Attachment")
-	att.Name = "GVRocketAtt"
-	att.Parent = r
-	local lv = Instance.new("LinearVelocity")
-	lv.Attachment0 = att
-	lv.RelativeTo = Enum.ActuatorRelativeTo.World
-	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
-	lv.MaxForce = math.huge
-	lv.Parent = r
-	h:ChangeState(Enum.HumanoidStateType.Freefall)
+	Rocket.WindLines(c, flightT)
 	local wall = RaycastParams.new()
 	wall.FilterType = Enum.RaycastFilterType.Exclude
 	wall.FilterDescendantsInstances = { c, workspace:FindFirstChild("ClientFX"), workspace:FindFirstChild("FruitFX") }
 	wall.RespectCanCollide = true
 	local t0 = os.clock()
-	local mode = "pull" -- pull (the arms drag you at the spot) -> soar (past it, hands let go)
-	local passPos, vh, vy
+	local att, lv
+	if tap then
+		att = Instance.new("Attachment")
+		att.Name = "GVRocketAtt"
+		att.Parent = r
+		lv = Instance.new("LinearVelocity")
+		lv.Attachment0 = att
+		lv.RelativeTo = Enum.ActuatorRelativeTo.World
+		lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+		lv.MaxForce = math.huge
+		lv.Parent = r
+	else
+		-- Pachinko: the hands let go at once and the body is flung (real gravity draws the arc)
+		letGoArms(0.12)
+		r.AssemblyLinearVelocity = flat * vh + Vector3.new(0, vy, 0)
+	end
+	h:ChangeState(Enum.HumanoidStateType.Freefall)
 	local conn
-	-- how: "land" (keeps some momentum), "stop" (a pull that arrived, or a wall: stand / drop right there)
+	-- how: "carry" (a pull letting go: fly on with its momentum), "land" (keeps some momentum), "stop" (a wall)
 	local function done(how)
 		conn:Disconnect()
-		lv:Destroy()
-		att:Destroy()
+		if lv then
+			lv:Destroy()
+			att:Destroy()
+		end
 		letGoArms(0.12)
-		local v = vh and (vh + Vector3.new(0, vy, 0)) or dir * speed
 		if r.Parent then
-			-- keep some momentum: you skid on after the landing instead of stopping dead
-			r.AssemblyLinearVelocity = how == "stop" and Vector3.new(0, -4, 0) or Vector3.new(v.X, math.min(v.Y, 0), v.Z) * 0.4 + Vector3.new(0, -6, 0)
+			if how == "carry" then
+				local keep = dir * speed * BC.Rocket.CarryKeep
+				r.AssemblyLinearVelocity = Vector3.new(keep.X, math.max(keep.Y, BC.Rocket.CarryUp), keep.Z)
+			elseif how == "stop" then
+				local v = r.AssemblyLinearVelocity
+				r.AssemblyLinearVelocity = Vector3.new(0, math.min(v.Y, 0) - 4, 0)
+			else
+				local v = r.AssemblyLinearVelocity
+				r.AssemblyLinearVelocity = Vector3.new(v.X * 0.4, math.min(v.Y, 0) - 6, v.Z * 0.4)
+			end
 		end
 		Anim.Stop(h, "Bounce_SlingFly", 0.15)
 		Anim.Stop(h, "Bounce_RocketFly", 0.18)
 		h.AutoRotate = true
 		st.phase, st.button, st.input, st.to = nil, nil, nil, nil
-		-- the landing: a thud and a puff of dust where you come down
+		if how == "carry" then
+			return -- still flying: no landing puff yet
+		end
 		task.delay(0.05, function()
 			local ray = workspace:Raycast(r.Position, Vector3.new(0, -8, 0), wall)
 			local at = ray and ray.Position or r.Position - Vector3.new(0, 3, 0)
@@ -417,71 +699,59 @@ local function launch()
 			end)
 		end)
 	end
+	local hv = flat * vh
+	local passed = nil
 	conn = RunService.Heartbeat:Connect(function(dt)
 		dt = math.max(dt, 1 / 240)
 		local t = os.clock() - t0
-		if not r.Parent or h.Health <= 0 or c:GetAttribute("Downed") or t > passT * 2 + soarT * 2 + 3 then
+		if not r.Parent or h.Health <= 0 or c:GetAttribute("Downed") or t > flightT * 2 + 3 then
 			return done("land")
 		end
 		local v
-		if mode == "pull" then
-			-- passed this waypoint (or the pull is taking far too long): the next one, or the end of the pull
-			while (r.Position - target):Dot(dir) >= 0 or t > passT * 2 + 0.3 do
-				if leg < #legs and t <= passT * 2 + 0.3 then
+		if tap then
+			-- the pull: along the waypoints; Carry studs before the last one the arms let go and you fly on
+			while (r.Position - target):Dot(dir) >= 0 do
+				if leg < #legs then
 					leg += 1
 					target = legs[leg]
 					local d = target - r.Position
 					if d.Magnitude > 0.3 then
 						dir = d.Unit
 					end
-				elseif tap then
-					-- a pull: you arrive and stay there
-					return done("stop")
 				else
-					-- a hold: the hands let go and you soar on
-					mode, passPos = "soar", r.Position
-					letGoArms(0.14)
-					Anim.Stop(h, "Bounce_SlingFly", 0.08)
-					Anim.Play(h, "Bounce_RocketFly", { fade = 0.08 })
-					Audio.Play("RocketWhoosh", { volume = 0.5 + 0.3 * k, pitch = 1.15 + 0.15 * k })
-					local hs = (dir * speed * Vector3.new(1, 0, 1)).Magnitude
-					vh = flat * math.max(hs, speed * 0.8)
-					vy = math.clamp(dir.Y * speed, 6, CFG.SoarUp) -- always a little up as you pass: a launch, not a drop
-					break
+					return done("carry")
 				end
 			end
-			if mode == "pull" then
-				v = dir * speed
+			if leg == #legs and (target - r.Position).Magnitude <= BC.Rocket.Carry then
+				return done("carry")
 			end
-		end
-		if mode == "soar" then
-			vy -= CFG.Gravity * dt
-			v = vh + Vector3.new(0, vy, 0)
-			local went = ((r.Position - passPos) * Vector3.new(1, 0, 1)).Magnitude
-			if went >= over then
-				-- 0.1.220: past the soar's reach while still up high: glide on down in an arc (the forward speed bleeds
-				-- off, Glide per second) instead of dropping straight down
-				vh *= math.exp(-CFG.Glide * dt)
+			if t > pathLen / speed * 2 + 0.3 then
+				return done("carry")
 			end
-			-- coming down onto ground: land
-			if vy < 0 and workspace:Raycast(r.Position, Vector3.new(0, -3.4 + vy * dt, 0), wall) then
+			v = dir * speed
+			lv.VectorVelocity = v
+		else
+			-- the arc: gravity owns the height; the forward speed is kept (a humanoid would brake it in the air), and
+			-- once past the spot by `over` studs it bleeds off (a glide down, no endless flight)
+			local cur = r.AssemblyLinearVelocity
+			local pastFlat = (r.Position - target) * Vector3.new(1, 0, 1)
+			if pastFlat:Dot(flat) >= 0 then
+				passed = passed or r.Position
+				if ((r.Position - passed) * Vector3.new(1, 0, 1)).Magnitude >= over then
+					hv *= math.exp(-CFG.Glide * dt)
+				end
+			end
+			v = Vector3.new(hv.X, cur.Y, hv.Z)
+			r.AssemblyLinearVelocity = v
+			if t > 0.15 and cur.Y <= 0 and workspace:Raycast(r.Position, Vector3.new(0, -3.4 + cur.Y * dt, 0), wall) then
 				return done("land")
 			end
 		end
-		-- a wall / cliff ahead ends the flight there (no tunnelling through scenery); soaring into a slope you can ride
-		-- (a roof, a hillside) slides you up along it and off its top instead
-		local ahead = workspace:Raycast(r.Position, v * dt * 2 + v.Unit * 1.5, wall)
-		if ahead then
-			if mode == "soar" and ahead.Normal.Y > 0.3 then
-				local along = v - ahead.Normal * v:Dot(ahead.Normal)
-				vh = Vector3.new(along.X, 0, along.Z)
-				vy = math.clamp(along.Y, 4, CFG.SoarUp)
-				v = vh + Vector3.new(0, vy, 0)
-			else
-				return done("stop")
-			end
+		-- a wall / cliff ahead ends the flight there (no tunnelling through scenery)
+		local ahead = workspace:Raycast(r.Position, v * dt * 2 + (v.Magnitude > 0.1 and v.Unit or flat) * 1.5, wall)
+		if ahead and ahead.Normal.Y < 0.3 then
+			return done("stop")
 		end
-		lv.VectorVelocity = v
 		local face = Vector3.new(v.X, 0, v.Z)
 		if face.Magnitude > 1 then
 			r.CFrame = CFrame.lookAt(r.Position, r.Position + face.Unit)
@@ -516,9 +786,16 @@ function Rocket.Start()
 	RunService.RenderStepped:Connect(function()
 		-- the aim marker: while aiming with the right button (or always on touch), on the latched spot while winding
 		local ready = Rocket.Ready()
+		-- 0.1.368 the lock: the right button held over a monster / player in reach (a phone's tap lock stays while valid)
+		if st.phase == nil and ready and aiming and UserInputService.MouseEnabled then
+			local loc = (UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter) and workspace.CurrentCamera.ViewportSize / 2 or UserInputService:GetMouseLocation()
+			setLock(enemyAt(loc), false)
+		elseif lock.model and not (lock.touch and ready and st.phase == nil and lockValid(lock.model)) then
+			clearLock()
+		end
 		if st.phase == "wind" and st.to then
 			placeMarker(st.to, st.normal, true)
-		elseif st.phase == nil and ready and (aiming or touchAim()) then
+		elseif not lock.model and st.phase == nil and ready and (aiming or touchAim()) then
 			local to, normal, seen = aimSpot(touchAim())
 			if seen then
 				placeMarker(seen, normal, to ~= nil and os.clock() - lastGo >= CFG.Cooldown)
@@ -571,17 +848,41 @@ function Rocket.Start()
 	UserInputService.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton2 then
 			aiming = false
+			-- 0.1.368: letting go of the right button on a locked enemy = the Rocket into it
+			if lock.model and st.phase == nil then
+				local m = lock.model
+				clearLock()
+				Rocket.Slam(m)
+			end
 		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
 			Rocket.Release("L")
 		end
 	end)
+	-- phones: tap a monster / player to lock it (red), then the ROCKET button grabs it; a tap on nothing lets go of it
+	UserInputService.TouchTapInWorld:Connect(function(pos, processed)
+		if processed or not Rocket.Ready() or st.phase ~= nil then
+			return
+		end
+		local inset = game:GetService("GuiService"):GetGuiInset()
+		setLock(enemyAt(Vector2.new(pos.X, pos.Y) + inset), true)
+	end)
 	player.CharacterAdded:Connect(function()
 		st.phase, st.button, st.input, st.to, st.arms = nil, nil, nil, nil, nil
+		dropPin()
+		clearLock()
 		aiming = false
 		stopSound()
 	end)
 	-- other players' rockets: the wind lines (their body + pose replicate by themselves)
 	Net.OnFX(function(kind, d)
+		-- 0.1.368: someone else's Rocket into an enemy lands (this client drew its own already)
+		if kind == "BounceSlam" and type(d) == "table" and d.char ~= char() and typeof(d.pos) == "Vector3" then
+			local to = typeof(d.to) == "Vector3" and d.to or d.pos
+			pcall(function()
+				BX().SlamImpact((d.pos + to) / 2, to - d.pos, d.giant == true, d.gear2 == true)
+			end)
+			return
+		end
 		if kind ~= "BounceRocket" or type(d) ~= "table" or typeof(d.char) ~= "Instance" or d.char == char() then
 			return
 		end

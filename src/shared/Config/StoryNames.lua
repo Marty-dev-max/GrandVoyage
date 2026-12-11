@@ -34,6 +34,7 @@ S.Gear5Fruit = "Hito Hito no Mi, Model: Nika"
 -- Gear 2 moves become "Gomu Gomu no Jet <move>", Gear 3 moves "Gomu Gomu no Gigant <move>" (owner exception 11 Dec 2026).
 S.BouncePrefix = "Gomu Gomu no "
 S.BounceMoves = { Pistol = "Pistol", Gatling = "Gatling", Bazooka = "Bazooka", Axe = "Axe", Rifle = "Rifle" }
+S.BounceExtra = { Rocket = "Gomu Gomu no Rocket", Pachinko = "Gomu Gomu no Pachinko", Cannonball = "Gomu Gomu no Gigant Cannonball", Gear2Dash = "Soru" }
 S.BounceGear = { Gear2 = "Jet", Gear3 = "Gigant" }
 
 -- called by Config/Bounce before it returns: B.Names + B.NameOf + B.Names.Gear5Fruit
@@ -47,6 +48,10 @@ function S.ApplyBounce(B)
 		end
 	end
 	B.Names.Gear5Fruit = S.Gear5Fruit
+	-- 0.1.372 (bounce lane): the grab passive + the Gear 2 dash (owner picks 11 Dec 2026)
+	for key, name in pairs(S.BounceExtra) do
+		B.Names[key] = name
+	end
 	local plain = B.NameOf
 	function B.NameOf(skillId, gear)
 		local key = B.MoveKey[skillId]

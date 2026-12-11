@@ -2000,7 +2000,7 @@ local function refresh()
 		end
 		if s.row then -- GUI v2 left skill list: the name, dimmed while on cooldown
 			s.row.Visible = skill ~= nil
-			-- 0.1.366 Bounce v2: a move while a Gear runs reads "Gear 2: Bounce Pistol" / "Gear 3: ..." (Config/Bounce names)
+			-- 0.1.366 Bounce v2: a move while a Gear runs reads "Gomu Gomu no Jet Pistol" / "... Gigant ..." (Config/Bounce names)
 			local shown = skill and skill.name or ""
 			if skill and skill.fruit == "Bounce" then
 				local BC = require(Shared.Config.Bounce)

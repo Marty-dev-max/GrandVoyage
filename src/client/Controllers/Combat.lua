@@ -1221,6 +1221,7 @@ function Combat.Dash()
 	local char = r.Parent
 	if gear2 then
 		require(script.Parent.FruitFX).Gear2Dash(char, r.Position, dir)
+		Combat.RhythmPop(require(Shared.Config.Bounce).Names.Gear2Dash, Color3.fromRGB(255, 150, 200)) -- "Soru" (owner name)
 	else
 		require(script.Parent.VFX).Afterimages(char, cfg.Duration + 0.02, 0.03)
 	end

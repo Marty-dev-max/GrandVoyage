@@ -159,22 +159,12 @@ local function cancel(tell)
 	stopAnims()
 end
 
--- both arms out to `to` and held there (until released); also used for other players' grabs
-local function armsTo(c, to, hold)
-	local list = {}
-	local r = c:FindFirstChild("HumanoidRootPart")
-	local side = Vector3.xAxis
-	if r then
-		local d = (to - r.Position) * Vector3.new(1, 0, 1)
-		if d.Magnitude > 0.1 then
-			side = d.Unit:Cross(Vector3.yAxis)
-		end
-	end
-	for _, s in ipairs({ { "Right", 1 }, { "Left", -1 } }) do
-		FruitFX().HideArm(c, s[1], hold)
-		table.insert(list, FruitFX().RubberArm({ char = c, side = s[1], to = to + side * s[2] * 0.7, tOut = 0.16, hold = math.huge, tBack = 0.18, palm = true, thick = 0.8 }))
-	end
-	return list
+-- both arms out to `to` and held there (until released); also used for other players' grabs.
+-- 0.1.368 (owner rule: no fake arms): the character's REAL arms stretch (BounceFX.ArmsHold on LimbRig); `to` may be a
+-- function (a moving enemy). opts: giant (Gear 3), taut (fn -> 0..1)
+local function armsTo(c, to, hold, opts)
+	opts = opts or {}
+	return { require(script.Parent.BounceFX).ArmsHold(c, to, { tOut = opts.tOut or 0.16, giant = opts.giant, taut = opts.taut, max = (hold or 6) + 3 }) }
 end
 
 -- 0.1.219: the Bounce Rocket latches the same arms onto its target while you hold (Controllers/BounceRocket)
@@ -432,6 +422,22 @@ function Sling.Start()
 				end
 				FruitFX().HideArm(c, "Right", 0)
 				FruitFX().HideArm(c, "Left", 0)
+			end)
+		elseif d.phase == "slam" and typeof(d.target) == "Instance" then
+			-- 0.1.368 the Rocket into an enemy: the arms hold on to it while the body flies in, then let go
+			for _, a in ipairs(others[c] or {}) do
+				a.release(0.05)
+			end
+			local tgt = d.target
+			local list = armsTo(c, function()
+				local tr = tgt.Parent and tgt:FindFirstChild("HumanoidRootPart")
+				return tr and tr.Position or (tgt.Parent and tgt:GetPivot().Position) or nil
+			end, 3, { giant = d.giant == true, tOut = 0.14 })
+			others[c] = nil
+			task.delay(math.clamp(tonumber(d.t) or 0.5, 0.05, 2), function()
+				for _, a in ipairs(list) do
+					a.release(0.12)
+				end
 			end)
 		elseif d.phase == "cancel" then
 			for _, a in ipairs(others[c] or {}) do

@@ -688,6 +688,112 @@ local function gearUp(d)
 end
 
 -- ===== Gear 2 dash (Q): flicker to 0.8, a pink afterimage stays, a faster warp (Combat.Dash speeds it) =====
+-- ===== the grab passive (0.1.368: Controllers/BounceRocket + Slingshot, also other players' grabs) =====
+-- both REAL arms reach out to `to` (a Vector3, or a function returning one each frame: a moving enemy) and hold on
+-- until release(t). opts: tOut (s to reach), giant (Gear 3: inflated arms + fists), taut (fn -> 0..1: the held launch
+-- creaks thinner as it winds), max (s, hard end). Returns { release(t), alive() }.
+function BX.ArmsHold(char, to, opts)
+	opts = opts or {}
+	local h = { releasedAt = nil, back = 0.18 }
+	function h.release(t)
+		if not h.releasedAt then
+			h.releasedAt = os.clock()
+			h.back = math.max(0.05, t or 0.18)
+		end
+	end
+	local gR = typeof(char) == "Instance" and LR.Geo(char, "RightArm")
+	local gL = gR and LR.Geo(char, "LeftArm")
+	if not (gR and gL) then
+		function h.alive()
+			return false
+		end
+		return h
+	end
+	local tOut = math.max(0.04, opts.tOut or 0.16)
+	local giant = opts.giant == true
+	local arms = { { g = gR, s = 1 }, { g = gL, s = -1 } }
+	local last = typeof(to) == "Vector3" and to or nil
+	if giant then
+		inflatePuffs(char, { gR.tip, gL.tip }, tOut)
+	end
+	local layer = LR.Add(char, function(t)
+		local k
+		if h.releasedAt then
+			local u = (os.clock() - h.releasedAt) / h.back
+			if u >= 1 then
+				return nil
+			end
+			k = 1 - quartOut(u)
+		else
+			k = quartOut(math.min(1, t / tOut))
+		end
+		local target = to
+		if type(to) == "function" then
+			local ok, p = pcall(to)
+			target = ok and typeof(p) == "Vector3" and p or nil
+		end
+		target = target or last
+		if not target then
+			return nil
+		end
+		last = target
+		local r = char:FindFirstChild("HumanoidRootPart")
+		local fwd = r and flat(target - r.Position)
+		local side = fwd and fwd:Cross(Vector3.yAxis).Unit or Vector3.xAxis
+		local taut = opts.taut and math.clamp(opts.taut(), 0, 1) or 0
+		local pose = {}
+		for _, a in ipairs(arms) do
+			local g = a.g
+			local aim = target + side * a.s * (giant and 2 or 0.7)
+			local dv = aim - rootOf(g)
+			if dv.Magnitude > 0.5 then
+				aimLimb(pose, g, dv.Unit, k)
+				-- taut: the stretched band thins and quivers as the launch winds up
+				local quiver = taut > 0.95 and math.sin(os.clock() * 70) * 0.04 or 0
+				LR.Stretch(pose, g, math.clamp(dv.Magnitude - limbLen(g), 0, 140) * k, { thick = 1 - 0.3 * taut + quiver })
+			end
+			if giant then
+				LR.Inflate(pose, g, G.Arm, G.Fist, k, a.s)
+			end
+		end
+		return pose
+	end, opts.max or 10)
+	function h.alive()
+		return layer.alive() and not (h.releasedAt and os.clock() - h.releasedAt > h.back)
+	end
+	-- a faint wind line off each wrist while the arms fly out
+	for _, a in ipairs(arms) do
+		trail(a.g.tip, ColorSequence.new(WHITE, giant and SOFT_PINK or WHITE), giant and 2.4 or 0.5, 0.14, tOut + 0.1, 0.6)
+	end
+	return h
+end
+
+-- the grab-slam landing (the Rocket into an enemy; Gear 3 = Gigant Cannonball: the balloon body hits, a wide blast)
+function BX.SlamImpact(at, dir, giant, gear2)
+	dir = flat(dir or Vector3.zAxis) or Vector3.zAxis
+	if giant then
+		giantImpact(at, dir, 14)
+		local floor = groundAt(at)
+		ringMesh(floor, B.Rocket.Cannonball.Radius * 1.1, PINK, 0.7)
+		return
+	end
+	local VX = V()
+	VX.ImpactSplit(at, dir, gear2 and PINK or WHITE, 8)
+	VX.Shockwave(at, dir, gear2 and PINK or WHITE, 12)
+	VX.Ring(groundAt(at), 10, PINK, 0.45)
+	boing(at, 4)
+	shake(at, 0.22, 40)
+end
+
+-- airborne on the grab passive in Gear 2: a white trail off the torso + pink afterimages (owner spec)
+function BX.Gear2Air(char, seconds)
+	local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("HumanoidRootPart")
+	if torso then
+		trail(torso, ColorSequence.new(WHITE, SOFT_PINK), 1.6, 0.25, seconds, 0.4, Vector3.new(0, 0.9, 0), Vector3.new(0, -0.9, 0))
+	end
+	V().Afterimages(char, seconds, 0.04, B.Gear2.Dash.Ghost)
+end
+
 function BX.Gear2Dash(char, from, dir)
 	if typeof(char) ~= "Instance" then
 		return

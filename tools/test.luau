@@ -2516,6 +2516,13 @@ do
 				check(clean(v), "IP-safe Bounce name: " .. k)
 			end
 		end
+		-- 0.1.372 grab passive names: plain in Config/Bounce, the source names through StoryNames (S.On)
+		for _, k in ipairs({ "Rocket", "Pachinko", "Cannonball", "Gear2Dash", "Gear5Fruit" }) do
+			check(type(BC.Names[k]) == "string" and BC.Names[k] ~= "", "Bounce name set: " .. k)
+		end
+		if SN.On then
+			check(BC.Names.Rocket == "Gomu Gomu no Rocket" and BC.Names.Pachinko == "Gomu Gomu no Pachinko" and BC.Names.Cannonball == "Gomu Gomu no Gigant Cannonball" and BC.Names.Gear2Dash == "Soru" and BC.Names.Gear5Fruit == "Hito Hito no Mi, Model: Nika", "Rocket / Pachinko / Cannonball / Soru / Nika story names")
+		end
 		-- the save migration: a Balloon unlock becomes the Axe, its Skill Tree points come back
 		local svc = place:GetService("ServerScriptService"):FindFirstChild("FruitService", true)
 		local ok, FSv = pcall(function()

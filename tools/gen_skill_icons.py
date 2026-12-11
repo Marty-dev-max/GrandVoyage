@@ -374,6 +374,30 @@ def gatling(s):
     ring_burst(s, 16, 16, YEL)
 
 
+def bounce_axe(s):
+    # 0.1.368: the rubber leg stretched up into the sky, the bare foot chopping down onto a cracked line
+    s.rect(13, 2, 18, 21, SKIN)
+    s.line([(13, 2), (13, 21)], SKIN_D, 1, True)
+    s.poly([(11, 20), (20, 20), (24, 25), (24, 28), (10, 28)], SKIN)
+    s.rect(10, 26, 24, 28, SKIN_D)
+    speed_lines(s, 21, 3, 21, 15, 1)
+    speed_lines(s, 8, 3, 8, 13, 1)
+    for x0, x1 in ((3, 9), (25, 30)):
+        s.line([(x0, 29), ((x0 + x1) / 2, 27), (x1, 29)], YEL, 1, True)
+
+
+def bounce_rifle(s):
+    # 0.1.368: the arm twisted into a spiral drill, a fist spinning at its end with a wind ring round it
+    s.rect(2, 14, 17, 19, SKIN)
+    for x in range(3, 17, 4):
+        s.line([(x, 14), (x + 3, 19)], SKIN_D, 1, True)
+    fist(s, 23, 16, 0.8)
+    s.arc(23, 16, 7, 200, 520, WHITE, 1)
+    s.arc(23, 16, 9, 20, 160, PINK, 1)
+    speed_lines(s, 2, 9, 12, 9, 1)
+    speed_lines(s, 2, 24, 12, 24, 1)
+
+
 def eye_star(s):
     eye(s)
     sparkle(s, 26, 6, YEL, 2)
@@ -440,6 +464,8 @@ SKILLS = {
     'F_BounceGatling': R('Bounce', gatling),
     'F_RecoilCannon': R('Bounce', lambda s: (hand_open(s, 11, 12, SKIN), hand_open(s, 11, 22, SKIN), s.arc(20, 17, 8, 300, 420, WHITE, 2, True), speed_lines(s, 18, 17, 30, 17, 3, WHITE, 3))),
     'F_BalloonBody': R('Bounce', lambda s: balloon(s)),
+    'F_BounceAxe': R('Bounce', bounce_axe),
+    'F_BounceRifle': R('Bounce', bounce_rifle),
     'F_GearUp': R('Bounce', lambda s: (s.oval(16, 16, 11, 11, (255, 120, 150)), fist(s, 16, 17, 0.8), smoke(s, 26, 6, 0.4, (255, 220, 230), (255, 180, 200)), smoke(s, 6, 6, 0.4, (255, 220, 230), (255, 180, 200)))),
     # Blaze
     'F_FireFist': R('Blaze', lambda s: (flame(s, 18, 16, 10, 1.0), fist(s, 19, 18, 0.7, glove=FIRE2), speed_lines(s, 2, 18, 8, 18, 3, FIRE1, 3))),

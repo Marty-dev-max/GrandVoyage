@@ -6796,3 +6796,23 @@ New version notes go at the END of the remake section.
     now 130 / 135 (hang toward the ground), legs 84 / 80 with knees -22 / -18, Executions.Carry.at 1.05, 2.5, 1.0
     (hips on the shoulder, head down the back, feet in front). Re-uploaded Carried_Limp = 86613608186878 (Studio MCP
     open_cloud_invoke). Shots: notes folder carry-execute/studio_*.jpg.
+  * 0.1.459-remake (quest guide lane, owner: "the yellow dots lead the wrong way; the mark must go to the exact
+    position, and the quest arrow too"; screenshot: sailing a Dinghy, the dot line on the water off to one side):
+    Cause: the sea dots (Controllers/Readability updateNav, navDots) never read the quest. They ran to the NEXT ISLAND
+    ON THE ROUTE (nextIsland: first locked island / the Origin home -> Daybreak), at its edge + 60 toward the ship, so
+    any quest on another island (or back on the one you left) was led the wrong way. They also sat at a fixed Y 0.45
+    and sank into the 3-stud wave crests. Fix: `seaGoal(from)` = with a quest objective, the island it lies on
+    (State.questIsland from Quest.lua, checked against the island radius + 40; else SeaZones.NearestIsland of the
+    spot) -> that island's Dock-tagged marker nearest the ship, aimed at its LaunchCf (the water spot ships launch
+    from / land at), kept until another dock is 30% nearer; no dock = island edge + 60; objective out at sea = the
+    spot itself. Label "📜 <island> • N m". No objective = the old next-island line. Dots ride
+    SeaLevel + Waves.Height + 0.45 (same as Wake).
+    UI/Quest.lua: targetOf also returns the NPC / training-prop model; applyTarget sets State.questTarget, questModel,
+    questIsland; the objective is re-checked every second (a far NPC that was not loaded yet gave nil before; a
+    "Sail to" dock was picked once from where you stood), except on Kill steps (QuestPath's monster lock) and when
+    someone else moved questTarget (hunt Guide Me).
+    QuestPath: the pin floats 2.5 over the objective model's bounding-box top (NPC head), not over a ground ray; the
+    ground ray now skips non-colliding decor and EnvProp trees (it hit canopies), and the pin never goes under the
+    sea surface. The on-foot arrow logic is unchanged (still hidden while seated: the dots lead at sea).
+    Checked: build (ALL CHECKS PASSED), UI harness (no runtime errors), selene 0 errors. Not checked in Studio yet
+    (queued in studio-lock.md).

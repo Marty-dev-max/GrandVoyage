@@ -24,6 +24,8 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local PathfindingService = game:GetService("PathfindingService")
+local CollectionService = game:GetService("CollectionService")
+local SEA = require(game:GetService("ReplicatedStorage").Shared.Config.GameConfig).SeaLevel
 local State = require(script.Parent.Parent.State)
 local Settings = require(script.Parent.Settings)
 local UI = require(script.Parent.Parent.UI.UIKit)
@@ -105,9 +107,26 @@ local function rayParams()
 end
 
 -- ground (or water) under a point, searched from high above: spawn / boss targets carry Y = 8
+-- 0.1.459 (owner: "the mark must sit on the exact spot"): tree canopies, roofs-of-nothing (non-colliding decor) and
+-- props are skipped, so the pin and the route end stand on the walkable ground, not on a treetop above it
 local function groundAt(pos, params)
-	local hit = workspace:Raycast(Vector3.new(pos.X, pos.Y + 150, pos.Z), Vector3.new(0, -320, 0), params or rayParams())
-	return hit and hit.Position or nil
+	params = params or rayParams()
+	local origin = Vector3.new(pos.X, pos.Y + 150, pos.Z)
+	for _ = 1, 6 do
+		local hit = workspace:Raycast(origin, Vector3.new(0, -320, 0), params)
+		if not hit then
+			return nil
+		end
+		local inst = hit.Instance
+		local model = inst:FindFirstAncestorWhichIsA("Model")
+		local prop = model and (CollectionService:HasTag(model, "EnvProp") or model:GetAttribute("Kind") ~= nil and model:GetAttribute("Height") ~= nil)
+		if inst == workspace.Terrain or (inst.CanCollide and not prop) then
+			return hit.Position
+		end
+		params:AddToFilter(inst)
+		origin = Vector3.new(pos.X, hit.Position.Y - 0.05, pos.Z)
+	end
+	return nil
 end
 
 -- points every SPACING studs along a polyline, snapped to the ground
@@ -376,20 +395,31 @@ local function updateMarker(dt, target, from, on)
 	-- where to float: over the locked monster, else above the ground (or NPC) under the target
 	local spot
 	local now = os.clock()
+	local model = State.questModel
 	if lockMob and lockMob.PrimaryPart and State.questMonster then
-		if now - mark.topAt > 0.25 or mark.top == nil then
-			mark.topAt = now
+		if now - mark.topAt > 0.25 or mark.top == nil or mark.topOf ~= lockMob then
+			mark.topAt, mark.topOf = now, lockMob
 			local cf, size = lockMob:GetBoundingBox()
 			mark.top = cf.Position.Y + size.Y / 2
 		end
 		local p = lockMob.PrimaryPart.Position
 		spot = Vector3.new(p.X, mark.top + 2.5, p.Z)
+	elseif model and model.Parent and (model:GetPivot().Position - target).Magnitude < 3 then
+		-- 0.1.459: an NPC / training prop objective: the pin's tip right over its head (Quest.lua State.questModel)
+		if now - mark.topAt > 0.5 or mark.topOf ~= model then
+			mark.topAt, mark.topOf = now, model
+			local cf, size = model:GetBoundingBox()
+			mark.top = cf.Position.Y + size.Y / 2
+		end
+		spot = Vector3.new(target.X, mark.top + 2.5, target.Z)
 	else
 		if not mark.groundFor or (mark.groundFor - target).Magnitude > 2 then
 			mark.groundFor = target
 			mark.ground = groundAt(target)
 		end
-		spot = (mark.ground or target) + Vector3.new(0, 7, 0)
+		local g = mark.ground or target
+		-- never under the sea surface (a sea objective's ray goes through the water to the sea floor)
+		spot = Vector3.new(target.X, math.max(g.Y, SEA) + 7, target.Z)
 	end
 	local d = flat(target - from).Magnitude
 	local want = math.clamp((d - MARK_NEAR) / (MARK_FAR - MARK_NEAR), 0, 1)

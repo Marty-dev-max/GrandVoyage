@@ -3,13 +3,15 @@
 --  * target ring under the selected enemy, "!" over enemies targeting you
 --  * enemy nameplates colored by level difference (green easy -> red deadly)
 --  * compass strip with markers (next island, live bosses, hostile ships); screen-edge arrows only with GameConfig.EdgeArrows
---  * dotted navigation line + distance to the next island while sailing
+--  * dotted navigation line + distance while sailing: to the quest objective's dock (0.1.459), else the next island
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Islands = require(Shared.Config.Islands)
 local SeaZones = require(Shared.Modules.SeaZones)
+local Waves = require(Shared.Modules.Waves)
 local WorldShape = require(Shared.Modules.WorldShape)
 local Monsters = require(Shared.Config.Monsters)
 local ClassesCfg = require(Shared.Config.Classes)
@@ -331,6 +333,55 @@ local function myShip()
 	return ships and ships:FindFirstChild("Ship_" .. player.UserId)
 end
 
+-- 0.1.459: where the sea dots lead for the current quest objective (nil = no objective: the route's next island).
+-- On an island = that island's dock nearest to the ship (its LaunchCf: the water spot ships launch from and land
+-- at), kept until another dock is clearly nearer; no dock = the island's edge toward the ship. Out at sea (a sea
+-- boss, an event) = the spot itself.
+local seaDock -- { island, marker } last dock picked
+local function flatDist(a, b)
+	return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude
+end
+local function seaGoal(from)
+	local target = State.questTarget
+	if not target then
+		return nil
+	end
+	local isl = State.questIsland and Islands.ById[State.questIsland]
+	local onIsland = isl and Vector2.new(target.X - isl.x, target.Z - (isl.z or 0)).Magnitude <= isl.radius + 40
+	if not onIsland then
+		-- the objective may sit on an island the step does not name (a hunt "Guide Me" spot): find it
+		isl = SeaZones.NearestIsland(target)
+		onIsland = isl and Vector2.new(target.X - isl.x, target.Z - (isl.z or 0)).Magnitude <= isl.radius + 40
+	end
+	if not onIsland then
+		return Vector3.new(target.X, 0, target.Z), "📜 Quest"
+	end
+	local function spotOf(m)
+		local cf = m:GetAttribute("LaunchCf")
+		return typeof(cf) == "CFrame" and cf.Position or m.Position
+	end
+	local best, bestD
+	for _, m in ipairs(CollectionService:GetTagged("Dock")) do
+		if m:IsA("BasePart") and m:GetAttribute("Island") == isl.id and m:IsDescendantOf(workspace) then
+			local d = flatDist(spotOf(m), from)
+			if not bestD or d < bestD then
+				best, bestD = m, d
+			end
+		end
+	end
+	local keep = seaDock and seaDock.island == isl.id and seaDock.marker.Parent and seaDock.marker
+	if keep and best ~= keep and bestD and bestD > flatDist(spotOf(keep), from) * 0.7 then
+		best = keep -- no flipping between two docks about as far
+	end
+	if best then
+		seaDock = { island = isl.id, marker = best }
+		return spotOf(best), "📜 " .. isl.name
+	end
+	local c = Vector3.new(isl.x, 0, isl.z or 0)
+	local away = Vector3.new(from.X - c.X, 0, from.Z - c.Z)
+	return away.Magnitude > 1 and c + away.Unit * (isl.radius + 60) or c, "📜 " .. isl.name
+end
+
 local lastFit = 0
 local function updateNav()
 	if os.clock() - lastFit > 0.5 then
@@ -457,26 +508,35 @@ local function updateNav()
 	-- (0.1.80, owner: no light column over the quest objective any more; the voxel "!" + the quest arrow show it)
 	-- nav line while sailing
 	local ship = myShip()
-	local showNav = Settings.Values.navGuide and nxt and ship and ship.PrimaryPart
+	local showNav = Settings.Values.navGuide and ship and ship.PrimaryPart and (nxt or State.questTarget)
 	local count = 0
 	if showNav then
 		local from = ship.PrimaryPart.Position
-		-- W1: the island's edge toward the ship (islands no longer all lie east of you)
-		local c = Vector3.new(nxt.x, 0, nxt.z or 0)
-		local away = Vector3.new(from.X - c.X, 0, from.Z - c.Z)
-		local to = away.Magnitude > 1 and c + away.Unit * (nxt.radius + 60) or c
+		-- 0.1.459 (owner: the yellow dots led the wrong way): the dots used to run to the NEXT ISLAND ON THE ROUTE,
+		-- whatever the quest asked. Now they sail to the quest objective: the dock of its island (nearest to the
+		-- ship, in the water where ships launch), or the spot itself when it is out at sea. No quest = the old way.
+		local to, label = seaGoal(from)
+		if not to then
+			-- W1: the island's edge toward the ship (islands no longer all lie east of you)
+			local c = Vector3.new(nxt.x, 0, nxt.z or 0)
+			local away = Vector3.new(from.X - c.X, 0, from.Z - c.Z)
+			to = away.Magnitude > 1 and c + away.Unit * (nxt.radius + 60) or c
+			label = "🏝 " .. nxt.name
+		end
 		local dir = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
 		local dist = dir.Magnitude
-		navLabel.Text = "🏝 " .. nxt.name .. "  •  " .. UI.Format(dist) .. " m  •  Lv." .. nxt.levels[1] .. "+"
+		navLabel.Text = label .. "  •  " .. UI.Format(dist) .. " m" .. ((not State.questTarget and nxt) and ("  •  Lv." .. nxt.levels[1] .. "+") or "")
 		dir = dist > 0 and dir.Unit or Vector3.zero
 		local phase = (os.clock() * 18) % 22
+		local now = Waves.Now()
 		for i = 1, 14 do
 			local d = 30 + (i - 1) * 22 + phase
 			if d < dist then
 				count = i
 				local p = from + dir * d
 				local dot = navDot(i)
-				dot.CFrame = CFrame.new(p.X, 0.45, p.Z) * CFrame.Angles(0, 0, math.pi / 2)
+				-- on the moving sea surface (they sank into wave crests / floated over troughs at a fixed Y)
+				dot.CFrame = CFrame.new(p.X, GameConfig.SeaLevel + Waves.Height(p.X, p.Z, now) + 0.45, p.Z) * CFrame.Angles(0, 0, math.pi / 2)
 				dot.Transparency = 0.15 + i / 18
 			end
 		end
@@ -499,7 +559,7 @@ local function fixNpcPlate(m)
 end
 
 function R.Start()
-	local CollectionService = game:GetService("CollectionService")
+	-- (CollectionService: top of the file)
 	for _, m in ipairs(CollectionService:GetTagged("NPC")) do
 		fixNpcPlate(m)
 	end

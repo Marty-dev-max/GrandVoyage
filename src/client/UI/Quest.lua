@@ -33,7 +33,7 @@ local data -- last "Quest" push
 local function npcPos(role, islandId)
 	for _, m in ipairs(CollectionService:GetTagged("NPC")) do
 		if m:GetAttribute("Role") == role and m:GetAttribute("Island") == islandId and m:IsDescendantOf(workspace) then
-			return m:GetPivot().Position
+			return m:GetPivot().Position, m -- 0.1.459: the model too (QuestPath floats the pin over its head)
 		end
 	end
 	return nil
@@ -62,7 +62,7 @@ local function targetOf(step)
 		for _, holder in ipairs({ mine, workspace:FindFirstChild("Monsters") }) do
 			for _, m in ipairs(holder and holder:GetChildren() or {}) do
 				if m:GetAttribute("TutProp") == at.prop and (m:GetAttribute("TutOf") == nil or m:GetAttribute("TutOf") == player.UserId) then
-					return m:GetPivot().Position
+					return m:GetPivot().Position, m
 				end
 			end
 		end
@@ -101,6 +101,24 @@ local function targetOf(step)
 		return npcPos(step.goal.target, step.goal.island or step.island)
 	end
 	return nil
+end
+
+-- 0.1.459 (owner: the yellow sea dots led the wrong way): the island the objective is on, so the sea guide
+-- (Readability) sails you to THAT island's dock instead of the next island on the route
+local function targetIsland(step)
+	local at = step.at or {}
+	return at.boss or at.island or (step.goal and step.goal.island) or step.island
+end
+
+-- the objective as last set here: re-checked every second (a far NPC found once it loads, the dock nearest to you as
+-- you sail), but only while nobody else (hunt "Guide Me", the Kill-step monster lock) moved State.questTarget
+local autoTarget
+local function applyTarget(step)
+	local pos, model = targetOf(step)
+	State.questTarget = pos
+	State.questModel = model
+	State.questIsland = pos and targetIsland(step) or nil
+	autoTarget = pos
 end
 
 local function goalText(step, progress)
@@ -237,6 +255,9 @@ function refreshTracker()
 		end
 		State.questTarget = nil
 		State.questMonster = nil
+		State.questModel = nil
+		State.questIsland = nil
+		autoTarget = nil
 		return
 	end
 	tracker.Visible = not Quest.collapsed
@@ -255,7 +276,7 @@ function refreshTracker()
 	UI.Tween(tBar, 0.25, { Size = UDim2.fromScale(ratio, 1) })
 	tHint.Text = (UI.IsMobile and step.hintTouch) or step.hint or "" -- 0.1.378: phones get touch wording (no M key)
 	Quest.ApplyExpanded()
-	State.questTarget = targetOf(step)
+	applyTarget(step)
 	-- 0.1.80 (owner): a "Defeat X" step points at the nearest live X (QuestPath keeps questTarget on it)
 	State.questMonster = step.goal and step.goal.kind == "Kill" and step.goal.target or nil
 	State.questLabel = step.text
@@ -762,13 +783,22 @@ function Quest.Start()
 		end
 	end)
 	-- distance readout
-	local acc = 0
+	local acc, recheck = 0, 0
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
+		recheck += dt
 		if acc < 0.3 then
 			return
 		end
 		acc = 0
+		-- 0.1.459: re-check the objective each second (not on Kill steps: QuestPath keeps it on the locked monster)
+		if recheck >= 1 then
+			recheck = 0
+			local step = data and Quests.ById[data.id or ""]
+			if step and not State.questMonster and State.questTarget == autoTarget then
+				applyTarget(step)
+			end
+		end
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if root and State.questTarget and tracker.Visible then
 			local d = (Vector2.new(State.questTarget.X, State.questTarget.Z) - Vector2.new(root.Position.X, root.Position.Z)).Magnitude

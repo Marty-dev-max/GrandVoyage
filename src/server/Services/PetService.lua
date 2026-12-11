@@ -84,7 +84,7 @@ function PetS.ClientPets(player, p)
 	for i, pet in ipairs(p.pets or {}) do
 		local c = table.clone(pet)
 		c.name = names[pet.uid]
-		c.named = pet.name ~= nil and pet.name ~= ""
+		c.named = pet.renamed == true or (pet.name ~= nil and pet.name ~= "") -- next name costs Pets.RenameCost
 		out[i] = c
 	end
 	return out
@@ -305,7 +305,8 @@ function PetS.Start()
 		if lastName[player] and now - lastName[player] < Pets.RenameCooldown then
 			return false, "Wait " .. math.ceil(Pets.RenameCooldown - (now - lastName[player])) .. " s before naming again"
 		end
-		local paid = pet.name ~= nil and pet.name ~= ""
+		-- 0.1.444: pet.renamed stays set after a name is cleared, so clear-then-name is not a free rename
+		local paid = pet.renamed == true or (pet.name ~= nil and pet.name ~= "")
 		if paid and (p.beli or 0) < Pets.RenameCost then
 			return false, "Renaming costs " .. Pets.RenameCost .. " Doubloons"
 		end
@@ -321,6 +322,7 @@ function PetS.Start()
 			return false, "Renaming costs " .. Pets.RenameCost .. " Doubloons"
 		end
 		pet.name = text
+		pet.renamed = true
 		filtered[player] = filtered[player] or {}
 		filtered[player][pet.uid] = out
 		refresh(player, p)

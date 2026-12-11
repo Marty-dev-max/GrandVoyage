@@ -158,6 +158,11 @@ local function normalize(container, name, size, folder)
 		if folder == "Pets" and base then
 			p.Name = base
 			p:SetAttribute("Slot", tonumber(slot))
+			-- 0.1.444 (Studio check #74): a textured MeshPart draws its transparent texels BLACK and ignores
+			-- .Color, so the shade overlay hid the palette tint. Slot parts go untextured: flat palette colour.
+			if p:IsA("MeshPart") then
+				p.TextureID = ""
+			end
 		end
 		if p:IsA("MeshPart") then
 			-- the toon outline is an inverted hull: it only works with back faces culled

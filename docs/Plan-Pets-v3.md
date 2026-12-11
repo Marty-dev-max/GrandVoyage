@@ -125,6 +125,9 @@ cling to the character instead of following on the ground. Preview: `docs/screen
   map (dark/light marks with transparency) over the MeshPart's own `Color`; the game sets `Color` from the palette.
   Fixed colours stay opaque in the texture. (To be confirmed in Studio before the art is uploaded; fallback: a few
   shade-level MeshParts per slot with plain colours.)
+  RESULT (Studio check #74, 0.1.444): the overlay does NOT work: Roblox draws transparent texels black and ignores
+  `Color` on a textured MeshPart. Slot parts now drop their TextureID (flat palette colour, set in AssetService).
+  The fallback above (per-shade MeshParts) is the way back to per-voxel shading if the owner wants it.
 
 ### 4a. Duck looks (owner, 11 Dec 2026)
 

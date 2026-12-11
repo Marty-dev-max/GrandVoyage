@@ -6608,3 +6608,12 @@ New version notes go at the END of the remake section.
       paper tear, sack thud, coins, footsteps (ProSoundEffects).
     - Checked offline: test.luau ALL CHECKS PASSED, selene 0 errors, ui_harness NO RUNTIME ERRORS. NOT checked in
       Studio (oar geometry and the paper bend need a look in the frame strips).
+  * 0.1.444-remake (Studio check #74 of pets v3, 12 Dec): models, hinges, Duck looks, naming all OK in Play;
+    two fixes. (1) Tint: a textured MeshPart draws its transparent texels BLACK and ignores `.Color` (checked: Color
+    red on a textured part stays black, TextureID "" turns it red). So the `_s<n>` shade-overlay plan failed: every pet
+    was near-black. `AssetService.normalize` now clears TextureID on every Slot part (flat palette colour; slot-0 parts
+    keep their texture). Never rely on MeshPart.Color showing through a transparent texture again. If per-voxel shade
+    is wanted back: split each slot into per-shade meshes (client Color = palette x k), not alpha. (2) Rename fee:
+    clearing a name was free and naming an unnamed pet was free, so clear-then-name skipped Pets.RenameCost;
+    `pet.renamed` (saved) now stays set once a pet has had a name. Shots: notes folder pets-v3-74/.
+    Studio MCP screen_capture timed out mid-check (viewport rendering fine): a computer-use window screenshot works.

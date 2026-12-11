@@ -24,6 +24,20 @@ local Anim = require(ReplicatedStorage.Shared.Modules.Anim)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Hotkeys = require(script.Parent.Hotkeys)
 local Stamina = require(script.Parent.Stamina)
+local Audio = require(script.Parent.Audio)
+-- 0.1.391 (owner: every action has a sound): a soft body / cloth sound when a parkour move starts (Config/Sounds)
+local CLIP_SOUND = {
+	Parkour_Hang = "LedgeGrab", Parkour_Mantle = "ClimbRustle", Parkour_Climb = "ClimbRustle",
+	Parkour_WallRunL = "ClimbRustle", Parkour_WallRunR = "ClimbRustle", Parkour_Vault = "Vault",
+	Parkour_Slide = "SlideScrape", Parkour_WallJump = "Jump", Parkour_WallFlip = "Vault", Parkour_Roll = "Roll",
+}
+local function moveSound(h, name)
+	local key = name and CLIP_SOUND[name]
+	local r = key and h and h.Parent and h.Parent:FindFirstChild("HumanoidRootPart")
+	if r then
+		Audio.Play3D(key, r)
+	end
+end
 
 local Parkour = {}
 local P = GameConfig.Parkour
@@ -132,6 +146,7 @@ local function playClip(h, name, fade)
 	clip = name
 	if name then
 		Anim.Play(h, name, { fade = fade or 0.1 })
+		moveSound(h, name)
 	end
 end
 
@@ -335,6 +350,7 @@ local function kickOff(r, h, n, along, flip)
 	r.AssemblyLinearVelocity = v
 	carry(r, v, P.WallJumpCarry)
 	Anim.Play(h, flip and "Parkour_WallFlip" or "Parkour_WallJump", { fade = 0.05 })
+	moveSound(h, flip and "Parkour_WallFlip" or "Parkour_WallJump")
 	Stamina.Drain(4)
 end
 
@@ -602,6 +618,7 @@ function Parkour.Start()
 				rollAt = -99 -- one roll per arm
 				local dir = flat(md) or flat(r.CFrame.LookVector)
 				Anim.Play(h, "Parkour_Roll", { fade = 0.04 })
+				moveSound(h, "Parkour_Roll")
 				if dir then
 					r.AssemblyLinearVelocity = dir * 26 + Y * r.AssemblyLinearVelocity.Y
 				end

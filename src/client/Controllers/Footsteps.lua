@@ -28,6 +28,39 @@ params.FilterType = Enum.RaycastFilterType.Exclude
 
 local WATER1, WATER2 = Color3.fromRGB(225, 245, 255), Color3.fromRGB(140, 205, 240)
 
+-- 0.1.391 (owner: every action has a sound): our jump / land / climb / swim-stroke sounds replace Roblox's default
+-- character sounds (RbxCharacterSounds puts them in the root; muted here like Running). Heard near the mover only.
+local MUTE = { Jumping = true, Landing = true, Climbing = true, Swimming = true, Splash = true }
+local LAND_SPEED = 28 -- studs/s of fall before a landing makes a thud (a hop down a step stays quiet)
+local hooked = {} -- character -> { fall = lowest Y velocity in this fall }
+local stroke = {} -- character -> clock of the last swim stroke sound
+local function mute(s)
+	if s:IsA("Sound") and MUTE[s.Name] then
+		s.Volume = 0
+	end
+end
+local function hook(char, hum, root)
+	local st = { fall = 0 }
+	hooked[char] = st
+	for _, s in ipairs(root:GetChildren()) do
+		mute(s)
+	end
+	root.ChildAdded:Connect(mute)
+	hum.StateChanged:Connect(function(old, new)
+		if new == Enum.HumanoidStateType.Jumping then
+			Audio.Play3D("Jump", root)
+		elseif new == Enum.HumanoidStateType.Climbing then
+			Audio.Play3D("ClimbRustle", root)
+		elseif new == Enum.HumanoidStateType.Landed and old == Enum.HumanoidStateType.Freefall then
+			local fall = st.fall
+			st.fall = 0
+			if fall < -LAND_SPEED then
+				Audio.Play3D("Land", root, { volume = math.clamp(-fall / 60, 0.6, 1.3) })
+			end
+		end
+	end)
+end
+
 -- one footstep at `at` (the landing foot): ground sound + a puff of dust in the ground's color
 local function step(pl, char, hum, root, at, v, speed)
 	if hum.FloorMaterial == Enum.Material.Air or hum.FloorMaterial == Enum.Material.Water then
@@ -65,6 +98,18 @@ function FS.Start()
 				local v = root.AssemblyLinearVelocity
 				local speed = Vector3.new(v.X, 0, v.Z).Magnitude
 				local swimming = hum:GetState() == Enum.HumanoidStateType.Swimming
+				local hk = hooked[char]
+				if not hk then
+					hook(char, hum, root)
+					hk = hooked[char]
+				end
+				if v.Y < hk.fall then
+					hk.fall = v.Y -- fastest fall so far (reset on landing)
+				end
+				if swimming and speed > 6 and now - (stroke[char] or 0) > 0.9 then
+					stroke[char] = now
+					Audio.Play3D("SwimStroke", Vector3.new(root.Position.X, (GameConfig.SeaLevel or 0) + 0.3, root.Position.Z), { volume = pl == Players.LocalPlayer and 1 or 0.6 })
+				end
 				local lf, rf = char:FindFirstChild("LeftFoot"), char:FindFirstChild("RightFoot")
 				if swimming or not (lf and rf) then
 					local gap = swimming and 0.28 or math.clamp(3.2 / math.max(speed, 1), 0.16, 0.35)
@@ -119,6 +164,11 @@ function FS.Start()
 		for char in pairs(last) do
 			if not char.Parent then
 				last[char] = nil
+			end
+		end
+		for char in pairs(hooked) do
+			if not char.Parent then
+				hooked[char], stroke[char] = nil, nil
 			end
 		end
 	end)

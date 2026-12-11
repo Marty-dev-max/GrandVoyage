@@ -1694,6 +1694,9 @@ local function buildTarget()
 		if t then
 			local res = Net.Request("CapturePet", { target = t })
 			UI.Toast(res.msg or (res.ok and "Tamed!" or "Failed"), res.ok and "good" or "bad")
+			if res.ok then
+				Audio.Play("PetCapture") -- 0.1.391: the bait bag snaps shut
+			end
 		end
 	end)
 	capHolder.AnchorPoint = Vector2.new(0.5, 0)

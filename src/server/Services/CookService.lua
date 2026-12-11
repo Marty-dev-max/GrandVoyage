@@ -204,7 +204,7 @@ function CS.Start()
 		R.MasteryService.Add(player, "Cook", Recipes.Xp(recipe, q))
 		local root = R.PlayerService.Root(player)
 		if root then
-			Net.FX("UseItem", { pos = root.Position, id = out }, root.Position, 200)
+			Net.FX("UseItem", { pos = root.Position, id = out, cook = true }, root.Position, 200)
 		end
 		local def = ItemDB.Get(out)
 		return { ok = true, msg = (def and def.name or out) .. string.rep(" *", q), data = { stars = q, item = out } }

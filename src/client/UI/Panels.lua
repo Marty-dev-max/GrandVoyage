@@ -6195,7 +6195,7 @@ function Panels.Pets()
 		New("UIGridLayout", { CellSize = UDim2.fromOffset(180, 44), CellPadding = UDim2.fromOffset(8, 8), Parent = row })
 		local isActive = p.activePet == pet.uid
 		UI.Button(row, isActive and "Unsummon" or "⭐ Summon", isActive and T.Grey or T.Green, nil, function()
-			req("PetSetActive", { uid = (not isActive) and pet.uid or nil })
+			req("PetSetActive", { uid = (not isActive) and pet.uid or nil }, (not isActive) and "PetSummon" or nil) -- 0.1.391
 		end)
 		if pet.stage < 3 then
 			local lvNeed = PetsCfg.EvolveAt[pet.stage]

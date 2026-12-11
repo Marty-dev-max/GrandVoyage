@@ -49,6 +49,7 @@ local player = Players.LocalPlayer
 local T = UI.Theme
 local New = UI.New
 local sailLevel = 0 -- -1 reverse, 0 stop, 1-3 sails
+local heardSail = 0 -- 0.1.391: the sail level the rope sound last played for
 local lastThrottleInput = 0
 local hud, aimMarker
 local lastZone
@@ -1158,6 +1159,11 @@ function Sailing.Start()
 				sailLevel = math.max(-1, sailLevel - 1)
 			end
 			lastThrottleInput = th
+			-- 0.1.391 (owner: every action has a sound): ropes run through the blocks when the sails go up / down
+			if sailLevel ~= heardSail then
+				Audio.Play3D("SailRope", ship.PrimaryPart, { pitch = sailLevel > heardSail and 1.05 or 0.9 })
+				heardSail = sailLevel
+			end
 			sendAcc += dt
 			if sendAcc > 0.1 then
 				sendAcc = 0

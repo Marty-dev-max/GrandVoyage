@@ -2747,8 +2747,88 @@ local function fruitSkillSound(id)
 	return info and info.key
 end
 
+-- 0.1.391 (owner: every action has a sound): which sound an item use makes (Config/Items flags)
+local itemDefs
+local function itemSound(id, cook)
+	if cook then
+		return "CookSizzle"
+	end
+	if not itemDefs then
+		local ok, cfg = pcall(require, ReplicatedStorage.Shared.Config.Items)
+		itemDefs = ok and cfg.Items or {}
+	end
+	local def = type(id) == "string" and itemDefs[id]
+	if not def or def.bomb then
+		return nil -- bombs have their own fuse + blast
+	end
+	if def.shipRepair then
+		return "RepairHammer"
+	elseif def.healSp then
+		return "Potion" -- juice, grog, kegs
+	elseif def.heal then
+		return "EatFood"
+	elseif def.allyHeal or def.cure then
+		return "Heal"
+	elseif def.expBoost then
+		return "QuestStep" -- a captain's log: pages
+	end
+	return "Pickup"
+end
+local function modelPos(m)
+	local p = typeof(m) == "Instance" and (m:IsA("Model") and (m.PrimaryPart or m:FindFirstChild("HumanoidRootPart")) or m)
+	return p and p:IsA("BasePart") and p.Position or nil
+end
+
 -- Sounds tied to effects (3D positioned)
+local NEEDS_POS = { MobAttack = true, Slam = true, Miss = true, CrewSwing = true, CrewShot = true, CrewHurt = true, MobShot = true, MobRoll = true, Reflect = true, UseItem = true, Repair = true, HarpoonLine = true, HeritageMode = true }
 local fxSounds = {
+	-- 0.1.391 gaps (docs/Sound-Audit.md): monster swings, boss slams, misses, crew, items, ship, Heritage
+	MobAttack = function(d)
+		if d.ranged then
+			return nil -- the shot (MobShot) and the hit carry the sound
+		end
+		return "MobSwing", typeof(d.from) == "Vector3" and d.from or modelPos(d.model)
+	end,
+	Slam = function(d)
+		return "GroundSlam", d.pos, 1.05
+	end,
+	Miss = function(d)
+		return "Whoosh", d.pos, 1.2
+	end,
+	CrewSwing = function(d)
+		return "Whoosh", modelPos(d.model)
+	end,
+	CrewShot = function(d)
+		return "MusketShot", d.from
+	end,
+	CrewHurt = function(d)
+		return "PunchHit", modelPos(d.model), 0.9
+	end,
+	MobShot = function(d)
+		return "Whoosh", typeof(d.o) == "Vector3" and d.o or nil, 0.8
+	end,
+	MobRoll = function(d)
+		return "Roll", modelPos(d.model), 0.85
+	end,
+	Reflect = function(d)
+		return "ShieldBlock", d.from, 1.2
+	end,
+	UseItem = function(d)
+		return itemSound(d.id, d.cook), d.pos
+	end,
+	Repair = function(d)
+		return "RepairHammer", d.pos
+	end,
+	HarpoonLine = function(d)
+		local a = typeof(d.a) == "Instance" and d.a:IsA("BasePart") and d.a.Position
+		return "Harpoon", a or nil
+	end,
+	HeritageMode = function(d)
+		if d.mode == nil or d.mode == false or d.mode == "" then
+			return nil
+		end
+		return "HeritageOn", d.pos
+	end,
 	Damage = function(d)
 		-- the hit you hear is the weapon that landed it: punches thud ("pak"), blades slice, pellets thwack...
 		if d.kind == "burn" or d.kind == "poison" or d.kind == "bleed" then
@@ -2798,6 +2878,12 @@ local fxSounds = {
 		end
 		-- 0.1.329 fruit skills: an element release sound (Config/Sounds, filled by the owner) + a slam under ground blasts;
 		-- until an id is pasted the old MagicCast plays, exactly as before
+		-- 0.1.391: Bounce Gear forms puff like a steam pump (deeper for the bigger forms)
+		if d.skill == "F_GearUp" or d.skill == "F_Gear3" or d.skill == "F_Gear4" then
+			local big = d.skill == "F_Gear4" or d.form == "Gear4"
+			local mid = d.skill == "F_Gear3" or d.form == "Gear3"
+			return "GearShift", d.from, big and 0.72 or (mid and 0.82 or 1)
+		end
 		local slamAt = type(d.skill) == "string" and GROUND_SLAM[d.skill]
 		if slamAt and Audio.Has("GroundSlam") then
 			task.delay(slamAt, Audio.Play3D, "GroundSlam", typeof(d.to) == "Vector3" and d.to or d.from)
@@ -2927,7 +3013,7 @@ function VFX.Start()
 		local snd = fxSounds[kind]
 		if snd and type(data) == "table" then
 			local ok, name, pos, pitch = pcall(snd, data)
-			if ok and name then
+			if ok and name and (pos ~= nil or not NEEDS_POS[kind]) then
 				Audio.Play(name, { pos = pos, pitch = pitch })
 			end
 		end

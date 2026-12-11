@@ -178,6 +178,7 @@ local function showDowned(d)
 	if not d.downed then
 		return
 	end
+	Audio.Play3D("Downed", game:GetService("Players").LocalPlayer.Character) -- 0.1.391: the body hits the ground
 	local pg = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 	downedGui = Instance.new("ScreenGui")
 	downedGui.Name = "Downed"
@@ -252,6 +253,7 @@ local function showExecuted(d)
 			TweenService:Create(o, TweenInfo.new(1.4), o == black and { BackgroundTransparency = 1 } or { TextTransparency = 1 }):Play()
 		end
 		Audio.SetMenuMusic(nil, 3)
+		Audio.Play2D("Respawn") -- 0.1.391: a soft chime as you come back
 		task.delay(1.5, function()
 			gui:Destroy()
 		end)

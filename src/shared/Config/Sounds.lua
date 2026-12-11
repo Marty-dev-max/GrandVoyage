@@ -317,4 +317,38 @@ add("SkyStep", "SFX", 0.5, "", { id = "rbxassetid://9113840530", vary = 0.06, ro
 -- UI + system
 add("FruitEat", "SFX", 0.6, "", { id = "rbxassetid://9113138343", use = "3D" }) -- Apple Chew 1 (2 s); eating a Cursed Fruit (bite + chew)
 
+-- ===== 0.1.391 "every action has a sound" (owner): gaps from docs/Sound-Audit.md, all ProSoundEffects (verified,
+-- free, licensed for every Roblox game; checked with toolbox-service /v1/items/details). Soft volumes, short rolloffs:
+-- movement keys are heard near the mover only. Roblox's default Jumping / Landing / Climbing / Swimming / FreeFalling
+-- character sounds are muted by Controllers/Footsteps (like Running), these replace them.
+-- Movement
+add("Jump", "SFX", 0.28, "", { id = "rbxassetid://9113819190", pitch = 0.9, vary = 0.08, rolloff = 70, use = "3D" }) -- Cloth Flap 1
+add("Land", "SFX", 0.32, "", { id = "rbxassetid://9113480915", pitch = 0.95, vary = 0.08, rolloff = 80, use = "3D" }) -- Body Fall Thud 2 (falls faster than Footsteps.LAND_SPEED)
+add("LedgeGrab", "SFX", 0.3, "", { id = "rbxassetid://9114771792", pitch = 0.8, vary = 0.06, rolloff = 70, use = "3D" }) -- Hand Slap Claps 3
+add("ClimbRustle", "SFX", 0.35, "", { id = "rbxassetid://9114884726", vary = 0.08, rolloff = 70, use = "3D" }) -- Jacket Movement 3 (climb start, mantle, wall run)
+add("Vault", "SFX", 0.32, "", { id = "rbxassetid://9113819689", vary = 0.08, rolloff = 70, use = "3D" }) -- Cloth Flap 12
+add("SlideScrape", "SFX", 0.3, "", { id = "rbxassetid://9114658416", pitch = 1.05, rolloff = 80, use = "3D" }) -- Gravel Slide 1
+add("Roll", "SFX", 0.35, "", { id = "rbxassetid://9113470020", vary = 0.06, rolloff = 80, use = "3D" }) -- Body Fall Hay 2
+add("SwimStroke", "SFX", 0.25, "", { id = "rbxassetid://9117822998", pitch = 0.9, vary = 0.1, rolloff = 90, use = "3D" }) -- Pool Jumps Splashes Water Impact Swimming 3 (one per ~0.9 s)
+-- Combat / life
+add("Downed", "SFX", 0.6, "", { id = "rbxassetid://9113475819", rolloff = 160, use = "3D" }) -- Body Fall Master 28
+add("Respawn", "UI", 0.4, "", { id = "rbxassetid://9116394545", pitch = 0.9, use = "2D" }) -- Magic Glows Soft Clusters Of Chiming Hits 1
+add("MobSwing", "SFX", 0.4, "", { id = "rbxassetid://9120728815", pitch = 0.85, vary = 0.08, rolloff = 140, use = "3D" }) -- Whoosh Heavy Punches 1 (monster swings)
+-- Skills / forms
+add("GearShift", "SFX", 0.6, "", { id = "rbxassetid://9113059926", pitch = 0.9, rolloff = 220, use = "3D" }) -- Air Chuff Hydraulic Pneumatic Air Burst 4 (Bounce Gear forms)
+add("HeritageOn", "SFX", 0.6, "", { id = "rbxassetid://9117887138", pitch = 0.85, warm = true, rolloff = 260, use = "3D" }) -- Power Up Sweeteners 3 (Heritage mode)
+-- Items
+add("Potion", "SFX", 0.45, "", { id = "rbxassetid://9114172109", vary = 0.06, rolloff = 60, use = "3D" }) -- Drinking Cu Gulping 6 (HP / SP potions, drinks)
+add("EatFood", "SFX", 0.5, "", { alias = "FruitEat", vary = 0.06, rolloff = 60, use = "3D" }) -- Apple Chew 1 via FruitEat (cooked food)
+-- UI
+add("QuestStep", "UI", 0.35, "", { id = "rbxassetid://9117231552", use = "2D" }) -- Paper Scroll Unroll Handle 4 (quest step done)
+-- Ship
+add("SailRope", "SFX", 0.4, "", { id = "rbxassetid://9118718610", pitch = 0.9, rolloff = 160, use = "3D" }) -- Rope Slide 4 (sail up / down)
+add("RepairHammer", "SFX", 0.45, "", { id = "rbxassetid://9114756156", vary = 0.08, rolloff = 160, use = "3D" }) -- Hammer Nail Into Wood 9
+add("Harpoon", "SFX", 0.55, "", { id = "rbxassetid://9118717475", rolloff = 260, use = "3D" }) -- Rope Impacts 4
+add("CookSizzle", "SFX", 0.35, "", { id = "rbxassetid://9119166424", pitch = 0.9, rolloff = 90, use = "3D" }) -- Sizzle Short And Explosive Sear 11 (a dish cooked)
+-- Pets
+add("PetSummon", "SFX", 0.4, "", { id = "rbxassetid://9112872239", pitch = 0.9, rolloff = 90, use = "3D" }) -- Small Bubbles Water Surface Float Up Pop 5
+add("PetCapture", "SFX", 0.5, "", { id = "rbxassetid://9113251117", rolloff = 120, use = "3D" }) -- Bag Grab Quick 8
+
 return S

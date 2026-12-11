@@ -593,7 +593,12 @@ function Quest.ChestCount(islandId)
 end
 
 -- ===== push handlers (wired in init.client.lua) =====
+local completeAt = -99 -- 0.1.391: the step sound waits after a QUEST COMPLETE (no double ding)
 function Quest.OnQuest(d)
+	-- 0.1.391 (owner: every action has a sound): a page turns when the quest moves on to its next step
+	if data and type(d) == "table" and d.id ~= data.id and os.clock() - completeAt > 2 then
+		Audio.Play2D("QuestStep")
+	end
 	data = d
 	State.quest = d
 	State.Fire("quest")
@@ -607,6 +612,7 @@ end
 function Quest.OnComplete(d)
 	UI.Notice("QUEST COMPLETE  •  " .. string.upper(d.title or ""), T.Green)
 	Audio.Play("RarityRare")
+	completeAt = os.clock()
 	UI.Bounce(tracker)
 end
 

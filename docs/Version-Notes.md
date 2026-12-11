@@ -5759,3 +5759,19 @@ New version notes go at the END of the remake section.
     BounceFX: punch rings after the hold; ArmsHold shoots out with an elastic overshoot (Overshoot 0.12), rings when it
     latches, snaps back with a rebound + wrist lines; BX.FistSquash (Stretch.Squash: hands wide + flat 0.2 s) on
     SlamImpact (own and others' slams pass the char). opts.neck = false on Gear 3 giant arms (they stay fat).
+  * 0.1.391-remake (sound lane; owner: "every action should have a sound effect"): audit of 129 player actions in
+    docs/Sound-Audit.md (98 had a sound, 23 added here, 8 left with reasons). New Config/Sounds keys, all ProSoundEffects,
+    free, verified with toolbox-service items/details: Jump, Land, LedgeGrab, ClimbRustle, Vault, SlideScrape, Roll,
+    SwimStroke, Downed, Respawn, MobSwing, GearShift, HeritageOn, Potion, EatFood (alias FruitEat), QuestStep, SailRope,
+    RepairHammer, Harpoon, CookSizzle, PetSummon, PetCapture (volumes 0.25-0.6). Footsteps mutes Roblox's default
+    Jumping / Landing / Climbing / Swimming / Splash and plays ours from Humanoid.StateChanged (Land only after a fall
+    faster than LAND_SPEED 28, volume follows the speed; SwimStroke every 0.9 s while swimming at speed > 6). Parkour
+    CLIP_SOUND plays one sound when a move starts (Hang, Mantle, Climb, WallRun, Vault, Slide, WallJump, WallFlip, Roll).
+    VFX fxSounds gained MobAttack (melee only), Slam, Miss, CrewSwing / CrewShot / CrewHurt, MobShot, MobRoll, Reflect,
+    UseItem (itemSound by Config/Items flags; CookService sends cook = true -> CookSizzle), Repair, HarpoonLine,
+    HeritageMode; F_GearUp / F_Gear3 / F_Gear4 play GearShift (pitch 1 / 0.82 / 0.72). NEEDS_POS: those kinds stay
+    silent when the FX carries no position (never a 2D blast for everyone). init: Downed on showDowned, Respawn (2D) on
+    the executed finish. Sailing: SailRope when sailLevel changes. Quest: QuestStep when the step id changes (not within
+    2 s of QUEST COMPLETE). Panels PetSetActive okSound PetSummon, HUD capture success PetCapture. Left: per-element
+    hit sounds for Blaze / Haze / Split, toasts / Notice (silent on purpose), fruit awakening (not built), anchoring
+    (no such action), PetHit (generic Hit). Nobody could listen here: listen check queued with S2 QA.

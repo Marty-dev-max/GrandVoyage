@@ -6162,3 +6162,22 @@ New version notes go at the END of the remake section.
     UI.SetHudHidden(true, "cine") and every other enabled ScreenGui in PlayerGui except the BossIntro gui is switched
     off; showHud() (when the bars slide out, and in finish() for the error path) turns back on only the guis it turned
     off. BillboardGuis (nameplates, mob bars) are untouched.
+  * 0.1.422-remake: Studio check of 0.1.397 (Relic Seeker hunt, lane #71, 11 Dec ~16:05 UTC, slot 3 Lv6 save, only runtime
+    player attributes changed, restored after) + fix. Owner decision (via the coordinator): the Relic Seeker keeps BOTH
+    drawbacks, the hunt and "10% less damage until Lv.20" ("ดาเมจลด 10% จนถึง Lv20 ของ relic seeker จะยังอยู่ด้วย").
+    - BUG fixed: HuntService looped `ipairs(Islands)`, but Config/Islands returns { List, ById }: the home-island
+      safety never matched (Lv6 Relic Seeker on Inkwell was hunted). Now `Islands.List`. Same pre-existing bug in
+      PvPService.Init (originIslands always empty, so PvPOpen.OriginTutorialSafe never applies; TutorialSource is
+      still a stub): left for its own change. SPOTTED tag title brighter (255,85,70, smaller pulse): it read dim.
+    - PASS Relic Seeker Lv15 (attr) 25 studs in front of the Navy Raider camp on Inkwell: within 3 s Hunted=Sought,
+      Spotted set, 4 of 5 raiders (peaceful Lv3 monsters) in fight on the player; HUD tag "SPOTTED BY THE MARINES /
+      Break their line of sight - SOUGHT" seen (shot 0.1.397-relic-hunt-spotted.jpg in the side-session notes).
+    - PASS after the fix: Lv6 Relic Seeker at the same spot = HuntSafe home, all 5 raiders idle for 6 s.
+    - PASS control: Castaway at the same spot = raiders idle for 9 s (later fights there were the save's own Auto
+      Battle swinging at a raider, not the hunt: Hunted / Spotted stayed nil).
+    - PASS lose timer (Conch Bay rogue Marine Recruits, Lv6 = Rumoured, lose 4 s): spotted 0.4 s, hidden at 2.6 s
+      (25 studs under the ground, 45 to the side), both hunters dropped at 6.9 s; Spotted cleared by itself after
+      spottedFor. Note: a hunter whose FLAT distance is inside its all-round `near` radius (aggroRadius x 0.5) still
+      senses you without a line of sight (old MobBrain rule), so hiding right under / beside it does not work.
+    - Console: no game errors (the old rbxassetid 203785492 type mismatch only). Not checked: Marine NPC ships and
+      the Conch Bay gate `hunted` bar.

@@ -177,10 +177,10 @@ S.Blades = {
 	Blade_Seafoam = { blade = "DDE2EA", edge = "FFFFFF", guard = "B8BCC8", wrap = "F4F4F6", wrap2 = "C8CCD4", pommel = "B8BCC8", scabbard = "E8E8EC" }, -- Yubashiri
 }
 -- 0.1.399 model looks (Plan B18 / G2 M16): AssetService loads the right-hand asset under the left-hand name
-S.ModelSwap = {
-	Mon_BaySerpent = "Mon_BaySerpentSK", Serp_Seg = "Serp_SegSK", Serp_Tail = "Serp_TailSK", -- Sea King look (Lord of the Coast)
-	Mon_CircusLion = "Mon_CircusLionSK", -- the huge-maned circus lion
-}
+-- 0.1.400 (owner, after the before/after sheets: "เอา bay serpent กับ lion circus แบบเดิม"): the Sea King serpent and the
+-- big-maned lion are NOT used; both keep their original look. Their builders stay (serpent.py --story, voxel_monsters.py
+-- CircusLionSK) but the SK GLBs are never uploaded. Table kept empty for later swaps: { Mon_X = "Mon_XSK" }.
+S.ModelSwap = {}
 S.ItemModels = { Slingshot_Grand = "Kabuto", Slingshot_Supreme = "KuroKabuto",
 	-- 0.1.399 Clima-Tact line (each has its own folded <model>Pack worn at the hip when calm)
 	StormBaton_Master = "ClimaTact", StormBaton_Grand = "PerfectClimaTact", StormBaton_Supreme = "SorceryClimaTact" }

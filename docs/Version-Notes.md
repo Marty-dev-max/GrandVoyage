@@ -5916,3 +5916,7 @@ New version notes go at the END of the remake section.
       Source: InventoryService BladeLook jackpot GameConfig.BladeRoll.CrownChance 0.005 / CrownId (Doubloons, never Gems).
       Owner ref: Mihawk's sword (black blade with teal sheen, pale-gold cross guard + long spine piece, blue gems, long grip,
       blue ball pommel). Sheets: notes folder 0.1.398-*.png.
+  * 0.1.400-remake: owner after the 0.1.399 sheets: "เอา bay serpent กับ lion circus แบบเดิม" = keep the OLD Bay Serpent and
+    Circus Lion. StoryNames S.ModelSwap emptied (table + AssetService swap code kept for later); Mon_BaySerpentSK /
+    Serp_SegSK / Serp_TailSK / Mon_CircusLionSK are never uploaded (GLBs + builders stay in the repo). Clima-Tact, Yoru and
+    the new sword shapes stay.

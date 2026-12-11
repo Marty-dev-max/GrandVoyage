@@ -282,7 +282,7 @@ local function applyTint(s, tint)
 		if b:IsA("BasePart") then
 			local c0 = s.tinted[b]
 			if not c0 then
-				c0 = b.Color
+				c0 = b:GetAttribute("GVColor0") or b.Color -- (a rubber-skinned block keeps its own colour saved there)
 				s.tinted[b] = c0
 				b:SetAttribute("GVColor0", c0)
 			end
@@ -328,8 +328,9 @@ local function step(s, now)
 					cur.m = mMul(p.m or I3, cur.m)
 					cur.spin = cur.spin + (p.spin or 0)
 					cur.axis = cur.axis or p.axis
+					cur.skin = math.max(cur.skin or 0, p.skin or 0)
 				else
-					parts[name] = { m = p.m or I3, pivot = p.pivot or Vector3.zero, spin = p.spin or 0, axis = p.axis, round = p.round }
+					parts[name] = { m = p.m or I3, pivot = p.pivot or Vector3.zero, spin = p.spin or 0, axis = p.axis, round = p.round, skin = p.skin }
 				end
 			end
 			if pose.aim then
@@ -411,11 +412,42 @@ local function step(s, now)
 				if e.weld and e.weld.Parent and e.b.Parent then
 					e.weld.C0 = e.rel
 					e.b.Size = e.size
+					if e.skinned then -- 0.1.379: its own colour back (a Gear tint repaints it anyway)
+						e.skinned = false
+						if not tint then
+							e.b.Color = e.color0
+						end
+					end
 				end
 			end
 		end
 	end
 	applyTint(s, tint)
+	-- 0.1.379 rubber: a stretched part's blocks take on the hand (skin) colour by p.skin, over any Gear tint
+	local skinC
+	for name, p in pairs(parts) do
+		local part = char:FindFirstChild(name)
+		for _, e in ipairs(part and s.blocks[part] or {}) do
+			if e.b.Parent then
+				if not e.color0 then
+					e.color0 = e.b:GetAttribute("GVColor0") or e.b.Color
+					e.b:SetAttribute("GVColor0", e.color0)
+				end
+				if (p.skin or 0) > 0 then
+					skinC = skinC or s.skin or skinColor(s)
+					if skinC then
+						e.b.Color = (tint and e.b.Color or e.color0):Lerp(skinC, p.skin)
+						e.skinned = true
+					end
+				elseif e.skinned then
+					e.skinned = false
+					if not tint then
+						e.b.Color = e.color0
+					end
+				end
+			end
+		end
+	end
 end
 
 function LR.Start()
@@ -459,17 +491,32 @@ end
 -- ===== pose helpers (FruitFX builds every Bounce shape from these) =====
 -- the rubber stretch of a limb by `studs` (forearm / shin grows from the elbow / knee, the hand / foot rides out on the
 -- wrist / ankle joint). opts.thick = thickness x, opts.spin = radians round the limb (Rifle), into `pose`.
+-- 0.1.379 rubber look (Config/Bounce Stretch.Rubber): the forearm necks down as it lengthens, the skin shows through,
+-- and opts.wob (0..1, the caller's wobble envelope) ripples its thickness and sways the hand sideways; opts.neck = false
+-- keeps the full thickness (Gear 3 giant arms).
 function LR.Stretch(pose, g, studs, opts)
 	opts = opts or {}
 	pose.joints = pose.joints or {}
 	pose.parts = pose.parts or {}
 	studs = math.max(0, studs)
+	local RB = BounceCfg.Stretch.Rubber
 	local k = (g.len + studs) / math.max(0.1, g.len)
-	local thick = opts.thick or 1
-	pose.parts[g.lower.Name] = { m = mAxis(g.dir, k, thick), pivot = g.mid, spin = opts.spin, axis = g.dir }
+	local neck = opts.neck == false and 1 or math.max(RB.MinThick, (1 / k) ^ RB.Neck) -- (Gear 3 giant arms stay fat)
+	local wob = math.clamp(opts.wob or 0, 0, 1)
+	local ph = os.clock() * RB.WobHz * 2 * math.pi
+	local thick = (opts.thick or 1) * neck * (1 + wob * RB.WobThick * math.sin(ph))
+	local skin = RB.Skin * math.clamp((studs - RB.SkinFrom) / math.max(0.1, RB.SkinFull - RB.SkinFrom), 0, 1)
+	pose.parts[g.lower.Name] = { m = mAxis(g.dir, k, thick), pivot = g.mid, spin = opts.spin, axis = g.dir, skin = skin > 0 and skin or nil }
 	-- the wrist point (mid + dir x len) moves to mid + dir x len x k: exactly `studs` out along the forearm
 	local j = pose.joints[g.tip.Name] or {}
 	j.pos = (j.pos or Vector3.zero) + g.dir * studs
+	if wob > 0 and studs > 0.5 then
+		local side = g.dir:Cross(Vector3.zAxis)
+		if side.Magnitude < 0.1 then
+			side = g.dir:Cross(Vector3.xAxis)
+		end
+		j.pos += side.Unit * (wob * RB.WobSway * math.min(1, studs / 6) * math.sin(ph + 1.3))
+	end
 	if opts.spin and opts.spin ~= 0 then
 		j.rot = CFrame.fromAxisAngle(g.dir, opts.spin) * (j.rot or CFrame.identity)
 	end

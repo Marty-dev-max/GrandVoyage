@@ -430,7 +430,7 @@ function Rocket.Slam(target)
 				r.AssemblyLinearVelocity = away * C.Bounce + Vector3.new(0, C.BounceUp, 0) -- a small bounce back off it
 				Audio.Play("PunchHeavy", { pos = tp, volume = 0.9, pitch = giant and 0.7 or 1 })
 				pcall(function()
-					BX().SlamImpact((r.Position + tp) / 2, -away, giant, gm > 1)
+					BX().SlamImpact((r.Position + tp) / 2, -away, giant, gm > 1, char())
 				end)
 			else
 				local v = r.AssemblyLinearVelocity
@@ -879,7 +879,7 @@ function Rocket.Start()
 		if kind == "BounceSlam" and type(d) == "table" and d.char ~= char() and typeof(d.pos) == "Vector3" then
 			local to = typeof(d.to) == "Vector3" and d.to or d.pos
 			pcall(function()
-				BX().SlamImpact((d.pos + to) / 2, to - d.pos, d.giant == true, d.gear2 == true)
+				BX().SlamImpact((d.pos + to) / 2, to - d.pos, d.giant == true, d.gear2 == true, typeof(d.char) == "Instance" and d.char or nil)
 			end)
 			return
 		end

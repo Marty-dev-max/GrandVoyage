@@ -86,6 +86,13 @@ B.Stretch = {
 	Back = 0.22, -- snapping back (a damped wobble)
 	Hold = 0.05,
 	Trail = Color3.fromRGB(255, 255, 255), -- the faint speed-line Trail at the wrist
+	-- 0.1.379 the RUBBER look (owner 12 Dec: "make the rubber arm look like rubber, like the first one", = the thin
+	-- skin-coloured grab bands of 0.1.219-0.1.224), on every real-arm stretch (LimbRig.Stretch: Pistol, Gatling, grab...):
+	-- the stretched forearm necks down (thick x (len / new len) ^ Neck, never under MinThick), the skin shows through
+	-- the sleeve as it lengthens (SkinFrom..SkinFull studs -> up to Skin of the hand colour), and a wobble (thickness
+	-- ripple + sideways sway at WobHz) rings out after the arm lands and when it snaps back (dies at WobDecay / s).
+	Rubber = { Neck = 0.6, MinThick = 0.32, Skin = 0.85, SkinFrom = 1.5, SkinFull = 9, WobHz = 7.5, WobThick = 0.22, WobSway = 0.45, WobDecay = 5.5, Overshoot = 0.12 },
+	Squash = { Time = 0.2, Wide = 1.35, Flat = 0.7 }, -- the fist flattens on an impact (grab slam)
 }
 
 -- ===== Gear 2 (speed): pumped blood, pink skin + steam =====

@@ -66,6 +66,15 @@ local function reach(t, t0, out, hold, back)
 	end
 	return nil
 end
+-- 0.1.379 rubber (Config/Bounce Stretch.Rubber): shooting out overshoots a little and settles (a band, not a rod)
+local function elasticOut(u)
+	u = math.clamp(u, 0, 1)
+	return quartOut(u) + B.Stretch.Rubber.Overshoot * math.sin(u * math.pi) * (1 - u * 0.35)
+end
+-- the wobble left ringing `since` seconds after a catch / a let-go (0..1)
+local function wobble(since)
+	return since >= 0 and math.exp(-since * B.Stretch.Rubber.WobDecay) or 0
+end
 local function flat(v)
 	v = Vector3.new(v.X, 0, v.Z)
 	return v.Magnitude > 0.01 and v.Unit or nil
@@ -312,7 +321,7 @@ local function punch(d, rifle)
 				aimLimb(pose, g, live.Unit, w)
 			end
 		end
-		LR.Stretch(pose, g, studs * k, { spin = rifle and (t * spinRate) or nil, thick = rifle and 0.9 or 1 })
+		LR.Stretch(pose, g, studs * k, { spin = rifle and (t * spinRate) or nil, thick = rifle and 0.9 or 1, wob = wobble(t - strike - travel), neck = not giant })
 		if giant then
 			LR.Inflate(pose, g, G.Arm, G.Fist, backOut(t / math.max(0.05, math.min(G.Charge, strike))), 1)
 		end
@@ -511,14 +520,14 @@ local function bazooka(d)
 				local wk = quartOut(t / strike)
 				local bdir = (-fwd + side * a.s * 0.35 - Vector3.yAxis * 0.25).Unit
 				aimLimb(pose, g, bdir, 0.85 * wk)
-				LR.Stretch(pose, g, (giant and 1.5 or 2.6) * wk)
+				LR.Stretch(pose, g, (giant and 1.5 or 2.6) * wk, { neck = not giant })
 			else
 				local target = center + side * a.s * (giant and 2.2 or 1.1) + Vector3.new(0, 0.6, 0)
 				local dv = target - rootOf(g)
 				local w = t > strike + travel + hold and k or 1
 				if dv.Magnitude > 0.5 then
 					aimLimb(pose, g, dv.Unit, w)
-					LR.Stretch(pose, g, math.clamp(dv.Magnitude - limbLen(g), 0, 60) * k)
+					LR.Stretch(pose, g, math.clamp(dv.Magnitude - limbLen(g), 0, 60) * k, { neck = not giant })
 				end
 			end
 			if giant then
@@ -717,15 +726,18 @@ function BX.ArmsHold(char, to, opts)
 		inflatePuffs(char, { gR.tip, gL.tip }, tOut)
 	end
 	local layer = LR.Add(char, function(t)
-		local k
+		-- 0.1.379 rubber: shoots out past the hold and settles, rings when it latches, snaps back with a rebound
+		local k, wob
 		if h.releasedAt then
 			local u = (os.clock() - h.releasedAt) / h.back
 			if u >= 1 then
 				return nil
 			end
-			k = 1 - quartOut(u)
+			k = math.max(0, (1 - u) ^ 2 + math.sin(u * math.pi * 2) * 0.08 * (1 - u))
+			wob = 0.8 * (1 - u)
 		else
-			k = quartOut(math.min(1, t / tOut))
+			k = elasticOut(t / tOut)
+			wob = wobble(t - tOut)
 		end
 		local target = to
 		if type(to) == "function" then
@@ -750,7 +762,7 @@ function BX.ArmsHold(char, to, opts)
 				aimLimb(pose, g, dv.Unit, k)
 				-- taut: the stretched band thins and quivers as the launch winds up
 				local quiver = taut > 0.95 and math.sin(os.clock() * 70) * 0.04 or 0
-				LR.Stretch(pose, g, math.clamp(dv.Magnitude - limbLen(g), 0, 140) * k, { thick = 1 - 0.3 * taut + quiver })
+				LR.Stretch(pose, g, math.clamp(dv.Magnitude - limbLen(g), 0, 140) * k, { thick = 1 - 0.3 * taut + quiver, wob = math.max(wob, taut > 0.95 and 0.25 or 0), neck = not giant })
 			end
 			if giant then
 				LR.Inflate(pose, g, G.Arm, G.Fist, k, a.s)
@@ -765,12 +777,49 @@ function BX.ArmsHold(char, to, opts)
 	for _, a in ipairs(arms) do
 		trail(a.g.tip, ColorSequence.new(WHITE, giant and SOFT_PINK or WHITE), giant and 2.4 or 0.5, 0.14, tOut + 0.1, 0.6)
 	end
+	-- 0.1.379: the wrist lines again on the snap back
+	local rel = h.release
+	function h.release(t)
+		if not h.releasedAt then
+			for _, a in ipairs(arms) do
+				if a.g.tip.Parent then
+					trail(a.g.tip, ColorSequence.new(WHITE, giant and SOFT_PINK or WHITE), giant and 2.4 or 0.5, 0.12, math.max(0.05, t or 0.18) + 0.05, 0.6)
+				end
+			end
+		end
+		rel(t)
+	end
 	return h
 end
 
+-- 0.1.379 the fists flatten on an impact (Stretch.Squash): both hands squash wide + flat for a beat, then spring back
+function BX.FistSquash(char)
+	local gR = typeof(char) == "Instance" and LR.Geo(char, "RightArm")
+	local gL = gR and LR.Geo(char, "LeftArm")
+	if not (gR and gL) then
+		return
+	end
+	local S = B.Stretch.Squash
+	LR.Add(char, function(t)
+		local u = t / S.Time
+		if u >= 1 then
+			return nil
+		end
+		local e = math.sin(u * math.pi) * (1 - u * 0.3)
+		local pose = { parts = {} }
+		for _, g in ipairs({ gR, gL }) do
+			pose.parts[g.tip.Name] = { m = LR.Axis(g.dir, 1 + (S.Flat - 1) * e, 1 + (S.Wide - 1) * e), pivot = g.tipPivot }
+		end
+		return pose
+	end, S.Time + 0.1)
+end
+
 -- the grab-slam landing (the Rocket into an enemy; Gear 3 = Gigant Cannonball: the balloon body hits, a wide blast)
-function BX.SlamImpact(at, dir, giant, gear2)
+function BX.SlamImpact(at, dir, giant, gear2, char)
 	dir = flat(dir or Vector3.zAxis) or Vector3.zAxis
+	if char then
+		BX.FistSquash(char)
+	end
 	if giant then
 		giantImpact(at, dir, 14)
 		local floor = groundAt(at)

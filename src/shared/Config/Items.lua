@@ -451,6 +451,14 @@ do
 	if SN.On then
 		SN.Names(Items, SN.Items)
 		-- 0.1.372: Kabuto / Kuro Kabuto get their own model (WeaponService + the Bag statue read def.model)
+		for id, over in pairs(SN.Blades) do
+			local b = Items[id] and Items[id].blade
+			if b then
+				for k, v in pairs(over) do
+					b[k] = if v == false then nil else v
+				end
+			end
+		end
 		for id, model in pairs(SN.ItemModels) do
 			if Items[id] then
 				Items[id].model = model

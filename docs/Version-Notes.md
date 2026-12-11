@@ -5684,3 +5684,9 @@ New version notes go at the END of the remake section.
     HushglassSpecs). Tidekin race keeps its own skin colour, so the Warden's `skin` override does not show (harmless).
     Gallery before/after: side-session-notes 0.1.375-boss-looks-2-before-after.png. Checked: test.luau ALL PASSED, selene
     0 errors, UI harness no runtime errors. Not checked in Studio (lock held by other lanes).
+  * 0.1.376-remake: famed swords recoloured to the story (Plan-Story-Names D2): Config/StoryNames S.Blades = BladeModel spec
+    fields merged over Items[id].blade by the Items StoryNames hook (false removes, e.g. glow). Wado, Kitetsu, Shusui, Kikoku
+    (shape long, square hilt), Enma (flower hilt), Gryphon, Yubashiri. Not done from D2: Yoru (new Cross form), Kikoku fur
+    ring, Kitetsu hamon stripe, longer Nanashaku Jitte (BladeModel shape work). Before/after from tools/item_models.luau +
+    render_items.py: side-session-notes 0.1.376-famed-swords-before-after.png. Checked: test.luau ALL PASSED, selene 0
+    errors, UI harness no runtime errors; not checked in Studio.

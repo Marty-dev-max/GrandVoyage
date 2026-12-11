@@ -159,6 +159,16 @@ S.Ammo = { Musket = "Lead Star", Ember = "Flame Star", Blast = "Exploding Star",
 -- ===== Origin weapon picks (Config/Origins O.Weapons[id].name) =====
 S.OriginWeapons = { Musket = "Slingshot" }
 -- per-item weapon models (0.1.372; tools/blender/voxel_weapons.py Wep_<model>): Items `model` = Assets.Weapons/<model>
+-- 0.1.376 famed swords (Plan D2): BladeModel spec fields merged over Items[id].blade (runtime blocks, no upload)
+S.Blades = {
+	Blade_Whitevow = { guard = "D9B850", pommel = "D9B850", wrap = "FFFFFF", wrap2 = "E8E8F0", scabbard = "F6F6FA", glow = false }, -- Wado Ichimonji
+	Blade_CrimsonThread = { guard = "B8913A", wrap = "2A1416", wrap2 = "B0202A", scabbard = "B0202A", pommel = "B8913A" }, -- Sandai Kitetsu
+	Blade_Coralvein = { blade = "2A2A32", edge = "707080", guard = "1A1A1E", wrap = "1E1E26", wrap2 = "6A1020", pommel = "B8913A", scabbard = "4A0E16", glow = false }, -- Shusui
+	Blade_Kelpwhisper = { shape = "long", hilt = "square", blade = "D8DEE6", edge = "FFFFFF", guard = "C9A441", wrap = "1E1E26", wrap2 = "F0EEE6", pommel = "C9A441", scabbard = "1E1E26", glow = false }, -- Kikoku
+	Blade_Gullwing = { hilt = "flower", guard = "C9A441", wrap = "3A2A5A", wrap2 = "1A1424", pommel = "C9A441", scabbard = "2A1A3A", glow = false }, -- Enma
+	Blade_Saltfang = { blade = "C9CFD8", edge = "F0F4F8", guard = "D9A441", wrap = "3A2418", pommel = "D9A441", scabbard = "2A1A12", glow = false }, -- Gryphon
+	Blade_Seafoam = { blade = "DDE2EA", edge = "FFFFFF", guard = "B8BCC8", wrap = "F4F4F6", wrap2 = "C8CCD4", pommel = "B8BCC8", scabbard = "E8E8EC" }, -- Yubashiri
+}
 S.ItemModels = { Slingshot_Grand = "Kabuto", Slingshot_Supreme = "KuroKabuto" }
 
 -- ===== Islands (Config/Islands: island name + the world names) =====

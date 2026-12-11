@@ -127,7 +127,9 @@ local function mount(char, list, tag, spec, itemModel, wType)
 		local limb = char:FindFirstChild(m[1])
 		local mode = spec and BLADE_MODE[m[2]]
 		-- 0.1.372: an item with its own model (Items `model`, e.g. Kabuto) replaces its type's model
-		local tpl = not mode and ((itemModel and m[2] == wType and template(itemModel)) or template(m[2]))
+		-- 0.1.398: and its folded pack (<model>Pack, e.g. ClimaTactPack) replaces the type pack when holstered
+		local tpl = not mode and ((itemModel and m[2] == wType and template(itemModel))
+			or (itemModel and m[2] == wType .. "Pack" and template(itemModel .. "Pack")) or template(m[2]))
 		if limb and (tpl or mode) then
 			local w = mode and BladeModel.Build(spec, mode) or tpl:Clone()
 			w.Name = tag .. "_" .. m[2]

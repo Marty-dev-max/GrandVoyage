@@ -79,6 +79,8 @@ local BLADE_TIERS = {
 	Fathom = { rarity = "Uncommon", grade = "Keen", ledger = "Forty Fathoms", atk = 30, req = 10, slots = 1, price = 3500, lean = 2 },
 	Tide = { rarity = "Rare", grade = "Master", ledger = "Twenty Tides", atk = 52, req = 20, slots = 2, price = 30000, lean = 3 },
 	Awakened = { rarity = "Epic", grade = "Grand", ledger = "Twenty Tides, Awakened", atk = 80, req = 35, slots = 3, price = 150000, lean = 4 },
+	-- 0.1.398 gold "Seven Crowns" (story: Saijo O Wazamono), opened early for one sword: Nightfall (story name Yoru)
+	Crown = { rarity = "Legendary", grade = "Supreme", ledger = "Seven Crowns", atk = 115, req = 50, slots = 3, price = 400000, lean = 5 },
 }
 local Blades = {} -- id list per tier, in order (Index / store rolls / drops read these)
 local function blade(id, name, tierId, spec, extra)
@@ -136,6 +138,11 @@ blade("Blade_Coralvein", "Coralvein", "Tide", { form = "Katana", shape = "deep",
 blade("Blade_Moonhook", "Moonhook", "Tide", { form = "Cutlass", shape = "hooked", hilt = "ring", blade = "D8DCE8", edge = "F4F6FF", guard = "8A8FA8", wrap = "2E2A4A", pommel = "E8E8FF", scabbard = "22203A", glow = true })
 blade("Blade_Kelpwhisper", "Kelpwhisper", "Tide", { form = "Katana", shape = "slim", hilt = "round", blade = "C4DCC8", edge = "E8FFEC", guard = "2A5A3A", wrap = "3F8F55", wrap2 = "1C3F26", pommel = "B8E8A0", scabbard = "13301C", glow = true })
 blade("Blade_Emberwake", "Emberwake", "Tide", { form = "Cutlass", shape = "falchion", hilt = "shell", blade = "D8C4B4", edge = "FFD8A0", guard = "8A3A14", wrap = "2A1610", pommel = "FF9A3C", scabbard = "2A120A", glow = true })
+-- 0.1.398 gold Seven Crowns: Nightfall (StoryNames: Yoru, owner 11 Dec 2026), a black cross-hilted greatsword
+-- (BladeModel form "Cross"). Source: the shop's blade roll jackpot (GameConfig.BladeRoll.CrownChance), bought with
+-- Doubloons (never Gems). unique = kept out of the tier lists (no drops, no ordinary rolls).
+blade("Blade_Nightfall", "Nightfall", "Crown", { form = "Cross", blade = "16181E", edge = "2E7C86", guard = "E2CF8E", wrap = "E8E2CC", wrap2 = "3A3A44", jewel = "2E5BD8" },
+	{ unique = true, typeLabel = "Greatsword", desc = "A black greatsword with a cross for a hilt. Its edge has never chipped, and the sea remembers every swing. Crit +8%.", bonus = { crit = 8 } })
 -- Awakened Tide (purple): Whitevow, a vow sworn on a white hilt (Battle Pass tier 50 later; Dev grant until then)
 blade("Blade_Whitevow", "Whitevow", "Awakened", { form = "Katana", shape = "long", hilt = "square", blade = "E8EAF4", edge = "FFFFFF", guard = "C9B8F0", wrap = "FFFFFF", wrap2 = "D8D4EC", pommel = "9A7FD8", scabbard = "F6F6FA", glow = true })
 

@@ -210,7 +210,6 @@ local function firstSpawn(ship, player)
 	end
 	local mob = R.MonsterService.Spawn(FS.Monster, pos, {
 		def = tuned,
-		cine = { player = player, id = FS.Monster }, -- 0.1.398: letterbox + zoom + name intro, no attacks for 3 s
 		tune = { shipDmg = FS.Tune.shipDmg, telegraph = FS.Tune.telegraph, standoff = FS.Tune.standoff },
 		zone = { center = pos, radius = 150 },
 		seaBoss = true,

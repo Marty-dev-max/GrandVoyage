@@ -104,7 +104,7 @@ local GameConfig = {
 		-- (Factions.Gain.Arrest); an O7 welcome gang: merit + ArrestGangRep, no purse
 		ArrestMobMerit = 4, ArrestGangMerit = 12, ArrestGangRep = { Marine = 4, Town = 2 },
 	},
-	BladeRoll = { Fee = 250, TideChance = 0.06, Seconds = 120 },
+	BladeRoll = { Fee = 250, TideChance = 0.06, Seconds = 120, CrownChance = 0.005, CrownId = "Blade_Nightfall" }, -- 0.1.398 1 in 200 looks = Nightfall (Yoru)
 	-- v0.25.124: random blade drops (Plan-Weapons-v2): green from monsters of MobLevel+, blue from MVP bosses
 	BladeDrop = { MobChance = 0.002, MobLevel = 8, BossChance = 0.12 },
 	Ascend = {

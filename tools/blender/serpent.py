@@ -29,6 +29,15 @@ BACK, SIDE, BELLY = hexc("#1f5f86"), hexc("#3cb0c8"), hexc("#c8f8e4")
 CREST, CREST_TIP = hexc("#1e8fe0"), hexc("#8fe4ff")
 HEAD_C, HORN = hexc("#2a78a2"), hexc("#efe6c4")
 R_BODY = 8.5  # body radius in voxels
+# 0.1.398 story names (owner 11 Dec 2026, Plan-Story-Names B18): --story builds the Sea King look ("Lord of the Coast"):
+# green-teal skin, a round fleshy head with thick lips and small eyes, no horns. Names get "SK" (Mon_BaySerpentSK,
+# Serp_SegSK, Serp_TailSK); Config/StoryNames S.ModelSwap puts them in place of the originals (S.On = false = old look).
+STORY = "--story" in argv
+if STORY:
+    BACK, SIDE, BELLY = hexc("#2c6a4a"), hexc("#5aa878"), hexc("#efe4b4")
+    CREST, CREST_TIP = hexc("#3c8a5a"), hexc("#b4e49a")
+    HEAD_C = hexc("#4f9a6c")
+SUFFIX = "SK" if STORY else ""
 
 
 def body_colors(g, center_z):
@@ -131,6 +140,46 @@ def head():
     return g
 
 
+def head_sk():
+    # Sea King head: a big round fleshy dome, thick pink lips all round the mouth, small dark eyes, gill frills
+    g = Grid(40, 58, 42)
+    hx, hy, hz = 20.0, 22.0, 18.0
+    g.set_part("Head")
+    d, _ = g.d_tube([(hx, hy + 6, hz - 2), (hx, 57.5, R_BODY + 1)], [10, R_BODY])
+    g.add(d, body_colors(g, R_BODY + 1))
+    crest(g, hx, hy + 12, 54, hz + 4, 5, step=6)
+    skin = lambda m: HEAD_C * g.noise(0.05)[..., None]
+    g.add(np.minimum(g.d_ellipsoid((hx, hy, hz + 2), (12, 14, 11)), g.d_ellipsoid((hx, hy - 12, hz), (9, 9, 7))), skin)
+    g.add(g.d_ellipsoid((hx, hy + 2, hz + 9), (8, 9, 4)), lambda m: BACK)  # darker crown
+    # mouth: hollow, dark throat, thick lips (upper lip on the head, lower lip on the jaw)
+    g.cut(g.d_box((hx, hy - 17, hz - 4.5), (6.4, 9, 3.4)))
+    g.add(g.d_box((hx, hy - 9, hz - 4.8), (6.0, 3, 3.4)), lambda m: hexc("#3a0c18"))
+    LIP = hexc("#e2788a")
+    g.add(g.d_box((hx, hy - 21.2, hz - 0.8), (7.4, 2.2, 1.9)), lambda m: LIP)
+    for sx in (-1, 1):
+        g.add(g.d_box((hx + sx * 7.0, hy - 15, hz - 1.6), (1.6, 7, 1.8)), lambda m: LIP)
+    for sx in (-1, 1):
+        for k in range(5):
+            g.add(g.d_box((hx + sx * 5.6, hy - 19 + k * 2.6, hz - 2.6), (0.5, 0.5, 0.9)), lambda m: hexc("#fffbea"))
+    # small eyes high on the dome
+    for sx in (-1, 1):
+        g.add(g.d_box((hx + sx * 9.6, hy - 6, hz + 5), (1.0, 1.8, 1.8)), lambda m: hexc("#fff6e0"))
+        g.add(g.d_box((hx + sx * 10.0, hy - 6.3, hz + 5), (1.0, 1.0, 1.0)), lambda m: hexc("#14101a"))
+    # gill frills behind the cheeks
+    for sx in (-1, 1):
+        for k in range(3):
+            g.add(g.d_box((hx + sx * (11.5 + k * 0.8), hy + 6 + k * 2.4, hz - 1), (0.7, 1.2, 4.5 - k)), lambda m: CREST)
+    g.set_part("Jaw")
+    g.add(g.d_box((hx, hy - 13, hz - 7.6), (7.0, 9.5, 2.0)), lambda m: HEAD_C)
+    g.add(g.d_box((hx, hy - 13, hz - 6.2), (5.6, 8.5, 0.6)), lambda m: hexc("#c03050"))
+    g.add(g.d_box((hx, hy - 21.4, hz - 6.6), (7.4, 2.2, 1.9)), lambda m: LIP)
+    for sx in (-1, 1):
+        for k in range(5):
+            g.add(g.d_box((hx + sx * 5.6, hy - 19 + k * 2.6, hz - 5.0), (0.5, 0.5, 0.8)), lambda m: hexc("#fffbea"))
+    g.bake_ao(0.4)
+    return g
+
+
 def build(name, g, split=False):
     K.reset()
     obj = V.mesh_grid(g, name, VOX, split=split)
@@ -158,7 +207,7 @@ def build(name, g, split=False):
 def assembly_preview(path, n_seg=9):
     """the whole serpent along an S-curve, as Controllers/SerpentBody chains it in game (for review only)"""
     K.reset()
-    hd = V.mesh_grid(head(), "H", VOX, split=True)
+    hd = V.mesh_grid(head_sk() if STORY else head(), "H", VOX, split=True)
     sg = V.mesh_grid(segment(), "S", VOX)
     tl = V.mesh_grid(tail(), "T", VOX)
     y = 14.25 + 3.5
@@ -210,8 +259,8 @@ def assembly_preview(path, n_seg=9):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    build("Mon_BaySerpent", head(), split=True)
-    build("Serp_Seg", segment())
-    build("Serp_Tail", tail())
+    build("Mon_BaySerpent" + SUFFIX, head_sk() if STORY else head(), split=True)
+    build("Serp_Seg" + SUFFIX, segment())
+    build("Serp_Tail" + SUFFIX, tail())
     if PREVIEW:
-        assembly_preview(os.path.join(OUT, "preview", "BaySerpent_full.png"))
+        assembly_preview(os.path.join(OUT, "preview", "BaySerpent" + SUFFIX + "_full.png"))

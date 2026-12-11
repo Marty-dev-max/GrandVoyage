@@ -258,11 +258,99 @@ def sling_bag():
     return g
 
 
+# ===== 0.1.398 story names: Clima-Tact line (Plan-Story-Names D4), per-item models (Items `model`) =====
+CT_BLUE = rgb(110, 180, 255)
+CT_DARK = rgb(50, 90, 170)
+CT_WHITE = rgb(236, 242, 250)
+
+
+def _clima(P, cx, cz, rod, joint, band=None, bulbs=None):
+    # three rods with ball joints between them (the parts screw apart), round caps on both ends
+    seg = [(6, 27), (28, 49), (50, 71)]
+    for i, (a, b) in enumerate(seg):
+        col = rod if i != 1 else shade(rod, 0.88)
+        P.tube([(cx, a, cz), (cx, b, cz)], [1.25, 1.25], col)
+        P.box((cx, (a + b) / 2, cz), (1.5, 0.7, 1.5), shade(rod, 0.7), 0.02)  # a darker grip mark in the middle
+        if band is not None:
+            for y in (a + 2, b - 2):
+                P.box((cx, y, cz), (1.6, 0.5, 1.6), band, 0.02)
+    for k, y in enumerate((27.5, 49.5)):
+        P.ball((cx, y, cz), 2.0, bulbs[k] if bulbs is not None else joint, 0.02)  # ball joints
+    P.ball((cx, 5, cz), 1.8, joint, 0.02)
+    P.ball((cx, 72, cz), 1.8, joint, 0.02)
+
+
+def clima_tact():
+    g = Grid(14, 78, 14)
+    P = Painter(g)
+    _clima(P, 7, 7, CT_BLUE, CT_WHITE)
+    g.bake_ao(0.25)
+    return g
+
+
+def perfect_clima_tact():
+    # the upgrade: gold bands on every rod and weather bulbs at the joints (heat red, cool blue, thunder yellow)
+    g = Grid(14, 78, 14)
+    P = Painter(g)
+    _clima(P, 7, 7, CT_BLUE, GOLD, band=GOLD, bulbs=[rgb(255, 90, 70), rgb(255, 220, 70)])
+    P.ball((7, 5, 7), 2.0, rgb(120, 210, 255), 0.02)
+    g.bake_ao(0.25)
+    return g
+
+
+def sorcery_clima_tact():
+    # a full staff with a little storm cloud riding on the tip
+    g = Grid(26, 86, 26)
+    P = Painter(g)
+    cx, cz = 13, 13
+    P.tube([(cx, 16, cz), (cx, 82, cz)], [1.3, 1.4], CT_DARK)
+    for y in (30, 50, 70):
+        P.box((cx, y, cz), (1.8, 0.8, 1.8), GOLD, 0.02)
+    P.ball((cx, 82.5, cz), 1.9, GOLD, 0.02)
+    P.ball((cx, 15, cz), 2.4, CT_BLUE, 0.02)  # the orb that holds the cloud
+    cloud = rgb(240, 244, 250)
+    for (dx, dy, dz, r) in ((0, 8, 0, 4.6), (-5, 9, 1, 3.6), (5, 9, -1, 3.8), (-2, 6, 4, 3.2), (3, 6.5, -4, 3.2), (0, 4, 0, 3.0)):
+        P.ball((cx + dx, dy, cz + dz), r, cloud if dz <= 0 else shade(cloud, 0.9), 0.03)
+    P.tube([(cx + 1, 10, cz + 3), (cx - 1, 12.5, cz + 4.5), (cx + 1.5, 14.5, cz + 5.5)], [0.5, 0.5, 0.4], rgb(255, 230, 60))  # a tiny bolt
+    g.bake_ao(0.3)
+    return g
+
+
+def _clima_pack(rod, joint, band=None):
+    # folded: three short rods strapped side by side (worn at the hip), ball ends
+    g = Grid(20, 30, 14)
+    P = Painter(g)
+    for i, x in enumerate((6, 10, 14)):
+        P.tube([(x, 5, 7), (x, 25, 7)], [1.3, 1.3], rod if i != 1 else shade(rod, 0.88))
+        for y in (4.5, 25.5):
+            P.ball((x, y, 7), 1.7, joint, 0.02)
+        if band is not None:
+            P.box((x, 15, 7), (1.6, 0.6, 1.6), band, 0.02)
+    for y in (10, 20):
+        P.box((10, y, 7), (6.2, 1.1, 2.2), LEATHER, 0.02)
+    g.bake_ao(0.25)
+    return g
+
+
+def clima_tact_pack():
+    return _clima_pack(CT_BLUE, CT_WHITE)
+
+
+def perfect_clima_tact_pack():
+    return _clima_pack(CT_BLUE, GOLD, band=GOLD)
+
+
+def sorcery_clima_tact_pack():
+    return _clima_pack(CT_DARK, GOLD, band=GOLD)
+
+
 WEAPONS = {
     "Wep_Sword": sword, "Wep_Hammer": hammer, "Wep_StormBaton": baton, "Wep_Slingshot": slingshot,
     "Wep_Knuckles": knuckles, "Wep_Shoes": shoes, "Wep_MedKit": medkit,
     "Wep_StormBatonPack": baton_pack, "Wep_SwordSheathed": sword_sheathed, "Wep_Scabbard": scabbard, "Wep_SlingBag": sling_bag,
-    "Wep_Kabuto": kabuto, "Wep_KuroKabuto": kuro_kabuto,  # 0.1.372 story names: per-item models (Items `model`)
+    "Wep_Kabuto": kabuto, "Wep_KuroKabuto": kuro_kabuto,
+    "Wep_ClimaTact": clima_tact, "Wep_PerfectClimaTact": perfect_clima_tact, "Wep_SorceryClimaTact": sorcery_clima_tact,  # 0.1.398
+    "Wep_ClimaTactPack": clima_tact_pack, "Wep_PerfectClimaTactPack": perfect_clima_tact_pack, "Wep_SorceryClimaTactPack": sorcery_clima_tact_pack,  # 0.1.372 story names: per-item models (Items `model`)
 }
 
 

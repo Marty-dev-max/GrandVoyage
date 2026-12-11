@@ -4,7 +4,10 @@
 -- the flats face +-X, pivot on the grip ("drawn"); "sheathed" (blade in its scabbard) and "scabbard" (empty) pivot on
 -- their center like the old SwordSheathed / Scabbard meshes.
 -- spec = { form = "Katana" | "Cutlass" | "Wooden" | "Axe" | "Claw" | "Saw" (0.1.88) | "Maul" | "Jitte" (0.1.238), shape?, hilt?, blade, edge, guard, wrap, wrap2?, pommel?, scabbard?, glow? }
--- (colors hex; shape = SHAPES key; hilt = guard style: Katana square|round|flower|oval|bar, Cutlass bow|basket|shell|cross|ring)
+-- (colors hex; shape = SHAPES key; hilt = guard style: Katana square|round|flower|oval|bar|cross, Cutlass bow|basket|shell|cross|ring)
+-- 0.1.398 story names (Plan-Story-Names D2): hamon = hex of a wavy temper line above the edge (Kitetsu), fur = hex of a
+-- fur ring round the scabbard mouth (Kikoku), shape "nodachi", Jitte lenMul (Nanashaku Jitte), form "Cross" (Yoru:
+-- black cross-hilted greatsword, item Blade_Nightfall)
 local BladeModel = {}
 
 local hex = Color3.fromHex
@@ -46,6 +49,7 @@ local SHAPES = {
 	hooked = { curve = 2.1, w1 = 1.1 },
 	falchion = { w0 = 1.1, w1 = 1.6, curve = 0.6 },
 	dagger = { len = 0.4, w0 = 0.95, w1 = 0.75, curve = 0.4, grip = 0.75 }, -- 0.1.88 knives (Captain Confetti)
+	nodachi = { len = 1.32, w0 = 0.95, w1 = 0.85, curve = 0.7, grip = 1.3 }, -- 0.1.398 Kikoku: long field sword, long grip
 }
 local SEG = 8
 
@@ -76,6 +80,10 @@ local function blade(m, f, spec)
 		block(m, "Blade", Vector3.new(f.thick, w, segLen), cf, bladeC, mat)
 		if not wood then
 			block(m, "Edge", Vector3.new(f.thick + 0.012, 0.07, segLen), cf * CFrame.new(0, -w / 2 + 0.03, 0), edgeC, glow)
+			if spec.hamon then
+				-- wavy temper line: a thin stripe that steps up and down from block to block
+				block(m, "Hamon", Vector3.new(f.thick + 0.01, 0.035, segLen), cf * CFrame.new(0, -w / 2 + 0.1 + (i % 2) * 0.04, 0), hex(spec.hamon))
+			end
 		end
 	end
 	local tw = lastW * 0.5
@@ -154,6 +162,11 @@ local function hilt(m, f, spec)
 			-- long in the blade's plane, thin across
 			g(Vector3.new(0.3, 0.62, 0.08), 0)
 			g(Vector3.new(0.22, 0.5, 0.1), 0, 0, light)
+		elseif style == "cross" then
+			-- 0.1.398 Kikoku: a cross-shaped guard (tall + wide arms, a light core)
+			g(Vector3.new(0.16, 0.66, 0.08), 0)
+			g(Vector3.new(0.56, 0.18, 0.08), 0)
+			g(Vector3.new(0.2, 0.22, 0.1), 0, 0, light)
 		elseif style == "bar" then
 			-- a plain slim bar, almost no guard
 			g(Vector3.new(0.2, 0.36, 0.06), 0)
@@ -181,6 +194,13 @@ local function scabbard(m, f, spec)
 	block(m, "Scabbard", Vector3.new(f.thick + 0.12, math.max(f.w0, f.w1) + 0.12, len), CFrame.new(0, f.curve * 0.3, zc) * A(math.rad(-3), 0, 0), c)
 	block(m, "Scabbard", Vector3.new(f.thick + 0.16, math.max(f.w0, f.w1) + 0.16, 0.14), CFrame.new(0, 0.02, f.z0 - 0.1), trim) -- mouth
 	block(m, "Scabbard", Vector3.new(f.thick + 0.16, math.max(f.w0, f.w1) + 0.12, 0.18), CFrame.new(0, f.curve * 0.62, f.z0 - len + 0.1), trim) -- chape
+	if spec.fur then
+		-- 0.1.398 Kikoku: a shaggy fur ring a little below the mouth (two offset blocks = tufts)
+		local fc = hex(spec.fur)
+		local w = math.max(f.w0, f.w1)
+		block(m, "Scabbard", Vector3.new(f.thick + 0.34, w + 0.3, 0.3), CFrame.new(0, 0.02, f.z0 - 0.42), fc, Enum.Material.Fabric)
+		block(m, "Scabbard", Vector3.new(f.thick + 0.26, w + 0.38, 0.2), CFrame.new(0, 0.02, f.z0 - 0.5), fc:Lerp(Color3.new(), 0.12), Enum.Material.Fabric)
+	end
 end
 
 -- ===== 0.1.88 boss forms (owner): built whole, same frame (grip at the pivot, head / blades toward -Z, edge -Y) =====
@@ -308,12 +328,12 @@ local function jitte(m, spec)
 	block(m, "Pommel", Vector3.new(0.3, 0.3, 0.12), CFrame.new(0, 0, 0.62), brass, Enum.Material.Metal)
 	block(m, "Pommel", Vector3.new(0.08, 0.28, 0.08), CFrame.new(0, 0, 0.76), brass, Enum.Material.Metal) -- cord ring
 	block(m, "Guard", Vector3.new(0.3, 0.3, 0.16), CFrame.new(0, 0, -0.44), iron, Enum.Material.Metal)
-	local z0, len = -0.52, 2.05
+	local z0, len = -0.52, 2.05 * (spec.lenMul or 1) -- 0.1.398 lenMul: Nanashaku Jitte (seven shaku) is longer
 	block(m, "Blade", Vector3.new(0.17, 0.17, len), CFrame.new(0, 0, z0 - len / 2), stone, Enum.Material.Slate)
 	block(m, "Blade", Vector3.new(0.12, 0.21, len), CFrame.new(0, 0, z0 - len / 2), stone, Enum.Material.Slate) -- eight sides
 	block(m, "Blade", Vector3.new(0.21, 0.12, len), CFrame.new(0, 0, z0 - len / 2), stone, Enum.Material.Slate)
 	block(m, "Edge", Vector3.new(0.14, 0.14, 0.16), CFrame.new(0, 0, z0 - len - 0.06), pale, Enum.Material.Metal) -- tip cap
-	for _, z in ipairs({ -1.0, -1.85 }) do
+	for _, z in ipairs({ -1.0, z0 - len + 0.2 }) do
 		block(m, "Edge", Vector3.new(0.22, 0.22, 0.06), CFrame.new(0, 0, z), pale, Enum.Material.Metal) -- pale Seastone rings
 	end
 	-- the hook: collar on the rod, a stem out to the spine side, the prong back toward the tip
@@ -324,7 +344,63 @@ local function jitte(m, spec)
 	block(m, "Guard", Vector3.new(0.08, 0.08, 0.08), CFrame.new(0, 0.33, hz - 0.58), iron, Enum.Material.Metal) -- prong tip bends in
 end
 
-local CUSTOM = { Axe = axe, Claw = claw, Saw = saw, Maul = maul, Jitte = jitte }
+-- 0.1.398 Yoru (Plan D2, owner's ref: Mihawk's sword): a huge black greatsword with a pale-gold CROSS hilt. A very long
+-- crossguard (wider than the blade is long at the hilt end), a long gold spine piece running down the blade's base to a
+-- diamond, blue gems on the guard, a long pale wrapped grip with a blue ball pommel; the blade widens toward a clipped
+-- tip and rises gently toward the spine (+Y), black with a teal sheen along the edge.
+local function cross(m, spec)
+	local steel, edgeC, gold, wrapC = hex(spec.blade), hex(spec.edge or spec.blade), hex(spec.guard), hex(spec.wrap)
+	local wrap2 = hex(spec.wrap2 or spec.wrap)
+	local jewel = hex(spec.jewel or "2E5BD8")
+	local pale = gold:Lerp(Color3.new(1, 1, 1), 0.25)
+	local glow = spec.glow and Enum.Material.Neon or nil
+	-- grip: long, pale wrap with dark cross bands, blue ball pommel on a gold cap
+	block(m, "Grip", Vector3.new(0.19, 0.21, 1.45), CFrame.new(0, 0, 0.66), wrapC, Enum.Material.Fabric)
+	for i = 0, 6 do
+		block(m, "Grip", Vector3.new(0.21, 0.23, 0.07), CFrame.new(0, 0, 0.05 + i * 0.2), wrap2, Enum.Material.Fabric)
+	end
+	block(m, "Pommel", Vector3.new(0.24, 0.26, 0.1), CFrame.new(0, 0, 1.43), gold, Enum.Material.Metal)
+	block(m, "Pommel", Vector3.new(0.3, 0.3, 0.26), CFrame.new(0, 0, 1.6), jewel, Enum.Material.Glass)
+	block(m, "Pommel", Vector3.new(0.2, 0.36, 0.16), CFrame.new(0, 0, 1.6), jewel, Enum.Material.Glass)
+	-- crossguard along the blade's width (Y): long arms, a knob + a blue gem near each end, a raised centre
+	local zg = -0.1
+	block(m, "Guard", Vector3.new(0.2, 2.3, 0.16), CFrame.new(0, 0, zg), gold, Enum.Material.Metal)
+	block(m, "Guard", Vector3.new(0.12, 2.2, 0.06), CFrame.new(0.1, 0, zg), pale, Enum.Material.Metal) -- bevel line
+	for _, sy in ipairs({ -1, 1 }) do
+		block(m, "Guard", Vector3.new(0.26, 0.2, 0.24), CFrame.new(0, sy * 1.18, zg), gold, Enum.Material.Metal)
+		block(m, "Guard", Vector3.new(0.28, 0.12, 0.12), CFrame.new(0, sy * 0.88, zg), jewel, Enum.Material.Glass)
+		block(m, "Guard", Vector3.new(0.28, 0.12, 0.12), CFrame.new(0, sy * 0.45, zg), jewel, Enum.Material.Glass)
+	end
+	block(m, "Guard", Vector3.new(0.3, 0.34, 0.3), CFrame.new(0, 0, zg), gold, Enum.Material.Metal)
+	block(m, "Guard", Vector3.new(0.32, 0.16, 0.16), CFrame.new(0, 0, zg), jewel, Enum.Material.Glass)
+	-- the cross's long arm: a gold spine piece down the blade's base, ending in a diamond
+	block(m, "Guard", Vector3.new(0.2, 0.18, 1.5), CFrame.new(0, 0.04, zg - 0.83), gold, Enum.Material.Metal)
+	block(m, "Guard", Vector3.new(0.21, 0.08, 1.4), CFrame.new(0, 0.04, zg - 0.83), pale, Enum.Material.Metal)
+	block(m, "Guard", Vector3.new(0.22, 0.3, 0.2), CFrame.new(0, 0.04, zg - 1.62), gold, Enum.Material.Metal)
+	block(m, "Guard", Vector3.new(0.23, 0.14, 0.12), CFrame.new(0, 0.04, zg - 1.62), jewel, Enum.Material.Glass)
+	-- blade: wide, black, widening toward the tip, rising gently toward the spine; teal sheen on the edge side
+	local z0, len, n = -0.2, 5.0, 10
+	local seg = len / n
+	local lastTop, lastW = 0, 0
+	for i = 0, n - 1 do
+		local t = (i + 0.5) / n
+		local w = 0.5 + 0.22 * t
+		local y = 0.16 * t * t
+		if i == n - 1 then
+			w = w * 0.7
+			y = y + w * 0.22
+		end
+		local cf = CFrame.new(0, y, z0 - (i + 0.5) * seg)
+		lastTop, lastW = y + w / 2, w
+		block(m, "Blade", Vector3.new(0.12, w, seg), cf, steel)
+		block(m, "Edge", Vector3.new(0.13, 0.1, seg), cf * CFrame.new(0, -w / 2 + 0.05, 0), edgeC, glow)
+		block(m, "Edge", Vector3.new(0.125, 0.05, seg), cf * CFrame.new(0, -w / 2 + 0.15, 0), steel:Lerp(edgeC, 0.5))
+	end
+	local tw = lastW * 0.5
+	block(m, "Edge", Vector3.new(0.12, tw, seg * 0.55), CFrame.new(0, lastTop - tw / 2, z0 - len - seg * 0.27), edgeC, glow) -- clipped point
+end
+
+local CUSTOM = { Axe = axe, Claw = claw, Saw = saw, Maul = maul, Jitte = jitte, Cross = cross }
 
 -- mode: "drawn" (default) | "sheathed" | "scabbard" | "preview" (drawn, framed diagonally with the flat to the camera)
 function BladeModel.Build(spec, mode)

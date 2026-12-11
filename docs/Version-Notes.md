@@ -5885,14 +5885,23 @@ New version notes go at the END of the remake section.
       Spotted; push HuntLost = toast (lost trail / safe here / pardoned). The hunter's "!" is the usual Provoke MobAlert.
     - Origin card `limit` now starts with "HUNTED: ..." (the 10% damage malus to Lv.20 is kept). tools/test.luau
       checks the hunt table, the card text and the gate rule.
-
-  * 0.1.398-remake (owner: "ตอนบอส Bay Serpent สปอนมาตอนแรกให้เข้าคัทซีน อย่าพึ่งตีนะ รอ 3 วิก่อนค่อยตี ทำขอบดำบนล่าง จากนั้นก็
-    ซูมไปที่มัน ค่อยขึ้นชื่อมันตรงกลาง ค่อยลากขึ้นไปข้างบน"): boss intro cinematic, data in `Config/BossCine` (Default +
-    ById, Get(id)). `MS.Spawn(..., { cine = { player, id } })` sets model attributes CineFor (UserId) + CineId and
-    `mob.noAttackUntil = now + freeze` (3 s); the three attack gates (land serpent, sea serpent seaStep, Brain melee)
-    wait for it, so no hits on players or the ship. Client `Controllers/BossIntro`: when CineFor is you, `cineOpen`
-    slides black bars in (bars 0.12 of the height), takes the camera (Scriptable, RenderStepped) onto a 3/4 shot of
-    the boss bounding box that follows it as it rears, then at nameAt the usual name slam -> glide to the top runs,
-    and the camera lerps back to the player offset + bars slide out (back 0.6 s) while the HP bar fills. Not
-    skippable (~3.3 s). Other players see the plain intro. Used by BossService firstSpawn only (id BaySerpent).
-    The Cutscene controller's letterbox is internal to its scripted scenes, so it is not reused.
+  * 0.1.398-remake: story names set 3 (owner OK 11 Dec 2026: "ทำโมเดล Clima-Tact ด้วย ส่วน Bay Serpent, Circus Lion ทำใหม่ก็ได้
+    แล้วก็โอเค ทำดาบ Yoru กับดาบทรงใหม่ๆด้วย"; Plan-Story-Names D2 / D4 / B18 / G2 M16).
+    - Clima-Tact: voxel_weapons.py clima_tact / perfect_clima_tact / sorcery_clima_tact + *_pack. StoryNames S.ItemModels
+      StormBaton_Master/Grand/Supreme -> ClimaTact/PerfectClimaTact/SorceryClimaTact; AssetService.WEAPONS sizes;
+      WeaponService.mount: an item model also swaps the HOLSTERED type pack (m[2] == wType .. "Pack" -> <model>Pack);
+      a missing template falls back to the type's own model, so un-uploaded ids are safe.
+      Uploaded (Studio MCP open_cloud_invoke): Wep_ClimaTact 131883497343365, Wep_PerfectClimaTact 100395652875594.
+      NOT yet: Wep_SorceryClimaTact, Wep_ClimaTactPack (its POST timed out: check the owner's inventory for a duplicate),
+      Wep_PerfectClimaTactPack, Wep_SorceryClimaTactPack (operation 6edbb5b5-b10f-44d8-87a6-e5dd57c0172a, poll it).
+    - Sea King serpent: serpent.py --story (head_sk: round dome, thick pink lips, small eyes, gill frills, green skin,
+      no horns) -> Mon_BaySerpentSK / Serp_SegSK / Serp_TailSK. Circus Lion: voxel_monsters.py CircusLionSK (two-ring
+      mane + chest tuft). StoryNames S.ModelSwap {orig = story}: AssetService loads a COPY of Config/Models where the
+      story id replaces the original (S.On = false = originals; a missing SK id = original stays). Not uploaded yet.
+    - BladeModel: spec.hamon (wavy temper stripe, Kitetsu), shape "nodachi" + Katana hilt "cross" + spec.fur (fur ring
+      on the scabbard, Kikoku), Jitte spec.lenMul (SeastoneJitte 1.35 = Nanashaku Jitte), form "Cross" (Yoru).
+    - Yoru = Blade_Nightfall ("Nightfall", StoryNames S.Items -> "Yoru"), new tier Crown (gold Seven Crowns / Saijo O
+      Wazamono): Legendary, ATK 115, Lv 50, 3 slots, crit +8, 400,000 Doubloons, unique (not in drops or tier rolls).
+      Source: InventoryService BladeLook jackpot GameConfig.BladeRoll.CrownChance 0.005 / CrownId (Doubloons, never Gems).
+      Owner ref: Mihawk's sword (black blade with teal sheen, pale-gold cross guard + long spine piece, blue gems, long grip,
+      blue ball pommel). Sheets: notes folder 0.1.398-*.png.

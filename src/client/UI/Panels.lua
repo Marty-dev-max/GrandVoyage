@@ -5499,7 +5499,8 @@ function Panels.Settings(args)
 				{ "Sail to Rumhold", "coastbattery", "sail:ShackleReef" }, { "Rebuild guns", "coastbattery", "rebuild" } })
 			-- 0.1.417: the secret duel boss (SecretBossService): summon in front of you, clear your cooldowns, stand at his spot
 			devGrid("Secret Boss: Peerless Hawk", "⚔", T.Red, { { "Summon here", "secretboss", "spawn" }, { "Reset my record", "secretboss", "reset" },
-				{ "Go to his spot", "secretboss", "spot" }, { "Send him away", "secretboss", "end" }, { "Status", "secretboss", "status" } })
+				{ "Go to his spot", "secretboss", "spot" }, { "Send him away", "secretboss", "end" }, { "Status", "secretboss", "status" },
+				{ "HP to phase 2", "secretboss", "hurt:0.55" }, { "HP to phase 3", "secretboss", "hurt:0.2" }, { "Finish him", "secretboss", "hurt:0" } })
 			-- the Crimson Wall Ward (Plan-Council sec 7): put the target on the wall; masked = struck, unmasked / robed = passes
 			devGrid("Wall Ward", "🧱", T.Red, { { "Onto the wall crest", "wallward", "top" }, { "Wall face (mid-air)", "wallward", "face" } })
 			devGrid("Crew Flags (O9)", "🏴", T.Red, { { "Clear crew flag", "clearflag", "" }, { "Flag reports", "flagreports", "" } })

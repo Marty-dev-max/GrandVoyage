@@ -458,12 +458,25 @@ function SB.Admin(player, value)
 		if spot and root then
 			root.CFrame = CFrame.new(spot + Vector3.new(0, 4, 0))
 		end
+	elseif type(value) == "string" and string.sub(value, 1, 5) == "hurt:" then
+		-- 0.1.449 Dev: bring the live duel boss down to a HP share ("hurt:0.55" = phase 2, "hurt:0.2" = phase 3,
+		-- "hurt:0" = finish him) through the real damage path, so phases / the win run exactly as in a fight
+		local d = live[id]
+		local share = tonumber(string.sub(value, 6))
+		if not d or not d.mob or d.mob.dead or not share then
+			return false, "No live secret boss (or bad share)"
+		end
+		local mob = d.mob
+		local amount = math.max(1, mob.hp - math.floor(mob.maxHp * math.clamp(share, 0, 1)))
+		R.MonsterService.Damage(mob, amount, d.player, false, "physical")
+		return true, string.format("Hawk HP %d / %d (phase %s)", math.max(0, mob.hp), mob.maxHp, tostring(mob.phase))
 	elseif value == "status" then
 		local p = R.PlayerService.Profile(player)
 		local rec = (p and p.secretBosses or {})[id] or {}
-		return true, string.format("live %s | can meet now %s | night %d (rolled %s) | seen %ds ago | server gap %ds",
+		local gap = lastVisit == -math.huge and "none yet" or (math.floor(os.clock() - lastVisit) .. "s ago")
+		return true, string.format("live %s | can meet now %s | night %d (rolled %s) | seen %s | last visit on this server %s",
 			tostring(live[id] ~= nil), tostring(eligible(player, p, c, id)), nightId(), tostring(rec.night),
-			os.time() - (rec.seen or 0), math.floor(os.clock() - lastVisit))
+			rec.seen and ((os.time() - rec.seen) .. "s ago") or "never", gap)
 	end
 	return true
 end

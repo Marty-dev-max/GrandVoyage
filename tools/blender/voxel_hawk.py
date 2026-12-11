@@ -1,4 +1,4 @@
-"""Secret duel boss "Peerless Hawk" (0.1.401-remake, owner: "บอสลับ Mihawk ... หน้าตาต้องเหมือน"): a high-detail voxel
+"""Secret duel boss "Peerless Hawk" (0.1.417-remake, owner: "บอสลับ Mihawk ... หน้าตาต้องเหมือน"): a high-detail voxel
 swordsman built as SEPARATE pieces per R15 limb (face, hair, hat + plume, shirt, coat, pendant, belt, pants, boots,
 sleeves, hands), modelled in the R15 rest pose (feet at y = 0, studs, Roblox axes: X right, Y up, -Z = the face side).
 Exported as a boss model KIT (the format of tools/blender/voxel_bosses.py, read by Shared/Modules/BossKit via
@@ -212,7 +212,7 @@ def build():
     dent = g.box((0, hb + 0.86, 0.06), (0.1, 0.1, 0.46))  # pinched crease along the top
     g.put(np.maximum(crown, -dent), g.noisy(HAT, 0.03))
     g.put(np.maximum(g.box((0, hb + 0.17, 0.06), (0.65, 0.1, 0.69), r=0.22), -g.box((0, hb + 0.17, 0.06), (0.56, 0.2, 0.6))), BAND)
-    # plume (0.1.4xx owner fix: "fewer, cleaner feathers"): three smooth feathers from the band at the back-left,
+    # plume (0.1.417 owner fix: "fewer, cleaner feathers"): three smooth feathers from the band at the back-left,
     # one long one sweeping up and back over the brim, two shorter ones fanned under it; a grey quill down each
     feathers = [
         ([(-0.66, hb + 0.2, 0.05), (-0.8, hb + 0.62, 0.24), (-0.82, hb + 1.0, 0.52), (-0.66, hb + 1.22, 0.86),
@@ -392,6 +392,7 @@ def kit_export(game, path):
     for o in game:
         limb, _, what = o.name.partition("_")
         o.name = "K_%s__%s" % (limb, "Skin" if what in SKIN_PIECES else what)
+        o.data.name = o.name  # Roblox names each MeshPart after the glTF MESH, not the node (0.1.449 fix: the 0.1.417 upload kept old mesh names, BossKit skipped it)
         o.data.transform(mirror @ o.matrix_world)
         o.matrix_world = Matrix.Identity(4)
         o.data.flip_normals()

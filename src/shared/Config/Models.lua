@@ -10,7 +10,7 @@ return {
 	Boss_AxeCaptain = 108314272287490, -- boss kit (0.1.416-remake, Studio MCP open_cloud_invoke)
 	Boss_CaptainConfetti = 104705810620639, -- boss kit (0.1.419-remake v1 look, Studio MCP open_cloud_invoke)
 	Boss_MistCommodore = 118305164372095, -- boss kit (0.1.416-remake, Studio MCP open_cloud_invoke)
-	Boss_PeerlessHawk = 82212525449463, -- secret duel boss kit (tools/blender/voxel_hawk.py, Studio MCP open_cloud_invoke)
+	Boss_PeerlessHawk = 103077779636464, -- secret duel boss kit (0.1.449: mesh names fixed; tools/blender/voxel_hawk.py, Studio MCP open_cloud_invoke)
 	Boss_SawtoothOverlord = 123153396272255, -- boss kit (0.1.416-remake, Studio MCP open_cloud_invoke)
 	Boss_SilentClaw = 108656600528821, -- boss kit (0.1.419-remake old round glasses, Studio MCP open_cloud_invoke)
 	Boss_BanditChief = 103970671253437, -- boss kit set 2 (0.1.421-remake, Studio MCP open_cloud_invoke)

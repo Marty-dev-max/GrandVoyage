@@ -6664,3 +6664,15 @@ New version notes go at the END of the remake section.
   * 0.1.448-remake (Studio recheck #74b of 0.1.444 on 0.1.446: PASS, pets show their rolled colours, clear-then-name
     charged 2,000): clearing a name now also sets `pet.renamed`, so pets named before 0.1.444 (no flag) do not get one
     free rename after a clear.
+  * 0.1.449-remake (secret-hawk lane, Studio check #77): Hawk Eye showed up as a plain VoxelChar fighter.
+    ModelFactory warned "boss kit Boss_PeerlessHawk not used: kit has no K_ meshes". Cause: the Roblox GLB import names
+    each MeshPart after the glTF MESH name, not the node name. voxel_hawk.py kit_export renamed only the objects
+    (nodes), so the 0.1.417 upload (82212525449463) kept "LeftHand_Hand"-style names. Fix: kit_export also sets
+    o.data.name = o.name. The GLB mesh names were patched to match (same bytes otherwise) and re-uploaded as
+    103077779636464 (Approved; LoadAsset shows the K_ parts). Renaming the live kit in Studio proved BossKit then
+    dresses him right. ANY new kit exporter: name the mesh datablocks K_<Limb>__<Layer> too (voxel_bosses.py already does).
+    Dev: Admin "secretboss" "hurt:<share>" (Dev tab "HP to phase 2" 0.55 / "HP to phase 3" 0.2 / "Finish him" 0) brings
+    the live duel boss to that HP share through MonsterService.Damage as the challenger, so onDamage phases and the win
+    run as in a fight (it skips the parry guard). Status reads "seen never" / "last visit on this server none yet"
+    instead of huge numbers. #77 itself passed for spot, summon, intro, name and his moves (Pendant Knife, Too Slow).
+    A Lv70 test char with a Flame Body passive took 0 damage (Logia dodge), so his hits are fine.

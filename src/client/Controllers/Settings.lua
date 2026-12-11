@@ -21,6 +21,7 @@ Settings.Values = {
 	sfx = 0.9,
 	ui = 0.8,
 	ambience = 0.7,
+	voice = 1, -- 0.1.452: spoken lines (trainers, bosses, cutscenes) have their own slider
 	uiScale = 1,
 	damageNumbers = true,
 	screenShake = 1, -- 0.1.237: camera shake on hits (0 = off, 1 = full; CharAnim)
@@ -125,6 +126,7 @@ function Settings.Apply()
 	Audio.SetVolume("SFX", v.sfx)
 	Audio.SetVolume("UI", v.ui)
 	Audio.SetVolume("Ambience", v.ambience)
+	Audio.SetVolume("Voice", v.voice or 1)
 	local UI = require(script.Parent.Parent.UI.UIKit)
 	UI.UserScale = v.uiScale
 	UI.Rescale()

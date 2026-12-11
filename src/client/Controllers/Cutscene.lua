@@ -2954,7 +2954,7 @@ local function propCF(s, entry, fq)
 			tts.VoiceId = tostring(v.voice or "1")
 			tts.Pitch = v.pitch or 1
 			tts.Speed = v.speed or 1
-			tts.Volume = v.volume or 1.4
+			tts.Volume = (v.volume or 1.4) * Audio.GroupVolume("Voice") -- 0.1.452: follows the Voices slider
 			local out = Instance.new("AudioDeviceOutput")
 			local wire = Instance.new("Wire")
 			tts.Parent, out.Parent, wire.Parent = folder, folder, folder
@@ -3051,6 +3051,10 @@ local function propCF(s, entry, fq)
 			Tween(card, 0.35, { TextTransparency = 0 })
 			Tween(card:FindFirstChildOfClass("UIStroke"), 0.35, { Transparency = 0 })
 			Tween(cardScale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			-- 0.1.452: the game's main theme (violin + piano) swells under every Origin title card; def.cardTheme = false keeps the score
+			if def.cardTheme ~= false and Audio.Has("MusicMain") then
+				Audio.Loop("cutMusic", "MusicMain", 1.8, 1)
+			end
 			task.delay(0.5, function()
 				if cardLine.Parent then
 					local nk = Cfg.Voice and def.line and Sounds.CutLines and Sounds.CutLines[def.line] -- 0.1.450: the narrator reads the tagline

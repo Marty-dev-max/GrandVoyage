@@ -1647,6 +1647,13 @@ end
 -- 0.1.426: required with VFX (not on the first meal) so it warms the eat clips at spawn
 handlers.FoodEat = require(script.Parent.FoodEat).Play
 handlers.LevelUp = function(d)
+	-- 0.1.452: your own level up starts a short feast tune (Sailing.updateAudio; fights still win)
+	local me = game:GetService("Players").LocalPlayer.Character
+	local root = me and me:FindFirstChild("HumanoidRootPart")
+	if root and typeof(d.pos) == "Vector3" and (root.Position - d.pos).Magnitude < 8 then
+		local State = require(script.Parent.Parent.State)
+		State.feastUntil = os.clock() + 20
+	end
 	local gold, pale = Color3.fromRGB(255, 215, 80), Color3.fromRGB(255, 245, 200)
 	-- glowing cubes bursting out and floating up around the character (voxel level up)
 	local cyan, ice = Color3.fromRGB(90, 230, 255), Color3.fromRGB(210, 250, 255)

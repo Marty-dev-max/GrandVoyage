@@ -1305,7 +1305,7 @@ local function setupHandlers()
 			if type(k) == "string" and #k <= 24 and (type(v) == "number" or type(v) == "boolean" or (type(v) == "string" and #v <= ((k == "keys" or k == "mapSeen") and 600 or 16))) then
 				clean[k] = v
 				n += 1
-				if n >= 24 then
+				if n >= 32 then -- 0.1.452: 21 client keys now (voice slider), room to grow
 					break
 				end
 			end

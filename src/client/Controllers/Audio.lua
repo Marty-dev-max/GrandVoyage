@@ -15,7 +15,7 @@ local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
 
 local Audio = {}
 local groups = {}
-for _, name in ipairs({ "UI", "SFX", "Music", "Ambience" }) do
+for _, name in ipairs({ "UI", "SFX", "Music", "Ambience", "Voice" }) do -- Voice (0.1.452): spoken lines, own slider
 	local g = Instance.new("SoundGroup")
 	g.Name = name
 	g.Volume = 1
@@ -95,6 +95,12 @@ function Audio.Pick(new, old)
 		return new, true
 	end
 	return old, false
+end
+
+-- 0.1.452: the effective volume of a group (its slider x Master), for audio outside SoundGroups (cutscene TTS)
+function Audio.GroupVolume(group)
+	local g = groups[group]
+	return g and g.Volume or master
 end
 
 function Audio.SetVolume(group, v)

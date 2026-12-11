@@ -6696,3 +6696,23 @@ New version notes go at the END of the remake section.
   * 0.1.451-remake (Studio check #78 of 0.1.423): inside the letterbox every ScreenGui was off and all came back after
     (before == after), except GVMorale (Controllers/SeaMorale), which sets Enabled again while sailing: BossIntro now
     re-runs hideAll() each RenderStepped until showHud().
+  * 0.1.452-remake: ElevenLabs pass 4 = re-master of every own SFX file + Voice slider + the 5 unplaced tracks.
+    Mastering (owner spec 12 Dec; ffmpeg, scratch master.js): mono 44.1k, 35 Hz highpass, -2.5 dB at 3.5 kHz when the
+    spectral centroid is over 3 kHz (51 takes), linear gain to SFX -14 / UI -18 / voice -16 LUFS (clicks too short to
+    gate: peak to -3 dBFS), limiter, a second pass that scales any take still over -1.2 dBTP, 4 ms / 30 ms fades.
+    124 takes re-packed: SheetUI / SheetCombat / SheetWorld / SheetNarr re-uploaded (old ids in comments) and the 25
+    older single files (ElevenLabs v0.25.6 + synth chimes: Coin, Pickup, UIClick..., Rarity*, Reward*) moved to the new
+    SheetMisc (their `pitch` kept as `sheetPitch`). Volumes are compensated (new = old x 10^((old LUFS - new LUFS)/20),
+    block at the end of Config/Sounds) so the in-game mix the owner tuned does not move. Masters kept in
+    assets/sfx/el/master, ElevenLabs takes stay in assets/sfx/el/takes. Licensed ProSoundEffects recordings (steps by
+    ground, ambience beds, cutscene Cut* sounds) were already clean real recordings and are left as they are.
+    Voice SoundGroup: Audio groups UI/SFX/Music/Ambience/Voice; Voice_*, VoiceBoss_*, CutV_*, CutN_*, Narr_* and the
+    SheetVoice / SheetNarr files use it; Settings key `voice` (default 1, slider "Voices"); cutscene TTS volume x
+    Audio.GroupVolume("Voice"). PlayerService SaveClientSettings now keeps up to 32 keys (21 in use).
+    Music: Sailing.updateAudio = boss cine -> MusicBossIntro (State.bossIntroMarch, set by BossIntro for its 6 s and
+    cleared right before the roar / voiced line, so the roar still lands in silence); dead or Downed -> MusicSad;
+    State.feastWin (boss killed, BossIntro, 45 s) -> MusicFeast over the lingering boss track; State.feastUntil (own
+    LevelUp FX within 8 studs, 20 s) -> MusicFeast under fights. Cutscene title card -> MusicMain on cutMusic
+    (def.cardTheme = false opts out). MarineCadet comic gull chase -> MusicComedy (was CutMusicChase).
+    Relic Seeker voiced: CutV_Quill1 / CutV_Quill2 / CutV_NavyOfficer / CutN_RelicSeeker in SheetVoice 133785827664982.
+    All 6 uploads Active, moderation Reviewing at upload. No new ElevenLabs credits (offline mastering). Not heard in Studio.

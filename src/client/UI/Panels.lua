@@ -5246,8 +5246,8 @@ function Panels.Settings(args)
 				Settings.Set("leanBody", on)
 			end, "Characters tilt into turns, strafes and runs")
 			UI.DarkSection(list, "Audio")
-			for _, a in ipairs({ { "master", "Master" }, { "music", "Music" }, { "sfx", "Effects" }, { "ui", "Interface" }, { "ambience", "Ocean & Wind" } }) do
-				UI.DarkSlider(list, a[2], v[a[1]], function(x)
+			for _, a in ipairs({ { "master", "Master" }, { "music", "Music" }, { "sfx", "Effects" }, { "ui", "Interface" }, { "ambience", "Ocean & Wind" }, { "voice", "Voices" } }) do
+				UI.DarkSlider(list, a[2], v[a[1]] or 1, function(x)
 					Settings.Set(a[1], x)
 				end)
 			end

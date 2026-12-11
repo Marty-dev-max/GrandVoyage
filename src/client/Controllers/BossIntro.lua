@@ -137,6 +137,7 @@ local function play(model)
 	local lvl = model:GetAttribute("Level") or (mon and mon.level) or 1
 	local DUR = 6
 	State.bossIntroUntil = os.clock() + DUR
+	State.bossIntroMarch = os.clock() + DUR -- 0.1.452: Sailing.updateAudio plays MusicBossIntro under the cine
 
 	local gui = New("ScreenGui", { Name = "BossIntro", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 40, Parent = Players.LocalPlayer.PlayerGui })
 	local root = New("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(1, 1), Parent = gui }) -- UIScale shrinks toward the anchor: keep it centered
@@ -268,6 +269,7 @@ local function play(model)
 	-- 4) (owner) the boss ROARS before the music: loud roar from the boss + a global one, the camera rumbles
 	-- 0.1.446: a captain with a voiced line (Config/Sounds VoiceBoss_<MonsterId>, ElevenLabs) speaks it instead of the roar,
 	-- and the music waits a little longer so the line is heard
+	State.bossIntroMarch = 0 -- 0.1.452: the march drops out so the roar / line lands in silence
 	local voice = "VoiceBoss_" .. tostring(model:GetAttribute("MonsterId") or "")
 	if Audio.Has(voice) then
 		State.bossIntroUntil = os.clock() + 3.5
@@ -313,6 +315,9 @@ local function play(model)
 	end
 	if State.bossBar == model then
 		State.bossBar = nil
+	end
+	if (model:GetAttribute("HP") or 0) <= 0 and away < 3 then
+		State.feastWin = os.clock() + 45 -- 0.1.452: boss down = the feast music (Sailing.updateAudio)
 	end
 	for _, d in ipairs(root:GetDescendants()) do
 		if d:IsA("TextLabel") then

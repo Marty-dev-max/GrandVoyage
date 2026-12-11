@@ -998,8 +998,17 @@ local function updateAudio(zone, onIsland, pos)
 	-- scene music (v0.25.8): boss fight > any fight (VFX marks State.lastCombat / lastBoss) > sea > island
 	local now = os.clock()
 	local track
+	local myChar = Players.LocalPlayer.Character
+	local myHum = myChar and myChar:FindFirstChildOfClass("Humanoid")
+	-- selene: allow(if_same_then_else) -- MusicFeast sits at two priorities: over the boss track (boss kill), under fights (level up)
 	if now < (State.bossIntroUntil or 0) then
-		track = nil -- v0.25.113: quiet while a boss intro plays (Controllers/BossIntro), the roar comes first
+		-- v0.25.113: quiet while a boss intro plays (Controllers/BossIntro), the roar comes first; 0.1.452: the boss cine
+		-- (BossIntro sets bossIntroMarch, Origin cutscenes do not) builds up under the approach march
+		track = now < (State.bossIntroMarch or 0) and Audio.Has("MusicBossIntro") and "MusicBossIntro" or nil
+	elseif myChar and ((myHum and myHum.Health <= 0) or myChar:GetAttribute("Downed")) and Audio.Has("MusicSad") then
+		track = "MusicSad" -- 0.1.452: knocked down / defeated = the sad piano
+	elseif now < (State.feastWin or 0) and not State.bossBar and Audio.Has("MusicFeast") then
+		track = "MusicFeast" -- 0.1.452: a boss just fell: the party beats the lingering fight music
 	elseif now - (State.lastBoss or -99) < 12 then
 		track = bossRage() and areaTrack("MusicBossRage", "MusicBoss") or "MusicBoss"
 	-- a dungeon keeps its own theme through its fights
@@ -1009,6 +1018,8 @@ local function updateAudio(zone, onIsland, pos)
 		-- 0.1.450: an awakened form (Gear 3 timer on the player) fights to the festival drums
 		local awake = (Players.LocalPlayer:GetAttribute("Gear3Until") or 0) > workspace:GetServerTimeNow()
 		track = awake and areaTrack("MusicAwaken", "MusicBattle") or "MusicBattle"
+	elseif now < (State.feastUntil or 0) and Audio.Has("MusicFeast") then
+		track = "MusicFeast" -- 0.1.452: the party after a boss kill (BossIntro) or your level up (VFX LevelUp)
 	elseif not onIsland then
 		if Atmos.StormLevel() > 0.45 then
 			track = areaTrack("MusicStorm", "MusicSea")

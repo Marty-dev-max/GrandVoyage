@@ -282,7 +282,8 @@ CS.List.MarineCadet = {
 	whoColor = { Halyard = Color3.fromRGB(130, 170, 255), Cadets = Color3.fromRGB(240, 240, 240) },
 	voices = { Halyard = { voice = "2", pitch = 0.85, speed = 0.92 }, Cadets = { voice = "1", pitch = 1, speed = 1.1 } },
 	-- cutscenes v3 score: the bugle is the dawn, the march carries the drill, the gull theft turns into a comic chase
-	music = { { 96, "CutMusicMarch", 1, 1.2 }, { 352, "CutMusicChase", 1, 0.6 } },
+	-- 0.1.452: the comic chase plays our ElevenLabs comedy cue MusicComedy (was the licensed CutMusicChase)
+	music = { { 96, "CutMusicMarch", 1, 1.2 }, { 352, "MusicComedy", 1, 0.6 } },
 	shots = {
 		{ -- 1: sunrise over the academy on its rock, our anchor flag goes up the pole, a bugler sounds the morning call
 			n = 1, from = 0, to = 96, pace = "twos", ones = {}, impact = {},

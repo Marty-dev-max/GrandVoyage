@@ -1,4 +1,4 @@
-# Newbie playtest (11 Dec 2026, 0.1.371 .. 0.1.374-remake)
+# Newbie playtest (11-12 Dec 2026, 0.1.371 .. 0.1.392-remake)
 
 Owner request: play as new players of different ages on a NEW slot, find where the guide is too thin (spend stats,
 equip the Bandana, pick a Talent ...), and point at the exact control BEFORE the quest asks for it, with a yellow
@@ -59,7 +59,12 @@ button at (938,111) size 143x31.
 
 ### (a) 9-year-old, phone
 
-- The intro says **HOLD SPACE TO SKIP**; there is no Space key on a phone. **Left.**
+- The intro says **HOLD SPACE TO SKIP**; there is no Space key on a phone. **Fixed** (0.1.392: the label reads
+  `UIS.PreferredInput`, so a phone shows HOLD TO SKIP, and it shrinks to fit: it was cut to "HOLD SPACE TO SK").
+- Phone title / creator / Origin / Weapon screens stayed 900 design px wide: on a phone the menu scale is clamped at
+  0.42, the Scale signal never fired once the viewport settled, so the Origin cards were 67 px wide with the text
+  spilling under the buttons. **Fixed** (0.1.380-0.1.388: refit on ViewportSize, taller card rows on small screens,
+  story line sized in real pixels, card body clips). See `docs/screenshots/newbie-guide-7-phone-origin.jpg`.
 - Reads nothing, so before the fix T06 / T07 / T09 were a dead end. The menu is a small Level orb with no word on it.
   **Fixed** (the frame flashes on the orb first).
 - The top-left **MENU** button goes back to the title screen (with a confirm). A child taps it first. **Left** (rename it
@@ -87,20 +92,54 @@ button at (938,111) size 143x31.
   goes Skills hex, then the STATS tab).
 - Stats need + then **Apply**; people press + and close the window. **Fixed** (the frame moves to Apply once enough
   points are planned).
-- Rowan's next-step dialog opened **behind** the open Inventory window. **Left.**
+- Rowan's next-step dialog opened **behind** the open Inventory window. **Fixed** (0.1.378: the dialog is ZIndex 30,
+  over windows at 20; checked live over the Stats window).
 - The Bandana icon looks like a gift box and its preview is a pale block. **Left** (art).
 - An item tooltip stayed stuck over the popup preview after equipping. **Left.**
 - Character creation: the help line is cut ("wheel or pinch to"), the Origin / Weapon subtitles are low contrast over
-  the sky, and the Relic Seeker card text is cut off. **Left.**
+  the sky, and the Relic Seeker card text is cut off. **Fixed** (0.1.378 help line per device + dark plate behind the
+  titles; 0.1.379 card lines in a list that grows; phone fixes above).
 - The guide label TALENTS overlaps the sub-tab row under it (cosmetic). **Left.**
 
-## Not checked live (MCP input died): to do on the next Studio run
+## Live checks (12 Dec, Studio, fresh TempSaves slot)
 
-1. T06 Stat chain on a fresh TempSaves slot: Skip Training, `questnext` to T06, then orb, Skills, STATS, +, Apply.
-2. T09: click PICK A CARD, then the frame on the 3 PICK buttons (TalentPick window).
-3. T11 / prologue sail: the frame on the Ship Bottle slot, then the OPEN WATER label while it is held, then gone once
-   the ship is out.
-4. Phone (Device Simulator): the training touch pointers through `QuestGuide.Point`, and the label size 12.
+1. **T06 Stat chain (PC): PASS.** Orb (OPEN MENU [M]), Skills hex, STATS tab, one frame round the + column
+   (PRESS + (CLICK)), then Apply once 3 points are planned; the quest completes. Rowan's next dialog draws over the
+   Stats window.
+2. **T09 PICK chain (phone sim, Samsung Galaxy A16): PASS.** Orb (OPEN MENU, no key on touch), SKILLS hex, TALENTS tab,
+   PICK A CARD, then brackets on all 3 PICK buttons (PICK ONE); the pick lands ("Talent learned: Salt Spark", QUEST
+   COMPLETE Find Your Calling). New Dev command `talentpick` (0.1.389) gives one real pick for this test.
+3. **T11 Ship Bottle (PC): PASS.** Frame on the bottle slot (SHIP IN A BOTTLE), NOW CLICK OPEN WATER while it is held,
+   gone once the ship is out; the quest moves to T12. 0.1.379 keeps the hotbar (a fading CanvasGroup) awake while the
+   frame points into it.
+4. **Phone (Device Simulator): PASS** for the title, creator, Origin, Weapon, intro skip, dialog "Tap to continue",
+   HUD and the guide chain. **Not checked:** the training touch pointers (`QuestGuide.Point`), because the run used
+   Skip Training to reach T09.
+
+Test notes (Studio, not game bugs):
+- The phone sim reports `KeyboardEnabled = true`, so `UI.IsMobile` is false there; `PreferredInput` is Touch.
+- Sim taps: send (gui x + 47, gui y) on this window layout (calibrate with an InputBegan log each time).
+- After a long mouse hold the sim got stuck in pinch emulation: every tap came as a mirrored two-finger pair, which
+  cancels `Activated` and the top finger hit the window veil (raised the window behind). A keyPress of Alt / Ctrl /
+  Shift cleared it.
+- Under Server Authority a client `PivotTo` of your own character is undone; move it from the Server datamodel.
+
+## Still open (small, cosmetic)
+
+- The guide label overlaps the sub-tab row (TALENTS) and the HP bar on some steps.
+- Weapon pick on phone: the SLINGSHOT title is cut ("SLINGSHO").
+- Pick-a-Talent card: the TIDEWALKER title overlaps its "COMMON - FIELD MASTERY" line.
+- Bandana icon / preview art, stuck item tooltip after Equip, wheel hex names only on hover (touch).
+
+## Owner decisions (not changed)
+
+- **MENU button (top-left) goes back to the title screen.** Pro of keeping: one tap to switch slots, there is a
+  confirm. Con: a new player (esp. a child) reads MENU as "the game menu" and taps it first; the real menu is the Level
+  orb. Options: rename it TITLE / EXIT, or move it into Settings, or make MENU open the wheel and put "Back to title"
+  inside it.
+- **Locked katana skills shown at Lv1** in the right-edge skill list. Pro: shows what is coming (a goal to chase).
+  Con: they look usable and do nothing, so a new player thinks the game is broken. Options: hide locked skills until
+  the level before they unlock, or dim them with a lock + "Lv N".
 
 ## Files
 

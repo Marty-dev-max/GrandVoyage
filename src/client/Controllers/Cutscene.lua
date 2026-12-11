@@ -1703,7 +1703,10 @@ local function run(def, ctx, opts)
 	New("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.6, Thickness = 1.5, Parent = skipBox })
 	local skipFill = New("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.55, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = 10, Parent = skipBox })
 	New("UICorner", { CornerRadius = UDim.new(0, px(0.012)), Parent = skipFill })
-	New("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), FontFace = FRED, Text = UIS.TouchEnabled and not UIS.KeyboardEnabled and "HOLD TO SKIP" or "HOLD SPACE TO SKIP", TextSize = px(0.022), TextColor3 = Color3.new(1, 1, 1), ZIndex = 11, Parent = skipBox })
+	New("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), FontFace = FRED, Text = UIS.PreferredInput == Enum.PreferredInput.Touch and "HOLD TO SKIP" or "HOLD SPACE TO SKIP", TextSize = px(0.022), TextScaled = true, TextColor3 = Color3.new(1, 1, 1), ZIndex = 11, Parent = skipBox })
+	-- 0.1.392 (newbie playtest, phone): PreferredInput (the Studio phone sim reports a keyboard), and the label shrinks
+	-- to fit its box ("HOLD SPACE TO SK..." was cut on a phone)
+	New("UITextSizeConstraint", { MaxTextSize = px(0.022), Parent = skipBox:FindFirstChildOfClass("TextLabel") })
 	local holding = { key = false, button = false }
 	local skipT = 0
 	table.insert(ctx.conns, skipBox.InputBegan:Connect(function(io)

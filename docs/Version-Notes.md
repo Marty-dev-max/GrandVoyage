@@ -5775,3 +5775,19 @@ New version notes go at the END of the remake section.
     2 s of QUEST COMPLETE). Panels PetSetActive okSound PetSummon, HUD capture success PetCapture. Left: per-element
     hit sounds for Blaze / Haze / Split, toasts / Notice (silent on purpose), fruit awakening (not built), anchoring
     (no such action), PetHit (generic Hit). Nobody could listen here: listen check queued with S2 QA.
+  * 0.1.379-0.1.392-remake (newbie playtest round 2, live checks; docs/Playtest-Newbie.md): 0.1.379 origin card
+    lines sit in a list that grows (AutomaticSize Y); QuestGuide stamps `GuideAwake` on the CanvasGroup it points into
+    and HUD keeps the hotbar awake for 0.5 s after (the hotbar faded out under the Ship Bottle frame). 0.1.380-0.1.388
+    phone menu: Menu.fitScreens also runs on ViewportSize (the UIScale clamps at 0.42 on phones, so its Scale signal
+    never fired and the screens stayed 900 design px wide); pick-card rows 400 px on PC, full free height on small
+    screens (s < 0.6); the flavour story line is sized in fitScreens in REAL px (base x (0.75 phone / 1 PC) / scale)
+    after dropping the TextScaled cap PixelUI adds to every new label the moment it is parented (min 11 real px: that
+    cap is why TextSize changes did nothing); card body ClipsDescendants. 0.1.389 Admin `talentpick` =
+    TalentService.OnLevelUp(player, 1) (one real pick, to test the PICK chain; there was no exp / talent Dev command).
+    0.1.392 Cutscene skip label: `UIS.PreferredInput == Touch` (Studio's phone sim reports KeyboardEnabled = true, so
+    TouchEnabled-and-not-Keyboard checks fail there) + TextScaled capped at the old size (it was cut to "HOLD SPACE TO
+    SK"). UI.IsMobile still uses TouchEnabled and not KeyboardEnabled: in the phone sim it is false (follow-up, wider
+    change). Live (Studio, TempSaves): Stat chain, PICK chain (phone sim), Ship Bottle all PASS. Sim pitfalls: taps =
+    (gui x + 47, gui y) on this layout; a long mouse hold can leave the sim in pinch emulation (every tap a mirrored
+    two-finger pair: Activated never fires, the top finger hits the window veil); a keyPress of Alt / Ctrl / Shift clears
+    it. Under Server Authority a client PivotTo of your own character is undone: move it from the Server datamodel.

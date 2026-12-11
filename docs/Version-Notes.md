@@ -6647,3 +6647,17 @@ New version notes go at the END of the remake section.
     Not voiced yet: shopkeepers, Marines, PeerlessHawk (his lines are server bubbles), cutscene lines (s7 used
     Creator Store audio). Credits so far: 273 SFX + 6,750 music + ~1,320 voice = ~8,350 of 38,278.
     Checked offline: test.luau, selene. NOT listened to in Studio yet (studio-lock #102).
+  * 0.1.447-remake (owner, 12 Dec, via the coordinator: cutscenes v3, part 5 = Relic Seeker; this finishes all 5 Origins):
+    - Shot 1: two flying gulls (flap, linear paths) cross the wide dusk shot, so it never reads as a still frame.
+    - Shot 4: all three Navy silhouettes walk past the window (Loco_Walk at 0.95 / 1 / 1.05, staggered by about 3
+      studs). Before this, sh2 and sh3 stood idle.
+    - Score: CutMusicMystery (APM "Cave Of Ancient Secrets", underscore) for the study. It cuts to silence at 240
+      (the candles go out, only CutBedCrickets is left). CutMusicChase plays for the raid (288), CutMusicDawn when
+      Quill gives the notebook (480).
+    - SFX (ProSoundEffects): pen scribble while Cut_Write plays, page turn, candles blown out, glass break, door
+      kick, books falling (2 takes), a paper bundle hitting the floor, running yells; footsteps on the hill and the run.
+    - Voice entries: Professor Quill (voice "1", pitch 0.85) and Navy Officer (voice "2"). Per the coordinator, the
+      ElevenLabs lane reads every cutscene `voices` + line, generates and uploads them, and turns CS.Voice on.
+      This lane does not touch CS.Voice.
+    - Checked offline: test.luau ALL CHECKS PASSED, selene 0 errors, ui_harness NO RUNTIME ERRORS. Not checked in
+      Studio.

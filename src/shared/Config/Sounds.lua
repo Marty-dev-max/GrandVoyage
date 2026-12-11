@@ -400,6 +400,18 @@ add("CutChainRattle", "SFX", 0.7, "", { id = "rbxassetid://9113763277", vary = 0
 add("CutKeysJingle", "SFX", 0.8, "", { id = "rbxassetid://9116176803" }) -- Keys Jingle 1
 add("CutCellDoor", "SFX", 0.9, "", { id = "rbxassetid://9114885134" }) -- Jail Cell Door 2
 add("CutPaperCrumple", "SFX", 0.9, "", { id = "rbxassetid://9117088526" }) -- Newspaper Wadding Into A Ball 16
+-- Relic Seeker (cutscenes v3)
+add("CutMusicMystery", "Music", 0.45, "", { looped = true, id = "rbxassetid://1842910010" }) -- Cave Of Ancient Secrets (Underscore Version) (APM)
+add("CutBedCrickets", "Ambience", 0.45, "", { looped = true, id = "rbxassetid://9112764546" }) -- Crickets Night 1
+add("CutScribble", "SFX", 0.7, "", { id = "rbxassetid://9117286784" }) -- Pen Write Cu Scribble On Paper 1
+add("CutPageTurn", "SFX", 0.7, "", { id = "rbxassetid://9118835414" }) -- Scrapbook Open And Turn Pages 2
+add("CutCandleOut", "SFX", 0.8, "", { id = "rbxassetid://9113702967" }) -- Candles Blow Out Airy Breath Exhale 1
+add("CutGlassBreak", "SFX", 1, "", { id = "rbxassetid://9114592567" }) -- Glass Breaks 6
+add("CutDoorKick", "SFX", 1, "", { id = "rbxassetid://9114137801" }) -- Door Kick Light Bounce 1
+add("CutBooksFall", "SFX", 0.9, "", { id = "rbxassetid://9113549604" }) -- Books Fall 1
+add("CutBooksFall2", "SFX", 0.9, "", { id = "rbxassetid://9113549676" }) -- Books Fall 3
+add("CutPaperDrop", "SFX", 0.8, "", { id = "rbxassetid://9125721943" }) -- Paper Bundle Drop On Linoleum Floor In Hall
+add("CutYells", "SFX", 0.6, "", { id = "rbxassetid://9125905743" }) -- Scream Pass Bys Individuals Running Yelling
 
 -- ===== 0.1.441 ElevenLabs pass (owner bought ElevenLabs, 12 Dec 2026): eleven_text_to_sound_v3 takes, loudness
 -- normalized (peak -1.5 dBFS, mean <= -17 dB, 35 Hz highpass, treble -4 dB on bright ones, 4 ms fade in, short fade out),

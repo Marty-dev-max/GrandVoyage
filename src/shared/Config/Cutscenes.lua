@@ -808,12 +808,24 @@ CS.List.RelicSeeker = {
 	island = "InkwellIsle",
 	card = { from = 528 },
 	whoColor = { ["Professor Quill"] = Color3.fromRGB(130, 230, 140), ["Navy Officer"] = Color3.fromRGB(130, 170, 255) },
+	voices = { ["Professor Quill"] = { voice = "1", pitch = 0.85, speed = 0.9 }, ["Navy Officer"] = { voice = "2", pitch = 0.9, speed = 0.95 } },
+	-- cutscenes v3: a quiet mystery score for the study, dead silence when the candles go out, the chase cue for the
+	-- raid, then the hopeful dawn theme when Quill hands the notebook over
+	music = { { 0, "CutMusicMystery", 1, 2.5 }, { 240, false, 1, 0.6 }, { 288, "CutMusicChase", 1, 0.3 }, { 480, "CutMusicDawn", 1, 2.5 } },
 	shots = {
 		{ -- 1: wide, dusk: the library on its hill under an ink-blue sky, warm lamplight in the windows
 			n = 1, from = 0, to = 72, pace = "twos", ones = {}, impact = {},
 			anchor = LIBRARY, clock = 18.7, -- 0.1.175: sunset, not night blue
+			-- cutscenes v3: two gulls glide home across the frame, so the wide shot is never a still
+			props = {
+				{ kind = "gull", scale = 2.4, flap = true, rot = { 0, 0, 14 }, face = { -220, 10 }, linear = true,
+					path = { { 0, { 30, 16, 62 } }, { 72, { -14, 21, 52 } } } },
+				{ kind = "gull", scale = 2.1, flap = true, rot = { 0, 0, -10 }, face = { -220, 30 }, linear = true,
+					path = { { 0, { 40, 20, 70 } }, { 72, { -2, 24, 62 } } } },
+			},
 			cam = { { 0, { 62, 26, 118 }, { 0, -2, 0 }, 40, snap = true }, { 72, { 56, 24, 108 }, { 0, -1, 0 }, 38, snap = true } }, -- 0.1.175: the whole library + open door (was cut by the hill)
-			sounds = { { 0, "WindGust", 0.45 }, { 18, "Bell", 0.22 }, { 50, "Bell", 0.16 } },
+			beds = { { "CutBedShore", 0.6 }, { "CutBedCrickets", 0.6 } },
+			sounds = { { 0, "WindGust", 0.45 }, { 10, "CutGullSquawk", 0.35 }, { 18, "Bell", 0.22 }, { 50, "Bell", 0.16 } },
 		},
 		{ -- 2: close on the reading table: the hero with a glass over a stone rubbing, then writing the reading down
 			n = 2, from = 72, to = 168, pace = "twos", ones = {}, impact = {},
@@ -838,7 +850,8 @@ CS.List.RelicSeeker = {
 				{ id = "hero", expr = { { 72, "Focused" } }, player = true, on = "table", at = { 0, 0, 2.4 }, yaw = 0, clips = { { 72, "Cut_Study" }, { 120, "Cut_Write" } } },
 			},
 			cam = { { 72, { 13.0, 6.6, -3.6 }, { -0.2, 2.9, 0.9 }, 33, on = "table" }, { 168, { 11.8, 6.0, -3.0 }, { -0.2, 3.0, 0.9 }, 30, on = "table" } }, -- 0.1.175: across the room (the voxel head filled a close lens)
-			sounds = { { 76, "MapFlutter2", 0.3 }, { 122, "MapFlutter", 0.25 } },
+			beds = { { "CutBedCrickets", 0.25 } },
+			sounds = { { 76, "CutPageTurn", 0.6 }, { 122, "CutScribble", 0.6 }, { 146, "CutScribble", 0.5, 1.08 } },
 		},
 		{ -- 3: over Professor Quill's shoulder: he taps one mark, it glows, and the route on the wall chart lights up
 			n = 3, from = 168, to = 240, pace = "twos", ones = {}, impact = {},
@@ -865,7 +878,8 @@ CS.List.RelicSeeker = {
 				{ id = "hero", expr = { { 168, "Focused" }, { 204, "Surprised" } }, player = true, on = "table", at = { 0, 0, 2.4 }, yaw = 0, clips = { { 168, "Cut_Write" }, { 204, "Cut_SitSurprised" } } },
 			},
 			cam = { { 168, { -2.6, 8.4, -10.8 }, { 0, 4.4, 2.4 }, 38, on = "table" }, { 240, { -2.5, 8.4, -10.6 }, { 0, 4.5, 2.5 }, 37, on = "table" } }, -- 0.1.175: Quill + hero + the chart behind
-			sounds = { { 180, "BlkTalk", 0.35 }, { 204, "CardChime", 0.6 }, { 210, "MagicCast", 0.4 } },
+			beds = { { "CutBedCrickets", 0.25 } },
+			sounds = { { 170, "CutScribble", 0.4 }, { 180, "BlkTalk", 0.35 }, { 204, "CardChime", 0.6 }, { 210, "MagicCast", 0.4 } },
 		},
 		{ -- 4: the window: the candles gutter out, shadows of several men slide across the glass. Not a sound.
 			n = 4, from = 240, to = 288, pace = "twos", ones = {}, impact = {},
@@ -884,11 +898,15 @@ CS.List.RelicSeeker = {
 			actors = {
 				{ id = "sh1", extra = "navy_sil", on = "room", yaw = 0, clips = { { 240, "Loco_Walk" } },
 					path = { { 240, { 14.5, 0, 3.5 } }, { 288, { 14.5, 0, -1.5 } } } },
-				{ id = "sh2", extra = "navy_sil", on = "room", at = { 15.2, 0, -3.6 }, yaw = 90, clips = { { 240, "Loco_Idle" } } },
-				{ id = "sh3", extra = "navy_sil", on = "room", at = { 15.6, 0, 1.6 }, yaw = 80, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 240, "Loco_Idle" } } },
+				-- cutscenes v3: the whole file slides past the glass, not one walker and two statues
+				{ id = "sh2", extra = "navy_sil", on = "room", yaw = 0, clips = { { 240, "Loco_Walk", 0.95 } },
+					path = { { 240, { 15.2, 0, 1.0 } }, { 288, { 15.2, 0, -4.2 } } } },
+				{ id = "sh3", extra = "navy_sil", on = "room", yaw = 0, hold = { R = "sack" }, holdOpt = BLACK_SACK, clips = { { 240, "Loco_Walk", 1.05 } },
+					path = { { 240, { 15.6, 0, 6.5 } }, { 288, { 15.6, 0, 1.6 } } } },
 			},
 			cam = { { 240, { 3.5, 2.6, -6.5 }, { 11, 4.4, -1.0 }, 46, on = "room" }, { 288, { 4.2, 2.8, -6.0 }, { 11, 4.3, -1.0 }, 44, on = "room" } }, -- 0.1.174: lower (the candles were cut off)
-			sounds = { { 256, "WindGust", 0.35 } },
+			beds = { { "CutBedCrickets", 0.5 } }, -- the score stops dead: only the night outside
+			sounds = { { 254, "CutCandleOut", 0.9 }, { 258, "CutCandleOut", 0.6, 1.1 }, { 262, "WindGust", 0.3 }, { 268, "StepStone", 0.15 }, { 278, "StepStone", 0.15 } },
 		},
 		{ -- 5: CRASH: a Navy raid (0.1.182, was Tomb Robbers) through the window and the door, shelves swept into sacks; the hero is shoved down,
 			-- Quill stands his ground in front of the table with the hero's notebook clutched to his chest
@@ -945,7 +963,8 @@ CS.List.RelicSeeker = {
 			},
 			cam = { { 288, { -3.0, 5.6, -11.5 }, { 3.0, 3.6, 1.5 }, 58, on = "room", roll = -10 }, { 312, { -2.6, 7.4, -11.3 }, { -0.2, 2.9, 2.0 }, 57, on = "room", roll = -6 },
 				{ 332, { -2.0, 9.0, -11.0 }, { -1.6, 2.4, 2.4 }, 56, on = "room", roll = -3 }, { 408, { -1.8, 8.6, -10.4 }, { -1.4, 2.6, 2.2 }, 54, on = "room", roll = -2 } }, -- 0.1.180: rises over Quill for the shove (he hid it)
-			sounds = { { 296, "RefineBreak", 0.9 }, { 296, "ImpactThump", 0.8 }, { 300, "HammerThud", 0.9 }, { 316, "MapFlutter", 0.6 },
+			sounds = { { 296, "CutGlassBreak", 1 }, { 296, "ImpactThump", 0.8 }, { 300, "CutDoorKick", 1 }, { 302, "CutYells", 0.6 },
+				{ 316, "CutBooksFall", 0.9 }, { 330, "CutBooksFall2", 0.9 }, { 344, "CutPaperDrop", 0.7 }, { 316, "MapFlutter", 0.6 },
 				{ 330, "PunchHit", 0.6 }, { 361, "PunchHit", 0.5 }, { 366, "StepWood", 0.5 }, { 332, "MapFlutter2", 0.5 }, { 344, "ImpactThump", 0.6 }, { 366, "MapFlutter", 0.4 }, { 376, "StepWood", 0.5 }, { 392, "StepWood", 0.5 } },
 		},
 		{ -- 6: low angle, the full moon: the Navy raiders in black silhouette (caps), sacks on their shoulders, file over the hill
@@ -964,7 +983,9 @@ CS.List.RelicSeeker = {
 					path = { { 408, { 11, 0, 25 } }, { 480, { -7, 0, 25 } } } },
 			},
 			cam = { { 408, { 1.0, 0.8, -4.0 }, { -4, 6.0, 40 }, 44, snap = true }, { 480, { 0.6, 0.9, -3.6 }, { -5, 6.2, 40 }, 44, snap = true } },
-			sounds = { { 410, "WindGust", 0.4 }, { 420, "StepStone", 0.3 }, { 444, "StepStone", 0.25 }, { 468, "StepStone", 0.2 } },
+			beds = { { "CutBedCrickets", 0.6 } },
+			sounds = { { 410, "WindGust", 0.4 }, { 420, "StepStone", 0.3 }, { 432, "StepStone", 0.28 }, { 444, "StepStone", 0.25 }, { 456, "StepStone", 0.22 },
+				{ 468, "StepStone", 0.2 } },
 		},
 		{ -- 7: the empty reading room: Quill on one knee holds out the only thing left, the hero's notebook
 			n = 7, from = 480, to = 528, pace = "twos", ones = {}, impact = {},
@@ -985,7 +1006,8 @@ CS.List.RelicSeeker = {
 				{ id = "hero", expr = { { 480, "Grim" }, { 500, "Determined" } }, player = true, on = "room", at = { 1.5, 0, -1.8 }, yaw = 180, clips = { { 480, "Loco_Idle" }, { 500, "Cut_Receive" } } },
 			},
 			cam = { { 480, { 9.4, 7.6, 5.6 }, { 1.2, 3.4, -0.8 }, 46, on = "room" }, { 528, { 9.0, 7.2, 5.0 }, { 1.2, 3.6, -0.9 }, 42, on = "room" } }, -- 0.1.175: over Quill onto the hero's face
-			sounds = { { 482, "WindGust", 0.3 }, { 486, "BlkTalk", 0.35 }, { 506, "MapFlutter2", 0.3 } },
+			beds = { { "CutBedCrickets", 0.3 } },
+			sounds = { { 482, "WindGust", 0.3 }, { 486, "BlkTalk", 0.35 }, { 506, "CutPageTurn", 0.5 } },
 		},
 		{ -- 8: out of the library door at a run, the notebook in hand, loose pages swirling -> title card
 			n = 8, from = 528, to = 576, pace = "twos", ones = { { 530, 545 } }, impact = {},
@@ -996,7 +1018,9 @@ CS.List.RelicSeeker = {
 			},
 			fx = { { 530, "papers", at = { 0, 3, -8 }, n = 16 } },
 			cam = { { 528, { 3.4, 3.6, 17 }, { 0, 4.2, 0 }, 40, snap = true }, { 576, { 3.6, 3.8, 18 }, { 0, 4.4, 2 }, 40, snap = true } },
-			sounds = { { 530, "Whoosh", 0.5 }, { 534, "RewardLegend", 0.6 } },
+			beds = { { "CutBedCrickets", 0.5 } },
+			sounds = { { 530, "Whoosh", 0.5 }, { 530, "CutPaperFlutter", 0.6 }, { 532, "StepStone", 0.5 }, { 534, "RewardLegend", 0.6 }, { 540, "StepStone", 0.5 },
+				{ 548, "StepStone", 0.5 }, { 556, "StepStone", 0.45 } },
 		},
 	},
 }

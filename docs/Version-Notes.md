@@ -6041,3 +6041,6 @@ New version notes go at the END of the remake section.
     (before this, a published game showed cutscene actors standing still). The rbxm files are the AnimBuild.Smooth
     builds (a rebuild after the rebase matched byte for byte). A Cut_ clip changed later must be rebuilt + re-uploaded,
     or marked `preview = true` again.
+  * 0.1.409-remake: the eat clips are uploaded (Studio MCP open_cloud_invoke, owner account): Food_Eat_S
+    116239034575210, Food_Eat_M 110219506508731, Food_Eat_L 137296678064707 (Config/Animations), so every player sees
+    the eating animation, not just the eater.

@@ -1854,6 +1854,13 @@ function Menu.Open()
 		end
 		for _, t in ipairs(pickStories) do
 			local base = t:GetAttribute("BaseText") or 10
+			-- 0.1.387: PixelUI gives every new label a TextScaled cap (min 11) the moment it is parented; drop it, the
+			-- line grows in height (AutomaticSize Y) at the size set here
+			local cap = t:FindFirstChildOfClass("UITextSizeConstraint")
+			if cap then
+				cap:Destroy()
+			end
+			t.TextScaled = false
 			t.TextSize = s < 0.6 and math.floor(base * 0.75 + 0.5) or math.floor(base * MENU_TEXT + 0.5) -- 0.1.385: smaller on phones
 		end
 	end

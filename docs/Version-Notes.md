@@ -6676,3 +6676,19 @@ New version notes go at the END of the remake section.
     run as in a fight (it skips the parry guard). Status reads "seen never" / "last visit on this server none yet"
     instead of huge numbers. #77 itself passed for spot, summon, intro, name and his moves (Pendant Knife, Too Slow).
     A Lv70 test char with a Flame Body passive took 0 damage (Logia dodge), so his hits are fine.
+  * 0.1.450-remake: ElevenLabs pass 3 = owner music brief (12 Dec: classic anime pirate-adventure feel, violin + piano,
+    pirate spirit; prompts in plain musical terms, never a song / show / composer name, every melody original) + cutscene
+    voices. 16 tracks (eleven_music_v2_5, 90 s, 675 credits each): main theme, open-sea sailing theme (generated with the
+    main theme as its audio reference so the melody returns), boss approach march, boss anthem, battle, awakening drums,
+    boss phase-2 comeback, sad piano, home (Dawn), coastal village, ruins, tavern shanty, feast brass, rustic woodwinds,
+    comedy, saloon piano. Mastering spec from the owner (applies to every new file): music -16 LUFS, voice -16 LUFS,
+    true peak <= -1 dBTP (we use -1.5), silence trimmed, short fades, clean loop points, 30-40 Hz highpass, harsh 2-5 kHz
+    tamed; music loops = 87 s with the last 3 s crossfaded into the head. Sailing.updateAudio: boss -> MusicBossRage
+    under 50% HP (State.bossBar), fights -> MusicAwaken while Gear3Until runs, tavern NPC (Role Tavern) within 34 studs
+    -> MusicTavern, InkwellIsle -> MusicRuins. Replaced ids keep the old ones in comments (MusicSea was APM 1836603880,
+    MusicBattle 98662458200229). Not placed yet: MusicMain, MusicBossIntro, MusicSad, MusicFeast, MusicComedy.
+    Cutscenes: CS.Voice = true; Controllers/Cutscene.speak plays Config/Sounds S.CutLines[exact line text] (ElevenLabs,
+    one SheetVoice with the trainer + boss lines, all re-mastered to -16 LUFS), else Roblox TTS with def.voices. The
+    narrator (Don) reads the Origin tagline when the title card shows. A rewritten line loses its take until it is
+    voiced again. Relic Seeker lines (Quill = Biz Professor H., Navy Officer = Jacob L., narrator) are generated and
+    mastered (assets/sfx/el/takes) but not in the uploaded sheet yet (Studio was in Play): TTS until the next sheet. 25 s preview mp3s for the owner: side-session notes elevenlabs-audio/music. Checked offline only.

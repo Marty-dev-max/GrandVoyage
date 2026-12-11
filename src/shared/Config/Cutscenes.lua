@@ -26,8 +26,10 @@ CS.FPS = 24
 -- once over ("<clip>_Hold", Config/AnimClips).
 CS.Twos = false
 -- cutscenes v3: spoken dialogue. "tts" = Roblox AudioTextToSpeech reads each shot's line with the voice in
--- def.voices[who] (no upload); false = subtitles only. Off until the owner picks the voice source.
-CS.Voice = false
+-- def.voices[who] (no upload); false = subtitles only.
+-- 0.1.450 (owner: ElevenLabs for every character): true = the voiced take in Config/Sounds S.CutLines (keyed by the
+-- exact line text), else Roblox TTS as above. Rewriting a line drops its take until it is voiced again.
+CS.Voice = true
 CS.Order = { "Castaway", "MarineCadet", "BountyHunter", "Outlaw", "RelicSeeker" }
 
 local DAYBREAK = { x = 0, z = 0, yaw = 180, scale = 1.5 }

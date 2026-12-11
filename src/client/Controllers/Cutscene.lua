@@ -30,6 +30,7 @@ local UI = require(script.Parent.Parent.UI.UIKit)
 local State = require(script.Parent.Parent.State)
 local Atmos = require(script.Parent.Atmos)
 local Audio = require(script.Parent.Audio)
+local Sounds = require(Shared.Config.Sounds)
 local WorldCull = require(script.Parent.WorldCull)
 local SeaFX = require(script.Parent.CutsceneSea)
 
@@ -2929,8 +2930,18 @@ local function propCF(s, entry, fq)
 
 	-- cutscenes v3: spoken lines. Cfg.Voice = "tts" reads a shot's line with Roblox AudioTextToSpeech (def.voices[who]
 	-- = { voice = "<VoiceId>", pitch, speed }); off until the owner picks the voice source (Plan: cutscenes-v3)
+	-- 0.1.450: ElevenLabs lines first: Config/Sounds S.CutLines maps the exact line text to a voiced take (SheetCutVoice);
+	-- a rewritten line has no take and falls back to Roblox TTS with def.voices[who]
 	local function speak(shot)
-		if Cfg.Voice ~= "tts" or not shot.line then
+		if not Cfg.Voice or not shot.line then
+			return
+		end
+		local key = Sounds.CutLines and Sounds.CutLines[shot.speech or shot.line]
+		if key and Audio.Has(key) then
+			local sound = Audio.Play(key, { volume = 1 })
+			if sound then
+				table.insert(ctx.sounds, sound)
+			end
 			return
 		end
 		local v = def.voices and def.voices[shot.who or ""]
@@ -3042,6 +3053,13 @@ local function propCF(s, entry, fq)
 			Tween(cardScale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 			task.delay(0.5, function()
 				if cardLine.Parent then
+					local nk = Cfg.Voice and def.line and Sounds.CutLines and Sounds.CutLines[def.line] -- 0.1.450: the narrator reads the tagline
+					if nk and Audio.Has(nk) then
+						local sound = Audio.Play(nk, { volume = 1 })
+						if sound then
+							table.insert(ctx.sounds, sound)
+						end
+					end
 					Tween(cardLine, 0.6, { TextTransparency = 0 })
 					Tween(cardLine:FindFirstChildOfClass("UIStroke"), 0.6, { Transparency = 0 })
 				end

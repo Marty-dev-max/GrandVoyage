@@ -941,7 +941,7 @@ local ISLAND_MUSIC = {
 	Whetstone = "MusicFort",
 	SmugglersHollow = "MusicHollow",
 	ShackleReef = "MusicHollow",
-	InkwellIsle = "MusicHollow",
+	InkwellIsle = "MusicRuins", -- 0.1.450: the archive island gets the quiet ruins theme
 }
 local function inDungeon(pos)
 	if not pos then
@@ -957,6 +957,37 @@ local function inDungeon(pos)
 	end
 	return false
 end
+-- 0.1.450: a tavern (NPC Role "Tavern", WorldBuilder) plays the shanty band within TAVERN_R studs, day or night
+local TAVERN_R = 34
+local taverns, tavernsAt = {}, -99
+local function nearTavern(pos)
+	if not pos then
+		return false
+	end
+	if os.clock() - tavernsAt > 10 then
+		tavernsAt, taverns = os.clock(), {}
+		for _, m in ipairs(CollectionService:GetTagged("NPC")) do
+			if m:GetAttribute("Role") == "Tavern" and m:IsA("Model") then
+				table.insert(taverns, m:GetPivot().Position)
+			end
+		end
+	end
+	for _, p in ipairs(taverns) do
+		if (p - pos).Magnitude < TAVERN_R then
+			return true
+		end
+	end
+	return false
+end
+-- 0.1.450: boss phase 2 = the boss under half HP (State.bossBar, BossIntro) turns the fight into the comeback theme
+local function bossRage()
+	local b = State.bossBar
+	if typeof(b) ~= "Instance" or not b.Parent then
+		return false
+	end
+	local hp, mx = b:GetAttribute("HP") or 0, b:GetAttribute("MaxHP") or 0
+	return mx > 0 and hp > 0 and hp / mx < 0.5
+end
 -- the area theme when its file is uploaded, else the old generic track (nothing goes quiet before the ids land)
 local function areaTrack(key, old)
 	return (Audio.Pick(key, old))
@@ -970,12 +1001,14 @@ local function updateAudio(zone, onIsland, pos)
 	if now < (State.bossIntroUntil or 0) then
 		track = nil -- v0.25.113: quiet while a boss intro plays (Controllers/BossIntro), the roar comes first
 	elseif now - (State.lastBoss or -99) < 12 then
-		track = "MusicBoss"
+		track = bossRage() and areaTrack("MusicBossRage", "MusicBoss") or "MusicBoss"
 	-- a dungeon keeps its own theme through its fights
 	elseif inDungeon(pos) then
 		track = areaTrack("MusicDungeon", "MusicBattle")
 	elseif now - (State.lastCombat or -99) < 8 then
-		track = "MusicBattle"
+		-- 0.1.450: an awakened form (Gear 3 timer on the player) fights to the festival drums
+		local awake = (Players.LocalPlayer:GetAttribute("Gear3Until") or 0) > workspace:GetServerTimeNow()
+		track = awake and areaTrack("MusicAwaken", "MusicBattle") or "MusicBattle"
 	elseif not onIsland then
 		if Atmos.StormLevel() > 0.45 then
 			track = areaTrack("MusicStorm", "MusicSea")
@@ -984,6 +1017,8 @@ local function updateAudio(zone, onIsland, pos)
 		else
 			track = "MusicSea"
 		end
+	elseif nearTavern(pos) then
+		track = areaTrack("MusicTavern", night and "MusicNight" or "MusicIsland")
 	elseif night then
 		track = "MusicNight"
 	else

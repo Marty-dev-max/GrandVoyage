@@ -513,19 +513,74 @@ S.MusicBoss.id = "rbxassetid://115070289274076" -- boss fight (old: LIC Boss Bat
 -- VoiceBoss_<MonsterId>. Voices: Brawler Harry - Fierce Warrior, Swordsman Aragorn - Deep Cinematic, Sniper Alan Ace,
 -- Cook Matthias, Navigator Georgia K, Shipwright Pirate Marshal, Doctor Bill - Wise Mature; bosses Krueger (Axe),
 -- Jack the Pirate (Confetti), Blackwood (SilentClaw), Obsidian (Armada), Silver (Sawtooth), Branok (Mist).
-add("SheetVoice", "SFX", 1, "", { id = "rbxassetid://128471871791799", sheetFile = true })
-add("VoiceBoss_ArmadaAdmiral", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 0.35, 5.21 } }, vary = 0 })
-add("VoiceBoss_AxeCaptain", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 5.91, 5.139 } }, vary = 0 })
-add("VoiceBoss_CaptainConfetti", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 11.399, 7.005 } }, vary = 0 })
-add("VoiceBoss_MistCommodore", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 18.755, 7.769 } }, vary = 0 })
-add("VoiceBoss_SawtoothOverlord", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 26.873, 7.057 } }, vary = 0 })
-add("VoiceBoss_SilentClaw", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 34.28, 6.16 } }, vary = 0 })
-add("Voice_Brawler", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 40.79, 7.632 } }, vary = 0 })
-add("Voice_Cook", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 48.771, 5.68 } }, vary = 0 })
-add("Voice_Doctor", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 54.801, 8.441 } }, vary = 0 })
-add("Voice_Navigator", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 63.592, 8.991 } }, vary = 0 })
-add("Voice_Shipwright", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 72.933, 7.431 } }, vary = 0 })
-add("Voice_Sniper", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 80.714, 9.838 } }, vary = 0 })
-add("Voice_Swordsman", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 90.903, 5.962 } }, vary = 0 })
+
+
+-- ===== 0.1.450 ElevenLabs pass 3 (owner music brief, 12 Dec: anime pirate-adventure feel, violin + piano, every track
+-- original; prompts in plain musical terms only). 16 tracks, eleven_music_v2_5 90 s -> 87 s seamless loops (3 s tail
+-- crossfaded into the head), 35 Hz highpass (+ -2.5 dB at 3.5 kHz on the bright ones), two-pass loudnorm -16 LUFS /
+-- -1.5 dBTP, vorbis q6 (assets/music). MusicSea (sailing) reprises MusicMain (the main theme was its audio reference).
+-- Sailing.updateAudio: boss (MusicBossRage under 50% HP) > dungeon > fight (MusicAwaken in Gear 3) > sea > tavern
+-- (NPC Role Tavern within 34 studs) > night > island theme. Kept from 0.1.446: MusicIsland, MusicFort, MusicStorm,
+-- MusicDoldrums, MusicDungeon. MusicJazz stays the title / creator track.
+add("MusicMain", "Music", 0.2, "", { looped = true, id = "rbxassetid://73880679769664" }) -- main theme (violin + piano), no place picks it yet
+add("MusicBossIntro", "Music", 0.2, "", { looped = true, id = "rbxassetid://89000574893284" }) -- slow march build-up (boss approach / tension)
+add("MusicBossRage", "Music", 0.22, "", { looped = true, id = "rbxassetid://105489879338459" }) -- boss phase 2 (turn-the-tide)
+add("MusicAwaken", "Music", 0.2, "", { looped = true, id = "rbxassetid://135375342181879" }) -- festival drums (Gear 3 / awakening)
+add("MusicSad", "Music", 0.2, "", { looped = true, id = "rbxassetid://99276117234463" }) -- piano + strings, quiet story moments / cutscene endings
+add("MusicRuins", "Music", 0.2, "", { looped = true, id = "rbxassetid://126351792684384" }) -- InkwellIsle (archives, ruins, Relic Seeker)
+add("MusicTavern", "Music", 0.2, "", { looped = true, id = "rbxassetid://123000300602152" }) -- tavern shanty band
+add("MusicFeast", "Music", 0.2, "", { looped = true, id = "rbxassetid://106507461535307" }) -- celebration brass (post-boss feast, jingle source)
+add("MusicComedy", "Music", 0.2, "", { looped = true, id = "rbxassetid://107443866406578" }) -- playful comedy (funny NPCs, food)
+S.MusicSea.id = "rbxassetid://76580593414940" -- open-sea sailing theme (old: APM Deep Blue Sea Shanty 2 1836603880)
+S.MusicSea.volume = 0.2
+S.MusicBoss.id = "rbxassetid://111132841328987" -- fast orchestral anthem (old: 0.1.446 115070289274076, before it LIC 139997523791273)
+S.MusicBattle.id = "rbxassetid://118812606670590" -- brass + strings fight theme (old: Cinematic Orchestral JRPG Battle 98662458200229)
+S.MusicBattle.volume = 0.2
+S.MusicDawn.id = "rbxassetid://127031397258725" -- warm woodwinds home theme (old: 0.1.446 104864000012859)
+S.MusicTownHarbor.id = "rbxassetid://105499419707142" -- breezy coastal village (old: 0.1.446 113038819986408)
+S.MusicTownOrchard.id = "rbxassetid://76256181053417" -- rustic woodwinds (old: 0.1.446 94454538151434)
+S.MusicHollow.id = "rbxassetid://91908328933567" -- saloon piano, SmugglersHollow / ShackleReef (old: 0.1.446 104946416516504)
+-- Voices (eleven_v3), one sheet, every take: silence trimmed, 70 Hz highpass, two-pass loudnorm -16 LUFS / -1.5 dBTP.
+-- Trainers = Config/Styles greet lines, bosses = BossIntro lines (0.1.446 casting). Cutscenes (Config/Cutscenes, played by
+-- Controllers/Cutscene through S.CutLines below): Rowan = Leven (Scottish storyteller), Halyard = Admiral Action,
+-- Old Gaff = Grits Oxley, Marine Jailer = Villain - Scruffy Rough, Rattle Jack = Cyrien (charming rogue), narrator
+-- taglines = Don (trailer voice); the cadets HUT! is a sound effect. Old sheet: 0.1.446 SheetVoice 128471871791799.
+add("SheetVoice", "SFX", 1, "", { id = "rbxassetid://71575925244489", sheetFile = true })
+add("CutN_BountyHunter", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 0.35, 4.045 } }, vary = 0 })
+add("CutN_Castaway", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 4.745, 4.57 } }, vary = 0 })
+add("CutN_MarineCadet", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 9.665, 3.641 } }, vary = 0 })
+add("CutN_Outlaw", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 13.656, 5.489 } }, vary = 0 })
+add("CutV_Cadets", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 19.495, 1.746 } }, vary = 0 })
+add("CutV_Halyard", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 21.591, 3.388 } }, vary = 0 })
+add("CutV_MarineJailer", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 25.329, 5.05 } }, vary = 0 })
+add("CutV_OldGaff", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 30.729, 3.58 } }, vary = 0 })
+add("CutV_RattleJack", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 34.66, 4.615 } }, vary = 0 })
+add("CutV_Rowan", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 39.624, 4.596 } }, vary = 0 })
+add("VoiceBoss_ArmadaAdmiral", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 44.57, 5.46 } }, vary = 0 })
+add("VoiceBoss_AxeCaptain", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 50.38, 5.389 } }, vary = 0 })
+add("VoiceBoss_CaptainConfetti", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 56.119, 7.255 } }, vary = 0 })
+add("VoiceBoss_MistCommodore", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 63.725, 8.019 } }, vary = 0 })
+add("VoiceBoss_SawtoothOverlord", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 72.093, 7.306 } }, vary = 0 })
+add("VoiceBoss_SilentClaw", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 79.749, 6.41 } }, vary = 0 })
+add("Voice_Brawler", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 86.509, 7.882 } }, vary = 0 })
+add("Voice_Cook", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 94.74, 5.93 } }, vary = 0 })
+add("Voice_Doctor", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 101.02, 8.687 } }, vary = 0 })
+add("Voice_Navigator", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 110.058, 9.241 } }, vary = 0 })
+add("Voice_Shipwright", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 119.649, 7.681 } }, vary = 0 })
+add("Voice_Sniper", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 127.679, 10.088 } }, vary = 0 })
+add("Voice_Swordsman", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 138.118, 6.212 } }, vary = 0 })
+-- exact cutscene line text -> voiced key (a rewritten line falls back to Roblox TTS until it is voiced again)
+S.CutLines = {
+	["Still breathing? Then the sea isn't done with you yet."] = "CutV_Rowan",
+	["HUT!"] = "CutV_Cadets",
+	["Last day, cadet. Don't make it your worst."] = "CutV_Halyard",
+	["Small fry. Big heads pay big."] = "CutV_OldGaff",
+	["Enjoy the ride. Next stop's the gallows."] = "CutV_MarineJailer",
+	["Lookin' for a way out? Rumhold takes anyone the law won't."] = "CutV_RattleJack",
+	["Nobody knows where you came from. Not even you."] = "CutN_Castaway",
+	["Order is a promise. Keep it."] = "CutN_MarineCadet",
+	["Every face on the wall has a price."] = "CutN_BountyHunter",
+	["The law threw away the key. You found it."] = "CutN_Outlaw",
+}
 
 return S

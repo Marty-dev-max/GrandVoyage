@@ -352,7 +352,9 @@ saved anywhere: what matters from them is written into these docs + CLAUDE.md ve
   it after being warned it is a One Piece name. Owner exception (8 Dec 2026): the fruit lines use the source-story names
   **Paramecia / Logia / Zoan** (`Config/Fruits` `F.LineNames`), chosen after the same warning. Owner exception (10 Dec 2026):
   the armada boss (was Iron Armada Admiral / Don Gorrack) is named **Don Kriex**, chosen after being warned it is one
-  letter from a One Piece character. Everything else stays under the IP rule. Skill Tree: 4-6 nodes per skill in sea 1, more nodes in seas 2-3.
+  letter from a One Piece character. Owner exception (11 Dec 2026): the rubber fruit's moves use the source-story move names **Pistol / Gatling / Bazooka /
+  Axe / Rifle**, Gear 2 variants **Jet <move>** + dash **Soru**, Gear 3 variants **Gigant <move>**, and the Blaze fire fist **Hiken**
+  (owner, after the warning: "ใช้ชื่อตามนี้ไปเลย อยากให้ผู้เล่นได้สวมบทบาทอะไรที่มันเหมือน"); the fruit itself stays Bounce Bounce no Mi (never Gomu). Everything else stays under the IP rule. Skill Tree: 4-6 nodes per skill in sea 1, more nodes in seas 2-3.
 - Monetization: both cosmetics and convenience. Friend playtest target: by the end of November 2026.
 
 ## Status

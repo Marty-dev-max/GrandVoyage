@@ -1708,9 +1708,10 @@ C.Loco_LandHard = { rig = "R15", priority = "Action", length = 0.75, keys = {
 
 -- ===== C1 Origin cutscenes (Plan-OriginCutscenes, Config/Cutscenes): actor poses, keys on the 1/24 s grid =====
 -- Controllers/Cutscene holds each track at speed 0 and steps TimePosition itself (characters on twos = 1/12 s, on ones
--- inside a shot's `ones` ranges). `preview` = built at runtime in Studio until the Assets lane uploads them.
+-- inside a shot's `ones` ranges; every frame since 0.1.401). All Cut_ clips + their _Hold twins are uploaded (0.1.408,
+-- owner Animation assets, ids in Config/Animations): after changing one, rebuild + re-upload it, or mark it `preview = true`.
 local F = 1 / 24
-C.Cut_GripRail = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- clinging to the rail in a storm
+C.Cut_GripRail = { rig = "R15", loop = true, priority = "Action", length = 24 * F, keys = { -- clinging to the rail in a storm
 	{ t = 0, pose = { UpperTorso = { -22, 0, 0 }, Head = { -12, 0, 0 }, RightUpperArm = { 75, 0, 12 }, RightLowerArm = { 35, 0, 0 },
 		LeftUpperArm = { 75, 0, -12 }, LeftLowerArm = { 35, 0, 0 }, RightUpperLeg = { 25, 0, 0 }, RightLowerLeg = { -35, 0, 0 },
 		LeftUpperLeg = { -12, 0, 0 }, LeftLowerLeg = { -10, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -0.35, 0 } } },
@@ -1721,7 +1722,7 @@ C.Cut_GripRail = { rig = "R15", loop = true, priority = "Action", preview = true
 		LeftUpperArm = { 75, 0, -12 }, LeftLowerArm = { 35, 0, 0 }, RightUpperLeg = { 25, 0, 0 }, RightLowerLeg = { -35, 0, 0 },
 		LeftUpperLeg = { -12, 0, 0 }, LeftLowerLeg = { -10, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -0.35, 0 } } },
 } }
-C.Cut_Thrown = { rig = "R15", priority = "Action", preview = true, length = 24 * F, keys = { -- a wave knocks you off your feet
+C.Cut_Thrown = { rig = "R15", priority = "Action", length = 24 * F, keys = { -- a wave knocks you off your feet
 	-- 0.1.224 re-block: a jolt (the body folds into the hit) before the flail, arms swap mid-air, legs trail
 	{ t = 0, pose = { UpperTorso = { -22, 0, 0 }, RightUpperArm = { 75, 0, 12 }, LeftUpperArm = { 75, 0, -12 } } },
 	{ t = 2 * F, pose = { UpperTorso = { -30, 0, -6 }, Head = { -20, 0, 0 }, RightUpperArm = { 82, 0, 8 }, RightLowerArm = { 50, 0, 0 },
@@ -1737,7 +1738,7 @@ C.Cut_Thrown = { rig = "R15", priority = "Action", preview = true, length = 24 *
 		LeftUpperArm = { 140, 0, -70 }, LeftLowerArm = { 20, 0, 0 }, RightUpperLeg = { 60, 0, 20 }, RightLowerLeg = { -70, 0, 0 },
 		LeftUpperLeg = { -30, 0, -15 }, LeftLowerLeg = { -30, 0, 0 } } },
 } }
-C.Cut_Sink = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- drifting down under water
+C.Cut_Sink = { rig = "R15", loop = true, priority = "Action", length = 48 * F, keys = { -- drifting down under water
 	{ t = 0, pose = { UpperTorso = { 10, 0, 0 }, Head = { 15, 0, 0 }, RightUpperArm = { 150, 0, 25 }, LeftUpperArm = { 140, 0, -30 },
 		RightUpperLeg = { 15, 0, 5 }, RightLowerLeg = { -25, 0, 0 }, LeftUpperLeg = { -10, 0, -5 }, LeftLowerLeg = { -30, 0, 0 } } },
 	{ t = 24 * F, pose = { UpperTorso = { 14, 0, 0 }, Head = { 20, 0, 0 }, RightUpperArm = { 160, 0, 15 }, LeftUpperArm = { 150, 0, -20 },
@@ -1745,7 +1746,7 @@ C.Cut_Sink = { rig = "R15", loop = true, priority = "Action", preview = true, le
 	{ t = 48 * F, pose = { UpperTorso = { 10, 0, 0 }, Head = { 15, 0, 0 }, RightUpperArm = { 150, 0, 25 }, LeftUpperArm = { 140, 0, -30 },
 		RightUpperLeg = { 15, 0, 5 }, RightLowerLeg = { -25, 0, 0 }, LeftUpperLeg = { -10, 0, -5 }, LeftLowerLeg = { -30, 0, 0 } } },
 } }
-C.Cut_SwimReach = { rig = "R15", priority = "Action", preview = true, length = 16 * F, keys = { -- the hand shoots out for the pendant
+C.Cut_SwimReach = { rig = "R15", priority = "Action", length = 16 * F, keys = { -- the hand shoots out for the pendant
 	-- 0.1.224 re-block: the arm coils in first, shoots past the pendant, settles back as the fingers close
 	{ t = 0, pose = { UpperTorso = { 10, 0, 0 }, RightUpperArm = { 150, 0, 25 }, LeftUpperArm = { 140, 0, -30 } } },
 	{ t = 3 * F, pose = { UpperTorso = { 16, 10, 0 }, Head = { 6, 0, 0 }, RightUpperArm = { 125, 0, 30 }, RightLowerArm = { 70, 0, 0 },
@@ -1757,7 +1758,7 @@ C.Cut_SwimReach = { rig = "R15", priority = "Action", preview = true, length = 1
 	{ t = 16 * F, pose = { UpperTorso = { -18, -25, 0 }, Head = { -18, 0, 0 }, RightUpperArm = { 95, 0, 5 }, RightLowerArm = { 60, 0, 0 },
 		LeftUpperArm = { 155, 0, -35 }, RightUpperLeg = { -15, 0, 0 }, LeftUpperLeg = { 20, 0, 0 }, LeftLowerLeg = { -40, 0, 0 } } },
 } }
-C.Cut_Prone = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- washed up, face down (the actor itself is laid flat)
+C.Cut_Prone = { rig = "R15", loop = true, priority = "Action", length = 48 * F, keys = { -- washed up, face down (the actor itself is laid flat)
 	{ t = 0, pose = { Head = { 0, 40, 0 }, RightUpperArm = { 25, 0, 25 }, RightLowerArm = { 20, 0, 0 }, LeftUpperArm = { 160, 0, -20 },
 		LeftLowerArm = { 15, 0, 0 }, RightUpperLeg = { 5, 0, 8 }, LeftUpperLeg = { -5, 0, -4 }, LeftLowerLeg = { -20, 0, 0 } } },
 	{ t = 24 * F, pose = { Head = { 0, 40, 0 }, UpperTorso = { 2, 0, 0 }, RightUpperArm = { 25, 0, 25 }, RightLowerArm = { 20, 0, 0 }, LeftUpperArm = { 160, 0, -20 },
@@ -1765,14 +1766,14 @@ C.Cut_Prone = { rig = "R15", loop = true, priority = "Action", preview = true, l
 	{ t = 48 * F, pose = { Head = { 0, 40, 0 }, RightUpperArm = { 25, 0, 25 }, RightLowerArm = { 20, 0, 0 }, LeftUpperArm = { 160, 0, -20 },
 		LeftLowerArm = { 15, 0, 0 }, RightUpperLeg = { 5, 0, 8 }, LeftUpperLeg = { -5, 0, -4 }, LeftLowerLeg = { -20, 0, 0 } } },
 } }
-C.Cut_LeanLook = { rig = "R15", priority = "Action", preview = true, length = 24 * F, keys = { -- Rowan bends over the castaway, lantern out
+C.Cut_LeanLook = { rig = "R15", priority = "Action", length = 24 * F, keys = { -- Rowan bends over the castaway, lantern out
 	{ t = 0, pose = { RightUpperArm = { 20, 0, 8 }, RightLowerArm = { 30, 0, 0 } } },
 	{ t = 12 * F, pose = { UpperTorso = { -32, 0, 0 }, Head = { 15, 0, 0 }, RightUpperArm = { 55, 0, 12 }, RightLowerArm = { 35, 0, 0 },
 		LeftUpperArm = { 15, 0, -10 }, LeftLowerArm = { 40, 0, 0 }, RightUpperLeg = { 20, 0, 0 }, RightLowerLeg = { -25, 0, 0 } } },
 	{ t = 24 * F, pose = { UpperTorso = { -38, 0, 0 }, Head = { 20, 0, 0 }, RightUpperArm = { 60, 0, 12 }, RightLowerArm = { 30, 0, 0 },
 		LeftUpperArm = { 15, 0, -10 }, LeftLowerArm = { 40, 0, 0 }, RightUpperLeg = { 22, 0, 0 }, RightLowerLeg = { -28, 0, 0 } } },
 } }
-C.Cut_OfferHand = { rig = "R15", priority = "Action", preview = true, length = 24 * F, keys = { -- "up you get": a hand held down
+C.Cut_OfferHand = { rig = "R15", priority = "Action", length = 24 * F, keys = { -- "up you get": a hand held down
 	{ t = 0, pose = { UpperTorso = { -38, 0, 0 }, Head = { 20, 0, 0 }, LeftUpperArm = { 30, 0, -10 }, LeftLowerArm = { 30, 0, 0 } } },
 	{ t = 10 * F, pose = { UpperTorso = { -40, 10, 0 }, Head = { 22, 0, 0 }, RightUpperArm = { 85, 0, -8 }, RightLowerArm = { 15, 0, 0 },
 		LeftUpperArm = { 30, 0, -10 }, LeftLowerArm = { 30, 0, 0 }, RightUpperLeg = { 22, 0, 0 }, RightLowerLeg = { -28, 0, 0 } } },
@@ -1781,7 +1782,7 @@ C.Cut_OfferHand = { rig = "R15", priority = "Action", preview = true, length = 2
 } }
 
 -- ===== C2 Marine Cadet (Plan-OriginCutscenes 2.2) =====
-C.Cut_Bugle = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- the morning call
+C.Cut_Bugle = { rig = "R15", loop = true, priority = "Action", length = 48 * F, keys = { -- the morning call
 	{ t = 0, pose = { UpperTorso = { 6, 0, 0 }, Head = { 14, 0, 0 }, RightUpperArm = { 85, 0, -12 }, RightLowerArm = { 115, 0, 0 },
 		LeftUpperArm = { -10, 0, 18 }, LeftLowerArm = { 70, 0, 0 } } },
 	{ t = 24 * F, pose = { UpperTorso = { 9, 0, 0 }, Head = { 18, 0, 0 }, RightUpperArm = { 88, 0, -12 }, RightLowerArm = { 118, 0, 0 },
@@ -1794,25 +1795,25 @@ local DRILL_UP = { UpperTorso = { 6, 0, 0 }, Head = { 4, 0, 0 }, RightUpperArm =
 local DRILL_DOWN = { UpperTorso = { -14, 0, 0 }, Head = { -4, 0, 0 }, RightUpperArm = { 62, 0, 4 }, RightLowerArm = { 4, 0, 0 },
 	LeftUpperArm = { -18, 0, -8 }, LeftLowerArm = { 25, 0, 0 }, RightUpperLeg = { 30, 0, 0 }, RightLowerLeg = { -25, 0, 0 },
 	LeftUpperLeg = { -16, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -0.25, -0.3 } }
-C.Cut_DrillStrike = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- baton drill, strike on 6
+C.Cut_DrillStrike = { rig = "R15", loop = true, priority = "Action", length = 24 * F, keys = { -- baton drill, strike on 6
 	{ t = 0, pose = DRILL_UP }, { t = 6 * F, pose = DRILL_DOWN }, { t = 12 * F, pose = DRILL_DOWN }, { t = 24 * F, pose = DRILL_UP },
 } }
-C.Cut_DrillLate = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- one beat behind the line
+C.Cut_DrillLate = { rig = "R15", loop = true, priority = "Action", length = 24 * F, keys = { -- one beat behind the line
 	{ t = 0, pose = DRILL_UP }, { t = 6 * F, pose = with(DRILL_UP, { Head = { 6, -25, 0 } }) },
 	{ t = 11 * F, pose = DRILL_DOWN }, { t = 16 * F, pose = DRILL_DOWN }, { t = 24 * F, pose = DRILL_UP },
 } }
 local ATTENTION = { UpperTorso = { 5, 0, 0 }, Head = { 5, 0, 0 }, RightUpperArm = { 0, 0, -3 }, LeftUpperArm = { 0, 0, 3 },
 	RightLowerArm = { 5, 0, 0 }, LeftLowerArm = { 5, 0, 0 } }
-C.Cut_Attention = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- stand straight
+C.Cut_Attention = { rig = "R15", loop = true, priority = "Action", length = 48 * F, keys = { -- stand straight
 	{ t = 0, pose = ATTENTION }, { t = 24 * F, pose = with(ATTENTION, { UpperTorso = { 6, 0, 0 } }) }, { t = 48 * F, pose = ATTENTION },
 } }
 local BEHIND = { RightUpperArm = { -28, 0, -12 }, RightLowerArm = { 70, 0, 0 }, LeftUpperArm = { -28, 0, 12 }, LeftLowerArm = { 70, 0, 0 } }
-C.Cut_Inspect = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- hands behind the back, leaning in
+C.Cut_Inspect = { rig = "R15", loop = true, priority = "Action", length = 48 * F, keys = { -- hands behind the back, leaning in
 	{ t = 0, pose = with(BEHIND, { UpperTorso = { -10, 0, 0 }, Head = { -4, 0, 0 } }) },
 	{ t = 24 * F, pose = with(BEHIND, { UpperTorso = { -14, 0, 0 }, Head = { -6, 8, 0 } }) },
 	{ t = 48 * F, pose = with(BEHIND, { UpperTorso = { -10, 0, 0 }, Head = { -4, 0, 0 } }) },
 } }
-C.Cut_Stamp = { rig = "R15", priority = "Action", preview = true, length = 36 * F, strike = 12 * F, keys = { -- the seal comes down on 12
+C.Cut_Stamp = { rig = "R15", priority = "Action", length = 36 * F, strike = 12 * F, keys = { -- the seal comes down on 12
 	{ t = 0, pose = { UpperTorso = { -10, 0, 0 }, Head = { -12, 0, 0 }, RightUpperArm = { 70, 0, 6 }, RightLowerArm = { 60, 0, 0 },
 		LeftUpperArm = { 35, 0, -6 }, LeftLowerArm = { 50, 0, 0 } } },
 	{ t = 8 * F, pose = { UpperTorso = { -6, 0, 0 }, Head = { -10, 0, 0 }, RightUpperArm = { 120, 0, 8 }, RightLowerArm = { 80, 0, 0 },
@@ -1824,12 +1825,12 @@ C.Cut_Stamp = { rig = "R15", priority = "Action", preview = true, length = 36 * 
 	{ t = 36 * F, pose = { UpperTorso = { -12, 0, 0 }, Head = { -8, 0, 0 }, RightUpperArm = { 80, 0, 6 }, RightLowerArm = { 60, 0, 0 },
 		LeftUpperArm = { 35, 0, -6 }, LeftLowerArm = { 50, 0, 0 } } },
 } }
-C.Cut_Give = { rig = "R15", priority = "Action", preview = true, length = 16 * F, keys = { -- the orders held out
+C.Cut_Give = { rig = "R15", priority = "Action", length = 16 * F, keys = { -- the orders held out
 	{ t = 0, pose = { RightUpperArm = { 40, 0, 4 }, RightLowerArm = { 50, 0, 0 } } },
 	{ t = 10 * F, pose = { UpperTorso = { -12, 0, 0 }, RightUpperArm = { 82, 0, 2 }, RightLowerArm = { 8, 0, 0 } } },
 	{ t = 16 * F, pose = { UpperTorso = { -12, 0, 0 }, RightUpperArm = { 84, 0, 2 }, RightLowerArm = { 6, 0, 0 } } },
 } }
-C.Cut_Receive = { rig = "R15", priority = "Action", preview = true, length = 16 * F, keys = { -- reaching for them
+C.Cut_Receive = { rig = "R15", priority = "Action", length = 16 * F, keys = { -- reaching for them
 	-- 0.1.224 re-block: the hand draws back a little, reaches a touch too far, settles as it takes hold
 	{ t = 0, pose = ATTENTION },
 	{ t = 3 * F, pose = with(ATTENTION, { UpperTorso = { 3, 0, 0 }, Head = { 2, 0, 0 }, RightUpperArm = { -8, 0, 4 }, RightLowerArm = { 30, 0, 0 } }) },
@@ -1837,7 +1838,7 @@ C.Cut_Receive = { rig = "R15", priority = "Action", preview = true, length = 16 
 	{ t = 12 * F, pose = { UpperTorso = { -9, 2, 0 }, Head = { -5, 0, 0 }, RightUpperArm = { 73, 0, 0 }, RightLowerArm = { 22, 0, 0 } } },
 	{ t = 16 * F, pose = { UpperTorso = { -10, 0, 0 }, Head = { -4, 0, 0 }, RightUpperArm = { 76, 0, 0 }, RightLowerArm = { 18, 0, 0 } } },
 } }
-C.Cut_Startle = { rig = "R15", priority = "Action", preview = true, length = 12 * F, keys = { -- whoa! (the gull)
+C.Cut_Startle = { rig = "R15", priority = "Action", length = 12 * F, keys = { -- whoa! (the gull)
 	-- 0.1.224 re-block: a flinch in (shoulders up, head ducks) before the jolt back, which overshoots and settles
 	{ t = 0, pose = { UpperTorso = { -10, 0, 0 }, RightUpperArm = { 76, 0, 0 }, RightLowerArm = { 18, 0, 0 } } },
 	{ t = 2 * F, pose = { UpperTorso = { -16, 0, 0 }, Head = { -10, 0, 0 }, RightUpperArm = { 60, 0, 8 }, RightLowerArm = { 60, 0, 0 },
@@ -1851,12 +1852,12 @@ C.Cut_Startle = { rig = "R15", priority = "Action", preview = true, length = 12 
 } }
 local PALM = { UpperTorso = { -12, 0, 0 }, RightUpperArm = { 105, 0, -28 }, RightLowerArm = { 128, 0, 0 },
 	LeftUpperArm = { -18, 0, 14 }, LeftLowerArm = { 60, 0, 0 } }
-C.Cut_Facepalm = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- ...cadet.
+C.Cut_Facepalm = { rig = "R15", loop = true, priority = "Action", length = 48 * F, keys = { -- ...cadet.
 	{ t = 0, pose = with(PALM, { Head = { -22, -10, 0 } }) }, { t = 12 * F, pose = with(PALM, { Head = { -22, 10, 0 } }) },
 	{ t = 24 * F, pose = with(PALM, { Head = { -24, -10, 0 } }) }, { t = 36 * F, pose = with(PALM, { Head = { -22, 10, 0 } }) },
 	{ t = 48 * F, pose = with(PALM, { Head = { -22, -10, 0 } }) },
 } }
-C.Cut_Leap = { rig = "R15", priority = "Action", preview = true, length = 16 * F, keys = { -- the jump for the gull (held from 16)
+C.Cut_Leap = { rig = "R15", priority = "Action", length = 16 * F, keys = { -- the jump for the gull (held from 16)
 	-- 0.1.224 re-block: deeper load (arms swing back), full extension off the toes, the reach overshoots, legs tuck after
 	{ t = 0, pose = { UpperTorso = { -20, 0, 0 }, RightUpperArm = { -30, 0, 10 }, LeftUpperArm = { -30, 0, -10 },
 		RightUpperLeg = { 45, 0, 0 }, RightLowerLeg = { -80, 0, 0 }, LeftUpperLeg = { 30, 0, 0 }, LeftLowerLeg = { -60, 0, 0 },
@@ -1878,7 +1879,7 @@ C.Cut_Leap = { rig = "R15", priority = "Action", preview = true, length = 16 * F
 -- ===== C2 Bounty Hunter (Plan-OriginCutscenes 2.3) =====
 local SIT = { LowerTorso = { 0, 0, 0, 0, -1.25, 0 }, RightUpperLeg = { 82, 0, 4 }, LeftUpperLeg = { 82, 0, -4 },
 	RightLowerLeg = { -78, 0, 0 }, LeftLowerLeg = { -78, 0, 0 } }
-C.Cut_Row = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- pulling the oars (sat, facing the stern)
+C.Cut_Row = { rig = "R15", loop = true, priority = "Action", length = 24 * F, keys = { -- pulling the oars (sat, facing the stern)
 	{ t = 0, pose = with(SIT, { UpperTorso = { -24, 0, 0 }, RightUpperArm = { 85, 0, 18 }, LeftUpperArm = { 85, 0, -18 },
 		RightLowerArm = { 5, 0, 0 }, LeftLowerArm = { 5, 0, 0 } }) },
 	{ t = 12 * F, pose = with(SIT, { UpperTorso = { 16, 0, 0 }, Head = { -8, 0, 0 }, RightUpperArm = { 40, 0, 22 }, LeftUpperArm = { 40, 0, -22 },
@@ -1886,7 +1887,7 @@ C.Cut_Row = { rig = "R15", loop = true, priority = "Action", preview = true, len
 	{ t = 24 * F, pose = with(SIT, { UpperTorso = { -24, 0, 0 }, RightUpperArm = { 85, 0, 18 }, LeftUpperArm = { 85, 0, -18 },
 		RightLowerArm = { 5, 0, 0 }, LeftLowerArm = { 5, 0, 0 } }) },
 } }
-C.Cut_Haggle = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- talking prices, one hand busy
+C.Cut_Haggle = { rig = "R15", loop = true, priority = "Action", length = 48 * F, keys = { -- talking prices, one hand busy
 	{ t = 0, pose = { UpperTorso = { -6, 8, 0 }, Head = { 0, 10, 0 }, RightUpperArm = { 45, 0, 12 }, RightLowerArm = { 75, 0, 0 },
 		LeftUpperArm = { 5, 0, -6 }, LeftLowerArm = { 20, 0, 0 } } },
 	{ t = 12 * F, pose = { UpperTorso = { -8, 0, 0 }, Head = { 4, -6, 0 }, RightUpperArm = { 60, 25, 22 }, RightLowerArm = { 60, 0, 0 },
@@ -1898,18 +1899,18 @@ C.Cut_Haggle = { rig = "R15", loop = true, priority = "Action", preview = true, 
 	{ t = 48 * F, pose = { UpperTorso = { -6, 8, 0 }, Head = { 0, 10, 0 }, RightUpperArm = { 45, 0, 12 }, RightLowerArm = { 75, 0, 0 },
 		LeftUpperArm = { 5, 0, -6 }, LeftLowerArm = { 20, 0, 0 } } },
 } }
-C.Cut_Point = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- "that one"
+C.Cut_Point = { rig = "R15", loop = true, priority = "Action", length = 48 * F, keys = { -- "that one"
 	{ t = 0, pose = { UpperTorso = { -4, -10, 0 }, RightUpperArm = { 88, 0, 4 }, RightLowerArm = { 4, 0, 0 }, LeftUpperArm = { -15, 0, 12 }, LeftLowerArm = { 55, 0, 0 } } },
 	{ t = 24 * F, pose = { UpperTorso = { -6, -14, 0 }, RightUpperArm = { 92, 0, 0 }, RightLowerArm = { 2, 0, 0 }, LeftUpperArm = { -15, 0, 12 }, LeftLowerArm = { 55, 0, 0 } } },
 	{ t = 48 * F, pose = { UpperTorso = { -4, -10, 0 }, RightUpperArm = { 88, 0, 4 }, RightLowerArm = { 4, 0, 0 }, LeftUpperArm = { -15, 0, 12 }, LeftLowerArm = { 55, 0, 0 } } },
 } }
 local CROSSED = { RightUpperArm = { 42, 0, -24 }, RightLowerArm = { 105, 0, 0 }, LeftUpperArm = { 38, 0, 24 }, LeftLowerArm = { 105, 0, 0 } }
-C.Cut_ArmsCrossed = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- arms folded, unimpressed
+C.Cut_ArmsCrossed = { rig = "R15", loop = true, priority = "Action", length = 48 * F, keys = { -- arms folded, unimpressed
 	{ t = 0, pose = with(CROSSED, { UpperTorso = { 4, 0, 0 }, Head = { -4, 0, 0 } }) },
 	{ t = 24 * F, pose = with(CROSSED, { UpperTorso = { 6, 0, 0 }, Head = { -2, -8, 0 } }) },
 	{ t = 48 * F, pose = with(CROSSED, { UpperTorso = { 4, 0, 0 }, Head = { -4, 0, 0 } }) },
 } }
-C.Cut_CountCoins = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- sat at the table sliding coins
+C.Cut_CountCoins = { rig = "R15", loop = true, priority = "Action", length = 24 * F, keys = { -- sat at the table sliding coins
 	{ t = 0, pose = with(SIT, { UpperTorso = { -18, 0, 0 }, Head = { -22, 0, 0 }, RightUpperArm = { 50, -10, 8 }, RightLowerArm = { 60, 0, 0 },
 		LeftUpperArm = { 45, 0, -8 }, LeftLowerArm = { 70, 0, 0 } }) },
 	{ t = 12 * F, pose = with(SIT, { UpperTorso = { -18, 0, 0 }, Head = { -22, 0, 0 }, RightUpperArm = { 55, 15, 4 }, RightLowerArm = { 45, 0, 0 },
@@ -1919,20 +1920,20 @@ C.Cut_CountCoins = { rig = "R15", loop = true, priority = "Action", preview = tr
 } }
 local GRIN = with(SIT, { UpperTorso = { -20, 0, 0 }, Head = { 12, 0, 0 }, RightUpperArm = { 68, 0, 12 }, RightLowerArm = { 75, 0, 0 },
 	LeftUpperArm = { 68, 0, -12 }, LeftLowerArm = { 75, 0, 0 } })
-C.Cut_Grin = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- elbows on the table, a low laugh
+C.Cut_Grin = { rig = "R15", loop = true, priority = "Action", length = 24 * F, keys = { -- elbows on the table, a low laugh
 	{ t = 0, pose = GRIN },
 	{ t = 6 * F, pose = with(GRIN, { UpperTorso = { -22, 0, 0 }, Head = { 14, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -1.2, 0 } }) },
 	{ t = 12 * F, pose = GRIN },
 	{ t = 18 * F, pose = with(GRIN, { UpperTorso = { -22, 0, 0 }, Head = { 14, 0, 0 }, LowerTorso = { 0, 0, 0, 0, -1.2, 0 } }) },
 	{ t = 24 * F, pose = GRIN },
 } }
-C.Cut_Hammer = { rig = "R15", priority = "Action", preview = true, length = 24 * F, strike = 14 * F, keys = { -- nails a poster up, blow on 14
+C.Cut_Hammer = { rig = "R15", priority = "Action", length = 24 * F, strike = 14 * F, keys = { -- nails a poster up, blow on 14
 	{ t = 0, pose = { UpperTorso = { -6, 10, 0 }, LeftUpperArm = { 100, 0, 10 }, LeftLowerArm = { 20, 0, 0 }, RightUpperArm = { 95, 0, 15 }, RightLowerArm = { 70, 0, 0 } } },
 	{ t = 10 * F, pose = { UpperTorso = { 2, 14, 0 }, Head = { 6, 0, 0 }, LeftUpperArm = { 100, 0, 10 }, LeftLowerArm = { 20, 0, 0 }, RightUpperArm = { 150, 0, 20 }, RightLowerArm = { 80, 0, 0 } } },
 	{ t = 14 * F, pose = { UpperTorso = { -10, 4, 0 }, LeftUpperArm = { 100, 0, 10 }, LeftLowerArm = { 20, 0, 0 }, RightUpperArm = { 92, 0, 10 }, RightLowerArm = { 20, 0, 0 } } },
 	{ t = 24 * F, pose = { UpperTorso = { -6, 4, 0 }, LeftUpperArm = { 40, 0, -6 }, LeftLowerArm = { 30, 0, 0 }, RightUpperArm = { 60, 0, 10 }, RightLowerArm = { 50, 0, 0 } } },
 } }
-C.Cut_TakePoster = { rig = "R15", priority = "Action", preview = true, length = 24 * F, keys = { -- reaches past Gaff, tears it off (left hand)
+C.Cut_TakePoster = { rig = "R15", priority = "Action", length = 24 * F, keys = { -- reaches past Gaff, tears it off (left hand)
 	-- 0.1.224 re-block: weight shifts first, the reach overshoots onto the paper, a sharp yank (the tear), then the read
 	{ t = 0, pose = { LeftUpperArm = { 5, 0, -5 } } },
 	{ t = 4 * F, pose = { UpperTorso = { 2, 8, 0 }, Head = { 2, -6, 0 }, LeftUpperArm = { -6, 0, -8 }, LeftLowerArm = { 20, 0, 0 } } },
@@ -1946,12 +1947,12 @@ C.Cut_TakePoster = { rig = "R15", priority = "Action", preview = true, length = 
 -- ===== C2 Outlaw (Plan-OriginCutscenes 2.4) =====
 local CHAINED = with(SIT, { UpperTorso = { -16, 0, 0 }, Head = { -16, 0, 0 }, RightUpperArm = { 38, 0, -14 }, RightLowerArm = { 45, 0, 0 },
 	LeftUpperArm = { 38, 0, 14 }, LeftLowerArm = { 45, 0, 0 } })
-C.Cut_SitChained = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- slumped on the bench, cuffed hands between the knees
+C.Cut_SitChained = { rig = "R15", loop = true, priority = "Action", length = 48 * F, keys = { -- slumped on the bench, cuffed hands between the knees
 	{ t = 0, pose = CHAINED },
 	{ t = 24 * F, pose = with(CHAINED, { UpperTorso = { -14, 0, 0 }, Head = { -13, 4, 0 } }) },
 	{ t = 48 * F, pose = CHAINED },
 } }
-C.Cut_SitGlare = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- head up: a hard look at the jailer
+C.Cut_SitGlare = { rig = "R15", loop = true, priority = "Action", length = 24 * F, keys = { -- head up: a hard look at the jailer
 	-- 0.1.224: the loop comes back to its first pose (it jumped every 24 frames)
 	{ t = 0, pose = with(CHAINED, { UpperTorso = { -10, 0, 0 }, Head = { 8, 0, 0 } }) },
 	{ t = 12 * F, pose = with(CHAINED, { UpperTorso = { -10, 0, 0 }, Head = { 9, -3, 0 } }) },
@@ -1959,32 +1960,32 @@ C.Cut_SitGlare = { rig = "R15", loop = true, priority = "Action", preview = true
 } }
 local FALLEN = { LowerTorso = { 18, 0, 0, 0, -2.0, 0.5 }, UpperTorso = { 14, 0, -8 }, Head = { -10, 15, 0 }, RightUpperArm = { -20, 0, 30 },
 	LeftUpperArm = { -15, 0, -35 }, RightUpperLeg = { 75, 0, 8 }, LeftUpperLeg = { 60, 0, -10 }, RightLowerLeg = { -25, 0, 0 }, LeftLowerLeg = { -40, 0, 0 } }
-C.Cut_FallBack = { rig = "R15", priority = "Action", preview = true, length = 16 * F, keys = { -- thrown back by the crash, down against the bars
+C.Cut_FallBack = { rig = "R15", priority = "Action", length = 16 * F, keys = { -- thrown back by the crash, down against the bars
 	{ t = 0, pose = { UpperTorso = { 4, 0, 0 } } },
 	{ t = 5 * F, pose = { LowerTorso = { 10, 0, -10, 0, -0.4, 0.3 }, UpperTorso = { 22, 0, -14 }, Head = { 20, 0, 0 }, RightUpperArm = { 130, 0, 50 },
 		LeftUpperArm = { 110, 0, -45 }, RightUpperLeg = { 30, 0, 0 }, LeftUpperLeg = { -10, 0, 0 } } },
 	{ t = 16 * F, pose = FALLEN },
 } }
-C.Cut_SitFallen = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- out cold for a moment
+C.Cut_SitFallen = { rig = "R15", loop = true, priority = "Action", length = 24 * F, keys = { -- out cold for a moment
 	-- 0.1.224: the loop comes back to its first pose (it jumped every 24 frames)
 	{ t = 0, pose = FALLEN },
 	{ t = 12 * F, pose = with(FALLEN, { Head = { -14, 12, 0 } }) },
 	{ t = 24 * F, pose = FALLEN },
 } }
-C.Cut_GetUp = { rig = "R15", priority = "Action", preview = true, length = 20 * F, keys = { -- back on his feet, shaking it off
+C.Cut_GetUp = { rig = "R15", priority = "Action", length = 20 * F, keys = { -- back on his feet, shaking it off
 	{ t = 0, pose = FALLEN },
 	{ t = 10 * F, pose = { LowerTorso = { 0, 0, 0, 0, -1.2, 0 }, UpperTorso = { -30, 0, 0 }, Head = { 10, 0, 0 }, RightUpperLeg = { 80, 0, 0 },
 		RightLowerLeg = { -90, 0, 0 }, LeftUpperLeg = { 20, 0, 0 }, LeftLowerLeg = { -60, 0, 0 }, RightUpperArm = { 30, 0, 10 }, LeftUpperArm = { 20, 0, -20 } } },
 	{ t = 20 * F, pose = { UpperTorso = { -6, 0, 0 }, Head = { 4, 10, 0 }, RightUpperArm = { 30, 0, 10 }, RightLowerArm = { 30, 0, 0 } } },
 } }
-C.Cut_BatonSwing = { rig = "R15", priority = "Action", preview = true, length = 20 * F, strike = 8 * F, keys = { -- overhead swing, misses on 8
+C.Cut_BatonSwing = { rig = "R15", priority = "Action", length = 20 * F, strike = 8 * F, keys = { -- overhead swing, misses on 8
 	{ t = 0, pose = { UpperTorso = { 6, 14, 0 }, Head = { 4, 0, 0 }, RightUpperArm = { 170, 0, 25 }, RightLowerArm = { 40, 0, 0 }, LeftUpperArm = { 30, 0, -20 } } },
 	{ t = 8 * F, pose = { UpperTorso = { -28, -8, 0 }, Head = { -10, 0, 0 }, RightUpperArm = { 45, 0, 8 }, RightLowerArm = { 5, 0, 0 },
 		LeftUpperArm = { -20, 0, -20 }, RightUpperLeg = { 30, 0, 0 }, RightLowerLeg = { -30, 0, 0 } } },
 	{ t = 20 * F, pose = { UpperTorso = { -24, -10, 0 }, Head = { -6, 0, 0 }, RightUpperArm = { 35, 0, 8 }, RightLowerArm = { 10, 0, 0 },
 		LeftUpperArm = { -20, 0, -20 }, RightUpperLeg = { 30, 0, 0 }, RightLowerLeg = { -30, 0, 0 } } },
 } }
-C.Cut_Counter = { rig = "R15", priority = "Action", preview = true, length = 30 * F, strike = 18 * F, keys = { -- duck under the swing, rising uppercut on 18
+C.Cut_Counter = { rig = "R15", priority = "Action", length = 30 * F, strike = 18 * F, keys = { -- duck under the swing, rising uppercut on 18
 	-- 0.1.224 re-block: the guard tightens as the baton comes (4), the duck (8), the coil (14), the uppercut on 18 rises
 	-- past the target (21: up on the toes), then drops back to the finish
 	{ t = 0, pose = { UpperTorso = { -6, 0, 0 }, RightUpperArm = { 40, 0, 10 }, RightLowerArm = { 90, 0, 0 }, LeftUpperArm = { 50, 0, -10 }, LeftLowerArm = { 100, 0, 0 } } },
@@ -2002,14 +2003,14 @@ C.Cut_Counter = { rig = "R15", priority = "Action", preview = true, length = 30 
 	{ t = 30 * F, pose = { UpperTorso = { 6, -18, 0 }, Head = { 4, 0, 0 }, RightUpperArm = { 140, 0, 8 }, RightLowerArm = { 35, 0, 0 },
 		LeftUpperArm = { 20, 0, -25 }, LeftLowerArm = { 90, 0, 0 } } },
 } }
-C.Cut_Knocked = { rig = "R15", priority = "Action", preview = true, length = 16 * F, keys = { -- chin up, flat on his back
+C.Cut_Knocked = { rig = "R15", priority = "Action", length = 16 * F, keys = { -- chin up, flat on his back
 	{ t = 0, pose = { UpperTorso = { -24, -10, 0 }, RightUpperArm = { 35, 0, 8 } } },
 	{ t = 4 * F, pose = { LowerTorso = { 20, 0, 0, 0, 0.1, 0.4 }, UpperTorso = { 25, 0, 0 }, Head = { 40, 0, 0 }, RightUpperArm = { 120, 0, 60 },
 		LeftUpperArm = { 100, 0, -60 }, RightUpperLeg = { 25, 0, 0 } } },
 	{ t = 16 * F, pose = { LowerTorso = { 80, 0, 0, 0, -2.3, 1.4 }, UpperTorso = { 6, 0, 0 }, Head = { 10, 15, 0 }, RightUpperArm = { 160, 0, 40 },
 		LeftUpperArm = { 150, 0, -40 }, RightUpperLeg = { 20, 0, 6 }, LeftUpperLeg = { 30, 0, -6 }, LeftLowerLeg = { -30, 0, 0 } } },
 } }
-C.Cut_ReachKeys = { rig = "R15", priority = "Action", preview = true, length = 18 * F, keys = { -- down on one knee, an arm through the bars
+C.Cut_ReachKeys = { rig = "R15", priority = "Action", length = 18 * F, keys = { -- down on one knee, an arm through the bars
 	-- 0.1.224 re-block: the knee goes down in two beats (a small bounce at the bottom), the arm stretches, then hooks the ring
 	{ t = 0, pose = { UpperTorso = { -10, 0, 0 } } },
 	{ t = 4 * F, pose = { LowerTorso = { 0, 0, 0, 0, -0.7, 0 }, UpperTorso = { -24, 0, 0 }, Head = { 8, 0, 0 }, RightUpperArm = { 30, 0, 5 },
@@ -2024,7 +2025,7 @@ C.Cut_ReachKeys = { rig = "R15", priority = "Action", preview = true, length = 1
 		RightLowerArm = { 60, 0, 0 }, LeftUpperArm = { 20, 0, -15 }, RightUpperLeg = { 85, 0, 0 }, RightLowerLeg = { -95, 0, 0 },
 		LeftUpperLeg = { -10, 0, 0 }, LeftLowerLeg = { -95, 0, 0 } } },
 } }
-C.Cut_Unlock = { rig = "R15", loop = true, priority = "Action", preview = true, length = 12 * F, keys = { -- the key in the lock, a twist
+C.Cut_Unlock = { rig = "R15", loop = true, priority = "Action", length = 12 * F, keys = { -- the key in the lock, a twist
 	{ t = 0, pose = { UpperTorso = { -12, 0, 0 }, Head = { -14, 0, 0 }, RightUpperArm = { 70, 0, 12 }, RightLowerArm = { 55, 0, 0 },
 		LeftUpperArm = { 60, 0, -16 }, LeftLowerArm = { 65, 0, 0 } } },
 	{ t = 6 * F, pose = { UpperTorso = { -12, 0, 0 }, Head = { -14, 0, 0 }, RightUpperArm = { 70, 20, 12 }, RightLowerArm = { 55, 0, 0 },
@@ -2032,7 +2033,7 @@ C.Cut_Unlock = { rig = "R15", loop = true, priority = "Action", preview = true, 
 	{ t = 12 * F, pose = { UpperTorso = { -12, 0, 0 }, Head = { -14, 0, 0 }, RightUpperArm = { 70, 0, 12 }, RightLowerArm = { 55, 0, 0 },
 		LeftUpperArm = { 60, 0, -16 }, LeftLowerArm = { 65, 0, 0 } } },
 } }
-C.Cut_LookOut = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- a hand over the eyes against the rain
+C.Cut_LookOut = { rig = "R15", loop = true, priority = "Action", length = 48 * F, keys = { -- a hand over the eyes against the rain
 	{ t = 0, pose = { UpperTorso = { -4, 0, 0 }, Head = { 4, 0, 0 }, RightUpperArm = { 125, 0, -30 }, RightLowerArm = { 95, 0, 0 },
 		LeftUpperArm = { 10, 0, -10 }, LeftLowerArm = { 20, 0, 0 }, RightUpperLeg = { 20, 0, 0 }, LeftUpperLeg = { -10, 0, 0 } } },
 	{ t = 24 * F, pose = { UpperTorso = { -6, 6, 0 }, Head = { 6, 8, 0 }, RightUpperArm = { 128, 0, -30 }, RightLowerArm = { 95, 0, 0 },
@@ -2040,7 +2041,7 @@ C.Cut_LookOut = { rig = "R15", loop = true, priority = "Action", preview = true,
 	{ t = 48 * F, pose = { UpperTorso = { -4, 0, 0 }, Head = { 4, 0, 0 }, RightUpperArm = { 125, 0, -30 }, RightLowerArm = { 95, 0, 0 },
 		LeftUpperArm = { 10, 0, -10 }, LeftLowerArm = { 20, 0, 0 }, RightUpperLeg = { 20, 0, 0 }, LeftUpperLeg = { -10, 0, 0 } } },
 } }
-C.Cut_LanternWave = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- lantern up high, "this way"
+C.Cut_LanternWave = { rig = "R15", loop = true, priority = "Action", length = 24 * F, keys = { -- lantern up high, "this way"
 	{ t = 0, pose = { UpperTorso = { 4, 10, 0 }, Head = { 6, 10, 0 }, RightUpperArm = { 150, 0, 15 }, RightLowerArm = { 15, 0, 0 },
 		LeftUpperArm = { 90, 0, -60 }, LeftLowerArm = { 60, 0, 0 } } },
 	{ t = 12 * F, pose = { UpperTorso = { 4, 14, 0 }, Head = { 6, 12, 0 }, RightUpperArm = { 155, 0, 12 }, RightLowerArm = { 12, 0, 0 },
@@ -2048,7 +2049,7 @@ C.Cut_LanternWave = { rig = "R15", loop = true, priority = "Action", preview = t
 	{ t = 24 * F, pose = { UpperTorso = { 4, 10, 0 }, Head = { 6, 10, 0 }, RightUpperArm = { 150, 0, 15 }, RightLowerArm = { 15, 0, 0 },
 		LeftUpperArm = { 90, 0, -60 }, LeftLowerArm = { 60, 0, 0 } } },
 } }
-C.Cut_Throw = { rig = "R15", priority = "Action", preview = true, length = 24 * F, strike = 14 * F, keys = { -- crumple it, then over the shoulder into the sea (release on 14)
+C.Cut_Throw = { rig = "R15", priority = "Action", length = 24 * F, strike = 14 * F, keys = { -- crumple it, then over the shoulder into the sea (release on 14)
 	-- 0.1.224 re-block: two squeezes on the paper, a wind-up that keeps loading to 11, release on 14, follow-through
 	-- past the throw (17), then the settle
 	{ t = 0, pose = { UpperTorso = { -10, 0, 0 }, Head = { -18, 0, 0 }, RightUpperArm = { 55, 0, 15 }, RightLowerArm = { 80, 0, 0 },
@@ -2070,19 +2071,19 @@ C.Cut_Throw = { rig = "R15", priority = "Action", preview = true, length = 24 * 
 -- ===== C2 Relic Seeker (Plan-OriginCutscenes 2.5) =====
 local STUDY = with(SIT, { UpperTorso = { -22, 0, 0 }, Head = { -26, 0, 0 }, RightUpperArm = { 62, -8, 8 }, RightLowerArm = { 40, 0, 0 },
 	LeftUpperArm = { 50, 0, -10 }, LeftLowerArm = { 50, 0, 0 } })
-C.Cut_Study = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- bent over the rubbing, the glass sliding along a line
+C.Cut_Study = { rig = "R15", loop = true, priority = "Action", length = 48 * F, keys = { -- bent over the rubbing, the glass sliding along a line
 	{ t = 0, pose = STUDY },
 	{ t = 24 * F, pose = with(STUDY, { RightUpperArm = { 60, 14, 8 }, Head = { -26, 6, 0 } }) },
 	{ t = 48 * F, pose = STUDY },
 } }
 local WRITE = with(SIT, { UpperTorso = { -20, 0, 0 }, Head = { -24, -8, 0 }, RightUpperArm = { 48, 0, 6 }, RightLowerArm = { 70, 0, 0 },
 	LeftUpperArm = { 45, 0, -8 }, LeftLowerArm = { 60, 0, 0 } })
-C.Cut_Write = { rig = "R15", loop = true, priority = "Action", preview = true, length = 12 * F, keys = { -- the quill scratching out a word
+C.Cut_Write = { rig = "R15", loop = true, priority = "Action", length = 12 * F, keys = { -- the quill scratching out a word
 	{ t = 0, pose = WRITE },
 	{ t = 6 * F, pose = with(WRITE, { RightUpperArm = { 50, 6, 6 }, RightLowerArm = { 74, 0, 0 } }) },
 	{ t = 12 * F, pose = WRITE },
 } }
-C.Cut_SitSurprised = { rig = "R15", priority = "Action", preview = true, length = 16 * F, keys = { -- head snaps up, eyes wide
+C.Cut_SitSurprised = { rig = "R15", priority = "Action", length = 16 * F, keys = { -- head snaps up, eyes wide
 	-- 0.1.224: no longer looped (the head snapped up again every 16 frames); the head dips into the snap, overshoots, settles
 	{ t = 0, pose = STUDY },
 	{ t = 2 * F, pose = with(STUDY, { Head = { -32, 0, 0 }, UpperTorso = { -25, 0, 0 } }) },
@@ -2095,7 +2096,7 @@ C.Cut_SitSurprised = { rig = "R15", priority = "Action", preview = true, length 
 } }
 local POINTDOWN = { UpperTorso = { -30, 0, 0 }, Head = { -18, 0, 0 }, RightUpperArm = { 72, 0, 6 }, RightLowerArm = { 18, 0, 0 },
 	LeftUpperArm = { -20, 0, -10 }, LeftLowerArm = { 60, 0, 0 } }
-C.Cut_PointDown = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- leaning over the table: "that mark"
+C.Cut_PointDown = { rig = "R15", loop = true, priority = "Action", length = 48 * F, keys = { -- leaning over the table: "that mark"
 	{ t = 0, pose = POINTDOWN },
 	{ t = 12 * F, pose = with(POINTDOWN, { RightUpperArm = { 66, 0, 6 } }) }, -- a tap
 	{ t = 18 * F, pose = POINTDOWN },
@@ -2105,12 +2106,12 @@ C.Cut_PointDown = { rig = "R15", loop = true, priority = "Action", preview = tru
 local SHIELD = { UpperTorso = { 6, 0, 0 }, Head = { -8, 0, 0 }, RightUpperArm = { 105, 0, -35 }, RightLowerArm = { 70, 0, 0 },
 	LeftUpperArm = { 105, 0, 35 }, LeftLowerArm = { 70, 0, 0 }, RightUpperLeg = { -12, 0, 10 }, LeftUpperLeg = { 14, 0, -10 },
 	LeftLowerLeg = { -20, 0, 0 } }
-C.Cut_Shield = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- arms up, standing his ground in front of the table
+C.Cut_Shield = { rig = "R15", loop = true, priority = "Action", length = 24 * F, keys = { -- arms up, standing his ground in front of the table
 	{ t = 0, pose = SHIELD },
 	{ t = 12 * F, pose = with(SHIELD, { UpperTorso = { 10, 6, 0 } }) },
 	{ t = 24 * F, pose = SHIELD },
 } }
-C.Cut_Sweep = { rig = "R15", loop = true, priority = "Action", preview = true, length = 24 * F, keys = { -- one arm rakes a shelf into the sack held open
+C.Cut_Sweep = { rig = "R15", loop = true, priority = "Action", length = 24 * F, keys = { -- one arm rakes a shelf into the sack held open
 	{ t = 0, pose = { UpperTorso = { -10, 30, 0 }, Head = { 0, 10, 0 }, RightUpperArm = { 85, 40, 30 }, RightLowerArm = { 10, 0, 0 },
 		LeftUpperArm = { 40, 0, -10 }, LeftLowerArm = { 60, 0, 0 } } },
 	{ t = 10 * F, pose = { UpperTorso = { -14, -20, 0 }, Head = { 0, -10, 0 }, RightUpperArm = { 80, -30, -10 }, RightLowerArm = { 30, 0, 0 },
@@ -2126,7 +2127,7 @@ do -- a heavy sack over the right shoulder, walking (the walk's legs under it)
 	end
 	C.Cut_CarrySack = { rig = "R15", loop = true, priority = "Action", preview = true, length = 36 * F, keys = keys }
 end
-C.Cut_KneelOffer = { rig = "R15", loop = true, priority = "Action", preview = true, length = 48 * F, keys = { -- on one knee, the notebook held out
+C.Cut_KneelOffer = { rig = "R15", loop = true, priority = "Action", length = 48 * F, keys = { -- on one knee, the notebook held out
 	{ t = 0, pose = { LowerTorso = { 0, 0, 0, 0, -1.6, 0 }, UpperTorso = { -6, 0, 0 }, Head = { 6, 0, 0 }, RightUpperArm = { 78, 0, 4 },
 		RightLowerArm = { 15, 0, 0 }, LeftUpperArm = { 10, 0, -10 }, LeftLowerArm = { 40, 0, 0 }, RightUpperLeg = { 85, 0, 0 },
 		RightLowerLeg = { -95, 0, 0 }, LeftUpperLeg = { -10, 0, 0 }, LeftLowerLeg = { -95, 0, 0 } } },

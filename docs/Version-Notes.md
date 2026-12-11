@@ -6034,3 +6034,10 @@ New version notes go at the END of the remake section.
     itemSound no longer plays EatFood on use for held foods. test.luau: every heal food has a held model + a clip
     whose bites each take blocks. Preview: docs/screenshots/food_eat_preview.png. Clips need uploading (Studio
     open_cloud_invoke) or the runtime copy plays only on the eater's own screen.
+  * 0.1.408-remake (cutscene lane): all 66 cutscene clips (47 Cut_* + the 19 `_Hold` breathing twins of 0.1.401)
+    uploaded as owner Animation assets (creator 1527424396, Studio MCP open_cloud_invoke POST /assets/v1/assets from this
+    worktree's assets/anims, then GET /assets/v1/operations/{id}; all Approved). Ids in Config/Animations, sha1 in
+    assets/anims/uploaded.json, `preview = true` dropped from the 46 Cut_ clips that had it, so live servers play them
+    (before this, a published game showed cutscene actors standing still). The rbxm files are the AnimBuild.Smooth
+    builds (a rebuild after the rebase matched byte for byte). A Cut_ clip changed later must be rebuilt + re-uploaded,
+    or marked `preview = true` again.

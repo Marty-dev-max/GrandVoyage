@@ -175,6 +175,270 @@
   "id": "89008912747572",
   "sha1": "c8d957d664dcc56d651287f46222d89fe50f201c"
  },
+ "Cut_ArmsCrossed": {
+  "id": "84860244310739",
+  "sha1": "645afa1d8c7519b873d934d64b39e2c227552dc0"
+ },
+ "Cut_Attention": {
+  "id": "137060915693953",
+  "sha1": "0a6c9b128faa26ba0547198d5410186ae001a557"
+ },
+ "Cut_BatonSwing": {
+  "id": "123206371348214",
+  "sha1": "fd85518f4840417ccededd04421aa61a884aa60a"
+ },
+ "Cut_BatonSwing_Hold": {
+  "id": "118184859103595",
+  "sha1": "1ef333ada5b981b3c4c87977596ef8c3f26ec4f5"
+ },
+ "Cut_Bugle": {
+  "id": "113561348723610",
+  "sha1": "2e7b8bf64ebe51a80fb255e2ab224708d0ce2fcb"
+ },
+ "Cut_CarrySack": {
+  "id": "89751224430459",
+  "sha1": "dbfc279adc377ba95792387c57105ded7997eb8e"
+ },
+ "Cut_CountCoins": {
+  "id": "100768282514198",
+  "sha1": "d63d720db730db3cb755fc3e995a3c4da733b9b1"
+ },
+ "Cut_Counter": {
+  "id": "100095543660808",
+  "sha1": "03b89a05538ce7967abb8efc0edf54f5602ffcbc"
+ },
+ "Cut_Counter_Hold": {
+  "id": "99647352297332",
+  "sha1": "27a16a61dc5821a369644ad4f6aea645d7edddc9"
+ },
+ "Cut_DrillLate": {
+  "id": "138360294601513",
+  "sha1": "4ef1dca6adf5f7dfe45ac7f411e9da17be2a7c0f"
+ },
+ "Cut_DrillStrike": {
+  "id": "133997920235670",
+  "sha1": "73c2619ee5e1602cb755da4e758e9a364907817f"
+ },
+ "Cut_Facepalm": {
+  "id": "118931033717361",
+  "sha1": "872771a4d3fe88fe33e2163d89f8390657a9c34a"
+ },
+ "Cut_FallBack": {
+  "id": "73687405055414",
+  "sha1": "b9b5f75ed4539d7b41e9c3881ab250585a78e668"
+ },
+ "Cut_FallBack_Hold": {
+  "id": "127614519914276",
+  "sha1": "1659c218440190f017d6a5bf95441bbfe3d1fd83"
+ },
+ "Cut_GetUp": {
+  "id": "88047091542544",
+  "sha1": "ed3bf42ba0cdab72901790e26ad75c9bfbaeb0d7"
+ },
+ "Cut_GetUp_Hold": {
+  "id": "113516538324618",
+  "sha1": "251d4149c519190823ed57b2f6570bbb1ba44f62"
+ },
+ "Cut_Give": {
+  "id": "95389742078165",
+  "sha1": "823b500a27521655a664e1715efccd59db7c41bb"
+ },
+ "Cut_Give_Hold": {
+  "id": "112156342873940",
+  "sha1": "7424a0babc76e650f0b10965e3065abe17ba5fbf"
+ },
+ "Cut_Grin": {
+  "id": "138078984103238",
+  "sha1": "edda15dfd6c0321e21f5cd026274ddc9f4ae1e41"
+ },
+ "Cut_GripRail": {
+  "id": "100060777396056",
+  "sha1": "4bf2665e7be5db23c6b28c1716e0e776746a4f3a"
+ },
+ "Cut_Haggle": {
+  "id": "98484614265694",
+  "sha1": "7f64e39fda1dce2e3bc8bcff48473419184f0619"
+ },
+ "Cut_Hammer": {
+  "id": "80992154419618",
+  "sha1": "5d4627cecd7175be2b70aeef5a29f1cf5e798ddb"
+ },
+ "Cut_Hammer_Hold": {
+  "id": "88602198386014",
+  "sha1": "5dea2ebe0ce26c41bbe8de3fa762e8ae99b25429"
+ },
+ "Cut_Inspect": {
+  "id": "109054196629109",
+  "sha1": "9afc535e3176c11bd7703d8211d670ca0f8905b7"
+ },
+ "Cut_KneelOffer": {
+  "id": "90314271217486",
+  "sha1": "638d7ad906ac3c3f7c21990af623643e005331ae"
+ },
+ "Cut_Knocked": {
+  "id": "101561257778438",
+  "sha1": "2a410e78c67f61aef67d45bdbc062ced9dd790cf"
+ },
+ "Cut_Knocked_Hold": {
+  "id": "118134811039294",
+  "sha1": "641a2c3ce28124867a2a65c4340d43fd2fcc92ed"
+ },
+ "Cut_LanternWave": {
+  "id": "98006120107477",
+  "sha1": "faa6fd21946fd1a259b6f369873c94bd3554e9d9"
+ },
+ "Cut_LeanLook": {
+  "id": "79582845334677",
+  "sha1": "8f2bfc4815fb549f26126b83d6a9bb452f90d0a9"
+ },
+ "Cut_LeanLook_Hold": {
+  "id": "101044691079517",
+  "sha1": "c43a2a4453dbd90210b848c818b486641ccbd224"
+ },
+ "Cut_Leap": {
+  "id": "126631790078738",
+  "sha1": "d789d2884b64cc88035322819016d955f7099eb3"
+ },
+ "Cut_Leap_Hold": {
+  "id": "93573447536051",
+  "sha1": "9ca02b915d07538b13a6353f9e9e8d459d82f4bb"
+ },
+ "Cut_LookOut": {
+  "id": "102239429938678",
+  "sha1": "ac1b0bdfcfc755e9b96bd93e751d76d4f4c77d8b"
+ },
+ "Cut_OfferHand": {
+  "id": "139686224038713",
+  "sha1": "8699cc601533cf9efe6b6f145ce5d8e90ee1aa1b"
+ },
+ "Cut_OfferHand_Hold": {
+  "id": "138208141953454",
+  "sha1": "f8347449fd465238b73cbec5c412b139c3a48d2b"
+ },
+ "Cut_Point": {
+  "id": "133646310808689",
+  "sha1": "e2d1fffc063fb428ee3bdf09ed640e6d617b6f82"
+ },
+ "Cut_PointDown": {
+  "id": "75953330354513",
+  "sha1": "07598a50cf88e1059adca9f73cb84dc94b27f1eb"
+ },
+ "Cut_Prone": {
+  "id": "108665127650445",
+  "sha1": "d3d52fd37e4ddfe10a05aa4d627a9e316af9d4a7"
+ },
+ "Cut_ReachKeys": {
+  "id": "138971017813662",
+  "sha1": "697cc23ff03d2d0dbb0ce9a4626cba788f45b069"
+ },
+ "Cut_ReachKeys_Hold": {
+  "id": "98226602700051",
+  "sha1": "e124861c79109272c5d0473d0569a669ff931db1"
+ },
+ "Cut_Receive": {
+  "id": "129995171480318",
+  "sha1": "5dae1f9a2c5845f430066ca9dc0404d636bf290f"
+ },
+ "Cut_Receive_Hold": {
+  "id": "105803269211595",
+  "sha1": "984e55e0c81a8ff0d0e066822ecba4c22bf87264"
+ },
+ "Cut_Row": {
+  "id": "91469374308330",
+  "sha1": "267f808961cf87e1193e00cb5c59d5bc98e248e1"
+ },
+ "Cut_Shield": {
+  "id": "131180573262074",
+  "sha1": "489049c2b75c91b6d350695e2211c79206005c42"
+ },
+ "Cut_Sink": {
+  "id": "119661597903849",
+  "sha1": "c01747e436a7b5e1524a7e78623f9d38c06692d7"
+ },
+ "Cut_SitChained": {
+  "id": "130855010911200",
+  "sha1": "d674ead0d6ad05f31f7c55d01e4b650dee44fc7c"
+ },
+ "Cut_SitFallen": {
+  "id": "122308954273058",
+  "sha1": "1b7c977d34ca45a4b1566105c65723d737437414"
+ },
+ "Cut_SitGlare": {
+  "id": "70526210462613",
+  "sha1": "eef779546019a6479c51241a1afdb2196fabacf3"
+ },
+ "Cut_SitSurprised": {
+  "id": "124972427427028",
+  "sha1": "f6559330b073ece557319ac560e0475bf584ec9b"
+ },
+ "Cut_SitSurprised_Hold": {
+  "id": "84741711567916",
+  "sha1": "c14bcd09da5526ffb4866309a4f4194683b93f5b"
+ },
+ "Cut_Stamp": {
+  "id": "128489117940712",
+  "sha1": "17c1d3a8e696a056a00707d03dfff691ca32f468"
+ },
+ "Cut_Stamp_Hold": {
+  "id": "134975341442297",
+  "sha1": "c4a5d678082316c5d17d2f90ecd3f10d777892f3"
+ },
+ "Cut_Startle": {
+  "id": "121604607176186",
+  "sha1": "59ed73e3f0126668091136a8190bb4b01c4d96b1"
+ },
+ "Cut_Startle_Hold": {
+  "id": "75191562483668",
+  "sha1": "25d690c696ee683b3dffbb3b11320bb302f1db1f"
+ },
+ "Cut_Study": {
+  "id": "76535978913157",
+  "sha1": "9d3693c4941dea36935e74f2e36cd6a54f6c31d6"
+ },
+ "Cut_Sweep": {
+  "id": "114384344411441",
+  "sha1": "77fd80a8ff01efb5d063a9279891dbe432b65e4f"
+ },
+ "Cut_SwimReach": {
+  "id": "127217050044762",
+  "sha1": "358680955c94c783807bef4e0d00131220179dab"
+ },
+ "Cut_SwimReach_Hold": {
+  "id": "108122481998731",
+  "sha1": "88844e077cfa23bb2401ed0cbd8f3e2a4b0f5fe3"
+ },
+ "Cut_TakePoster": {
+  "id": "110431529693909",
+  "sha1": "a27e68877eb4b2f79c9792fe6dd931baa098a472"
+ },
+ "Cut_TakePoster_Hold": {
+  "id": "81515420786168",
+  "sha1": "65728e46d5b861ec2c49e5e057663ad38a4b4779"
+ },
+ "Cut_Throw": {
+  "id": "123733819258355",
+  "sha1": "1de0eb545920151b6cd8e9746fa3fb9505fc3672"
+ },
+ "Cut_Throw_Hold": {
+  "id": "114204787175684",
+  "sha1": "3ee6ab2bac8b3edcc9f066525d881377a9499fb2"
+ },
+ "Cut_Thrown": {
+  "id": "130634139984257",
+  "sha1": "f089bbabad16a91ccfe9022a969ffc72651977cb"
+ },
+ "Cut_Thrown_Hold": {
+  "id": "120896238654698",
+  "sha1": "528b8ef381087832772004d102d9bb8d383bd8d0"
+ },
+ "Cut_Unlock": {
+  "id": "131569863147352",
+  "sha1": "899c244ea9164bbebdef7b304a8adc3b5f43ce3f"
+ },
+ "Cut_Write": {
+  "id": "113190021900387",
+  "sha1": "a2029e0022984f3dca1ca7a953ca93c7d8194bc7"
+ },
  "Dual_Cross": {
   "id": "101753325078243",
   "sha1": "221a277ec57e7e1634def0a82b50cadd8954f155"
@@ -495,13 +759,13 @@
   "id": "91099400179029",
   "sha1": "b82552e334d29fe52051ce315afa5dc462950989"
  },
- "SwimIdle": {
-  "id": "115305803147236",
-  "sha1": "7e83088292109fa0be1674f7c5c18bbae5c0e1c7"
- },
  "SwimDive": {
   "id": "122252221818217",
   "sha1": "f56aa53d5685596c8b75cfcf3ffce7d9e0a31567"
+ },
+ "SwimIdle": {
+  "id": "115305803147236",
+  "sha1": "7e83088292109fa0be1674f7c5c18bbae5c0e1c7"
  },
  "SwimStroke": {
   "id": "139416861138299",

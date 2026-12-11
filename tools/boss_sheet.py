@@ -81,7 +81,7 @@ for mid, ref in PAIRS:
     if m:
         d.text((GAP + 14, y + 70), "Lv %s  size x%s" % (m.get("level"), m.get("scale")), font=F_S, fill=(80, 86, 100))
     x = GAP + 220
-    imgs = [Image.open(ref)]
+    imgs = [Image.open(ref) if ref and os.path.exists(ref) else Image.new("RGBA", (10, 10))]  # no reference image = blank cell
     imgs.append(R_FRONT["render_vox"](m["parts"]) if m else Image.new("RGBA", (10, 10)))
     imgs.append(R_34["render_vox"](m["parts"]) if m else Image.new("RGBA", (10, 10)))
     for v in ("front", "34"):

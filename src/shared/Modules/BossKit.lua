@@ -16,13 +16,16 @@ local BossKit = {}
 local REST = VoxelChar.Rest
 
 -- the loaded kit model of a monster id, or nil (not listed / not uploaded / not loaded yet)
+-- (found by the kit's asset name, so two monster ids can share one kit: IronreedPhantom wears Boss_IronreedTwin)
 function BossKit.Kit(id)
-	if not BossModels.KitName(id) then
+	local kitName = BossModels.KitName(id)
+	local key = kitName and string.match(kitName, "^Boss_(%w+)$")
+	if not key then
 		return nil
 	end
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local folder = assets and assets:FindFirstChild("Bosses")
-	return folder and folder:FindFirstChild(id) or nil
+	return folder and folder:FindFirstChild(key) or nil
 end
 
 -- the kit's rest frame from its markers: frame (rest space -> kit space, rotation only) and scale (kit studs per

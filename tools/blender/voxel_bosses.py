@@ -1254,8 +1254,363 @@ def sawtooth():
     return [k, w]
 
 
+# ================================================================ set 2 (owner OK on set 1, 12 Dec)
+def katana(w, hand="RightHand", length=3.3, guard="#c8a040", wrap="#1c1c24", wrap2="#d8d0c0"):
+    """a katana held forward along -Z from the hand: wrapped grip, round guard, slightly curved blade, light hamon edge"""
+    gx, gy = (1.5 if hand == "RightHand" else -1.5), 2.28
+    w.add(w.cyl((gx, gy, 0.05), 0.11, 0.42, axis="z"),
+          lambda P: np.where(((np.floor(P[:, 2] * 7) + np.floor((P[:, 0] - gx + P[:, 1] - gy) * 9)) % 2 == 0)[:, None], hexc(wrap), hexc(wrap2)), "Weapon", limb=hand)
+    w.add(w.cyl((gx, gy, -0.42), 0.25, 0.04, axis="z"), guard, "Weapon", limb=hand)
+    mid = (gx, gy + 0.06, -0.46 - length * 0.55)
+    tip = (gx, gy + 0.22, -0.46 - length)
+    edge = lambda P: np.where((P[:, 1] < gy - 0.02 + (np.clip(-P[:, 2] - 0.46, 0, 9) / length) ** 2 * 0.22)[:, None], hexc("#f6f8fb"), hexc("#aeb6c2"))
+    w.add(w.blade((gx, gy, -0.46), mid, 0.17, 0.05, side=(0, 1, 0), taper=0.92), edge, "Weapon", limb=hand)
+    w.add(w.blade(mid, tip, 0.157, 0.05, side=(0, 1, 0), taper=0.15), edge, "Weapon", limb=hand)
+
+
+def long_hair(k, color, top=6.45, back_to=4.9, sides_to=5.3, spike=0.22, seed=100):
+    hair = U(k.box((0, top, 0.05), (0.95, 0.22, 0.95), r=0.1), k.box((0, (5.9 + back_to) / 2 + 0.25, 0.86), (0.95, (5.9 - back_to) / 2 + 0.3, 0.16), r=0.06))
+    for sx in (-1, 1):
+        hair = U(hair, k.box((0.92 * sx, (6.2 + sides_to) / 2, 0.15), (0.08, (6.2 - sides_to) / 2, 0.75)))
+    hair = np.maximum(hair, k.Y - (top + 0.2 + k.noise(0.13, seed) * spike))
+    hair = S(hair, k.box((0, 5.55, -0.95), (0.8, 0.62, 0.2)))
+    hair = hair - k.noise(0.1, seed + 1) * 0.06
+    k.add(hair, lambda P: hexc(color) * (0.8 + 0.3 * (vnoise(P, 0.1, seed + 2) > 0.5)[:, None]), "Hair", limb="Head", under=True)
+
+
+# ---------------------------------------------------------------- B5 Bandit Chief Ragmaw (Higuma)
+def ragmaw():
+    k = Kit((-2.6, 0, -2.6), (2.6, 7.2, 2.2))
+    skin, skin_d = "#d9a27a", "#b0784e"
+    body(k, skin, chest=1.15, arm=1.15, leg=1.08)
+    abs_paint(k, skin_d)
+    k.pixmap([
+        "..................",
+        ".bbbbbb....bbbbbb.",
+        "..bbbbbb..bbbbbb..",
+        "...wpw......wpw...",
+        "...ddd......ddd...",
+        "........NN........",
+        ".......NNNN.......",
+        "......dd..dd......",
+        ".....tttttttt.....",
+        ".....tktktktk.....",
+    ], {"b": ("#141010", 1), "w": ("#f4f2ea", 0), "p": ("#121216", 0), "d": (skin_d, 0), "N": (skin, 1),
+        "t": ("#f4efe0", 0), "k": ("#6a4a3a", 0)}, 0.85, 6.05)
+    for i, (x, y) in enumerate(((-0.33, 6.05), (-0.38, 5.95), (-0.43, 5.85), (-0.48, 5.75), (-0.53, 5.65), (-0.58, 5.55), (-0.63, 5.45))):
+        k.pixel(x, y, "#9a4a3c", -1)
+    # full black beard + heavy moustache, long wild black hair
+    beard = U(k.ell((0, 4.8, -0.5), (0.98, 0.62, 0.6)), k.box((0, 5.05, -0.62), (0.95, 0.12, 0.32)))
+    for sx in (-1, 1):
+        beard = U(beard, k.box((0.9 * sx, 5.45, -0.3), (0.1, 0.42, 0.45)))
+    beard = I(beard, k.slab("y", 4.2, 5.85))
+    beard = S(beard, I(k.box((0, 5.55, -0.9), (0.8, 0.5, 0.4)), k.slab("y", 5.12, 9)))
+    beard = S(beard, I(k.box((0, 5.15, -0.9), (0.34, 0.11, 0.4))))
+    k.add(beard - k.noise(0.1, 110) * 0.07, lambda P: hexc("#1c1614") * (0.8 + 0.4 * (vnoise(P, 0.09, 111) > 0.5)[:, None]), "Beard", limb="Head")
+    stache = U(k.box((0, 5.3, -0.93), (0.42, 0.07, 0.06), r=0.03), k.cap((0.4, 5.28, -0.93), (0.52, 5.05, -0.95), 0.06, 0.04), k.cap((-0.4, 5.28, -0.93), (-0.52, 5.05, -0.95), 0.06, 0.04))
+    k.add(stache, "#141010", "Beard", limb="Head")
+    long_hair(k, "#1a1614", top=6.55, back_to=4.55, sides_to=5.0, spike=0.45, seed=112)
+    # open sand-coloured shirt (sleeves rolled to the elbow), dark red sash, leather bracers, baggy breeches, boots
+    top(k, "#d8c8a0", 2.62, 4.75, open_half=0.42, open_y=4.9)
+    sleeves(k, "#d8c8a0", 3.45, 4.95, g=0.04)
+    for sx in (-1, 1):
+        k.add(I(shell(k.box((1.5 * sx, 2.9, 0), (0.4, 0.38, 0.4), r=0.08), 0.12), k.slab("y", 2.55, 3.3)),
+              lambda P: hexc("#5a3a24") * (0.85 + 0.2 * ((P[:, 1] * 8) % 1.0 > 0.5)[:, None]), "Bracer")
+    k.add(I(shell(k.box((0, 2.92, 0), (0.95, 0.3, 0.5), r=0.1), 0.15), k.slab("y", 2.62, 3.2)), "#8a2a26", "Sash", limb="LowerTorso")
+    k.add(k.box((-0.55, 2.4, -0.66), (0.16, 0.45, 0.05)), "#7a2420", "Sash", limb="LowerTorso")
+    legwear(k, "#5a5048", 0.85, 2.72, g=0.14)
+    boots(k, "#3a2a1e", 0.95)
+    # brown cloak from the shoulders with a shaggy dark fur mantle
+    cape_up = I(shell(torso_form(k, 0.48), 0.12), k.slab("y", 2.9, 5.0), k.slab("z", -0.1, 9))
+    k.add(cape_up, "#6a4a30", "Cape", limb="UpperTorso")
+    skirt(k, "#6a4a30", 0.55, 2.95, flare=0.4, g=0.48, back_only=True, layer="Cape")
+    fur(k, I(shell(k.cyl((0, 4.92, 0.12), 1.1, 0.16), 0.3), k.slab("z", -0.45, 9)), "#5a4632", 0.12, 113, "Fur", "UpperTorso")
+    k.bake_ao()
+
+    # the curved bandit sword (a broad dao): leather grip, brass guard, a wide single-edged blade curving up
+    w = Kit((0.6, 1.4, -4.6), (2.4, 3.4, 0.8), seed=29)
+    gx, gy = 1.5, 2.28
+    w.add(w.cyl((gx, gy, 0.08), 0.12, 0.42, axis="z"), lambda P: hexc("#4a3020") * (0.8 + 0.3 * ((P[:, 2] * 9) % 1.0 > 0.5)[:, None]), "Weapon", limb="RightHand")
+    w.add(w.box((gx, gy, -0.4), (0.1, 0.3, 0.06), r=0.03), "#c8a040", "Weapon", limb="RightHand")
+    mid, tip = (gx, gy + 0.12, -2.2), (gx, gy + 0.55, -3.9)
+    edge = lambda P: np.where((P[:, 1] < gy - 0.12 + np.clip(-P[:, 2] - 0.5, 0, 9) * 0.16)[:, None], hexc("#f2f4f6"), hexc("#9aa2ae"))
+    w.add(w.blade((gx, gy, -0.46), mid, 0.36, 0.06, side=(0, 1, 0), taper=1.0), edge, "Weapon", limb="RightHand")
+    w.add(w.blade(mid, tip, 0.36, 0.06, side=(0, 1, 0), taper=0.25), edge, "Weapon", limb="RightHand")
+    w.bake_ao(0.25)
+    return [k, w]
+
+
+# ---------------------------------------------------------------- B6 Pampered Ensign Velour (Helmeppo)
+def velour():
+    k = Kit((-2.4, 0, -2.6), (2.4, 7.0, 2.0))
+    skin, skin_d = "#f2d6be", "#d0ac92"
+    body(k, skin, chest=0.92, arm=0.92, leg=0.95)
+    k.pixmap([
+        "..................",
+        "..................",
+        "..................",
+        "..................",
+        "..................",
+        "........NN........",
+        "........NN........",
+        "..................",
+        "..................",
+        "....d.......llll..",
+        ".....llllllll.....",
+    ], {"N": (skin, 1), "d": (skin_d, 0), "l": ("#9a5a5a", 0)}, 0.85, 6.05)
+    # the long chin jutting forward
+    k.add(k.box((0, 4.82, -0.98), (0.34, 0.2, 0.16), r=0.07), skin, "Skin", limb="Head")
+    # slim slit-visor shades: a dark band across both eyes, a glint line
+    k.pixmap([
+        ".kkkkkkkkkkkkkkkk.",
+        ".kgggggkkkkgggggk.",
+        "..kkkkk....kkkkk..",
+    ], {"k": ("#141418", 1), "g": ("#5a6a8a", 1)}, 0.85, 5.8, layer="Glasses")
+    for sx in (-1, 1):
+        k.add(k.box((0.92 * sx, 5.75, -0.35), (0.04, 0.04, 0.55)), "#141418", "Glasses", limb="Head")
+    # blond bowl cut: a smooth cap, a straight fringe down to the brow, sides over the ears
+    hair = U(k.box((0, 6.42, 0.05), (0.96, 0.2, 0.96), r=0.12), k.box((0, 6.1, -0.92), (0.95, 0.22, 0.07)),
+             k.box((0, 5.85, 0.55), (0.96, 0.55, 0.42)))
+    for sx in (-1, 1):
+        hair = U(hair, k.box((0.93 * sx, 5.95, -0.1), (0.07, 0.45, 0.85)))
+    hair = I(hair, k.slab("y", 5.45, 9))
+    k.add(hair, lambda P: hexc("#f2d466") * (0.86 + 0.18 * (((P[:, 0] * 7) % 1.0) < 0.3)[:, None]), "Hair", limb="Head", under=True)
+    # purple suit: white shirt collar + red cravat, gold buttons, purple pants, brown shoes
+    top(k, "#f6f4f0", 2.62, 4.75)
+    k.add(U(k.box((0, 4.45, -0.62), (0.12, 0.16, 0.06)), k.cap((0, 4.32, -0.64), (0.05, 3.95, -0.66), 0.08, 0.05)), "#c0283a", "Cravat", limb="UpperTorso")
+    coat = I(shell(torso_form(k, 0.12), 0.12), k.slab("y", 2.45, 4.85))
+    coat = S(coat, I(k.slab("z", -9, 0), k.box((0, 4.62, -0.6), (0.32, 0.7, 0.5))))
+    k.add(coat, "#7a4aa8", "Coat")
+    sleeves(k, "#7a4aa8", 2.6, 4.95, g=0.03, layer="Coat")
+    for sx in (-1, 1):
+        k.add(k.box((0.38 * sx, 4.3, -0.7), (0.12, 0.4, 0.05), R=rot(0, 0, -14 * sx)), "#5e3486", "Coat", limb="UpperTorso")
+    for y in (3.05, 3.4, 3.75):
+        k.pixel(0.0, y, "#e2b848", 1, layer="Coat")
+    skirt(k, "#7a4aa8", 1.9, 2.75, flare=0.1, g=0.14, open_half=0.3)
+    legwear(k, "#4e2e74", 0.35, 2.7, g=0.02)
+    boots(k, "#6a4228", 0.35, toe=0.7)
+    k.bake_ao()
+
+    # a thin sabre with a gold basket guard
+    w = Kit((0.7, 1.4, -4.6), (2.3, 3.2, 0.8), seed=31)
+    gx, gy = 1.5, 2.28
+    w.add(w.cyl((gx, gy, 0.05), 0.09, 0.38, axis="z"), "#3a2a3a", "Weapon", limb="RightHand")
+    guard = I(shell(w.ell((gx, gy, -0.2), (0.26, 0.3, 0.3)), 0.04), w.slab("z", -0.4, 0.05), w.slab("x", gx - 0.4, gx + 0.4))
+    w.add(U(guard, w.cyl((gx, gy, -0.38), 0.16, 0.03, axis="z")), "#e2b848", "Weapon", limb="RightHand")
+    mid, tip = (gx, gy + 0.03, -2.2), (gx, gy + 0.14, -4.1)
+    w.add(w.blade((gx, gy, -0.4), mid, 0.12, 0.035, side=(0, 1, 0), taper=0.95), "#c4ccd6", "Weapon", limb="RightHand")
+    w.add(w.blade(mid, tip, 0.114, 0.035, side=(0, 1, 0), taper=0.1), "#d6dde6", "Weapon", limb="RightHand")
+    w.bake_ao(0.2)
+    return [k, w]
+
+
+# ---------------------------------------------------------------- B8 Beast Tamer Bristle (Mohji)
+def bristle():
+    k = Kit((-2.4, 0, -2.6), (2.4, 7.6, 2.0))
+    skin, skin_d = "#f0c8a0", "#c89c72"
+    body(k, skin, chest=1.02, arm=1.0)
+    abs_paint(k, skin_d)
+    k.pixmap([
+        "..................",
+        "..bbbbb....bbbbb..",
+        "..................",
+        "...wwp......pww...",
+        "...ddd......ddd...",
+        "........NN........",
+        ".......NNNN.......",
+        "..................",
+        ".....l.......l....",
+        "......lfllllf.....",
+    ], {"b": ("#3a2a20", 1), "w": ("#f4f2ea", 0), "p": ("#121216", 0), "d": (skin_d, 0), "N": (skin, 1),
+        "l": ("#8a3a3a", 0), "f": ("#ffffff", 0)}, 0.85, 6.05)
+    # cream hair styled as a bear head: a fluffy round cap with two round ears on top
+    hcol = lambda P: hexc("#f2ece0") * (0.84 + 0.18 * (vnoise(P, 0.09, 121) > 0.5)[:, None])
+    hair = U(k.ell((0, 6.4, 0.08), (1.02, 0.42, 1.0)), k.box((0, 5.75, 0.82), (0.96, 0.55, 0.16), r=0.08))
+    for sx in (-1, 1):
+        hair = U(hair, k.ball((0.62 * sx, 6.85, 0.1), 0.32), k.box((0.93 * sx, 5.95, 0.1), (0.08, 0.38, 0.6)))
+    hair = S(hair, k.box((0, 5.6, -0.95), (0.8, 0.5, 0.2)))
+    k.add(hair - k.noise(0.1, 120) * 0.07, hcol, "Hair", limb="Head", under=True)
+    for sx in (-1, 1):
+        k.add(k.ball((0.62 * sx, 6.86, -0.18), 0.16), "#d8b8a0", "Hair", limb="Head")
+    # brown fur vest on the bare chest with a big cream fur collar and trims
+    vest = I(shell(torso_form(k, 0.1), 0.14), k.slab("y", 2.95, 4.8))
+    vest = S(vest, I(k.slab("z", -9, 0), k.slab("x", -0.55, 0.55)))
+    k.add(vest - k.noise(0.1, 122) * 0.05, lambda P: hexc("#8a6a48") * (0.82 + 0.22 * (vnoise(P, 0.08, 123) > 0.5)[:, None]), "Vest")
+    fur(k, I(shell(k.cyl((0, 4.85, 0.1), 0.98, 0.14), 0.3), k.slab("z", -0.6, 9)), "#e8dcc4", 0.12, 124, "Fur", "UpperTorso")
+    for sx in (-1, 1):
+        fur(k, k.box((0.6 * sx, 3.75, -0.62), (0.1, 0.85, 0.1)), "#e8dcc4", 0.08, 125 + sx, "Fur", "UpperTorso")
+        fur(k, shell(k.cyl((1.5 * sx, 4.5, 0), 0.5, 0.18), 0.14), "#e8dcc4", 0.1, 127 + sx, "Fur")
+    k.add(I(shell(k.box((0, 2.92, 0), (0.94, 0.3, 0.5), r=0.1), 0.15), k.slab("y", 2.62, 3.15)), "#d8c8a0", "Sash", limb="LowerTorso")
+    legwear(k, "#5a4a6e", 0.85, 2.72, g=0.12)
+    boots(k, stripes_fn("y", 0.14, 0.5, "#e8e0d0", "#b8ac98"), 0.95)
+    gloves(k, "#7a5a3c", 2.6)
+    k.bake_ao()
+
+    # the tamer's whip: a braided handle in the right hand, the lash falling forward in a loose loop
+    w = Kit((0.6, 0.2, -2.6), (2.6, 3.0, 0.8), seed=37)
+    gx, gy = 1.5, 2.28
+    w.add(w.cyl((gx, gy, -0.05), 0.11, 0.5, axis="z"), lambda P: np.where((((P[:, 2] + P[:, 1]) * 8) % 1.0 < 0.5)[:, None], hexc("#5a3a24"), hexc("#7a5434")), "Weapon", limb="RightHand")
+    w.add(w.cyl((gx, gy, 0.47), 0.14, 0.05, axis="z"), "#c8a040", "Weapon", limb="RightHand")
+    pts = [(gx, gy, -0.55), (gx + 0.05, gy - 0.25, -1.25), (gx + 0.2, gy - 0.9, -1.6), (gx + 0.32, gy - 1.55, -1.4),
+           (gx + 0.25, gy - 1.85, -0.85), (gx + 0.05, gy - 1.6, -0.45), (gx - 0.05, gy - 1.2, -0.7), (gx - 0.02, gy - 1.05, -1.2)]
+    radii = [0.08, 0.075, 0.07, 0.065, 0.06, 0.055, 0.05, 0.04]
+    w.add(w.tube(pts, radii), lambda P: hexc("#6a4830") * (0.82 + 0.25 * ((P[:, 1] * 10) % 1.0 > 0.5)[:, None]), "Weapon", limb="RightHand")
+    w.bake_ao(0.2)
+    return [k, w]
+
+
+# ---------------------------------------------------------------- B11 Circus Ringmaster (Cabaji)
+def ringmaster():
+    k = Kit((-2.4, 0, -2.6), (2.4, 7.0, 2.8))
+    skin, skin_d = "#efc8a2", "#c89c74"
+    body(k, skin, chest=1.0, arm=1.0, leg=1.04)
+    k.pixmap([
+        "..................",
+        "..bbbbbb..bbbbbb..",
+        "..................",
+        "...wwpw....wpww...",
+        "....dd......dd....",
+        "........NN........",
+        ".......NNNd.......",
+        "..................",
+        "....l........l....",
+        ".....llllllll.....",
+    ], {"b": ("#2a1e18", 1), "w": ("#f6f4ee", 0), "p": ("#141418", 0), "d": (skin_d, 0), "N": (skin, 1), "l": ("#8a4a40", 0)}, 0.85, 6.05)
+    # slicked-back dark brown hair
+    hair = U(k.box((0, 6.4, 0.08), (0.93, 0.2, 0.92), r=0.12), k.box((0, 5.65, 0.82), (0.93, 0.7, 0.12), r=0.06), k.box((0, 6.15, 0.3), (0.93, 0.3, 0.6)))
+    hair = S(hair, k.box((0, 5.95, -0.9), (1.2, 0.2, 0.3)))
+    k.add(hair, lambda P: hexc("#3a2a20") * (0.8 + 0.35 * (((P[:, 0] * 6 + P[:, 2] * 0.6) % 1.0) < 0.35)[:, None]), "Hair", limb="Head", under=True)
+    for sx in (-1, 1):
+        k.add(k.box((0.91 * sx, 5.8, -0.05), (0.04, 0.35, 0.35)), "#3a2a20", "Hair", limb="Head", under=True)
+    # cream shirt, dark green swordsman's coat with gold trim open at the front, light breeches, tall boots
+    top(k, "#eee6d2", 2.62, 4.75)
+    coat = I(shell(torso_form(k, 0.12), 0.12), k.slab("y", 2.5, 4.85))
+    coat = S(coat, I(k.slab("z", -9, 0), k.slab("x", -0.36, 0.36)))
+    k.add(coat, "#2e5a3a", "Coat")
+    sleeves(k, "#2e5a3a", 2.6, 4.95, g=0.03, layer="Coat")
+    skirt(k, "#2e5a3a", 0.9, 2.8, flare=0.3, g=0.16, open_half=0.4)
+    k.paint(I(U(k.slab("y", 0.9, 1.05), I(k.slab("z", -9, -0.05), S(k.slab("x", -0.55, 0.55), k.slab("x", -0.34, 0.34)))), k.slab("y", 0.85, 4.9)), "#e0c060", layer="Coat")
+    for sx in (-1, 1):
+        k.add(shell(k.cyl((1.5 * sx, 2.62, 0), 0.5, 0.06), 0.08), "#e0c060", "Coat")
+    k.add(I(shell(k.box((0, 2.86, 0), (0.94, 0.3, 0.5), r=0.1), 0.13), k.slab("y", 2.7, 2.98)), "#3a2a20", "Belt", limb="LowerTorso")
+    legwear(k, "#e6dcc4", 1.2, 2.72, g=0.04)
+    boots(k, "#3a2820", 1.35)
+    # the long scarf: wound twice round the neck, one end down the chest, one end streaming behind to the knees
+    scol = lambda P: np.where(((P[:, 1] * 3.5 + P[:, 2] * 0.5) % 1.0 < 0.22)[:, None], hexc("#b8362e"), hexc("#e8c24a"))
+    k.add(I(shell(k.cyl((0, 4.88, 0.04), 0.7, 0.2), 0.36), k.slab("y", 4.55, 5.15)) - k.noise(0.1, 131) * 0.05, scol, "Scarf", limb="UpperTorso")
+    k.add(U(k.blade((0.28, 4.75, -0.78), (0.4, 3.35, -0.86), 0.5, 0.14, side=(1, 0, 0), taper=0.85),
+            k.blade((0.4, 3.35, -0.86), (0.36, 2.05, -0.95), 0.43, 0.14, side=(1, 0, 0), taper=0.9)), scol, "Scarf", limb="UpperTorso")
+    k.add(k.tube([(-0.55, 4.85, 0.0), (-0.95, 4.95, 0.55), (-0.7, 4.4, 1.2), (-0.6, 3.3, 1.75), (-0.5, 1.9, 2.25)], [0.24, 0.24, 0.22, 0.21, 0.2]), scol, "Scarf", limb="UpperTorso")
+    k.bake_ao()
+
+    w = Kit((0.6, 1.4, -4.4), (2.4, 3.2, 0.8), seed=41)
+    katana(w, length=3.4, guard="#e0c060", wrap="#2e5a3a", wrap2="#e8dcc0")
+    w.bake_ao(0.2)
+    return [k, w]
+
+
+# ---------------------------------------------------------------- B15 Depths Warden (Kuroobi)
+def depths_warden():
+    k = Kit((-2.6, 0, -2.6), (2.6, 7.2, 2.0))
+    skin, skin_d, skin_l = "#3c4a62", "#2a3448", "#c8d2e0"
+    body(k, skin, chest=1.12, arm=1.1)
+    fists_detail(k, skin, skin_d)
+    k.pixmap([
+        "..................",
+        "..................",
+        "..bbbbb....bbbbb..",
+        "...yyp......pyy...",
+        "....d........d....",
+        "..................",
+        ".........d........",
+        "..g..........g....",
+        "..g.LLLLLLLLL.g...",
+        "..g.Lllllllll.g...",
+        ".....LLLLLLLL.....",
+    ], {"b": ("#1a2030", 1), "y": ("#e8e0a0", 0), "p": ("#101014", 0), "d": (skin_d, 0), "g": (skin_d, -1),
+        "L": ("#5a6680", 1), "l": ("#1a1e28", 0)}, 0.85, 6.05)
+    # manta-ray head: a flattened wide crown and two broad fins sweeping out and down from the temples (pale undersides)
+    mcol = lambda P: np.where((P[:, 1] < 5.5 - (np.abs(P[:, 0]) - 0.9) * 0.6)[:, None], hexc(skin_l), hexc(skin))
+    for sx in (-1, 1):
+        fin = U(k.blade((0.88 * sx, 6.15, 0.05), (1.8 * sx, 5.05, 0.15), 0.95, 0.14, side=(0, 1, 0), taper=0.3),
+                k.blade((0.85 * sx, 6.3, -0.55), (1.15 * sx, 6.0, -1.2), 0.18, 0.1, side=(0, 1, 0), taper=0.3))
+        k.add(fin, mcol, "Head", limb="Head")
+    # white karate gi: crossed lapels (left over right), short sleeves, black belt with hanging ends, bare feet
+    gi = lambda P: np.where((np.abs(P[:, 0] + (P[:, 1] - 4.75) * 0.55) < 0.07)[:, None] & (P[:, 2] < -0.3)[:, None], hexc("#cfc8b8"), hexc("#f4f0e6"))
+    top(k, gi, 2.6, 4.8, g=0.06)
+    k.cut(I(k.slab("z", -9, -0.2), k.slab("y", 4.2, 9), np.maximum(-(k.Y - 4.2 - np.abs(k.X) * 1.2), k.Y - 9)), "Shirt")
+    sleeves(k, "#f4f0e6", 3.55, 4.95, g=0.1)
+    k.add(I(shell(k.box((0, 2.86, 0), (0.98, 0.26, 0.54), r=0.1), 0.13), k.slab("y", 2.66, 3.04)), "#141418", "Belt", limb="LowerTorso")
+    for sx in (-1, 1):
+        k.add(k.box((0.22 * sx, 2.4, -0.7), (0.09, 0.42, 0.04), R=rot(0, 0, 8 * sx)), "#141418", "Belt", limb="LowerTorso")
+    legwear(k, "#f4f0e6", 0.75, 2.66, g=0.12)
+    k.bake_ao()
+    return [k]
+
+
+# ---------------------------------------------------------------- B7 / B9 Master Ironreed (Koshiro)
+def ironreed():
+    k = Kit((-2.4, 0, -2.6), (2.4, 7.0, 2.2))
+    skin, skin_d = "#f0d2b4", "#cca888"
+    body(k, skin, chest=0.96, arm=0.96)
+    k.pixmap([
+        "..................",
+        "..bbbbb....bbbbb..",
+        "..................",
+        "...e...e..e...e...",
+        "....eee....eee....",
+        "........NN........",
+        ".......NNNN.......",
+        "..................",
+        "......l.....l.....",
+        ".......lllll......",
+    ], {"b": ("#9a9aa2", 1), "e": ("#2a2228", 0), "N": (skin, 1), "l": ("#8a5a50", 0)}, 0.85, 6.05)
+    # round glasses (thin dark frames, pale lenses), arms back over the ears
+    k.pixmap([
+        "...ffff....ffff...",
+        "..fggGgf..fgGggf..",
+        "..fggggffffggggf..",
+        "..fggggf..fggggf..",
+        "...ffff....ffff...",
+    ], {"f": ("#2a2420", 1), "g": ("#d8e6f0", 1), "G": ("#ffffff", 1)}, 0.85, 5.85, layer="Glasses")
+    for sx in (-1, 1):
+        k.add(k.box((0.92 * sx, 5.7, -0.35), (0.04, 0.04, 0.55)), "#2a2420", "Glasses", limb="Head")
+    # grey hair swept back and tied in a long ponytail (owner-approved story look: grey)
+    hcol = lambda P: hexc("#c4c4ca") * (0.82 + 0.22 * (((P[:, 0] * 6 + P[:, 1]) % 1.0) < 0.35)[:, None])
+    hair = U(k.box((0, 6.42, 0.08), (0.94, 0.2, 0.92), r=0.12), k.box((0, 5.85, 0.83), (0.94, 0.55, 0.12), r=0.06), k.box((0, 6.15, 0.3), (0.94, 0.3, 0.6)))
+    hair = S(hair, k.box((0, 6.0, -0.9), (1.2, 0.18, 0.3)))
+    for sx in (-1, 1):
+        hair = U(hair, k.box((0.92 * sx, 5.85, -0.05), (0.06, 0.4, 0.4)))
+    k.add(hair, hcol, "Hair", limb="Head", under=True)
+    k.add(k.tube([(0, 6.0, 0.98), (0, 5.4, 1.18), (0, 4.6, 1.28), (0, 4.0, 1.22)], [0.2, 0.18, 0.15, 0.08]) - k.noise(0.1, 140) * 0.04, hcol, "Hair", limb="Head")
+    k.add(k.cyl((0, 6.0, 1.0), 0.17, 0.08, R=rot(-20, 0, 0)), "#e8e0d0", "Hair", limb="Head")
+    # kimono: white under-collar, grey-blue crossed top, wide sleeves, dark obi, wide dark hakama, white tabi + sandals
+    kim = lambda P: np.where((np.abs(P[:, 0] + (P[:, 1] - 4.75) * 0.5) < 0.08)[:, None] & (P[:, 2] < -0.3)[:, None], hexc("#f0ece2"), hexc("#6a7488"))
+    top(k, kim, 2.6, 4.8, g=0.08, layer="Kimono")
+    for sx in (-1, 1):
+        k.add(I(shell(arm_form(k, sx, 0.05), 0.12), k.slab("y", 2.75, 4.95)), "#6a7488", "Kimono")
+    k.add(I(shell(k.box((0, 2.9, 0), (0.98, 0.3, 0.54), r=0.1), 0.15), k.slab("y", 2.6, 3.25)), "#2a2a32", "Obi", limb="LowerTorso")
+    legwear(k, "#2e3242", 0.5, 2.66, g=0.2, layer="Hakama")
+    skirt(k, "#2e3242", 1.4, 2.66, flare=0.2, g=0.22, open_half=0.0, layer="Hakama")
+    k.paint(I(k.slab("x", -0.06, 0.06), k.slab("y", 1.4, 2.6)), "#24283a", layer="Hakama")
+    boots(k, "#f2efe8", 0.5, sole="#6a4a30", toe=0.62)
+    # the black scabbard at the left hip
+    k.add(k.cap((-1.05, 2.95, -0.75), (-1.12, 2.45, 1.55), 0.12), lambda P: np.where((np.abs(P[:, 2] + 0.45) < 0.08)[:, None], hexc("#c8a040"), hexc("#1a1a20")), "Scabbard", limb="LowerTorso")
+    k.bake_ao()
+
+    w = Kit((0.6, 1.4, -4.4), (2.4, 3.2, 0.8), seed=43)
+    katana(w, length=3.3)
+    w.bake_ao(0.2)
+    return [k, w]
+
+
+BOSSES2 = {"BanditChief": ragmaw, "SpoiledEnsign": velour, "BeastTamer": bristle, "RingMaster": ringmaster,
+           "DepthsWarden": depths_warden, "IronreedTwin": ironreed}
+
+
 BOSSES = {"AxeCaptain": axe_captain, "CaptainConfetti": captain_confetti, "SilentClaw": captain_kurou,
           "ArmadaAdmiral": don_kriex, "SawtoothOverlord": sawtooth, "MistCommodore": commodore_smokar}
+BOSSES.update(BOSSES2)
 
 
 PREVIEW_RIGHT = {"ArmadaAdmiral": 62}  # the big shield-spear: swing the arm wider so the preview shows the body

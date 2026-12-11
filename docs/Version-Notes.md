@@ -6716,3 +6716,11 @@ New version notes go at the END of the remake section.
     (def.cardTheme = false opts out). MarineCadet comic gull chase -> MusicComedy (was CutMusicChase).
     Relic Seeker voiced: CutV_Quill1 / CutV_Quill2 / CutV_NavyOfficer / CutN_RelicSeeker in SheetVoice 133785827664982.
     All 6 uploads Active, moderation Reviewing at upload. No new ElevenLabs credits (offline mastering). Not heard in Studio.
+  * 0.1.453-remake (Studio check #80 of 0.1.431 crew sailors, 4 test sailors added with Admin loyalty "json:{record}"
+    and dismissed after): R15 rigs (CrewRig, anchored root, server Animator replicates), blue CrewBar under every name,
+    one weapon per job (Gunner Slingshot + SlingBag, Carpenter Mallet = Hammer, Cook Cleaver = Sword + scabbard, Rower
+    Oar Staff = StormBaton), drawn in a fight and holstered after; run loop weight follows speed; Dash FX on a 45-stud
+    jump; CrewCommand attack -> stances + Sling_Shoot / Hammer_Smash / Sword_Thrust / Baton_Smash1, Hurt, CrewShot,
+    skill Slam; no errors. Fix: Parkour_Climb played on every 2-stud ground step (8x in 16 s): it now needs a rise
+    above Recruits.Fight.ClimbAt = 2.4 (players auto-step up to GameConfig StepMax 2.3). Not checked: KO pose, deck
+    figure bars. Shots: side-session notes crew-npc-v2/0.1.431-studio-*.jpg.

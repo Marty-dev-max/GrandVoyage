@@ -1249,7 +1249,9 @@ local function followTick(dt)
 								if not g then
 									break
 								end
-								if f.hum and g.Y - f.pos.Y > 1.6 and now - (f.climbAt or 0) > 0.6 then
+								-- 0.1.453: only a real ledge (Fight.ClimbAt, above the players' 2.3 auto step); 2-stud ground
+								-- steps played the climb clip all the time in Studio
+								if f.hum and g.Y - f.pos.Y > Recruits.Fight.ClimbAt and now - (f.climbAt or 0) > 0.6 then
 									f.climbAt = now -- 0.1.431: a pull up the ledge (the player's climb clip)
 									CrewBody.Climb(f)
 								end

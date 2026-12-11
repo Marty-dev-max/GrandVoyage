@@ -39,8 +39,9 @@ R.ProfWeapon = {
 --   SkillEvery s between skills (the weapon's skill clip wound up, SkillMult x damage, SkillRadius splash around the target)
 --   DashFar: further than this from where they want to be = a dash (DashSpeed x walk speed for DashTime s, DashEvery cooldown)
 --   Holster s without a fight = weapon back on the body; ShotSpeed studs/s for the Gunner's pebble
+--   ClimbAt: a step up higher than this plays the climb clip (0.1.453; lower steps are walked like the players' auto step)
 R.Fight = { SkillEvery = 9, SkillMult = 1.8, SkillRadius = 7, SkillWind = 0.55, DashFar = 22, DashSpeed = 2.6, DashTime = 0.35,
-	DashEvery = 2.5, Holster = 8, ShotSpeed = 120, RunAt = 9 }
+	DashEvery = 2.5, Holster = 8, ShotSpeed = 120, RunAt = 9, ClimbAt = 2.4 }
 function R.WeaponOf(r)
 	return R.ProfWeapon[type(r) == "table" and r.prof or ""] or R.ProfWeapon.Rower
 end

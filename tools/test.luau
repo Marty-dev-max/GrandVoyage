@@ -2277,6 +2277,7 @@ do
 	check(Rc.WeaponOf({ prof = "Nope" }) ~= nil, "crew weapon: unknown profession falls back")
 	local F = Rc.Fight
 	check(F and F.SkillEvery > 0 and F.SkillMult > 1 and F.DashSpeed > 1 and F.Holster > 0, "crew fight numbers")
+	check((F.ClimbAt or 0) > 2.3, "crew climb clip only above the 2.3 auto step (0.1.453)")
 	for _, c in ipairs({ "Hurt", "Parkour_Climb", "Loco_SprintStart", "Loco_Run" }) do
 		check(Clips[c] ~= nil, "crew body: missing clip " .. c)
 	end

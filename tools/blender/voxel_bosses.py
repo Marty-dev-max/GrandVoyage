@@ -1408,15 +1408,18 @@ def bristle():
         "......lfllllf.....",
     ], {"b": ("#3a2a20", 1), "w": ("#f4f2ea", 0), "p": ("#121216", 0), "d": (skin_d, 0), "N": (skin, 1),
         "l": ("#8a3a3a", 0), "f": ("#ffffff", 0)}, 0.85, 6.05)
-    # cream hair styled as a bear head: a fluffy round cap with two round ears on top
-    hcol = lambda P: hexc("#f2ece0") * (0.84 + 0.18 * (vnoise(P, 0.09, 121) > 0.5)[:, None])
-    hair = U(k.ell((0, 6.4, 0.08), (1.02, 0.42, 1.0)), k.box((0, 5.75, 0.82), (0.96, 0.55, 0.16), r=0.08))
+    # cream hair styled as a bear head (owner: ears must read): a tidy rounded cap, two big round ear discs standing on
+    # top with darker inner ears, short sideburns
+    hcol = lambda P: hexc("#f2ece0") * (0.9 + 0.1 * (vnoise(P, 0.12, 121) > 0.5)[:, None])
+    hair = U(k.ell((0, 6.38, 0.08), (1.0, 0.34, 0.98)), k.box((0, 5.75, 0.82), (0.96, 0.55, 0.16), r=0.1))
     for sx in (-1, 1):
-        hair = U(hair, k.ball((0.62 * sx, 6.85, 0.1), 0.32), k.box((0.93 * sx, 5.95, 0.1), (0.08, 0.38, 0.6)))
+        hair = U(hair, k.box((0.93 * sx, 5.95, 0.1), (0.08, 0.38, 0.6), r=0.04))
     hair = S(hair, k.box((0, 5.6, -0.95), (0.8, 0.5, 0.2)))
-    k.add(hair - k.noise(0.1, 120) * 0.07, hcol, "Hair", limb="Head", under=True)
+    k.add(hair, hcol, "Hair", limb="Head", under=True)
     for sx in (-1, 1):
-        k.add(k.ball((0.62 * sx, 6.86, -0.18), 0.16), "#d8b8a0", "Hair", limb="Head")
+        ear = U(k.cyl((0.62 * sx, 6.92, 0.12), 0.4, 0.16, axis="z"), k.box((0.62 * sx, 6.62, 0.12), (0.3, 0.12, 0.16)))
+        k.add(ear, hcol, "Hair", limb="Head")
+        k.add(k.cyl((0.62 * sx, 6.94, -0.06), 0.23, 0.04, axis="z"), "#a8786a", "Hair", limb="Head", jit=0.01)
     # brown fur vest on the bare chest with a big cream fur collar and trims
     vest = I(shell(torso_form(k, 0.1), 0.14), k.slab("y", 2.95, 4.8))
     vest = S(vest, I(k.slab("z", -9, 0), k.slab("x", -0.55, 0.55)))
@@ -1514,12 +1517,14 @@ def depths_warden():
         ".....LLLLLLLL.....",
     ], {"b": ("#1a2030", 1), "y": ("#e8e0a0", 0), "p": ("#101014", 0), "d": (skin_d, 0), "g": (skin_d, -1),
         "L": ("#5a6680", 1), "l": ("#1a1e28", 0)}, 0.85, 6.05)
-    # manta-ray head: a flattened wide crown and two broad fins sweeping out and down from the temples (pale undersides)
-    mcol = lambda P: np.where((P[:, 1] < 5.5 - (np.abs(P[:, 0]) - 0.9) * 0.6)[:, None], hexc(skin_l), hexc(skin))
+    # manta-ray head (owner: flat wide ray fins, not pigtails): a flat wide crown plate and two broad wing fins that sweep
+    # out and back from the sides of the head, thin top to bottom, dark on top and pale underneath
+    mcol = lambda P: np.where(((np.abs(P[:, 0]) > 0.95) & ((P[:, 1] - 6.12) + (np.abs(P[:, 0]) - 1.5) * 0.16 < -0.03))[:, None], hexc(skin_l), hexc(skin))
+    k.add(k.box((0, 6.3, 0.12), (1.12, 0.12, 1.0), r=0.06), skin, "Head", limb="Head")
     for sx in (-1, 1):
-        fin = U(k.blade((0.88 * sx, 6.15, 0.05), (1.8 * sx, 5.05, 0.15), 0.95, 0.14, side=(0, 1, 0), taper=0.3),
-                k.blade((0.85 * sx, 6.3, -0.55), (1.15 * sx, 6.0, -1.2), 0.18, 0.1, side=(0, 1, 0), taper=0.3))
-        k.add(fin, mcol, "Head", limb="Head")
+        wing = k.ell((1.5 * sx, 6.12, 0.55), (0.95, 0.17, 1.2), R=rot(0, -28 * sx, -9 * sx))
+        wing = I(wing, np.maximum(-(k.X * sx - 0.86), k.Y - 9))
+        k.add(wing, mcol, "Head", limb="Head")
     # white karate gi: crossed lapels (left over right), short sleeves, black belt with hanging ends, bare feet
     gi = lambda P: np.where((np.abs(P[:, 0] + (P[:, 1] - 4.75) * 0.55) < 0.07)[:, None] & (P[:, 2] < -0.3)[:, None], hexc("#cfc8b8"), hexc("#f4f0e6"))
     top(k, gi, 2.6, 4.8, g=0.06)

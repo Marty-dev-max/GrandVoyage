@@ -174,6 +174,21 @@ local function blocksOf(s, part)
 	s.blocks[part] = list
 	return list
 end
+-- the near end of a part's VISIBLE blocks along `axis` (part space): the lowest rel . axis minus the half extent.
+-- The hidden R15 part is not the block: on VoxelChar the forearm block hangs 1.3 studs off its part centre (0.1.415).
+local function blockTop(part, axis, fallback)
+	local s = getState(part.Parent)
+	local top
+	for _, e in ipairs(s and blocksOf(s, part) or {}) do
+		local r, sz = e.rel, e.size
+		if typeof(sz) == "Vector3" then
+			local ext = math.abs(r.RightVector:Dot(axis)) * sz.X + math.abs(r.UpVector:Dot(axis)) * sz.Y + math.abs(r.LookVector:Dot(axis)) * sz.Z
+			local t = r.Position:Dot(axis) - ext / 2
+			top = top and math.min(top, t) or t
+		end
+	end
+	return top or fallback
+end
 -- take a block over with our own Weld (same offset), so its offset and size can follow the shape
 local function adopt(part, e)
 	if e.weld and e.weld.Parent then
@@ -501,9 +516,9 @@ function LR.Stretch(pose, g, studs, opts)
 	studs = math.max(0, studs)
 	local RB = BounceCfg.Stretch.Rubber
 	local k = (g.len + studs) / math.max(0.1, g.len)
-	-- 0.1.413: scale from the forearm block's TOP end, not the elbow point (which sits inside the block: the bit above it
+	-- 0.1.414/415: scale from the forearm block's TOP end, not the elbow point (which sits inside the block: the bit above it
 	-- grew backward by the same factor and stuck out behind the arm); k still puts the wrist exactly `studs` further out
-	local topAlong = -math.abs(g.lower.Size:Dot(g.dir)) / 2
+	local topAlong = blockTop(g.lower, g.dir, g.mid:Dot(g.dir))
 	local span = math.max(0.1, g.tipAt:Dot(g.dir) - topAlong)
 	k = (span + studs) / span
 	local neck = opts.neck == false and 1 or math.max(RB.MinThick, (1 / k) ^ RB.Neck) -- (Gear 3 giant arms stay fat)
@@ -570,7 +585,7 @@ function LR.Rope(pose, g, target, k, opts)
 		or (aa.X >= aa.Z and Vector3.new(math.sign(ax.X), 0, 0) or Vector3.new(0, 0, math.sign(ax.Z)))
 	local su = math.max(0, (E - S).Magnitude - g.upperLen)
 	-- scaled from the block's top end (0.1.413: the shoulder point sits inside the block, the bit above it grew backward)
-	local uTop = -math.abs(g.upper.Size:Dot(uA)) / 2
+	local uTop = blockTop(g.upper, uA, g.upperPivot:Dot(uA))
 	local uSpan = math.max(0.1, (g.upperPivot + g.upperDir * g.upperLen):Dot(uA) - uTop)
 	local ku = (uSpan + su) / uSpan
 	pose.parts[g.upper.Name] = { m = mAxis(uA, ku, thick), pivot = uA * uTop, skin = skin > 0 and skin or nil }

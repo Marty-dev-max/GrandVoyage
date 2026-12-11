@@ -6074,3 +6074,6 @@ New version notes go at the END of the remake section.
     grew backward by the same factor and stuck out behind the arm (a rod poking out of the back; the 0.1.390 plank had it
     too). Both now scale from the block TOP end along the axis (topAlong = -|Size . axis| / 2), with k / ku chosen so the
     wrist / elbow still lands exactly `studs` further out.
+  * 0.1.415-remake (bounce lane, Studio 12 Dec): 0.1.414 took the block top end from the hidden R15 part size, but the
+    VoxelChar forearm block hangs 1.3 studs off its part centre, so the stretched forearm started past the hand. LimbRig
+    blockTop(part, axis) now reads the real VoxelBody block entries (rel offset + saved size) for LR.Stretch and LR.Rope.

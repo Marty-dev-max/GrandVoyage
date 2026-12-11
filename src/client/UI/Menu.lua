@@ -663,7 +663,11 @@ local function pickCard(parent, order, spec, onPick)
 	local body = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 76), Size = UDim2.new(1, -24, 1, -82), Parent = card })
 	UI.List(body, Enum.FillDirection.Vertical, 6)
 	for i, l in ipairs(spec.lines) do
-		label(body, l[1], l[4] or 10, l[2], { Size = UDim2.new(1, 0, 0, l[3]), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i })
+		local t = label(body, l[1], l[4] or 10, l[2], { Size = UDim2.new(1, 0, 0, l[3]), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i })
+		if i == 1 and scaleObj and scaleObj.Scale < 0.6 then
+			-- 0.1.383 (phone): the flavour story is not grown (MENU_TEXT) on small screens so the perk / limit stay on the card
+			t:SetAttribute("MenuGrown", true)
+		end
 	end
 	local hit = New("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 5, Parent = card })
 	hit.Activated:Connect(function()

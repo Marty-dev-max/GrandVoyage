@@ -19,13 +19,33 @@
   "id": "108314272287490",
   "sha1": "0dc3231a46da1a3a7566f207075dfe77e403fb7e"
  },
+ "Boss_BanditChief": {
+  "id": "103970671253437",
+  "sha1": "a265d0e3c87b172bf40c6d5765d1d171d9c6e023"
+ },
+ "Boss_BeastTamer": {
+  "id": "122553719590293",
+  "sha1": "434f69fa1d74ab3ba7cd97d79fa215ab54bf7e02"
+ },
  "Boss_CaptainConfetti": {
   "id": "104705810620639",
   "sha1": "54aea5c884cc7028d848d573d350d4bde1f20dd1"
  },
+ "Boss_DepthsWarden": {
+  "id": "128572421726140",
+  "sha1": "61a71e51e9ef82014c783c0aef70fbc06757cd0d"
+ },
+ "Boss_IronreedTwin": {
+  "id": "134577385148905",
+  "sha1": "012a06b8114e17b308a1d74ca599687b3520d620"
+ },
  "Boss_MistCommodore": {
   "id": "118305164372095",
   "sha1": "9742d2ee6003827c069781b4294d0434fa41dba8"
+ },
+ "Boss_RingMaster": {
+  "id": "134604021947350",
+  "sha1": "c2a49de43dea715811161d05dcc8064529b92313"
  },
  "Boss_SawtoothOverlord": {
   "id": "123153396272255",
@@ -34,6 +54,10 @@
  "Boss_SilentClaw": {
   "id": "108656600528821",
   "sha1": "dcba7df66aba86bc7bb638388704305be9d5c1ee"
+ },
+ "Boss_SpoiledEnsign": {
+  "id": "138764347424351",
+  "sha1": "5d2ebbb2e3735c6f2d250b8018df38767e162c4a"
  },
  "Env_Boulder_1": {
   "id": "128828294577189",

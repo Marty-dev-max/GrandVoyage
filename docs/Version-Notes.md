@@ -6148,3 +6148,12 @@ New version notes go at the END of the remake section.
     west of Daybreak) joined at ~64 s (-45 cannon hits + leak ticks). Fix: the intro camera went under the sea while
     the serpent was still rising (dark blue frames): BossIntro clamps the shot's base to SeaLevel and the camera to
     SeaLevel + BossCine.above (6).
+  * 0.1.421-remake (boss kits lane): boss model kits SET 2 (owner: "แก้หูหมีกับครีบก่อน แล้วอัปโหลดเลย"):
+    BanditChief Ragmaw (Higuma look: black beard, scar, fur-mantle cloak, curved dao), SpoiledEnsign Velour (Helmeppo: blond
+    bowl cut, slit shades, purple suit, basket-guard sabre), BeastTamer Bristle (Mohji: cream bear-head hair with two round
+    ear discs + darker inner ears, fur vest, whip), RingMaster (Cabaji: striped scarf, green coat, katana), DepthsWarden
+    (Kuroobi: flat wide ray head, broad flat ray-wing fins sweeping out and back, pale underside; owner said the old fins
+    read as pigtails; white gi), IronreedTwin Master Ironreed (Koshiro: grey ponytail, round glasses, kimono + hakama,
+    katana + scabbard). IronreedPhantom shares Boss_IronreedTwin: BossKit.Kit now looks the kit up by its asset name
+    (Boss_<Key> -> Assets.Bosses.<Key>), so BossModels.Kits may point two monster ids at one kit. No reference images
+    existed for set 2 (boss_sheet.py takes an empty reference). 6 GLBs uploaded through Studio MCP, all Approved.

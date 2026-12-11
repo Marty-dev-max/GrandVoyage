@@ -16,6 +16,14 @@ B.Kits = {
 	SawtoothOverlord = "Boss_SawtoothOverlord",
 	MistCommodore = "Boss_MistCommodore",
 	PeerlessHawk = "Boss_PeerlessHawk", -- 0.1.417 secret duel boss (tools/blender/voxel_hawk.py, SecretBossService)
+	-- 0.1.421 set 2
+	BanditChief = "Boss_BanditChief",
+	SpoiledEnsign = "Boss_SpoiledEnsign",
+	BeastTamer = "Boss_BeastTamer",
+	RingMaster = "Boss_RingMaster",
+	DepthsWarden = "Boss_DepthsWarden",
+	IronreedTwin = "Boss_IronreedTwin",
+	IronreedPhantom = "Boss_IronreedTwin", -- same character as IronreedTwin, shares the kit
 }
 
 -- the asset name of a monster's kit, or nil

@@ -4,7 +4,7 @@
 --     opening's sides (models LeafL / LeafR, PrimaryPart "Hinge" = the pivot) + two guards standing outside.
 --     The server keeps the leaves closed-posed and NOT collidable; every client swings them for itself and makes them
 --     collide locally while they are shut for it (Controllers/TownGates). So each player sees the gate as it is for them.
---   * Player attribute Gate_<id> = why you are barred ("wanted" / "hostile" / "night") or nil; gate model attribute
+--   * Player attribute Gate_<id> = why you are barred ("wanted" / "hunted" / "hostile" / "night") or nil; gate model attribute
 --     Night = the gate is on its night watch (shut, opened by the guard for allowed people walking up).
 --   * Server check every Gate.Check s: a barred player who crosses the gate line from outside to inside is put back
 --     outside (MoveGuard grace) + a guard shouts. Going OUT is always allowed (the Brig is inside Conch Bay's walls).
@@ -162,6 +162,7 @@ local function barred(player, g, night)
 		wanted = bounty >= ((GameConfig.PvPOpen and GameConfig.PvPOpen.ForceBounty) or 20000),
 		tier = player:GetAttribute("RepTier_" .. faction) or 0,
 		member = player:GetAttribute("Faction") == faction,
+		hunted = R.HuntService ~= nil and R.HuntService.HuntedBy(player, faction),
 	})
 end
 

@@ -5856,3 +5856,32 @@ New version notes go at the END of the remake section.
     bosses built with MF.VoxelMonster in the plaza + the 3 slingshots and 7 famed swords: shots in side-session-notes
     0.1.395-studio-*.jpg. Console: no game errors (new Kabuto texture said "being generated" for a minute after the
     upload; rbxassetid 203785492 type mismatch is older). Depths Warden: the Tidekin race keeps its pale blue skin.
+  * 0.1.397-remake: Relic Seeker drawback (owner: "ทำให้ Origin Relic seeker มันมีข้อเสีย โดนทหารเรือไล่ล่าด้วยเมื่อพบเห็น").
+    Marines hunt a Relic Seeker on sight. All rules are data in `Config/Origins` RelicSeeker.hunt (any Origin may get a
+    `hunt` table); `Services/HuntService` answers "hunted now, how hard" (cached 0.5 s per player, player attrs Hunted =
+    heat name, HuntSafe = safe | home | pardoned, Spotted = server time the SPOTTED state ends).
+    - Hunters: land fighters with `Factions.Of[id] == "Marine"` (Navy Raider, Hulk Jailer / Warden, rogue Conch Bay
+      Marines, Elite Marine, Mist Squad...; bosses keep their own logic) + Marine NPC ships. MobBrain: `wantsFight` is
+      true for a hunter even if the monster is peaceful (Navy Raiders); `sees` uses max(Factions.SightMult, heat.sight);
+      `spotted` shouts a hunt line, marks `mob.huntOf` and calls HS.Spot. Conqueror fear still cows weak hunters.
+    - Breaking pursuit: `MobBrain.HuntStep` (MonsterService fight step) drops a hunt chase after heat.lose s out of the
+      hunter's sight (clear line vs workspace.World AND within 1.25 x its hunt sight), at once when the player is safe /
+      pardoned ("..."), and the normal leash (zone radius + 70) still applies. Once the player hurts that hunter it is a
+      normal fight (no lose timer). Allies the hunter calls in (OnProvoke) chase normally.
+    - Heat by level (sight x monster sight, lose s, ship x NPC ship spotting range 340): Lv1 Rumoured 1.0 / 4 / 1.0,
+      Lv10 Sought 1.35 / 7 / 1.2, Lv25 Hunted 1.7 / 10 / 1.4. levelGap 10: a hunter more than 10 levels above you
+      ignores you (a Lv1 is only chased by Lv<=11 Marines). spottedFor 6 s after the last hunter lost sight.
+    - Safe: the home island (Inkwell Isle, Islands `origin`) below Lv.10 or while TutorialService.Safe; the hub plazas
+      (PvPOpen.SafeZones, PvPService.SafeZones). Pardon: Marine standing Friendly+ (RepTier_Marine >= 1: arrests,
+      sinking pirates, enlisting's JoinBonus) or Faction == Marine. Disguises: planned, not built.
+    - Bounty: separate system. A bounty still lowers Marine standing (Factions.BountyPer); at Hostile- the grudge
+      ("IT'S YOU!", no lose timer) wins. Being hunted adds no bounty; killing a hunter costs standing as usual
+      (Gain.Kill Marine -3, rogue Marines count as Rogue).
+    - Ships: ShipService NPC target pick stretches 340 by HS.ShipMult for a hunted captain; the SPOTTED warning stays up
+      while a Marine ship within 520 targets them. Gates: LivingWorld.GateBarred `hunted` (Conch Bay Garrison bars a
+      hunted non-member, GateLines.hunted).
+    - Client `Controllers/RelicHunt`: push HuntSpotted = red notice "SPOTTED! <HUNTER> IS AFTER YOU" + MobAlert + low
+      Bell + red edge pulse; HUD tag top-centre "SPOTTED BY THE MARINES / Break their line of sight - <HEAT>" while
+      Spotted; push HuntLost = toast (lost trail / safe here / pardoned). The hunter's "!" is the usual Provoke MobAlert.
+    - Origin card `limit` now starts with "HUNTED: ..." (the 10% damage malus to Lv.20 is kept). tools/test.luau
+      checks the hunt table, the card text and the gate rule.

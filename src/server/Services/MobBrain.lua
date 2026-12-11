@@ -220,9 +220,27 @@ local function inCone(mob, root)
 	return off.Unit:Dot(look.Unit) >= math.cos(math.rad(A.SightHalf))
 end
 
--- L2: a hostile faction spots you from farther (Factions.SightMult by RepTier)
+-- 0.1.397: does this monster hunt this player (a Relic Seeker seen by Marines, Services/HuntService)? -> heat, hunt
+local function huntHeat(mob, pl)
+	local HS = R.HuntService
+	if not HS then
+		return nil
+	end
+	local ok, heat, hunt = pcall(HS.Hunts, mob, pl)
+	if ok then
+		return heat, hunt
+	end
+	return nil
+end
+
+-- L2: a hostile faction spots you from farther (Factions.SightMult by RepTier); a hunter by its heat (the larger)
 local function sees(mob, pl, root)
-	local sight, near = sightOf(mob, Factions.SightMult[MS.RepTier(mob, pl)])
+	local mult = Factions.SightMult[MS.RepTier(mob, pl)]
+	local heat = huntHeat(mob, pl)
+	if heat then
+		mult = math.max(mult or 1, heat.sight)
+	end
+	local sight, near = sightOf(mob, mult)
 	local d = flat(root.Position - mob.root.Position).Magnitude
 	if d <= near then
 		return true, d
@@ -252,15 +270,60 @@ function wantsFight(mob, pl)
 	if MS.CowedBy(mob, pl) then
 		return false
 	end
-	return mob.def.aggro or MS.RepTier(mob, pl) <= -1
+	-- 0.1.397: a hunter (Marine) fights a hunted Relic Seeker on sight, even when it is normally peaceful
+	return mob.def.aggro or MS.RepTier(mob, pl) <= -1 or huntHeat(mob, pl) ~= nil
 end
 
--- a grudge: "IT'S YOU!" the first time it spots you
+-- a grudge: "IT'S YOU!" the first time it spots you. 0.1.397: a hunter shouts its hunt line instead, marks the chase
+-- as a hunt (B.HuntStep may give it up) and the player gets the SPOTTED warning
 function spotted(mob, pl)
+	local heat, hunt = huntHeat(mob, pl)
+	if heat then
+		mob.huntOf, mob.huntSeenAt = pl, nil
+		pcall(R.HuntService.Spot, pl, mob.def.name)
+	end
 	if MS.RepTier(mob, pl) <= -1 and mob.grudgeSaid ~= pl then
 		mob.grudgeSaid = pl
 		say(mob, "IT'S YOU!")
+	elseif heat and mob.huntSaid ~= pl then
+		mob.huntSaid = pl
+		say(mob, R.HuntService.Line(hunt, "shouts") or "!")
 	end
+end
+
+-- 0.1.397: a hunt chase (started by spotted) goes on while the hunter keeps the player in sight. Out of its sight
+-- (line of sight or range) for heat.lose s, or the player safe / pardoned = it gives up (returns false: the caller
+-- drops the target). Once the player has hurt it, it is a normal fight (no lose timer).
+function B.HuntStep(mob, troot, now)
+	local pl = mob.huntOf
+	if not pl then
+		return true
+	end
+	if pl ~= mob.target or (mob.damageBy and (mob.damageBy[pl] or 0) > 0) then
+		mob.huntOf = nil
+		return true
+	end
+	local heat, hunt = huntHeat(mob, pl)
+	if not heat then
+		mob.huntOf = nil
+		say(mob, "...")
+		return false -- safe zone, home island, pardoned
+	end
+	local sight = sightOf(mob, heat.sight)
+	local d = flat(troot.Position - mob.root.Position).Magnitude
+	if d <= sight * 1.25 and clearLine(mob, troot) then
+		mob.huntSeenAt = now
+		pcall(R.HuntService.Spot, pl, mob.def.name)
+		return true
+	end
+	mob.huntSeenAt = mob.huntSeenAt or now
+	if now - mob.huntSeenAt >= heat.lose then
+		mob.huntOf, mob.huntSeenAt = nil, nil
+		say(mob, R.HuntService.Line(hunt, "lost") or "?")
+		Net.FX("MobAlert", { model = mob.model, text = "?" }, mob.root.Position, 200)
+		return false
+	end
+	return true
 end
 
 -- Friendly+: a monster of your friends' faction that sees you says hello now and then

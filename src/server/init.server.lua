@@ -61,6 +61,7 @@ local order = {
 	"WelcomeService", -- O7: outsiders landing on Rumhold / Bastion Rock meet a gang (Config/Welcome)
 	"TutorialService", -- C3 (0.1.219): the Tutorial on the Origin islands (Config/Tutorial)
 	"MarineService",
+	"HuntService", -- 0.1.397: Marines hunt a Relic Seeker on sight (Config/Origins RelicSeeker.hunt)
 	"WallWardService", -- the Crimson Wall Ward (Config/Council WallWard, docs/Plan-Council.md sec 7)
 	"CouncilService", -- 0.1.129: the Tidecrown Sovereign + the Elder Tides (Config/Council, docs/Plan-Council.md)
 }

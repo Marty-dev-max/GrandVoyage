@@ -2571,6 +2571,44 @@ do
 	end
 	print("  frontal hitboxes + skill archetypes (0.1.365):", errors == before)
 end
+-- 0.1.397-remake: Marines hunt a Relic Seeker on sight (Config/Origins RelicSeeker.hunt, Services/HuntService)
+do
+	local before = errors
+	local Origins = req(Shared.Config.Origins)
+	local Fac = req(Shared.Config.Factions)
+	local LW = req(Shared.Config.LivingWorld)
+	local hunted = 0
+	for id, o in pairs(Origins.List) do
+		local h = o.hunt
+		if h then
+			hunted += 1
+			check(Fac.Info[h.faction] ~= nil, "hunt faction exists: " .. id)
+			check(type(h.homeSafeUntil) == "number" and type(h.levelGap) == "number" and type(h.pardonTier) == "number" and h.spottedFor > 0, "hunt numbers: " .. id)
+			check(#h.heat >= 1 and h.heat[1].from == 1, "hunt heat starts at Lv.1: " .. id)
+			for i, row in ipairs(h.heat) do
+				check(row.sight >= 1 and row.lose > 0 and row.ship >= 1 and type(row.name) == "string", "hunt heat row " .. i .. ": " .. id)
+				if i > 1 then
+					local prev = h.heat[i - 1]
+					check(row.from > prev.from and row.sight >= prev.sight and row.lose >= prev.lose, "hunt heat grows with level: " .. id)
+				end
+			end
+			check(#h.shouts > 0 and #h.lost > 0, "hunt lines: " .. id)
+			check(Islands.ById[o.island] ~= nil and Islands.ById[o.island].origin == id, "hunt home island: " .. id)
+			check(string.find(o.limit, "HUNTED", 1, true) ~= nil, "the Origin card states the hunt: " .. id)
+			local hunters = 0
+			for _, f in pairs(Fac.Of) do
+				if f == h.faction then
+					hunters += 1
+				end
+			end
+			check(hunters > 0, "the hunt faction has land fighters: " .. id)
+		end
+	end
+	check(Origins.List.RelicSeeker.hunt ~= nil and hunted == 1, "only the Relic Seeker is hunted")
+	check(LW.GateBarred({ hunted = true }) == "hunted" and LW.GateBarred({ hunted = true, member = true }) == nil, "gates bar the hunted (not members)")
+	check(LW.GateLines.hunted ~= nil and #LW.GateLines.hunted > 0, "gate lines for the hunted")
+	print("  Relic Seeker hunt (0.1.397):", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

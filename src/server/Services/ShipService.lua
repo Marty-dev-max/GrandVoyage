@@ -4012,16 +4012,27 @@ local function npcThink(ship, now)
 		end
 	end
 	if not ship.target and not def.passive and not ship.consortOf then
-		local best, bestD = nil, 340
+		local best, bestD = nil, math.huge
 		for _, s in pairs(ships) do
 			if s ~= ship and not s.sinking and (s.owner or s.npc) and hostile(ship, s) then
 				local d = flat(s.root.Position, pos)
-				if d < bestD then
+				-- 0.1.397: a hunted captain (Relic Seeker vs the Marines, Services/HuntService) is spotted from farther
+				local range = 340
+				if s.owner and R.HuntService then
+					local okH, m = pcall(R.HuntService.ShipMult, s.owner, def.faction)
+					range = 340 * (okH and m or 1)
+				end
+				if d < range and d < bestD then
 					best, bestD = s, d
 				end
 			end
 		end
 		ship.target = best
+	end
+	-- 0.1.397: a hunted captain gets (and keeps) the SPOTTED warning while this ship is on them
+	if ship.target and ship.target.owner and R.HuntService and flat(ship.target.root.Position, pos) < 520
+		and R.HuntService.HuntedBy(ship.target.owner, def.faction) then
+		pcall(R.HuntService.Spot, ship.target.owner, def.name or "A Marine ship")
 	end
 	local desired
 	local throttle = 0.55

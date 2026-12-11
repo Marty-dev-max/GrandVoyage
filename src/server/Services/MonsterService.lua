@@ -1880,6 +1880,14 @@ local function step(mob, now)
 			ok, troot = validTarget(mob, mob.target)
 		end
 	end
+	-- 0.1.397: a Marine hunting a Relic Seeker gives up once it lost sight of them long enough (MobBrain.HuntStep)
+	if ok and troot and mob.huntOf and not Brain.HuntStep(mob, troot, now) then
+		mob.target = nil
+		ok, troot = false, nil
+		if mob.hum then
+			Nav.Halt(mob)
+		end
+	end
 	if def.serpent and not mob.chain and mob.hum then
 		serpentInit(mob)
 		if mob.opts.seaBoss then

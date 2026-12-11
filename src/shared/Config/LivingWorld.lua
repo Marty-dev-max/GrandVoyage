@@ -59,16 +59,21 @@ LW.Gate = {
 LW.GateLines = {
 	wanted = { "HALT! Your face is on our wall, pirate. Not one step further.", "Wanted folk don't pass this gate.", "Turn around before we fetch the shackles!" },
 	hostile = { "You're not welcome here. Move along.", "The garrison remembers you. Off with you!" },
+	hunted = { "You! The Inkwell reader! Orders say you don't pass.", "Scholars from Inkwell are wanted by the World Government. Halt!" }, -- 0.1.397 Relic Seeker hunt
 	night = { "Gates are shut for the night. Come back at dawn.", "Who goes there? ...Not at this hour, stranger.", "Curfew! Nobody gets in after dark." },
 	open = { "Evening. Go on through.", "Pass, friend.", "Mind your step, it's dark." },
 	push = "The guards shove you back out of the gate!",
 }
 
 -- why the guards bar this player at this gate, or nil = they let you through.
--- o = { night, wanted, tier = RepTier_<gate faction> (-2..2), member = your Faction is the gate's faction }
+-- o = { night, wanted, tier = RepTier_<gate faction> (-2..2), member = your Faction is the gate's faction,
+-- hunted = the gate's faction hunts you right now (0.1.397: Relic Seeker vs the Marines, Services/HuntService) }
 function LW.GateBarred(o)
 	if o.wanted and not o.member then
 		return "wanted"
+	end
+	if o.hunted and not o.member then
+		return "hunted"
 	end
 	if not o.member and (o.tier or 0) <= -1 then
 		return "hostile"

@@ -59,10 +59,42 @@ O.List = {
 		color = Color3.fromRGB(190, 140, 240),
 		story = "You read the old tide-script at the Inkwell archive, until a Navy raid, on orders from the World Government, took every book in it.",
 		perk = "Chests and dungeons give +30% EXP and Doubloons",
-		limit = "Deals 10% less damage until Lv.20",
+		limit = "HUNTED: Marines who see you attack on sight (break their line of sight to lose them; safe on Inkwell Isle until Lv.10 and in town plazas). Deals 10% less damage until Lv.20",
 		island = "InkwellIsle",
 		npc = "Shop", -- the Librarian inside the Inkwell library
 		mult = { chestExp = 1.3, chestBeli = 1.3, damage = 0.9, damageUntil = 20 },
+		-- 0.1.397 (owner: "Origin Relic Seeker must have a drawback: the Marines hunt you when they see you").
+		-- Read by Services/HuntService (+ MobBrain senses, ShipService NPC targets, TownGateService). Any Origin may
+		-- carry a `hunt` table; only this one does. Rules (docs/Version-Notes.md 0.1.397):
+		--   * Who hunts: land fighters of `faction` (Config/Factions.Of: Navy Raiders, Hulk Jailers, rogue + elite
+		--     Marines, Mist Squad...) and that faction's NPC ships. Bosses keep their own logic.
+		--   * Seeing = the normal monster sight (cone + clear line of sight, all-round up close) x heat.sight.
+		--     A hunter that sees you turns hostile even if it is normally peaceful, shouts, "!" over its head,
+		--     and you get the SPOTTED warning (banner + alarm + HUD tag) while any hunter keeps you in sight.
+		--   * Breaking pursuit: out of its sight (line of sight or range) for heat.lose s, out of its patrol leash,
+		--     a safe zone, or a pardon. Once you hit a hunter it is a normal fight (it chases to its leash).
+		--   * Level scaling: heat by your level; a hunter more than levelGap levels above you does not bother
+		--     (so a Lv.1 is only chased by low Marines); the home island is safe below homeSafeUntil and during
+		--     the training (TutorialService.Safe).
+		--   * Pardon: Marine standing Friendly or better (RepTier_Marine >= pardonTier: arrests, sinking pirates,
+		--     enlisting) or being a Marine. Disguises are planned, not built.
+		--   * Bounty: separate. A bounty still lowers Marine standing (Config/Factions BountyPer); a grudge (Hostile-)
+		--     chases without the lose timer. Being hunted adds no bounty; killing hunters costs standing as usual.
+		hunt = {
+			faction = "Marine",
+			homeSafeUntil = 10, -- the Origin's home island (Inkwell Isle) is safe below this level
+			levelGap = 10, -- a hunter more than this many levels above you leaves you alone
+			pardonTier = 1, -- Marine standing at or above this (Friendly) ends the hunt
+			spottedFor = 6, -- s the SPOTTED tag stays after the last hunter lost sight of you
+			heat = { -- the last row whose `from` your level reaches. sight = x monster sight, lose = s out of sight
+				-- before a hunter gives up, ship = x NPC ship spotting range (340 studs)
+				{ from = 1, name = "Rumoured", sight = 1.0, lose = 4, ship = 1.0 },
+				{ from = 10, name = "Sought", sight = 1.35, lose = 7, ship = 1.2 },
+				{ from = 25, name = "Hunted", sight = 1.7, lose = 10, ship = 1.4 },
+			},
+			shouts = { "RELIC SEEKER!", "THE INKWELL READER!", "SEIZE THE SCHOLAR!", "ORDERS FROM ABOVE: TAKE THEM!" },
+			lost = { "Lost them...", "Where did they go?", "Spread out!" },
+		},
 	},
 }
 for id, o in pairs(O.List) do

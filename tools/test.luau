@@ -945,6 +945,9 @@ do
 	for _, dr in ipairs(T.drops or {}) do
 		check(ItemDB.Get(dr[1]) ~= nil, "FirstSail.Tune drop exists: " .. tostring(dr[1]))
 	end
+	-- 0.1.398 (owner): the first-sail serpent opens with the boss cinematic (bars, zoom, name) and holds attacks 3 s
+	local Cine = req(Shared.Config.BossCine).Get(F.Monster)
+	check(Cine.freeze == 3 and Cine.nameAt < Cine.freeze and Cine.zoomIn > 0 and Cine.bars > 0 and Cine.bars < 0.25, "BossCine for the first-sail serpent: 3 s hold, name before the fight")
 	local navC = req(Shared.Config.GameConfig).MobAI.Nav
 	check(navC.CastLen and navC.CastLen > 0 and navC.CastLen < 1024, "MobNav CastLen under the 1024-stud Spherecast limit")
 end

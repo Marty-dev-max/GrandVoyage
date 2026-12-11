@@ -9,6 +9,8 @@ local UI = require(script.Parent.Parent.UI.UIKit)
 local Audio = require(script.Parent.Audio)
 local State = require(script.Parent.Parent.State)
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
+local BossCine = require(ReplicatedStorage.Shared.Config.BossCine)
+local RunService = game:GetService("RunService")
 
 local BossIntro = {}
 local New, Tween, T = UI.New, UI.Tween, UI.Theme
@@ -18,8 +20,82 @@ local SEA_NEAR = 320 -- a sea boss wakes for ships within its wakeRadius (150) a
 local seen = setmetatable({}, { __mode = "k" })
 local playing = false
 
+-- 0.1.398 (owner): the cinematic opening (Config/BossCine): black bars slide in top + bottom, the camera glides onto
+-- the boss and follows it while it rears up. Returns the "back" function: camera glides back to the player, bars out.
+local function cineOpen(gui, model, c)
+	local barT = New("Frame", { Name = "CineTop", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, c.bars), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 0, Parent = gui })
+	local barB = New("Frame", { Name = "CineBottom", AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, c.bars), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 0, Parent = gui })
+	Tween(barT, c.barsIn, { AnchorPoint = Vector2.new(0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	Tween(barB, c.barsIn, { AnchorPoint = Vector2.new(0, 1) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local cam = workspace.CurrentCamera
+	local char = Players.LocalPlayer.Character
+	local proot = char and char:FindFirstChild("HumanoidRootPart")
+	local cam0, fov0 = cam.CFrame, cam.FieldOfView
+	local off0 = proot and (cam0.Position - proot.Position) or Vector3.zero
+	local type0 = cam.CameraType
+	cam.CameraType = Enum.CameraType.Scriptable
+	local function shot()
+		local cf, size = model:GetBoundingBox()
+		local base = cf.Position - Vector3.new(0, size.Y / 2, 0)
+		local look = base + Vector3.new(0, size.Y * c.lookAt, 0)
+		local from = proot and proot.Position or cam0.Position
+		local dir = Vector3.new(from.X - base.X, 0, from.Z - base.Z)
+		dir = dir.Magnitude > 0.5 and dir.Unit or Vector3.xAxis
+		local side = Vector3.new(-dir.Z, 0, dir.X)
+		local pos = base + (dir * (1 - c.side) + side * c.side).Unit * c.dist + Vector3.new(0, c.height + size.Y * 0.25, 0)
+		return CFrame.lookAt(pos, look)
+	end
+	local mode, t0, from = "in", os.clock(), cam0
+	local conn = RunService.RenderStepped:Connect(function()
+		if not model.Parent then
+			mode = "back"
+		end
+		local k
+		local goal
+		if mode == "in" then
+			k = math.clamp((os.clock() - t0) / c.zoomIn, 0, 1)
+			k = 1 - (1 - k) ^ 3
+			goal = model.Parent and shot() or from
+			cam.CFrame = from:Lerp(goal, k)
+			cam.FieldOfView = fov0 + (c.fov - fov0) * k
+		elseif mode == "back" then
+			k = math.clamp((os.clock() - t0) / c.back, 0, 1)
+			k = k * k * (3 - 2 * k)
+			local p = proot and proot.Parent and (proot.Position + off0) or cam0.Position
+			goal = CFrame.new(p) * cam0.Rotation
+			cam.CFrame = from:Lerp(goal, k)
+			cam.FieldOfView = c.fov + (fov0 - c.fov) * k
+		end
+	end)
+	local done = false
+	local function finish()
+		if done then
+			return
+		end
+		done = true
+		conn:Disconnect()
+		cam.FieldOfView = fov0
+		cam.CameraType = type0 == Enum.CameraType.Scriptable and Enum.CameraType.Custom or type0
+	end
+	return function()
+		if mode == "back" or done then
+			return
+		end
+		from, t0, mode = cam.CFrame, os.clock(), "back"
+		Tween(barT, c.barsIn, { AnchorPoint = Vector2.new(0, 1) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		Tween(barB, c.barsIn, { AnchorPoint = Vector2.new(0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		task.delay(c.back, finish)
+		task.delay(math.max(c.back, c.barsIn) + 0.05, function()
+			barT:Destroy()
+			barB:Destroy()
+		end)
+	end, finish
+end
+
 local function play(model)
 	playing = true
+	local cineId = model:GetAttribute("CineFor") == Players.LocalPlayer.UserId and model:GetAttribute("CineId")
+	local cine = cineId and BossCine.Get(cineId)
 	local mon = Monsters[model:GetAttribute("MonsterId") or ""]
 	local name = string.upper(mon and mon.name or model.Name)
 	local lvl = model:GetAttribute("Level") or (mon and mon.level) or 1
@@ -93,6 +169,13 @@ local function play(model)
 	local sub = UI.Text(holder, "BOSS  •  Lv." .. lvl, 22, Color3.fromRGB(255, 220, 120), "Display", { Position = UDim2.fromOffset(0, 80), Size = UDim2.new(1, 0, 0, 28), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextTransparency = 1 })
 	New("UIStroke", { Color = T.Edge, Thickness = 3, Parent = sub })
 
+	-- 0) 0.1.398 cinematic (only for the player whose first sail woke it): bars + camera onto the boss first
+	local cineBack
+	if cine then
+		cineBack, BossIntro.cineFinish = cineOpen(gui, model, cine)
+		task.wait(cine.nameAt)
+	end
+
 	-- 1) SLAM: drops in from huge, a hard boom, the screen jolts
 	Tween(band, 0.15, { BackgroundTransparency = 0 })
 	Tween(hs, 0.16, { Scale = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -114,6 +197,9 @@ local function play(model)
 	Tween(hs, 0.45, { Scale = 0.55 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 	Tween(sub, 0.3, { TextTransparency = 1 })
 	task.wait(0.45)
+	if cineBack then
+		cineBack() -- the name is at the top: camera back to the player, bars out (the fight starts at cine.freeze)
+	end
 
 	-- 3) the health bar slides in under it and fills from 0 to full
 	local barBox = New("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(1.6, 0, 0, 162), Size = UDim2.fromOffset(520, 30), BackgroundColor3 = T.PanelDeep, Parent = root })
@@ -226,6 +312,9 @@ function BossIntro.Start()
 								if not fine then
 									-- never leave the music muted or the next intro blocked
 									warn("[BossIntro]", err)
+									if BossIntro.cineFinish then
+										pcall(BossIntro.cineFinish) -- never leave the camera stuck on the boss
+									end
 									State.bossIntroUntil = 0
 									State.bossBar = nil
 									State.lastBoss = os.clock()

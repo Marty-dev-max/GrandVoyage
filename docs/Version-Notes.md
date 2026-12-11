@@ -6181,3 +6181,8 @@ New version notes go at the END of the remake section.
       senses you without a line of sight (old MobBrain rule), so hiding right under / beside it does not work.
     - Console: no game errors (the old rbxassetid 203785492 type mismatch only). Not checked: Marine NPC ships and
       the Conch Bay gate `hunted` bar.
+  * 0.1.424-remake: Origin tutorial PvP safety works (coordinator, before the friend playtest publish). PvPService.Init
+    looped `ipairs(Islands)` (the config is { List, ById }: originIslands stayed empty) and PvP.TutorialSource was a
+    stub returning false, so PvPOpen.OriginTutorialSafe never applied. Now Islands.List + TutorialSource =
+    TutorialService.Safe (p.tut.safe, the no-death training): a player in the training on an Origin home island is
+    PvP-protected (PvP.SafeReason "Tutorial"). Not checked in Studio (OWNER PUBLISH active).

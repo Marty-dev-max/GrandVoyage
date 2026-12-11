@@ -33,9 +33,10 @@ local forceRules = {} -- { name, fn(player) -> reason }
 local safeZones = {} -- { center = Vector2, radius, name }
 local originIslands = {}
 
--- hook for the Origin tutorial (not built yet): set it to fn(player) -> true while that player is in the tutorial
-PvP.TutorialSource = function()
-	return false
+-- fn(player) -> true while that player is in the Origin tutorial. 0.1.424: wired to TutorialService.Safe (the
+-- no-death training, p.tut.safe); it was a stub that always said false
+PvP.TutorialSource = function(player)
+	return R ~= nil and R.TutorialService ~= nil and R.TutorialService.Safe(player)
 end
 
 function PvP.Init(registry)
@@ -53,7 +54,7 @@ function PvP.Init(registry)
 			table.insert(safeZones, { center = Vector2.new(isl.x, isl.z or 0) + off, radius = z.radius * S, name = isl.name })
 		end
 	end
-	for _, isl in ipairs(Islands) do
+	for _, isl in ipairs(Islands.List) do -- 0.1.424: the config is { List, ById } (ipairs(Islands) found none)
 		if isl.origin then
 			table.insert(originIslands, isl)
 		end

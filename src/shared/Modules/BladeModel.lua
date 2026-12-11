@@ -5,7 +5,7 @@
 -- their center like the old SwordSheathed / Scabbard meshes.
 -- spec = { form = "Katana" | "Cutlass" | "Wooden" | "Axe" | "Claw" | "Saw" (0.1.88) | "Maul" | "Jitte" (0.1.238), shape?, hilt?, blade, edge, guard, wrap, wrap2?, pommel?, scabbard?, glow? }
 -- (colors hex; shape = SHAPES key; hilt = guard style: Katana square|round|flower|oval|bar|cross, Cutlass bow|basket|shell|cross|ring)
--- 0.1.398 story names (Plan-Story-Names D2): hamon = hex of a wavy temper line above the edge (Kitetsu), fur = hex of a
+-- 0.1.399 story names (Plan-Story-Names D2): hamon = hex of a wavy temper line above the edge (Kitetsu), fur = hex of a
 -- fur ring round the scabbard mouth (Kikoku), shape "nodachi", Jitte lenMul (Nanashaku Jitte), form "Cross" (Yoru:
 -- black cross-hilted greatsword, item Blade_Nightfall)
 local BladeModel = {}
@@ -49,7 +49,7 @@ local SHAPES = {
 	hooked = { curve = 2.1, w1 = 1.1 },
 	falchion = { w0 = 1.1, w1 = 1.6, curve = 0.6 },
 	dagger = { len = 0.4, w0 = 0.95, w1 = 0.75, curve = 0.4, grip = 0.75 }, -- 0.1.88 knives (Captain Confetti)
-	nodachi = { len = 1.32, w0 = 0.95, w1 = 0.85, curve = 0.7, grip = 1.3 }, -- 0.1.398 Kikoku: long field sword, long grip
+	nodachi = { len = 1.32, w0 = 0.95, w1 = 0.85, curve = 0.7, grip = 1.3 }, -- 0.1.399 Kikoku: long field sword, long grip
 }
 local SEG = 8
 
@@ -163,7 +163,7 @@ local function hilt(m, f, spec)
 			g(Vector3.new(0.3, 0.62, 0.08), 0)
 			g(Vector3.new(0.22, 0.5, 0.1), 0, 0, light)
 		elseif style == "cross" then
-			-- 0.1.398 Kikoku: a cross-shaped guard (tall + wide arms, a light core)
+			-- 0.1.399 Kikoku: a cross-shaped guard (tall + wide arms, a light core)
 			g(Vector3.new(0.16, 0.66, 0.08), 0)
 			g(Vector3.new(0.56, 0.18, 0.08), 0)
 			g(Vector3.new(0.2, 0.22, 0.1), 0, 0, light)
@@ -195,7 +195,7 @@ local function scabbard(m, f, spec)
 	block(m, "Scabbard", Vector3.new(f.thick + 0.16, math.max(f.w0, f.w1) + 0.16, 0.14), CFrame.new(0, 0.02, f.z0 - 0.1), trim) -- mouth
 	block(m, "Scabbard", Vector3.new(f.thick + 0.16, math.max(f.w0, f.w1) + 0.12, 0.18), CFrame.new(0, f.curve * 0.62, f.z0 - len + 0.1), trim) -- chape
 	if spec.fur then
-		-- 0.1.398 Kikoku: a shaggy fur ring a little below the mouth (two offset blocks = tufts)
+		-- 0.1.399 Kikoku: a shaggy fur ring a little below the mouth (two offset blocks = tufts)
 		local fc = hex(spec.fur)
 		local w = math.max(f.w0, f.w1)
 		block(m, "Scabbard", Vector3.new(f.thick + 0.34, w + 0.3, 0.3), CFrame.new(0, 0.02, f.z0 - 0.42), fc, Enum.Material.Fabric)
@@ -328,7 +328,7 @@ local function jitte(m, spec)
 	block(m, "Pommel", Vector3.new(0.3, 0.3, 0.12), CFrame.new(0, 0, 0.62), brass, Enum.Material.Metal)
 	block(m, "Pommel", Vector3.new(0.08, 0.28, 0.08), CFrame.new(0, 0, 0.76), brass, Enum.Material.Metal) -- cord ring
 	block(m, "Guard", Vector3.new(0.3, 0.3, 0.16), CFrame.new(0, 0, -0.44), iron, Enum.Material.Metal)
-	local z0, len = -0.52, 2.05 * (spec.lenMul or 1) -- 0.1.398 lenMul: Nanashaku Jitte (seven shaku) is longer
+	local z0, len = -0.52, 2.05 * (spec.lenMul or 1) -- 0.1.399 lenMul: Nanashaku Jitte (seven shaku) is longer
 	block(m, "Blade", Vector3.new(0.17, 0.17, len), CFrame.new(0, 0, z0 - len / 2), stone, Enum.Material.Slate)
 	block(m, "Blade", Vector3.new(0.12, 0.21, len), CFrame.new(0, 0, z0 - len / 2), stone, Enum.Material.Slate) -- eight sides
 	block(m, "Blade", Vector3.new(0.21, 0.12, len), CFrame.new(0, 0, z0 - len / 2), stone, Enum.Material.Slate)
@@ -344,7 +344,7 @@ local function jitte(m, spec)
 	block(m, "Guard", Vector3.new(0.08, 0.08, 0.08), CFrame.new(0, 0.33, hz - 0.58), iron, Enum.Material.Metal) -- prong tip bends in
 end
 
--- 0.1.398 Yoru (Plan D2, owner's ref: Mihawk's sword): a huge black greatsword with a pale-gold CROSS hilt. A very long
+-- 0.1.399 Yoru (Plan D2, owner's ref: Mihawk's sword): a huge black greatsword with a pale-gold CROSS hilt. A very long
 -- crossguard (wider than the blade is long at the hilt end), a long gold spine piece running down the blade's base to a
 -- diamond, blue gems on the guard, a long pale wrapped grip with a blue ball pommel; the blade widens toward a clipped
 -- tip and rises gently toward the spine (+Y), black with a teal sheen along the edge.

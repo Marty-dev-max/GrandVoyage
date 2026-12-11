@@ -258,7 +258,7 @@ def sling_bag():
     return g
 
 
-# ===== 0.1.398 story names: Clima-Tact line (Plan-Story-Names D4), per-item models (Items `model`) =====
+# ===== 0.1.399 story names: Clima-Tact line (Plan-Story-Names D4), per-item models (Items `model`) =====
 CT_BLUE = rgb(110, 180, 255)
 CT_DARK = rgb(50, 90, 170)
 CT_WHITE = rgb(236, 242, 250)
@@ -349,7 +349,7 @@ WEAPONS = {
     "Wep_Knuckles": knuckles, "Wep_Shoes": shoes, "Wep_MedKit": medkit,
     "Wep_StormBatonPack": baton_pack, "Wep_SwordSheathed": sword_sheathed, "Wep_Scabbard": scabbard, "Wep_SlingBag": sling_bag,
     "Wep_Kabuto": kabuto, "Wep_KuroKabuto": kuro_kabuto,
-    "Wep_ClimaTact": clima_tact, "Wep_PerfectClimaTact": perfect_clima_tact, "Wep_SorceryClimaTact": sorcery_clima_tact,  # 0.1.398
+    "Wep_ClimaTact": clima_tact, "Wep_PerfectClimaTact": perfect_clima_tact, "Wep_SorceryClimaTact": sorcery_clima_tact,  # 0.1.399
     "Wep_ClimaTactPack": clima_tact_pack, "Wep_PerfectClimaTactPack": perfect_clima_tact_pack, "Wep_SorceryClimaTactPack": sorcery_clima_tact_pack,  # 0.1.372 story names: per-item models (Items `model`)
 }
 

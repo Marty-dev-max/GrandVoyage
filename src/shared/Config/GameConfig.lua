@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 133908417032160, -- v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.398-remake",
+	Version = "0.1.399-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SandRamps = true, -- 0.1.336-remake: a sand ramp from the sea floor up onto every voxel island (VoxelBase.Ramp; map change = bump WORLD_VERSION)
 	SagaName = "Azure East Saga",
@@ -104,7 +104,7 @@ local GameConfig = {
 		-- (Factions.Gain.Arrest); an O7 welcome gang: merit + ArrestGangRep, no purse
 		ArrestMobMerit = 4, ArrestGangMerit = 12, ArrestGangRep = { Marine = 4, Town = 2 },
 	},
-	BladeRoll = { Fee = 250, TideChance = 0.06, Seconds = 120, CrownChance = 0.005, CrownId = "Blade_Nightfall" }, -- 0.1.398 1 in 200 looks = Nightfall (Yoru)
+	BladeRoll = { Fee = 250, TideChance = 0.06, Seconds = 120, CrownChance = 0.005, CrownId = "Blade_Nightfall" }, -- 0.1.399 1 in 200 looks = Nightfall (Yoru)
 	-- v0.25.124: random blade drops (Plan-Weapons-v2): green from monsters of MobLevel+, blue from MVP bosses
 	BladeDrop = { MobChance = 0.002, MobLevel = 8, BossChance = 0.12 },
 	Ascend = {

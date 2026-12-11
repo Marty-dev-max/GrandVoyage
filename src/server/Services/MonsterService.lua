@@ -12,6 +12,7 @@ local ItemDB = require(Shared.Modules.ItemDB)
 local WeaponInfo = require(Shared.Modules.WeaponInfo)
 local WeaponSkills = require(Shared.Config.WeaponSkills)
 local Net = require(Shared.Modules.Net)
+local BossCine = require(Shared.Config.BossCine)
 local Anim = require(Shared.Modules.Anim)
 local SerpentChain = require(Shared.Modules.SerpentChain)
 local ModelFactory = require(script.Parent.Parent.World.ModelFactory)
@@ -366,6 +367,16 @@ function MS.Spawn(monsterId, position, opts)
 	byModel[model] = mob
 	-- v0.25.1: clients near by see it assemble out of blocks (MobSpawn FX)
 	Net.FX("MobSpawn", { model = model, pos = position }, position, 180)
+	-- 0.1.398 (owner): opts.cine = { player, id } plays the boss intro cinematic (Config/BossCine) for that one player
+	-- (model attributes CineFor = their UserId + CineId, read by the client's BossIntro instead of its plain intro);
+	-- the boss holds its attacks for `freeze` s from now (every attack gate checks mob.noAttackUntil)
+	local cine = opts.cine
+	if cine and cine.player and cine.player.Parent then
+		local c = BossCine.Get(cine.id or def.id)
+		mob.noAttackUntil = os.clock() + c.freeze
+		model:SetAttribute("CineId", cine.id or def.id)
+		model:SetAttribute("CineFor", cine.player.UserId)
+	end
 	return mob
 end
 
@@ -1422,7 +1433,7 @@ local function serpentStep(mob, troot, now)
 	elseif flat.Magnitude <= 18 then
 		mob.hum:MoveTo(mob.root.Position)
 	end
-	if now - mob.lastAttack >= mob.def.attackSpeed and flat.Magnitude <= 48 then
+	if now - mob.lastAttack >= mob.def.attackSpeed and flat.Magnitude <= 48 and now >= (mob.noAttackUntil or 0) then
 		mob.lastAttack = now
 		serpentAttack(mob, troot, now)
 	end
@@ -1706,7 +1717,7 @@ local function seaStep(mob, now)
 						sea.look = t.Unit
 					end
 				end
-				if now >= sea.until_ and now - mob.lastAttack >= def.attackSpeed then
+				if now >= sea.until_ and now - mob.lastAttack >= def.attackSpeed and now >= (mob.noAttackUntil or 0) then
 					mob.lastAttack = now
 					seaAttack(mob, troot, now)
 				end
@@ -1880,7 +1891,7 @@ local function step(mob, now)
 			ok, troot = validTarget(mob, mob.target)
 		end
 	end
-	-- 0.1.397: a Marine hunting a Relic Seeker gives up once it lost sight of them long enough (MobBrain.HuntStep)
+	-- 0.1.398: a Marine hunting a Relic Seeker gives up once it lost sight of them long enough (MobBrain.HuntStep)
 	if ok and troot and mob.huntOf and not Brain.HuntStep(mob, troot, now) then
 		mob.target = nil
 		ok, troot = false, nil
@@ -1939,7 +1950,7 @@ local function step(mob, now)
 			if (look - mob.root.Position).Magnitude > 0.5 then
 				mob.root.CFrame = CFrame.lookAt(mob.root.Position, look)
 			end
-			if now - mob.lastAttack >= Fighter.Gap(mob, def.attackSpeed) then -- 0.1.347: quick strings, rest after the finisher
+			if now - mob.lastAttack >= Fighter.Gap(mob, def.attackSpeed) and now >= (mob.noAttackUntil or 0) then -- 0.1.347: quick strings, rest after the finisher
 				mob.lastAttack = now
 				local target = mob.target
 				-- U2: a player turtling behind a guard gets a guard break, one parrying everything gets a feint

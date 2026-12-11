@@ -5885,7 +5885,18 @@ New version notes go at the END of the remake section.
       Spotted; push HuntLost = toast (lost trail / safe here / pardoned). The hunter's "!" is the usual Provoke MobAlert.
     - Origin card `limit` now starts with "HUNTED: ..." (the 10% damage malus to Lv.20 is kept). tools/test.luau
       checks the hunt table, the card text and the gate rule.
-  * 0.1.398-remake: story names set 3 (owner OK 11 Dec 2026: "ทำโมเดล Clima-Tact ด้วย ส่วน Bay Serpent, Circus Lion ทำใหม่ก็ได้
+
+  * 0.1.398-remake (owner: "ตอนบอส Bay Serpent สปอนมาตอนแรกให้เข้าคัทซีน อย่าพึ่งตีนะ รอ 3 วิก่อนค่อยตี ทำขอบดำบนล่าง จากนั้นก็
+    ซูมไปที่มัน ค่อยขึ้นชื่อมันตรงกลาง ค่อยลากขึ้นไปข้างบน"): boss intro cinematic, data in `Config/BossCine` (Default +
+    ById, Get(id)). `MS.Spawn(..., { cine = { player, id } })` sets model attributes CineFor (UserId) + CineId and
+    `mob.noAttackUntil = now + freeze` (3 s); the three attack gates (land serpent, sea serpent seaStep, Brain melee)
+    wait for it, so no hits on players or the ship. Client `Controllers/BossIntro`: when CineFor is you, `cineOpen`
+    slides black bars in (bars 0.12 of the height), takes the camera (Scriptable, RenderStepped) onto a 3/4 shot of
+    the boss bounding box that follows it as it rears, then at nameAt the usual name slam -> glide to the top runs,
+    and the camera lerps back to the player offset + bars slide out (back 0.6 s) while the HP bar fills. Not
+    skippable (~3.3 s). Other players see the plain intro. Used by BossService firstSpawn only (id BaySerpent).
+    The Cutscene controller's letterbox is internal to its scripted scenes, so it is not reused.
+  * 0.1.399-remake: story names set 3 (owner OK 11 Dec 2026: "ทำโมเดล Clima-Tact ด้วย ส่วน Bay Serpent, Circus Lion ทำใหม่ก็ได้
     แล้วก็โอเค ทำดาบ Yoru กับดาบทรงใหม่ๆด้วย"; Plan-Story-Names D2 / D4 / B18 / G2 M16).
     - Clima-Tact: voxel_weapons.py clima_tact / perfect_clima_tact / sorcery_clima_tact + *_pack. StoryNames S.ItemModels
       StormBaton_Master/Grand/Supreme -> ClimaTact/PerfectClimaTact/SorceryClimaTact; AssetService.WEAPONS sizes;

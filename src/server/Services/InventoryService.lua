@@ -916,7 +916,7 @@ local function setup()
 		local tier = math.random() < cfg.TideChance and "Tide" or "Fathom"
 		local list = ItemDB.Blades[tier]
 		local id = list[math.random(#list)]
-		-- 0.1.398 jackpot: the merchant's one gold blade (Nightfall / Yoru), still paid in full with Doubloons
+		-- 0.1.399 jackpot: the merchant's one gold blade (Nightfall / Yoru), still paid in full with Doubloons
 		if cfg.CrownId and ItemDB.Get(cfg.CrownId) and math.random() < (cfg.CrownChance or 0) then
 			id = cfg.CrownId
 		end

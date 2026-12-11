@@ -29,7 +29,7 @@ BACK, SIDE, BELLY = hexc("#1f5f86"), hexc("#3cb0c8"), hexc("#c8f8e4")
 CREST, CREST_TIP = hexc("#1e8fe0"), hexc("#8fe4ff")
 HEAD_C, HORN = hexc("#2a78a2"), hexc("#efe6c4")
 R_BODY = 8.5  # body radius in voxels
-# 0.1.398 story names (owner 11 Dec 2026, Plan-Story-Names B18): --story builds the Sea King look ("Lord of the Coast"):
+# 0.1.399 story names (owner 11 Dec 2026, Plan-Story-Names B18): --story builds the Sea King look ("Lord of the Coast"):
 # green-teal skin, a round fleshy head with thick lips and small eyes, no horns. Names get "SK" (Mon_BaySerpentSK,
 # Serp_SegSK, Serp_TailSK); Config/StoryNames S.ModelSwap puts them in place of the originals (S.On = false = old look).
 STORY = "--story" in argv

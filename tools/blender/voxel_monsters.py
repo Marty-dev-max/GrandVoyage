@@ -314,7 +314,7 @@ def quadruped(c, kind, kind_story=False):
             g.add(g.d_box((cx + sx * 4.4, hy + 1.5, hz + 8 + ear * 0.4), (1.8, 1.2, ear)), P.col(dark))
         eyes(P, cx, hy - 7.9, hz + 2.6, gap=3.4, angry=True, glow=rgb(255, 210, 60) if kind == "cat" and not big else None)
         if kind == "lion" and kind_story:
-            # 0.1.398 story names (Plan G2 M16, the circus lion of the source): a huge shaggy mane, two rings deep,
+            # 0.1.399 story names (Plan G2 M16, the circus lion of the source): a huge shaggy mane, two rings deep,
             # over the crown and down the chest, darker red-brown
             for ring, (rx, rz, rb, yo) in enumerate(((10.5, 10.0, 3.8, 3.0), (13.0, 12.5, 4.2, 6.0))):
                 n = 24 if ring == 0 else 28
@@ -440,7 +440,7 @@ ROSTER = {
     "WildBoar": lambda: quadruped(cfg(140, 95, 75), "boar"),
     "GuardWolf": lambda: quadruped(cfg(150, 150, 165), "wolf"),
     "CircusLion": lambda: quadruped(cfg(240, 180, 80), "lion"),
-    "CircusLionSK": lambda: quadruped(cfg(240, 180, 80), "lion", kind_story=True),  # 0.1.398 story look (StoryNames S.ModelSwap)
+    "CircusLionSK": lambda: quadruped(cfg(240, 180, 80), "lion", kind_story=True),  # 0.1.399 story look (StoryNames S.ModelSwap)
     "ClawCat": lambda: quadruped(cfg(90, 70, 110), "cat"),
     "JungleTiger": lambda: quadruped(cfg(250, 160, 60), "tiger"),
     "FortCore": lambda: conch(cfg(120, 200, 120)),

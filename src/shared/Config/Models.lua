@@ -111,11 +111,11 @@ return {
 	Puffer_3 = 136221444560725,
 	Serp_Seg = 112109123502706,
 	Serp_Tail = 88523262077688,
-	Wep_ClimaTact = 131883497343365, -- 0.1.398 story names (Studio MCP open_cloud_invoke)
+	Wep_ClimaTact = 131883497343365, -- 0.1.399 story names (Studio MCP open_cloud_invoke)
 	Wep_Hammer = 81214219279307,
 	Wep_Kabuto = 115428890090670, -- 0.1.395 story names (uploaded via Studio MCP open_cloud_invoke)
 	Wep_Knuckles = 95909761190035,
-	Wep_PerfectClimaTact = 100395652875594, -- 0.1.398
+	Wep_PerfectClimaTact = 100395652875594, -- 0.1.399
 	Wep_KuroKabuto = 131840539367670, -- 0.1.395 story names
 	Wep_MedKit = 123870336785434,
 	Wep_Scabbard = 87782503392512,

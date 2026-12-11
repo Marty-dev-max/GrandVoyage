@@ -6740,3 +6740,27 @@ New version notes go at the END of the remake section.
     HUD slot, `Combat.PressSlot`) or `CastSkill` of the HeldMap skill, which Auto Battle skips (Combat ~1027) and which is
     in no held set's skill row; the Backpack never "uses" a tool when placing it; M = MenuHub; no gamepad selection
     (GuiService.SelectedObject) is used anywhere. Taken as a stray input during the test; nothing changed.
+  * 0.1.456-remake (owner: "a Loading Screen that loads the characters, scenes and cutscenes, then PRESS ANY KEY,
+    then the character slots"; refs watched with /watch: a logo forming over a live backdrop, a small blinking prompt
+    under it, a cut to black, then the slot list; their art / logos / music not used). New `ReplicatedFirst`
+    (default.project.json -> src/first): `Loading.client.lua` runs `LoadingScreen.Run()` on the client's first frame
+    (RemoveDefaultLoadingScreen). The module cannot require UIKit (nothing else has replicated yet), so it draws its
+    own Cube-World pixel look from plain Instances: banded night sky, twinkling stars, a round pixel moon, drifting
+    pixel clouds, three scrolling pixel wave bands (columns on a sine, 4 px steps) and a bobbing sloop (`sprite` =
+    run-length pixel rows), the text logo (LARPTALES / VOXEL SEAS + saga line) fading in, and a cube-frame panel:
+    stage line, percent, 32-segment bar, rotating original tips / lore (TIPS, every 4.5 s). Root has PxKeep (PixelUI
+    would refit the texts). Progress is real: weighted STAGES, each with a time cap (never blocks): game:IsLoaded,
+    ReplicatedStorage.Shared (+ GameConfig version), PreloadAsync of ReplicatedStorage.Assets (models), every
+    Config/Animations Cut_* clip, Config/Sounds Cut* / Music* / Blk* sounds, Config/Icons + Textures images, and the
+    scenery within 360 studs of the title pier (RequestStreamAroundAsync when streaming, then its meshes / decals /
+    textures). The bar eases toward the real value and never goes back. When everything is in: PRESS ANY KEY (TAP TO
+    START on touch, PRESS ANY BUTTON on a pad; keys, clicks, taps, pad buttons count, sticks do not), slow blink +
+    bob, white corner brackets. Once the essentials (game + Shared) are in, a key / tap skips the rest (PRESS ANY KEY
+    TO SKIP, for returning players); a fast load goes straight to the prompt. The press: BlkClick blip, a diagonal
+    16x9 block wipe to black, attr Done on the ScreenGui GVLoading (MenuKeep: the menu does not hide it) + player
+    attr GVLoadingDone, the blocks fade away. UI/Menu.Open: while GVLoading is up the main theme (MusicMain) plays
+    under it; on Done the menu opens straight on the CHARACTERS slot screen out of black (0.9 s) and the jazz takes
+    over; a Menu.Open after the hand-over still starts on the slots once; MENU button returns go to the title as
+    before. UI harness snapshots loading + loading_press (PC + phone). Checked offline: harness PC + phone NO
+    RUNTIME ERRORS, test.luau, selene 0 errors, renders. Not checked in Studio yet (queued in studio-lock.md): real
+    load times, PreloadAsync progress, the wipe -> slots hand-over, music.

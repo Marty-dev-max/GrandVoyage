@@ -2126,11 +2126,40 @@ function Menu.Open()
 		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitScreens)
 	end
 	growText(gui)
-	Audio.SetMenuMusic("MusicJazz", 2)
 	camConn = RunService.RenderStepped:Connect(stepCamera)
 	show("title")
 	refreshTitle()
 	UI.Tween(fade, 1.2, { BackgroundTransparency = 1 })
+	-- 0.1.456 (owner: loading screen -> PRESS ANY KEY -> character slots): while the ReplicatedFirst loading screen
+	-- (PlayerGui.GVLoading, src/first/LoadingScreen) is still up, the main theme plays under its PRESS ANY KEY; when it
+	-- hands over (attr Done, the screen is black) the menu opens on the character slots and fades in, jazz takes over.
+	-- A late Menu.Open after the hand-over (slow start) still lands on the slots once (player attr GVLoadingDone).
+	local gate = player:WaitForChild("PlayerGui"):FindFirstChild("GVLoading")
+	local function toSlots(fadeTime)
+		fade.BackgroundTransparency = 0
+		show("slots")
+		refreshSlots()
+		UI.Tween(fade, fadeTime, { BackgroundTransparency = 1 })
+		Audio.SetMenuMusic("MusicJazz", 2.5)
+	end
+	if gate and not gate:GetAttribute("Done") then
+		Audio.SetMenuMusic("MusicMain", 1.5)
+		local conn
+		conn = gate:GetAttributeChangedSignal("Done"):Connect(function()
+			if gate:GetAttribute("Done") then
+				conn:Disconnect()
+				player:SetAttribute("GVLoadingSeen", true)
+				if Menu.IsOpen and not editing and not creating then
+					toSlots(0.9)
+				end
+			end
+		end)
+	elseif player:GetAttribute("GVLoadingDone") and not player:GetAttribute("GVLoadingSeen") then
+		player:SetAttribute("GVLoadingSeen", true)
+		toSlots(0.9)
+	else
+		Audio.SetMenuMusic("MusicJazz", 2)
+	end
 	Menu.LoadSlots()
 end
 

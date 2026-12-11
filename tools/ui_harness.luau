@@ -993,6 +993,44 @@ do
 		end)
 	end
 end
+-- 0.1.456: the ReplicatedFirst loading screen (src/first/LoadingScreen): mid-load and PRESS ANY KEY, laid out like
+-- LoadingScreen.Run (UIScale + a design-pixel holder). Destroyed before the menu block (Menu.Open would treat it as
+-- a live loading screen and wait for its hand-over).
+do
+	local first = place:GetService("ReplicatedFirst"):FindFirstChild("LoadingScreen")
+	local g = Instance.new("ScreenGui")
+	g.Name = "GVLoading"
+	g.IgnoreGuiInset = true
+	g.Parent = playerGui
+	local v = camera.ViewportSize
+	local s = math.clamp(math.min(v.Y / 820, v.X / 1300), 0.42, 1.3)
+	local sc = Instance.new("UIScale")
+	sc.Scale = s
+	sc.Parent = g
+	local holder = Instance.new("Frame")
+	holder.BackgroundTransparency = 1
+	holder.Size = UDim2.fromOffset(v.X / s, v.Y / s)
+	holder.Parent = g
+	local LS, view
+	step("LoadingScreen.Build", function()
+		LS = req(first)
+		view = LS.Build(holder, { phone = PHONE, version = req(Shared.Config.GameConfig).Version })
+		LS.SetProgress(view, 0.62, "WAKING THE CREW AND THE BEASTS...")
+		for _ = 1, 40 do
+			LS.Step(view, 0.05)
+		end
+	end)
+	snapshot("loading", g)
+	step("LoadingScreen press", function()
+		LS.ShowPress(view)
+		LS.SetPrompt(view, PHONE and "touch" or "key")
+		for _ = 1, 40 do
+			LS.Step(view, 0.05)
+		end
+	end)
+	snapshot("loading_press", g)
+	g:Destroy()
+end
 -- v0.24.0 title menu: title, character slots, creator (+ color target / spin / buy spins)
 do
 	local Menu = mod("UI.Menu")

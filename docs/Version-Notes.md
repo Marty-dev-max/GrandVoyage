@@ -6631,3 +6631,19 @@ New version notes go at the END of the remake section.
       crumple (ProSoundEffects). Voices: Marine Jailer + Rattle Jack entries (used once Cutscenes.Voice is set).
     - Checked offline: test.luau ALL CHECKS PASSED, selene 0 errors, ui_harness NO RUNTIME ERRORS. Not checked in
       Studio yet.
+  * 0.1.446-remake: ElevenLabs audio pass, batch 2 = music + voices (audit + credit log: side-session notes
+    elevenlabs-audio/audit.md). Music: 10 original instrumental themes (eleven_music_v2_5, 90 s, 675 credits each) cut to
+    87 s seamless loops (3 s equal-power crossfade of the tail into the head), -15.5 LUFS, uploaded as .ogg
+    (assets/music). New keys MusicDawn / MusicTownHarbor / MusicTownOrchard / MusicFort / MusicHollow / MusicStorm /
+    MusicDoldrums / MusicDungeon; MusicIsland (was the synth 90901813437721) and MusicBoss (was LIC 139997523791273)
+    get new ids. Sailing.updateAudio: boss > dungeon (workspace Model Dungeon_* within 80 studs, keeps its theme
+    through fights) > combat > sea (storm when Atmos.StormLevel() > 0.45, Doldrums in zone CalmBelt, else MusicSea) >
+    island (night = MusicNight; day = ISLAND_MUSIC[island id] else MusicIsland). Every new track goes through
+    Audio.Pick, so a missing id falls back to the old one. MusicJazz (owner) unchanged on the title + creator.
+    Voices (eleven_v3, voices from creative_list_voices, cast list in Sounds.lua): the 7 style trainers say their
+    Config/Styles greet line when their window opens and the style is not learned (Panels.Trainer / SwordMaster);
+    6 captain bosses (AxeCaptain, CaptainConfetti, SilentClaw, ArmadaAdmiral, SawtoothOverlord, MistCommodore) speak
+    an intro line in BossIntro instead of the roar (music waits 3.5 s). All in one sheet SheetVoice 128471871791799.
+    Not voiced yet: shopkeepers, Marines, PeerlessHawk (his lines are server bubbles), cutscene lines (s7 used
+    Creator Store audio). Credits so far: 273 SFX + 6,750 music + ~1,320 voice = ~8,350 of 38,278.
+    Checked offline: test.luau, selene. NOT listened to in Studio yet (studio-lock #102).

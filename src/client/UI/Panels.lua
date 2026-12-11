@@ -2777,6 +2777,9 @@ function Panels.Trainer(args)
 	end
 	local def = ItemDB.Get(st.item)
 	local win = UI.Window("Trainer", tr.name, UDim2.fromOffset(520, 560), T.Orange, st.icon)
+	if not StyleCfg.Learned(State.profile, id) then
+		Audio.Play2D("Voice_" .. id) -- 0.1.446: the trainer greets you out loud (ElevenLabs line = tr.lines.greet)
+	end
 	local body = win.body
 	local function render()
 		local p = State.profile
@@ -4316,6 +4319,9 @@ function Panels.SwordMaster()
 	local Styles = require(Shared.Config.SwordStyles)
 	local Classes = require(Shared.Config.Classes).Classes
 	local win = UI.Window("SwordMaster", "Master Ironreed", UDim2.fromOffset(660, 560), T.Red, "⚔️")
+	if not require(Shared.Config.Styles).Learned(State.profile, "Swordsman") then
+		Audio.Play2D("Voice_Swordsman") -- 0.1.446: Master Ironreed greets you out loud
+	end
 	local body = win.body
 	local function render()
 		local p = State.profile

@@ -481,4 +481,39 @@ S.BlkSwap.sheetPitch = 1.12 -- old id 90095917810902
 S.LevelUp.sheet, S.LevelUp.takes = "SheetUI", { { 11.783, 2.055 } } -- old id 95921888832743
 S.AmbienceWind.id = "rbxassetid://131869805841618" -- 0.1.441 ElevenLabs 18 s seamless loop (old id 121665322013245)
 
+
+-- ===== 0.1.446 ElevenLabs pass 2: music + voices. Area themes (eleven_music_v2_5, 90 s, instrumental, original) cut to
+-- 87 s seamless loops (3 s equal-power crossfade of the tail into the head), -15.5 LUFS, 30 Hz highpass; sources
+-- assets/music/*.ogg. Controllers/Sailing.updateAudio picks them (ISLAND_MUSIC, storm, Doldrums, dungeon) through
+-- Audio.Pick, so a key without an id falls back to the old generic track. MusicJazz stays the title / creator track.
+add("MusicDawn", "Music", 0.2, "", { looped = true, id = "rbxassetid://104864000012859" }) -- Daybreak (Dawn Island)
+add("MusicTownHarbor", "Music", 0.2, "", { looped = true, id = "rbxassetid://113038819986408" }) -- ConchBay / Barracuda / Epilogue
+add("MusicTownOrchard", "Music", 0.2, "", { looped = true, id = "rbxassetid://94454538151434" }) -- Marmalade / Honeyslope / Mikan
+add("MusicFort", "Music", 0.2, "", { looped = true, id = "rbxassetid://123097711275102" }) -- BastionRock / Whetstone
+add("MusicHollow", "Music", 0.2, "", { looped = true, id = "rbxassetid://104946416516504" }) -- SmugglersHollow / ShackleReef / InkwellIsle
+add("MusicStorm", "Music", 0.2, "", { looped = true, id = "rbxassetid://107946365374736" }) -- at sea in a storm (Atmos.StormLevel > 0.45)
+add("MusicDoldrums", "Music", 0.2, "", { looped = true, id = "rbxassetid://90490569175761" }) -- zone CalmBelt
+add("MusicDungeon", "Music", 0.2, "", { looped = true, id = "rbxassetid://124312051034841" }) -- inside a Dungeon_ room
+S.MusicIsland.id = "rbxassetid://79359241663990" -- island day theme (old: synth 90901813437721, before it LIC 106935542174276)
+S.MusicBoss.id = "rbxassetid://115070289274076" -- boss fight (old: LIC Boss Battle Burnout 139997523791273)
+-- Voices (eleven_v3): trainer greetings = Config/Styles lines.greet (Panels.Trainer / SwordMaster, played while the
+-- style is not learned yet) and boss intro lines (BossIntro: replaces the roar). One sheet; key = Voice_<style id> /
+-- VoiceBoss_<MonsterId>. Voices: Brawler Harry - Fierce Warrior, Swordsman Aragorn - Deep Cinematic, Sniper Alan Ace,
+-- Cook Matthias, Navigator Georgia K, Shipwright Pirate Marshal, Doctor Bill - Wise Mature; bosses Krueger (Axe),
+-- Jack the Pirate (Confetti), Blackwood (SilentClaw), Obsidian (Armada), Silver (Sawtooth), Branok (Mist).
+add("SheetVoice", "SFX", 1, "", { id = "rbxassetid://128471871791799", sheetFile = true })
+add("VoiceBoss_ArmadaAdmiral", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 0.35, 5.21 } }, vary = 0 })
+add("VoiceBoss_AxeCaptain", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 5.91, 5.139 } }, vary = 0 })
+add("VoiceBoss_CaptainConfetti", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 11.399, 7.005 } }, vary = 0 })
+add("VoiceBoss_MistCommodore", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 18.755, 7.769 } }, vary = 0 })
+add("VoiceBoss_SawtoothOverlord", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 26.873, 7.057 } }, vary = 0 })
+add("VoiceBoss_SilentClaw", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 34.28, 6.16 } }, vary = 0 })
+add("Voice_Brawler", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 40.79, 7.632 } }, vary = 0 })
+add("Voice_Cook", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 48.771, 5.68 } }, vary = 0 })
+add("Voice_Doctor", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 54.801, 8.441 } }, vary = 0 })
+add("Voice_Navigator", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 63.592, 8.991 } }, vary = 0 })
+add("Voice_Shipwright", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 72.933, 7.431 } }, vary = 0 })
+add("Voice_Sniper", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 80.714, 9.838 } }, vary = 0 })
+add("Voice_Swordsman", "SFX", 1, "", { sheet = "SheetVoice", takes = { { 90.903, 5.962 } }, vary = 0 })
+
 return S

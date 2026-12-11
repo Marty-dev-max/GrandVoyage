@@ -72,6 +72,10 @@ local stormHold = 0 -- C1: Controllers/Cutscene keeps a storm up while Weather k
 function Atmos.SetStorm(k)
 	stormK = math.clamp(math.max(k or 0, stormHold), 0, 1)
 end
+-- 0.1.446: how stormy the air is now (0 clear .. 1 storm eye): Sailing picks MusicStorm from it
+function Atmos.StormLevel()
+	return stormK
+end
 function Atmos.HoldStorm(k)
 	stormHold = math.clamp(k or 0, 0, 1)
 	stormK = stormHold

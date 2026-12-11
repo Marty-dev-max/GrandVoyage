@@ -255,11 +255,19 @@ local function play(model)
 	Audio.Play("CardBass", { volume = 0.6 })
 
 	-- 4) (owner) the boss ROARS before the music: loud roar from the boss + a global one, the camera rumbles
-	State.bossIntroUntil = os.clock() + 2
-	if model.Parent then
-		Audio.Play("BossRoar", { pos = model:GetPivot().Position, volume = 1 })
+	-- 0.1.446: a captain with a voiced line (Config/Sounds VoiceBoss_<MonsterId>, ElevenLabs) speaks it instead of the roar,
+	-- and the music waits a little longer so the line is heard
+	local voice = "VoiceBoss_" .. tostring(model:GetAttribute("MonsterId") or "")
+	if Audio.Has(voice) then
+		State.bossIntroUntil = os.clock() + 3.5
+		Audio.Play(voice, { volume = 1 })
+	else
+		State.bossIntroUntil = os.clock() + 2
+		if model.Parent then
+			Audio.Play("BossRoar", { pos = model:GetPivot().Position, volume = 1 })
+		end
+		Audio.Play("BossRoar", { volume = 0.7, pitch = 0.85 })
 	end
-	Audio.Play("BossRoar", { volume = 0.7, pitch = 0.85 })
 	local cam = workspace.CurrentCamera
 	local s0 = os.clock()
 	while os.clock() - s0 < 1.3 do

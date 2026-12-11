@@ -927,7 +927,42 @@ end
 
 -- v0.24.0 (owner): the jazz track belongs to the title menu / character creator only. In the world you hear the
 -- place you are in: birds on an island by day, crickets at night, the sea's water lap (and the harbor at night) at sea.
-local function updateAudio(zone, onIsland)
+-- 0.1.446 area music (ElevenLabs): each island group has its own day theme, the sea changes with storms and the
+-- Doldrums (zone CalmBelt), dungeon rooms (workspace Model "Dungeon_<name>", 150 x 150 floor) have their own track
+local ISLAND_MUSIC = {
+	Daybreak = "MusicDawn",
+	ConchBay = "MusicTownHarbor",
+	Barracuda = "MusicTownHarbor",
+	Epilogue = "MusicTownHarbor",
+	Marmalade = "MusicTownOrchard",
+	Honeyslope = "MusicTownOrchard",
+	Mikan = "MusicTownOrchard",
+	BastionRock = "MusicFort",
+	Whetstone = "MusicFort",
+	SmugglersHollow = "MusicHollow",
+	ShackleReef = "MusicHollow",
+	InkwellIsle = "MusicHollow",
+}
+local function inDungeon(pos)
+	if not pos then
+		return false
+	end
+	for _, m in ipairs(workspace:GetChildren()) do
+		if m:IsA("Model") and string.sub(m.Name, 1, 8) == "Dungeon_" then
+			local c = m:GetPivot().Position
+			if math.abs(pos.X - c.X) < 80 and math.abs(pos.Z - c.Z) < 80 and math.abs(pos.Y - c.Y) < 60 then
+				return true
+			end
+		end
+	end
+	return false
+end
+-- the area theme when its file is uploaded, else the old generic track (nothing goes quiet before the ids land)
+local function areaTrack(key, old)
+	return (Audio.Pick(key, old))
+end
+
+local function updateAudio(zone, onIsland, pos)
 	local night = Atmos.IsNight()
 	-- scene music (v0.25.8): boss fight > any fight (VFX marks State.lastCombat / lastBoss) > sea > island
 	local now = os.clock()
@@ -936,12 +971,25 @@ local function updateAudio(zone, onIsland)
 		track = nil -- v0.25.113: quiet while a boss intro plays (Controllers/BossIntro), the roar comes first
 	elseif now - (State.lastBoss or -99) < 12 then
 		track = "MusicBoss"
+	-- a dungeon keeps its own theme through its fights
+	elseif inDungeon(pos) then
+		track = areaTrack("MusicDungeon", "MusicBattle")
 	elseif now - (State.lastCombat or -99) < 8 then
 		track = "MusicBattle"
 	elseif not onIsland then
-		track = "MusicSea"
+		if Atmos.StormLevel() > 0.45 then
+			track = areaTrack("MusicStorm", "MusicSea")
+		elseif zone == "CalmBelt" then
+			track = areaTrack("MusicDoldrums", "MusicSea")
+		else
+			track = "MusicSea"
+		end
+	elseif night then
+		track = "MusicNight"
 	else
-		track = night and "MusicNight" or "MusicIsland"
+		local isle = pos and select(2, SeaZones.OnIslandLand(pos))
+		local key = isle and ISLAND_MUSIC[isle.id]
+		track = key and areaTrack(key, "MusicIsland") or "MusicIsland"
 	end
 	Audio.Loop("music", track, 2.5)
 	-- 0.1.65: two beds layered (the place + what surrounds it): island = birds or crickets over a soft surf,
@@ -1241,7 +1289,7 @@ function Sailing.Start()
 			audioAcc = 0
 			local r = root()
 			local onIsland = r and SeaZones.OnIslandLand(r.Position) and r.Position.Y > 3
-			updateAudio(zone, onIsland)
+			updateAudio(zone, onIsland, r and r.Position)
 		end
 	end)
 end

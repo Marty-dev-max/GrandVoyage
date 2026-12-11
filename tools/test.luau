@@ -2732,6 +2732,42 @@ do
 	check(LW.GateLines.hunted ~= nil and #LW.GateLines.hunted > 0, "gate lines for the hunted")
 	print("  Relic Seeker hunt (0.1.397):", errors == before)
 end
+-- 0.1.433 global Power board: the service loads offline (no DataStores = this server only) and merges right
+do
+	local before = errors
+	local SSS = place:GetService("ServerScriptService")
+	local svc = SSS:FindFirstChild("PowerBoardService", true)
+	check(svc ~= nil, "PowerBoardService exists")
+	local ok, PB = pcall(function()
+		local stubs = {
+			RunService = { IsStudio = function() return true end },
+			DataStoreService = { GetOrderedDataStore = function() error("403 Studio access to API Services off") end },
+			Players = { GetPlayers = function() return {} end },
+		}
+		local fakeGame = setmetatable({ GetService = function(_, n) return stubs[n] or place:GetService(n) end,
+			BindToClose = function() end }, { __index = place })
+		local env = setmetatable({ script = svc, game = fakeGame, Vector3 = roblox.Vector3, Color3 = roblox.Color3,
+			require = function(m)
+				if m.Name == "Net" then return { Handle = function() end, PushAll = function() end } end
+				return req(m)
+			end }, { __index = getfenv() })
+		return luau.load(svc.Source, { debugName = "PowerBoardService", environment = env })()
+	end)
+	check(ok, "PowerBoardService does not load offline: " .. tostring(PB))
+	if ok then
+		check(GameConfig.PowerBoardStore and string.find(GameConfig.PowerBoardStore, "_r1$") ~= nil, "Power board store is a remake (_r1) store")
+		local m = PB.Merge({ { u = 1, p = 50 }, { u = 2, p = 40 }, { u = 3, p = 40 } }, { [2] = 60, [9] = 45, [3] = 10 })
+		check(#m == 4, "merge keeps one row per player")
+		check(m[1].u == 2 and m[1].p == 60, "a live player's higher Power wins")
+		check(m[2].u == 1 and m[3].u == 9 and m[4].u == 3 and m[4].p == 40, "merge sorts best first, a lower live value never lowers the stored best")
+		local t = PB.Merge({ { u = 7, p = 5 }, { u = 4, p = 5 } }, {})
+		check(t[1].u == 4, "ties go to the lower UserId")
+		local v = PB.View()
+		check(v.global == false and #v.rows == 0, "no DataStores: an empty in-server list, not an error")
+		check(PB.Show == 50 and PB.FetchTop >= PB.Show, "board shows 50, fetches at least that many")
+	end
+	print("  global Power board (0.1.433):", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

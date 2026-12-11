@@ -1,6 +1,8 @@
--- PowerBoard (v0.25.118, owner): a wooden leaderboard beside every Bounty Board NPC with the 50 strongest players in
--- this server, ranked by Power (player attribute set by PlayerService). Built locally on each client (display only),
--- two columns of 25, refreshed every few seconds; your own row is gold.
+-- PowerBoard (v0.25.118, owner): a wooden leaderboard beside every Bounty Board NPC with the 50 strongest players,
+-- ranked by Power. Built locally on each client (display only), two columns of 25; your own row is gold.
+-- 0.1.433 (owner): the list is GLOBAL and all-time: Services/PowerBoardService pushes `PowerBoard` { global, rows =
+-- { u, p, n } } (best Power of everyone who ever played, up to rank 100). The footer shows your rank. Until the server
+-- list arrives (or with DataStores down: global = false) the board shows this server's players.
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,7 +11,10 @@ local Net = require(ReplicatedStorage.Shared.Modules.Net)
 local PowerBoard = {}
 
 local TOP, PER_COL = 50, 25
-local boards = {} -- { rows = { {rank, name, power, bg} } }
+local boards = {} -- { rows = { {rank, name, power, bg} }, sub, foot }
+local server -- last PowerBoard push / request result
+local SUB_GLOBAL, SUB_LOCAL = "STRONGEST OF ALL TIME", "STRONGEST IN THIS SERVER"
+local GOLD = Color3.fromRGB(255, 220, 110)
 
 local function fmt(n)
 	local s = tostring(math.floor(n))
@@ -95,11 +100,12 @@ function dress(board)
 		return t
 	end
 	label(frame, "TOP 50 POWER", 20, Color3.fromRGB(255, 210, 90), UDim2.fromOffset(0, 6), UDim2.new(1, 0, 0, 22), Enum.TextXAlignment.Center)
-	label(frame, "STRONGEST IN THIS SERVER", 8, Color3.fromRGB(200, 190, 220), UDim2.fromOffset(0, 30), UDim2.new(1, 0, 0, 10), Enum.TextXAlignment.Center)
-	local top0 = 46
-	local rowH = math.floor((px.Y - top0 - 6) / PER_COL)
+	local sub = label(frame, SUB_LOCAL, 8, Color3.fromRGB(200, 190, 220), UDim2.fromOffset(0, 30), UDim2.new(1, 0, 0, 10), Enum.TextXAlignment.Center)
+	local top0, footH = 46, 16
+	local rowH = math.floor((px.Y - top0 - footH - 6) / PER_COL)
 	local colW = math.floor((px.X - 18) / 2)
-	local b = { rows = {} }
+	local foot = label(frame, "", 8, GOLD, UDim2.new(0, 0, 1, -footH), UDim2.new(1, 0, 0, footH - 4), Enum.TextXAlignment.Center)
+	local b = { rows = {}, sub = sub, foot = foot }
 	for i = 1, TOP do
 		local col = (i - 1) // PER_COL
 		local r = (i - 1) % PER_COL
@@ -107,6 +113,7 @@ function dress(board)
 		bg.Position = UDim2.fromOffset(6 + col * (colW + 6), top0 + r * rowH)
 		bg.Size = UDim2.fromOffset(colW, rowH - 1)
 		bg.BackgroundColor3 = r % 2 == 0 and Color3.fromRGB(40, 34, 52) or Color3.fromRGB(34, 29, 45)
+		bg:SetAttribute("Bg0", bg.BackgroundColor3)
 		bg.BorderSizePixel = 0
 		bg.Visible = false
 		bg.Parent = frame
@@ -183,31 +190,64 @@ local function refreshFirsts()
 	end
 end
 
-local function refresh()
+-- this server's players by their Power attribute (before the server list arrives / DataStores down)
+local function localRows()
 	local list = {}
 	for _, pl in ipairs(Players:GetPlayers()) do
 		local pw = pl:GetAttribute("Power")
 		if type(pw) == "number" then
-			table.insert(list, { pl = pl, power = pw })
+			table.insert(list, { u = pl.UserId, p = pw, n = pl.DisplayName })
 		end
 	end
 	table.sort(list, function(a, b)
-		if a.power ~= b.power then
-			return a.power > b.power
+		if a.p ~= b.p then
+			return a.p > b.p
 		end
-		return a.pl.UserId < b.pl.UserId
+		return a.u < b.u
 	end)
+	return list
+end
+
+local function refresh()
 	local me = Players.LocalPlayer
+	local isGlobal = server ~= nil and server.global == true
+	local rows = isGlobal and server.rows or localRows()
+	local myRank, myPower
+	for i, e in ipairs(rows) do
+		if e.u == me.UserId then
+			myRank, myPower = i, e.p
+			break
+		end
+	end
+	local foot = ""
+	if myRank then
+		foot = "YOUR RANK: " .. myRank .. "   POWER " .. fmt(myPower)
+	elseif isGlobal and type(me:GetAttribute("Power")) == "number" then
+		foot = "YOUR RANK: " .. #rows .. "+" -- below the fetched top (PowerBoardService.FetchTop)
+	end
 	for _, b in ipairs(boards) do
+		b.sub.Text = isGlobal and SUB_GLOBAL or SUB_LOCAL
+		b.foot.Text = foot
 		for i, row in ipairs(b.rows) do
-			local e = list[i]
+			local e = rows[i]
 			row.bg.Visible = e ~= nil
 			if e then
-				row.name.Text = e.pl.DisplayName
-				row.name.TextColor3 = e.pl == me and Color3.fromRGB(255, 220, 110) or Color3.new(1, 1, 1)
-				row.power.Text = fmt(e.power)
+				local mine = e.u == me.UserId
+				row.name.Text = (mine and me.DisplayName) or e.n or ("Sailor " .. tostring(e.u))
+				row.name.TextColor3 = mine and GOLD or Color3.new(1, 1, 1)
+				row.bg.BackgroundColor3 = mine and Color3.fromRGB(78, 62, 30) or (row.bg:GetAttribute("Bg0") or row.bg.BackgroundColor3)
+				row.power.Text = fmt(e.p)
 			end
 		end
+	end
+end
+
+PowerBoard.Dress = dress -- tools/ui_harness.luau dresses a board for the power_board snapshots
+
+function PowerBoard.SetData(data)
+	if type(data) == "table" and type(data.rows) == "table" then
+		server = data
+		pcall(refresh)
 	end
 end
 
@@ -247,6 +287,13 @@ function PowerBoard.Start()
 	end
 	CollectionService:GetInstanceAddedSignal("NPC"):Connect(function(m)
 		task.defer(build, m)
+	end)
+	Net.OnPush("PowerBoard", PowerBoard.SetData)
+	task.spawn(function()
+		local res = Net.Request("PowerBoard")
+		if res and res.ok then
+			PowerBoard.SetData(res.data)
+		end
 	end)
 	task.spawn(function()
 		while true do

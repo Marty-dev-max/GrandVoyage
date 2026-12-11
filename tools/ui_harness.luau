@@ -1017,6 +1017,46 @@ do
 	snapshot("menu_weapon", playerGui:FindFirstChild("TitleMenu"))
 	step("Menu.Close", Menu.Close)
 end
+-- 0.1.433: the global all-time TOP 50 POWER board (Controllers/PowerBoard SurfaceGui) on a screen-sized holder
+do
+	local PBC = mod("Controllers.PowerBoard")
+	local shot
+	local function boardShot(name, myRank)
+		step("PowerBoard " .. name, function()
+			local rows = {}
+			local names = { "Kaito", "SeaWolf", "Marisol", "BlackTide", "Nami_xx", "Coralie", "Ironjaw", "Skyla", "Bram", "Juniper" }
+			for i = 1, 100 do
+				local u = 1000 + i
+				rows[i] = { u = u, p = 9800 - i * 87, n = i <= 50 and (names[(i - 1) % #names + 1] .. (i > 10 and tostring(i) or "")) or nil }
+			end
+			if myRank then
+				rows[myRank].u = player.UserId
+			end
+			PBC.SetData({ global = true, rows = rows })
+		end)
+		snapshot(name, shot)
+	end
+	step("PowerBoard dress", function()
+		local board = Instance.new("Part")
+		board.Name = "Board"
+		board.Size = Vector3.new(13, 16, 0.4)
+		PBC.Dress(board)
+		local sg = playerGui:FindFirstChild("PowerBoard")
+		shot = Instance.new("ScreenGui")
+		shot.Name = "PowerBoardShot"
+		shot.Parent = playerGui
+		local holder = Instance.new("Frame")
+		holder.BackgroundTransparency = 1
+		holder.Size = UDim2.fromOffset(13 * 22, 16 * 22)
+		holder.Position = UDim2.new(0.5, -13 * 11, 0.5, -16 * 11)
+		holder.Parent = shot
+		sg:FindFirstChildOfClass("Frame").Parent = holder
+	end)
+	if shot then
+		boardShot("power_board", 7)
+		boardShot("power_board_rank73", 73)
+	end
+end
 fs.writeFile(outDir .. "/index.json", serde.encode("json", { shots = shots, errors = errors, view = { VIEW.X, VIEW.Y }, topbar = TOPBAR }))
 print(#errors == 0 and "UI HARNESS: NO RUNTIME ERRORS" or ("UI HARNESS ERRORS: " .. #errors))
 if #errors > 0 then

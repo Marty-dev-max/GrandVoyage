@@ -52,6 +52,7 @@ local order = {
 	"ProgressService",
 	"TitleService",
 	"WorldFirstService",
+	"PowerBoardService", -- 0.1.433: global all-time TOP 50 POWER board (OrderedDataStore)
 	"LegendService",
 	"OriginChapterService", -- O4 / O6 (0.1.298): chapters 2 + 3 of each Origin's story (Config/OriginChapters)
 	"VeteranService", -- U3 (0.1.105): monsters that took a player down + the Red Tide

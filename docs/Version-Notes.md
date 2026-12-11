@@ -6344,3 +6344,29 @@ New version notes go at the END of the remake section.
     - Checked offline: selene 0 errors, test.luau ALL CHECKS PASSED, ui_harness PC + phone NO RUNTIME ERRORS (new shots
       tutorial_basics, training_caption, pixel_checks). Not checked in Studio (OWNER PUBLISH active): the props popping
       in, the camera + shadow demo, the sparring figure's swing (Mon_Attack sign on this rig), the tour, T on prompts.
+  * 0.1.433-remake (owner, 12 Dec, global Power board lane; other lanes: Bounty Board / PvP nearby, untouched):
+    the in-world "TOP 50 POWER" board is GLOBAL + all-time (was: this server's players only).
+    - `Services/PowerBoardService` (new, after WorldFirstService): OrderedDataStore `GameConfig.PowerBoardStore`
+      "GV_Power_r1" (+ "_studio" in Studio, like WorldFirstService), key tostring(UserId), value = the player's BEST
+      base Power: Formulas.Power(Formulas.Compute(profile, nil), baseLevel) = no buffs, so a short buff never sticks.
+      Peak (not current) so unequipping gear before logging out does not drop you; UpdateAsync keeps max(old, new).
+      Written on join (the default row: everyone who played is on it), when it grows (at most every WriteEvery 120 s
+      per player, one write in flight per player), on leave and in BindToClose (20 s cap). A returning player's best
+      is seeded from the stored value (UpdateAsync old).
+    - Read: every ReadEvery 90 s one GetSortedAsync(false, FetchTop 100) page (pcall + 3 tries), display names for the
+      top 50 via UserService:GetUserInfosByUserIdsAsync (cached, GetNameFromUserIdAsync fallback, live players use
+      their DisplayName). Every LiveEvery 10 s `PB.Merge` (pure, tested) merges this server's players (their fresh
+      best) into the stored list and pushes `PowerBoard` { global, rows = { u, p, n } } to all clients when it changed
+      (+ Net.Handle "PowerBoard" for the first fetch). Budgets: 1 sorted read / 90 s, <= 1 write / player / 120 s.
+    - DataStores down (Studio with "Enable Studio Access to API Services" off, Lune): a 403 / API / Studio error sets
+      storeFailed (no retry spam), global = false, and the board shows this server's players as before (client
+      localRows from the Power attribute), subtitle "STRONGEST IN THIS SERVER".
+    - `Controllers/PowerBoard`: subtitle "STRONGEST OF ALL TIME" when global, rows from the server list, your row gold
+      name + gold-brown background, footer "YOUR RANK: n   POWER x" (rank up to 100 from the fetched page, else
+      "YOUR RANK: 100+"). `PowerBoard.Dress` exposed for the harness (shots power_board, power_board_rank73).
+    - Optional later (best practices): register GV_Power_r1 in Creator Hub as the experience's Global leaderboard so
+      the Roblox player list gets Friends / Global tabs too (needs the published game; owner's call).
+    - Checked offline: selene 0 errors, test.luau ALL CHECKS PASSED (new "global Power board" block: the service loads
+      offline with a 403 store, merge order / ties / live-best, empty in-server view), ui_harness PC + phone NO RUNTIME
+      ERRORS. Render: side-session-notes .../power-board/power_board.png + power_board_rank73.png. Not checked in
+      Studio (OWNER PUBLISH active); Studio needs Enable Studio Access to API Services for the global list.

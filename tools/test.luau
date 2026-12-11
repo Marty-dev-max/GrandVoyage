@@ -1613,6 +1613,13 @@ do
 	local CSs = req(Shared.Config.Cutscenes)
 	local Clips = req(Shared.Config.AnimClips)
 	local EXPR = { Neutral = true, Determined = true, Focused = true, Surprised = true, Fear = true, Pain = true, Dazed = true, Angry = true, Grim = true, Smirk = true, Smile = true }
+	-- 0.1.389: any face of Shared/Modules/Faces (PuffCheeks, Gasp, Drowning ... for the drowning beat) counts too
+	local okF, FacesMod = pcall(req, Shared.Modules.Faces)
+	if okF and type(FacesMod) == "table" and type(FacesMod.EXPR) == "table" then
+		for name in pairs(FacesMod.EXPR) do
+			EXPR[name] = true
+		end
+	end
 	for id, def in pairs(CSs.List) do
 		for _, shot in ipairs(def.shots) do
 			for _, a in ipairs(shot.actors or {}) do

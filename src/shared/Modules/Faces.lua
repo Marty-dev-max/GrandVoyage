@@ -34,6 +34,8 @@ Faces.EXPR = {
 	Weak = { eyes = "Tired", mouth = "Nervous" },
 	HoldBreath = { eyes = "Squint", mouth = "Pucker" },
 	Drowning = { eyes = "Teary", mouth = "Open" },
+	PuffCheeks = { eyes = "Wide", mouth = "Pucker" }, -- 0.1.389: holding the last breath under water (cutscenes)
+	Gasp = { eyes = "Shocked", mouth = "Open" }, -- 0.1.389: the breath bursts out (cutscenes, with mouth bubbles)
 	-- moods (also the cutscene `expr` names)
 	Surprised = { eyes = "Wide", mouth = "Open", secs = 1.2 },
 	Angry = { eyes = "Glare", mouth = "Snarl", secs = 1.2 },

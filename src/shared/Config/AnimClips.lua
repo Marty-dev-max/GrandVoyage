@@ -2084,6 +2084,44 @@ C.Cut_KneelOffer = { rig = "R15", loop = true, priority = "Action", preview = tr
 		RightLowerLeg = { -95, 0, 0 }, LeftUpperLeg = { -10, 0, 0 }, LeftLowerLeg = { -95, 0, 0 } } },
 } }
 
+-- 0.1.389 (owner: "cutscene animation looks stuck on a frame sometimes"): a one-shot Cut_ clip used to freeze on its
+-- last pose until the actor's next clip key (often seconds under a talk line). Each one gets a "<name>_Hold" twin: that
+-- same last pose breathing in a slow 3 s loop (chest rises, head settles, shoulders lift a touch, the hips sink a hair),
+-- which Controllers/Cutscene switches to on the frame the clip ends (same pose: seamless). Built by AnimBuild like the
+-- rest (smooth), uploaded with them.
+do
+	local BREATH = { -- added to the last pose at the top of the breath: degrees (x, y, z), then the LowerTorso offset
+		UpperTorso = { 2.2, 0, 0 },
+		Head = { -1.4, 0, 0 },
+		LeftUpperArm = { 1.2, 0, 0 },
+		RightUpperArm = { 1.2, 0, 0 },
+		LowerTorso = { 0, 0, 0, 0, 0.035, 0 },
+	}
+	local holds = {}
+	for name, clip in pairs(C) do
+		if type(clip) == "table" and string.sub(name, 1, 4) == "Cut_" and not clip.loop and clip.keys and #clip.keys > 0 then
+			local last = clip.keys[#clip.keys].pose or {}
+			local top = {}
+			for part, v in pairs(last) do
+				top[part] = table.clone(v)
+			end
+			for part, d in pairs(BREATH) do
+				local v = top[part] or { 0, 0, 0 }
+				local out = {}
+				for c = 1, math.max(#v, #d) do
+					out[c] = (v[c] or 0) + (d[c] or 0)
+				end
+				top[part] = out
+			end
+			holds[name .. "_Hold"] = { rig = clip.rig, loop = true, priority = clip.priority, preview = clip.preview,
+				length = 72 * F, keys = { { t = 0, pose = last }, { t = 32 * F, pose = top }, { t = 72 * F, pose = last } } }
+		end
+	end
+	for name, clip in pairs(holds) do
+		C[name] = clip
+	end
+end
+
 -- 0.1.45: clips kimodo-gen.bat converted on the owner's PC live in AnimClipsLocal.lua (gitignored). In Studio only
 -- they replace the clips of the same name as a preview (`preview` = built at runtime, never the uploaded id);
 -- a published place ignores them (KeyframeSequenceProvider ids do not play live).

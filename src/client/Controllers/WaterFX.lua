@@ -68,8 +68,8 @@ function WaterFX.Bubbles(pos, n, spread)
 	bubbles:Emit(n or 8)
 end
 
--- power ~0.2 (a hop in) .. 1 (a dive off a mast) .. 2 (a boulder)
-function WaterFX.Splash(pos, power)
+-- power ~0.2 (a hop in) .. 1 (a dive off a mast) .. 2 (a boulder); opts.silent = no sound (a cutscene times its own)
+function WaterFX.Splash(pos, power, opts)
 	power = math.clamp(power or 0.5, 0.1, 2.2)
 	local at = Vector3.new(pos.X, SEA, pos.Z)
 	local cam = workspace.CurrentCamera
@@ -88,6 +88,9 @@ function WaterFX.Splash(pos, power)
 	end
 	Wake.Froth(at, 3 + math.floor(power * 5), 1 + power * 1.5)
 	WaterFX.Bubbles(at - Vector3.new(0, 1.5 + power, 0), 6 + math.floor(power * 10), 50)
+	if opts and opts.silent then
+		return
+	end
 	Audio.Play(power > 0.75 and "WaterPlunge" or "Splash", { pos = at, volume = math.clamp(0.45 + power * 0.4, 0.4, 1.2), pitch = math.clamp(1.25 - power * 0.25, 0.75, 1.25) })
 end
 

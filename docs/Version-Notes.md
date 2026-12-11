@@ -5920,3 +5920,21 @@ New version notes go at the END of the remake section.
     Circus Lion. StoryNames S.ModelSwap emptied (table + AssetService swap code kept for later); Mon_BaySerpentSK /
     Serp_SegSK / Serp_TailSK / Mon_CircusLionSK are never uploaded (GLBs + builders stay in the repo). Clima-Tact, Yoru and
     the new sword shapes stay.
+  * 0.1.401-remake (owner: "make the cutscene animation smoother, it sometimes looks stuck on a frame"; "a splash when
+    he falls into the water, a drowning face with air bubbles from the mouth"). Causes found in Controllers/Cutscene:
+    actors + props posed on twos (12 poses/s, each held ~5 screen frames), Cut_* clips Cubic InOut on every key (every
+    part stops dead on each key), one-shot clips froze on their last pose until the next clip key, the camera
+    smoothstepped per key segment (stop on every key), clips built + loaded the frame their key came up, and the frame
+    clock was wall time (a stall jumped ahead). Fixes: Cfg.Twos = false (poseFrame returns the fractional frame; impact
+    holds + freezeFrom stay); `AnimBuild.Smooth` resamples every Cut_ clip (or clip.smooth = true) at 1/30 s with a
+    Hermite curve: Catmull-Rom tangents, zero tangent on held keys / extremes / non-loop ends (no overshoot), loops wrap,
+    `ease = "Linear"` keys stay linear; every one-shot Cut_ clip gets a looped `<name>_Hold` twin (Config/AnimClips:
+    last pose, breath at 32 F, back at 72 F) that Cutscene switches to on the frame the clip ends; camera = Hermite
+    through its keys (pos, look, FOV, roll; held keys / shot ends ease, same-frame cuts do not pull); all clips (+ _Hold)
+    preloaded with Anim.Track under the black + ContentProvider on the cast; frame clock advances by min(dt, 1/20).
+    Castaway shot 3: fx kind "plunge" (WaterFX.Splash at sea level, new opts.silent: the shot times Splash/WaterPlunge).
+    Shot 4: new Faces.EXPR PuffCheeks (Wide + Pucker) and Gasp (Shocked + Open); expr PuffCheeks -> Gasp 258 ->
+    PuffCheeks 266 -> Drowning 280 -> Determined 300; fx kind "breath" (actor = id): bubbles from an Attachment under the
+    face (FaceDecal side), 3 puffs per burst, world Acceleration swings each frame so the cloud wobbles up; cleared at
+    teardown. tools/test.luau accepts any Faces.EXPR name. Cut_ + _Hold clips are still NOT uploaded (runtime builds play
+    in Studio only): upload with tools/upload_models.py --type Animation before a live test.

@@ -16,10 +16,15 @@
 -- them, `rot` tilts them (prone), `hold = { R = "lantern" }`.
 -- `expr = { { f, "Surprised" } }` = the face from that frame on (0.1.224, owner: "bring the facial expressions"): played by
 -- the face module of Fruits v3 F7 when it lands (Controllers/Cutscene faceHook; does nothing before). Names: Neutral,
--- Determined, Focused, Surprised, Fear, Pain, Dazed, Angry, Grim, Smirk, Smile.
+-- Determined, Focused, Surprised, Fear, Pain, Dazed, Angry, Grim, Smirk, Smile, PuffCheeks, Gasp, Drowning (any Faces.EXPR).
 local CS = {}
 
 CS.FPS = 24
+-- 0.1.389 (owner, 11 Dec: "make the cutscene animation smoother, it sometimes looks stuck on a frame"): actors and
+-- props now move on every screen frame; `pace = "twos"` / `ones` are kept in the shots but only count with Twos = true.
+-- Impacts still hold 2 frames. Clips are resampled smooth (Modules/AnimBuild.Smooth) and one-shot clips breathe
+-- once over ("<clip>_Hold", Config/AnimClips).
+CS.Twos = false
 CS.Order = { "Castaway", "MarineCadet", "BountyHunter", "Outlaw", "RelicSeeker" }
 
 local DAYBREAK = { x = 0, z = 0, yaw = 180, scale = 1.5 }
@@ -73,7 +78,9 @@ CS.List.Castaway = {
 				{ id = "hero", expr = { { 168, "Pain" } }, player = true, on = "ship", yaw = -90, clips = { { 168, "Cut_Thrown", 0.5 } },
 					path = { { 168, { 10.5, 1.5, 1.5 } }, { 186, { 13.5, 3.2, 2.0 } }, { 210, { 17.0, -2.5, 2.6 } }, { 240, { 18.0, -9.0, 2.8 } } } },
 			},
-			fx = { { 174, "splash", on = "ship", at = { 9.5, 0, 1.5 }, n = 40 }, { 206, "splash", on = "ship", at = { 17, -3.5, 2.6 }, n = 60 } },
+			fx = { { 174, "splash", on = "ship", at = { 9.5, 0, 1.5 }, n = 40 }, { 206, "splash", on = "ship", at = { 17, -3.5, 2.6 }, n = 60 },
+				-- 0.1.389 (owner: "a splash when he hits the water"): the game's sea splash (crown, column, wave ring, froth)
+				{ 207, "plunge", on = "ship", at = { 17, -3.5, 2.6 }, power = 2 } },
 			cam = { { 168, { 26, 4.5, -14 }, { 12.5, 2.5, 1.5 }, 56, on = "ship", roll = -8 }, { 240, { 27, 2.0, -13 }, { 17.0, -3.0, 2.6 }, 58, on = "ship", roll = -4 } }, -- run 3: pulled back (was cropped)
 			sounds = { { 170, "WaterGush", 1 }, { 176, "ImpactThump", 0.8 }, { 206, "Splash", 1 }, { 210, "WaterPlunge", 1 } },
 		},
@@ -85,10 +92,15 @@ CS.List.Castaway = {
 					path = { { 240, { 0.6, -7.2, -1.0 } }, { 300, { 0.6, -10.6, -1.3 } }, { 312, { 0.6, -11.0, -1.4 } } }, grabAt = { 312, "hero", "RightHand" } },
 			},
 			actors = {
-				{ id = "hero", expr = { { 240, "Dazed" }, { 300, "Determined" } }, player = true, abs = true, yaw = 0, clips = { { 240, "Cut_Sink" }, { 300, "Cut_SwimReach" } },
+				-- 0.1.389 (owner: "a drowning face, air bubbles from the mouth"): cheeks puffed on the last breath, it bursts
+				-- out (Gasp + a big mouth burst), puffs again, then the drowning face, until the pendant catches his eye
+				{ id = "hero", expr = { { 240, "PuffCheeks" }, { 258, "Gasp" }, { 266, "PuffCheeks" }, { 280, "Drowning" }, { 300, "Determined" } },
+					player = true, abs = true, yaw = 0, clips = { { 240, "Cut_Sink" }, { 300, "Cut_SwimReach" } },
 					path = { { 240, { 0.2, -8.0, 2.6 } }, { 360, { 0.2, -10.2, 2.4 } } } },
 			},
-			fx = { { 242, "bubbles", abs = true, at = { 0.2, -9, 2.4 }, n = 40 } },
+			fx = { { 242, "bubbles", abs = true, at = { 0.2, -9, 2.4 }, n = 40 }, { 246, "breath", actor = "hero", n = 6 },
+				{ 258, "breath", actor = "hero", n = 24 }, { 272, "breath", actor = "hero", n = 7 }, { 281, "breath", actor = "hero", n = 16 },
+				{ 292, "breath", actor = "hero", n = 5 } },
 			cam = { { 240, { -1.5, -17.5, -3.5 }, { 0.4, -9.5, 0.6 }, 60 }, { 360, { -1.2, -16.0, -2.6 }, { 0.4, -10.4, 0.2 }, 56 } },
 			sounds = {}, -- the plunge + muffled ambience come from Controllers/Underwater (the camera is under the sea)
 		},

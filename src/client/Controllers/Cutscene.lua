@@ -1184,6 +1184,75 @@ local function burst(folder, kind, pos, n)
 	e:Emit(n or 40)
 end
 
+-- 0.1.389 (owner: "a splash when the hero hits the water"): the game's own sea splash (Controllers/WaterFX: crown +
+-- column, a ring of wave crests, froth, bubbles under it) at the sea surface under `pos`; the shot times its sounds
+local function plunge(pos, power)
+	local ok, WaterFX = pcall(require, script.Parent.WaterFX)
+	if ok and WaterFX and WaterFX.Splash then
+		pcall(WaterFX.Splash, V3(pos.X, GameConfig.SeaLevel or 0, pos.Z), power or 1.6, { silent = true })
+	end
+end
+
+-- 0.1.389 (owner: "when drowning, a drowning face and air bubbles coming out of the mouth"): a burst of bubbles from an
+-- actor's mouth (an Attachment on the front of its head, under the face), in 3 quick puffs, big ones first; the whole
+-- cloud sways side to side as it rises (the emitter's world Acceleration swings every frame while bubbles live)
+local function mouthBubbles(e, n)
+	local m = e.actor.model
+	local head = m:FindFirstChild("VoxelHead") or m:FindFirstChild("Head")
+	if not (head and head:IsA("BasePart")) then
+		return
+	end
+	if not e.breath or not e.breath.Parent then
+		local front = Enum.NormalId.Front
+		for _, d in ipairs(head:GetChildren()) do
+			if d:IsA("Decal") and d.Name == "FaceDecal" then
+				front = d.Face
+				break
+			end
+		end
+		local nrm = Vector3.FromNormalId(front)
+		local att = Instance.new("Attachment")
+		att.Name = "CutMouth"
+		att.Position = nrm * (math.abs(nrm:Dot(head.Size)) / 2 + 0.08) - V3(0, head.Size.Y * 0.24, 0)
+		att.Parent = head
+		e.breath = emitter(att, {
+			Texture = Textures.px_bubble or Textures.bubble,
+			Lifetime = NumberRange.new(1.6, 2.6),
+			Speed = NumberRange.new(2, 4.5),
+			SpreadAngle = Vector2.new(18, 18),
+			EmissionDirection = Enum.NormalId.Top,
+			Acceleration = V3(0, 7, 0),
+			Drag = 0.6,
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.25, 0.3), NumberSequenceKeypoint.new(1, 0.42) }),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.8, 0.25), NumberSequenceKeypoint.new(1, 1) }),
+			Color = ColorSequence.new(hex("f0fcff")),
+			LightEmission = 0.45,
+		})
+	end
+	local em = e.breath
+	n = n or 14
+	for i, share in ipairs({ 0.45, 0.35, 0.2 }) do
+		task.delay((i - 1) * 0.09, function()
+			if em.Parent then
+				em.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.12 / i + 0.05), NumberSequenceKeypoint.new(0.25, 0.42 / i + 0.1), NumberSequenceKeypoint.new(1, 0.5 / i + 0.12) })
+				em:Emit(math.max(1, math.floor(n * share + 0.5)))
+			end
+		end)
+	end
+	e.breathUntil = os.clock() + 2.8
+	if not e.breathLoop then
+		e.breathLoop = true
+		task.spawn(function()
+			while em.Parent and os.clock() < (e.breathUntil or 0) do
+				local t = os.clock()
+				em.Acceleration = V3(math.sin(t * 7.5) * 9, 7, math.cos(t * 5.9) * 6)
+				RunService.RenderStepped:Wait()
+			end
+			e.breathLoop = nil
+		end)
+	end
+end
+
 -- a jagged neon bolt from the sky to the sea, gone after a few frames
 local function bolt(folder, at, rnd)
 	local m = newModel(folder, "CutBolt")
@@ -1537,12 +1606,18 @@ local function inRanges(ranges, fi)
 end
 
 -- the frame actors and props show: twos (or ones inside `ones`), frozen on an impact
+-- 0.1.389 (owner, 11 Dec: "smoother, it sometimes looks stuck on a frame"): poses on twos at 24 FPS changed 12 times a
+-- second, each held for ~5 screen frames at 60 Hz. Now (Cfg.Twos ~= true) actors and props move on every screen frame
+-- (the fractional frame); an impact still holds its pose 2 frames, a freezeFrom still holds to the end of the shot.
 local function poseFrame(shot, f)
 	local fi = math.floor(f)
 	for _, i in ipairs(shot.impact or {}) do
 		if fi >= i and fi < i + 2 then
 			return i, true
 		end
+	end
+	if Cfg.Twos ~= true then
+		return f, false
 	end
 	if shot.pace == "ones" or inRanges(shot.ones, fi) then
 		return fi, false
@@ -2207,6 +2282,9 @@ local function run(def, ctx, opts)
 				faceClear(e.actor.model)
 				e.expr = nil
 			end
+			if e.breath then
+				e.breath:Clear()
+			end
 			e.actor.model.Parent = nil
 		end
 		s.folder:Destroy()
@@ -2342,12 +2420,27 @@ local function run(def, ctx, opts)
 					if e.track then
 						e.track:Play(0, blend and 0.001 or 1, 0)
 					end
+					e.hold = nil
 				end
 				local tr = e.track
 				if tr then
 					local t = (fq - ck[1]) / FPS * (ck[3] or 1)
-					local len = tr.Length
-					if len > 0 then
+					local len = e.hold and e.hold.len or tr.Length
+					-- 0.1.389: a one-shot clip that is over used to freeze on its last pose till the next clip key (a
+					-- statue under the talk lines). Its "_Hold" twin (Config/AnimClips: the same last pose breathing in a
+					-- slow loop) takes over on the same frame: same pose, so no blend is needed
+					if len > 0 and not tr.Looped and not e.hold and not e.prev and t >= len - 1 / 60 then
+						local ht = Anim.Clips[ck[2] .. "_Hold"] and Anim.Track(e.actor.hum, ck[2] .. "_Hold")
+						if ht and ht ~= tr and ht.Length > 0 then
+							e.hold = { len = len }
+							tr:Stop(0)
+							ht:Play(0, 1, 0)
+							e.track, tr = ht, ht
+						end
+					end
+					if e.hold then
+						tr.TimePosition = math.max(0, t - e.hold.len) % tr.Length
+					elseif len > 0 then
 						t = tr.Looped and (t % len) or math.min(t, len - 1 / 60)
 						tr.TimePosition = t
 					end
@@ -2377,12 +2470,14 @@ local function run(def, ctx, opts)
 	local function updateCamera(s, f, shake)
 		local keys = s.def.cam
 		local a, b = keys[1], keys[#keys]
+		local ia = 1
 		for i = 1, #keys - 1 do
 			if f >= keys[i][1] and f <= keys[i + 1][1] then
-				a, b = keys[i], keys[i + 1]
+				a, b, ia = keys[i], keys[i + 1], i
 			end
 		end
 		local k = (b[1] > a[1]) and ease(math.clamp((f - a[1]) / (b[1] - a[1]), 0, 1)) or 0
+		local u = (b[1] > a[1]) and math.clamp((f - a[1]) / (b[1] - a[1]), 0, 1) or 0
 		-- Studio-only camera probe: the local player's "CutsceneCam" attribute = "on|x,y,z|lx,ly,lz|fov[|snap]"
 		-- (on = a prop id or "" for the anchor) replaces this shot's keys while a scrub holds the frame
 		local probe = RunService:IsStudio() and Players.LocalPlayer:GetAttribute("CutsceneCam")
@@ -2393,7 +2488,7 @@ local function run(def, ctx, opts)
 				return { tonumber(n[1]) or 0, tonumber(n[2]) or 0, tonumber(n[3]) or 0 }
 			end
 			local key = { f, v(p[2]), v(p[3]), tonumber(p[4]) or 50, on = (p[1] ~= "" and p[1]) or nil, snap = p[5] == "snap" or nil }
-			a, b, k = key, key, 0
+			a, b, k, u = key, key, 0, 0
 		end
 		-- a camera riding the ship follows it on ones (the ship itself steps on twos)
 		local function resolve(key)
@@ -2411,6 +2506,54 @@ local function run(def, ctx, opts)
 		local pb, lb = resolve(b)
 		local pos, look = pa:Lerp(pb, k), la:Lerp(lb, k)
 		local roll = (a.roll or 0) + ((b.roll or 0) - (a.roll or 0)) * k
+		-- 0.1.389 (owner: "smoother"): smoothstep per segment stopped the camera dead on every key (move, stop, move).
+		-- Now a Hermite curve through the keys, as the actor paths: a key in the middle of a move keeps its speed, a
+		-- held key (same spot + aim twice) or the shot's first / last key eases at half speed (never a dead stop), and
+		-- a key on the same frame as its neighbour (a cut inside the shot) does not pull the curve across the cut
+		if a ~= b and b[1] > a[1] and keys[ia] == a and keys[ia + 1] == b then
+			local function at(i)
+				local key = keys[i]
+				if not key then
+					return nil
+				end
+				local p, l = resolve(key)
+				return { t = key[1], p = p, l = l, fov = key[4] or 50, roll = key.roll or 0 }
+			end
+			local K = { [ia - 1] = at(ia - 1), [ia] = at(ia), [ia + 1] = at(ia + 1), [ia + 2] = at(ia + 2) }
+			local function same(x, y)
+				return (x.p - y.p).Magnitude < 1e-3 and (x.l - y.l).Magnitude < 1e-3 and math.abs(x.fov - y.fov) < 1e-3
+			end
+			local function vel(i, field)
+				local c = K[i]
+				local lo, hi = K[i - 1], K[i + 1]
+				if lo and lo.t >= c.t then -- a cut on the same frame: that side does not count
+					lo = nil
+				end
+				if hi and hi.t <= c.t then
+					hi = nil
+				end
+				if (lo and same(lo, c)) or (hi and same(hi, c)) or not (lo or hi) then
+					return nil -- a held key: stop there
+				end
+				local half = (lo and hi) and 1 or 0.5
+				lo, hi = lo or c, hi or c
+				return (hi[field] - lo[field]) / (hi.t - lo.t) * half
+			end
+			local d = b[1] - a[1]
+			local u2, u3 = u * u, u * u * u
+			local h00, h10, h01, h11 = 2 * u3 - 3 * u2 + 1, u3 - 2 * u2 + u, -2 * u3 + 3 * u2, u3 - u2
+			local function herm(field)
+				local va, vb = vel(ia, field), vel(ia + 1, field)
+				local A, B = K[ia][field], K[ia + 1][field]
+				local zero = A * 0
+				return h00 * A + h10 * d * (va or zero) + h01 * B + h11 * d * (vb or zero)
+			end
+			pos, look = herm("p"), herm("l")
+			roll = herm("roll")
+			s.camFov = herm("fov")
+		else
+			s.camFov = nil
+		end
 		local cf = CFrame.lookAt(pos, look) * CFrame.Angles(0, 0, rad(roll))
 		if shake then
 			cf = cf * CFrame.new(rnd:NextNumber(-0.35, 0.35), rnd:NextNumber(-0.35, 0.35), 0) * CFrame.Angles(0, 0, rad(rnd:NextNumber(-2, 2)))
@@ -2428,7 +2571,7 @@ local function run(def, ctx, opts)
 			end
 		end
 		fillPart.CFrame = cf * CFrame.new(0, 1.5, 1)
-		cam.FieldOfView = (a[4] or 50) + ((b[4] or 50) - (a[4] or 50)) * k
+		cam.FieldOfView = s.camFov or ((a[4] or 50) + ((b[4] or 50) - (a[4] or 50)) * k)
 		if s.rainPart then
 			s.rainPart.CFrame = CFrame.new(pos + V3(0, 45, 0))
 		end
@@ -2459,7 +2602,17 @@ local function run(def, ctx, opts)
 		for _, fx in ipairs(shot.fx or {}) do
 			if crossed(s, fx[1], f) then
 				local onCF = fx.on and s.propCF[fx.on]
-				burst(s.folder, fx[2], s.point(fx.at, not fx.abs and onCF == nil, onCF), fx.n)
+				if fx[2] == "breath" then -- bubbles from an actor's mouth (fx.actor = its id)
+					for _, e in ipairs(s.actors) do
+						if e.spec.id == fx.actor then
+							mouthBubbles(e, fx.n)
+						end
+					end
+				elseif fx[2] == "plunge" then
+					plunge(s.point(fx.at, not fx.abs and onCF == nil, onCF), fx.power)
+				else
+					burst(s.folder, fx[2], s.point(fx.at, not fx.abs and onCF == nil, onCF), fx.n)
+				end
 			end
 		end
 		for i = #s.temp, 1, -1 do
@@ -2523,15 +2676,61 @@ local function run(def, ctx, opts)
 		end
 	end
 
+	-- ---------------- preload (0.1.389): every clip an actor plays (and its "_Hold" twin) is built + loaded onto that
+	-- actor's Animator now, under the black, instead of on the frame its key comes up (a runtime build + LoadAnimation
+	-- mid-shot stalled a frame or more); textures / decals of the cast go through ContentProvider
+	do
+		local want = {}
+		for _, shot in ipairs(def.shots) do
+			for _, a in ipairs(shot.actors or {}) do
+				local actor = cast[castKey(a)]
+				if actor and actor.hum then
+					for _, ck in ipairs(a.clips or {}) do
+						if type(ck[2]) == "string" then
+							want[actor.hum] = want[actor.hum] or {}
+							want[actor.hum][ck[2]] = true
+							if Anim.Clips[ck[2] .. "_Hold"] then
+								want[actor.hum][ck[2] .. "_Hold"] = true
+							end
+						end
+					end
+				end
+			end
+		end
+		for hum, names in pairs(want) do
+			for name in pairs(names) do
+				pcall(Anim.Track, hum, name)
+			end
+		end
+		local assets = {}
+		for _, actor in pairs(cast) do
+			if actor and actor.model then
+				for _, d in ipairs(actor.model:GetDescendants()) do
+					if d:IsA("Decal") or d:IsA("Texture") or d:IsA("SpecialMesh") or d:IsA("MeshPart") or d:IsA("SurfaceAppearance") then
+						table.insert(assets, d)
+					end
+				end
+			end
+		end
+		if #assets > 0 then
+			task.spawn(pcall, function()
+				game:GetService("ContentProvider"):PreloadAsync(assets)
+			end)
+		end
+	end
+
 	-- ---------------- play
-	local t0 = os.clock()
 	local skipped = false
 	local lastClock = os.clock()
+	-- 0.1.389: the frame counter advances by at most 1/20 s of a screen frame, so a stall (a shot's set being built,
+	-- a hitch) pauses the scene for that moment instead of jumping ahead past the frames it missed
+	local fClock = 0
 	while true do
 		RunService.RenderStepped:Wait()
 		hideGuis()
 		local now = os.clock()
-		local f = (now - t0) * FPS
+		fClock += math.min(now - lastClock, 1 / 20) * FPS
+		local f = fClock
 		if opts.scrub then -- Studio check: hold the frame the attribute names (nil = stop)
 			f = opts.scrub()
 			if not f then

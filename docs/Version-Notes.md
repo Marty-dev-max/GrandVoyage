@@ -6062,3 +6062,5 @@ New version notes go at the END of the remake section.
     Roblox can collect an Instance's Lua wrapper and hand out a new one, so the entry vanished at GC and Anim.Track
     loaded the clip again. Hidden until 0.1.402, when Locomotion stopped caching tracks itself and asks Anim.Track every
     frame. Now a strong table, cleared by Animator.Destroying. Never key a cache on Instances with __mode "k".
+  * 0.1.412-remake: Fruit_Eat clip uploaded (Studio MCP open_cloud_invoke, owner account): 104045996366154 in
+    Config/Animations, so other players see the fruit-eating animation too (it only ran from the runtime copy before).

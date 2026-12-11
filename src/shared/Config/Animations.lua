@@ -128,6 +128,7 @@ return {
 	Food_Eat_L = 137296678064707,
 	Food_Eat_M = 110219506508731,
 	Food_Eat_S = 116239034575210,
+	Fruit_Eat = 104045996366154,
 	Guard_Block = 78840790027590,
 	Hammer_Backswing = 137067101447144,
 	Hammer_Smash = 90006452287933,

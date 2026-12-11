@@ -187,6 +187,15 @@ S.Looks = {
 	SawtoothOverlord = { acc = { "SawNose", "SharkToothNecklace" }, shirt = "Open Vest", shirt1 = "F2F0E8", shirt2 = "4A7A3A", held = "HeldSawSword", attack = "Sword_Slash" },
 	MistCommodore = { hair = "Slick Back", hair1 = "E8E8EE", eyes = "Stern", mouth = "Flat", mark = false, shirt = "Open Jacket", shirt1 = "EBEBF5", shirt2 = "E2C8AA",
 		acc = { "TwinCigars", "FurCollar" }, held = "HeldLongJitte", attack = "Hammer_Smash" },
+	-- 0.1.375: the other humanoid bosses (docs/Plan-Story-Names.md G1)
+	BanditChief = { hair = "Messy", hair1 = "1A1614", acc = { "BeardDark", "ChiefFurMantle", "CapeBrown" } },
+	SpoiledEnsign = { hair = "Bowl", mouth = "Smug" },
+	BeastTamer = { hair = "Fluffy", acc = { "BearEarHair", "TamerWhip" }, shirt1 = "8A6A48", shirt2 = "D8C8A0", mark = false },
+	RingMaster = { hair = "Slick Back", hair1 = "3A2A20", mark = false, shirt1 = "2E5A3A", shirt2 = "E0C060", acc = { "LongScarf" },
+		held = "HeldCutlass", attack = "Sword_Slash" },
+	DepthsWarden = { hair = "Bald", skin = "2E3446", shirt = "Dojo Gi", shirt1 = "F0EEE6", shirt2 = "E0DCD0", pants1 = "F0EEE6", shoes = "Barefoot",
+		acc = { "MantaHead", "BlackBelt" }, held = false, attack = "Brawler_Hook" },
+	IronreedTwin = { hair = "Ponytail", acc = { "HushglassSpecs" }, mark = false },
 }
 
 S.Monsters = { SilentClaw = "Captain Kurou", MistCommodore = "Commodore Smokar" }

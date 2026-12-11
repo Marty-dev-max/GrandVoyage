@@ -389,4 +389,28 @@ A.HeldLongJitte = {
 	{ "RightHand", V(0.46, 0.46, 0.7), V(0, 0, -5.9), C(40, 60, 70), M.Metal },
 }
 
+-- Ragmaw: a long brown travel cloak
+A.CapeBrown = cape(C(96, 64, 40))
+-- Bristle: hair tied up into two round bear ears
+A.BearEarHair = {
+	{ "Head", V(0.42, 0.4, 0.26), V(-0.4, 0.98, 0), C(240, 238, 230) }, { "Head", V(0.42, 0.4, 0.26), V(0.4, 0.98, 0), C(240, 238, 230) },
+	{ "Head", V(0.2, 0.2, 0.04), V(-0.4, 0.96, -0.14), C(200, 170, 150) }, { "Head", V(0.2, 0.2, 0.04), V(0.4, 0.96, -0.14), C(200, 170, 150) },
+}
+-- Circus Ringmaster (the acrobat swordsman): a long scarf, one tail flying back
+A.LongScarf = {
+	{ "UpperTorso", V(1.24, 0.3, 1.24), V(0, 0.46, 0), C(230, 200, 60), M.Fabric },
+	{ "UpperTorso", V(0.3, 0.16, 1.6), V(0.25, 0.42, 0.9), C(230, 200, 60), M.Fabric },
+	{ "UpperTorso", V(0.3, 0.9, 0.12), V(-0.25, 0.05, -0.62), C(230, 200, 60), M.Fabric },
+}
+-- Depths Warden (the manta-ray fish-man): broad flat head wings + a black belt on the gi
+A.MantaHead = {
+	{ "Head", V(1.9, 0.18, 1.0), V(0, 0.38, 0.05), C(40, 46, 60) }, { "Head", V(0.5, 0.14, 0.6), V(-1.05, 0.32, 0.15), C(40, 46, 60) },
+	{ "Head", V(0.5, 0.14, 0.6), V(1.05, 0.32, 0.15), C(40, 46, 60) }, { "Head", V(0.16, 0.12, 0.3), V(-0.55, 0.2, -0.55), C(40, 46, 60) },
+	{ "Head", V(0.16, 0.12, 0.3), V(0.55, 0.2, -0.55), C(40, 46, 60) },
+}
+A.BlackBelt = {
+	{ "LowerTorso", V(1.06, 0.2, 1.06), V(0, 0.2, 0), C(24, 22, 26), M.Fabric },
+	{ "LowerTorso", V(0.14, 0.5, 0.06), V(-0.18, -0.1, -0.54), C(24, 22, 26), M.Fabric }, { "LowerTorso", V(0.14, 0.5, 0.06), V(0.12, -0.12, -0.54), C(24, 22, 26), M.Fabric },
+}
+
 return A

@@ -5676,3 +5676,11 @@ New version notes go at the END of the remake section.
       142 m arrow back to Rowan). TalentService level-up toast no longer says "press T" (no T on phones).
     - Checked live (PC): Equip chain end to end, Talent chain up to PICK A CARD. Not live yet: Stat chain, PICK buttons,
       Ship Bottle step, Device Simulator (Studio MCP mouse/screenshot bridge timed out mid-run).
+  * 0.1.375-remake: story-name boss looks, set 2 (docs/Plan-Story-Names.md G1), more entries in StoryNames S.Looks:
+    BanditChief (Messy black hair, BeardDark, ChiefFurMantle, new CapeBrown; Bandana dropped), SpoiledEnsign (Bowl hair,
+    Smug), BeastTamer (new BearEarHair, fur-brown vest, no WarPaint), RingMaster (Slick Back, green coat, new LongScarf,
+    HeldCutlass + Sword_Slash: now slash damage), DepthsWarden (new MantaHead + BlackBelt, white Dojo Gi, barefoot, held
+    removed + Brawler_Hook: now blunt damage instead of slash), IronreedTwin (= IronreedPhantom, same table: Ponytail +
+    HushglassSpecs). Tidekin race keeps its own skin colour, so the Warden's `skin` override does not show (harmless).
+    Gallery before/after: side-session-notes 0.1.375-boss-looks-2-before-after.png. Checked: test.luau ALL PASSED, selene
+    0 errors, UI harness no runtime errors. Not checked in Studio (lock held by other lanes).

@@ -661,7 +661,7 @@ local function pickCard(parent, order, spec, onPick)
 	label(card, string.upper(spec.title), 15, spec.color, { Position = UDim2.fromOffset(72, 20), Size = UDim2.new(1, -80, 0, 44) })
 	-- 0.1.379 (newbie playtest: the Relic Seeker story was cut off): the lines sit in a list and a long one grows
 	-- (AutomaticSize Y over its usual height), so the rows still line up across cards when nothing overflows
-	local body = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 76), Size = UDim2.new(1, -24, 1, -82), Parent = card })
+	local body = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 76), Size = UDim2.new(1, -24, 1, -82), ClipsDescendants = true, Parent = card }) -- 0.1.385: never spills under the buttons
 	UI.List(body, Enum.FillDirection.Vertical, 6)
 	for i, l in ipairs(spec.lines) do
 		local t = label(body, l[1], l[4] or 10, l[2], { Size = UDim2.new(1, 0, 0, l[3]), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i })
@@ -1854,7 +1854,7 @@ function Menu.Open()
 		end
 		for _, t in ipairs(pickStories) do
 			local base = t:GetAttribute("BaseText") or 10
-			t.TextSize = s < 0.6 and base or math.floor(base * MENU_TEXT + 0.5)
+			t.TextSize = s < 0.6 and math.floor(base * 0.75 + 0.5) or math.floor(base * MENU_TEXT + 0.5) -- 0.1.385: smaller on phones
 		end
 	end
 	fitScreens()

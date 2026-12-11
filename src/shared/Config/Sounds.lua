@@ -373,6 +373,16 @@ add("CutDebrisSplash", "SFX", 0.8, "", { id = "rbxassetid://9116327022" }) -- Lo
 add("CutGlugs", "SFX", 0.8, "", { id = "rbxassetid://9126194796" }) -- Water Glugs Big Deep Bubbles Come To Surface
 add("CutBubbles", "SFX", 0.7, "", { id = "rbxassetid://9120310416" }) -- Underwater Bubbles Deeper Med Short Bursts 6
 add("CutGullSquawk", "SFX", 0.5, "", { id = "rbxassetid://9118858279" }) -- Seagull Squawks 1
+-- Marine Cadet (0.1.442)
+add("CutMusicMarch", "Music", 0.45, "", { looped = true, id = "rbxassetid://1841116989" }) -- Military March (APM)
+add("CutMusicChase", "Music", 0.5, "", { looped = true, id = "rbxassetid://1844630869" }) -- Comedic Chase (APM)
+add("CutBugleMorning", "SFX", 0.7, "", { id = "rbxassetid://1837203456" }) -- Bugle Call 1 - Morning (APM)
+add("CutBedFlag", "Ambience", 0.45, "", { looped = true, id = "rbxassetid://9114461215" }) -- Flag Flapping 1
+add("CutRopePulley", "SFX", 0.7, "", { id = "rbxassetid://9118722583" }) -- Rope Zuzz Moving Through Pulley System 1
+add("CutEnvelopeSlam", "SFX", 0.9, "", { id = "rbxassetid://9114348888" }) -- Envelope Slam Down 16
+add("CutPaperFlutter", "SFX", 0.7, "", { id = "rbxassetid://9117075371" }) -- Newspaper Flutter 8
+add("CutWingFlaps", "SFX", 0.7, "", { id = "rbxassetid://9113444620" }) -- Bird Wing Flaps Pigeon Two 1
+add("CutWingBurst", "SFX", 0.7, "", { id = "rbxassetid://9125739067" }) -- Pigeon Surges Sudden Bursts Of Birds Flying
 
 -- ===== 0.1.441 ElevenLabs pass (owner bought ElevenLabs, 12 Dec 2026): eleven_text_to_sound_v3 takes, loudness
 -- normalized (peak -1.5 dBFS, mean <= -17 dB, 35 Hz highpass, treble -4 dB on bright ones, 4 ms fade in, short fade out),

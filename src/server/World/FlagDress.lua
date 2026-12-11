@@ -5,6 +5,9 @@
 -- a Config/SailArt Island id; Controllers/SailCloth draws the emblem on both faces.
 --   Daybreak = Mountain Bandits, Marmalade = the Confetti Crew, Shackle Reef = the prison-hulk runaways, blue cloth =
 --   the Marines, any other dark flag = the plain Jolly Roger.
+-- 0.1.442 (owner: the Marine Cadet intro raises ONE flag, "use that same flag in the game world"): the plain
+-- Marine-blue Kit.Flag cloths (60, 110, 220, no emblem ball: the academy pole, the drill yard, the HQ, the headland)
+-- get the MarineFlag emblem too, so every Navy flag in the world is the one hoisted in the cutscene.
 local CollectionService = game:GetService("CollectionService")
 
 local FD = {}
@@ -18,6 +21,11 @@ local function emblemFor(cloth, island)
 		return "MarineFlag"
 	end
 	return BY_ISLAND[island] or "Pirate"
+end
+
+-- the Kit.Flag Marine blue (60, 110, 220), a little slack for the stored colour
+local function isMarineBlue(c)
+	return math.abs(c.R * 255 - 60) < 4 and math.abs(c.G * 255 - 110) < 4 and math.abs(c.B * 255 - 220) < 4
 end
 
 -- the island folder a part sits in (World/<IslandId>/...)
@@ -48,6 +56,11 @@ function FD.Run(world)
 						n += 1
 						break
 					end
+				end
+				if not d:HasTag("IslandFlag") and isMarineBlue(d.Color) then
+					d:SetAttribute("Emblem", "MarineFlag")
+					CollectionService:AddTag(d, "IslandFlag")
+					n += 1
 				end
 			end
 		end

@@ -6568,3 +6568,20 @@ New version notes go at the END of the remake section.
     gen_voice_elevenlabs.py, never uploaded) now play from SheetNarr: FruitAlert uses Audio.Has. ShotHit kept (both new
     takes were weak); BlkSwap = the BlkDrop take at 1.12. Uploads were Active with moderation Reviewing at push time.
     Checked offline: test.luau ALL CHECKS PASSED, selene 0 errors on touched files. NOT listened to in Studio yet.
+  * 0.1.442-remake (owner, 12 Dec, via the coordinator: cutscenes v3, part 2 = Marine Cadet):
+    - One flag: shot 1 `hide = { {at, r = 4}, { flags = true } }`. The new `flags` mode hides every flag of the
+      cutscene's island till the end: cloths (IslandFlag-tagged or Fabric 5:3.2 thin parts), plus their pole (a tall
+      thin part on the cloth's inner edge) and finial (above the cloth top). It never hides ground blocks. The
+      academy pole is hidden and rebuilt as a prop at the same spot (at {0,0,0}).
+    - Same flag in the world: Build.flagpole / Build.flag now copy World/Kit.Flag x WorldScale 1.5: a 0.75 white
+      metal post, a 1.35 gold ball, a 7.5 x 4.8 x 0.15 Marine-blue (3c6edc) cloth with the MarineFlag emblem. The
+      top reaches 26.7, like the academy flag. FlagDress now tags every plain Marine-blue (60, 110, 220) Kit.Flag
+      cloth in the world with Emblem MarineFlag, so the Navy flags at Bastion (academy, drill yard, HQ, headland)
+      fly the anchor + star of the cutscene. This runs at server start: no WORLD_VERSION bump.
+    - The hoisted flag sways and lifts on the breeze (a PropAnim hook on the cloth).
+    - Score: Bugle Call 1 - Morning at dawn, then Military March from the drill (frame 96), then Comedic Chase at
+      the gull theft (352). All APM.
+    - Beds + SFX: shore, gulls, flag flapping, rope pulley while hoisting, envelope slam on the stamp, paper
+      flutter, wing flaps / burst. All ProSoundEffects, listed in Config/Sounds.
+    - Voice entries for Halyard and the Cadets in def.voices (used only when CS.Voice = "tts").
+    - Checked offline: test.luau ALL CHECKS PASSED, selene 0 errors. NOT checked in Studio.

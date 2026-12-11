@@ -287,13 +287,14 @@ function Build.gull(folder)
 end
 
 -- ===== C2 props =====
--- a flagpole (the island's own one is hidden while ours raises the flag); pivot at its foot
+-- a flagpole (the island's own one is hidden while ours raises the flag); pivot at its foot. cutscenes v3 (owner:
+-- "use that same flag in the game world"): built like World/Kit.Flag x WorldScale 1.5 (a 0.75 white metal post, a
+-- 1.35 gold ball), so the pole in the cutscene IS the academy's pole
 function Build.flagpole(folder, o)
 	local m = newModel(folder, "CutFlagpole")
-	local h = o.pole or 27
-	cyl(m, CFrame.new(0, h / 2, 0), h, 0.45, hex("e8e6e0"), Enum.Material.Metal)
-	part(m, CFrame.new(0, h + 0.3, 0), V3(0.7, 0.7, 0.7), hex("e0b040"), Enum.Material.Metal, Enum.PartType.Ball)
-	cyl(m, CFrame.new(0, 0.4, 0), 0.8, 1.6, hex("8a8a90"), Enum.Material.Slate)
+	local h, w = o.pole or 27, o.r or 0.75
+	part(m, CFrame.new(0, h / 2, 0), V3(w, h, w), hex("e6e6ec"), Enum.Material.Metal)
+	part(m, CFrame.new(0, h + 0.45, 0), V3(1.35, 1.35, 1.35), hex("ffd23c"), Enum.Material.Metal, Enum.PartType.Ball)
 	pivotAt(m, CFrame.new())
 	return m
 end
@@ -303,10 +304,18 @@ end
 function Build.flag(folder, o)
 	local m = newModel(folder, "CutFlag")
 	local w, h = o.w or 6, o.h or 4
-	local cloth = part(m, CFrame.new(w / 2 + 0.3, -h / 2, 0), V3(w, h, 0.08), hex(o.color or "2c468c"), Enum.Material.Fabric)
+	-- the academy flag's cloth (Kit.Flag Marine blue 3c6edc); World/FlagDress gives the world's Marine-blue flags the
+	-- same MarineFlag emblem
+	local cloth = part(m, CFrame.new(w / 2 + 0.3, -h / 2, 0), V3(w, h, 0.15), hex(o.color or "3c6edc"), Enum.Material.Fabric)
 	cloth:SetAttribute("Emblem", o.emblem or "MarineFlag")
 	CollectionService:AddTag(cloth, "IslandFlag")
 	pivotAt(m, CFrame.new())
+	-- the sea breeze: the cloth swings on its rope and the free end lifts and drops (two slow sines, never still)
+	PropAnim[m] = function(fq, cf)
+		local sw = math.sin(fq * 0.21) * 9 + math.sin(fq * 0.53 + 1.1) * 4
+		local lift = math.sin(fq * 0.37 + 0.4) * 3
+		cloth.CFrame = cf * CFrame.Angles(0, rad(sw), rad(lift)) * CFrame.new(w / 2 + 0.3, -h / 2, 0)
+	end
 	return m
 end
 
@@ -2212,11 +2221,50 @@ local function run(def, ctx, opts)
 			return CFrame.Angles(0, rad((fr.yaw or 0) + yaw), 0) * tilt
 		end
 		-- map pieces that would clash with a prop (the island's own flag where ours goes up): hidden till the end
+		local function hidePart(d)
+			if d.LocalTransparencyModifier >= 1 then
+				return
+			end
+			d.LocalTransparencyModifier = 1
+			table.insert(ctx.hiddenParts, d)
+			for _, g in ipairs(d:GetChildren()) do
+				if g:IsA("SurfaceGui") and g.Enabled then
+					g.Enabled = false
+					table.insert(ctx.hiddenGuis, g)
+				end
+			end
+		end
 		for _, h in ipairs(shot.hide or {}) do
 			local c = s.point(h.at or { 0, 0, 0 }, true)
 			local world = workspace:FindFirstChild("World")
 			local isl = world and world:FindFirstChild(def.island or "", true)
-			for _, d in ipairs(isl and isl:GetDescendants() or {}) do
+			-- cutscenes v3 (owner: "only ONE flag, the one hoisted up the pole"): { flags = true } hides every flag of
+			-- the island (Kit.Flag / emblem flag cloths, their poles and finials) till the end of the cutscene
+			if h.flags and isl then
+				local poles = {}
+				for _, d in ipairs(isl:GetDescendants()) do
+					if d:IsA("BasePart") and d.Material == Enum.Material.Fabric and d.Size.Z < 0.6 and d.Size.Y > 0.5
+						and (d:HasTag("IslandFlag") or math.abs(d.Size.X / d.Size.Y - 5 / 3.2) < 0.08) then
+						local k = d.Size.X / 5
+						hidePart(d)
+						table.insert(poles, { p = (d.CFrame * CFrame.new(-(d.Size.X / 2 + 0.3 * k), 0, 0)).Position, k = k, top = d.Position.Y + d.Size.Y / 2 })
+					end
+				end
+				for _, d in ipairs(#poles > 0 and isl:GetDescendants() or {}) do
+					if d:IsA("BasePart") and math.max(d.Size.X, d.Size.Z) < 2 then
+						for _, pl in ipairs(poles) do
+							local dp = d.Position
+							-- the pole (a tall thin part on the cloth's inner edge) and the finial above the cloth; never ground blocks
+							local tall = d.Size.Y > 2.5 * math.max(d.Size.X, d.Size.Z)
+							if V3(dp.X - pl.p.X, 0, dp.Z - pl.p.Z).Magnitude < 1.1 * pl.k and (tall or dp.Y > pl.top - 0.2 * pl.k) then
+								hidePart(d)
+								break
+							end
+						end
+					end
+				end
+			end
+			for _, d in ipairs(not h.flags and isl and isl:GetDescendants() or {}) do
 				if d:IsA("BasePart") and d.LocalTransparencyModifier < 1 and math.max(d.Size.X, d.Size.Z) < (h.max or 9) then
 					local dp = d.Position
 					if V3(dp.X - c.X, 0, dp.Z - c.Z).Magnitude < (h.r or 4) and dp.Y > c.Y - 1 then

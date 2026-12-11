@@ -278,20 +278,29 @@ CS.List.MarineCadet = {
 	island = "BastionRock",
 	card = { from = 528 },
 	whoColor = { Halyard = Color3.fromRGB(130, 170, 255), Cadets = Color3.fromRGB(240, 240, 240) },
+	voices = { Halyard = { voice = "2", pitch = 0.85, speed = 0.92 }, Cadets = { voice = "1", pitch = 1, speed = 1.1 } },
+	-- cutscenes v3 score: the bugle is the dawn, the march carries the drill, the gull theft turns into a comic chase
+	music = { { 96, "CutMusicMarch", 1, 1.2 }, { 352, "CutMusicChase", 1, 0.6 } },
 	shots = {
 		{ -- 1: sunrise over the academy on its rock, our anchor flag goes up the pole, a bugler sounds the morning call
 			n = 1, from = 0, to = 96, pace = "twos", ones = {}, impact = {},
 			anchor = { 0, -32 }, clock = 6.2,
-			hide = { { at = { 0, 0, 0 }, r = 4 } }, -- the island's own flag stands here: ours replaces it
+			-- cutscenes v3 (owner: "only ONE flag, the one hoisted up the pole, and use that same flag in the game world"):
+			-- the academy pole is hidden and stands again as a prop at the same spot; every other flag of the island stays
+			-- hidden through the cutscene. Prop = World/Kit.Flag x 1.5 (cloth 7.5 x 4.8, Marine blue, MarineFlag emblem),
+			-- the flag FlagDress puts on the academy pole in the world.
+			hide = { { at = { 0, 0, 0 }, r = 4 }, { flags = true } },
 			props = {
-				{ kind = "flagpole", at = { 1.5, 0, 0 }, yaw = 180, opt = { pole = 27 } },
-				{ kind = "flag", yaw = 180, opt = { w = 6, h = 4 }, path = { { 6, { 1.5, 6, 0 } }, { 84, { 1.5, 26.4, 0 } } } },
+				{ kind = "flagpole", at = { 0, 0, 0 }, yaw = 180, opt = { pole = 27 } },
+				{ kind = "flag", yaw = 180, opt = { w = 7.5, h = 4.8 }, path = { { 6, { 0, 6.6, 0 } }, { 84, { 0, 26.7, 0 } } } },
 			},
 			actors = {
 				{ id = "bugler", extra = "cadet", at = { -3, 0, 3 }, face = { 0, 40 }, hold = { R = "bugle" }, clips = { { 0, "Cut_Bugle" } } },
 			},
 			cam = { { 0, { 30, -12, 96 }, { 0, 12, -12 }, 40 }, { 96, { 26, -10.5, 86 }, { 0, 13.5, -12 }, 37 } },
-			sounds = { { 4, "Bell", 0.7 }, { 30, "Bell", 0.5 }, { 56, "WindGust", 0.25 } },
+			beds = { { "CutBedShore", 0.45 }, { "CutBedGulls", 0.6 }, { "CutBedFlag", 0.8 } },
+			sounds = { { 2, "CutBugleMorning", 0.8 }, { 6, "CutRopePulley", 0.6 }, { 40, "CutRopePulley", 0.5, 0.95 }, { 56, "WindGust", 0.25 },
+				{ 74, "CutRopePulley", 0.4, 1.05 }, { 86, "Bell", 0.45 } },
 		},
 		{ -- 2: the drill line strikes in time; the hero at the end of the row is a beat late
 			n = 2, from = 96, to = 168, pace = "twos", ones = { { 120, 140 } }, impact = { 126 },
@@ -308,7 +317,9 @@ CS.List.MarineCadet = {
 				{ id = "halyard", expr = { { 96, "Grim" } }, npc = "Instructor Halyard", at = { -18, 0, -7 }, face = { 0, 0 }, clips = { { 96, "Cut_Inspect" } } },
 			},
 			cam = { { 96, { 12, 3.6, -11 }, { -9, 3.4, 0.5 }, 42 }, { 150, { 21, 3.4, -9.5 }, { 3, 3.4, 0.5 }, 40 }, { 168, { 23, 3.4, -9 }, { 4, 3.4, 0.5 }, 40 } },
-			sounds = { { 104, "StepStone", 0.5 }, { 126, "ImpactThump", 0.9 }, { 130, "Whoosh", 0.5 }, { 150, "Whoosh", 0.4 } },
+			beds = { { "CutBedGulls", 0.4 }, { "CutBedShore", 0.25 } },
+			sounds = { { 104, "StepStone", 0.5 }, { 118, "Whoosh", 0.5 }, { 126, "ImpactThump", 0.9 }, { 130, "Whoosh", 0.5 }, { 134, "ImpactThump", 0.4, 1.15 },
+				{ 150, "Whoosh", 0.4 } },
 		},
 		{ -- 3: Instructor Halyard walks the line and stops in front of the hero
 			n = 3, from = 168, to = 264, pace = "twos", ones = {}, impact = {},
@@ -324,6 +335,7 @@ CS.List.MarineCadet = {
 					path = { { 168, { 0, 0, -2.8 } }, { 210, { 15, 0, -2.8 } } } },
 			},
 			cam = { { 168, { 9, 5, -9 }, { 2, 4.6, -1.5 }, 42 }, { 210, { 21, 5, -6 }, { 14, 4.6, -1 }, 39 }, { 264, { 23, 5, -5 }, { 14.2, 4.6, -0.6 }, 37 } },
+			beds = { { "CutBedGulls", 0.35 }, { "CutBedShore", 0.25 } },
 			sounds = { { 172, "StepStone", 0.6 }, { 184, "StepStone", 0.6 }, { 196, "StepStone", 0.6 }, { 208, "StepStone", 0.7 } },
 		},
 		{ -- 4: the Registrar's desk: the wax seal stamped on the orders (our anchor)
@@ -340,7 +352,8 @@ CS.List.MarineCadet = {
 					clips = { { 264, "Loco_Idle" }, { 288, "Cut_Stamp" } } },
 			},
 			cam = { { 264, { 2.6, 5.6, 3.8 }, { 0, 3.0, 0.2 }, 38 }, { 336, { 2.0, 5.0, 3.0 }, { 0, 3.0, 0.2 }, 34 } },
-			sounds = { { 266, "BlkTalk", 0.3 }, { 300, "HammerThud", 1 } },
+			beds = { { "CutBedGulls", 0.15 } },
+			sounds = { { 266, "BlkTalk", 0.3 }, { 286, "CutPaperFlutter", 0.35 }, { 300, "HammerThud", 0.8 }, { 300, "CutEnvelopeSlam", 1 } },
 		},
 		{ -- 5: the orders are handed over... and a gull swoops down and steals them
 			n = 5, from = 336, to = 384, pace = "twos", ones = { { 350, 372 } }, impact = { 356 },
@@ -357,7 +370,9 @@ CS.List.MarineCadet = {
 				{ id = "hero", expr = { { 336, "Determined" }, { 358, "Surprised" } }, player = true, at = { 0, 0, 2.4 }, yaw = 0, clips = { { 336, "Cut_Receive" }, { 358, "Cut_Startle" } } },
 			},
 			cam = { { 336, { 9.5, 5.2, 1.0 }, { 0, 4.2, 0 }, 44 }, { 384, { 9.0, 5.6, 0.6 }, { -1, 5.0, 0 }, 48 } },
-			sounds = { { 346, "BlkFlap", 0.8 }, { 356, "Whoosh", 0.9 }, { 360, "MobAlert", 0.6 }, { 368, "BlkFlap", 0.6 } },
+			beds = { { "CutBedGulls", 0.5 } },
+			sounds = { { 340, "CutGullSquawk", 0.7 }, { 346, "CutWingFlaps", 0.9 }, { 356, "Whoosh", 0.9 }, { 356, "CutPaperFlutter", 0.9 },
+				{ 360, "MobAlert", 0.6 }, { 366, "CutWingBurst", 0.7 } },
 		},
 		{ -- 6: whip pan after the gull over the wall toward the stores, the hero gives chase, Halyard facepalms
 			n = 6, from = 384, to = 504, pace = "twos", ones = { { 384, 440 } }, impact = {},
@@ -373,7 +388,9 @@ CS.List.MarineCadet = {
 				{ id = "halyard", expr = { { 384, "Grim" } }, npc = "Instructor Halyard", at = { 3, 0, -3 }, face = { -12, 6 }, clips = { { 384, "Cut_Facepalm" } } },
 			},
 			cam = { { 384, { 9, 5, -9 }, { 0, 6, 2 }, 60 }, { 398, { 9, 5, -9 }, { -18, 6.5, 10 }, 52, roll = -7 }, { 504, { 8, 5.5, -8 }, { -24, 7, 13 }, 50, roll = -4 } },
-			sounds = { { 384, "Whoosh", 1 }, { 392, "BlkFlap", 0.7 }, { 400, "StepGrass", 0.6 }, { 412, "StepGrass", 0.6 }, { 424, "StepGrass", 0.6 }, { 436, "StepGrass", 0.6 } },
+			beds = { { "CutBedGulls", 0.6 }, { "CutBedShore", 0.3 } },
+			sounds = { { 384, "Whoosh", 1 }, { 392, "CutWingFlaps", 0.8 }, { 396, "CutGullSquawk", 0.8, 1.1 }, { 400, "StepGrass", 0.6 }, { 412, "StepGrass", 0.6 },
+				{ 424, "StepGrass", 0.6 }, { 436, "StepGrass", 0.6 }, { 448, "StepGrass", 0.6 }, { 460, "StepGrass", 0.6 }, { 470, "CutPaperFlutter", 0.5 } },
 		},
 		{ -- 7: the hero leaps for the gull: frozen mid-air under the title card
 			n = 7, from = 504, to = 576, pace = "twos", ones = { { 504, 520 } }, impact = { 520 }, freezeFrom = 520,
@@ -388,7 +405,8 @@ CS.List.MarineCadet = {
 					path = { { 504, { 2.5, 0, -1 } }, { 512, { 1.4, 0.6, -0.5 } }, { 520, { 0, 3.2, 0 } } } },
 			},
 			cam = { { 504, { 5.5, 1.6, -8.5 }, { -1, 4.6, 0.5 }, 48 }, { 520, { 4.5, 1.4, -8 }, { -1.5, 5.6, 0.5 }, 46 }, { 576, { 4.3, 1.4, -7.6 }, { -1.5, 5.7, 0.5 }, 45 } },
-			sounds = { { 506, "Whoosh", 0.6 }, { 520, "CardBass", 0.8 }, { 528, "RewardLegend", 0.6 } },
+			beds = { { "CutBedGulls", 0.5 } },
+			sounds = { { 506, "Whoosh", 0.6 }, { 510, "CutWingFlaps", 0.7 }, { 520, "CardBass", 0.8 }, { 528, "RewardLegend", 0.6 } },
 		},
 	},
 }

@@ -523,7 +523,7 @@ function LR.Stretch(pose, g, studs, opts)
 	pose.joints[g.tip.Name] = j
 	return pose
 end
--- 0.1.404 the ROPE reach (owner: "the rubber arm looks small, rushed, not elastic", target = the 0.1.224 rubber arms): the
+-- 0.1.405 the ROPE reach (owner: "the rubber arm looks small, rushed, not elastic", target = the 0.1.224 rubber arms): the
 -- whole limb, upper AND lower, stretches from the shoulder to the world point `target` (k = 0..1 of the way past its
 -- natural length); the elbow sits at the middle and SAGS like a rope (opts.sag studs, perpendicular to the reach,
 -- downward), opts.wob (0..1) bounces it (the sag swings + the elbow sways sideways) and the fist swells
@@ -597,7 +597,7 @@ function LR.Inflate(pose, g, thick, tip, k, side)
 	local th = 1 + (thick - 1) * k
 	local tp = 1 + (tip - 1) * k
 	local upper = pose.parts[g.upper.Name]
-	if upper then -- (0.1.404: a rope stretch on top keeps its own along)
+	if upper then -- (0.1.405: a rope stretch on top keeps its own along)
 		upper.m = mMul(upper.m, mAxis(g.upperDir, 1, th))
 	else
 		pose.parts[g.upper.Name] = { m = mAxis(g.upperDir, 1, th), pivot = g.upperPivot }

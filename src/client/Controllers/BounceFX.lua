@@ -315,7 +315,7 @@ local function punch(d, rifle)
 		if t > strike + travel + hold then
 			w *= k
 		end
-		-- 0.1.404 the rope reach: the whole arm stretches, the elbow droops + bounces, the fist swells
+		-- 0.1.405 the rope reach: the whole arm stretches, the elbow droops + bounces, the fist swells
 		local live = to - rootOf(g)
 		if live.Magnitude > 0.5 then
 			LR.Rope(pose, g, rootOf(g) + live.Unit * (studs + limbLen(g)), k, { spin = rifle and (t * spinRate) or nil, thick = rifle and 0.9 or 1, wob = wobble(t - strike - travel), neck = not giant, w = w })
@@ -757,7 +757,7 @@ function BX.ArmsHold(char, to, opts)
 			local aim = target + side * a.s * (giant and 2 or 0.7)
 			local dv = aim - rootOf(g)
 			if dv.Magnitude > 0.5 then
-				-- 0.1.404 the rope reach (upper + lower stretch, the elbow sagging and bouncing, the fist swelling);
+				-- 0.1.405 the rope reach (upper + lower stretch, the elbow sagging and bouncing, the fist swelling);
 				-- taut: the band draws thinner and quivers as the slingshot winds up
 				local quiver = taut > 0.95 and math.sin(os.clock() * 70) * 0.04 or 0
 				local far = math.min(dv.Magnitude, 140 + limbLen(g))

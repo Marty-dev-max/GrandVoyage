@@ -116,7 +116,7 @@ end
 
 local function letGoArms(t)
 	if st.arms then
-		Sling().LetGo(char(), st.arms, math.max(t or 0, BC.Stretch.Rubber.GrabBack)) -- (0.1.404: an unhurried snap back)
+		Sling().LetGo(char(), st.arms, math.max(t or 0, BC.Stretch.Rubber.GrabBack)) -- (0.1.405: an unhurried snap back)
 		st.arms = nil
 	end
 end
@@ -569,7 +569,7 @@ function Rocket.WindLines(c, seconds)
 	end)
 end
 
--- let go (0.1.404: the 0.1.231 movement back, owner: "make it like before"): a tap = pulled to the spot and stop there
+-- let go (0.1.405: the 0.1.231 movement back, owner: "make it like before"): a tap = pulled to the spot and stop there
 -- (on top of a ledge); a hold = the slingshot: you were drawn back while it charged, now yanked at the spot, past it, and
 -- soaring on (Pachinko). Gear 2 = everything x Rocket.Gear2Mult + the white trail / pink afterimages.
 local function launch()
@@ -822,7 +822,7 @@ function Rocket.Start()
 			launch()
 			return
 		end
-		-- 0.1.404 the slingshot draw: a hold slides you back from the spot as it charges (the pin moves you)
+		-- 0.1.405 the slingshot draw: a hold slides you back from the spot as it charges (the pin moves you)
 		local r0 = root()
 		if st.pin and r0 and st.to and os.clock() - st.t0 >= CFG.MinHold then
 			local away = (r0.Position - st.to) * Vector3.new(1, 0, 1)

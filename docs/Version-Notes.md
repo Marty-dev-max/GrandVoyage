@@ -5982,3 +5982,21 @@ New version notes go at the END of the remake section.
     before and after the big parenting and after RemoveStaleMaps; Init yields once after Build. The map itself is
     unchanged (WORLD_VERSION stays 76). The owner's place was baked again with World v76 (tools/studio_bake_world.luau)
     and saved, so a Play does not rebuild it at all.
+  * 0.1.405-remake (bounce lane; owner on 0.1.397: "the rubber arm still looks bad: small, rushed, not elastic; the
+    passive Rocket launches differently, it does not grab and go there, holding launches weirdly: make it like before"):
+    (1) BounceRocket launch() = the 0.1.231 movement again (tap = pulled along clearPoint's waypoints to the spot and
+    standing on the ledge top, done("stop"); hold = pulled at the spot, the hands let go as you pass it and you soar
+    on with CFG.Gravity / Glide). Kept from 0.1.377: the RMB lock + Slam, phone tap-lock, Gear 2 x Rocket.Gear2Mult
+    (speed AND the soar: over x mult, climb x sqrt(mult); server rocketGuard widened the same way), Gear2Air, the
+    name pop. Dropped: Rocket.Carry / CarryKeep / CarryUp / Arc (the pull letting go early, the fling from where you
+    stand). The hold is a visible slingshot: while it charges the pin slides you BACK from the spot (Rocket.DrawBack
+    studs at full charge, DrawSpeed studs/s), the band drawing thinner + straighter, then the release yanks you through.
+    (2) Rubber arms: VoxelChar's forearm is ONE block (checked with tools/export_char.luau), so it cannot bend; the
+    curve comes from the elbow instead. LimbRig.Rope(pose, g, target, k, opts) stretches the upper AND lower arm from
+    the shoulder to the target, the elbow at the middle sagging downward (Rubber.Sag x stretch, max SagMax, deeper for a
+    longer band) and swinging / swaying while opts.wob rings (WobSag, WobSway, WobHz 5, WobDecay 3), both segments aimed
+    through the elbow, the fist swelling to Rubber.Fist 1.45 x, skin colour by stretch. Thick again: Neck 0.12, floor
+    MinThick 0.8 (0.1.390's 0.32 read as a thread). Slower: grab out GrabOut 0.3 s (elastic, Overshoot 0.2), snap back
+    GrabBack 0.38 s (letGoArms never quicker), punch Stretch.Back 0.22 -> 0.32, Hold 0.05 -> 0.09. Pistol / Rifle /
+    Gear 3 punches and ArmsHold use Rope; Gatling / Bazooka / Axe still use LR.Stretch (thick now too). LR.Inflate
+    multiplies onto an existing upper-arm shape (Gear 3 + rope). Not checked in Studio yet.

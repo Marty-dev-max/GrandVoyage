@@ -1657,7 +1657,7 @@ local function setup()
 	-- pull (0.1.227: a tap) = pulled to the spot and stopping there: no soar past it, no climb above it
 	local function rocketGuard(player, start, to, k, pull, mult)
 		local cfg = FruitsCfg.BounceRocket
-		-- 0.1.368: Gear 2 flies x Rocket.Gear2Mult (0.1.404: the soar past the spot too, and its climb x sqrt(mult))
+		-- 0.1.368: Gear 2 flies x Rocket.Gear2Mult (0.1.405: the soar past the spot too, and its climb x sqrt(mult))
 		mult = mult or 1
 		local speed = (cfg.MinSpeed + (cfg.MaxSpeed - cfg.MinSpeed) * k) * mult
 		local over = pull and 0 or (cfg.MinOver + (cfg.MaxOver - cfg.MinOver) * k) * mult

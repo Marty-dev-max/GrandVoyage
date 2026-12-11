@@ -83,7 +83,7 @@ B.Rig = {
 -- wrist / ankle joint, the shoulder / hip never moves. Seconds and studs.
 B.Stretch = {
 	Out = 0.16, -- shooting out (quart out)
-	Back = 0.32, -- snapping back (a damped wobble; 0.1.404 0.22 -> 0.32, owner: "rushed")
+	Back = 0.32, -- snapping back (a damped wobble; 0.1.405 0.22 -> 0.32, owner: "rushed")
 	Hold = 0.09,
 	Trail = Color3.fromRGB(255, 255, 255), -- the faint speed-line Trail at the wrist
 	-- 0.1.379 the RUBBER look (owner 12 Dec: "make the rubber arm look like rubber, like the first one", = the thin
@@ -91,7 +91,7 @@ B.Stretch = {
 	-- the stretched forearm necks down (thick x (len / new len) ^ Neck, never under MinThick), the skin shows through
 	-- the sleeve as it lengthens (SkinFrom..SkinFull studs -> up to Skin of the hand colour), and a wobble (thickness
 	-- ripple + sideways sway at WobHz) rings out after the arm lands and when it snaps back (dies at WobDecay / s).
-	-- 0.1.404 (owner on 0.1.397: "small, rushed, not elastic"): thick again (Neck 0.12, floor 0.8: barely thins), the
+	-- 0.1.405 (owner on 0.1.397: "small, rushed, not elastic"): thick again (Neck 0.12, floor 0.8: barely thins), the
 	-- ROPE reach (LimbRig.Rope: upper + lower stretch, the elbow sags Sag x stretch studs, at most SagMax, and swings
 	-- WobSag x that while wobbling), the fist swells to Fist x, the grab shoots out in GrabOut s and snaps back in
 	-- GrabBack s, a longer overshoot (Overshoot) and a slower ring-out (WobDecay).
@@ -158,7 +158,7 @@ B.Gear3 = {
 -- lets go Carry studs before it and you fly on with the momentum; hold = pinned, arms taut, let go = flung in an arc.
 B.Rocket = {
 	Gear2Mult = 1.8, -- Gear 2: arm speed + launch force x this (+80%)
-	-- 0.1.404 (owner: "make the Rocket like before"): the 0.1.231 movement is back (tap = pulled to the spot and
+	-- 0.1.405 (owner: "make the Rocket like before"): the 0.1.231 movement is back (tap = pulled to the spot and
 	-- standing there, hold = pulled through it and soaring on); 0.1.377 Carry / Arc are gone. The hold is a clear
 	-- slingshot: while it charges you slide BACK from the spot (DrawBack studs at full charge, DrawSpeed studs/s),
 	-- the arms stretching longer, then the release yanks you through.

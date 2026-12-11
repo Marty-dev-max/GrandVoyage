@@ -1,7 +1,11 @@
--- PetService: Sea Companions (Config/Pets). Capture, eggs, levels, evolution, the active pet's attacks and bonus.
--- Profile: pets = { { uid, species, level, exp, stage } }, activePet = uid
--- The client draws every player's active pet from the "Pet" attribute ("Species:stage:level"), so nothing moves
--- over the network except attack FX.
+-- PetService: pets v3 (Config/Pets, docs/Plan-Pets-v3.md). Capture, eggs, levels, evolution, palettes, names,
+-- the active pet's attacks and bonus.
+-- Profile: pets = { { uid, species, level, exp, stage, pal = { a, b, c, r?, hat?, neck?, mark? }, name? } },
+-- activePet = uid, petsV = 3 (old Sea Companions are converted once by migrate()).
+-- The client draws every player's active pet from the "Pet" attribute ("Species:stage:level:palette") and its
+-- filtered name from "PetName", so nothing moves over the network except attack FX.
+-- Names: the raw text is saved; it is filtered (TextService) whenever its owner is in the server, and only the
+-- filtered text ever leaves the server (attribute + the owner's snapshot, PetS.ClientPets).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
@@ -9,17 +13,50 @@ local Pets = require(Shared.Config.Pets)
 local Rarity = require(Shared.Modules.Rarity)
 local Formulas = require(Shared.Modules.Formulas)
 local Net = require(Shared.Modules.Net)
+local TextService = game:GetService("TextService")
 
 local PetS = {}
 local R
 local lastHit = {} -- player -> { mob, t }
+local filtered = {} -- player -> { [uid] = filtered name } (never saved)
+local lastName = {} -- player -> os.clock() of the last name submission
+local rng = Random.new()
+
+local function rand(n)
+	return rng:NextInteger(1, math.max(1, n))
+end
+
+-- v3 (owner, 11 Dec 2026): old Sea Companions become the new animals, same rarity; uid / level / exp / stage /
+-- active pet kept, a palette is rolled. Unknown ids are mapped to the Cat (never deleted).
+local function migrate(p)
+	for _, pet in ipairs(p.pets) do
+		if not Pets.ById[pet.species] then
+			pet.species = Pets.Migrate[pet.species] or "Cat"
+			pet.stage = math.clamp(tonumber(pet.stage) or 1, 1, 3)
+		end
+		if type(pet.pal) ~= "table" then
+			pet.pal = Pets.RollPalette(pet.species, rand)
+		end
+	end
+	p.petsV = Pets.SaveVersion
+end
 
 local function prof(player)
 	local p = R.PlayerService.Profile(player)
 	if p then
 		p.pets = p.pets or {}
+		if p.petsV ~= Pets.SaveVersion then
+			migrate(p)
+		end
 	end
 	return p
+end
+
+local function filterName(player, text)
+	local ok, out = pcall(function()
+		return TextService:FilterStringAsync(text, player.UserId, Enum.TextFilterContext.PublicChat):GetNonChatStringForBroadcastAsync()
+	end)
+	return ok and out or nil
 end
 
 local function findPet(p, uid)
@@ -34,10 +71,36 @@ PetS.Find = findPet
 
 local function setAttr(player, p)
 	local pet = p.activePet and findPet(p, p.activePet)
-	player:SetAttribute("Pet", pet and (pet.species .. ":" .. pet.stage .. ":" .. pet.level) or nil)
+	player:SetAttribute("Pet", pet and (pet.species .. ":" .. pet.stage .. ":" .. pet.level .. ":" .. Pets.EncodePalette(pet.pal)) or nil)
+	local nm = pet and filtered[player] and filtered[player][pet.uid]
+	player:SetAttribute("PetName", (nm and nm ~= "") and nm or nil)
 end
 PetS.SetAttributes = setAttr
 
+-- the owner's pet list for the client snapshot: names replaced by their filtered text
+function PetS.ClientPets(player, p)
+	local out = {}
+	local names = filtered[player] or {}
+	for i, pet in ipairs(p.pets or {}) do
+		local c = table.clone(pet)
+		c.name = names[pet.uid]
+		c.named = pet.name ~= nil and pet.name ~= ""
+		out[i] = c
+	end
+	return out
+end
+
+-- filter every saved name again (Roblox rule: only while the author is in the server)
+local function filterAll(player, p)
+	local names = {}
+	filtered[player] = names
+	for _, pet in ipairs(p.pets) do
+		if type(pet.name) == "string" and pet.name ~= "" then
+			names[pet.uid] = filterName(player, pet.name) or ""
+		end
+	end
+	setAttr(player, p)
+end
 local function refresh(player, p)
 	setAttr(player, p)
 	R.PlayerService.Recompute(player)
@@ -54,7 +117,7 @@ function PetS.Add(player, speciesId, how, quiet)
 		R.PlayerService.Notify(player, "Your pet roster is full (" .. Pets.MaxPets .. ")", "bad")
 		return false
 	end
-	local pet = { uid = R.DataService.NewUid(), species = speciesId, level = 1, exp = 0, stage = 1 }
+	local pet = { uid = R.DataService.NewUid(), species = speciesId, level = 1, exp = 0, stage = 1, pal = Pets.RollPalette(speciesId, rand) }
 	table.insert(p.pets, pet)
 	if not p.activePet then
 		p.activePet = pet.uid
@@ -127,12 +190,16 @@ end
 function PetS.Start()
 	Players.PlayerRemoving:Connect(function(pl)
 		lastHit[pl] = nil
+		filtered[pl] = nil
+		lastName[pl] = nil
 	end)
 	R.DataService.Loaded:Connect(function(player) -- v0.24.0: once a character slot is loaded (title menu)
 		task.delay(3, function()
-			local p = prof(player)
+			local p = player.Parent and prof(player)
 			if p then
 				setAttr(player, p)
+				filterAll(player, p)
+				R.PlayerService.MarkDirty(player) -- a migrated roster is saved
 			end
 		end)
 	end)
@@ -206,6 +273,60 @@ function PetS.Start()
 		return true
 	end, 1)
 
+	-- name / rename a pet: 1..NameMax characters; filtered (TextService); the first name is free,
+	-- later renames cost Pets.RenameCost Doubloons (taken only once the filter passed); one submission per
+	-- Pets.RenameCooldown s per player. An empty name clears it (free).
+	Net.Handle("PetRename", function(player, data)
+		local p = prof(player)
+		local pet = type(data) == "table" and findPet(p, data.uid)
+		if not pet then
+			return false, "Pet not found"
+		end
+		local text = type(data.name) == "string" and data.name or ""
+		text = string.gsub(string.gsub(text, "^%s+", ""), "%s+$", "")
+		text = string.gsub(text, "%s+", " ")
+		if text == "" then
+			pet.name = nil
+			if filtered[player] then
+				filtered[player][pet.uid] = nil
+			end
+			refresh(player, p)
+			return true, "Name cleared"
+		end
+		-- any language (Thai too): valid UTF-8, no control characters, at most NameMax characters
+		local len = utf8.len(text)
+		if not len or len > Pets.NameMax or string.find(text, "%c") then
+			return false, "Names are 1-" .. Pets.NameMax .. " characters"
+		end
+		if text == pet.name then
+			return false, "That is already its name"
+		end
+		local now = os.clock()
+		if lastName[player] and now - lastName[player] < Pets.RenameCooldown then
+			return false, "Wait " .. math.ceil(Pets.RenameCooldown - (now - lastName[player])) .. " s before naming again"
+		end
+		local paid = pet.name ~= nil and pet.name ~= ""
+		if paid and (p.beli or 0) < Pets.RenameCost then
+			return false, "Renaming costs " .. Pets.RenameCost .. " Doubloons"
+		end
+		lastName[player] = now
+		local out = filterName(player, text)
+		if not out then
+			return false, "Names cannot be checked right now, try again later"
+		end
+		if out ~= text then
+			return false, "That name is not allowed"
+		end
+		if paid and not R.PlayerService.AddBeli(player, -Pets.RenameCost) then
+			return false, "Renaming costs " .. Pets.RenameCost .. " Doubloons"
+		end
+		pet.name = text
+		filtered[player] = filtered[player] or {}
+		filtered[player][pet.uid] = out
+		refresh(player, p)
+		return true, "Named " .. out
+	end, 1)
+
 	Net.Handle("PetRelease", function(player, data)
 		local p = prof(player)
 		local pet, i = findPet(p, data.uid)
@@ -216,6 +337,9 @@ function PetS.Start()
 			return false, "Unsummon it first"
 		end
 		table.remove(p.pets, i)
+		if filtered[player] then
+			filtered[player][pet.uid] = nil
+		end
 		refresh(player, p)
 		return true, "Released into the sea"
 	end, 0.5)
@@ -256,7 +380,7 @@ function PetS.Start()
 		if not mob or mob.dead or not root then
 			return false, "No target"
 		end
-		local sp = Pets.ByMonster[mob.def.id] or (mob.def.seaBeast and Pets.ByMonster.Leviathan) -- Sea Beasts v2: the Doldrums beasts took over the Leviathans
+		local sp = Pets.ByMonster[mob.def.id] -- v3: Cat from Jungle Tigers, Monkey from Forest Monkeys (Dragon: Golden Egg only)
 		if not sp then
 			return false, "This creature cannot be tamed"
 		end

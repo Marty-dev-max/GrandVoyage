@@ -33,7 +33,7 @@ local R
 
 -- largest side in studs
 local PET_SIZE = { 2.6, 3.3, 4.2 }
-local PET_SIZE_MULT = { Leviathan = 1.25, Puffer = 0.9 }
+local PET_SIZE_MULT = { Leviathan = 1.25, Puffer = 0.9, Dragon = 1.25 } -- pets v3 sizes per stage come with the new models (phase 2b)
 local FRUIT_SIZE = 2.6
 local MonstersCfg = require(ReplicatedStorage.Shared.Config.Monsters)
 local SeaBeastsCfg = require(ReplicatedStorage.Shared.Config.SeaBeasts)

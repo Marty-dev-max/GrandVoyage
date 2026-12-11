@@ -421,8 +421,8 @@ for _, f in ipairs(Fruits.List) do
 end
 
 -- ===== Pets: eggs and bait =====
-add("SeaEgg", { name = "Sea Egg", desc = "Hatch it from your Bag. Hermit 40% / Boarlet 35% / Gull 20% / Puffer 5%.", kind = "Egg", rarity = "Uncommon", price = 2000, icon = "🥚", stack = true })
-add("GoldenEgg", { name = "Golden Egg", desc = "Hatch it from your Bag. Gull 40% / Puffer 35% / Lantern 22% / Leviathan 3%.", kind = "Egg", rarity = "Epic", price = 20000, icon = "🪺", stack = true })
+add("SeaEgg", { name = "Sea Egg", desc = "Hatch it from your Bag. Cat 40% / Rabbit 32% / Duck 20% / Monkey 8%.", kind = "Egg", rarity = "Uncommon", price = 2000, icon = "🥚", stack = true })
+add("GoldenEgg", { name = "Golden Egg", desc = "Hatch it from your Bag. Duck 38% / Monkey 34% / Parrot 25% / Dragon 3% (only from this egg).", kind = "Egg", rarity = "Epic", price = 20000, icon = "🪺", stack = true })
 add("CrewContract", { name = "Crew Contract", desc = "A sailor's signed papers. Sign it at a Tavern Keeper to add them to your crew.", kind = "Material", price = 50, rarity = "Common", icon = "📜" }) -- v0.25.148: entry.recruit = who (Config/Recruits Record)
 add("SeaBait", { name = "Sea Bait", desc = "Throw it at a weakened Wild Boar or Leviathan (below 35% HP) to tame it.", kind = "Consumable", special = true, price = 300, stack = true, rarity = "Common", icon = "🪤" })
 

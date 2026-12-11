@@ -5955,3 +5955,20 @@ New version notes go at the END of the remake section.
   - Not checked in Studio yet (the place had no baked World v76; bake-sync lane). To check: tracks at sprint
     (Loco_Run Movement weight ~1, no stray full-weight Lean tracks), side frames before/after, a slow character
     (BaseSpeed < 21) still walks.
+  * 0.1.403-remake: pets v3 phase 2a (docs/Plan-Pets-v3.md, owner OK 11 Dec 2026). `Config/Pets` rewritten: Cat (Common),
+    Rabbit, Duck, Monkey, Parrot (Legendary), Dragon (Mythic, Golden Egg only); per species: stages, bonus, ability
+    (data: lootRoll / ownerSpeed / waterRun / splash / chestPing / breath, live in phase 3), attack archetype, perch spots
+    (phase 4), mount (Duck / Monkey ground, Parrot / Dragon fly; Cat / Rabbit `mount = nil`, owner: later), fly per stage,
+    palette pools (mirror PALETTES in tools/blender/voxel_pets3.py), RareCoats (1%), Looks.Duck (hat / neck / mark).
+    PetService: `migrate()` once per profile (`p.petsV = 3`, `Pets.Migrate` old id -> new, same rarity, unknown -> Cat,
+    palette rolled); new pets roll `pal = { a, b, c, r?, hat?, neck?, mark? }` (`Pets.RollPalette`, marking colour
+    re-picked when close to the body colour); attribute "Pet" = "Species:stage:level:a.b.c.r.hat.neck.mark"
+    (`EncodePalette` / `DecodePalette`), "PetName" = filtered name. `PetRename`: any language, 1-20 chars, no control
+    chars, TextService FilterStringAsync + GetNonChatStringForBroadcastAsync (a hashed result = refused, nothing
+    charged), first name free, later 2,000 Doubloons (`Pets.RenameCost`, taken after the filter passed), one submission
+    per 60 s per player; raw name saved, refiltered on every join (`filterAll`), only filtered text leaves the server
+    (`PetS.ClientPets` feeds the snapshot). Capture: Cat from JungleTiger 15%, Monkey from ForestMonkey 2%; the old
+    sea-beast -> Leviathan capture is gone. Client `Controllers/Pets`: palette tints placeholder bodies and model parts
+    with a `Slot` attribute (phase 2b models), BillboardGui name tag. Pets window: name over stage name, palette
+    swatches + RARE COAT, Duck looks line, ability line, Name it / Rename (`UI.AskText`, new in UIKit), Ride (soon) on
+    stage-3 mounts. Egg item descriptions updated. Not checked in Studio yet.

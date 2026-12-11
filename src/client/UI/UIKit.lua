@@ -2996,6 +2996,33 @@ function UI.Confirm(text, onYes, onNo, yesLabel, noLabel)
 	end)
 end
 
+-- Pets v3: ask for a short text (a pet name). onOk(text) runs on OK; the server checks / filters it.
+function UI.AskText(title, text, initial, maxLen, onOk, okLabel)
+	local win = UI.Window("AskText", title or "Name", UDim2.fromOffset(470, 270), T.Orange, "✏")
+	UI.Text(win.body, text, 18, T.Text, "Semi", { Size = UDim2.new(1, 0, 0, 70), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center })
+	local box = New("TextBox", { Position = UDim2.fromOffset(20, 78), Size = UDim2.new(1, -40, 0, 40), ClearTextOnFocus = false, Text = initial or "",
+		PlaceholderText = "Type a name", FontFace = UI.Fonts.Body, TextSize = 22, TextColor3 = T.Text, BackgroundColor3 = T.PanelDeep, Parent = win.body })
+	UI.Stroke(box, T.Edge, 2)
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		if maxLen and utf8.len(box.Text) and utf8.len(box.Text) > maxLen then
+			box.Text = string.sub(box.Text, 1, utf8.offset(box.Text, maxLen + 1) - 1)
+		end
+	end)
+	local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 54), Position = UDim2.new(0, 0, 1, -58), Parent = win.body })
+	UI.List(row, Enum.FillDirection.Horizontal, 16, Enum.HorizontalAlignment.Center)
+	UI.Button(row, okLabel or "OK", "primary", UDim2.fromOffset(160, 50), function()
+		local t = box.Text
+		win:Destroy()
+		if onOk then
+			onOk(t)
+		end
+	end)
+	UI.Button(row, "Cancel", "secondary", UDim2.fromOffset(160, 50), function()
+		win:Destroy()
+	end)
+	return win, box
+end
+
 -- Ships v3 N4: a question with several answers. buttons = { { label, variant, fn }, ... } (variant as UI.Button:
 -- "primary" / "secondary" / "danger" / "gold"); any button closes the window, then runs its fn
 function UI.Choose(text, buttons)

@@ -379,7 +379,7 @@ local function sync(player)
 		fruit = p.fruit,
 		toki = p.toki,
 		tokiColorPick = p.tokiColorPick,
-		pets = p.pets,
+		pets = R.PetService and R.PetService.ClientPets(player, p) or p.pets, -- pets v3: filtered names only
 		activePet = p.activePet,
 		perks = p.perks,
 		daily = p.daily,

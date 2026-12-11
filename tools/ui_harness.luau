@@ -314,7 +314,7 @@ local profile = {
 	toki = { rolled = true, Conqueror = { color = "#7A3CFF" } }, tokiColorPick = { Conqueror = true },
 	daily = { day = "20261116", bonusClaimed = false, list = { { id = "HuntLocal", kind = "Kill", target = "MarineRifleman", targetName = "Marine Rifleman", count = 30, progress = 30, claimed = false }, { id = "Skills", kind = "Skill", count = 40, progress = 12, claimed = false }, { id = "Sink", kind = "Sink", count = 3, progress = 3, claimed = true } } },
 	ach = { counters = { Kill = 640, Sink = 12, Refine = 9 }, done = { Hunter1 = true, Sink1 = true, Fruit1 = true, Pet1 = true, Level30 = true, Crabs = true }, claimed = { Hunter1 = true, Fruit1 = true } }, title = "Crabs",
-	pets = { { uid = "pet1", species = "Lantern", level = 22, exp = 300, stage = 2 }, { uid = "pet2", species = "Hermit", level = 9, exp = 40, stage = 1 } }, activePet = "pet1",
+	pets = { { uid = "pet1", species = "Parrot", level = 22, exp = 300, stage = 2, pal = { a = 2, b = 1, c = 3 }, name = "Captain Biscuit", named = true }, { uid = "pet2", species = "Duck", level = 9, exp = 40, stage = 1, pal = { a = 5, b = 2, c = 1, hat = 2, neck = 3, mark = 4 } } }, activePet = "pet1", petsV = 3,
 	classProgress = { Brawler = { jobLevel = 10, jobExp = 0 } }, classSwitches = 1,
 	inventory = {
 		{ uid = "fr1", id = "Fruit_Haze", qty = 1 },

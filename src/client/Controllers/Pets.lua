@@ -1,6 +1,8 @@
--- Pets (client): draws every player's active Sea Companion from the "Pet" attribute ("Species:stage:level") and
--- makes it follow its owner with a little hop. Purely local (no network traffic per frame).
--- Low-poly placeholder bodies built from parts; drop real models into ReplicatedStorage.Assets.Pets/<Species>_<stage>.
+-- Pets (client): draws every player's active pet from the "Pet" attribute ("Species:stage:level:palette", pets v3)
+-- and its filtered name from "PetName", and makes it follow its owner with a little hop. Purely local (no network
+-- traffic per frame). Palette colours (Config/Pets PaletteColors) tint the model: voxel model parts carry a "Slot"
+-- attribute (1 main coat, 2 second coat / markings, 3 accent); placeholder bodies use slot 1 + 3.
+-- Low-poly placeholder bodies built from parts until ReplicatedStorage.Assets.Pets/<Species>_<stage> loads.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -86,13 +88,38 @@ local builders = {
 	end,
 }
 
+local function nameTag(m, name)
+	local anchor = m:FindFirstChild("Body") or m:FindFirstChildWhichIsA("BasePart")
+	if not anchor or not name or name == "" then
+		return
+	end
+	local _, size = m:GetBoundingBox()
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "PetName"
+	bb.Size = UDim2.fromOffset(160, 22)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, size.Y * 0.5 + 1, 0)
+	bb.MaxDistance = 70
+	bb.LightInfluence = 0
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextColor3 = Color3.new(1, 1, 1)
+	t.TextStrokeTransparency = 0.35
+	t.Text = name
+	t.Parent = bb
+	bb.Parent = anchor
+end
+
 local function build(key)
-	local species, stage = string.match(key, "^(%w+):(%d+)")
+	local species, stage, _, palStr = string.match(key, "^(%w+):(%d+):?(%d*):?([%d%.]*)")
 	local sp = PetsCfg.ById[species or ""]
 	if not sp then
 		return nil
 	end
 	stage = tonumber(stage) or 1
+	local cols = PetsCfg.PaletteColors(sp.id, PetsCfg.DecodePalette(palStr))
 	local m = Instance.new("Model")
 	m.Name = sp.id
 	local custom = ReplicatedStorage:FindFirstChild("Assets") and ReplicatedStorage.Assets:FindFirstChild("Pets")
@@ -117,12 +144,16 @@ local function build(key)
 					hinge = Vector3.new(0, 0, -size.Z / 2)
 				end
 				p:SetAttribute("Hinge", hinge)
+				local slot = p:GetAttribute("Slot")
+				if slot and cols[slot] then
+					p.Color = cols[slot]
+				end
 				p.Parent = m
 			end
 		end
 	else
 		local s = 0.8 + (stage - 1) * 0.35
-		builders[sp.shape](m, sp, s)
+		builders[sp.shape](m, { color = cols[1], accent = cols[3] }, s)
 	end
 	m.Parent = folder
 	return m, sp
@@ -192,6 +223,10 @@ function PetsCtl.Start()
 		local t = os.clock()
 		for _, pl in ipairs(Players:GetPlayers()) do
 			local key = pl:GetAttribute("Pet")
+			local petName = pl:GetAttribute("PetName")
+			if key and petName then
+				key = key .. "|" .. petName
+			end
 			local a = active[pl]
 			if a and a.key ~= key then
 				a.model:Destroy()
@@ -203,7 +238,10 @@ function PetsCtl.Start()
 				if not a then
 					local m, sp = build(key)
 					if m then
-						a = { model = m, key = key, pos = root.Position, sp = sp }
+						place(m, root.CFrame, t, 0)
+						nameTag(m, petName)
+						local st = tonumber(string.match(key, "^%w+:(%d+)")) or 1
+						a = { model = m, key = key, pos = root.Position, sp = sp, flyer = sp.fly and sp.fly[st] or false }
 						active[pl] = a
 					end
 				end
@@ -211,7 +249,7 @@ function PetsCtl.Start()
 					-- v0.24.14 (playtest): lazy follow like a real pet. It waits while you are close, trots after you when you
 					-- get ~7 studs away (faster the further it is), stops ~4 studs short on its own side, faces where it
 					-- walks and turns to look at you when it stops. (It used to stick to a spot that swung with your facing.)
-					local flyer = a.sp.shape == "bird" or a.sp.shape == "lantern" or a.sp.shape == "serpent"
+					local flyer = a.flyer
 					local half = a.model:GetAttribute("HalfHeight")
 					local flat = Vector3.new(a.pos.X - root.Position.X, 0, a.pos.Z - root.Position.Z)
 					local dist = flat.Magnitude

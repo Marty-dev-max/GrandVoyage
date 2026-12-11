@@ -6022,7 +6022,7 @@ end
 -- ===================== PETS =====================
 function Panels.Pets()
 	-- like the Bag: a grid of square tiles (the pet itself), name on hover, sorted the way you like
-	local win = UI.Window("Pets", "Sea Companions", UDim2.fromOffset(980, 600), T.Green, "🐾", { fullscreen = true })
+	local win = UI.Window("Pets", "Pets", UDim2.fromOffset(980, 620), T.Green, "🐾", { fullscreen = true })
 	local selected
 	local sortBy = "Recent"
 	local top = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0.6, -10, 0, 40), Parent = win.body })
@@ -6095,7 +6095,7 @@ function Panels.Pets()
 			local key = sp.id .. "_" .. pet.stage
 			local view = UI.ModelAsset("Pets", key) and UI.ModelView(tile, "Pets", key, 84, false, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 4 })
 			if not view then
-				local chip = UI.IconChip(tile, sp.icon, sp.color, 56)
+				local chip = UI.IconChip(tile, sp.icon, PetsCfg.PaletteColors(sp.id, pet.pal)[1], 56)
 				chip.AnchorPoint = Vector2.new(0.5, 0.5)
 				chip.Position = UDim2.fromScale(0.5, 0.5)
 				chip.ZIndex = 4
@@ -6105,7 +6105,7 @@ function Panels.Pets()
 				UI.Text(tile, "⭐", 18, T.Gold, "Display", { Position = UDim2.fromOffset(4, 2), Size = UDim2.fromOffset(22, 22), ZIndex = 5 })
 			end
 			UI.Tooltip(tile, function()
-				return "<b>" .. sp.stages[pet.stage] .. "</b>" .. (isActive and "  (summoned)" or "") .. "\nLv." .. pet.level .. "  •  Stage " .. pet.stage .. "/3  •  " .. sp.rarity, Rarity.Get(sp.rarity).color
+				return "<b>" .. (pet.name or sp.stages[pet.stage]) .. "</b>" .. (pet.name and ("  " .. sp.stages[pet.stage]) or "") .. (isActive and "  (summoned)" or "") .. "\nLv." .. pet.level .. "  •  Stage " .. pet.stage .. "/3  •  " .. sp.rarity, Rarity.Get(sp.rarity).color
 			end)
 			tile.Activated:Connect(function()
 				selected = pet.uid
@@ -6169,10 +6169,28 @@ function Panels.Pets()
 			New("ImageLabel", { BackgroundTransparency = 1, Image = Tex.glow, ImageColor3 = sp.color:Lerp(Color3.new(1, 1, 1), 0.4), ImageTransparency = 0.25, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(190, 190), ZIndex = 3, Parent = head })
 			UI.ModelView(head, "Pets", key, 170, 0.7, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 5 })
 		else
-			local chip = UI.IconChip(right, sp.icon, sp.color, 96)
+			local chip = UI.IconChip(right, sp.icon, PetsCfg.PaletteColors(sp.id, pet.pal)[1], 96)
 			chip.Rotation = -5
 		end
-		UI.Text(right, sp.stages[pet.stage], 26, T.Text, "Display", { TextXAlignment = Enum.TextXAlignment.Center })
+		-- pets v3: its name (filtered by the server) over the stage name, then its palette + Duck looks
+		UI.Text(right, pet.name or sp.stages[pet.stage], 26, T.Text, "Display", { TextXAlignment = Enum.TextXAlignment.Center })
+		if pet.name then
+			UI.Text(right, sp.stages[pet.stage], 14, T.TextSoft, "Semi", { TextXAlignment = Enum.TextXAlignment.Center })
+		end
+		local palRow = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), Parent = right })
+		UI.List(palRow, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Center).VerticalAlignment = Enum.VerticalAlignment.Center
+		for i, c in ipairs(PetsCfg.PaletteColors(sp.id, pet.pal)) do
+			local sw = New("Frame", { BackgroundColor3 = c, Size = UDim2.fromOffset(20, 20), LayoutOrder = i, Parent = palRow })
+			UI.Corner(sw, 4)
+			UI.Stroke(sw, T.Edge, 1)
+		end
+		if pet.pal and pet.pal.r then
+			UI.Text(palRow, "RARE COAT", 13, T.Gold, "Display", { Size = UDim2.fromOffset(110, 20), LayoutOrder = 9 })
+		end
+		local lk = sp.looks and PetsCfg.Looks[sp.looks]
+		if lk and pet.pal then
+			UI.Text(right, (lk.hatNames[pet.pal.hat or 1] or "") .. "  •  " .. (lk.neckNames[pet.pal.neck or 1] or "") .. "  •  " .. (lk.markNames[pet.pal.mark or 1] or ""), 13, T.TextSoft, "Semi", { TextXAlignment = Enum.TextXAlignment.Center })
+		end
 		-- evolution line: small static models (current stage highlighted), names underneath
 		if UI.ModelAsset("Pets", sp.id .. "_1") then
 			local evo = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 58), Parent = right })
@@ -6195,9 +6213,10 @@ function Panels.Pets()
 		bar:Set(pet.level >= PetsCfg.MaxLevel and 1 or pet.exp / need)
 		local bonusKey, values = next(sp.bonus)
 		local v = values[pet.stage]
-		local shown = (bonusKey == "crit") and ("+" .. v) or ("+" .. math.floor(v * 100) .. "%")
-		UI.Text(right, "Bonus: " .. shown .. " " .. sp.bonusText .. "   •   attacks what you attack", 15, T.Gold, "Bold", { TextXAlignment = Enum.TextXAlignment.Center })
-		local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 100), Parent = right })
+		local shown = (bonusKey == "crit" or bonusKey == "flee") and ("+" .. v) or ("+" .. math.floor(v * 100 + 0.5) .. "%")
+		UI.Text(right, "Bonus: " .. shown .. " " .. sp.bonusText, 15, T.Gold, "Bold", { TextXAlignment = Enum.TextXAlignment.Center })
+		UI.Text(right, PetsCfg.AbilityText(sp, pet.stage), 14, T.Value, "Semi", { TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = true, Size = UDim2.new(1, 0, 0, 34) })
+		local row = New("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 150), Parent = right })
 		New("UIGridLayout", { CellSize = UDim2.fromOffset(180, 44), CellPadding = UDim2.fromOffset(8, 8), Parent = row })
 		local isActive = p.activePet == pet.uid
 		UI.Button(row, isActive and "Unsummon" or "⭐ Summon", isActive and T.Grey or T.Green, nil, function()
@@ -6216,6 +6235,16 @@ function Panels.Pets()
 					req("PetEvolve", { uid = pet.uid }, "LevelUp")
 				end, nil, "Evolve", "Cancel")
 			end)
+		end
+		-- name: the first one is free, later renames cost Doubloons (server checks + filters it)
+		UI.Button(row, pet.named and "Rename" or "Name it", T.Orange, nil, function()
+			local cost = pet.named and ("\nRenaming costs " .. UI.Format(PetsCfg.RenameCost) .. " Doubloons.") or "\nThe first name is free."
+			UI.AskText("Name", "Name your " .. sp.stages[pet.stage] .. " (up to " .. PetsCfg.NameMax .. " characters)." .. cost, pet.name or "", PetsCfg.NameMax, function(t)
+				req("PetRename", { uid = pet.uid, name = t })
+			end, pet.named and "Rename" or "Name")
+		end)
+		if sp.mount and pet.stage >= sp.mount.stage then
+			UI.Button(row, "Ride (soon)", T.Grey, nil, function() end)
 		end
 		if not isActive then
 			UI.Button(row, "Release", T.Red, nil, function()

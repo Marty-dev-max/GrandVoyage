@@ -254,13 +254,21 @@ function Boss.FirstSailTick()
 	for _, pl in ipairs(Players:GetPlayers()) do
 		local p = R.PlayerService.Profile(pl)
 		if p and not p.firstSerpent then
-			local older = false -- saves from before 0.1.370 that already reached another island had their first voyage
-			for id in pairs(p.unlocked or {}) do
-				if id ~= FS.Island then
-					older = true
-					break
+			-- saves from before 0.1.370 that already reached another island had their first voyage. 0.1.417 (Studio
+			-- check): decided ONCE, the first time this save is seen, and kept in p.firstSailOld: an island discovered
+			-- on the way out (Shimotsuki, west of the Daybreak dock) used to count too and cancelled the serpent
+			if p.firstSailOld == nil then
+				local older = false
+				for id in pairs(p.unlocked or {}) do
+					if id ~= FS.Island then
+						older = true
+						break
+					end
 				end
+				p.firstSailOld = older
+				R.PlayerService.MarkDirty(pl)
 			end
+			local older = p.firstSailOld
 			local ship = not older and R.ShipService.Under(pl)
 			local root = R.PlayerService.Root(pl)
 			local d = root and Vector2.new(root.Position.X - island.x, root.Position.Z - (island.z or 0)).Magnitude

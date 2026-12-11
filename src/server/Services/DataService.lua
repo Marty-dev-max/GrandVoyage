@@ -80,6 +80,7 @@ local function template()
 		recruits = {}, -- v0.25.142: named crew (Config/Recruits); crew - #recruits = old unnamed deckhands
 		unlocked = { [Islands.StartIsland] = true },
 		firstSerpent = false, -- 0.1.370: the Bay Serpent rose by their ship on their first voyage out of Daybreak (BossService)
+		-- firstSailOld: nil until BossService first sees the save (then true = it had already sailed before 0.1.370)
 		lastIsland = Islands.StartIsland,
 		dungeonCooldowns = {},
 		quest = { step = 1, progress = 0 }, -- main story (Config/Quests)

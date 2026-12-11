@@ -6125,3 +6125,9 @@ New version notes go at the END of the remake section.
       Headgear HawkPlumedHat "Plumed Swordsman Hat" 10% (Accessories blocks, Legendary, Lv60), card Mythic 2%; no Gems.
       WorldFirsts skip def.secret. Dev tab "Secret Boss: Peerless Hawk" = Admin "secretboss" spawn | reset | spot | end | status.
     - Fruit users: the pier is 12 studs wide; a knock into the sea drowns them (Fruits rule). Fight can move onto the deck.
+
+  * 0.1.418-remake (Studio check of 0.1.396 / 0.1.398): the first-sail Bay Serpent never rose when the ship sailed west
+    off the Daybreak dock: the voyage discovers Shimotsuki (PS.UnlockIsland), and FirstSailTick's "older save" test
+    (any unlocked island other than Daybreak) then marked the save done before the 3 s delay ran out (also the
+    unexplained miss in the 0.1.393 check). The test now runs once, the first time BossService sees the save, and is
+    kept in `p.firstSailOld` (nil until then; not in DataService defaults on purpose).

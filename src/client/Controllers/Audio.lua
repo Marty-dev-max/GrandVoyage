@@ -40,11 +40,31 @@ local lastPlayed = {}
 local function real(id)
 	return type(id) == "string" and id ~= "" and id ~= "rbxassetid://0" and id ~= "0"
 end
-local function source(def)
+-- 0.1.441 sound sheets: many short takes packed in one uploaded file (upload quota). A key with `sheet` (the sheet's
+-- key) + `takes` ({start, length} in seconds) plays one random take through PlaybackRegion; def.id stays the old file
+-- (rollback = delete the sheet id or the key's `sheet` line)
+local function sheetId(def)
+	local sh = def.sheet and Sounds[def.sheet]
+	if sh and real(sh.id) and type(def.takes) == "table" and #def.takes > 0 then
+		return sh.id
+	end
+	return nil
+end
+local function source(def, noSheet)
 	-- `prefer` = another sound's file wins when it is uploaded (it is then played at its own pitch, see Audio.Play)
 	local pref = def.prefer and Sounds[def.prefer]
-	if pref and real(pref.id) then
-		return pref.id, pref
+	if pref then
+		local sid = not noSheet and sheetId(pref)
+		if sid then
+			return sid, pref, true
+		end
+		if real(pref.id) then
+			return pref.id, pref
+		end
+	end
+	local own = not noSheet and sheetId(def)
+	if own then
+		return own, nil, true
 	end
 	if real(def.id) then
 		return def.id
@@ -67,7 +87,7 @@ end
 -- true once the key has a real id of its own (placeholders "rbxassetid://0" do not count)
 function Audio.Has(name)
 	local def = Sounds[name]
-	return def ~= nil and real(def.id)
+	return def ~= nil and (real(def.id) or sheetId(def) ~= nil)
 end
 -- the new key once its id is pasted in, else the old key that played there before (so nothing goes quiet meanwhile)
 function Audio.Pick(new, old)
@@ -112,13 +132,15 @@ function Audio.Play(name, opts)
 	if not def then
 		return
 	end
-	local id, preferred = source(def)
+	local id, preferred, fromSheet = source(def)
 	if not id or id == "" then
 		return
 	end
 	if preferred then
 		def = preferred
 	end
+	-- a sheet take: random region, its own pitch (`sheetPitch`, default 1: the old `pitch` tamed synth blips), no warm EQ
+	local take = fromSheet and def.takes[math.random(#def.takes)] or nil
 	local now = os.clock()
 	if lastPlayed[name] and now - lastPlayed[name] < 0.03 then
 		return -- avoid stacking the same sound in one frame
@@ -130,9 +152,17 @@ function Audio.Play(name, opts)
 	s.Volume = (opts.volume or 1) * def.volume
 	-- every sound wobbles +-3%; punches / slashes (`vary` in Config/Sounds, or opts.vary) wobble wider so repeats differ
 	local vary = opts.vary or def.vary or 0.03
-	s.PlaybackSpeed = (opts.pitch or 1) * (def.pitch or 1) * (1 + (math.random() * 2 - 1) * vary)
+	local base = if take then (def.sheetPitch or 1) else (def.pitch or 1)
+	s.PlaybackSpeed = (opts.pitch or 1) * base * (1 + (math.random() * 2 - 1) * vary)
 	s.SoundGroup = groups[def.group]
-	if def.warm then
+	local life = 6
+	if take then
+		s.PlaybackRegionsEnabled = true
+		s.PlaybackRegion = NumberRange.new(take[1], take[1] + take[2])
+		s.TimePosition = take[1]
+		life = math.max(6, take[2] / math.max(0.3, s.PlaybackSpeed) + 1)
+	end
+	if def.warm and not take then
 		-- v0.25.54: soften bright jingles (owner found the reward sounds shrill)
 		local eq = Instance.new("EqualizerSoundEffect")
 		eq.HighGain, eq.MidGain, eq.LowGain = -14, -2, 2
@@ -143,7 +173,7 @@ function Audio.Play(name, opts)
 		s.RollOffMaxDistance = def.rolloff or 260
 		s.RollOffMinDistance = 12
 		s.Parent = ride
-		Debris:AddItem(s, math.max(6, opts.life or 0))
+		Debris:AddItem(s, math.max(life, opts.life or 0))
 	elseif opts.pos then
 		local att = Instance.new("Attachment")
 		att.WorldPosition = opts.pos
@@ -151,10 +181,10 @@ function Audio.Play(name, opts)
 		s.RollOffMaxDistance = def.rolloff or 260
 		s.RollOffMinDistance = 12
 		s.Parent = att
-		Debris:AddItem(att, 6)
+		Debris:AddItem(att, life)
 	else
 		s.Parent = holder
-		Debris:AddItem(s, 6)
+		Debris:AddItem(s, life)
 	end
 	s:Play()
 	return s
@@ -191,7 +221,7 @@ end
 -- a looping sound fixed to a part in the world (v0.25.34: the hum of a spawned Cursed Fruit); destroyed with the part
 function Audio.Attach(name, parent, range)
 	local def = Sounds[name]
-	local id = def and source(def)
+	local id = def and source(def, true)
 	if not id or id == "" then
 		return nil
 	end
@@ -288,7 +318,7 @@ local function loop(channel, name, fade, gain)
 	end
 	loops[channel] = nil
 	local def = name and Sounds[name]
-	local id = def and source(def)
+	local id = def and source(def, true)
 	if not def or not id or id == "" then
 		return
 	end

@@ -89,10 +89,18 @@ local function doCarry()
 	if not canAct() or (not carrying() and not candidate(GameConfig.Carry.Reach, false)) then
 		return false
 	end
+	local wasCarrying = carrying()
 	task.spawn(function()
 		local res = Net.Request("Carry")
 		if not res.ok and not res.throttled then
 			toast(res.msg)
+		elseif res.ok then
+			-- 0.1.441: a grunt + cloth rustle on the lift, a body thud on the drop (ElevenLabs takes)
+			local okA, Audio = pcall(require, script.Parent.Audio)
+			local char = Players.LocalPlayer.Character
+			if okA and char then
+				pcall(Audio.Play3D, wasCarrying and "CarryDrop" or "CarryLift", char)
+			end
 		end
 	end)
 	return true
@@ -187,6 +195,9 @@ local function strike(setName, model, final)
 	local okA, Audio = pcall(require, script.Parent.Audio)
 	if okA then
 		pcall(Audio.Play, st.sound, { pos = pos, pitch = final and 0.8 or 1, volume = final and 1 or 0.7 })
+		if final then
+			pcall(Audio.Play, "ExecuteFinisher", { pos = pos }) -- 0.1.441: the finishing blow lands with a heavy cinematic hit
+		end
 	end
 	if not okV then
 		return

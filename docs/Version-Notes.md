@@ -6554,3 +6554,17 @@ New version notes go at the END of the remake section.
     Kitetsu / Kikoku sheathed (fur ring) / Nanashaku Jitte shot in the notes folder (0.1.440-studio-*.jpg). The Wep_Sword
     112487761329689 "Unexpected error occurred" npc-docks saw: the asset is Approved + Active, LoadAsset works in Edit, and
     the Play that followed loaded 140 models with 0 failed: a transient Roblox asset-service error, nothing to fix.
+  * 0.1.441-remake: ElevenLabs audio pass, batch 1 = SFX (owner bought ElevenLabs, 12 Dec 2026; audit + credit log in the
+    side-session notes elevenlabs-audio/audit.md). 53 keys re-made with eleven_text_to_sound_v3 (2 takes per prompt, 125
+    generations = 273 credits of 38,278), picked by level + spectral centroid, then loudness-normalized (trim silence, 35 Hz
+    highpass, treble -4 dB @6 kHz on bright keys, peak -1.5 dBFS with mean capped at -17 dB, 4 ms fade in, <=60 ms fade out,
+    mono 44.1 kHz). Upload quota: the takes are packed into 4 SHEET audio assets (SheetUI 86948816066893, SheetCombat
+    115965846330995, SheetWorld 111668757813226, SheetNarr 82046871953471; 0.35 s gaps) + AmbienceWind 131869805841618
+    (18 s seamless crossfaded loop). A key with `sheet` + `takes` ({start, length} s) plays a random take through
+    Sound.PlaybackRegion (`Audio.Play`; `sheetPitch` replaces the old `pitch`, default 1, the warm EQ is skipped; loops
+    never use sheets). def.id keeps the old file = rollback (old ids in the line comments). Sources + takes:
+    assets/sfx/el (Sheet*.json = take map). New keys + hooks: ExecuteFinisher (CarryExecute final strike), CarryLift /
+    CarryDrop (Carry request ok), OarStroke (Rowing catch). Narr_Fruit* (10 island narrator lines from 0.25-era
+    gen_voice_elevenlabs.py, never uploaded) now play from SheetNarr: FruitAlert uses Audio.Has. ShotHit kept (both new
+    takes were weak); BlkSwap = the BlkDrop take at 1.12. Uploads were Active with moderation Reviewing at push time.
+    Checked offline: test.luau ALL CHECKS PASSED, selene 0 errors on touched files. NOT listened to in Studio yet.

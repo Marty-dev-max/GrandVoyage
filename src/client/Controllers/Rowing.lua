@@ -132,6 +132,10 @@ local function step(dt)
 			if want == 1 and not st.dug then
 				st.dug = true
 				st.ripple = true
+				local okA, Audio = pcall(require, script.Parent.Audio)
+				if okA then
+					pcall(Audio.Play3D, "OarStroke", seat) -- 0.1.441: oar blade bites the water
+				end
 			elseif want == 0 then
 				st.dug = false
 			end

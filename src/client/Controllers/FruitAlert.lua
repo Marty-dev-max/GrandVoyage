@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local Net = require(ReplicatedStorage.Shared.Modules.Net)
-local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
 local SN = require(ReplicatedStorage.Shared.Config.StoryNames) -- 0.1.368 source-story display names
 local Audio = require(script.Parent.Audio)
 local Tex = require(ReplicatedStorage.Shared.Config.Textures)
@@ -365,8 +364,7 @@ function FruitAlert.Start()
 		end
 		local key = "Narr_Fruit" .. tostring(d.island)
 		task.delay(0.8, function()
-			local def = Sounds[key]
-			if def and def.id and def.id ~= "" then
+			if Audio.Has(key) then -- 0.1.441: own id or a take in the SheetNarr sheet
 				Audio.Play(key)
 			else
 				speak(SN.Text("Yes. A Cursed Fruit has appeared on ") .. tostring(d.name) .. ". Go get it.")

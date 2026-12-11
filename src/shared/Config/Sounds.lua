@@ -374,4 +374,84 @@ add("CutGlugs", "SFX", 0.8, "", { id = "rbxassetid://9126194796" }) -- Water Glu
 add("CutBubbles", "SFX", 0.7, "", { id = "rbxassetid://9120310416" }) -- Underwater Bubbles Deeper Med Short Bursts 6
 add("CutGullSquawk", "SFX", 0.5, "", { id = "rbxassetid://9118858279" }) -- Seagull Squawks 1
 
+-- ===== 0.1.441 ElevenLabs pass (owner bought ElevenLabs, 12 Dec 2026): eleven_text_to_sound_v3 takes, loudness
+-- normalized (peak -1.5 dBFS, mean <= -17 dB, 35 Hz highpass, treble -4 dB on bright ones, 4 ms fade in, short fade out),
+-- packed into 4 sheet files (upload quota): Audio.Play picks a random take of `takes` ({start, length} s) with
+-- PlaybackRegion. Sources: assets/sfx/el (takes/ + Sheet*.wav + Sheet*.json). Rollback: the old file of each key is
+-- still its `id` (listed per line); delete a sheet's id below to send all its keys back to their old files.
+add("ExecuteFinisher", "SFX", 0.8, BOOM, { rolloff = 320, vary = 0.04 })
+add("CarryLift", "SFX", 0.55, "", { rolloff = 120 })
+add("CarryDrop", "SFX", 0.6, "", { rolloff = 160, vary = 0.06 })
+add("OarStroke", "SFX", 0.35, "", { rolloff = 120, vary = 0.07 })
+add("SheetUI", "SFX", 1, "", { id = "rbxassetid://86948816066893", sheetFile = true })
+add("SheetCombat", "SFX", 1, "", { id = "rbxassetid://115965846330995", sheetFile = true })
+add("SheetWorld", "SFX", 1, "", { id = "rbxassetid://111668757813226", sheetFile = true })
+add("SheetNarr", "SFX", 1, "", { id = "rbxassetid://82046871953471", sheetFile = true })
+S.BlkClick.sheet, S.BlkClick.takes = "SheetUI", { { 0.35, 0.132 }, { 0.832, 0.115 } } -- old id 94805456841567
+S.BlkHover.sheet, S.BlkHover.takes = "SheetUI", { { 1.297, 0.313 }, { 1.96, 0.362 } } -- old id 75768589544700
+S.BlkTalk.sheet, S.BlkTalk.takes = "SheetUI", { { 2.672, 0.15 }, { 3.172, 0.2 }, { 3.722, 0.106 } } -- old id 82440426004284
+S.BlkTick.sheet, S.BlkTick.takes = "SheetUI", { { 4.177, 0.404 } } -- old id 125395146895714
+S.BlkDrop.sheet, S.BlkDrop.takes = "SheetUI", { { 4.931, 0.216 } } -- old id 76975682776406
+S.BlkOpen.sheet, S.BlkOpen.takes = "SheetUI", { { 5.497, 0.179 } } -- old id 126008511330983
+S.BlkClose.sheet, S.BlkClose.takes = "SheetUI", { { 6.026, 0.354 } } -- old id 92109534077260
+S.BlkToggle.sheet, S.BlkToggle.takes = "SheetUI", { { 6.73, 0.308 } } -- old id 132452117615324
+S.BlkReward.sheet, S.BlkReward.takes = "SheetUI", { { 7.387, 0.884 } } -- old id 85351416155642
+S.BlkCoin.sheet, S.BlkCoin.takes = "SheetUI", { { 8.621, 0.382 } } -- old id 124265145228604
+S.BlkPouch.sheet, S.BlkPouch.takes = "SheetUI", { { 9.353, 0.351 } } -- old id 101259430436269
+S.BlkMobPop.sheet, S.BlkMobPop.takes = "SheetUI", { { 10.054, 0.675 } } -- old id 118389684226093
+S.BlkFlap.sheet, S.BlkFlap.takes = "SheetUI", { { 11.079, 0.354 } } -- old id 134588576098871
+S.BlkLevelUp.sheet, S.BlkLevelUp.takes = "SheetUI", { { 11.783, 2.055 } } -- old id 85060242277391
+S.Error.sheet, S.Error.takes = "SheetUI", { { 14.188, 0.34 } } -- old id 135368525587273
+S.Purchase.sheet, S.Purchase.takes = "SheetUI", { { 14.878, 0.696 } } -- old id 106366826764025
+S.Equip.sheet, S.Equip.takes = "SheetUI", { { 15.924, 0.46 } } -- old id 74370616073413
+S.RarityCommon.sheet, S.RarityCommon.takes = "SheetUI", { { 16.734, 0.657 } } -- old id 108588977375101
+S.RarityUncommon.sheet, S.RarityUncommon.takes = "SheetUI", { { 17.741, 0.773 } } -- old id 122102101667853
+S.CardCharge.sheet, S.CardCharge.takes = "SheetUI", { { 18.864, 1.443 } } -- old id 79853234139502
+S.CardBass.sheet, S.CardBass.takes = "SheetUI", { { 20.657, 1.48 } } -- old id 94330191075762
+S.CardFlip.sheet, S.CardFlip.takes = "SheetUI", { { 22.487, 0.251 } } -- old id 128561825665290
+S.CardChime.sheet, S.CardChime.takes = "SheetUI", { { 23.088, 1.368 } } -- old id 130536990205209
+S.PunchHit.sheet, S.PunchHit.takes = "SheetCombat", { { 0.35, 0.599 }, { 1.299, 0.432 }, { 2.081, 0.599 } } -- old id 124528266738569
+S.PunchHeavy.sheet, S.PunchHeavy.takes = "SheetCombat", { { 3.03, 0.472 }, { 3.852, 0.535 }, { 4.737, 0.561 } } -- old id 79732203793367
+S.SliceHit.sheet, S.SliceHit.takes = "SheetCombat", { { 5.648, 0.6 }, { 6.597, 0.6 }, { 7.547, 0.578 } } -- old id 85922952956251
+S.Hit.sheet, S.Hit.takes = "SheetCombat", { { 8.476, 0.48 }, { 9.306, 0.48 }, { 10.136, 0.48 } } -- old id 109631882003396
+S.Slash.sheet, S.Slash.takes = "SheetCombat", { { 10.966, 0.301 }, { 11.617, 0.368 } } -- old id 125418891873956
+S.Crit.sheet, S.Crit.takes = "SheetCombat", { { 12.335, 0.835 }, { 13.52, 0.803 } } -- old id 80056015080030
+S.FinisherBoom.sheet, S.FinisherBoom.takes = "SheetCombat", { { 14.673, 1.6 }, { 16.622, 1.6 } } -- old id 75185161807707
+S.PowderPoof.sheet, S.PowderPoof.takes = "SheetCombat", { { 18.572, 0.88 }, { 19.802, 0.88 } } -- old id 84483622469930
+S.ZapHit.sheet, S.ZapHit.takes = "SheetCombat", { { 21.032, 0.509 }, { 21.892, 0.472 } } -- old id 73320420962425
+S.MagicCast.sheet, S.MagicCast.takes = "SheetCombat", { { 22.713, 0.78 } } -- old id 111922509561668
+S.ChargeUp.sheet, S.ChargeUp.takes = "SheetCombat", { { 23.843, 0.815 } } -- old id 124969119684938
+S.ThunderCrack.sheet, S.ThunderCrack.takes = "SheetCombat", { { 25.008, 2.93 } } -- old id 92004300987583
+S.ExecuteFinisher.sheet, S.ExecuteFinisher.takes = "SheetCombat", { { 28.287, 1.081 }, { 29.718, 0.989 } }
+S.CarryLift.sheet, S.CarryLift.takes = "SheetCombat", { { 31.057, 0.838 } }
+S.CarryDrop.sheet, S.CarryDrop.takes = "SheetCombat", { { 32.245, 0.753 }, { 33.347, 0.547 } }
+S.BossRoar.sheet, S.BossRoar.takes = "SheetCombat", { { 34.244, 1.868 }, { 36.462, 1.961 } } -- old id 94312411489126
+S.RefineBreak.sheet, S.RefineBreak.takes = "SheetCombat", { { 38.772, 0.512 } } -- old id 71650473985136
+S.AnvilClang.sheet, S.AnvilClang.takes = "SheetCombat", { { 39.635, 0.596 }, { 40.58, 0.561 }, { 41.491, 0.462 } } -- old id 119416036242324
+S.ChestRattle.sheet, S.ChestRattle.takes = "SheetCombat", { { 42.302, 0.767 }, { 43.419, 0.732 } } -- old id 94867031271514
+S.StepGrass.sheet, S.StepGrass.takes = "SheetWorld", { { 0.35, 0.48 }, { 1.18, 0.45 }, { 1.98, 0.365 } } -- old id 79462883759542
+S.StepWood.sheet, S.StepWood.takes = "SheetWorld", { { 2.695, 0.218 }, { 3.263, 0.269 }, { 3.882, 0.259 } } -- old id 111377792487983
+S.StepSand.sheet, S.StepSand.takes = "SheetWorld", { { 4.491, 0.48 }, { 5.321, 0.335 }, { 6.006, 0.479 } } -- old id 118110511448483
+S.StepStone.sheet, S.StepStone.takes = "SheetWorld", { { 6.835, 0.196 }, { 7.381, 0.21 }, { 7.941, 0.353 } } -- old id 73527534211975
+S.OarStroke.sheet, S.OarStroke.takes = "SheetWorld", { { 8.644, 1.199 }, { 10.194, 1.049 }, { 11.593, 1.059 } }
+S.Splash.sheet, S.Splash.takes = "SheetWorld", { { 13.001, 1.2 }, { 14.551, 1.2 }, { 16.101, 1.2 } } -- old id 80428746770906
+S.ShipHit.sheet, S.ShipHit.takes = "SheetWorld", { { 17.651, 1.48 }, { 19.481, 1.242 } } -- old id 95884596920399
+S.ShipCreak.sheet, S.ShipCreak.takes = "SheetWorld", { { 21.073, 1.53 }, { 22.953, 1.454 } } -- old id 103479643096475
+S.WindGust.sheet, S.WindGust.takes = "SheetWorld", { { 24.756, 1.48 } } -- old id 72703815837799
+S.Bell.sheet, S.Bell.takes = "SheetWorld", { { 26.586, 2.48 } } -- old id 117065599726354
+S.Narr_FruitBarracuda.sheet, S.Narr_FruitBarracuda.takes = "SheetNarr", { { 0.35, 5.347 } }
+S.Narr_FruitConchBay.sheet, S.Narr_FruitConchBay.takes = "SheetNarr", { { 6.047, 6.149 } }
+S.Narr_FruitDaybreak.sheet, S.Narr_FruitDaybreak.takes = "SheetNarr", { { 12.546, 7.452 } }
+S.Narr_FruitEpilogue.sheet, S.Narr_FruitEpilogue.takes = "SheetNarr", { { 20.348, 6.071 } }
+S.Narr_FruitFortEast.sheet, S.Narr_FruitFortEast.takes = "SheetNarr", { { 26.768, 6.567 } }
+S.Narr_FruitFortMid.sheet, S.Narr_FruitFortMid.takes = "SheetNarr", { { 33.685, 6.999 } }
+S.Narr_FruitFortWest.sheet, S.Narr_FruitFortWest.takes = "SheetNarr", { { 41.034, 8.453 } }
+S.Narr_FruitHoneyslope.sheet, S.Narr_FruitHoneyslope.takes = "SheetNarr", { { 49.837, 5.668 } }
+S.Narr_FruitMarmalade.sheet, S.Narr_FruitMarmalade.takes = "SheetNarr", { { 55.855, 6.247 } }
+S.Narr_FruitMikan.sheet, S.Narr_FruitMikan.takes = "SheetNarr", { { 62.452, 7.55 } }
+S.BlkSwap.sheet, S.BlkSwap.takes = "SheetUI", { { 4.931, 0.216 } }
+S.BlkSwap.sheetPitch = 1.12 -- old id 90095917810902
+S.LevelUp.sheet, S.LevelUp.takes = "SheetUI", { { 11.783, 2.055 } } -- old id 95921888832743
+S.AmbienceWind.id = "rbxassetid://131869805841618" -- 0.1.441 ElevenLabs 18 s seamless loop (old id 121665322013245)
+
 return S

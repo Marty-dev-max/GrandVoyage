@@ -1861,7 +1861,9 @@ function Menu.Open()
 				cap:Destroy()
 			end
 			t.TextScaled = false
-			t.TextSize = s < 0.6 and math.floor(base * 0.75 + 0.5) or math.floor(base * MENU_TEXT + 0.5) -- 0.1.385: smaller on phones
+			-- small screens: about 3/4 of the old capped size in REAL pixels (the cap was real px; TextSize is scaled by UIScale)
+			-- (PC keeps the old real size)
+			t.TextSize = math.floor(base * (s < 0.6 and 0.75 or 1) / s + 0.5)
 		end
 	end
 	fitScreens()

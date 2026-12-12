@@ -6980,3 +6980,19 @@ New version notes go at the END of the remake section.
     eyeStyle. Animal monsters (Mon_<Id> voxel GLBs) keep their own voxel eyes (owner); boss kits keep their painted
     faces. Previews: export_char `heads eyeStyle` (imgPath: ink keys from assets/eyes), harness menu_edit_eyes.
     Uploaded via Studio MCP upload_image. Not checked in Studio (the owner tests).
+  * 0.1.472-remake (owner, 0.1.470 shot at Shells Town: "the open menu hint goes in the same spot as the first tutorial
+    hints, bottom middle; when the ship is placed zoom to the bed and say it is where you set spawn"):
+    - ONE hint spot: UIKit UI.RegisterHint(frame, order) + UI.HintBottomPx(frame) = bottom centre, UI.HINT_BOTTOM 178
+      (Root units) above the screen bottom, visible lower-order hints stack under (gap 8). TutorialHints card = 10,
+      TrainingStage caption = 20 (was top middle; now bottom centre over the card, re-placed every frame), QuestGuide
+      label = 30 (was next to the flashing frame; the frame still sits on the control). The QuestGuide label takes the
+      training card look (PanelDeep 0.15, round 10, Line stroke, gold pixel text 13 x UI scale, x1.5 on phones) and
+      lifts above the framed control when it would cover it (a low Apply / Equip on a phone). Headless: the stack
+      height falls back to Size offset x UIScale x root scale.
+    - Ship bed show: Ship.Launch (every launch path) pushes "ShipBed" { bed = the first Bunk / Bedroll model } 1.4 s
+      after the launch, once per save (p.tut.bedShown; a ship with no bed does not use it up). TrainingStage.showBed:
+      waits for the helm seat, picks the most open side of the bed (16 rays out and up), flies the camera there (kept
+      relative to the bed while the ship bobs), gold Highlight on the bed, caption YOUR SPAWN POINT "Sleep here to set
+      your spawn: hold [T] at it to Sleep" (phones: tap SLEEP), 3.4 s, any key / click / tap skips, camera back.
+    - Harness snapshots guide_hint_openmenu / guide_hint_stacked / ship_bed_caption (QG.PreviewLabel). Renders:
+      side-session notes newbie-guide/0.1.472-*.png. Not checked in Studio (the owner tests).

@@ -28,12 +28,16 @@ local SHADOW = Color3.fromRGB(28, 30, 44)
 local queue, busy = {}, false
 local caption, capTitle, capText
 
--- ===== caption (top middle) =====
+-- ===== caption (0.1.472 owner: bottom centre, the one hint spot (UI.RegisterHint), above the training card) =====
+local function placeCaption()
+	caption.Position = UDim2.new(0.5, 0, 1, -UI.HintBottomPx(caption) / UI.GetScale())
+end
+
 local function buildCaption()
 	caption = Instance.new("Frame")
 	caption.Name = "TrainingCaption"
-	caption.AnchorPoint = Vector2.new(0.5, 0)
-	caption.Position = UDim2.new(0.5, 0, 0, 86)
+	caption.AnchorPoint = Vector2.new(0.5, 1)
+	caption.Position = UDim2.new(0.5, 0, 1, -UI.HINT_BOTTOM)
 	caption.Size = UDim2.fromOffset(560, 72)
 	caption.Visible = false
 	caption.Parent = UI.Root
@@ -45,6 +49,13 @@ local function buildCaption()
 	end
 	capTitle = UI.Text(caption, "", 14, T.Gold, "Display", { Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 18), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center })
 	capText = UI.Text(caption, "", 15, T.TextBody, "Semi", { Position = UDim2.fromOffset(12, 30), Size = UDim2.new(1, -24, 0, 36), TextXAlignment = Enum.TextXAlignment.Center })
+	UI.RegisterHint(caption, 20)
+	-- the training card under it can show / hide / resize while a caption is up: follow it
+	game:GetService("RunService").RenderStepped:Connect(function()
+		if caption.Visible then
+			placeCaption()
+		end
+	end)
 end
 
 local function say(title, text)
@@ -58,6 +69,7 @@ local function say(title, text)
 	capTitle.Text = title
 	capText.Text = text or ""
 	caption.Visible = true
+	placeCaption()
 end
 
 -- ===== camera =====
@@ -381,6 +393,73 @@ local function showTour(d)
 	say(nil)
 end
 
+-- ===== the ship's bed (0.1.472, owner: "when the ship is placed, zoom to the bed and say it sets your spawn") =====
+-- push "ShipBed" from ShipService.Launch, once per save: the camera flies into the ship to its Bunk / Bedroll (the
+-- "Sleep" prompt), the bed glows, a caption says what it is, any key / click / tap skips, then the camera comes back.
+local BED_HOLD = 3.4
+local function interactKey()
+	local ok, I = pcall(require, script.Parent.Interact)
+	return ok and type(I) == "table" and typeof(I.KEY) == "EnumItem" and I.KEY.Name or "T"
+end
+local function bedEye(part)
+	-- the most open side of the bed (a Bunk stands in a cabin): 16 rays out and a little up, the longest wins
+	local p = part.Position + Vector3.new(0, 0.8, 0)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { player.Character, part.Parent }
+	local bestDir, bestD = nil, -1
+	for i = 0, 15 do
+		local a = i / 16 * math.pi * 2
+		local dir = Vector3.new(math.cos(a), 0.45, math.sin(a)).Unit
+		local hit = workspace:Raycast(p, dir * 9, params)
+		local d = hit and hit.Distance or 9
+		if d > bestD then
+			bestDir, bestD = dir, d
+		end
+	end
+	local back = math.clamp(bestD - 0.7, 2.2, 7)
+	return CFrame.lookAt(p + bestDir * back, part.Position)
+end
+
+local function showBed(d)
+	local bed = d.bed
+	local part = typeof(bed) == "Instance" and bed:IsA("Model") and bed.PrimaryPart
+	if not part or not cameraFree() then
+		return
+	end
+	task.wait(0.6) -- the launch seats you at the helm first
+	if not part.Parent then
+		return
+	end
+	local skip = false
+	local conn = UserInputService.InputBegan:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.Keyboard or io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
+			skip = true
+		end
+	end)
+	local glow = Instance.new("Highlight")
+	glow.FillColor = T.Gold
+	glow.OutlineColor = T.Gold
+	glow.FillTransparency = 0.75
+	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.Parent = bed
+	local rel = part.CFrame:ToObjectSpace(bedEye(part)) -- the ship bobs: keep the view on the bed
+	local key = UI.IsMobile and "tap SLEEP at it" or ("hold [" .. interactKey() .. "] at it to Sleep")
+	say("YOUR SPAWN POINT", "Sleep here to set your spawn: " .. key .. ". You wake up aboard after a knock-out."
+		.. (UI.IsMobile and "   (tap to skip)" or "   (any key: skip)"))
+	camTo(part.CFrame * rel, 1.1).Completed:Wait()
+	local cam = workspace.CurrentCamera
+	local t0 = os.clock()
+	while os.clock() - t0 < BED_HOLD and not skip and part.Parent do
+		cam.CFrame = part.CFrame * rel
+		task.wait()
+	end
+	conn:Disconnect()
+	glow:Destroy()
+	camBack()
+	say(nil)
+end
+
 local function pump()
 	if busy then
 		return
@@ -415,6 +494,11 @@ function TS.Start()
 	Net.OnPush("TutTour", function(d)
 		if type(d) == "table" then
 			enqueue(showTour, d)
+		end
+	end)
+	Net.OnPush("ShipBed", function(d)
+		if type(d) == "table" then
+			enqueue(showBed, d)
 		end
 	end)
 end

@@ -801,6 +801,34 @@ do
 	if holder then
 		holder:Destroy()
 	end
+	-- 0.1.472 (owner): one bottom-centre hint spot: the QuestGuide label (OPEN MENU [M]) alone, the same label stacked
+	-- over the training card, and the TrainingStage caption of the ship-bed show
+	local QG = mod("Controllers.QuestGuide")
+	UIK.SetHudHidden(false, "wheel") -- (the phone run leaves the HUD gui hidden by the menu wheel: the card would not count)
+	UIK.SetHudHidden(false, "tilt")
+	State.quest = nil
+	TH.Render()
+	if step("Guide hint alone", function()
+		QG.PreviewLabel("OPEN MENU  [M]", UIK.Root)
+	end) then
+		snapshot("guide_hint_openmenu")
+	end
+	if step("Guide hint over the training card", function()
+		State.quest = { id = "TU1M", progress = 1 }
+		TH.SetBasics({ Walk = true })
+		QG.PreviewLabel("OPEN MENU  [M]", UIK.Root)
+	end) then
+		snapshot("guide_hint_stacked")
+	end
+	step("Guide hint off", function()
+		QG.PreviewLabel(nil)
+	end)
+	if step("Ship bed caption", function()
+		TSt.Say("YOUR SPAWN POINT", "Sleep here to set your spawn: hold [T] at it to Sleep. You wake up aboard after a knock-out.   (any key: skip)")
+	end) then
+		snapshot("ship_bed_caption")
+	end
+	TSt.Say(nil)
 	State.quest = nil
 	TH.Render()
 end

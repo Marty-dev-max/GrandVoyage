@@ -366,29 +366,34 @@ local function build()
 	gui.DisplayOrder = 80 -- over the windows (main gui), the overlay (60), the menu wheel (10) and MENU (20)
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
-	-- the hint tag next to the frame: dark cube plate, yellow pixel text
+	-- the hint: 0.1.472 (owner: "the open menu hint goes in the same spot as the first tutorial hints, bottom middle")
+	-- = the one bottom-centre hint spot (UI.RegisterHint) in the training card's look (dark panel, round 10, thin line,
+	-- gold pixel text), never next to the frame; the flashing frame still sits on the control to press
 	labelBox = Instance.new("Frame")
 	labelBox.Name = "GuideLabel"
-	labelBox.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
-	labelBox.BackgroundTransparency = 0.05
+	labelBox.AnchorPoint = Vector2.new(0.5, 1)
+	labelBox.BackgroundColor3 = UI.Theme.PanelDeep
+	labelBox.BackgroundTransparency = 0.15
 	labelBox.BorderSizePixel = 0
 	labelBox.Visible = false
 	labelBox.ZIndex = 10
 	labelBox.Parent = gui
+	local cr = Instance.new("UICorner")
+	cr.CornerRadius = UDim.new(0, 10)
+	cr.Parent = labelBox
 	local st = Instance.new("UIStroke")
-	st.Color = YELLOW
-	st.Thickness = 2
-	st.LineJoinMode = Enum.LineJoinMode.Miter
+	st.Color = UI.Theme.Line
+	st.Thickness = 1.5
 	st.Parent = labelBox
 	labelText = Instance.new("TextLabel")
 	labelText.BackgroundTransparency = 1
 	labelText.Size = UDim2.fromScale(1, 1)
 	labelText.FontFace = UI.Fonts.Display -- the pixel font (ASCII only: no arrows in the labels)
-	labelText.TextColor3 = YELLOW
-	labelText.TextSize = UI.IsMobile and 12 or 11
-	labelText.TextStrokeTransparency = 0.4
+	labelText.TextColor3 = UI.Theme.Gold
+	labelText.TextSize = 13
 	labelText.ZIndex = 11
 	labelText.Parent = labelBox
+	UI.RegisterHint(labelBox, 30)
 end
 
 local current -- resolved { targets, label, union }
@@ -405,6 +410,40 @@ local function hideAll()
 	if labelBox then
 		labelBox.Visible = false
 	end
+end
+
+-- the label: the bottom-centre hint spot (stacked over the training card / a caption when they show), sized like
+-- the training card (UI scale, x1.5 on phones). (Under a scaled gui, the UI harness preview, sizes are divided back.)
+local function placeLabel(text, rects, blink, PAD)
+	if text == "" then
+		labelBox.Visible = false
+		return
+	end
+	local s = UI.GetScale() * (UI.IsMobile and 1.5 or 1)
+	local k = labelBox.Parent == gui and 1 or 1 / UI.GetScale()
+	local ts = math.max(9, math.floor(13 * s + 0.5))
+	labelText.TextSize = ts * k
+	local w = math.floor(math.max(80, #text * (ts + 1) + 28 * s))
+	local h = math.floor(ts + 22 * s)
+	labelBox.Size = UDim2.fromOffset(w * k, h * k)
+	-- this gui keeps the top-bar inset out of its canvas but the bottom is the screen bottom either way
+	local px = UI.HintBottomPx(labelBox)
+	-- never over the control it points at (a window's Apply / Equip low on a phone): then it sits just above it
+	if #rects > 0 then
+		local H, W = gui.AbsoluteSize.Y, gui.AbsoluteSize.X
+		for _, r in ipairs(rects) do
+			local top, bot = H - px - h, H - px
+			local left, right = W / 2 - w / 2, W / 2 + w / 2
+			local ry1, ry2 = r[1].Y - PAD, r[1].Y + r[2].Y + PAD
+			if r[1].X - PAD < right and r[1].X + r[2].X + PAD > left and ry1 < bot and ry2 > top then
+				px = H - ry1 + 8
+			end
+		end
+	end
+	labelBox.Position = UDim2.new(0.5, 0, 1, -math.floor(px * k))
+	labelText.Text = text
+	labelText.TextTransparency = 0.2 * (1 - blink)
+	labelBox.Visible = true
 end
 
 local function draw()
@@ -459,25 +498,7 @@ local function draw()
 	for i = #rects + 1, #frames do
 		frames[i].Visible = false
 	end
-	-- the label: under the first frame, or above it when the frame is in the lower part of the screen
-	local text = current.label or ""
-	if text ~= "" then
-		local r = rects[1]
-		local w = math.max(60, #text * (labelText.TextSize + 1) + 20)
-		local h = labelText.TextSize + 14
-		local screen = gui.AbsoluteSize
-		local below = r[1].Y + r[2].Y / 2 < screen.Y * 0.6
-		local x = math.clamp(r[1].X + r[2].X / 2 - w / 2, 4, math.max(4, screen.X - w - 4))
-		local y = below and (r[1].Y + r[2].Y + PAD + 10) or (r[1].Y - PAD - 10 - h)
-		y = math.clamp(y, 4, math.max(4, screen.Y - h - 4))
-		labelBox.Position = UDim2.fromOffset(math.floor(x), math.floor(y))
-		labelBox.Size = UDim2.fromOffset(w, h)
-		labelText.Text = text
-		labelText.TextTransparency = 0.15 * (1 - blink)
-		labelBox.Visible = true
-	else
-		labelBox.Visible = false
-	end
+	placeLabel(current.label or "", rects, blink, PAD)
 end
 
 -- the chain for the current quest step, nil = nothing to guide
@@ -549,4 +570,22 @@ function QG.Start()
 end
 
 QG.Chains = CHAINS
+-- the UI harness: the guide's hint label alone in the bottom-centre spot, inside `parent` (UI.Root), nil text hides it
+local previewConn
+function QG.PreviewLabel(text, parent)
+	if not gui then
+		build()
+	end
+	if previewConn then
+		previewConn:Disconnect()
+		previewConn = nil
+	end
+	labelBox.Parent = text and parent or gui
+	placeLabel(text or "", {}, 1, 6)
+	if text then -- (the hints under it may show a frame later: follow them like draw() does)
+		previewConn = RunService.RenderStepped:Connect(function()
+			placeLabel(text, {}, 1, 6)
+		end)
+	end
+end
 return QG

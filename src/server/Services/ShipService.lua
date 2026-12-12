@@ -1817,6 +1817,31 @@ function Ship.Launch(player, slot, at, testDesign)
 			ship.seat:Sit(hum)
 		end
 	end)
+	-- 0.1.472 (owner: "when the ship is placed, zoom to the bed and say it is where you set your spawn"): the first
+	-- ship a save places, once (p.tut.bedShown), the client's TrainingStage flies the camera to a bed aboard (Bunk /
+	-- Bedroll, the "Sleep" prompt of bedPrompts) with a caption, then back. A ship with no bed yet does not use it up.
+	if not testDesign then
+		task.delay(1.4, function()
+			local pk = R.DataService.Get(player)
+			if not pk or not ship.model.Parent or player.Parent == nil then
+				return
+			end
+			if type(pk.tut) == "table" and pk.tut.bedShown then
+				return
+			end
+			for _, child in ipairs(ship.model:GetChildren()) do
+				local def = child:IsA("Model") and ShipParts[child.Name]
+				if def and def.bed and child.PrimaryPart then
+					if type(pk.tut) ~= "table" then
+						pk.tut = {}
+					end
+					pk.tut.bedShown = true
+					Net.Push(player, "ShipBed", { bed = child, name = def.name })
+					return
+				end
+			end
+		end)
+	end
 	return true
 end
 

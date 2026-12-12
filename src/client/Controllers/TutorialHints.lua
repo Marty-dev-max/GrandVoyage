@@ -104,7 +104,7 @@ local TOUCH_SCALE = 1.5 -- phones shrink the whole UI; the card is the thing to 
 
 local function build()
 	card = New("Frame", {
-		Name = "TutorialHints", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -178),
+		Name = "TutorialHints", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -UI.HINT_BOTTOM),
 		Size = UDim2.fromOffset(200, 70), BackgroundColor3 = T.PanelDeep,
 		BackgroundTransparency = 0.15, Visible = false, Parent = UI.Root,
 	})
@@ -113,6 +113,7 @@ local function build()
 	if UI.IsMobile then
 		New("UIScale", { Scale = TOUCH_SCALE, Parent = card })
 	end
+	UI.RegisterHint(card, 10) -- 0.1.472: the bottom-centre hint spot (the lowest one; captions / guide labels stack above)
 	titleL = UI.Text(card, "", 13, T.Gold, "Display", { Position = UDim2.fromOffset(PAD_X, 8), Size = UDim2.fromOffset(100, 18), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left })
 	progL = UI.Text(card, "", 13, T.Positive, "Display", { Position = UDim2.fromOffset(PAD_X, 8), Size = UDim2.fromOffset(60, 18), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left })
 	row = New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(PAD_X, 32), Size = UDim2.fromOffset(100, 30), Parent = card })

@@ -140,6 +140,53 @@ UI.Rescale = rescale
 function UI.GetScale()
 	return rootScale.Scale
 end
+
+-- 0.1.472 (owner: "the open menu hint goes in the same spot, bottom middle, like the first tutorial hints"): every
+-- tutorial / guide hint sits in ONE spot, bottom centre above the hotbar (where the training card was first).
+-- A hint registers with an order (lower = nearer the hotbar); UI.HintBottomPx(frame) says how far its bottom edge goes
+-- above the screen bottom (pixels): the visible hints with a lower order stack under it, so two never overlap.
+-- In UI.Root (scaled) set Position = UDim2.new(0.5, 0, 1, -px / UI.GetScale()); in an unscaled ScreenGui use -px.
+UI.HINT_BOTTOM = 178 -- UI.Root units from the screen bottom to the lowest hint (clears the hotbar + the HP / SP bars)
+UI.HINT_GAP = 8
+local hintFrames = {}
+function UI.RegisterHint(frame, order)
+	table.insert(hintFrames, { f = frame, order = order or 50 })
+	table.sort(hintFrames, function(a, b)
+		return a.order < b.order
+	end)
+end
+local function hintShown(f)
+	if not (f.Parent and f.Visible) then
+		return false
+	end
+	local sg = f:FindFirstAncestorWhichIsA("LayerCollector")
+	return not sg or sg.Enabled
+end
+local function hintHeight(f, s)
+	local ok, abs = pcall(function()
+		return f.AbsoluteSize
+	end)
+	if ok and abs and abs.Y > 0 then
+		return abs.Y
+	end
+	-- (the offline harness has no layout: offset height x the root scale x its own UIScale)
+	local sc = f:FindFirstChildOfClass("UIScale")
+	local inRoot = f:IsDescendantOf(gui) or f:IsDescendantOf(overGui)
+	return f.Size.Y.Offset * (sc and sc.Scale or 1) * (inRoot and s or 1)
+end
+function UI.HintBottomPx(frame)
+	local s = rootScale.Scale
+	local px = UI.HINT_BOTTOM * s
+	for _, h in ipairs(hintFrames) do
+		if h.f == frame then
+			break
+		end
+		if hintShown(h.f) then
+			px += hintHeight(h.f, s) + UI.HINT_GAP * s
+		end
+	end
+	return px
+end
 rescale()
 if workspace.CurrentCamera then
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)

@@ -124,7 +124,9 @@ add("MapFlutter2", "SFX", 0.45, "", { id = "rbxassetid://9126143266" })
 -- 0.1.463 (owner: "bring the old sea sound back"): the file is the ProSoundEffects "Active Water Lap 1" again; the
 -- flat 2D bed + distance fade of 0.1.462 stay. Volume 0.55 = the old mix: 4 positional copies x 0.5 x 0.55 summed like
 -- about twice one copy. Alternative (0.1.462 ElevenLabs wide stereo bed): id = "rbxassetid://107869131457780", volume 0.5.
-add("AmbienceSea", "Ambience", 0.55, "", { looped = true, flat = true, id = "rbxassetid://9112737677" })
+-- 0.1.468 (owner: "at game start the sea slams in too loud; make it a soft background"): 0.55 -> 0.25, and every start
+-- or return of the bed fades in over ~3 s (Sailing.updateSeaBed); the menu / loading screen sea is softer too.
+add("AmbienceSea", "Ambience", 0.25, "", { looped = true, flat = true, id = "rbxassetid://9112737677" })
 add("AmbienceWind", "Ambience", 0.25, "", { looped = true })
 add("AmbienceIsland", "Ambience", 0.45, "", { looped = true, id = "rbxassetid://9112750044" }) -- Birds Quiet And Tranquil 1
 add("AmbienceUnderwater", "Ambience", 0.6, "", { looped = true, id = "rbxassetid://9112889917" }) -- Underwater Ambience 1

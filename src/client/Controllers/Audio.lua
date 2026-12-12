@@ -423,10 +423,15 @@ do
 	eq.Parent = groups.Music
 	menuFx = { rv, eq }
 end
+-- 0.1.468: true while the title menu / creator owns the music (Sailing keeps its own sea bed silent then: the menu has one)
+function Audio.MenuOpen()
+	return musicOverride ~= nil
+end
+
 function Audio.SetMenuMusic(name, fade)
 	musicOverride = name
 	loop("music", name, fade or 1.5, name and 0.6 or 1)
-	loop("menuSea", name and "AmbienceSea" or nil, (fade or 1.5) + 1, 1.3)
+	loop("menuSea", name and "AmbienceSea" or nil, math.max((fade or 1.5) + 1, 3), 0.6) -- 0.1.468: soft bed (was gain 1.3), 3 s fade in
 	loop("menuWind", name and "AmbienceWind" or nil, (fade or 1.5) + 1.5, 1.2)
 	local rv, eq = menuFx[1], menuFx[2]
 	rv.Enabled = name ~= nil

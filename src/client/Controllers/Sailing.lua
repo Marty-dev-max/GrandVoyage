@@ -1041,15 +1041,17 @@ local function shoreDistance(pos)
 	end
 	return SEA_FAR
 end
-local seaGain = 1
+-- 0.1.468 (owner: the sea slammed in at game start): the bed starts from silence and eases (~3 s to settle) toward its
+-- target, which is 0 while the menu owns the scene or you have no character (respawn), so every return fades in
+local seaGain = 0
 local function updateSeaBed(pos, dt)
-	local target = 1
-	if pos then
+	local target = 0
+	if pos and not Audio.MenuOpen() then
 		local dist = shoreDistance(pos) + math.max(0, pos.Y - 4) * 0.5
 		local t = math.clamp((dist - 8) / (55 - 8), 0, 1)
 		target = 1 - t * t * (3 - 2 * t) -- smoothstep: full at the shore, silent ~55 studs in
 	end
-	seaGain += (target - seaGain) * math.min(1, dt * 2.5)
+	seaGain += (target - seaGain) * math.min(1, dt * 1.0)
 	if math.abs(seaGain - target) < 0.01 then
 		seaGain = target
 	end
@@ -1397,7 +1399,7 @@ function Sailing.Start()
 		seaAcc += dt
 		if seaAcc > 0.25 then
 			local rr = root()
-			updateSeaBed(rr and rr.Position or focus, seaAcc)
+			updateSeaBed(rr and rr.Position, seaAcc) -- 0.1.468: no character = fade out, back in after the respawn
 			seaAcc = 0
 		end
 		audioAcc += dt

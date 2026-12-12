@@ -741,8 +741,20 @@ local function onInput(input)
 					local amb = Sounds and Sounds.AmbienceSea
 					local aid = amb and (amb.id ~= "" and amb.id or amb.fallback)
 					if aid and aid ~= "" then
-						seaSound = new("Sound", { SoundId = aid, Volume = 0.25, Looped = true, Parent = gui })
+						-- 0.1.468 (owner: the sea slammed in at game start): soft (0.25 -> 0.1) and faded in over 3 s
+						seaSound = new("Sound", { SoundId = aid, Volume = 0, Looped = true, Parent = gui })
 						seaSound:Play()
+						local snd = seaSound
+						task.spawn(function()
+							local t0 = os.clock()
+							while snd.Parent and os.clock() - t0 < 3 do
+								snd.Volume = 0.1 * (os.clock() - t0) / 3
+								task.wait(0.05)
+							end
+							if snd.Parent then
+								snd.Volume = 0.1
+							end
+						end)
 					end
 				elseif st.id == "icons" then
 					preload(iconList(RS), cap, frac)

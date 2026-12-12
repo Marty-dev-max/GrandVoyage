@@ -6912,3 +6912,9 @@ New version notes go at the END of the remake section.
     "RETRY 3s", server attr GetUpRetryAt refuses earlier presses). Knockdown.OneTry = true switches to the v0.25.33
     rule: one roll per knockdown, then "NO STRENGTH" until an ally revives you or the countdown ends. Success = the
     0.1.464 rules (GetUpHp + WIL, 1.2 s i-frames). Ally revive, execute rules and OnTimeout unchanged.
+  * 0.1.468-remake (owner on 0.1.467: "at game start the sea slams in too loud; a soft background"): three sea sources
+    were all loud and instant: the loading screen's own Sound (0.25, no group, no fade), the menu bed (menuSea, gain
+    1.3) and Sailing's seaBed (started at gain 1, fade 1.5 s, and doubled with menuSea while the menu was open). Now:
+    AmbienceSea volume 0.55 -> 0.25; loading screen sea 0.1, faded in over 3 s; menuSea gain 0.6, fade >= 3 s; seaBed
+    starts at gain 0 and eases at 1/s (~3 s to settle), target 0 while Audio.MenuOpen() (new) or while you have no
+    character, so it fades in after the menu, a respawn and teleports. Distance fade of 0.1.462 unchanged. Not heard.

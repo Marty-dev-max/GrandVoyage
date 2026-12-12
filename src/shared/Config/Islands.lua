@@ -253,7 +253,9 @@ local Islands = {
 		name = "Whetstone Isle",
 		subtitle = "Sword Dojo",
 		layout = "Whetstone",
-		x = -840, z = -170, -- 0.1.306: was 150, -1400 (0.1.64: 300, -1000)
+		-- 0.1.475 (owner, Sea Chart "move Shimotsuki Village here" = where his ship sat): south-southwest of Daybreak,
+		-- ~1900 raw from it, clear water all round (Inkwell ~1840 raw east, the Doldrums ~760 raw south of its shore)
+		x = -905, z = 1690, -- 0.1.475: was -840, -170 (0.1.306: 150, -1400; 0.1.64: 300, -1000)
 		radius = 150,
 		levels = { 10, 20 },
 		palette = { sand = Color3.fromRGB(232, 222, 196), grass = Color3.fromRGB(112, 186, 98), dirt = Color3.fromRGB(150, 122, 96), accent = Color3.fromRGB(190, 60, 60), wall = Color3.fromRGB(238, 230, 214) },

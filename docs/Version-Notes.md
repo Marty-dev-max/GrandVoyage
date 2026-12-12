@@ -7012,3 +7012,18 @@ New version notes go at the END of the remake section.
     strip quest mark, the on-foot quest arrow (QuestPath), the pin over the objective / NPC head, the tracker
     distance. Texts that said "follow the yellow dots / trail" (Quests T-steps dialog, hunt Guide Me toast) now say
     the quest mark / arrow. No Studio test (owner tests).
+
+
+  * 0.1.475-remake (owner, Sea Chart screenshot: "ย้าย Shimotsuki village มาไว้ที่อยู่ตรงนี้", "here" = where his ship
+    sat): Shimotsuki Village (island id Whetstone, `side = true`) moved from raw (-840, -170) = world (-1260, -255),
+    west of Daybreak, to raw (-905, 1690) = world (-1357.5, 2535), south-southwest of Daybreak in open sea. The
+    target came from the HeldMap projection (chart box West..East x North..BandN, CPOS / CSIZE) applied to the You dot
+    on the screenshot. Its yaw still faces Daybreak (1.371 -> 2.650 rad), so every spawn / NPC / dock turns with it;
+    nothing else holds a hard-coded Whetstone position except Config/FruitSpots (S.Whetstone re-scanned with
+    tools/fruit_spots.luau from the new bake; other islands left as committed). WB.WORLD_VERSION 78 -> 79.
+    Clear water: centre is 2876 studs (world) from Daybreak's (edge to edge ~2275; was ~685), ~2754 from Inkwell
+    (the nearest other island), ~600 studs of sea between its south shore (z 2870) and the Doldrums (z 3900 world /
+    BeltN). The baked folder spans x -1708..-1004, z 2192..2870; no other World part within 700 studs but SeaFloor.
+    NPC ship segments / Sea Events / Bay Serpent are unaffected (Whetstone is off Islands.Route; EventSpot keeps
+    radius + 200 off any island via SeaZones.NearestIsland). Z-fight audit around it = same groups as before the move.
+    Old saves: Charts unlock by island id, so a player who had visited it keeps it known.

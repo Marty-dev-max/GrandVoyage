@@ -59,10 +59,11 @@ S.InkwellIsle = { center = Vector3.new(1262.7, 0.0, 1709.9), spots = {
 	{ id = "InkwellIsle_2", kind = "tree", pos = Vector3.new(1320.6, 31.2, 1701.6) },
 	{ id = "InkwellIsle_3", kind = "shore", pos = Vector3.new(1499.2, 5.3, 1760.8) },
 } }
-S.Whetstone = { center = Vector3.new(-1259.9, 0.0, -235.4), spots = {
-	{ id = "Whetstone_1", kind = "peak", pos = Vector3.new(-1180.7, 41.3, -208.3) },
-	{ id = "Whetstone_2", kind = "tree", pos = Vector3.new(-1366.8, 27.3, -200.0) },
-	{ id = "Whetstone_3", kind = "shore", pos = Vector3.new(-1190.1, 5.3, -479.6) },
+-- 0.1.475: Shimotsuki Village (Whetstone) moved south of Daybreak (owner): its spots re-scanned from the new baked map
+S.Whetstone = { center = Vector3.new(-1334.8, 0.0, 2540.6), spots = {
+	{ id = "Whetstone_1", kind = "peak", pos = Vector3.new(-1290.0, 41.3, 2472.5) },
+	{ id = "Whetstone_2", kind = "tree", pos = Vector3.new(-1427.0, 27.3, 2674.1) },
+	{ id = "Whetstone_3", kind = "shore", pos = Vector3.new(-1568.3, 3.3, 2394.9) },
 } }
 
 -- hand-placed spots (map lane): { island = "Daybreak", kind = "peak", pos = Vector3.new(x, y, z) }

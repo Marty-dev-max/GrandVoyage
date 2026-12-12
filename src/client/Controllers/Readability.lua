@@ -3,7 +3,7 @@
 --  * target ring under the selected enemy, "!" over enemies targeting you
 --  * enemy nameplates colored by level difference (green easy -> red deadly)
 --  * compass strip with markers (next island, live bosses, hostile ships); screen-edge arrows only with GameConfig.EdgeArrows
---  * dotted navigation line + distance while sailing: to the quest objective's dock (0.1.459), else the next island
+--  * distance label while sailing: to the quest objective's dock (0.1.459), else the next island (dots removed 0.1.474)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
@@ -11,7 +11,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Islands = require(Shared.Config.Islands)
 local SeaZones = require(Shared.Modules.SeaZones)
-local Waves = require(Shared.Modules.Waves)
 local WorldShape = require(Shared.Modules.WorldShape)
 local Monsters = require(Shared.Config.Monsters)
 local ClassesCfg = require(Shared.Config.Classes)
@@ -309,31 +308,12 @@ local function arrow(i, text, color)
 	return a
 end
 
-local navDots = {}
-local function navDot(i)
-	local d = navDots[i]
-	if not d then
-		d = Instance.new("Part")
-		d.Shape = Enum.PartType.Cylinder
-		d.Anchored = true
-		d.CanCollide = false
-		d.CanQuery = false
-		d.CastShadow = false
-		d.Material = Enum.Material.Neon
-		d.Color = Color3.fromRGB(255, 220, 90)
-		d.Size = Vector3.new(0.3, 3.2, 3.2)
-		d.Parent = fx
-		navDots[i] = d
-	end
-	return d
-end
-
 local function myShip()
 	local ships = workspace:FindFirstChild("Ships")
 	return ships and ships:FindFirstChild("Ship_" .. player.UserId)
 end
 
--- 0.1.459: where the sea dots lead for the current quest objective (nil = no objective: the route's next island).
+-- 0.1.459: where the sailing distance label (was: the sea dots) points for the current quest objective (nil = no objective: the route's next island).
 -- On an island = that island's dock nearest to the ship (its LaunchCf: the water spot ships launch from and land
 -- at), kept until another dock is clearly nearer; no dock = the island's edge toward the ship. Out at sea (a sea
 -- boss, an event) = the spot itself.
@@ -506,15 +486,11 @@ local function updateNav()
 		end
 	end
 	-- (0.1.80, owner: no light column over the quest objective any more; the voxel "!" + the quest arrow show it)
-	-- nav line while sailing
+	-- distance line while sailing (0.1.474, owner: "remove the guide dots, they bug too often": the dotted line on the
+	-- water is gone; only this label stays: the quest objective's dock (seaGoal), else the route's next island)
 	local ship = myShip()
-	local showNav = Settings.Values.navGuide and ship and ship.PrimaryPart and (nxt or State.questTarget)
-	local count = 0
-	if showNav then
+	if Settings.Values.navGuide and ship and ship.PrimaryPart and (nxt or State.questTarget) then
 		local from = ship.PrimaryPart.Position
-		-- 0.1.459 (owner: the yellow dots led the wrong way): the dots used to run to the NEXT ISLAND ON THE ROUTE,
-		-- whatever the quest asked. Now they sail to the quest objective: the dock of its island (nearest to the
-		-- ship, in the water where ships launch), or the spot itself when it is out at sea. No quest = the old way.
 		local to, label = seaGoal(from)
 		if not to then
 			-- W1: the island's edge toward the ship (islands no longer all lie east of you)
@@ -523,28 +499,10 @@ local function updateNav()
 			to = away.Magnitude > 1 and c + away.Unit * (nxt.radius + 60) or c
 			label = "🏝 " .. nxt.name
 		end
-		local dir = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
-		local dist = dir.Magnitude
+		local dist = Vector3.new(to.X - from.X, 0, to.Z - from.Z).Magnitude
 		navLabel.Text = label .. "  •  " .. UI.Format(dist) .. " m" .. ((not State.questTarget and nxt) and ("  •  Lv." .. nxt.levels[1] .. "+") or "")
-		dir = dist > 0 and dir.Unit or Vector3.zero
-		local phase = (os.clock() * 18) % 22
-		local now = Waves.Now()
-		for i = 1, 14 do
-			local d = 30 + (i - 1) * 22 + phase
-			if d < dist then
-				count = i
-				local p = from + dir * d
-				local dot = navDot(i)
-				-- on the moving sea surface (they sank into wave crests / floated over troughs at a fixed Y)
-				dot.CFrame = CFrame.new(p.X, GameConfig.SeaLevel + Waves.Height(p.X, p.Z, now) + 0.45, p.Z) * CFrame.Angles(0, 0, math.pi / 2)
-				dot.Transparency = 0.15 + i / 18
-			end
-		end
 	else
 		navLabel.Text = ""
-	end
-	for i = count + 1, #navDots do
-		navDots[i].CFrame = CFrame.new(0, -500, 0)
 	end
 end
 

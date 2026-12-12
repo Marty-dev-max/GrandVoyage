@@ -5773,7 +5773,7 @@ local function renderHunts(body, p, rerender, close)
 		end)
 		UI.Button(btns, "Guide Me", T.Green, UDim2.new(1, 0, 1, 0), function()
 			State.questTarget = picked.pos
-			UI.Toast("Follow the yellow trail to the " .. def.name .. "s", "info")
+			UI.Toast("Follow the quest arrow to the " .. def.name .. "s", "info")
 			close()
 		end)
 	else

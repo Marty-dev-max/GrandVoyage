@@ -7004,3 +7004,11 @@ New version notes go at the END of the remake section.
     that colour lerped 0.62 toward ink (Color 2 unused on ink eyes); brows still Eyes.BrowTint(hair1). Players / NPCs
     keep the eye they have; MonsterLooks.Look swaps a humanoid monster's classic eye for Eyes.InkOf (gag eyes like
     Wink / Spiral stay). Animals keep voxel eyes.
+  * 0.1.474-remake (quest guide lane, owner on 0.1.473, screenshot: the dot trail curving out to sea away from the
+    Daybreak dock beside a Dinghy: "remove these guide dots completely, they bug out too often"): the yellow sea dot
+    trail is deleted (Readability navDot / navDots pool, the 14-dot loop on Waves.Height, the hide loop and the Waves
+    require). The land QuestPath had no dots since 0.1.79 (one arrow only), nothing there to remove. Kept: the
+    sailing distance label under the compass (seaGoal: quest island dock, else the next route island), the compass
+    strip quest mark, the on-foot quest arrow (QuestPath), the pin over the objective / NPC head, the tracker
+    distance. Texts that said "follow the yellow dots / trail" (Quests T-steps dialog, hunt Guide Me toast) now say
+    the quest mark / arrow. No Studio test (owner tests).

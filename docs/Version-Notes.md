@@ -6961,3 +6961,22 @@ New version notes go at the END of the remake section.
     Logs, the ones you lack paid at LogBeli 40 each (never stuck). tools/test.luau "trees + logs" block +
     `lune run tools/tree_sim.luau build/GrandVoyage.rbxlx` (headless TreeService: chops, fall, stump, regrow, HitGap,
     safe / landmark, daily cap). Not checked in Studio (the owner tests).
+  * 0.1.471-remake (owner, via the coordinator, then the owner's reference sheet: "ขอแบบนี้เลย"; "สัตว์เอาตาเหมือนเดิม"):
+    manga ink eyes. `tools/gen_eyes.py` draws them with PIL as clean vector shapes (art style only): a heavy tapered
+    upper lashline with a wing, 1-4 curled lashes, a thin crease, a thin open lower lashline, a big dark iris with one
+    white highlight, thin long brows. Styles Hero / Fierce / Bright / Beast x expressions n / a / s / c x layers base
+    (sclera + ink) / pupil (iris clipped to that sclera) / brow (white, tinted). 40 PNGs in assets/eyes (+ sheet.png),
+    ids in `Config/Eyes` (Eyes.Images, merged into FaceImages by VoxelChar + Faces with Eyes.Merge; c_brow = n_brow,
+    closed has no pupil). `look.eyeStyle` = index into Looks.EyeStyles (= Eyes.Styles, 5 = Classic = the old 4-layer
+    anime eyes, look.eyes). Looks.Default eyeStyle 1 (Hero); Sanitize: a look without eyeStyle (old saves, NPC and
+    MonsterLooks entries) gets Looks.InkFor(eyes) via Eyes.InkOf (Sharp/Stern/Thug... = Fierce, Gentle/Doe... =
+    Bright, Cat/Crazed/Feral = Beast, gag eyes Spiral/Closed/Wink/Happy/Dot/Sleepy = Classic, else Hero); Random sets
+    it from the eyes without an rng draw (seeded recruits unchanged). MonsterLooks entries may name `eyeStyle`.
+    VoxelChar draws the ink layers at faceLayer (-0.03, 0.19, 1.06, 0.53) z 1 / 2 / 4 (base gets Eyes.Sclera on Beast,
+    brow Eyes.BrowTint(hair1)); mouth z5, marks z6, scars behind: unchanged. Faces: layers "ink<Style>_<e>_<layer>",
+    an expression's classic eye name -> Eyes.ExprOf (Closed/Happy/Spiral/Sleepy = c, Squint/Glare/Fierce/... = a,
+    Shocked/Wide/Teary/Round = s, else n); pupils glance (rigLook) with smaller shifts (0.022 / 0.025). Creator: new
+    EYE STYLE tab (10 categories, buttons 36 px so RANDOM fits); EYES tiles preview + pick Classic; lookKey has
+    eyeStyle. Animal monsters (Mon_<Id> voxel GLBs) keep their own voxel eyes (owner); boss kits keep their painted
+    faces. Previews: export_char `heads eyeStyle` (imgPath: ink keys from assets/eyes), harness menu_edit_eyes.
+    Uploaded via Studio MCP upload_image. Not checked in Studio (the owner tests).

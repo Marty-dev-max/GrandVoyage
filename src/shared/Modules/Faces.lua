@@ -18,6 +18,10 @@ local okImg, FaceImages = pcall(require, Config.FaceImages)
 if not okImg then
 	FaceImages = {}
 end
+-- 0.1.471 ink eyes (Config/Eyes): layers "ink<Style>_<e>_<base|pupil|brow>"; an expression's classic eye name picks
+-- the ink expression <e> (Eyes.ExprOf: closed / angry / surprised, else neutral)
+local Eyes = require(Config.Eyes)
+Eyes.Merge(FaceImages)
 
 local Faces = {}
 
@@ -78,8 +82,11 @@ local function scan(model)
 			local key = d:GetAttribute("Img")
 			if type(key) == "string" then
 				local n, suffix = string.match(key, "^eye(%d+)_(%a+%d?)$")
+				local style, ex, layer = string.match(key, "^ink(%a+)_(%a)_(%a+)$")
 				if n then
 					table.insert(st.layers, { decal = d, kind = "eye", suffix = suffix, base = key, cur = key })
+				elseif style then
+					table.insert(st.layers, { decal = d, kind = "ink", style = style, expr = ex, suffix = layer, base = key, cur = key })
 				elseif string.match(key, "^mouth%d+$") then
 					table.insert(st.layers, { decal = d, kind = "mouth", base = key, cur = key })
 				end
@@ -131,6 +138,9 @@ local function apply(st)
 		local key
 		if l.kind == "eye" then
 			key = ei and ("eye" .. ei .. "_" .. l.suffix) or l.base
+		elseif l.kind == "ink" then
+			local x = eyes and (Eyes.ExprOf[eyes] or "n") or l.expr
+			key = "ink" .. l.style .. "_" .. x .. "_" .. l.suffix
 		else
 			key = mi and ("mouth" .. mi) or l.base
 		end
@@ -221,7 +231,7 @@ local function rigLook(st)
 	-- 0.1.249: check every iris plate first (a half-rigged face hid one iris for good); false = this face never glances
 	local irises = {}
 	for _, l in ipairs(st.layers) do
-		if l.kind == "eye" and (l.suffix == "iris" or l.suffix == "iris2") then
+		if (l.kind == "eye" and (l.suffix == "iris" or l.suffix == "iris2")) or (l.kind == "ink" and l.suffix == "pupil") then
 			if not anchorOf(l) then
 				return false
 			end
@@ -256,7 +266,9 @@ local function rigLook(st)
 			l.look = c:FindFirstChildOfClass("Decal")
 			l.look.Texture = FaceImages[l.cur] or ""
 			l.decal.Transparency = 1
-			table.insert(looks, { weld = w, base = base, w = plate.Size.X, h = plate.Size.Y })
+			-- ink pupils are clipped to the sclera: they only shift a little (sx / sy)
+			local ink = l.kind == "ink"
+			table.insert(looks, { weld = w, base = base, w = plate.Size.X, h = plate.Size.Y, sx = ink and 0.022 or 0.055, sy = ink and 0.025 or 0.08 })
 		end
 	end
 	return #looks > 0 and looks or false
@@ -278,7 +290,7 @@ function Faces.Look(model, x, y)
 	x, y = math.clamp(x or 0, -1, 1), math.clamp(y or 0, -1, 1)
 	for _, k in ipairs(st.looks) do
 		if k.weld.Parent then
-			k.weld.C0 = k.base * CFrame.new(x * k.w * 0.055, y * k.h * 0.08, 0)
+			k.weld.C0 = k.base * CFrame.new(x * k.w * k.sx, y * k.h * k.sy, 0)
 		end
 	end
 end

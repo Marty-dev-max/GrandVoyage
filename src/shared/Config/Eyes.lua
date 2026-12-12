@@ -1,0 +1,102 @@
+-- Eyes (0.1.471-remake, owner: manga ink eyes, drawn like the owner's reference sheet): eyes drawn by
+-- tools/gen_eyes.py (clean vector shapes, art style only: no copied character art). Both eyes sit in one 512x256
+-- image laid out like the classic eye images, a little bigger on the face (VoxelChar faceLayer -0.03, 0.19, 1.06,
+-- 0.53). 3 layers per
+-- style x expression, each a FaceDecal with Img = "ink<Style>_<e>_<layer>":
+--   base  = sclera + every ink line (untinted; Beast's sclera takes E.Sclera)
+--   pupil = the pupil clipped to that sclera (Modules/Faces glances it a little; closed = no pupil)
+--   brow  = WHITE brows tinted with E.BrowTint(hair colour 1)
+-- <e>: n neutral, a angry, s surprised, c closed. Modules/Faces swaps <e> for its expressions (E.ExprOf).
+-- Looks.EyeStyles = E.Styles (look.eyeStyle, a number; Classic = the old anime eye images, look.eyes).
+local E = {}
+
+E.Styles = { "Hero", "Fierce", "Bright", "Beast", "Classic" }
+E.CLASSIC = 5
+E.Sclera = Color3.fromRGB(250, 214, 90) -- Beast eyes on a player / NPC / humanoid monster
+-- (animal monsters, the Mon_<Id> voxel GLBs, keep their own voxel eyes: owner, 12 Dec 2026)
+local INK = Color3.fromRGB(20, 16, 24)
+
+-- brows follow the hair, pulled toward ink black so they still read as bold lines
+function E.BrowTint(hair)
+	return (hair or INK):Lerp(INK, 0.45)
+end
+
+E.Images = {
+	inkBeast_a_base = "rbxassetid://113401890405471",
+	inkBeast_a_brow = "rbxassetid://117590490141047",
+	inkBeast_a_pupil = "rbxassetid://138423548685784",
+	inkBeast_c_base = "rbxassetid://73258594650056",
+	inkBeast_n_base = "rbxassetid://122446305829006",
+	inkBeast_n_brow = "rbxassetid://87591197791129",
+	inkBeast_n_pupil = "rbxassetid://74057961044130",
+	inkBeast_s_base = "rbxassetid://77115507621914",
+	inkBeast_s_brow = "rbxassetid://91471630792059",
+	inkBeast_s_pupil = "rbxassetid://120920864774940",
+	inkBright_a_base = "rbxassetid://133948640490630",
+	inkBright_a_brow = "rbxassetid://130299044040596",
+	inkBright_a_pupil = "rbxassetid://126527349219787",
+	inkBright_c_base = "rbxassetid://136711436444314",
+	inkBright_n_base = "rbxassetid://111440066421669",
+	inkBright_n_brow = "rbxassetid://139259619913321",
+	inkBright_n_pupil = "rbxassetid://87274847040522",
+	inkBright_s_base = "rbxassetid://105475975637151",
+	inkBright_s_brow = "rbxassetid://139748460295424",
+	inkBright_s_pupil = "rbxassetid://124395696565615",
+	inkFierce_a_base = "rbxassetid://110543023429419",
+	inkFierce_a_brow = "rbxassetid://132350849743073",
+	inkFierce_a_pupil = "rbxassetid://82889170215753",
+	inkFierce_c_base = "rbxassetid://122303183058643",
+	inkFierce_n_base = "rbxassetid://88118118917229",
+	inkFierce_n_brow = "rbxassetid://93476228629919",
+	inkFierce_n_pupil = "rbxassetid://75653913547509",
+	inkFierce_s_base = "rbxassetid://111009798544424",
+	inkFierce_s_brow = "rbxassetid://83506650039678",
+	inkFierce_s_pupil = "rbxassetid://134851252030843",
+	inkHero_a_base = "rbxassetid://72654945044489",
+	inkHero_a_brow = "rbxassetid://120350080584273",
+	inkHero_a_pupil = "rbxassetid://130346327324310",
+	inkHero_c_base = "rbxassetid://72887028723239",
+	inkHero_n_base = "rbxassetid://75531372114394",
+	inkHero_n_brow = "rbxassetid://81344750551986",
+	inkHero_n_pupil = "rbxassetid://122726752482427",
+	inkHero_s_base = "rbxassetid://93067582134088",
+	inkHero_s_brow = "rbxassetid://79386111331740",
+	inkHero_s_pupil = "rbxassetid://115177011197615",
+}
+-- closed eyes keep the neutral brow (and have no pupil: Faces sets the pupil Texture to "")
+for _, s in ipairs(E.Styles) do
+	if s ~= "Classic" then
+		E.Images["ink" .. s .. "_c_brow"] = E.Images["ink" .. s .. "_n_brow"]
+	end
+end
+
+-- the ink images join the face image table (VoxelChar / Faces look every key up there); idempotent
+function E.Merge(faceImages)
+	for k, v in pairs(E.Images) do
+		if faceImages[k] == nil then
+			faceImages[k] = v
+		end
+	end
+	return faceImages
+end
+
+-- Faces expressions name a classic eye (Looks.Eyes); on ink eyes that becomes one of n / a / s / c
+E.ExprOf = {
+	Closed = "c", Happy = "c", Spiral = "c", Sleepy = "c",
+	Squint = "a", Glare = "a", Fierce = "a", Determined = "a", Stern = "a", Sly = "a", Thug = "a", Crazed = "a",
+	Shocked = "s", Wide = "s", Teary = "s", Round = "s",
+}
+
+-- a look saved before eye styles existed (and NPC / monster looks that only name a classic eye) gets the ink style
+-- closest to that eye; the gag shapes (spirals, closed, wink ...) stay Classic
+E.InkOf = {
+	Sharp = "Fierce", Fierce = "Fierce", Cool = "Fierce", Determined = "Fierce", Thug = "Fierce", Stern = "Fierce",
+	Narrow = "Fierce", Upturned = "Fierce", Hooded = "Fierce", Sly = "Fierce", Glare = "Fierce", Squint = "Fierce",
+	Beady = "Fierce",
+	Gentle = "Bright", Sparkle = "Bright", Starry = "Bright", Lovestruck = "Bright", Shy = "Bright", Doe = "Bright",
+	Teary = "Bright", Gem = "Bright",
+	Cat = "Beast", Crazed = "Beast", Feral = "Beast",
+	Spiral = "Classic", Closed = "Classic", Wink = "Classic", Happy = "Classic", Dot = "Classic", Sleepy = "Classic",
+}
+
+return E

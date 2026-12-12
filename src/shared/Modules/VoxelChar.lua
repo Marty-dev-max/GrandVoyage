@@ -6,12 +6,14 @@
 --  * VoxelChar.Preview(look, heritage): a standalone anchored model in the R15 rest pose (menu, creator, slot cards).
 --    Its pivot is between the feet; move it with :PivotTo.
 local Looks = require(script.Parent.Parent.Config.Looks)
+local Eyes = require(script.Parent.Parent.Config.Eyes)
 local Coplanar = require(script.Parent.Coplanar)
 local FV = require(script.Parent.FineVox) -- 0.1.237: half-size hair / beard cells + scar plates
 local okFaces, FaceImages = pcall(require, script.Parent.Parent.Config.FaceImages)
 if not okFaces then
 	FaceImages = {}
 end
+require(script.Parent.Parent.Config.Eyes).Merge(FaceImages) -- 0.1.471 ink eyes
 
 local VC = {}
 
@@ -953,11 +955,22 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 		local ly = H / 2 - (v + h / 2) * H
 		emit(plate, "Head", headCF * CFrame.new(lx, ly, -H / 2 - 0.012 - z * 0.004), hsize)
 	end
-	local e = "eye" .. look.eyes
-	faceLayer(e .. "_white", 0.04, 0.24, 0.92, 0.46, nil, 1)
-	faceLayer(e .. "_iris", 0.04, 0.24, 0.92, 0.46, C("eyes1"), 2)
-	faceLayer(e .. "_iris2", 0.04, 0.24, 0.92, 0.46, C("eyes2"), 3)
-	faceLayer(e .. "_over", 0.04, 0.24, 0.92, 0.46, nil, 4)
+	-- 0.1.471: ink eyes (Config/Eyes): base (sclera + ink), pupil, brows tinted from Hair Color 1; Classic = the old
+	-- 4-layer anime eyes. Same plates and z slots, so mouth / marks / scars keep their places.
+	local inkStyle = Looks.EyeStyles[look.eyeStyle or 1]
+	if inkStyle and inkStyle ~= "Classic" then
+		-- (a little bigger than the classic eyes: bold ink reads from further away)
+		local k = "ink" .. inkStyle .. "_n_"
+		faceLayer(k .. "base", -0.03, 0.19, 1.06, 0.53, inkStyle == "Beast" and Eyes.Sclera or nil, 1)
+		faceLayer(k .. "pupil", -0.03, 0.19, 1.06, 0.53, nil, 2)
+		faceLayer(k .. "brow", -0.03, 0.19, 1.06, 0.53, Eyes.BrowTint(C("hair1")), 4)
+	else
+		local e = "eye" .. look.eyes
+		faceLayer(e .. "_white", 0.04, 0.24, 0.92, 0.46, nil, 1)
+		faceLayer(e .. "_iris", 0.04, 0.24, 0.92, 0.46, C("eyes1"), 2)
+		faceLayer(e .. "_iris2", 0.04, 0.24, 0.92, 0.46, C("eyes2"), 3)
+		faceLayer(e .. "_over", 0.04, 0.24, 0.92, 0.46, nil, 4)
+	end
 	faceLayer("mouth" .. look.mouth, 0.27, 0.64, 0.46, 0.23, nil, 5)
 	-- scars (0.1.350 face images; 0.1.357 layers the player places with sliders, Looks.ScarSliders): each layer is
 	-- its own plate in front of the face, turned / stretched / faded as set, BEHIND the eye and mouth layers so a cut

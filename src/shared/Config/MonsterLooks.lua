@@ -143,7 +143,8 @@ ById.PeerlessHawk = look({ hair = "Slick Back", eyes = "Sharp", mouth = "Flat", 
 	acc = { "BeardDark" }, weapon = "Sword", attack = "Sword_Slash" })
 
 -- the VoxelChar look for a monster (style names -> indexes, colors kept, the rest from Looks.Default)
-local NAME_LISTS = { hair = Looks.Hair, eyes = Looks.Eyes, mouth = Looks.Mouths, shirt = Looks.Shirts, pants = Looks.Pants, shoes = Looks.Shoes }
+local NAME_LISTS = { hair = Looks.Hair, eyes = Looks.Eyes, mouth = Looks.Mouths, shirt = Looks.Shirts, pants = Looks.Pants, shoes = Looks.Shoes,
+	eyeStyle = Looks.EyeStyles } -- 0.1.471: eyeStyle = "Fierce" ... (unset = the ink style closest to `eyes`, Looks.InkFor)
 function L.Look(id)
 	local e = ById[id]
 	if not e then

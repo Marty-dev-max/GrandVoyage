@@ -291,7 +291,7 @@ end
 
 local function lookKey(look, heritage, variant)
 	local parts = { heritage or "", tostring(variant or 1) }
-	for _, k in ipairs({ "body", "hair", "eyes", "mouth", "shirt", "pants", "shoes", "beard", "scar" }) do -- 0.1.82: body was missing (preview never changed)
+	for _, k in ipairs({ "body", "hair", "eyes", "eyeStyle", "mouth", "shirt", "pants", "shoes", "beard", "scar" }) do -- 0.1.82: body was missing (preview never changed)
 		table.insert(parts, tostring(look[k]))
 	end
 	for _, k in ipairs(Looks.ColorKeys) do
@@ -1071,7 +1071,8 @@ local function buildEdit()
 	UI.List(side, Enum.FillDirection.Vertical, 6)
 	local rows = {}
 	for i, cat in ipairs(Looks.Categories) do
-		local btn = pixelButton(side, cat.label, PIXEL.panelHi, UDim2.fromOffset(150, 40), function() -- 0.1.237: 9 categories (BEARD, SCARS)
+		-- 0.1.237: 9 categories (BEARD, SCARS); 0.1.471: 10 (EYE STYLE), 36 px tall so RANDOM still fits the column
+		local btn = pixelButton(side, cat.label, PIXEL.panelHi, UDim2.fromOffset(150, 36), function()
 			category = cat.key
 			target = cat.colors[1] or target
 			refreshEdit()
@@ -1079,7 +1080,7 @@ local function buildEdit()
 		btn.TextSize = 13
 		rows[cat.key] = { btn = btn, cat = cat }
 	end
-	local randomBtn = pixelButton(side, "RANDOM", PIXEL.panelHi, UDim2.fromOffset(150, 40), function()
+	local randomBtn = pixelButton(side, "RANDOM", PIXEL.panelHi, UDim2.fromOffset(150, 36), function()
 		if editing then
 			local body = editing.look.body
 			editing.look = Looks.Random()
@@ -1103,6 +1104,7 @@ local function buildEdit()
 	local TILE_VIEW = {
 		hair = { yaw = 0.55, pitch = 0.2, limbs = { Head = true }, margin = 1.08 },
 		eyes = { yaw = 0, pitch = 0.05, limbs = { Head = true }, fit = "VoxelHead", margin = 1.02 },
+		eyeStyle = { yaw = 0, pitch = 0.05, limbs = { Head = true }, fit = "VoxelHead", margin = 1.02 }, -- 0.1.471 ink eyes
 		mouth = { yaw = 0, pitch = 0.05, limbs = { Head = true }, fit = "VoxelHead", margin = 1.02 },
 		beard = { yaw = 0.35, pitch = 0.05, limbs = { Head = true }, margin = 1.04 }, -- 0.1.237 (long beards reach below the head)
 		scar = { yaw = 0, pitch = 0.05, limbs = { Head = true }, fit = "VoxelHead", margin = 1.02 },
@@ -1134,6 +1136,9 @@ local function buildEdit()
 						look.scars = n > 1 and { Looks.ScarLayer(n) } or {}
 					else
 						look[cat.key] = n
+					end
+					if cat.key == "eyes" then -- 0.1.471: the classic eye tiles show the classic eyes
+						look.eyeStyle = #Looks.EyeStyles
 					end
 					local ok, model = pcall(VoxelChar.Preview, look, her, var, nil, { lite = cat.key ~= "hair" })
 					if ok and model then
@@ -1197,6 +1202,9 @@ local function buildEdit()
 			scarSel = math.clamp(scarSel, 1, math.max(1, math.min(Looks.ScarLayers, #scars + (n == 1 and 0 or 1))))
 		else
 			editing.look[cat.key] = n
+			if cat.key == "eyes" then -- 0.1.471: picking a classic eye switches the Eye Style to Classic
+				editing.look.eyeStyle = #Looks.EyeStyles
+			end
 		end
 		refreshEdit()
 	end

@@ -37,6 +37,11 @@ end
 local VC = req(RS.Shared.Modules.VoxelChar)
 local Looks = req(RS.Shared.Config.Looks)
 
+-- face image file of a FaceDecal (0.1.471: ink eyes live in assets/eyes)
+local function imgPath(key)
+	return (string.sub(key, 1, 3) == "ink" and "assets/eyes/" or "assets/faces/") .. key .. ".png"
+end
+
 local out = { parts = {} }
 local function cfArr(cf)
 	local x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22 = cf:GetComponents()
@@ -54,7 +59,7 @@ local function dump(model, offset)
 			local dec = d:FindFirstChild("FaceDecal")
 			if dec then
 				local tc = dec.Color3
-				table.insert(out.parts, { img = "assets/faces/" .. dec:GetAttribute("Img") .. ".png", cf = cfArr(cf * roblox.CFrame.new(0, 0, -0.012)), size = { d.Size.X, d.Size.Y, 0 }, color = { tc.R, tc.G, tc.B }, a = 1 - dec.Transparency })
+				table.insert(out.parts, { img = imgPath(dec:GetAttribute("Img")), cf = cfArr(cf * roblox.CFrame.new(0, 0, -0.012)), size = { d.Size.X, d.Size.Y, 0 }, color = { tc.R, tc.G, tc.B }, a = 1 - dec.Transparency })
 			end
 		end
 	end
@@ -339,7 +344,7 @@ elseif mode == "heads" then
 	-- face ones): lune run tools/export_char.luau x.rbxlx out.json heads hair|beard|scar|eyes|mouth [first] [last]
 	-- then render_parts.py out.json out.png front <w> <h>. Prints the block count of each head.
 	local cat = process.args[4] or "hair"
-	local list = ({ hair = Looks.Hair, beard = Looks.Beards, scar = Looks.Scars, eyes = Looks.Eyes, mouth = Looks.Mouths })[cat]
+	local list = ({ hair = Looks.Hair, beard = Looks.Beards, scar = Looks.Scars, eyes = Looks.Eyes, mouth = Looks.Mouths, eyeStyle = Looks.EyeStyles })[cat]
 	local first, last = tonumber(process.args[5]) or 1, tonumber(process.args[6]) or #list
 	local COLS = 6
 	local tints = { "462C1E", "1C1A22", "C48646", "C42A2E", "F4F4F4", "7A4A28", "3880EC", "96989F" }
@@ -390,7 +395,7 @@ elseif mode == "heads" then
 					local dec = d:FindFirstChild("FaceDecal")
 					if dec then
 						local tc = dec.Color3
-						table.insert(out.parts, { img = "assets/faces/" .. dec:GetAttribute("Img") .. ".png", cf = cfArr(cf * roblox.CFrame.new(0, 0, -0.012)), size = { d.Size.X, d.Size.Y, 0 }, color = { tc.R, tc.G, tc.B }, a = 1 - dec.Transparency })
+						table.insert(out.parts, { img = imgPath(dec:GetAttribute("Img")), cf = cfArr(cf * roblox.CFrame.new(0, 0, -0.012)), size = { d.Size.X, d.Size.Y, 0 }, color = { tc.R, tc.G, tc.B }, a = 1 - dec.Transparency })
 					end
 				end
 			end

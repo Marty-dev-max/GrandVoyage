@@ -6895,3 +6895,10 @@ New version notes go at the END of the remake section.
     Market). Tests: open shop sells to Hated at the Hostile price, Black Market sells all stock at tiers -2..2; harness
     snapshot echo_conch_shop_black_hated (Town + Pirates Hated: full list, Meat on the Bone 135 = 80 x 1.25 x
     1.35; 108 when not Hated). Not checked in Studio (owner tests).
+  * 0.1.466-remake (owner on 0.1.465: "getting up still rolls a % like before"): the last leftover of the old
+    WILL POWER chance is gone from the code: Interact no longer builds the "Will power N% (one try)" card text (it was
+    dead code since 0.1.464: your own RevivePrompt is disabled locally before that line, ProximityPromptService is off
+    while downed, and the server stopped setting the prompt's Will attribute and the roll in 0.1.464). Old GameConfig
+    comment about WillBase / WillHp removed. Grep clean: no "one try" / "Will power" / Will attribute / WillChance /
+    math.random in KnockdownService, ExecuteService, MarineService or the DOWNED screen. If the % card still shows,
+    that Studio is not on >= 0.1.464 (check the version bottom-right; Rojo connected).

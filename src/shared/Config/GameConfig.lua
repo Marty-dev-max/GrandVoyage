@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 132601121867761, -- 0.1.461: saga line reads EAST BLUE SAGA (was 133908417032160 = AZURE EAST SAGA). v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.465-remake",
+	Version = "0.1.466-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SandRamps = true, -- 0.1.336-remake: a sand ramp from the sea floor up onto every voxel island (VoxelBase.Ramp; map change = bump WORLD_VERSION)
 	SagaName = "East Blue Saga", -- 0.1.461 owner's words (was "Azure East Saga"; display string only)
@@ -50,9 +50,7 @@ local GameConfig = {
 		EdgeWidth = 160, -- edge zone north of the Doldrums, wind fades (warning)
 	},
 	-- v0.25.14 (owner): lethal monster hits knock you down; monsters execute, allies interrupt or revive
-	-- v0.25.25 (owner): downed = ragdoll; HP creeps back and you get up at StandAt (RecoverSeconds from 1 HP)
-	-- v0.25.33 (owner): ExecuteWindup 4 s; WILL POWER = the downed player presses E once per knockdown: chance WillBase
-	-- + WillPerWil x Willpower (capped at WillMax; remake: was LUK) to get up at once with WillHp of max HP
+	-- v0.25.33 (owner): ExecuteWindup 4 s (its one-try WILL POWER chance roll was removed in 0.1.464 / 0.1.466)
 	-- 0.1.464-remake (owner, 12 Dec: "when knocked down you get up with will power: one press of T is enough, but there
 	-- is a countdown so the player picks the moment to get up"): no more getting up by itself and no more chance roll.
 	-- Downed = a Seconds countdown (paused while carried); after Lock s (dazed) T / the GET UP button stands you up at

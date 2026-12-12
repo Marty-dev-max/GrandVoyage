@@ -2147,7 +2147,7 @@ function Menu.Open()
 	refreshTitle()
 	UI.Tween(fade, 1.2, { BackgroundTransparency = 1 })
 	-- 0.1.456 (owner: loading screen -> PRESS ANY KEY -> character slots): while the ReplicatedFirst loading screen
-	-- (PlayerGui.GVLoading, src/first/LoadingScreen) is still up, the main theme plays under its PRESS ANY KEY; when it
+	-- (PlayerGui.GVLoading, src/first/LoadingScreen) is still up, the jazz plays under its PRESS ANY KEY (0.1.462, it started on the loading screen); when it
 	-- hands over (attr Done, the screen is black) the menu opens on the character slots and fades in, jazz takes over.
 	-- A late Menu.Open after the hand-over (slow start) still lands on the slots once (player attr GVLoadingDone).
 	local gate = player:WaitForChild("PlayerGui"):FindFirstChild("GVLoading")
@@ -2159,7 +2159,7 @@ function Menu.Open()
 		Audio.SetMenuMusic("MusicJazz", 2.5)
 	end
 	if gate and not gate:GetAttribute("Done") then
-		Audio.SetMenuMusic("MusicMain", 1.5)
+		Audio.SetMenuMusic("MusicJazz", 1.5) -- 0.1.462 (owner): jazz from the first frame (was MusicMain); MusicMain = Origin title cards only
 		local conn
 		conn = gate:GetAttributeChangedSignal("Done"):Connect(function()
 			if gate:GetAttribute("Done") then

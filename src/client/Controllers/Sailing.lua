@@ -993,6 +993,69 @@ local function areaTrack(key, old)
 	return (Audio.Pick(key, old))
 end
 
+-- 0.1.462 (owner: "on an island you should not hear the sea; it gets louder near the water"): the sea bed is one flat
+-- wide-stereo loop (Sounds.AmbienceSea, channel "seaBed") whose level follows the distance to open water: full at sea
+-- and on the beach, easing to silent ~55 studs inland (height above the sea counts half). Sampled 4x a second: open
+-- sea (outside the nearest island's radius) needs no rays; on land, rings of downward rays (8 per ring at 0 / 12 / 24
+-- / 38 / 55 studs) look for the first point with no ground above the sea (a miss or a hit under y 1.5 = water).
+local SEA_RINGS = { 0, 12, 24, 38, 55 }
+local SEA_FAR = 62 -- "no water found" distance
+local seaRay = RaycastParams.new()
+seaRay.FilterType = Enum.RaycastFilterType.Include
+local seaRayAt = -99
+local function waterAt(x, z)
+	local r = workspace:Raycast(Vector3.new(x, 400, z), Vector3.new(0, -402, 0), seaRay)
+	return r == nil or r.Position.Y < 1.5
+end
+local function shoreDistance(pos)
+	local island, d = SeaZones.NearestIsland(pos)
+	if not island or d > island.radius + 15 then
+		return 0
+	end
+	if os.clock() - seaRayAt > 5 then -- the scenery folders can stream in / be rebuilt
+		seaRayAt = os.clock()
+		local list = {}
+		for _, n in ipairs({ "World", "Handmade", "VoxelTerrainTest" }) do
+			local f = workspace:FindFirstChild(n)
+			if f then
+				table.insert(list, f)
+			end
+		end
+		seaRay.FilterDescendantsInstances = list
+	end
+	local prev = 0
+	for _, r in ipairs(SEA_RINGS) do
+		if r == 0 then
+			if waterAt(pos.X, pos.Z) then
+				return 0
+			end
+		else
+			for k = 0, 7 do
+				local a = k * math.pi / 4 + r * 0.05 -- each ring turned a little: no blind lanes
+				if waterAt(pos.X + math.cos(a) * r, pos.Z + math.sin(a) * r) then
+					return (prev + r) / 2
+				end
+			end
+		end
+		prev = r
+	end
+	return SEA_FAR
+end
+local seaGain = 1
+local function updateSeaBed(pos, dt)
+	local target = 1
+	if pos then
+		local dist = shoreDistance(pos) + math.max(0, pos.Y - 4) * 0.5
+		local t = math.clamp((dist - 8) / (55 - 8), 0, 1)
+		target = 1 - t * t * (3 - 2 * t) -- smoothstep: full at the shore, silent ~55 studs in
+	end
+	seaGain += (target - seaGain) * math.min(1, dt * 2.5)
+	if math.abs(seaGain - target) < 0.01 then
+		seaGain = target
+	end
+	Audio.LoopGain("seaBed", "AmbienceSea", math.max(seaGain, 0), 0.3)
+end
+
 local function updateAudio(zone, onIsland, pos)
 	local night = Atmos.IsNight()
 	-- scene music (v0.25.8): boss fight > any fight (VFX marks State.lastCombat / lastBoss) > sea > island
@@ -1040,11 +1103,12 @@ local function updateAudio(zone, onIsland, pos)
 	Audio.Loop("music", track, 2.5)
 	-- 0.1.65: two beds layered (the place + what surrounds it): island = birds or crickets over a soft surf,
 	-- sea = the water lap over the wind
+	-- 0.1.462: the sea itself is the "seaBed" channel (updateSeaBed, by distance to the water), not these two
 	if onIsland and zone ~= "CalmBelt" then
 		Audio.Loop("ambience", night and "AmbienceNight" or "AmbienceIsland", 3)
-		Audio.Loop("ambience2", "AmbienceSea", 3, 0.45)
+		Audio.Loop("ambience2", nil, 3)
 	else
-		Audio.Loop("ambience", "AmbienceSea", 3)
+		Audio.Loop("ambience", nil, 3)
 		Audio.Loop("ambience2", "AmbienceWind", 3, zone == "CalmBelt" and 0.3 or 1)
 	end
 end
@@ -1239,7 +1303,7 @@ function Sailing.Start()
 		end
 	end)
 
-	local sendAcc, fxAcc, audioAcc = 0, 0, 0
+	local sendAcc, fxAcc, audioAcc, seaAcc = 0, 0, 0, 0
 	RunService.RenderStepped:Connect(function(dt)
 		spinWindmills(dt)
 		updateMutiny() -- N7
@@ -1329,6 +1393,12 @@ function Sailing.Start()
 			local count = math.floor(wind * 1.4 * (Settings.Knob("wind") or 1) + 0.5)
 			-- W1: the wisps blow with the real wind (Shared/Modules/Wind), not toward a fixed wall
 			Atmos.Wind(Vector3.new(focus.X, 0, focus.Z), WindM.Dir(focus.X, focus.Z, workspace:GetServerTimeNow()), 0.6 + wind, count)
+		end
+		seaAcc += dt
+		if seaAcc > 0.25 then
+			local rr = root()
+			updateSeaBed(rr and rr.Position or focus, seaAcc)
+			seaAcc = 0
 		end
 		audioAcc += dt
 		if audioAcc > 1 then

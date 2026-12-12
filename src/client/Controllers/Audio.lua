@@ -328,8 +328,21 @@ local function loop(channel, name, fade, gain)
 	if not def or not id or id == "" then
 		return
 	end
+	-- 0.1.462: the loading screen (src/first) starts the menu jazz before this module exists; take that Sound over
+	-- instead of starting a second copy, so the track never restarts between the loading screen and the menu
+	local early = channel == "music" and name == "MusicJazz" and SoundService:FindFirstChild("GVMenuJazz")
+	if early and early:IsA("Sound") and early.IsPlaying then
+		early.Name = "MenuJazzAdopted"
+		early.SoundGroup = groups[def.group]
+		early.Volume = def.volume * (gain or 1) * musicDuck
+		early.Parent = holder
+		loops[channel] = { name = name, gain = gain or 1, sounds = { early } }
+		return
+	elseif early then
+		early:Destroy()
+	end
 	local sounds = {}
-	local spread = def.group == "Ambience"
+	local spread = def.group == "Ambience" and not def.flat -- 0.1.462: `flat` = one 2D wide-stereo bed around you
 	local target = def.volume * (gain or 1)
 	if channel == "music" then
 		target *= musicDuck -- R6 L5: a shanty plays on a ship near you (Audio.DuckMusic)
@@ -354,7 +367,23 @@ local function loop(channel, name, fade, gain)
 	for _, s in ipairs(sounds) do
 		TweenService:Create(s, TweenInfo.new(fade), { Volume = target }):Play()
 	end
-	loops[channel] = { name = name, gain = gain or 1, sounds = sounds }
+	loops[channel] = { name = name, gain = gain or 1, sounds = sounds, unit = target / (gain or 1) }
+end
+
+-- 0.1.462: a loop whose level follows something every few frames (the sea bed by distance to open water). Starts the
+-- loop if it is not playing, else only eases the volume: never a restart, so no pop.
+function Audio.LoopGain(channel, name, gain, fade)
+	local cur = loops[channel]
+	if not cur or cur.name ~= name then
+		loop(channel, name, fade or 1.5, math.max(gain, 0.001))
+		return
+	end
+	cur.gain = gain
+	for _, s in ipairs(cur.sounds) do
+		if s.Parent then
+			TweenService:Create(s, TweenInfo.new(fade or 0.3), { Volume = (cur.unit or 0) * gain }):Play()
+		end
+	end
 end
 
 -- R6 L5 (0.1.298, Controllers/ShipLife): duck the music channel to k (0..1) of its volume, 1 = back to normal

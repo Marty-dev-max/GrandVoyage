@@ -619,6 +619,22 @@ function LoadingScreen.Run()
 		ReplicatedFirst:RemoveDefaultLoadingScreen()
 	end)
 	local player = Players.LocalPlayer
+	-- 0.1.462 (owner: "my jazz from the moment you enter until the character is made"): the owner's jazz track starts
+	-- on the first frame, before Config/Sounds has replicated, so its id is written here (keep it equal to
+	-- Sounds.MusicJazz). Controllers/Audio adopts this same Sound (SoundService.GVMenuJazz) for the menu music channel,
+	-- so it plays on through PRESS ANY KEY, the slots, Origin pick and the creator without a restart.
+	pcall(function()
+		local SoundService = game:GetService("SoundService")
+		if not SoundService:FindFirstChild("GVMenuJazz") then
+			local jazz = Instance.new("Sound")
+			jazz.Name = "GVMenuJazz"
+			jazz.SoundId = "rbxassetid://78909647577056"
+			jazz.Looped = true
+			jazz.Volume = 0.086 -- = Sounds.MusicJazz 0.24 x menu gain 0.6 x the default Music slider 0.6
+			jazz.Parent = SoundService
+			jazz:Play()
+		end
+	end)
 	local pg = player:WaitForChild("PlayerGui")
 	-- MenuKeep: UI/Menu hides every other ScreenGui while it is open, but not this one
 	local gui = new("ScreenGui", { Name = "GVLoading", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 200, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = pg })
@@ -793,6 +809,13 @@ local function onInput(input)
 	-- black: hand over to the title menu (it shows the character slots and fades in from black)
 	gui:SetAttribute("Done", true)
 	player:SetAttribute("GVLoadingDone", true) -- UI/Menu opened later than this still starts on the slots
+	-- 0.1.462: if no menu took the jazz over (TitleMenu off), let it go instead of looping forever
+	task.delay(20, function()
+		local j = game:GetService("SoundService"):FindFirstChild("GVMenuJazz")
+		if j then
+			j:Destroy()
+		end
+	end)
 	view.root.BackgroundTransparency = 1
 	for _, ch in ipairs(view.root:GetChildren()) do
 		if ch.Name ~= "Wipe" then

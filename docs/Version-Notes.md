@@ -6847,3 +6847,19 @@ New version notes go at the END of the remake section.
     133908417032160): rollback = those two lines. ui_render.luau reads assets/logo ids + draws images pixelated; the
     UI harness snapshots `loading` + `lstitle_1..10` (title frame strip). Checked offline only (harness PC + phone,
     test.luau, selene, renders + a frame strip in the notes); not checked in Studio yet (queued, item 102).
+  * 0.1.462-remake (owner: jazz from the start until the character is made; the sea all around, not in the middle,
+    silent inland, louder near the water). Jazz: src/first/LoadingScreen.Run starts SoundService.GVMenuJazz (id written
+    there, keep = Sounds.MusicJazz; volume = 0.24 x menu gain 0.6 x default Music slider 0.6) on its first frame,
+    before Config/Sounds replicates; Controllers/Audio loop() adopts that playing Sound for the music channel when
+    MusicJazz is asked for (renamed MenuJazzAdopted, put in the Music SoundGroup), so it never restarts; UI/Menu asks
+    for MusicJazz under PRESS ANY KEY too (was MusicMain; MusicMain stays on the Origin title cards). Menu close
+    (Play / creation done) fades it as before. Not adopted 20 s after the hand-over (TitleMenu off) = destroyed.
+    Sea: AmbienceSea = a new ElevenLabs wide-stereo sea bed (assets/sfx/AmbienceSeaWide.ogg, phase corr. ~0.1,
+    -18 LUFS, 28.5 s crossfaded loop, 107869131457780; was ProSoundEffects 9112737677 on 4 positional copies) with
+    `flat = true` (Audio: one 2D Sound, no SPOTS). Sailing.updateSeaBed (4 Hz) drives channel "seaBed" through the new
+    Audio.LoopGain (eases volume, never restarts): open sea (beyond the nearest island's radius + 15) = full; on an
+    island, rings of downward rays (0 / 12 / 24 / 38 / 55 studs, 8 each, Include World / Handmade / VoxelTerrainTest;
+    a miss or a hit under y 1.5 = water) give the distance to water, plus half the height over y 4; smoothstep from
+    8 to 55 studs = full to silent, eased per sample. ambience / ambience2 no longer carry the sea (island: birds or
+    crickets; sea: wind). Underwater keeps its own loop (the sea bed is muffled with the rest). 100 credits (2 SFX takes).
+    Checked offline only (owner tests).

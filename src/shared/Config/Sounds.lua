@@ -117,7 +117,11 @@ add("MapFlutter", "SFX", 0.45, "", { id = "rbxassetid://9126143504" }) -- Typing
 add("MapFlutter2", "SFX", 0.45, "", { id = "rbxassetid://9126143266" })
 -- Loops
 -- v0.22.8 (owner: the synthesized loops crackled): real recordings from Roblox's licensed ProSoundEffects library
-add("AmbienceSea", "Ambience", 0.5, "", { looped = true, id = "rbxassetid://9112737677" }) -- Active Water Lap 1
+-- 0.1.462 (owner: "the sea should be all around, not in the middle; quiet inland, louder near the water"): a wide-stereo
+-- ElevenLabs sea bed (assets/sfx/AmbienceSeaWide.ogg, -18 LUFS, 28.5 s crossfaded loop) played flat 2D (`flat`), its level
+-- set by Controllers/Sailing from the distance to open water. Was the ProSoundEffects "Active Water Lap 1" 9112737677 on
+-- 4 positional copies (rollback: that id, drop flat).
+add("AmbienceSea", "Ambience", 0.5, "", { looped = true, flat = true, id = "rbxassetid://107869131457780" })
 add("AmbienceWind", "Ambience", 0.25, "", { looped = true })
 add("AmbienceIsland", "Ambience", 0.45, "", { looped = true, id = "rbxassetid://9112750044" }) -- Birds Quiet And Tranquil 1
 add("AmbienceUnderwater", "Ambience", 0.6, "", { looped = true, id = "rbxassetid://9112889917" }) -- Underwater Ambience 1

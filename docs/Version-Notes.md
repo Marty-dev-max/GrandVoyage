@@ -6996,3 +6996,11 @@ New version notes go at the END of the remake section.
       your spawn: hold [T] at it to Sleep" (phones: tap SLEEP), 3.4 s, any key / click / tap skips, camera back.
     - Harness snapshots guide_hint_openmenu / guide_hint_stacked / ship_bed_caption (QG.PreviewLabel). Renders:
       side-session notes newbie-guide/0.1.472-*.png. Not checked in Studio (the owner tests).
+  * 0.1.473-remake (owner: "เพิ่มตัวเลือก Eye Style ... ให้มันอยู่ใน Eye นั่นแหละ"): the ink eyes are no longer a
+    separate EYE STYLE tab / look.eyeStyle key (both removed, never released). They are 4 entries appended to
+    Looks.Eyes: "Ink Hero" 38, "Ink Fierce" 39, "Ink Bright" 40, "Ink Beast" 41 (old saves keep their index, no new
+    save key). Eyes.StyleOf(Looks.Eyes[look.eyes]) picks the ink layers in VoxelChar. Looks.Default eyes = 38 (asserted).
+    The iris (pupil layer) is now drawn WHITE with the highlight cut out and tinted Eyes.IrisTint(Eyes Color 1) =
+    that colour lerped 0.62 toward ink (Color 2 unused on ink eyes); brows still Eyes.BrowTint(hair1). Players / NPCs
+    keep the eye they have; MonsterLooks.Look swaps a humanoid monster's classic eye for Eyes.InkOf (gag eyes like
+    Wink / Spiral stay). Animals keep voxel eyes.

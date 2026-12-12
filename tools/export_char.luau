@@ -344,7 +344,7 @@ elseif mode == "heads" then
 	-- face ones): lune run tools/export_char.luau x.rbxlx out.json heads hair|beard|scar|eyes|mouth [first] [last]
 	-- then render_parts.py out.json out.png front <w> <h>. Prints the block count of each head.
 	local cat = process.args[4] or "hair"
-	local list = ({ hair = Looks.Hair, beard = Looks.Beards, scar = Looks.Scars, eyes = Looks.Eyes, mouth = Looks.Mouths, eyeStyle = Looks.EyeStyles })[cat]
+	local list = ({ hair = Looks.Hair, beard = Looks.Beards, scar = Looks.Scars, eyes = Looks.Eyes, mouth = Looks.Mouths })[cat]
 	local first, last = tonumber(process.args[5]) or 1, tonumber(process.args[6]) or #list
 	local COLS = 6
 	local tints = { "462C1E", "1C1A22", "C48646", "C42A2E", "F4F4F4", "7A4A28", "3880EC", "96989F" }

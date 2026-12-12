@@ -8,7 +8,7 @@ flat colours (no gradients), transparent background. All designs are this game's
 Both eyes sit in one 512x256 image laid out like tools/gen_faces.py eyes (centres at 25% / 75% across, 58% down), so
 VoxelChar puts them on the face where the old eye images were. Per style + expression there are 3 layers:
    ink<Style>_<e>_base   sclera + every ink line (untinted; Beast tints it, the ink stays dark)
-   ink<Style>_<e>_pupil  the iris + highlight, clipped to that expression's sclera (Faces glances it a little)
+   ink<Style>_<e>_pupil  the iris in WHITE (tinted in game) with the highlight cut out, clipped to the sclera
    ink<Style>_<e>_brow   the brows in WHITE: the game tints them (hair colour, darkened)
 <e> = n neutral, a angry, s surprised, c closed (closed has no iris; its brow = the neutral brow).
 Styles: Hero (round almond, hot-blooded), Fierce (narrow winged almond, iris half under the lid, low angled brows),
@@ -23,6 +23,7 @@ EW, EH = 512, 256
 CENTERS = ((EW * 0.25, EH * 0.58), (EW * 0.75, EH * 0.58))
 INK = (38, 22, 40, 255)  # dark plum ink
 WHITE = (255, 255, 255, 255)
+HOLE = (0, 0, 0, 0)  # the iris highlight is a hole: the white sclera under it shows through
 
 STYLES = {
     # rx: half width; inner / outer: corner heights (+ = down); top / bottom: lid curve controls; tw: lashline
@@ -123,24 +124,25 @@ def draw(style, e):
             mask = Image.new('L', base.size, 0)
             ImageDraw.Draw(mask).polygon(poly, fill=255)
             db.polygon(poly, fill=WHITE)
-            # the iris: big, dark, tucked under the upper lid, one round highlight (same light side on both eyes)
+            # the iris: big, tucked under the upper lid, one round highlight (same light side on both eyes). Drawn WHITE
+            # with the highlight cut out, so the game tints it (Eyes Color 1 pulled toward ink: a dark coloured iris)
             pl = canvas()
             dp = ImageDraw.Draw(pl)
             sx = cx + (2 if side > 0 else -2)
             sy = cy + st['iy'] + (8 if e == 'a' else 0)
             if st.get('slit'):
                 rr = (9, 30) if e != 's' else (6, 18)
-                dp.ellipse([S(sx - rr[0]), S(sy - rr[1]), S(sx + rr[0]), S(sy + rr[1])], fill=INK)
+                dp.ellipse([S(sx - rr[0]), S(sy - rr[1]), S(sx + rr[0]), S(sy + rr[1])], fill=WHITE)
                 hr, hx, hy = 3.5, sx - 2, sy - rr[1] * 0.45
             else:
                 r = st['ir'] if e != 's' else st['ir'] * 0.62
-                dp.ellipse([S(sx - r), S(sy - r), S(sx + r), S(sy + r)], fill=INK)
+                dp.ellipse([S(sx - r), S(sy - r), S(sx + r), S(sy + r)], fill=WHITE)
                 hr, hx, hy = max(4, r * 0.3), sx - r * 0.36, sy - r * 0.38
                 if st.get('gleam'):
                     g = max(2.5, r * 0.12)
                     gx, gy = sx + r * 0.45, sy + r * 0.38
-                    dp.ellipse([S(gx - g), S(gy - g), S(gx + g), S(gy + g)], fill=WHITE)
-            dp.ellipse([S(hx - hr), S(hy - hr), S(hx + hr), S(hy + hr)], fill=WHITE)
+                    dp.ellipse([S(gx - g), S(gy - g), S(gx + g), S(gy + g)], fill=HOLE)
+            dp.ellipse([S(hx - hr), S(hy - hr), S(hx + hr), S(hy + hr)], fill=HOLE)
             pl.putalpha(ImageChops.multiply(pl.getchannel('A'), mask))
             pupil.alpha_composite(pl)
             # lower lashline: thin, a hair below the eye, open toward the inner corner
@@ -217,7 +219,7 @@ def main():
                             dck.rectangle([xx, yy, xx + 15, yy + 15], fill=(160, 160, 160, 255) if (xx // 16 + yy // 16) % 2 else (200, 200, 200, 255))
                 tile.alpha_composite(tinted(base, (250, 214, 90)) if style == 'Beast' else base)
                 if pupil:
-                    tile.alpha_composite(pupil)
+                    tile.alpha_composite(tinted(pupil, (52, 36, 66)))
                 tile.alpha_composite(tinted(brow, (40, 30, 30)))
                 sheet.alpha_composite(tile.resize((cw - 6, ch - 6), Image.LANCZOS), (10 + (half * 4 + col) * cw, 10 + row * ch))
     sheet.save(os.path.join(OUT, 'sheet.png'))

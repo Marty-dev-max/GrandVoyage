@@ -4,6 +4,7 @@
 --   attack = the R15 clip they swing with (Config/AnimClips), held = the weapon block model in their hand,
 --   hold = an upper-body loop they carry it with (0.1.185: the rifle monsters' Rifle_Ready port arms).
 local Looks = require(script.Parent.Looks)
+local Eyes = require(script.Parent.Eyes)
 
 local L = {}
 L.Marks = { "Scar", "Stubble", "ClownPaint", "WarPaint", "Gills", "Whiskers" } -- tools/gen_faces.py MARKS
@@ -143,8 +144,7 @@ ById.PeerlessHawk = look({ hair = "Slick Back", eyes = "Sharp", mouth = "Flat", 
 	acc = { "BeardDark" }, weapon = "Sword", attack = "Sword_Slash" })
 
 -- the VoxelChar look for a monster (style names -> indexes, colors kept, the rest from Looks.Default)
-local NAME_LISTS = { hair = Looks.Hair, eyes = Looks.Eyes, mouth = Looks.Mouths, shirt = Looks.Shirts, pants = Looks.Pants, shoes = Looks.Shoes,
-	eyeStyle = Looks.EyeStyles } -- 0.1.471: eyeStyle = "Fierce" ... (unset = the ink style closest to `eyes`, Looks.InkFor)
+local NAME_LISTS = { hair = Looks.Hair, eyes = Looks.Eyes, mouth = Looks.Mouths, shirt = Looks.Shirts, pants = Looks.Pants, shoes = Looks.Shoes }
 function L.Look(id)
 	local e = ById[id]
 	if not e then
@@ -158,6 +158,11 @@ function L.Look(id)
 		elseif type(v) == "string" then
 			out[k] = v
 		end
+	end
+	-- 0.1.471: humanoid monsters wear the manga ink eye closest to their classic one (Config/Eyes.InkOf)
+	local ink = e.eyes and Eyes.InkOf[e.eyes]
+	if ink then
+		out.eyes = table.find(Looks.Eyes, Eyes.Prefix .. ink) or out.eyes
 	end
 	out.hair2 = out.hair2 or out.hair1
 	out.pants2 = out.pants2 or out.pants1

@@ -2,10 +2,10 @@
 -- validated on the server (Looks.Sanitize) and built into blocks by Shared/Modules/VoxelChar for real characters and
 -- the menu preview alike.
 --  * Hair, shirt, pants, shoes: voxel styles, each painted with Color 1 + Color 2 (picked on a color wheel)
---  * Eyes: anime-style images (tools/gen_faces.py -> Config/FaceImages) in layers; the iris takes Color 1 + Color 2
+--  * Eyes: anime-style images (tools/gen_faces.py -> Config/FaceImages) in layers; the iris takes Color 1 + Color 2.
+--    0.1.471: the "Ink ..." eyes (Config/Eyes) are manga ink eyes; their iris takes Color 1 (darkened), brows Hair 1
 --  * Mouth: a finished image (no colors). Skin: one free color.
 -- All styles and names are this game's own.
-local Eyes = require(script.Parent.Eyes)
 local L = {}
 
 L.Slots = 3 -- character slots per Roblox account (slot 1 = the old single save, so nobody loses progress)
@@ -46,9 +46,8 @@ L.Eyes = {
 	"Lovestruck", "Determined", "Shy", "Cool", "Spiral", "Shocked", "Closed", "Round",
 	"Thug", "Stern", "Beady", "Crazed", "Feral", -- v0.25.91: monster eyes (players may pick them too)
 	"Doe", "Narrow", "Upturned", "Droopy", "Hooded", "Sly", "Glare", "Teary", "Dot", "Squint", "Gem", "Wide", -- 0.1.237
+	"Ink Hero", "Ink Fierce", "Ink Bright", "Ink Beast", -- 0.1.471 manga ink eyes (Config/Eyes, tools/gen_eyes.py)
 }
--- 0.1.471: ink eye styles (Config/Eyes, tools/gen_eyes.py) in look.eyeStyle; Classic = the anime images above
-L.EyeStyles = Eyes.Styles
 L.Mouths = {
 	"Smile", "Grin", "Smirk", "Open", "Flat", "Frown", "Cat", "Fang", "Shout", "Tongue", "Small Smile", "Nervous",
 	"Toothy", "Pout", "Laugh", "Clench", "Happy",
@@ -248,8 +247,7 @@ end
 -- the categories the creator shows (style list + which colors it takes)
 L.Categories = {
 	{ key = "hair", label = "HAIR", list = L.Hair, colors = { "hair1", "hair2" } },
-	{ key = "eyeStyle", label = "EYE STYLE", list = L.EyeStyles, colors = {} }, -- 0.1.471 ink eyes (brows take Hair Color 1)
-	{ key = "eyes", label = "EYES", list = L.Eyes, colors = { "eyes1", "eyes2" } }, -- (picking one = Classic eye style)
+	{ key = "eyes", label = "EYES", list = L.Eyes, colors = { "eyes1", "eyes2" } },
 	{ key = "mouth", label = "MOUTH", list = L.Mouths, colors = {} },
 	{ key = "beard", label = "BEARD", list = L.Beards, colors = { "beard1" } },
 	{ key = "scar", label = "SCARS", list = L.Scars, colors = {} },
@@ -269,17 +267,10 @@ local STYLE_LIMITS = { body = #L.Bodies, hair = #L.Hair, eyes = #L.Eyes, mouth =
 -- layers (look.scars, cleanScars) since 0.1.357
 L.Limits = table.clone(STYLE_LIMITS)
 L.Limits.beard = #L.Beards
-L.Limits.eyeStyle = #L.EyeStyles -- 0.1.471 (not in STYLE_LIMITS: Random's draw order stays the same)
-
--- the ink eye style closest to a classic eye (index into L.Eyes) -> index into L.EyeStyles
-function L.InkFor(eyes)
-	local name = Eyes.InkOf[L.Eyes[tonumber(eyes) or 1] or ""] or "Hero"
-	return table.find(L.EyeStyles, name) or 1
-end
 
 function L.Default()
 	return {
-		body = 1, hair = 1, eyes = 1, mouth = 1, shirt = 1, pants = 1, shoes = 1, beard = 1, scars = {}, eyeStyle = 1,
+		body = 1, hair = 1, eyes = 38, mouth = 1, shirt = 1, pants = 1, shoes = 1, beard = 1, scars = {},
 		hair1 = "462C1E", hair2 = "7A4A28", eyes1 = "3880EC", eyes2 = "243A96", shirt1 = "F4F4F4", shirt2 = "243A96",
 		pants1 = "243A96", pants2 = "181F46", shoes1 = "462C1E", shoes2 = "1C1A22", skin = "F6D0AA",
 	}
@@ -333,11 +324,6 @@ function L.Sanitize(look)
 		end
 	end
 	out.scars = cleanScars(look)
-	-- 0.1.471: a look from before eye styles (or an NPC / monster look naming only a classic eye) gets the
-	-- closest ink style; new characters start on Hero (L.Default)
-	if tonumber(look.eyeStyle) == nil then
-		out.eyeStyle = L.InkFor(out.eyes)
-	end
 	return out
 end
 
@@ -366,7 +352,6 @@ function L.Random(rng, classic)
 	end
 	-- 0.1.237: now and then a beard (in the hair color) or a scar
 	look.beard, look.scars = 1, {}
-	look.eyeStyle = L.InkFor(look.eyes) -- 0.1.471 (no draw: seeded recruits keep their looks)
 	if not classic then
 		if rng:NextNumber() < 0.3 then
 			look.beard = rng:NextInteger(2, #L.Beards)
@@ -393,5 +378,8 @@ function L.RollHeritage(rng)
 	end
 	return L.Heritages[1].id
 end
+
+-- (0.1.471: the default eye is "Ink Hero")
+assert(L.Eyes[L.Default().eyes] == "Ink Hero", "Looks.Default eyes must be Ink Hero")
 
 return L

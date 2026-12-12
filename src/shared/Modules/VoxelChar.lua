@@ -955,14 +955,14 @@ local function buildBlocks(look, heritage, variant, mode, place, emit)
 		local ly = H / 2 - (v + h / 2) * H
 		emit(plate, "Head", headCF * CFrame.new(lx, ly, -H / 2 - 0.012 - z * 0.004), hsize)
 	end
-	-- 0.1.471: ink eyes (Config/Eyes): base (sclera + ink), pupil, brows tinted from Hair Color 1; Classic = the old
-	-- 4-layer anime eyes. Same plates and z slots, so mouth / marks / scars keep their places.
-	local inkStyle = Looks.EyeStyles[look.eyeStyle or 1]
-	if inkStyle and inkStyle ~= "Classic" then
+	-- 0.1.471: the "Ink ..." eyes (Config/Eyes): base (sclera + ink), iris (Eyes Color 1, darkened), brows (Hair
+	-- Color 1); the other eyes are the 4-layer anime images. Same z slots, so mouth / marks / scars keep their places.
+	local inkStyle = Eyes.StyleOf(Looks.Eyes[look.eyes])
+	if inkStyle then
 		-- (a little bigger than the classic eyes: bold ink reads from further away)
 		local k = "ink" .. inkStyle .. "_n_"
 		faceLayer(k .. "base", -0.03, 0.19, 1.06, 0.53, inkStyle == "Beast" and Eyes.Sclera or nil, 1)
-		faceLayer(k .. "pupil", -0.03, 0.19, 1.06, 0.53, nil, 2)
+		faceLayer(k .. "pupil", -0.03, 0.19, 1.06, 0.53, Eyes.IrisTint(C("eyes1")), 2)
 		faceLayer(k .. "brow", -0.03, 0.19, 1.06, 0.53, Eyes.BrowTint(C("hair1")), 4)
 	else
 		local e = "eye" .. look.eyes

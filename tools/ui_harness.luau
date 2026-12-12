@@ -1119,9 +1119,9 @@ do
 		Menu.EditPick("scar", 5)
 	end)
 	snapshot("menu_edit_scars", playerGui:FindFirstChild("TitleMenu"))
-	-- 0.1.471: the EYE STYLE tab (ink eyes) with Fierce picked
-	step("Menu.EditPick eyeStyle", function()
-		Menu.EditPick("eyeStyle", 2)
+	-- 0.1.471: the EYES tab with an ink eye (Ink Fierce) picked
+	step("Menu.EditPick eyes ink", function()
+		Menu.EditPick("eyes", 39)
 	end)
 	snapshot("menu_edit_eyes", playerGui:FindFirstChild("TitleMenu"))
 	step("Menu.EditPick hair", function()

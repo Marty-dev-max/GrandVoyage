@@ -1619,7 +1619,9 @@ local REFUSE = { Shop = true, Blacksmith = true, Tavern = true, BladeShop = true
 -- O3 (0.1.147-remake): on a faction's home island its own standing decides who is served (Rumhold serves the
 -- town-Hated, refuses the Pirates-Hated); the faction shops there refuse a Hated player too
 local HAVEN = { ShackleReef = "Pirate", BastionRock = "Marine" }
-local FACTION_ROLES = { BlackMarket = true, Fence = true, Commissary = true }
+-- 0.1.465 (owner: anyone may buy at the Black Market, Hated or not): BlackMarket left this list, so a Pirates-Hated
+-- player is no longer turned away at the stall (FactionShops BlackMarket open = true prices Hated as Hostile)
+local FACTION_ROLES = { Fence = true, Commissary = true }
 local HAVEN_REFUSE = {
 	Pirate = "\"Rumhold doesn't trade with your kind. Walk away while you still can.\"",
 	Marine = "\"The Navy doesn't supply enemies of the Navy. Move along.\"",

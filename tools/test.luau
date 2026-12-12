@@ -499,6 +499,16 @@ do
 	check(ECC.LineOf(0) == "General" and ECC.LineOf(-1) == "General" and ECC.LineOf(-2) == "BlackMarket", "EchoConch LineOf tiers")
 	check(ECC.BlackExtra(false) > ECC.ExtraPrice and ECC.BlackExtra(true) == ECC.HavenExtra, "Black Market by conch should cost more than the General Store line")
 	check(ItemDB.Get("EchoConch") ~= nil, "no EchoConch item")
+	-- 0.1.465 (owner): the Black Market (stall, conch fallback, Haven line) sells to every Pirates standing, Hated too
+	do
+		local FSx = req(Shared.Config.FactionShops)
+		for _, id in ipairs(FSx.Stock("BlackMarket", ItemDB.Shop)) do
+			local def = ItemDB.Get(id)
+			for tier = -2, 2 do
+				check(def ~= nil and FSx.Unit("BlackMarket", def, tier) ~= nil, "Black Market refuses " .. id .. " at Pirates tier " .. tier)
+			end
+		end
+	end
 	local SSS = place:GetService("ServerScriptService")
 	local isvc = SSS:FindFirstChild("IslandEventService", true)
 	local ok, IE = pcall(function()
@@ -1278,7 +1288,12 @@ do
 			if def then
 				local hon, hos = FS.Unit(sid, def, 2), FS.Unit(sid, def, -1)
 				check(hon ~= nil and hos ~= nil and hon <= FS.Unit(sid, def, 0) and FS.Unit(sid, def, 0) <= hos, "FactionShops." .. sid .. " " .. id .. ": price must rise from Honored to Hostile")
-				check(FS.Unit(sid, def, -2) == nil, "FactionShops: Hated must be refused")
+				-- 0.1.465 (owner): the Black Market (open) sells to Hated at the Hostile price; other shops refuse Hated
+				if shop.open then
+					check(FS.Unit(sid, def, -2) == hos, "FactionShops." .. sid .. ": open shop must sell to Hated at the Hostile price")
+				else
+					check(FS.Unit(sid, def, -2) == nil, "FactionShops." .. sid .. ": Hated must be refused")
+				end
 				local fu = FS.FenceUnit(def, 2)
 				check(fu == nil, "Fence buys " .. id .. " which " .. sid .. " sells")
 			end

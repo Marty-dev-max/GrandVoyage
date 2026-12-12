@@ -2879,7 +2879,7 @@ function Panels.FactionShop(args)
 		if tier == shown then
 			return
 		end
-		local k = FactionShops.TierMult[tier]
+		local k = FactionShops.Mult(shopId, tier) -- 0.1.465: the Black Market (open) prices Hated as Hostile
 		if shown ~= nil or (k and k ~= 1) then
 			UI.Toast(shop.faction .. "s: " .. (TIER_NAMES[tier] or "?") .. " - " .. tierNote(k), (k and k < 1) and "good" or (k == 1 and "info" or "bad"))
 		end

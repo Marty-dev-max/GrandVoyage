@@ -6882,3 +6882,16 @@ New version notes go at the END of the remake section.
     ButtonY call it. Interact: no ProximityPrompt while downed (ProximityPromptService.Enabled off, like seated), and
     your own RevivePrompt is always hidden locally (allies still hold it to revive). Not checked in Studio (owner
     tests); the UI harness does not load init.client, so no render of the DOWNED screen.
+  * 0.1.465-remake (owner, on 0.1.463: "ใน Black Market ต่อให้ Pirates Hated หรือใคร Hated ก็ตามก็จะยังซื้อได้อยู่"): the
+    Black Market never refuses on standing. `Config/FactionShops` BlackMarket `open = true` + new `S.Mult(shopId, tier)`:
+    an open shop prices Hated (-2) like Hostile (TierMult[-1], +25%), so `S.Unit` never returns nil there. That covers
+    every seller of its stock: the Rumhold stall (InventoryService FactionBuy), the conch SHOP fallback (+35%, BlackExtra)
+    and the Haven tab (+15%), both through EchoConchService.HavenUnit. Removed: the client line "The Black Market won't
+    deal with you either (Pirates: Hated)" (EchoConch renderHaven) and the server refusal text in EC.BuyHaven (now only
+    "doesn't carry that"); WorldBuilder talkTo no longer turns a Pirates-Hated player away from the BlackMarket NPC
+    (FACTION_ROLES = Fence + Commissary). Panels.FactionShop's tier toast uses FactionShops.Mult. Kept: one Haven /
+    fallback order per 60 s, not right after a hit, not in a Marine harbor; the Navy Commissary and the Fence (it buys)
+    still refuse Hated, and Rumhold's other shops (Shop / Blacksmith / Tavern) still refuse Pirates-Hated (not a Black
+    Market). Tests: open shop sells to Hated at the Hostile price, Black Market sells all stock at tiers -2..2; harness
+    snapshot echo_conch_shop_black_hated (Town + Pirates Hated: full list, Meat on the Bone 135 = 80 x 1.25 x
+    1.35; 108 when not Hated). Not checked in Studio (owner tests).

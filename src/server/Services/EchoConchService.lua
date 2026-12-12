@@ -187,7 +187,8 @@ function EC.Send(from, data)
 end
 
 -- ===== O5 (0.1.298): the Haven line (Black Market by cargo gull) =====
--- pure: the Haven price of one unit for a Pirates standing tier; nil = refused (Hated) or not Black Market stock.
+-- pure: the Haven price of one unit for a Pirates standing tier; nil = not Black Market stock. 0.1.465 (owner): the
+-- Black Market sells to anyone, Hated included (FactionShops open shop: Hated pays the Hostile price)
 -- 0.1.430: `extra` = the mark-up (default HavenExtra; the SHOP tab's Black Market fallback passes BlackExtra)
 function EC.HavenUnit(def, pirateTier, extra)
 	if not def or not table.find(FactionShops.Stock("BlackMarket", ItemDB.Shop), def.id) then
@@ -220,7 +221,7 @@ function EC.BuyHaven(player, data, fallback)
 	local def = ItemDB.Get(data.id)
 	local unit = EC.HavenUnit(def, player:GetAttribute("RepTier_Pirate") or 0, Cfg.BlackExtra(p.conchHaven))
 	if not def or not unit then
-		return false, def and "The Black Market won't deal with you (Pirates: Hated)" or "The Black Market doesn't carry that"
+		return false, "The Black Market doesn't carry that" -- 0.1.465 (owner): no standing refusal any more
 	end
 	if R.CombatService.HurtAgo(player) < Cfg.NoShopAfterHit then
 		return false, "Not in the middle of a fight!"

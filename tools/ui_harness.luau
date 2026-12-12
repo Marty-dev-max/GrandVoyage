@@ -900,6 +900,15 @@ do
 	end) then
 		snapshot("echo_conch_shop_black")
 	end
+	-- 0.1.465 (owner): Pirates Hated too: the Black Market still sells (Hostile price), no refusal line
+	player:SetAttribute("RepTier_Pirate", -2)
+	if step("EchoConch.ShopBlackMarketHated", function()
+		EC.Close()
+		EC.Open("Shop")
+	end) then
+		snapshot("echo_conch_shop_black_hated")
+	end
+	player:SetAttribute("RepTier_Pirate", nil)
 	player:SetAttribute("RepTier_Town", nil)
 	step("CloseAll", UI.CloseAll)
 end

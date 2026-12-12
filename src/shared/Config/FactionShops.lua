@@ -6,7 +6,10 @@
 --     Charm, cheaper musket shot / bandages / repair kits). Priced by your MARINES standing.
 --   The Fence (Rumhold, role Fence): buys plunder at a better rate than a town shop (town = 50%).
 --   Rogue Smith (Rumhold's Blacksmith): refine / enchant Doubloons x SmithMult.
--- Standing tier (-2..2, Config/Factions): Hated = the shop and the Fence refuse you; the rest set the price.
+-- Standing tier (-2..2, Config/Factions): Hated = the Commissary and the Fence refuse you; the rest set the price.
+-- 0.1.465 (owner: "ใน Black Market ต่อให้ Pirates Hated หรือใคร Hated ก็ตามก็จะยังซื้อได้อยู่"): the Black Market
+-- (open = true) never refuses on standing: Hated pays the Hostile price. Same for every conch line that sells its
+-- stock (the Haven tab and the SHOP fallback, Config/EchoConch). The Fence (it buys, not sells) keeps its gate.
 -- Server: InventoryService (FactionBuy / FenceSell, Refine / Enchant) . Client: Panels.FactionShop / Panels.Fence.
 local S = {}
 
@@ -20,7 +23,8 @@ S.Shops = {
 		drop = { "SeastoneBracer" }, -- no Seastone in a pirate den
 		extra = { "PowderBomb", "PowderKeg", "CaptainsLog" },
 		mult = { Gunpowder = 0.8 },
-		refuse = "Not to you. Get off my island.", -- said when your standing is Hated (0.1.176)
+		open = true, -- 0.1.465 (owner): sells to anyone, Hated pays the Hostile price (TierMult[-1])
+		refuse = "Not to you. Get off my island.", -- (unused while open; was said when your standing is Hated, 0.1.176)
 	},
 	Commissary = {
 		name = "Navy Commissary",
@@ -35,7 +39,8 @@ S.Shops = {
 	},
 }
 
--- price x by standing with the shop's faction (Honored -15% ... Hostile +25%); Hated (-2) = refused
+-- price x by standing with the shop's faction (Honored -15% ... Hostile +25%); Hated (-2) = refused, except at an
+-- open shop (the Black Market), where Hated pays the Hostile rate
 S.TierMult = { [2] = 0.85, [1] = 0.93, [0] = 1, [-1] = 1.25 }
 
 -- The Fence pays this share of an item's price (a town shop pays 0.5), by Pirates standing; Hated = refused.
@@ -78,10 +83,23 @@ function S.Stock(shopId, generalStore)
 	return out
 end
 
+-- the price multiplier for a standing at this shop; nil = refused (Hated at a shop that is not open)
+function S.Mult(shopId, tier)
+	local shop = S.Shops[shopId]
+	if not shop then
+		return nil
+	end
+	local k = S.TierMult[tier or 0]
+	if not k and shop.open then
+		k = S.TierMult[-1] -- 0.1.465: the Black Market sells to Hated players at the Hostile price
+	end
+	return k
+end
+
 -- Doubloons per unit; nil = refused (Hated)
 function S.Unit(shopId, def, tier)
 	local shop = S.Shops[shopId]
-	local k = S.TierMult[tier or 0]
+	local k = S.Mult(shopId, tier)
 	if not shop or not k then
 		return nil
 	end

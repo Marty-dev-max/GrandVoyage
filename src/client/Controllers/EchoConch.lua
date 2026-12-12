@@ -300,9 +300,8 @@ function renderHaven(body, fallback)
 	local list = UI.Scroll(body, UDim2.new(1, 0, 1, -46))
 	list.Position = UDim2.fromOffset(0, 46)
 	UI.List(list, nil, 6)
-	if tier <= -2 then -- (FactionShops.Unit refuses Hated: say so instead of an empty list)
-		UI.Text(list, "The Black Market won't deal with you either (Pirates: Hated).", 15, T.Red, "Semi", { Size = UDim2.new(1, -10, 0, 40), LayoutOrder = 0 })
-	end
+	-- 0.1.465 (owner): the Black Market sells to anyone, Pirates: Hated included (FactionShops open shop), so the
+	-- "won't deal with you" line is gone
 	for i, id in ipairs(FactionShops.Stock("BlackMarket", ItemDB.Shop)) do
 		local def = ItemDB.Get(id)
 		local u = def and FactionShops.Unit("BlackMarket", def, tier)

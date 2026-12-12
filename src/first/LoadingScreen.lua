@@ -12,7 +12,8 @@
 -- Flow: weighted preload stages (each with a time cap, never blocks forever) -> the title builds in front of the scene
 -- (LARPTALES slams down: squash, screen shake, dust puff; VOXEL SEAS slams; the ship's wheel drops and spins, then
 -- settles; the saga line is revealed by blowing dust) -> PRESS ANY KEY (TAP TO START / PRESS ANY BUTTON) blinks ->
--- block wipe to black -> ScreenGui attribute "Done" (UI/Menu waits for it and fades in on the character slots).
+-- (0.1.469, owner) the key sails us in: the title flies off, the scene zooms toward the island (sea + deck faster than
+-- the sky: parallax), fade to black -> ScreenGui attribute "Done" (UI/Menu waits for it and fades in on the slots).
 -- A key / tap during loading skips the rest once the essentials (game loaded + ReplicatedStorage.Shared) are in; a
 -- key during the title jumps to its end.
 local LoadingScreen = {}
@@ -113,7 +114,7 @@ function LoadingScreen.Build(parent, opts)
 				AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, (SCENE.horizon + y0) / SCENE.h),
 				Size = UDim2.fromScale(1.05, (h + 0.6) / SCENE.h), ZIndex = 2,
 			})
-			table.insert(view.strips, { f = s, y = (SCENE.horizon + y0) / SCENE.h, amp = 0.6 + i * 0.55, sp = 0.8 + i * 0.07, ph = i * 0.9 })
+			table.insert(view.strips, { f = s, y = (SCENE.horizon + y0) / SCENE.h, h = (h + 0.6) / SCENE.h, amp = 0.6 + i * 0.55, sp = 0.8 + i * 0.07, ph = i * 0.9 })
 		end
 		y0 += h
 	end
@@ -216,17 +217,9 @@ function LoadingScreen.Build(parent, opts)
 	view.promptStroke = new("UIStroke", { Color = C.edge, Thickness = 3, LineJoinMode = Enum.LineJoinMode.Miter, Transparency = 1, Parent = prompt })
 	view.prompt = prompt
 
-	-- the block wipe (hidden until the hand-over)
-	local wipe = new("Frame", { Name = "Wipe", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 40, Parent = root })
-	view.wipe = {}
-	local GX, GY = 16, 9
-	for gx = 0, GX - 1 do
-		for gy = 0, GY - 1 do
-			local cell = new("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale((gx + 0.5) / GX, (gy + 0.5) / GY), Size = UDim2.new(0, 0, 0, 0), ZIndex = 40, Parent = wipe })
-			table.insert(view.wipe, { f = cell, d = (gx + gy) / (GX + GY - 2), gx = GX, gy = GY })
-		end
-	end
-	view.wipeT = nil
+	-- the black fade at the end of the sail-in (0.1.469, was a block wipe)
+	view.black = new("Frame", { Name = "Black", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 40, Parent = root })
+	view.sailT = nil
 	return view
 end
 
@@ -263,13 +256,16 @@ function LoadingScreen.TitleDone(view)
 	return view.titleT ~= nil and view.t - view.titleT >= TITLE.prompt
 end
 
-function LoadingScreen.StartWipe(view)
-	view.mode = "wipe"
-	view.wipeT = view.t
+-- the key was pressed: sail in toward the island, then fade to black (Step returns true once black has held)
+function LoadingScreen.StartSailIn(view)
+	view.mode = "sail"
+	view.sailT = view.t
 end
 
--- seconds the wipe takes to cover the screen
-LoadingScreen.WIPE = 0.55
+-- sail-in timeline (seconds after the key): title out, zoom (ease-in), black fade, hold
+LoadingScreen.SAIL = { titleOut = 0.25, zoom0 = 0.05, zoom = 1.45, fade0 = 1.15, fade = 0.4, hold = 0.25, k = 2.6 }
+-- where the island sits on the 680 x 384 grid (zoom focus) and the horizon (the sea scales from there, so no gap)
+local FOCUS = Vector2.new((SCENE.island.x + SCENE.island.w * 0.45) / SCENE.w, (SCENE.island.y + SCENE.island.h * 0.55) / SCENE.h)
 
 -- a puff of pixel dust (impact) or a sweep (saga reveal), animated in Step
 local function dust(view, x, y, n, sweep)
@@ -289,7 +285,7 @@ local function dust(view, x, y, n, sweep)
 	end
 end
 
--- per-frame motion; returns true once the wipe has covered the screen
+-- per-frame motion; returns true once the sail-in has faded to black and held
 function LoadingScreen.Step(view, dt)
 	view.t += dt
 	local t = view.t
@@ -320,15 +316,37 @@ function LoadingScreen.Step(view, dt)
 	local shy = shake > 0 and math.cos(t * 77) * 7 * shake / 0.35 or 0
 	view.scene.Size = UDim2.fromScale(sx * 1.05, sy * 1.05)
 	view.scene.Position = UDim2.new(0.5, shx, 0.5, shy)
-	view.world.Position = UDim2.fromScale(0, -pitch * 0.35)
+	-- sail-in zoom (0.1.469): z eases in from 1; the world (sky, island, sun) scales by z around the island while the
+	-- island drifts toward the middle, the sea scales a bit more from the horizon and the deck much more (parallax:
+	-- near things rush past), so it reads as sailing in
+	local z, q = 1, 0
+	local SA = LoadingScreen.SAIL
+	if view.sailT then
+		q = math.clamp((t - view.sailT - SA.zoom0) / SA.zoom, 0, 1)
+		z = 1 + (SA.k - 1) * q * q
+	end
+	view.zoom, view.zoomQ = z, q
+	local fx = FOCUS.X + (0.5 - FOCUS.X) * q * q * 0.8
+	local fy = FOCUS.Y + (0.47 - FOCUS.Y) * q * q * 0.8
+	view.world.Size = UDim2.fromScale(z, z)
+	view.world.Position = UDim2.fromScale(fx - FOCUS.X * z, fy - FOCUS.Y * z - pitch * 0.35 * z)
 	if view.deck then
-		view.deck.Rotation = roll
-		view.deck.Position = UDim2.fromScale(0.52, 0.53 + pitch)
+		local kd = z ^ 2.2
+		view.deck.Rotation = roll * (1 + q)
+		view.deck.Size = UDim2.fromScale(1.08 * kd, 1.08 * kd)
+		view.deck.Position = UDim2.fromScale(fx + (0.52 - fx) * kd, fy + (0.53 + pitch - fy) * kd)
 	end
 	-- sea strips sway (near rows more), glitter flashes on the sun path
+	local hz = SCENE.horizon / SCENE.h
+	local ks = z ^ 0.6 -- extra sea scale inside the world, from the horizon down (the sky edge never opens a gap)
 	for _, s in ipairs(view.strips) do
 		local off = math.floor(math.sin(t * s.sp + s.ph) * s.amp + 0.5) / SCENE.w
-		s.f.Position = UDim2.fromScale(0.5 + off, s.y)
+		if ks == 1 then
+			s.f.Position = UDim2.fromScale(0.5 + off, s.y)
+		else
+			s.f.Position = UDim2.fromScale(FOCUS.X + (0.5 + off - FOCUS.X) * ks, hz + (s.y - hz) * ks)
+			s.f.Size = UDim2.fromScale(1.05 * ks, s.h * ks)
+		end
 	end
 	for _, g in ipairs(view.glitter) do
 		local v = math.sin(t * g.sp + g.ph)
@@ -467,6 +485,31 @@ function LoadingScreen.Step(view, dt)
 		-- the whole title bobs gently once it stands
 		view.logo.Position = UDim2.new(0.5, 0, view.logoY, tt > TITLE.prompt and math.floor(math.sin(tt * 1.1) * 3) or 0)
 	end
+	-- sail-in: the title flies up + fades, sun-path glitter and bow foam go (they do not follow the zoom), then black
+	if view.sailT then
+		local u = t - view.sailT
+		local o = math.clamp(u / SA.titleOut, 0, 1)
+		view.logo.Position = UDim2.new(0.5, 0, view.logoY, -o * o * 140)
+		for _, p in pairs(view.parts) do
+			if p.pic then
+				p.pic.ImageTransparency = o
+			end
+		end
+		view.prompt.TextTransparency = math.max(view.prompt.TextTransparency, o)
+		view.promptStroke.Transparency = view.prompt.TextTransparency
+		view.prompt.Visible = o < 1
+		view.logo.Visible = o < 1
+		for _, g in ipairs(view.glitter) do
+			g.f.Visible = false
+		end
+		for _, f in ipairs(view.foam) do
+			f.f.Visible = false
+		end
+		view.spinner.Visible = false
+		local b = math.clamp((u - SA.fade0) / SA.fade, 0, 1)
+		view.black.BackgroundTransparency = 1 - b
+		return u >= SA.fade0 + SA.fade + SA.hold
+	end
 	-- dust particles (impact puffs + the saga gust)
 	for i = #view.fx, 1, -1 do
 		local p = view.fx[i]
@@ -479,18 +522,6 @@ function LoadingScreen.Step(view, dt)
 			p.f.Position = UDim2.fromOffset(p.x + p.vx * e, p.y + p.vy * e + 60 * e * e)
 			p.f.BackgroundTransparency = a * a
 		end
-	end
-	if view.wipeT then
-		local w = (t - view.wipeT) / LoadingScreen.WIPE
-		local done = true
-		for _, c in ipairs(view.wipe) do
-			local f = math.clamp((w - c.d * 0.6) / 0.4, 0, 1)
-			if f < 1 then
-				done = false
-			end
-			c.f.Size = UDim2.new(1 / c.gx * f + 0.002, 0, 1 / c.gy * f + 0.002, 0)
-		end
-		return done
 	end
 	return false
 end
@@ -664,10 +695,10 @@ function LoadingScreen.Run()
 	LoadingScreen.SetPrompt(view, inputKind)
 
 	local essentials, finished, wantSkip, pressed = false, false, false, false
-	local wiped = false
+	local sailed = false
 	local conn = RunService.RenderStepped:Connect(function(dt)
-		if LoadingScreen.Step(view, math.min(dt, 0.1)) and not wiped then
-			wiped = true
+		if LoadingScreen.Step(view, math.min(dt, 0.1)) and not sailed then
+			sailed = true
 		end
 	end)
 
@@ -747,11 +778,11 @@ local function onInput(input)
 						local snd = seaSound
 						task.spawn(function()
 							local t0 = os.clock()
-							while snd.Parent and os.clock() - t0 < 3 do
+							while snd.Parent and not pressed and os.clock() - t0 < 3 do
 								snd.Volume = 0.1 * (os.clock() - t0) / 3
 								task.wait(0.05)
 							end
-							if snd.Parent then
+							if snd.Parent and not pressed then
 								snd.Volume = 0.1
 							end
 						end)
@@ -808,15 +839,19 @@ local function onInput(input)
 			task.wait(0.03)
 		end
 	end
-	-- the confirm blip
+	-- the confirm blip + a soft whoosh as we sail in; the sea bed fades out with the picture
 	sfx("BlkClick", 0.6)
+	sfx("Whoosh", 0.35, 0.6)
 	if seaSound then
-		seaSound:Destroy()
+		game:GetService("TweenService"):Create(seaSound, TweenInfo.new(1.5), { Volume = 0 }):Play()
 	end
 	inConn:Disconnect()
-	LoadingScreen.StartWipe(view)
-	while not wiped do
+	LoadingScreen.StartSailIn(view)
+	while not sailed do
 		task.wait()
+	end
+	if seaSound then
+		seaSound:Destroy()
 	end
 	-- black: hand over to the title menu (it shows the character slots and fades in from black)
 	gui:SetAttribute("Done", true)
@@ -829,22 +864,19 @@ local function onInput(input)
 		end
 	end)
 	view.root.BackgroundTransparency = 1
+	conn:Disconnect()
 	for _, ch in ipairs(view.root:GetChildren()) do
-		if ch.Name ~= "Wipe" then
+		if ch.Name ~= "Black" then
 			ch.Visible = false
 		end
 	end
 	task.wait(0.15)
-	-- fade the black cells away
+	-- lift the black (the menu fades its slots in from its own black under it)
 	local t0 = os.clock()
 	while os.clock() - t0 < 0.5 do
-		local a = (os.clock() - t0) / 0.5
-		for _, c in ipairs(view.wipe) do
-			c.f.BackgroundTransparency = a
-		end
+		view.black.BackgroundTransparency = (os.clock() - t0) / 0.5
 		task.wait()
 	end
-	conn:Disconnect()
 	gui:Destroy()
 end
 

@@ -6918,3 +6918,16 @@ New version notes go at the END of the remake section.
     AmbienceSea volume 0.55 -> 0.25; loading screen sea 0.1, faded in over 3 s; menuSea gain 0.6, fade >= 3 s; seaBed
     starts at gain 0 and eases at 1/s (~3 s to settle), target 0 while Audio.MenuOpen() (new) or while you have no
     character, so it fades in after the menu, a respawn and teleports. Distance fade of 0.1.462 unchanged. Not heard.
+  * 0.1.469-remake (owner: "after PRESS ANY KEY zoom to the island, fade to black, then the play-character screen"):
+    `src/first/LoadingScreen` key hand-over = a sail-in instead of the block wipe (`LoadingScreen.StartSailIn`,
+    timings in `LoadingScreen.SAIL`). The title (logo + saga + prompt) flies up and fades in 0.25 s; the scene zooms
+    toward the island (ease-in, z 1 -> 2.6 over 1.45 s): the World frame (sky, island, sun star) scales around the
+    island's grid point (FOCUS) while the island drifts to the screen middle, the sea strips scale a bit more from
+    the horizon (z^0.6, so no gap opens at the horizon line) and the deck much more (z^2.2, its roll doubles): near
+    things rush past = sailing in. Glitter, bow foam and the spinner hide (they do not follow the zoom). Black fades
+    in at 1.15 s over 0.4 s, holds 0.25 s, then "Done" as before (UI/Menu fades the CHARACTERS slots in from black)
+    and the black lifts. Layers stay ResampleMode Pixelated (nearest, no blur). Jazz (SoundService.GVMenuJazz)
+    is untouched and plays through; the confirm blip adds a soft low Whoosh; the loading sea bed fades out over
+    1.5 s (its 3 s fade-in loop from 0.1.468 stops once a key is pressed). The block-wipe cells and
+    LoadingScreen.StartWipe / WIPE are gone. UI harness snapshots `lssail_1..7` (frame strips PC + phone in the
+    notes). Not checked in Studio (the owner tests).

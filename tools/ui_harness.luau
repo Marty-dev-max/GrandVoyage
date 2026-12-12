@@ -1049,6 +1049,21 @@ do
 		snapshot("lstitle_" .. i, g)
 	end
 	print("title beats: " .. table.concat(beats, ","))
+	-- 0.1.469: the key sails in (zoom to the island, fade to black): lssail_1.. at these seconds after the key
+	step("LoadingScreen sail-in", function()
+		LS.StartSailIn(view)
+	end)
+	local st, sailDone = 0, false
+	for i, at in ipairs({ 0.1, 0.35, 0.7, 1.0, 1.25, 1.5, 1.85 }) do
+		step("LoadingScreen sail " .. at, function()
+			while st < at - 1e-6 do
+				sailDone = LS.Step(view, 0.05) or sailDone
+				st += 0.05
+			end
+		end)
+		snapshot("lssail_" .. i, g)
+	end
+	print("sail-in done: " .. tostring(sailDone))
 	snapshot("loading_press", g)
 	g:Destroy()
 end

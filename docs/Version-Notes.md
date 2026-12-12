@@ -6867,3 +6867,18 @@ New version notes go at the END of the remake section.
     still `flat` (one 2D Sound) and still faded by Sailing.updateSeaBed (distance to water, silent ~55 studs inland).
     Volume 0.55 matches the old mix (4 positional copies at 0.5 x 0.55, summing to about twice one copy). The 0.1.462
     ElevenLabs wide bed 107869131457780 stays as the commented alternative. No credits. Not heard in Studio.
+  * 0.1.464-remake (carry-execute lane, owner 12 Dec: "when knocked down you get up with will power: one press of T is
+    enough, but there is a countdown so the player picks the moment to get up"): KnockdownService no longer stands a
+    downed player up by itself (the HP creep to StandAt is gone) and the one-try WILL POWER chance roll is gone.
+    Downed = a Knockdown.Seconds 20 countdown on the server (character attribute DownedLeft, ticks every 0.25 s,
+    paused while CarriedBy / BeingExecuted). After Knockdown.Lock 1.5 s (dazed) the request `GetUp` (KD.GetUpBlock:
+    dazed / carried / executed refuse it) stands them up at once with KD.GetUpHp = GetUpHp 0.2 + 0.002 per WIL (max
+    0.5) of max HP, "WILL POWER!" pop, and player attr Invulnerable for IFrames 1.2 s (GetUpAt stamp so a later
+    Invulnerable source is not cleared). Countdown out = Knockdown.OnTimeout "die" (BLED OUT, VeteranService credit
+    like GIVE UP) or "stand" (the old auto get-up). A monster execute still wins once its kill animation has started
+    (BeingExecuted); during the wind-up before that, getting up cancels it (MobCancel, KD.IsDowned false).
+    Client (init.client showDowned): countdown bar + "Press GET UP [T] when the moment is right. You bleed out in Ns",
+    GET UP button (tap on phones, key cap [T] / [Y] on a gamepad, DAZED... during the lock) next to GIVE UP; T and
+    ButtonY call it. Interact: no ProximityPrompt while downed (ProximityPromptService.Enabled off, like seated), and
+    your own RevivePrompt is always hidden locally (allies still hold it to revive). Not checked in Studio (owner
+    tests); the UI harness does not load init.client, so no render of the DOWNED screen.

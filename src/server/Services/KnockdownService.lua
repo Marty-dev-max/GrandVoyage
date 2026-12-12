@@ -1,7 +1,8 @@
 -- Knockdown (v0.25.14, owner): lethal MONSTER damage does not kill at once. The player collapses (0.1.436: kneels,
 -- ExecuteService.PoseDowned; the old ragdoll)
--- (character attribute Downed = time it happened; v0.25.25: HP creeps back and they get up by themselves at
--- Knockdown.StandAt of max HP, Knockdown.RecoverSeconds after going down). A monster that attacks a downed
+-- (character attribute Downed = time it happened; 0.1.464 (owner): no getting up by itself any more: a Knockdown.Seconds
+-- countdown runs (character attribute DownedLeft, paused while carried) and the player presses T / GET UP (request
+-- GetUp) at the moment they pick, after Knockdown.Lock s; countdown out = Knockdown.OnTimeout, bled out by default). A monster that attacks a downed
 -- player winds up an EXECUTE (red circle) and kills them when it lands. Another player hitting that monster during
 -- the wind-up interrupts it (the monster turns on them); any other player can hold the Revive prompt to bring the
 -- downed player back. Alone, nobody breaks the execute: you die. PvP kills keep the old rules (duels, bounties).
@@ -45,6 +46,7 @@ local function standUp(player, hpRatio)
 	end
 	R.ExecuteService.OnStandUp(player) -- 0.1.436: off a carrier's shoulder / out of an execution, the kneel let go
 	char:SetAttribute("Downed", nil)
+	char:SetAttribute("DownedLeft", nil)
 	hum.PlatformStand = false
 	hum.Health = math.max(hum.Health, hum.MaxHealth * hpRatio)
 	root.CFrame = CFrame.new(root.Position + Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, select(2, root.CFrame:ToEulerAnglesYXZ()), 0)
@@ -55,11 +57,31 @@ local function standUp(player, hpRatio)
 	Net.Push(player, "Downed", { downed = false })
 end
 
--- WILL POWER (v0.25.33, owner): the downed player's own try at getting up, Willpower raises it (remake; was LUK)
-function KD.WillChance(player)
+-- WILL POWER (0.1.464, owner: "one press of T is enough"): getting up yourself always works; WIL raises the HP you
+-- get up with (was a one-try chance, v0.25.33)
+function KD.GetUpHp(player)
 	local d = R.PlayerService.Derived(player)
 	local wil = d and d.WIL or 0
-	return math.min(CFG.WillMax, CFG.WillBase + wil * CFG.WillPerWil)
+	return math.min(CFG.GetUpHpMax, CFG.GetUpHp + wil * CFG.GetUpHpPerWil)
+end
+
+-- why the downed player cannot get up right now (nil = they can)
+function KD.GetUpBlock(player)
+	local char = player.Character
+	local stamp = char and char:GetAttribute("Downed")
+	if stamp == nil then
+		return "not downed"
+	end
+	if os.clock() - stamp < CFG.Lock then
+		return "dazed"
+	end
+	if char:GetAttribute("CarriedBy") ~= nil then
+		return "carried"
+	end
+	if char:GetAttribute("BeingExecuted") ~= nil then
+		return "executed" -- a finisher that has started still wins
+	end
+	return nil
 end
 
 -- called by CombatService.DamagePlayer when a monster hit would bring HP to 0
@@ -79,7 +101,8 @@ function KD.Down(player)
 	hum.Health = 1
 	R.CombatService.ClearBuffs(player)
 	Net.FX("Miss", { pos = root.Position + Vector3.new(0, 3, 0), text = "DOWNED!" }, root.Position, 250)
-	Net.Push(player, "Downed", { downed = true, seconds = CFG.RecoverSeconds })
+	char:SetAttribute("DownedLeft", CFG.Seconds)
+	Net.Push(player, "Downed", { downed = true, seconds = CFG.Seconds, lock = CFG.Lock })
 	-- any other player can hold E / tap to revive
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "RevivePrompt"
@@ -88,7 +111,6 @@ function KD.Down(player)
 	prompt.HoldDuration = CFG.ReviveHold
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false
-	prompt:SetAttribute("Will", KD.WillChance(player)) -- the downed player's own card shows it (Interact)
 	prompt.Parent = root
 	R.MarineService.OnDowned(player, root) -- v0.25.129: Marines can cuff a downed Pirate
 	-- 0.1.436 (owner): no ragdoll (R15 joints are AnimationConstraints: the Motor6D swap did nothing); the body kneels,
@@ -96,20 +118,7 @@ function KD.Down(player)
 	R.ExecuteService.PoseDowned(player)
 	prompt.Triggered:Connect(function(helper)
 		if helper == player then
-			-- one try per knockdown
-			if not KD.IsDowned(player) or char:GetAttribute("WillTried") == stamp then
-				return
-			end
-			char:SetAttribute("WillTried", stamp)
-			local chance = KD.WillChance(player)
-			if math.random() < chance then
-				standUp(player, CFG.WillHp)
-				Net.FX("Miss", { pos = root.Position + Vector3.new(0, 3, 0), text = "WILL POWER!" }, root.Position, 250)
-				R.PlayerService.Notify(player, "Will power! You got back up.", "good")
-			else
-				R.PlayerService.Notify(player, string.format("Not enough strength... (%d%%)", math.floor(chance * 100 + 0.5)), "bad")
-			end
-			return
+			return -- 0.1.464: you get up with T / GET UP (request GetUp), not your own prompt
 		end
 		if helper ~= player and KD.IsDowned(player) and R.PlayerService.Humanoid(helper) and R.PlayerService.Humanoid(helper).Health > 0 and not KD.IsDowned(helper) then
 			-- remake R3: the reviver's Doctor perks / talents (d.reviveHp) and Doctor Mastery for the revive
@@ -127,22 +136,27 @@ function KD.Down(player)
 			R.PlayerService.Notify(helper, "You revived " .. player.DisplayName .. "!", "good")
 		end
 	end)
-	-- HP creeps back; at StandAt of max HP they get up on their own
+	-- 0.1.464: the countdown (no HP creep, no getting up by itself); paused on a carrier's shoulder or under an
+	-- execution. Out of time = OnTimeout
 	task.spawn(function()
-		local goal = hum.MaxHealth * CFG.StandAt
-		local perTick = (goal - 1) / CFG.RecoverSeconds * 0.5
+		local left = CFG.Seconds
 		while char.Parent and char:GetAttribute("Downed") == stamp and hum.Health > 0 do
-			task.wait(0.5)
+			task.wait(0.25)
 			if char:GetAttribute("Downed") ~= stamp or hum.Health <= 0 then
 				return
 			end
-			if char:GetAttribute("CarriedBy") ~= nil or char:GetAttribute("BeingExecuted") ~= nil then
-				continue -- 0.1.436: no getting up on someone's shoulder or under an execution
+			if char:GetAttribute("CarriedBy") == nil and char:GetAttribute("BeingExecuted") == nil then
+				left = math.max(0, left - 0.25)
+				char:SetAttribute("DownedLeft", left)
 			end
-			hum.Health = math.min(goal, hum.Health + perTick)
-			if hum.Health >= goal - 0.01 then
-				standUp(player, CFG.StandAt)
-				R.PlayerService.Notify(player, "You got back up!", "good")
+			if left <= 0 then
+				if CFG.OnTimeout == "stand" then
+					standUp(player, CFG.GetUpHp)
+					R.PlayerService.Notify(player, "You got back up!", "good")
+				else
+					pcall(R.VeteranService.OnGaveUp, player) -- like GIVE UP: the monster that was on you gets the credit
+					kill(player, "BLED OUT")
+				end
 				return
 			end
 		end
@@ -210,6 +224,29 @@ function KD.OnMobHit(mob, attacker)
 end
 
 function KD.Start()
+	-- 0.1.464 (owner): T / GET UP while downed = stand up now, at the moment the player picks (one press)
+	Net.Handle("GetUp", function(player)
+		local why = KD.GetUpBlock(player)
+		if why then
+			return false, why
+		end
+		local root = R.PlayerService.Root(player)
+		standUp(player, KD.GetUpHp(player))
+		-- a short window of invulnerability while they rise (the get-up is not a free hit)
+		local stamp = os.clock()
+		player:SetAttribute("Invulnerable", true)
+		player:SetAttribute("GetUpAt", stamp)
+		task.delay(CFG.IFrames, function()
+			if player:GetAttribute("GetUpAt") == stamp then
+				player:SetAttribute("GetUpAt", nil)
+				player:SetAttribute("Invulnerable", nil)
+			end
+		end)
+		if root then
+			Net.FX("Miss", { pos = root.Position + Vector3.new(0, 3, 0), text = "WILL POWER!" }, root.Position, 250)
+		end
+		return true
+	end, 0.3)
 	Net.Handle("GiveUp", function(player)
 		if not KD.IsDowned(player) then
 			return false

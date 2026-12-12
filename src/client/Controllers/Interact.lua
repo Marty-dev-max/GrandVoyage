@@ -54,15 +54,9 @@ local function buildPrompt(prompt, inputType)
 	local char = player.Character
 	local mine = prompt.Name == "RevivePrompt" and char ~= nil and prompt:IsDescendantOf(char)
 	if mine then
-		if char:GetAttribute("WillTried") ~= nil and char:GetAttribute("WillTried") == char:GetAttribute("Downed") then
-			prompt.Enabled = false -- local only: the try is spent
-			return
-		end
-		local conn
-		conn = char:GetAttributeChangedSignal("WillTried"):Connect(function()
-			conn:Disconnect()
-			prompt.Enabled = false
-		end)
+		-- 0.1.464 (owner): getting up is the T key / GET UP button of the DOWNED screen, never your own Revive prompt
+		prompt.Enabled = false -- local only: allies still see and hold it
+		return
 	elseif prompt.Name == "RevivePrompt" then
 		-- remake M4 Adrenaline Revive: a Doctor Lv 30+ holds a shorter revive (local: the hold is timed on your client)
 		local base = prompt:GetAttribute("BaseHold") or prompt.HoldDuration
@@ -276,7 +270,8 @@ function Interact.Start()
 		while true do
 			local char = player.Character
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
-			local seated = hum ~= nil and hum.SeatPart ~= nil
+			-- 0.1.464 (owner): while downed T is GET UP (init.client showDowned), so no prompt may take the key
+			local seated = (hum ~= nil and hum.SeatPart ~= nil) or (char ~= nil and char:GetAttribute("Downed") ~= nil)
 			if ProximityPromptService.Enabled == seated then
 				ProximityPromptService.Enabled = not seated
 			end

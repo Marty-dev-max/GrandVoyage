@@ -206,15 +206,85 @@ local function showDowned(d)
 	box.Parent = downedGui
 	UI.List(box, nil, 8, Enum.HorizontalAlignment.Center)
 	UI.Text(box, "DOWNED", 46, Color3.fromRGB(255, 90, 90), "Display", { TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 54) })
+	-- 0.1.464 (owner: "one press of T is enough, but a countdown so the player picks the moment"): the countdown bar
+	-- (server attribute DownedLeft, paused while carried) + GET UP [T] (tap on phones, Y on a gamepad). Getting up
+	-- yourself always works once the daze (lock) is over; the countdown running out = bled out (Knockdown.OnTimeout).
+	box.Size = UDim2.fromOffset(520, 240)
+	local KDCfg = require(ReplicatedStorage.Shared.Config.GameConfig).Knockdown
+	local total = d.seconds or KDCfg.Seconds
+	local barBack = Instance.new("Frame")
+	barBack.BackgroundColor3 = Color3.fromRGB(20, 10, 10)
+	barBack.BackgroundTransparency = 0.2
+	barBack.BorderSizePixel = 0
+	barBack.Size = UDim2.fromOffset(360, 14)
+	barBack.Parent = box
+	UI.Stroke(barBack, Color3.new(0, 0, 0), 2)
+	local barFill = Instance.new("Frame")
+	barFill.BackgroundColor3 = Color3.fromRGB(255, 90, 90)
+	barFill.BorderSizePixel = 0
+	barFill.Size = UDim2.fromScale(1, 1)
+	barFill.Parent = barBack
 	local sub = UI.Text(box, "", 17, Color3.new(1, 1, 1), "Semi", { TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 44) })
-	UI.Button(box, "GIVE UP", UI.Theme.Red, UDim2.fromOffset(220, 44), function()
+	local row = Instance.new("Frame")
+	row.BackgroundTransparency = 1
+	row.Size = UDim2.fromOffset(460, 48)
+	row.Parent = box
+	local rl = Instance.new("UIListLayout")
+	rl.FillDirection = Enum.FillDirection.Horizontal
+	rl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	rl.Padding = UDim.new(0, 12)
+	rl.Parent = row
+	local UIS = game:GetService("UserInputService")
+	local touch = UIS.TouchEnabled and not UIS.KeyboardEnabled
+	local keyCap = touch and "" or (UIS.GamepadEnabled and not UIS.KeyboardEnabled and " [Y]" or " [T]")
+	local gui, t0 = downedGui, os.clock()
+	local lock = d.lock or KDCfg.Lock
+	local sent = false
+	local note, noteUntil = nil, 0
+	local function getUp()
+		if sent or not gui.Parent or os.clock() - t0 < lock then
+			return
+		end
+		sent = true
+		local res = Net.Request("GetUp")
+		if not (res and res.ok) then
+			sent = false
+			noteUntil = os.clock() + 2.5
+			note = res and res.msg == "carried" and "You can't get up on someone's shoulder." or res and res.msg == "executed" and "Too late: you are being finished!" or nil
+		end
+	end
+	local upBtn = UI.Button(row, "GET UP" .. keyCap, UI.Theme.Green, UDim2.fromOffset(220, 44), getUp)
+	UI.Button(row, "GIVE UP", UI.Theme.Red, UDim2.fromOffset(200, 44), function()
 		Net.Request("GiveUp")
 	end)
-	local gui, t0 = downedGui, os.clock()
+	local keyConn = UIS.InputBegan:Connect(function(input, gpe)
+		if gpe and input.KeyCode ~= Enum.KeyCode.ButtonY then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.T or input.KeyCode == Enum.KeyCode.ButtonY then
+			getUp()
+		end
+	end)
+	gui.Destroying:Connect(function()
+		keyConn:Disconnect()
+	end)
+	local timeoutText = KDCfg.OnTimeout == "stand" and "You get up by yourself in " or "You bleed out in "
 	task.spawn(function()
 		while gui.Parent do
-			local left = math.max(0, math.ceil((d.seconds or 25) - (os.clock() - t0)))
-			sub.Text = "Getting up in " .. left .. "s. Hold E for WILL POWER (one try), or an ally can REVIVE you."
+			local char = game:GetService("Players").LocalPlayer.Character
+			local leftAttr = char and char:GetAttribute("DownedLeft")
+			local left = typeof(leftAttr) == "number" and leftAttr or math.max(0, total - (os.clock() - t0))
+			barFill.Size = UDim2.fromScale(math.clamp(left / total, 0, 1), 1)
+			local carried = char ~= nil and char:GetAttribute("CarriedBy") ~= nil
+			local dazed = os.clock() - t0 < lock
+			upBtn.Text = dazed and "DAZED..." or ("GET UP" .. keyCap)
+			if note and os.clock() < noteUntil then
+				sub.Text = note
+			elseif carried then
+				sub.Text = "Carried: the countdown is paused. Press GET UP" .. keyCap .. " once you are put down."
+			else
+				sub.Text = string.format("Press GET UP%s when the moment is right. %s%ds. An ally can REVIVE you.", keyCap, timeoutText, math.ceil(left))
+			end
 			vig.BackgroundTransparency = 0.62 + 0.1 * math.sin(os.clock() * 4)
 			task.wait(0.1)
 		end

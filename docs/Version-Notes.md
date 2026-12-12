@@ -6863,3 +6863,7 @@ New version notes go at the END of the remake section.
     8 to 55 studs = full to silent, eased per sample. ambience / ambience2 no longer carry the sea (island: birds or
     crickets; sea: wind). Underwater keeps its own loop (the sea bed is muffled with the rest). 100 credits (2 SFX takes).
     Checked offline only (owner tests).
+  * 0.1.463-remake (owner: "bring the old sea sound back"): AmbienceSea is the ProSoundEffects 9112737677 file again,
+    still `flat` (one 2D Sound) and still faded by Sailing.updateSeaBed (distance to water, silent ~55 studs inland).
+    Volume 0.55 matches the old mix (4 positional copies at 0.5 x 0.55, summing to about twice one copy). The 0.1.462
+    ElevenLabs wide bed 107869131457780 stays as the commented alternative. No credits. Not heard in Studio.

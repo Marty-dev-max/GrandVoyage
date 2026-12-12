@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 132601121867761, -- 0.1.461: saga line reads EAST BLUE SAGA (was 133908417032160 = AZURE EAST SAGA). v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.469-remake",
+	Version = "0.1.470-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SandRamps = true, -- 0.1.336-remake: a sand ramp from the sea floor up onto every voxel island (VoxelBase.Ramp; map change = bump WORLD_VERSION)
 	SagaName = "East Blue Saga", -- 0.1.461 owner's words (was "Azure East Saga"; display string only)
@@ -172,7 +172,11 @@ local GameConfig = {
 		ReloadTime = 3.2,
 		CannonballSpeed = 180,
 		SplashRadius = 16,
-		SinkRepairPct = 0.15,
+		SinkRepairPct = 0.12, -- 0.1.470 (tree logs): was 0.15 + 200, now 0.12 + 150 and Logs on top (SinkRepairWood)
+		SinkRepairBase = 150,
+		-- 0.1.470 (owner: "trees drop logs, logs build and repair ships"): raising a sunk ship also takes Logs (item id
+		-- Wood): ship value x Per, clamped Min..Max; Logs you lack are paid in beli at LogBeli each (never stuck)
+		SinkRepairWood = { Per = 1 / 500, Min = 4, Max = 60, LogBeli = 40 },
 		DockRange = 110,
 		-- 0.1.336-remake (owner: "ships coming in to dock should slow down scraping the sand, not run up onto the
 		-- island"): ShipService probes the sand ramp under the bow, middle and stern (rays from the sea down onto the
@@ -238,6 +242,36 @@ local GameConfig = {
 		Schedule = { { wday = 7, hour = 13, minute = 0 } },
 		Duration = 45 * 60,
 		CoreHP = 60000,
+	},
+
+	-- ===== Trees (0.1.470, owner: "every tree breaks under skills, drops logs, logs build and repair ships") =====
+	-- Services/TreeService + Controllers/Trees. Trees = Kit EnvProp models of these Kinds (dressed by AssetService).
+	-- HP in chops = Height / HpPerChop, clamped HpMin..HpMax; a skill hit takes SkillChop, a basic attack M1Chop (0 = M1
+	-- never chops); one player chops one tree at most every HitGap s; a tree left alone HealAfter s is whole again.
+	-- Felled: falls, leaves a stump, regrows after Respawn s (runtime only, the baked map is untouched). Logs (item Wood,
+	-- shown as "Log") pop out: LogsSmall for trees under BigHeight, LogsBig above, only the top chopper may take them
+	-- for OwnerLock s, gone after LogLife s; walk within PickRadius or press the prompt. DailyLogs = logs one player
+	-- can get from trees per UTC day (no more drops after, no Gems ever). Trees taller than MaxHeight (landmarks) and
+	-- trees inside a PvP safe zone (town plaza, PvPOpen.SafeZones) never fall.
+	Trees = {
+		Kinds = { BroadTree = true, Pine = true, Palm = true },
+		HpPerChop = 3,
+		HpMin = 4,
+		HpMax = 12,
+		SkillChop = 2,
+		M1Chop = 1,
+		HitGap = 0.25,
+		HealAfter = 25,
+		Respawn = 240,
+		BigHeight = 22,
+		LogsSmall = { 1, 2 },
+		LogsBig = { 2, 3 },
+		OwnerLock = 20,
+		LogLife = 90,
+		PickRadius = 5,
+		DailyLogs = 200,
+		MaxHeight = 45,
+		Cell = 40, -- spatial grid (studs) for the hit look-up
 	},
 
 	-- ===== Market =====

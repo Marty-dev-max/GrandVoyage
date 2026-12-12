@@ -1216,8 +1216,20 @@ end
 local function modelOf(t)
 	return t.model or (t.mob and t.mob.model) or (t.player and t.player.Character)
 end
+-- 0.1.470 trees: every hit shape below also chops the trees it touches (Services/TreeService, GameConfig.Trees);
+-- `chop` = chops per hit (nil = a skill's SkillChop). Never lets a tree error break the attack.
+local function chopTrees(fn, ...)
+	local TS = R.TreeService
+	if TS and TS[fn] then
+		local ok, err = pcall(TS[fn], ...)
+		if not ok then
+			warn("[CombatService] tree chop: " .. tostring(err))
+		end
+	end
+end
 -- everyone (monsters, fair-game players) whose BODY the box touches, nearest to `from` first
-local function boxTargets(attacker, cf, size, from)
+local function boxTargets(attacker, cf, size, from, chop)
+	chopTrees("HitBox", attacker, cf, size, chop)
 	local list = {}
 	for _, t in ipairs(inRadiusTargets(attacker, cf.Position, Hitbox.Reach(size) + 3)) do
 		local m = modelOf(t)
@@ -1235,6 +1247,7 @@ end
 -- AoEZone: everyone inside an upright cylinder (radius across the ground, `height` tall) at `center`
 local function zoneTargets(attacker, center, radius, height)
 	height = height or HitboxCfg.ZoneHeight
+	chopTrees("HitZone", attacker, center, radius, height)
 	local list = {}
 	for _, t in ipairs(inRadiusTargets(attacker, center, math.sqrt(radius * radius + height * height / 4) + 3)) do
 		local m = modelOf(t)
@@ -1250,6 +1263,7 @@ end
 -- each with `along` = how far out it is met, nearest first
 local function pathTargets(attacker, from, dir, length, width)
 	local cf, size = Hitbox.Path(from, dir, length, width, math.max(width, 6))
+	chopTrees("HitBox", attacker, cf, size)
 	local list = {}
 	for _, t in ipairs(inRadiusTargets(attacker, cf.Position, Hitbox.Reach(size) + 3)) do
 		local m = modelOf(t)
@@ -1298,7 +1312,7 @@ local function boxStrike(delay, attacker, dir, size, primary, mult, magic, opts,
 			return
 		end
 		local cf, sz = frontBox(root.Position, dir, size)
-		local list = boxTargets(attacker, cf, sz, root.Position)
+		local list = boxTargets(attacker, cf, sz, root.Position, opts and opts.chop)
 		HitboxDebug.Box(cf, sz, #list > 0)
 		local pKey = primary and (primary.mob or primary.player)
 		local fullKey = pKey
@@ -1610,6 +1624,7 @@ local function setup()
 			-- weapon) on the strike frame: the target you aimed at takes the blow, everyone else in the box CLEAVE of it
 			-- (v0.25.77, up to CleaveMax); nothing behind or beside you
 			hopts.reach = nil
+			hopts.chop = GameConfig.Trees.M1Chop -- 0.1.470: a basic swing chops trees in its box too
 			local dir = facing(root, target and (target.pos - root.Position) or data.dir)
 			boxStrike(strike, player, dir, HitboxCfg.Weapon[wType] or HitboxCfg.Default, target, mult, magic, hopts, CLEAVE[wType] or 0.6, HitboxCfg.CleaveMax)
 		end
@@ -1644,7 +1659,7 @@ local function setup()
 		-- the rest CLEAVE of it); shooting weapons never come here (they always send Attack with an aim)
 		if not WeaponInfo.ShotOf(R.DataService.Get(player)) and not AmmoCfg.Weapons[wType] then
 			local mult = WeaponInfo.M1Mult(wType, n)
-			local hopts = {}
+			local hopts = { chop = GameConfig.Trees.M1Chop } -- 0.1.470: swinging at a tree chops it
 			local comboLen = #((AnimClips.Weapons[wType] or AnimClips.Weapons.Fists).combo)
 			if n == comboLen and comboLen > 1 then
 				hopts.knock, hopts.knockPower = 5, 1

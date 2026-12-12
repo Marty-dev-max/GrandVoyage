@@ -17,6 +17,7 @@ local order = {
 	"InventoryService",
 	"CookService",
 	"CombatService",
+	"TreeService", -- 0.1.470: trees fall to hits, drop Logs (GameConfig.Trees)
 	"KnockdownService",
 	"HitStunService", -- 0.1.436: short stun on a landed blow (diminishing, poise break)
 	"ExecuteService", -- 0.1.436: carry (V) + execute (B) downed players, per-weapon execute animations (Config/Executions)

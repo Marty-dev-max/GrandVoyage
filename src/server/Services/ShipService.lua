@@ -990,9 +990,13 @@ local function repairPrompt(parent, kind, point, gunId)
 	pp.Name = "GVRepair"
 	pp.ActionText = ShipDamage.Repair[kind].label
 	local cost, bits = ShipDamage.RepairCost(kind, gunId), {}
-	for _, id in ipairs({ "PatchPlanks", "SailCloth", "IronIngot" }) do
+	for _, id in ipairs({ "PatchPlanks", "Wood", "SailCloth", "IronIngot" }) do
 		if cost[id] then
-			table.insert(bits, cost[id] .. " " .. itemName(id))
+			local txt = cost[id] .. " " .. itemName(id)
+			if id == ShipDamage.Plank then
+				txt ..= " or " .. cost[id] * ShipDamage.WoodPerPlank .. " " .. itemName(ShipDamage.Wood) -- 0.1.470
+			end
+			table.insert(bits, txt)
 		end
 	end
 	if ShipDamage.Repair[kind].hammer then
@@ -1730,15 +1734,27 @@ function Ship.Launch(player, slot, at, testDesign)
 		return false, "Go to a dock or shipyard"
 	end
 	if p.shipSunk and not testDesign then
-		local cost = math.floor(stats.value * cfg.SinkRepairPct) + 200
+		local cost = math.floor(stats.value * cfg.SinkRepairPct) + (cfg.SinkRepairBase or 200)
 		-- U4 Island Affinity: the shipwrights of a Friendly island charge less
 		local ok, mult = pcall(R.AffinityService.PriceMult, player, dock and dock.islandId, "Shipwright") -- (U5: a shipwright you saved cuts more)
 		cost = math.floor(cost * (ok and mult or 1))
+		-- 0.1.470: Logs too (GameConfig.Ship.SinkRepairWood); the ones you lack are paid in beli
+		local sw = cfg.SinkRepairWood
+		local logs, have = 0, 0
+		if sw then
+			logs = math.clamp(math.ceil(stats.value * sw.Per), sw.Min, sw.Max)
+			have = math.min(logs, R.InventoryService.Count(player, ShipDamage.Wood))
+			cost += (logs - have) * sw.LogBeli
+		end
 		if not R.PlayerService.AddBeli(player, -cost) then
-			return false, "Your ship is sunk. Repair costs 🪙" .. cost
+			-- (logs you lack are already in the beli: say so, so chopping trees reads as the cheaper way)
+			return false, "Your ship is sunk. Repair costs 🪙" .. cost .. (have > 0 and (" + " .. have .. " Log") or "") .. (logs > have and (" (bring " .. logs .. " Log to pay less)") or "")
+		end
+		if have > 0 then
+			R.InventoryService.RemoveItem(player, ShipDamage.Wood, have)
 		end
 		p.shipSunk = false
-		R.PlayerService.Notify(player, "Ship repaired (🪙" .. cost .. ")", "info")
+		R.PlayerService.Notify(player, "Ship repaired (🪙" .. cost .. (have > 0 and (" + " .. have .. " Log") or "") .. ")", "info")
 	end
 	local ship = buildShip(design, at or Ship.DockLaunchCf(design, dock.launchCf), { name = "Ship_" .. player.UserId, dress = false, colorFn = ShipModel.FactionColorFn(p and p.faction) })
 	ship.owner = player
@@ -5179,12 +5195,22 @@ local function repairPoint(ship, kind, point)
 	end
 	return nil
 end
+local function repairCostFor(player, kind, gunId)
+	return ShipDamage.RepairCost(kind, gunId, function(item)
+		return R.InventoryService.Count(player, item)
+	end)
+end
 local function repairMissing(player, kind, gunId)
 	if ShipDamage.Repair[kind].hammer and R.InventoryService.Count(player, ShipDamage.Hammer) < 1 then
 		return "You need a Carpenter's Hammer (General Store)"
 	end
-	for id, n in pairs(ShipDamage.RepairCost(kind, gunId)) do
+	-- 0.1.470: Patch Planks you lack are paid in Logs (ShipDamage.WoodPerPlank each)
+	local planks = ShipDamage.RepairCost(kind, gunId)[ShipDamage.Plank]
+	for id, n in pairs(repairCostFor(player, kind, gunId)) do
 		if R.InventoryService.Count(player, id) < n then
+			if id == ShipDamage.Wood and planks then
+				return "You need " .. planks .. " " .. itemName(ShipDamage.Plank) .. " or " .. planks * ShipDamage.WoodPerPlank .. " " .. itemName(ShipDamage.Wood)
+			end
 			return "You need " .. n .. " " .. itemName(id)
 		end
 	end
@@ -5209,7 +5235,7 @@ local function repairApply(player, run, q)
 		return false, need
 	end
 	local d = R.PlayerService.Derived(player)
-	for id, n in pairs(ShipDamage.RepairCost(run.kind, gunId)) do
+	for id, n in pairs(repairCostFor(player, run.kind, gunId)) do
 		local take = n
 		if id == ShipDamage.Plank then
 			for _ = 1, n do

@@ -15,6 +15,21 @@ local TREE_RANGE = 170
 local TREE_MAX = 260
 local TREE_AMP = { RoundTree = 0.022, BroadTree = 0.018, PineTree = 0.016, Pine = 0.016, Palm = 0.03, Bush = 0.035 }
 local treeBase = {} -- part -> { cf, rel = foot:Inverse() * cf, foot, phase, amp }
+-- 0.1.470 (tree chopping, Controllers/Trees): a chopped tree shakes from its foot toward the blow; the sway loop adds
+-- the wobble (it owns the tree parts' CFrames, so the shake must live here)
+local kicks = {} -- tree model -> { t0, axis, amp }
+local KICK_LIFE = 0.75
+
+function GrassField.Kick(model, dir, amp)
+	if typeof(dir) ~= "Vector3" then
+		return
+	end
+	local f = Vector3.new(dir.X, 0, dir.Z)
+	if f.Magnitude < 0.05 then
+		return
+	end
+	kicks[model] = { t0 = os.clock(), axis = Vector3.yAxis:Cross(f.Unit), amp = amp or 0.07 }
+end
 
 function GrassField.Start()
 	task.spawn(function()
@@ -90,19 +105,37 @@ function GrassField.Start()
 					end
 				end
 			end
+			local kicking = next(kicks) ~= nil
 			local tick = swayAcc >= 1 / 20
 			if tick then
 				swayAcc = 0
 			end
-			if tick and #trees > 0 then
+			if (tick or kicking) and #trees > 0 then
 				local t = os.clock()
 				local cfs = table.create(#trees)
 				for i, p in ipairs(trees) do
 					local e = treeBase[p]
 					local gust = 0.55 + 0.45 * math.sin(t * 0.45 + e.phase * 0.5)
-					cfs[i] = e.foot * CFrame.Angles(math.sin(t * 1.1 + e.phase) * e.amp * gust, 0, math.cos(t * 0.8 + e.phase) * e.amp * 0.7 * gust) * e.rel
+					local sway = CFrame.Angles(math.sin(t * 1.1 + e.phase) * e.amp * gust, 0, math.cos(t * 0.8 + e.phase) * e.amp * 0.7 * gust)
+					local k = kicking and kicks[p.Parent]
+					if k then
+						local age = t - k.t0
+						if age < KICK_LIFE then
+							-- a quick damped wobble: leans away from the hit, springs back, settles
+							sway = CFrame.fromAxisAngle(k.axis, k.amp * math.exp(-age * 5.5) * math.sin(age * 34)) * sway
+						end
+					end
+					cfs[i] = e.foot * sway * e.rel
 				end
 				workspace:BulkMoveTo(trees, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+			end
+			if kicking then
+				local t = os.clock()
+				for m, k in pairs(kicks) do
+					if t - k.t0 >= KICK_LIFE then
+						kicks[m] = nil
+					end
+				end
 			end
 			if tick and #near > 0 then
 				local t = os.clock()

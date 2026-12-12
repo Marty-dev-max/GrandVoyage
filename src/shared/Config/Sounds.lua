@@ -354,6 +354,11 @@ add("QuestStep", "UI", 0.35, "", { id = "rbxassetid://9117231552", use = "2D" })
 -- Ship
 add("SailRope", "SFX", 0.4, "", { id = "rbxassetid://9118718610", pitch = 0.9, rolloff = 160, use = "3D" }) -- Rope Slide 4 (sail up / down)
 add("RepairHammer", "SFX", 0.45, "", { id = "rbxassetid://9114756156", vary = 0.08, rolloff = 160, use = "3D" }) -- Hammer Nail Into Wood 9
+-- 0.1.470 tree chopping (Controllers/Trees): licensed ProSoundEffects already in the game, pitched for wood + weight
+add("TreeChop", "SFX", 0.55, "", { id = "rbxassetid://9114756156", pitch = 0.72, vary = 0.08, rolloff = 160, use = "3D" }) -- Hammer Nail Into Wood 9, low = an axe bite
+add("TreeCrack", "SFX", 0.7, "", { id = "rbxassetid://9120805690", pitch = 0.85, vary = 0.05, rolloff = 260, use = "3D" }) -- Wood Break Breaking Open Wood Door Cracks 1
+add("TreeThud", "SFX", 0.85, "", { id = "rbxassetid://9113480915", pitch = 0.5, vary = 0.05, rolloff = 300, use = "3D" }) -- Body Fall Thud 2, very low = a trunk hitting the ground
+add("TreeRustle", "SFX", 0.3, "", { id = "rbxassetid://9114884726", pitch = 1.15, vary = 0.1, rolloff = 120, use = "3D" }) -- Jacket Movement 3 = leaves
 add("Harpoon", "SFX", 0.55, "", { id = "rbxassetid://9118717475", rolloff = 260, use = "3D" }) -- Rope Impacts 4
 add("CookSizzle", "SFX", 0.35, "", { id = "rbxassetid://9119166424", pitch = 0.9, rolloff = 90, use = "3D" }) -- Sizzle Short And Explosive Sear 11 (a dish cooked)
 -- Pets

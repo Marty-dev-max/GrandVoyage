@@ -6931,3 +6931,33 @@ New version notes go at the END of the remake section.
     1.5 s (its 3 s fade-in loop from 0.1.468 stops once a key is pressed). The block-wipe cells and
     LoadingScreen.StartWipe / WIPE are gone. UI harness snapshots `lssail_1..7` (frame strips PC + phone in the
     notes). Not checked in Studio (the owner tests).
+  * 0.1.470-remake (owner: "every tree breaks under skills, drops logs; logs build and repair ships"): TREE CHOPPING.
+    `Services/TreeService` indexes Kit EnvProp trees (Kind BroadTree / Pine / Palm, attrs Base + Height) in a
+    GameConfig.Trees.Cell grid once AssetsLoaded + 2 s (+ EnvProp added / removed later); no per-hit scan. HITS:
+    CombatService `chopTrees` in boxTargets / zoneTargets / pathTargets (pcall'd) = the very boxes / cylinders /
+    projectile paths that hit monsters also test trees (Hitbox.BoxBox vs a trunk box r = clamp(h x 0.06, 1.1, 3) + 0.6,
+    0.8 x h tall; zones = flat radius + height overlap). Basic attacks (Attack + Swing boxStrike, `hopts.chop` =
+    Trees.M1Chop 1), every skill shape Trees.SkillChop 2; one player chops one tree at most every HitGap 0.25 s; HP =
+    clamp(round(h / 3), 4, 12) chops, whole again after HealAfter 25 s untouched. Musket shots do not chop (Shots skip
+    see-through colliders). FELL at 0: parts hidden (Transparency / CanCollide kept in GVTr / GVCc), model attr Felled,
+    a `TreeStump` part with a pale `Cut` face inside the model, Respawn 240 s later everything comes back (runtime only;
+    the baked map and WORLD_VERSION untouched). Never felled: trees in PvPOpen.SafeZones (Daybreak plaza: "Town trees
+    cannot be felled", a light shake only) and landmarks taller than MaxHeight 45. LOGS = item `Wood` (renamed "Ship
+    Timber" -> "Log", id kept, its old `log` ItemModels RECIPE + `wood` icon): LogsSmall 1-2 / LogsBig 2-3 (h >= 22)
+    `LogDrop` parts (workspace.LogDrops, server physics, anchored once still, CanQuery off) bounce out along the fallen
+    trunk 1.25 s after the fall; walk within PickRadius 5 or press the "Pick up" prompt; only the top chopper for
+    OwnerLock 20 s; gone after LogLife 90 s; Push Loot (flies into the bag) + FX LogPick. Anti-farm: per-tree respawn,
+    DailyLogs 200 per player per UTC day (p.treeLogs { d, n }, counted at the drop; "Your arms are tired"), no Gems.
+    CLIENT `Controllers/Trees`: TreeHit = GrassField.Kick (new: damped wobble from the foot, the sway loop owns the
+    tree CFrames) + bark chips toward the chopper + leaf pixels + TreeChop; TreeFell (reliable) = a local copy (look
+    from GVTr) topples toward the blow (cubic ease-in 1.3 s to 84 deg, bounce), TreeThud + dust + leaves, then breaks
+    into Voxels.Blocks and goes; TreeGrow (reliable) = a local copy grows from the stump (ease-out-back 1.2 s); LogDrop
+    bodies hidden locally and dressed with the Log voxel model. Sounds TreeChop / TreeCrack / TreeThud / TreeRustle =
+    licensed ids already in the game, pitched. SHIPS: building already cost Logs (ShipHull WoodPerVol 1/48 x material +
+    ShipParts Wood) and is left as it was (changing hull costs would re-bill saved ships through ShipHull.Delta). Repairs:
+    ShipDamage.RepairCost(kind, gunId, count) turns Patch Planks you lack into Logs (WoodPerPlank 2: Leak / Hull 2 Logs,
+    Helm 4), Gun fixes take 1 Log (+ ingot for heavy guns); prompts read "1 Patch Planks or 2 Log + Hammer". Sunk-ship
+    repair at a dock: beli 0.15 x value + 200 -> 0.12 x value + 150, plus Ship.SinkRepairWood clamp(value / 500, 4, 60)
+    Logs, the ones you lack paid at LogBeli 40 each (never stuck). tools/test.luau "trees + logs" block +
+    `lune run tools/tree_sim.luau build/GrandVoyage.rbxlx` (headless TreeService: chops, fall, stump, regrow, HitGap,
+    safe / landmark, daily cap). Not checked in Studio (the owner tests).

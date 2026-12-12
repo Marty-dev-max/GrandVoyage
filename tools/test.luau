@@ -2802,6 +2802,36 @@ do
 	end
 	print("  global Power board (0.1.433):", errors == before)
 end
+-- 0.1.470 trees: config sane, Logs (item Wood) stand in for missing Patch Planks, the service + client exist
+do
+	local before = errors
+	local T = GameConfig.Trees
+	check(T and T.Kinds.BroadTree and T.Kinds.Pine and T.Kinds.Palm, "tree kinds")
+	check(T.HpMin >= 1 and T.HpMax >= T.HpMin and T.HpPerChop > 0 and T.SkillChop >= T.M1Chop and T.M1Chop >= 0, "tree HP / chops")
+	check(T.Respawn > 0 and T.HitGap > 0 and T.DailyLogs > 0 and T.Cell >= 16, "tree timers / cap / grid")
+	check(T.LogsSmall[1] >= 1 and T.LogsSmall[2] >= T.LogsSmall[1] and T.LogsBig[2] <= 3 and T.LogsBig[1] >= 1, "1-3 logs per tree")
+	local wood = ItemDB.Get("Wood")
+	check(wood and wood.kind == "Material" and wood.name == "Log" and wood.stack, "Log = the Wood material item")
+	local SD = req(Shared.Modules.ShipDamage)
+	local function have(n)
+		return function(id)
+			return id == "PatchPlanks" and n or 0
+		end
+	end
+	local a = SD.RepairCost("Hull", nil, have(5))
+	check(a.PatchPlanks == 1 and a.Wood == nil, "planks used when you have them")
+	local b = SD.RepairCost("Helm", nil, have(0))
+	check(b.PatchPlanks == nil and b.Wood == 2 * SD.WoodPerPlank, "logs stand in for missing planks")
+	check(SD.RepairCost("Gun", "LongGun").Wood == 1 and SD.RepairCost("Gun", "LongGun").IronIngot == 1, "gun fix takes a log (+ ingot for heavy guns)")
+	check(SD.RepairCost("Hull").PatchPlanks == 1, "no count = the plain cost")
+	local sw = GameConfig.Ship.SinkRepairWood
+	check(sw and sw.Min >= 1 and sw.Max >= sw.Min and sw.LogBeli > 0, "sunk repair takes logs")
+	local SSS = place:GetService("ServerScriptService")
+	check(SSS:FindFirstChild("TreeService", true) ~= nil, "TreeService exists")
+	local SP = place:GetService("StarterPlayer")
+	check(SP:FindFirstChild("Trees", true) ~= nil, "client Trees controller exists")
+	print("  trees + logs (0.1.470):", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

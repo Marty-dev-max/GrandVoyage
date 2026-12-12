@@ -308,7 +308,7 @@ add("RefineGuard", { name = "Willpower Charm", desc = "Prevents downgrade and br
 
 -- ===== Materials =====
 local mats = {
-	{ "Wood", "Ship Timber", 20, "Common" },
+	{ "Wood", "Log", 20, "Common", "Chop trees with your attacks to get them. Builds and repairs ships (2 Logs = 1 Patch Planks)." }, -- 0.1.470: was "Ship Timber" (id kept)
 	{ "IronIngot", "Iron Ingot", 120, "Uncommon" },
 	{ "Gunpowder", "Gunpowder", 80, "Uncommon" },
 	{ "SailCloth", "Sail Cloth", 60, "Common" },

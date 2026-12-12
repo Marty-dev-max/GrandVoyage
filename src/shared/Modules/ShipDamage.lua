@@ -129,8 +129,12 @@ D.Repair = {
 	Hull = { label = "Repair Hull", needs = { PatchPlanks = 1 }, hammer = true, secs = 3, hull = 0.05, pieces = 2, xp = 10 },
 	Mast = { label = "Rig New Sails", needs = { SailCloth = 1 }, secs = 3, rig = 0.35, xp = 15 },
 	Helm = { label = "Fix the Helm", needs = { PatchPlanks = 2 }, hammer = true, secs = 4, helm = 1, xp = 20 },
-	Gun = { label = "Fix the Gun", needs = {}, hammer = true, secs = 3, gun = 1, xp = 15 },
+	Gun = { label = "Fix the Gun", needs = { Wood = 1 }, hammer = true, secs = 3, gun = 1, xp = 15 },
 }
+-- 0.1.470 (owner: logs from felled trees repair ships): a repair that wants Patch Planks takes Logs (item Wood) when
+-- you have too few planks: WoodPerPlank Logs per plank. Gun fixes take 1 Log.
+D.Wood = "Wood"
+D.WoodPerPlank = 2
 D.RepairOrder = { "Leak", "Hull", "Mast", "Helm", "Gun" }
 D.RepairReach = 14 -- studs from the point
 D.EmergencyRig = 0.3 -- Emergency Repair (Shipwright Lv 30) also mends this share of the rig
@@ -147,15 +151,18 @@ function D.OpensLeak(frac, dmg, maxHp, r)
 	return frac < D.Leak.ChanceBelow and r < D.Leak.Chance
 end
 
--- what a repair point costs: { [itemId] = qty } (+ the hammer, + an Iron Ingot for a heavy gun)
-function D.RepairCost(kind, gunId)
+-- what a repair point costs: { [itemId] = qty } (+ the hammer, + an Iron Ingot for a heavy gun). `count(id)` (optional)
+-- = how many of an item the player holds: Patch Planks they lack turn into Logs (WoodPerPlank each)
+function D.RepairCost(kind, gunId, count)
 	local R = D.Repair[kind]
-	local out = {}
-	for id, n in pairs(R and R.needs or {}) do
-		out[id] = n
-	end
+	local out = table.clone(R and R.needs or {})
 	if kind == "Gun" and gunId and D.HeavyGuns[gunId] then
 		out.IronIngot = 1
+	end
+	local planks = out[D.Plank]
+	if planks and count and count(D.Plank) < planks then
+		out[D.Plank] = nil
+		out[D.Wood] = (out[D.Wood] or 0) + planks * D.WoodPerPlank
 	end
 	return out
 end

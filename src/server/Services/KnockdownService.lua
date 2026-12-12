@@ -2,7 +2,8 @@
 -- ExecuteService.PoseDowned; the old ragdoll)
 -- (character attribute Downed = time it happened; 0.1.464 (owner): no getting up by itself any more: a Knockdown.Seconds
 -- countdown runs (character attribute DownedLeft, paused while carried) and the player presses T / GET UP (request
--- GetUp) at the moment they pick, after Knockdown.Lock s; countdown out = Knockdown.OnTimeout, bled out by default). A monster that attacks a downed
+-- GetUp) at the moment they pick, after Knockdown.Lock s: 0.1.467 one roll of KD.GetUpChance per press, the chance
+-- climbing as the countdown runs (attribute GetUpChance); countdown out = Knockdown.OnTimeout, bled out by default). A monster that attacks a downed
 -- player winds up an EXECUTE (red circle) and kills them when it lands. Another player hitting that monster during
 -- the wind-up interrupts it (the monster turns on them); any other player can hold the Revive prompt to bring the
 -- downed player back. Alone, nobody breaks the execute: you die. PvP kills keep the old rules (duels, bounties).
@@ -47,6 +48,7 @@ local function standUp(player, hpRatio)
 	R.ExecuteService.OnStandUp(player) -- 0.1.436: off a carrier's shoulder / out of an execution, the kneel let go
 	char:SetAttribute("Downed", nil)
 	char:SetAttribute("DownedLeft", nil)
+	char:SetAttribute("GetUpChance", nil)
 	hum.PlatformStand = false
 	hum.Health = math.max(hum.Health, hum.MaxHealth * hpRatio)
 	root.CFrame = CFrame.new(root.Position + Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, select(2, root.CFrame:ToEulerAnglesYXZ()), 0)
@@ -57,12 +59,26 @@ local function standUp(player, hpRatio)
 	Net.Push(player, "Downed", { downed = false })
 end
 
--- WILL POWER (0.1.464, owner: "one press of T is enough"): getting up yourself always works; WIL raises the HP you
--- get up with (was a one-try chance, v0.25.33)
+-- WILL POWER (0.1.464): the HP you get up with, WIL raises it (0.1.467: the press is a roll again, KD.GetUpChance)
 function KD.GetUpHp(player)
 	local d = R.PlayerService.Derived(player)
 	local wil = d and d.WIL or 0
 	return math.min(CFG.GetUpHpMax, CFG.GetUpHp + wil * CFG.GetUpHpPerWil)
+end
+
+-- 0.1.467 (owner: "bring the random % back"): the chance of one T press, climbing with the countdown (GameConfig)
+function KD.GetUpChance(player)
+	local char = player.Character
+	local left = char and char:GetAttribute("DownedLeft")
+	if typeof(left) ~= "number" then
+		return 0
+	end
+	local span = math.max(0.01, CFG.Seconds - CFG.Lock)
+	local p = math.clamp((CFG.Seconds - left - CFG.Lock) / span, 0, 1)
+	local d = R.PlayerService.Derived(player)
+	local wil = d and d.WIL or 0
+	local C = CFG.Chance
+	return math.min(C.Max, C.Base + wil * C.PerWil + C.Climb * p ^ C.Curve)
 end
 
 -- why the downed player cannot get up right now (nil = they can)
@@ -102,6 +118,8 @@ function KD.Down(player)
 	R.CombatService.ClearBuffs(player)
 	Net.FX("Miss", { pos = root.Position + Vector3.new(0, 3, 0), text = "DOWNED!" }, root.Position, 250)
 	char:SetAttribute("DownedLeft", CFG.Seconds)
+	char:SetAttribute("GetUpRetryAt", nil)
+	char:SetAttribute("GetUpChance", KD.GetUpChance(player)) -- the DOWNED screen shows it (init.client)
 	Net.Push(player, "Downed", { downed = true, seconds = CFG.Seconds, lock = CFG.Lock })
 	-- any other player can hold E / tap to revive
 	local prompt = Instance.new("ProximityPrompt")
@@ -148,6 +166,7 @@ function KD.Down(player)
 			if char:GetAttribute("CarriedBy") == nil and char:GetAttribute("BeingExecuted") == nil then
 				left = math.max(0, left - 0.25)
 				char:SetAttribute("DownedLeft", left)
+				char:SetAttribute("GetUpChance", math.floor(KD.GetUpChance(player) * 100 + 0.5) / 100)
 			end
 			if left <= 0 then
 				if CFG.OnTimeout == "stand" then
@@ -230,7 +249,28 @@ function KD.Start()
 		if why then
 			return false, why
 		end
+		local char = player.Character
+		local stampDown = char:GetAttribute("Downed")
 		local root = R.PlayerService.Root(player)
+		-- 0.1.467: one roll per press; a fail locks T for FailLock s (or for good with OneTry)
+		if char:GetAttribute("WillTried") == stampDown and CFG.OneTry then
+			return false, "spent"
+		end
+		local retryAt = char:GetAttribute("GetUpRetryAt")
+		if typeof(retryAt) == "number" and os.clock() < retryAt then
+			return false, "retry", { lock = retryAt - os.clock() }
+		end
+		local chance = KD.GetUpChance(player)
+		if math.random() >= chance then
+			char:SetAttribute("WillTried", stampDown)
+			char:SetAttribute("GetUpRetryAt", os.clock() + CFG.FailLock)
+			if root then
+				Net.FX("Miss", { pos = root.Position + Vector3.new(0, 3, 0), text = "FAILED" }, root.Position, 120)
+			end
+			return false, "failed", { lock = CFG.FailLock, oneTry = CFG.OneTry, chance = chance }
+		end
+		char:SetAttribute("WillTried", nil)
+		char:SetAttribute("GetUpRetryAt", nil)
 		standUp(player, KD.GetUpHp(player))
 		-- a short window of invulnerability while they rise (the get-up is not a free hit)
 		local stamp = os.clock()

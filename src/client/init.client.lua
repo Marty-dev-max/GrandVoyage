@@ -241,16 +241,45 @@ local function showDowned(d)
 	local lock = d.lock or KDCfg.Lock
 	local sent = false
 	local note, noteUntil = nil, 0
+	-- 0.1.467 (owner: "bring the random % back"): each press rolls the shown chance (server, Knockdown.Chance); a fail
+	-- locks T for FailLock s (or for the rest of this knockdown with OneTry)
+	local retryUntil, spent = 0, false
+	local function failShake()
+		local p0 = box.Position
+		task.spawn(function()
+			for i = 1, 8 do
+				if not box.Parent then
+					return
+				end
+				box.Position = p0 + UDim2.fromOffset((i % 2 == 0 and 1 or -1) * (9 - i), 0)
+				task.wait(0.03)
+			end
+			box.Position = p0
+		end)
+	end
 	local function getUp()
-		if sent or not gui.Parent or os.clock() - t0 < lock then
+		if sent or spent or not gui.Parent or os.clock() - t0 < lock or os.clock() < retryUntil then
 			return
 		end
 		sent = true
 		local res = Net.Request("GetUp")
-		if not (res and res.ok) then
-			sent = false
-			noteUntil = os.clock() + 2.5
-			note = res and res.msg == "carried" and "You can't get up on someone's shoulder." or res and res.msg == "executed" and "Too late: you are being finished!" or nil
+		sent = false
+		if res and res.ok then
+			return
+		end
+		local msg = res and res.msg
+		noteUntil = os.clock() + 2.5
+		if msg == "failed" or msg == "spent" or msg == "retry" then
+			local data = res.data or {}
+			if msg == "failed" then
+				Audio.Play3D("Downed", game:GetService("Players").LocalPlayer.Character)
+				failShake()
+			end
+			spent = msg == "spent" or data.oneTry == true
+			retryUntil = os.clock() + (tonumber(data.lock) or KDCfg.FailLock)
+			note = spent and "FAILED. No strength left: wait for an ally." or "FAILED. Catch your breath and try again."
+		else
+			note = msg == "carried" and "You can't get up on someone's shoulder." or msg == "executed" and "Too late: you are being finished!" or nil
 		end
 	end
 	local upBtn = UI.Button(row, "GET UP" .. keyCap, UI.Theme.Green, UDim2.fromOffset(220, 44), getUp)
@@ -277,13 +306,23 @@ local function showDowned(d)
 			barFill.Size = UDim2.fromScale(math.clamp(left / total, 0, 1), 1)
 			local carried = char ~= nil and char:GetAttribute("CarriedBy") ~= nil
 			local dazed = os.clock() - t0 < lock
-			upBtn.Text = dazed and "DAZED..." or ("GET UP" .. keyCap)
+			local chanceAttr = char and char:GetAttribute("GetUpChance")
+			local pct = math.floor((typeof(chanceAttr) == "number" and chanceAttr or 0) * 100 + 0.5)
+			if dazed then
+				upBtn.Text = "DAZED..."
+			elseif spent then
+				upBtn.Text = "NO STRENGTH"
+			elseif os.clock() < retryUntil then
+				upBtn.Text = string.format("RETRY %ds", math.ceil(retryUntil - os.clock()))
+			else
+				upBtn.Text = string.format("GET UP%s %d%%", keyCap, pct)
+			end
 			if note and os.clock() < noteUntil then
 				sub.Text = note
 			elseif carried then
 				sub.Text = "Carried: the countdown is paused. Press GET UP" .. keyCap .. " once you are put down."
 			else
-				sub.Text = string.format("Press GET UP%s when the moment is right. %s%ds. An ally can REVIVE you.", keyCap, timeoutText, math.ceil(left))
+				sub.Text = string.format("Get-up chance %d%%, rising as you wait. %s%ds. An ally can REVIVE you.", pct, timeoutText, math.ceil(left))
 			end
 			vig.BackgroundTransparency = 0.62 + 0.1 * math.sin(os.clock() * 4)
 			task.wait(0.1)

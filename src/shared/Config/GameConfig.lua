@@ -4,7 +4,7 @@ local GameConfig = {
 	LogoLines = { "LARPTALES", "VOXEL SEAS" },
 	LogoImage = 132601121867761, -- 0.1.461: saga line reads EAST BLUE SAGA (was 133908417032160 = AZURE EAST SAGA). v0.25.87: pixel logo board floating behind the menu character (tools/gen_logo.py); nil = text logo
 	-- bump on every change: shown bottom-right in game and printed in Output, so you can tell which code is running
-	Version = "0.1.466-remake",
+	Version = "0.1.467-remake",
 	VoxelIslands = true, -- 0.1.39-remake: sea-1 islands stand on Veloren-style voxel terrain (World/VoxelBase); false = old flat outline
 	SandRamps = true, -- 0.1.336-remake: a sand ramp from the sea floor up onto every voxel island (VoxelBase.Ramp; map change = bump WORLD_VERSION)
 	SagaName = "East Blue Saga", -- 0.1.461 owner's words (was "Azure East Saga"; display string only)
@@ -57,8 +57,14 @@ local GameConfig = {
 	-- the moment you pick, with GetUpHp (+ GetUpHpPerWil per WIL point, max GetUpHpMax) of max HP and IFrames s of
 	-- invulnerability. A monster execute that has started its kill animation, being carried and being executed still
 	-- win. Countdown out without a press = OnTimeout: "die" (bled out) or "stand" (the old auto get-up).
+	-- 0.1.467-remake (owner: "not GET UP [T] only, bring the random % back, now getting up is too fast and too
+	-- free"): T rolls Chance. Chance = Base + WIL x PerWil + Climb x p^Curve (capped at Max), p = 0 at the end of the daze
+	-- .. 1 when the countdown runs out (it climbs only while the countdown runs, so not on a carrier's shoulder): wait
+	-- longer = better odds, but more time for an execute or a bleed-out. WIL 0: 12 % -> 62 %. A failed roll = FAILED,
+	-- still down, T locked FailLock s (OneTry = true: no second try this knockdown, the v0.25.33 rule).
 	Knockdown = { Enabled = true, Seconds = 20, Lock = 1.5, OnTimeout = "die", GetUpHp = 0.2, GetUpHpPerWil = 0.002,
-		GetUpHpMax = 0.5, IFrames = 1.2, ExecuteWindup = 4, ReviveHold = 3, ReviveHp = 0.3 },
+		GetUpHpMax = 0.5, IFrames = 1.2, ExecuteWindup = 4, ReviveHold = 3, ReviveHp = 0.3,
+		Chance = { Base = 0.12, PerWil = 0.001, Climb = 0.5, Curve = 1.2, Max = 0.75 }, OneTry = false, FailLock = 3 },
 	-- 0.1.436-remake (owner, 12 Dec: "a short stun when hit, so they cannot just run away and the combo goes on; no
 	-- infinite stunlock"): Services/HitStunService. A landed blow (not blocked, not a DoT tick) freezes the victim's
 	-- movement, jump, dash, attacks and skills for Seconds (blocking / parrying stays allowed: the way out) and cancels

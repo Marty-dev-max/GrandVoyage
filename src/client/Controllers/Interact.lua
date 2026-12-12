@@ -54,7 +54,7 @@ local function buildPrompt(prompt, inputType)
 	local mine = prompt.Name == "RevivePrompt" and char ~= nil and prompt:IsDescendantOf(char)
 	if mine then
 		-- 0.1.464 (owner): getting up is the T key / GET UP button of the DOWNED screen, never your own Revive prompt
-		-- (0.1.466: the old "Will power N% (one try)" card text is gone from the code too; there is no roll anywhere)
+		-- (0.1.467: the get-up roll and its % live on the DOWNED screen, not on this card)
 		prompt.Enabled = false -- local only: allies still see and hold it
 		return
 	elseif prompt.Name == "RevivePrompt" then

@@ -6902,3 +6902,13 @@ New version notes go at the END of the remake section.
     comment about WillBase / WillHp removed. Grep clean: no "one try" / "Will power" / Will attribute / WillChance /
     math.random in KnockdownService, ExecuteService, MarineService or the DOWNED screen. If the % card still shows,
     that Studio is not on >= 0.1.464 (check the version bottom-right; Rojo connected).
+  * 0.1.467-remake (owner: "not GET UP [T] only, bring the random % back, now getting up is too fast and too free"):
+    the countdown + T press of 0.1.464 stay, and each press is a roll again. KD.GetUpChance = Chance.Base 0.12 +
+    WIL x PerWil 0.001 + Climb 0.5 x p^Curve 1.2, capped at Max 0.75, p = 0 at the end of the 1.5 s daze .. 1 when the
+    20 s countdown runs out (from DownedLeft, so it does not climb on a carrier's shoulder). WIL 0: 12 % -> 34 % halfway
+    -> 62 % at the end; WIL 100: 22 % -> 72 %. Server sets char attribute GetUpChance every 0.25 s (DOWNED screen:
+    button "GET UP [T] 34%", line "Get-up chance 34%, rising as you wait"). A fail: request returns "failed",
+    "FAILED" pop for everyone, the Downed thud + a box shake for you, T locked Knockdown.FailLock 3 s (button
+    "RETRY 3s", server attr GetUpRetryAt refuses earlier presses). Knockdown.OneTry = true switches to the v0.25.33
+    rule: one roll per knockdown, then "NO STRENGTH" until an ally revives you or the countdown ends. Success = the
+    0.1.464 rules (GetUpHp + WIL, 1.2 s i-frames). Ally revive, execute rules and OnTimeout unchanged.

@@ -7027,3 +7027,6 @@ New version notes go at the END of the remake section.
     NPC ship segments / Sea Events / Bay Serpent are unaffected (Whetstone is off Islands.Route; EventSpot keeps
     radius + 200 off any island via SeaZones.NearestIsland). Z-fight audit around it = same groups as before the move.
     Old saves: Charts unlock by island id, so a player who had visited it keeps it known.
+  * 0.1.475-remake (docs only, story consultant session, 19 Dec 2026): `docs/Story-Bible.md` = the living story bible
+    (premise, factions, East Blue Saga arcs by island, 5 Origins, villains, canon spine, risks, gaps G1-G8, next story
+    steps). Plot / character / naming questions are checked against it first. No code or Version change.

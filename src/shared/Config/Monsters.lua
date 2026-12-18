@@ -59,7 +59,7 @@ mob("TombRobber", { name = "Tomb Robber", level = 3, hp = 120, atk = 14, def = 4
 	drops = { { "RelicShard", 0.45, 1, 2 }, { "CompassCharm", 0.01, 1, 1 }, { "Bandana", 0.03, 1, 1 }, { "Tangerine", 0.15, 1, 1 } } })
 -- 0.1.183 (owner): the squad that raided the Inkwell archive (Relic Seeker intro) on sealed orders from the World Government (0.1.186),
 -- camped below the library hill crating the books (quest PR2). Same strength as the Tomb Robbers (Lv 1-5 island).
-mob("NavyRaider", { name = "Navy Raider", level = 3, hp = 120, atk = 14, def = 4, exp = 25, jobExp = 17, beli = { 10, 20 },
+mob("NavyRaider", { name = "Marine Raider", level = 3, hp = 120, atk = 14, def = 4, exp = 25, jobExp = 17, beli = { 10, 20 },
 	style = { shape = "humanoid", color = Color3.fromRGB(60, 90, 170), scale = 1 },
 	drops = { { "RelicShard", 0.45, 1, 2 }, { "MarineBadge", 0.12, 1, 1 }, { "CompassCharm", 0.01, 1, 1 }, { "Tangerine", 0.15, 1, 1 } } })
 -- R5 0.1.28: one mini boss per home island (Islands `minis`), the leader of that island's gang. Lv 5, so a fresh

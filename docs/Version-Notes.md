@@ -7030,3 +7030,17 @@ New version notes go at the END of the remake section.
   * 0.1.475-remake (docs only, story consultant session, 19 Dec 2026): `docs/Story-Bible.md` = the living story bible
     (premise, factions, East Blue Saga arcs by island, 5 Origins, villains, canon spine, risks, gaps G1-G8, next story
     steps). Plot / character / naming questions are checked against it first. No code or Version change.
+  * 0.1.476-remake: Brief A naming debt (Story-Bible G4, owner OK 19 Dec 2026; side-session-notes .../story-gaps/Brief-A-naming.md).
+    - A1: Rumhold chief "Chief Harrow Vane" -> "Chief Harrow Brine" (OriginIslands NPC, Items RumholdEarring, Titles
+      SwornToRumhold, OriginChapters Outlaw ch 1-3 incl. the bare "Vane" lines 261/265/269/286). Harbor Master Vane
+      (Loguetown, main chain) is unchanged. No table is keyed by the chief's name (NPC role id PirateChief).
+    - A2: StoryNames S.Phrases { "Azure East", "East Blue" } (rollback with S.On = false). Islands.SeaName stays the source
+      string; display sites wrap it: Panels FastTravel window title, HeldMap title, init.client welcome banner. Quests tab
+      header = GameConfig.SagaName, quest-complete toast = SagaName .. " complete!", GuildWar banner subtitle via SN.Text.
+      Achievements / Quests / Titles already pass S.Deep. tools/test.luau: S.Text("sail the Azure East") == "sail the East Blue".
+    - A3: player text says "the Marines" (plural verb) / "Marine" (adjective), never "Navy" (~45 strings edited directly, no
+      StoryNames phrase). Ids unchanged: NavyRaider, FiringRange kind Navy / navy cut-out, ending id navy, CapeNavy, NAVY_ROLES.
+      Cutscenes speaker "Marine Officer" in who + whoColor + voices keys. ui_harness mock choice label too.
+    - Baked names (OriginIslands NPC nameplates, WorldBuilder Commissary refuse line): WORLD_VERSION 79 -> 80.
+    - Checks: test.luau (new "naming debt" block scans OriginChapters for Harrow Vane / Navy), selene 0 errors, ui_harness pc +
+      phone clean, dumps have 0 "Azure East" / "Navy" / "Harrow Vane". Renders: story-gaps/0.1.476-A-*.png. Not tested in Studio.

@@ -2832,6 +2832,31 @@ do
 	check(SP:FindFirstChild("Trees", true) ~= nil, "client Trees controller exists")
 	print("  trees + logs (0.1.470):", errors == before)
 end
+-- 0.1.476 Brief A (owner 19 Dec 2026): East Blue through StoryNames, Chief Harrow Brine, no "Navy" in player text
+do
+	local before = errors
+	local SN = req(Shared.Config.StoryNames)
+	if SN.On then
+		check(SN.Text("sail the Azure East") == "sail the East Blue", "Azure East -> East Blue (StoryNames phrase)")
+	end
+	local OC = req(Shared.Config.OriginChapters)
+	local seen = {}
+	local function scan(t)
+		if seen[t] then return end
+		seen[t] = true
+		for _, v in pairs(t) do
+			if type(v) == "string" then
+				check(not v:find("Harrow Vane"), "no Chief Harrow Vane left: " .. v:sub(1, 40))
+				check(not v:find("%f[%w]Navy%f[%W]"), "no Navy in player text: " .. v:sub(1, 40))
+			elseif type(v) == "table" then
+				scan(v)
+			end
+		end
+	end
+	scan(OC)
+	check(ItemDB.Get("RumholdEarring").desc:find("Harrow Brine") ~= nil, "earring desc names Chief Harrow Brine")
+	print("  naming debt (0.1.476):", errors == before)
+end
 print(errors == 0 and "ALL CHECKS PASSED" or ("ERRORS: " .. errors))
 if errors > 0 then
 	process.exit(1)

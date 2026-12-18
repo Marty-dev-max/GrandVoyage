@@ -94,7 +94,7 @@ local function jails()
 	local out = {}
 	for _, part in ipairs(CollectionService:GetTagged("JailCell")) do
 		if part:IsA("BasePart") and part:IsDescendantOf(workspace) then
-			local name = part:GetAttribute("Jail") or "Navy Brig"
+			local name = part:GetAttribute("Jail") or "Marine Brig"
 			out[name] = out[name] or {}
 			table.insert(out[name], part)
 		end
@@ -204,7 +204,7 @@ function MS.Jail(victim, marine)
 	end
 	putInCell(victim, true)
 	R.PlayerService.MarkDirty(victim)
-	local where = jailName or "the Navy jail"
+	local where = jailName or "the Marine jail"
 	R.PlayerService.Notify(victim, string.format("Locked in %s for %ds", where, seconds), "bad")
 	Net.FX("JailDoor", { pos = part and part.Position }, part and part.Position or Vector3.zero, 120)
 	local mp = marine and marine.Parent and R.PlayerService.Profile(marine)
@@ -242,7 +242,7 @@ function MS.Cuff(victim, marine)
 		return false
 	end
 	if not R.InventoryService.RemoveItem(marine, CFG.CuffItem, 1) then
-		R.PlayerService.Notify(marine, "You need Seastone Handcuffs (Navy Commissary)", "bad")
+		R.PlayerService.Notify(marine, "You need Seastone Handcuffs (Marine Commissary)", "bad")
 		return false
 	end
 	if R.KnockdownService.IsDowned(victim) then
@@ -318,7 +318,7 @@ function MS.OnDowned(player, root)
 			return
 		end
 		if not MS.CanCuff(marine, player) then
-			R.PlayerService.Notify(marine, "You need Seastone Handcuffs to arrest a pirate (Navy Commissary)", "bad")
+			R.PlayerService.Notify(marine, "You need Seastone Handcuffs to arrest a pirate (Marine Commissary)", "bad")
 			return
 		end
 		if MS.Cuff(player, marine) then
@@ -349,7 +349,7 @@ function MS.ArrestMob(mob, player)
 		Net.FX("Cuffed", { char = mob.model, seconds = 2.5, mob = true }, mob.root.Position, 250)
 	end
 	local _, jailName = MS.PickCell(mob.root and mob.root.Position)
-	R.PlayerService.Notify(player, string.format("Arrested %s! +%d Merit. Off to %s.", mob.def.name, CFG.ArrestMobMerit, jailName or "the Navy jail"), "good")
+	R.PlayerService.Notify(player, string.format("Arrested %s! +%d Merit. Off to %s.", mob.def.name, CFG.ArrestMobMerit, jailName or "the Marine jail"), "good")
 end
 
 function MS.Start()

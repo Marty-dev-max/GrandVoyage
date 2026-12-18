@@ -810,8 +810,8 @@ CS.List.RelicSeeker = {
 	land = { at = { 0, -21.3 }, look = { 0, 1 } }, -- outside the library door, running on down the hill
 	island = "InkwellIsle",
 	card = { from = 528 },
-	whoColor = { ["Professor Quill"] = Color3.fromRGB(130, 230, 140), ["Navy Officer"] = Color3.fromRGB(130, 170, 255) },
-	voices = { ["Professor Quill"] = { voice = "1", pitch = 0.85, speed = 0.9 }, ["Navy Officer"] = { voice = "2", pitch = 0.9, speed = 0.95 } },
+	whoColor = { ["Professor Quill"] = Color3.fromRGB(130, 230, 140), ["Marine Officer"] = Color3.fromRGB(130, 170, 255) },
+	voices = { ["Professor Quill"] = { voice = "1", pitch = 0.85, speed = 0.9 }, ["Marine Officer"] = { voice = "2", pitch = 0.9, speed = 0.95 } },
 	-- cutscenes v3: a quiet mystery score for the study, dead silence when the candles go out, the chase cue for the
 	-- raid, then the hopeful dawn theme when Quill hands the notebook over
 	music = { { 0, "CutMusicMystery", 1, 2.5 }, { 240, false, 1, 0.6 }, { 288, "CutMusicChase", 1, 0.3 }, { 480, "CutMusicDawn", 1, 2.5 } },
@@ -973,7 +973,7 @@ CS.List.RelicSeeker = {
 		{ -- 6: low angle, the full moon: the Navy raiders in black silhouette (caps), sacks on their shoulders, file over the hill
 			n = 6, from = 408, to = 480, pace = "twos", ones = {}, impact = {},
 			anchor = LIB_FRONT, clock = 22.5, fill = 0, -- 0.1.189: no camera fill (it lit the silhouettes blue)
-			who = "Navy Officer", line = "Orders from the World Government: every page, every rubbing. This history never happened.", lineFrom = 414,
+			who = "Marine Officer", line = "Orders from the World Government: every page, every rubbing. This history never happened.", lineFrom = 414,
 			props = {
 				{ kind = "moon", at = { -4, 30, 170 }, abs = true, yaw = 0, opt = { r = 26 } },
 			},

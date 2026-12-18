@@ -3529,7 +3529,7 @@ end
 
 -- ===================== MAP / FAST TRAVEL =====================
 function Panels.FastTravel()
-	local win = UI.Window("Map", Islands.SeaName, UDim2.fromOffset(1000, 480), T.Ocean, "🗺️", { fullscreen = true })
+	local win = UI.Window("Map", SN.Text(Islands.SeaName), UDim2.fromOffset(1000, 480), T.Ocean, "🗺️", { fullscreen = true })
 	-- the sea strip sits in the middle of the window (full screen used to leave it stuck to the top)
 	-- W1 (owner refs: a chart of only the first sea): the Azure East as it lies in the world: the Crimson Wall down the
 	-- west (left) side, the Doldrums and the Grand Current along the bottom, Backflow Peak in the bottom-left corner.
@@ -6154,7 +6154,7 @@ function Panels.Quests(args)
 					end
 				end
 			end
-			UI.Section(body, "📖", "Azure East Saga", T.Gold, math.min(cur - 1, #QuestsCfg.Main) .. " / " .. #QuestsCfg.Main .. " steps")
+			UI.Section(body, "📖", GameConfig.SagaName, T.Gold, math.min(cur - 1, #QuestsCfg.Main) .. " / " .. #QuestsCfg.Main .. " steps")
 			local chapters, orderIds = {}, {}
 			for i, s in ipairs(QuestsCfg.Main) do
 				if not chapters[s.island] then

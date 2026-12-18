@@ -22,8 +22,8 @@ LW.Aid = {
 	Lines = {
 		Marine = {
 			"Hold fast, Captain! Coming about to help!",
-			"Navy ship to your flank! Leave the brigands to us!",
-			"Run out the guns, lads! A friend of the Navy is under fire!",
+			"Marine ship to your flank! Leave the brigands to us!",
+			"Run out the guns, lads! A friend of the Marines is under fire!",
 		},
 		Pirate = {
 			"Oi! Nobody sinks a friend of ours!",

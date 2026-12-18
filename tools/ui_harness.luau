@@ -353,7 +353,7 @@ State.derived = derived
 -- 0.1.298: a Legends view with an open Origin chapter (choice step) + a finished one, for Quests -> Legends + the tracker card
 State.legends = { active = {}, done = {}, hidden = 3, rewinds = 0, chapters = { origin = "Castaway", next = "Chapter 3 opens at Lv 45",
 	active = { { id = "Ch2_Castaway", n = 2, name = "Which Flag?", icon = "🧭", tier = 2, intro = "Three letters, three flags.", text = "Choose whose letter you answer", step = 4, steps = 4, have = 0, need = 1,
-		choices = { { id = "navy", label = "The Navy" }, { id = "pirate", label = "The Black Flag" }, { id = "own", label = "My own course" } } } },
+		choices = { { id = "navy", label = "The Marines" }, { id = "pirate", label = "The Black Flag" }, { id = "own", label = "My own course" } } } },
 	done = { { id = "Ch2_Outlaw", n = 2, name = "Three Jobs for Rumhold", icon = "🏴", text = "Rumhold owes you.", title = "SwornToRumhold" } } } }
 -- GUI v2 phase C: you lead, two others (HUD party list rows with colour dots, Crew window Party tab with KICK)
 State.party = { { name = "Treezaa2", leader = true, userId = 1527424396 }, { name = "NamiFan", leader = false, userId = 2 }, { name = "SaltyPete", leader = false, userId = 3 } }

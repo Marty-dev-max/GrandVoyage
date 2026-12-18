@@ -27,7 +27,7 @@ S.Shops = {
 		refuse = "Not to you. Get off my island.", -- (unused while open; was said when your standing is Hated, 0.1.176)
 	},
 	Commissary = {
-		name = "Navy Commissary",
+		name = "Marine Commissary",
 		island = "BastionRock",
 		faction = "Marine",
 		icon = "⚓",
@@ -35,7 +35,7 @@ S.Shops = {
 		drop = {},
 		extra = { "SeastoneShackle", "SeastoneCuffs", "CaptainsLog" }, -- F5b: handcuffs for arrests
 		mult = { Ammo_Musket = 0.8, Bandage = 0.8, RepairKit = 0.85, PatchPlanks = 0.85 },
-		refuse = "Navy stores are for friends of the Navy. Move along.", -- 0.1.176: was the pirate line
+		refuse = "Marine stores are for friends of the Marines. Move along.", -- 0.1.176: was the pirate line
 	},
 }
 

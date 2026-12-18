@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Quests = require(Shared.Config.Quests)
 local SN = require(Shared.Config.StoryNames) -- 0.1.368 source-story display names
+local GameConfig = require(Shared.Config.GameConfig) -- 0.1.476 SagaName
 local Islands = require(Shared.Config.Islands)
 local Monsters = require(Shared.Config.Monsters)
 local Rarity = require(Shared.Modules.Rarity)
@@ -246,7 +247,7 @@ function refreshTracker()
 		tracker.Visible = data ~= nil and data.done == true and not Quest.collapsed
 		if tracker.Visible then
 			tChapter.Text = "MAIN QUEST"
-			tTitle.Text = "Azure East complete!"
+			tTitle.Text = GameConfig.SagaName .. " complete!" -- 0.1.476 (Brief A2)
 			tGoal.Text = SN.Text("The Grand Current opens in the next update")
 			tCount.Text = ""
 			tBar.Size = UDim2.fromScale(1, 1)

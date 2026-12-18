@@ -111,7 +111,7 @@ function GW.StartWar()
 	for _, f in ipairs(Islands.Forts) do
 		spawnCore(f)
 	end
-	Net.PushAll("Banner", { title = "GUILD WAR!", subtitle = "The battle for the Azure East forts has begun!" })
+	Net.PushAll("Banner", { title = "GUILD WAR!", subtitle = SN.Text("The battle for the Azure East forts has begun!") })
 	broadcast()
 end
 

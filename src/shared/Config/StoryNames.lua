@@ -244,6 +244,7 @@ S.Phrases = {
 	{ "Epilogue Town", "Loguetown" }, { "Epilogue", "Loguetown" },
 	{ "Inkwell Isle", "Ohara" }, { "Inkwell", "Ohara" },
 	{ "Whetstone Isle", "Shimotsuki Village" }, { "Whetstone", "Shimotsuki Village" },
+	{ "Azure East", "East Blue" }, -- 0.1.476 Brief A2 (owner 19 Dec 2026): the sea name, next to the SagaName "East Blue Saga"
 	{ "Crimson Wall", "Red Line" }, { "Backflow Peak", "Reverse Mountain" }, { "Doldrums", "Calm Belt" },
 	{ "Grand Current", "Grand Line" }, { "Wild Current", "Grand Line" },
 	-- bosses (owner's picks)

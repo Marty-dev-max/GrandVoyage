@@ -111,7 +111,7 @@ T.Haven = {
 		"Cargo, jewels, a captain's spyglass... I don't ask whose it was.",
 	},
 	Commissary = {
-		"Rations, shot, bandages, Seastone. Navy prices for those the Navy trusts.",
+		"Rations, shot, bandages, Seastone. Marine prices for those the Marines trust.",
 		"Sign for it, cadet. Every crate is counted.",
 	},
 	PirateChief = {

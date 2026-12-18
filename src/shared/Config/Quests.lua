@@ -555,12 +555,12 @@ Q.Prologue = {
 	RelicSeeker = chain("RelicSeeker", {
 		{
 			id = "PR2", island = "InkwellIsle", title = "Stolen Archive",
-			dialog = { "Good. Now listen: that was the Navy. No flag, sealed orders from the World Government above them. They want this history gone.", "They are crating the books at their camp below the library hill. Take them back before their ship comes. They fight in drill: block, and parry when they glow." },
-			goal = { kind = "Kill", target = "NavyRaider", count = 5 }, text = "Defeat Navy Raiders",
+			dialog = { "Good. Now listen: that was the Marines. No flag, sealed orders from the World Government above them. They want this history gone.", "They are crating the books at their camp below the library hill. Take them back before their ship comes. They fight in drill: block, and parry when they glow." },
+			goal = { kind = "Kill", target = "NavyRaider", count = 5 }, text = "Defeat Marine Raiders",
 			hint = "Their camp is on the flat ground below the library hill. Click to attack, hold F to block.",
 			at = { spawn = "NavyRaider" }, reward = { beli = 150, exp = 60, job = 40, items = { { "MeatOnBone", 3 } } },
 		},
-		bossStep("RelicSeeker", "The Digger", { "One more: Old Mott the Digger is tearing up the old dig for whatever the Navy missed. He calls his robbers when he's in trouble." }, "Old Mott the Digger",
+		bossStep("RelicSeeker", "The Digger", { "One more: Old Mott the Digger is tearing up the old dig for whatever the Marines missed. He calls his robbers when he's in trouble." }, "Old Mott the Digger",
 			"Old Mott digs in the middle of the dig site."),
 		{
 			id = "PR3", island = "InkwellIsle", title = "Under Daybreak", kit = true,

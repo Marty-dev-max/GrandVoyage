@@ -235,7 +235,7 @@ add("IronHelmet", { name = "Armada Helmet", kind = "Headgear", slot = "headgear"
 add("GlowVisor", { name = "Silent Visor", kind = "Headgear", slot = "headgear", def = 5, WPN = 6, END = 4, reqLevel = 40, slots = 1, price = 45000, refinable = true, rarity = "Epic" })
 add("RingmasterHat", { name = "Ringmaster's Top Hat", kind = "Headgear", slot = "headgear", def = 6, WIL = 6, reqLevel = 28, slots = 1, price = 30000, refinable = true, rarity = "Epic" })
 add("AdmiralCrown", { name = "Armada Crown", kind = "Headgear", slot = "headgear", def = 12, WPN = 5, VIT = 4, reqLevel = 50, slots = 1, price = 120000, refinable = true, rarity = "Legendary" })
-add("CapeNavy", { name = "Navy Captain's Cape", kind = "Accessory", slot = "accessory", VIT = 4, reqLevel = 20, slots = 1, price = 20000, rarity = "Epic" })
+add("CapeNavy", { name = "Marine Captain's Cape", kind = "Accessory", slot = "accessory", VIT = 4, reqLevel = 20, slots = 1, price = 20000, rarity = "Epic" })
 add("CapeGold", { name = "Ringmaster's Cape", kind = "Accessory", slot = "accessory", WIL = 4, WPN = 2, reqLevel = 28, slots = 1, price = 28000, rarity = "Epic" })
 add("CapePurple", { name = "Confetti Cape", kind = "Accessory", slot = "accessory", WIL = 5, reqLevel = 30, slots = 1, price = 30000, rarity = "Epic" })
 add("CapeShadow", { name = "Shadow Cape", kind = "Accessory", slot = "accessory", END = 6, reqLevel = 40, slots = 1, price = 50000, rarity = "Epic" })
@@ -246,7 +246,7 @@ add("ChiefFurMantle", { name = "Chief's Fur Mantle", desc = "Worn by Bandit Chie
 add("LanternShellNecklace", { name = "Lantern-Shell Necklace", desc = "The shell you washed up with. It glows like a ship's lantern at night.", kind = "Accessory", slot = "accessory", WIL = 4, VIT = 3, reqLevel = 45, slots = 1, price = 60000, rarity = "Legendary", icon = "📿" })
 add("Branch167Epaulets", { name = "Branch 167 Epaulets", desc = "From Instructor Halyard's own coat. A lieutenant's gold.", kind = "Accessory", slot = "accessory", VIT = 4, WPN = 3, reqLevel = 45, slots = 1, price = 60000, rarity = "Legendary", icon = "🎖️" })
 add("BlackLedgerCharm", { name = "Black Ledger Charm", desc = "A corner of Old Varn's ledger, bound in iron. Every hunter knows it.", kind = "Accessory", slot = "accessory", WPN = 5, END = 2, reqLevel = 45, slots = 1, price = 60000, rarity = "Legendary", icon = "📓" })
-add("RumholdEarring", { name = "Rumhold Gold Earring", desc = "Chief Harrow Vane's mark: Rumhold's Blade.", kind = "Accessory", slot = "accessory", WPN = 4, END = 3, reqLevel = 45, slots = 1, price = 60000, rarity = "Legendary", icon = "💍" })
+add("RumholdEarring", { name = "Rumhold Gold Earring", desc = "Chief Harrow Brine's mark: Rumhold's Blade.", kind = "Accessory", slot = "accessory", WPN = 4, END = 3, reqLevel = 45, slots = 1, price = 60000, rarity = "Legendary", icon = "💍" })
 add("QuillfeatherPin", { name = "Quill-Feather Pin", desc = "Professor Quill's own feather, for the co-author of the lost pages.", kind = "Accessory", slot = "accessory", WIL = 5, END = 2, reqLevel = 45, slots = 1, price = 60000, rarity = "Legendary", icon = "🪶" })
 add("PamperedShades", { name = "Pampered Shades", desc = "Ensign Velour never takes them off.", kind = "Headgear", slot = "headgear", def = 2, WPN = 3, WIL = 3, reqLevel = 15, slots = 1, price = 8000, refinable = true, rarity = "Rare" })
 -- R5 0.1.28: the home-island mini bosses' pieces (Lv 5, Rare so the drop plays the item reveal)
@@ -339,7 +339,7 @@ local mats = {
 	-- 0.1.238 F5a-2: Elite Marines carry it; a Blacksmith sets it into a weapon's edge (Seastone Edge, Fruits.Seastone.Edge)
 	{ "SeastoneShard", "Seastone Shard", 2500, "Rare", "A chip of sea-blue stone that drinks fruit power. A Blacksmith sets 3 into a weapon's edge: Seastone Edge." },
 	-- F5b (owner): a Marine cuffs a downed pirate with a pair (used up), then the nearest Navy jail (MarineService)
-	{ "SeastoneCuffs", "Seastone Handcuffs", 1500, "Uncommon", "Two heavy Seastone cuffs on a loose chain. A Marine cuffs a downed pirate with a pair (used up): 20 s for their friends to break them, then the nearest Navy jail." },
+	{ "SeastoneCuffs", "Seastone Handcuffs", 1500, "Uncommon", "Two heavy Seastone cuffs on a loose chain. A Marine cuffs a downed pirate with a pair (used up): 20 s for their friends to break them, then the nearest Marine jail." },
 }
 for _, m in ipairs(mats) do
 	add(m[1], { name = m[2], kind = "Material", price = m[3], stack = true, rarity = m[4], desc = m[5] })

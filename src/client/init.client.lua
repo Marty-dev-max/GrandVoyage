@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage.Shared.Modules.Net)
 local Islands = require(ReplicatedStorage.Shared.Config.Islands)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local StoryNames = require(ReplicatedStorage.Shared.Config.StoryNames) -- 0.1.476 the sea's display name
 
 local State = require(script.State)
 local Settings = require(script.Controllers.Settings)
@@ -663,7 +664,7 @@ local function entered()
 	Net.Request("GetState")
 	task.spawn(Net.Request, "GetBossBoard")
 	task.delay(1.5, function()
-		UI.Banner(GameConfig.GameName, GameConfig.SagaName .. "  •  Set sail across the " .. Islands.SeaName .. "!", UI.Theme.Gold, "Legendary")
+		UI.Banner(GameConfig.GameName, GameConfig.SagaName .. "  •  Set sail across the " .. StoryNames.Text(Islands.SeaName) .. "!", UI.Theme.Gold, "Legendary")
 	end)
 end
 if Menu.IsOpen then

@@ -309,7 +309,7 @@ function WS.Choose(player, rob)
 			rep[c.faction] = (rep[c.faction] or 0) + W.Rob.Rep
 		end
 		R.RepService.Add(player, rep)
-		R.PlayerService.Notify(player, "Arrested the welcome party: +" .. M.ArrestGangMerit .. " Merit. They're off to the Navy jail.", "good")
+		R.PlayerService.Notify(player, "Arrested the welcome party: +" .. M.ArrestGangMerit .. " Merit. They're off to the Marine jail.", "good")
 	elseif rob then
 		local p = profileOf(player)
 		local purse = W.Rob.PurseLevel * (p and p.baseLevel or 1) * count

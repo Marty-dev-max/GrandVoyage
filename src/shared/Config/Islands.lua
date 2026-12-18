@@ -165,7 +165,7 @@ local Islands = {
 		id = "BastionRock",
 		origin = "MarineCadet",
 		name = "Bastion Rock",
-		subtitle = "Navy Branch 167", -- 0.1.163 (owner 7 Dec): the Navy base, Branch 167 (was "Cadet Academy")
+		subtitle = "Marine Branch 167", -- 0.1.163 (owner 7 Dec): the Navy base, Branch 167 (was "Cadet Academy")
 		layout = "BastionRock",
 		x = 850, z = -1150, -- 0.1.64 (owner: islands too close): was 720, -820
 		radius = 230, -- 0.1.163: was 150 (Navy Branch 167: the walled harbor; gaps to Whetstone / Smuggler's Hollow > 360 raw)
@@ -236,7 +236,7 @@ local Islands = {
 			{ offset = Vector2.new(76, -58), radius = 20, monster = "TombRobber", count = 5, area = "Old Ruins" },
 			{ offset = Vector2.new(-86, -30), radius = 16, monster = "ForestMonkey", count = 4, area = "Ink Woods" },
 			-- 0.1.183: the archive raid squad below the library hill (quest PR2), flat grass picked in Studio, 50+ studs from NPCs
-			{ offset = Vector2.new(31, 14), radius = 12, monster = "NavyRaider", count = 5, area = "Navy Camp" },
+			{ offset = Vector2.new(31, 14), radius = 12, monster = "NavyRaider", count = 5, area = "Marine Camp" },
 		},
 		minis = { { offset = Vector2.new(76, -58), radius = 4, monster = "TombDigger" } }, -- in the middle of the dig
 	},

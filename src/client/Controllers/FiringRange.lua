@@ -115,7 +115,7 @@ local function setHud()
 	hud.time.TextColor3 = left <= 5 and T.Red or T.Text
 	hud.score.Text = tostring(run.score)
 	local mult = F.Mult(run.streak)
-	hud.streak.Text = run.streak > 0 and string.format("x%.1f  %d IN A ROW", mult, run.streak) or "Shoot pirates. NOT the Navy!"
+	hud.streak.Text = run.streak > 0 and string.format("x%.1f  %d IN A ROW", mult, run.streak) or "Shoot pirates. NOT the Marines!"
 	hud.streak.TextColor3 = run.streak >= F.StreakMax and GOLD or (run.streak > 0 and T.Positive or T.TextMeta)
 	local pre = run.t0 - workspace:GetServerTimeNow()
 	if pre > 0 then
@@ -170,7 +170,7 @@ local function shoot(screenPos, viewport)
 		if d.friendly then
 			VFX.Number(to, string.format("%d  NAVY!", d.pts or 0), T.Red, true)
 			Audio.Play("Bell", { pitch = 0.6 })
-			UI.FloatText("Don't shoot the Navy!", T.Red, UDim2.fromScale(0.5, 0.3))
+			UI.FloatText("Don't shoot the Marines!", T.Red, UDim2.fromScale(0.5, 0.3))
 		elseif d.hit then
 			VFX.Number(to, "+" .. tostring(d.pts), d.head and GOLD or Color3.fromRGB(255, 255, 255), d.head)
 			Audio.Play("ShotHit", { pos = to, pitch = d.head and 1.25 or 1 })
@@ -271,7 +271,7 @@ local function results(d)
 	local lines = {
 		string.format("Hits %d / %d shots  (%d%%)", d.hits or 0, d.shots or 0, acc),
 		string.format("Best streak %d", d.bestStreak or 0),
-		(d.navy or 0) > 0 and string.format("Navy cut-outs shot: %d", d.navy) or "No Navy cut-outs shot",
+		(d.navy or 0) > 0 and string.format("Marine cut-outs shot: %d", d.navy) or "No Marine cut-outs shot",
 	}
 	for i, s in ipairs(lines) do
 		UI.Label(body, s, "Body", { Position = UDim2.fromOffset(24, 172 + (i - 1) * 26), Size = UDim2.new(1, -48, 0, 24) })

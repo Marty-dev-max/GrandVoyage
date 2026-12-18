@@ -196,7 +196,7 @@ end
 R.Ideals = {
 	Freedom = { icon = "🏴", like = "Defying the Marines, a growing bounty", hate = "Siding with the Marines",
 		yes = { "Ha! No flag owns us!", "Let them chase us!", "That's the pirate life!" },
-		no = { "Since when do we bow to the Navy?", "I didn't sign on to be a lapdog." } },
+		no = { "Since when do we bow to the Marines?", "I didn't sign on to be a lapdog." } },
 	Order = { icon = "⚖️", like = "Sinking pirates, sparing and arresting", hate = "Robbing honest ships, harming towns",
 		yes = { "Justice is served.", "The seas are safer for it.", "Well done, Captain." },
 		no = { "That was a merchant, Captain!", "Honest folk, robbed. I don't like it." } },

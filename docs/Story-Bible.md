@@ -153,6 +153,10 @@ Rules for using it:
 - Do not borrow the source's "erased century" / ancient-weapon plot shape: our secret is a MAP (sea roads), which
   also gives sea 2 gameplay (Tide Needle routes, hidden islands).
 
+The WG's mark in sea 1 (approved 19 Dec 2026): **Sealed Orders**. They carry no signature, only a wax **ring seal with
+three waves** inside. Every arc boss carries one; the sixth holds your mentor at Loguetown. Never a crown, because the
+Tidecrown Sovereign stays out of canon (R3).
+
 Smaller canon facts already established:
 - Rowan pulled the Castaway out of the surf by the lighthouse rocks; 30 years at sea.
 - Branch 167 is honest at the top (Halyard); Shells Town's garrison is rogue (`Factions.Rogue`).
@@ -203,6 +207,26 @@ respect.
 ---
 
 ## 9. Open threads and gaps (found 19 Dec 2026)
+
+**Status (19 Dec 2026): the owner approved G1, G2 and G4 (the coordinator calls G4 "G3 naming debt"). Briefs were sent
+to the build lanes. They live in `side-session-notes/local_25e1b22f-.../story-gaps/`:**
+- **G4 naming -> lane story-names** (`Brief-A-naming.md`):
+  - Rumhold's chief becomes **Chief Harrow Brine**.
+  - `{ "Azure East", "East Blue" }` is added to the StoryNames phrases, and the hard-coded strings use `SagaName` /
+    `StoryNames.Text`.
+  - Player text says **Marines** / Marine, never "Navy".
+- **G1 + G2 -> lane starter-quests** (`Brief-B-boss-climax-finale.md`):
+  - Phase 1 (G1) adds a "Defeat <boss>" step plus a Sea Chart Piece per arc: Axe-Arm Captain, Confetti, Silent Claw,
+    Don Kriex, Sawtooth. It also adds a Sealed Order clue line per boss (a wax **ring seal with three waves**, the WG's
+    faceless mark, never a crown), with a save v6 migration by step id.
+  - Phase 2 (G2) adds a Sealed Orders list and the Loguetown finale E06-E09 after the Trials:
+    1. Vane's notice.
+    2. Clear the Mist Soldiers.
+    3. Beat the Mist Commodore.
+    4. Free your Origin mentor on the platform: Rowan / Halyard / Old Gaff / Rattle Jack / Quill.
+  - In the finale the Commodore reads the order and says "Climb, then. Find out who signs these." The player gets the
+    First Sea Chart and the title "Breaker of Seals". The Red Line gate stays on E05.
+- Mark each one "done in 0.1.N" here when its lane ships.
 
 | # | Gap | Evidence | Size |
 |---|---|---|---|
@@ -261,3 +285,9 @@ Implementation briefs for any of these are written on request (owner approval fi
 ## Change log
 
 - 19 Dec 2026: first version (consultant session, 0.1.475-remake).
+- 19 Dec 2026: the owner approved G1, G2 and G4 (naming). Build briefs were sent to lanes story-names and starter-quests
+  (sec 9 status). New canon:
+  - The Sealed Order ring seal (three waves).
+  - The Rumhold chief is Chief Harrow Brine.
+  - Player text uses "Marines" only.
+  - The finale mentors are listed by Origin.

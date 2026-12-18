@@ -129,6 +129,10 @@ local function checkItem(player, p, it, currency, used)
 	if price < 1 or price > mcfg.MaxPrice then
 		return nil, "Invalid price"
 	end
+	local kdef = ItemDB.ForEntry(entry)
+	if kdef and kdef.key then
+		return nil, kdef.name .. " can't be traded" -- 0.1.477: story key items stay with you (Sea Chart Piece...)
+	end
 	if currency == "pearls" then
 		local def = ItemDB.Get(entry.id)
 		-- v0.25.42 (owner): the developer can list fresh items to test Gem stalls (no 24 h trade lock)

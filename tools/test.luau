@@ -432,7 +432,7 @@ do
 		local T13 = Quests.ById.T13
 		check(Quests.ById.T11 == nil and Quests.ById.T12 == nil, "T11 / T12 still in the chain")
 		check(T13.index == Quests.ById.T10S.index + 1 and Quests.TutorialEnd == Quests.ById.T10S.index, "T13 should follow T10S, TutorialEnd = T10S")
-		check(Quests.SaveVersion == 5, "quest SaveVersion should be 5")
+		check(Quests.SaveVersion >= 5, "quest SaveVersion should be 5 or later")
 		local function mig(step, v)
 			return QS.QuestOf({ quest = { step = step, progress = 3, v = v } }).step
 		end
@@ -477,6 +477,62 @@ do
 		check(back and back.id ~= Quests.Events.BaySerpent.id, "the chain step did not come back after the event")
 		check(not QS.EndEvent(pl, "BaySerpent", true), "an ended event ended twice")
 		print("  quest v5 + conch + event:", errors == e0)
+
+		-- 0.1.477 (Brief B G1): 5 island boss steps, Sealed Orders, Sea Chart Piece, v6 migration by step id
+		local e6 = errors
+		local V5 = Quests.MainIdsV5
+		check(Quests.SaveVersion >= 6, "quest SaveVersion should be 6 or later")
+		local bossAfter = { C06B = "C06", M05B = "M05", H04B = "H04", B04B = "B04", K04B = "K04" }
+		local bossOf = { C06B = "AxeCaptain", M05B = "CaptainConfetti", H04B = "SilentClaw", B04B = "ArmadaAdmiral", K04B = "SawtoothOverlord" }
+		for id, after in pairs(bossAfter) do
+			local s = Quests.ById[id]
+			check(s and s.index == Quests.ById[after].index + 1, id .. " should come right after " .. after)
+			check(s and s.goal.kind == "Kill" and s.goal.target == bossOf[id] and s.goal.count == 1, id .. " should be a boss kill")
+			check(s and s.at and s.at.boss == s.island and Islands.ById[s.island].boss.id == bossOf[id], id .. " quest mark should point at its island's boss")
+			local got = false
+			for _, it in ipairs(s and s.reward.items or {}) do
+				got = got or (it[1] == "SeaChartPiece" and it[2] == 1)
+			end
+			check(got, id .. " should pay a Sea Chart Piece")
+			check(Monsters[bossOf[id]] ~= nil, id .. " boss monster missing")
+			local nx = Quests.Main[s.index + 1]
+			check(nx and nx.id == Quests.SealedShow[id] and nx.goal.kind == "Reach", id .. " Sealed Order should open the next Reach step")
+			check(nx and nx.dialog[1] == "(" .. Quests.SealedOrders[id] .. ")" and nx.dialog[2] == Quests.SealedReact[id], id .. " Sealed Order lines not prepended")
+			check(not string.find(string.lower(Quests.SealedOrders[id]), "crown"), id .. " seal must never be a crown")
+		end
+		check(#Quests.SealedOrderList == 5, "5 Sealed Orders in phase 1")
+		local piece = ItemDB.Get("SeaChartPiece")
+		check(piece and piece.key and piece.stack and (piece.price or 0) == 0, "SeaChartPiece should be a stackable key item")
+		local IM = req(Shared.Modules.ItemModels)
+		check(IM.RECIPE.SeaChartPiece ~= nil, "SeaChartPiece has no ItemModels recipe")
+		-- every v5 step (and v5 finished) lands on the same id, keeps progress, and owes one piece per boss step passed
+		for step = 1, #V5 + 1 do
+			local q = QS.QuestOf({ quest = { step = step, progress = 2, v = 5 } })
+			local want = V5[step] and Quests.ById[V5[step]].index or Quests.ById.E05.index + 1
+			check(q.step == want and q.v == Quests.SaveVersion, "v5 step " .. step .. " moved to " .. tostring(q.step) .. ", want " .. want)
+			check(q.progress == (V5[step] and 2 or 0), "v5 step " .. step .. " progress")
+			local owed = 0
+			for id in pairs(bossAfter) do
+				if Quests.ById[id].index < want then
+					owed += 1
+				end
+			end
+			check((q.chartBack or 0) == owed, "v5 step " .. step .. " chartBack " .. tostring(q.chartBack) .. ", want " .. owed)
+		end
+		check(QS.QuestOf({ quest = { step = Quests.ById.C06B.index, progress = 0, v = Quests.SaveVersion } }).chartBack == nil, "a v6 save got a backfill")
+		-- the backfill pays pieces once
+		local done5 = { quest = { step = #V5 + 1, progress = 0, v = 5 }, unlocked = {} }
+		QS.QuestOf(done5)
+		local bag6 = {}
+		QS.Init({
+			PlayerService = { Profile = function() return done5 end, MarkDirty = function() end, GiveExp = function() end, AddBeli = function() return true end, Notify = function() end },
+			InventoryService = { AddItem = function(_, id, n) bag6[id] = (bag6[id] or 0) + n end, Count = function(_, id) return bag6[id] or 0 end },
+			PearlService = { Earn = function() end },
+			AffinityService = { OnQuestStep = function() end, Event = function() end },
+		})
+		check(QS.PayChartBack(pl, done5) and bag6.SeaChartPiece == 5 and done5.quest.chartBack == nil, "finished v5 save should get 5 pieces")
+		check(not QS.PayChartBack(pl, done5) and bag6.SeaChartPiece == 5, "chart backfill paid twice")
+		print("  quest v6 boss steps + sealed orders + migration:", errors == e6)
 	end
 end
 -- 9) U5 island events + Echo Conch: config items exist, raiders come from the island's own grounds, a saved

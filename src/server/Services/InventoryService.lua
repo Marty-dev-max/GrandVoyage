@@ -1155,6 +1155,9 @@ local function setup()
 		if not def then
 			return false
 		end
+		if def.key then
+			return false, "You can't sell that" -- 0.1.477: story key items (Sea Compass, Echo Conch, Sea Chart Piece...)
+		end
 		if not R.WorldBuilder.NearNPC(player, "Shop") then
 			return false, "Stand near a shop"
 		end

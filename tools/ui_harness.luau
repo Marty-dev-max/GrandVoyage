@@ -940,6 +940,16 @@ do
 	player:SetAttribute("RepTier_Town", nil)
 	step("CloseAll", UI.CloseAll)
 end
+-- 0.1.477 (Brief B G1): the quest tracker on an island boss step (C06B, Axe-Arm Captain)
+do
+	local QC = req(Shared.Config.Quests)
+	local c06b = QC.ById.C06B
+	if step("Quest.BossStep", function()
+		Quest.OnQuest({ step = c06b.index, total = #QC.Main, progress = 0, id = "C06B", speaker = "Lieutenant Pell" })
+	end) then
+		snapshot("quest_tracker_c06b")
+	end
+end
 -- U7: the Informant window (no dig yet, then with an X marked)
 do
 	local NTk = mod("Controllers.NpcTalk")

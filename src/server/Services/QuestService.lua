@@ -86,6 +86,28 @@ local function questOf(p)
 		end
 		q.v = 5
 	end
+	if q.v < 6 then
+		-- v6 (0.1.477, Brief B G1): 5 island boss steps went in. Move by step id (Quests.MainIdsV5), keep progress; a
+		-- finished chain stays finished (the step after E05). Boss steps you are already past owe you their Sea Chart
+		-- Piece: quest.chartBack, paid once by QS.Check when the bag is ready
+		local old = Quests.MainIdsV5
+		if q.step <= #old then
+			local s = Quests.ById[old[q.step]]
+			q.step = s and s.index or q.step
+		else
+			q.step = Quests.ById.E05.index + 1
+			q.progress = 0
+		end
+		local owed = 0
+		for _, id in ipairs(Quests.SealedOrderList) do
+			local b = Quests.ById[id]
+			if b and b.index and b.index < q.step then
+				owed += 1
+			end
+		end
+		q.chartBack = owed > 0 and owed or nil
+		q.v = 6
+	end
 	return q
 end
 QS.QuestOf = questOf -- (tools/test.luau: save migration)
@@ -315,6 +337,22 @@ function QS.GiveConch(player, p, intro)
 			end
 		end)
 	end
+	return true
+end
+
+-- 0.1.477 (v6 migration): the Sea Chart Pieces of boss steps a save had already passed when they went in. Pieces
+-- only (no beli / exp); the flag is cleared in the same call, so it pays once.
+function QS.PayChartBack(player, p)
+	local q = questOf(p)
+	local n = tonumber(q.chartBack) or 0
+	if n <= 0 then
+		q.chartBack = nil
+		return false
+	end
+	q.chartBack = nil
+	R.InventoryService.AddItem(player, "SeaChartPiece", n)
+	R.PlayerService.MarkDirty(player)
+	Net.Push(player, "Loot", { items = { { id = "SeaChartPiece", qty = n } } })
 	return true
 end
 
@@ -616,6 +654,9 @@ function QS.Check(player)
 	local s = p and stepOf(p)
 	if p and not p.conchGift then
 		QS.GiveConch(player, p, true) -- 0.1.430: saves already past Daybreak get the Echo Conch (once) + Rowan's intro
+	end
+	if p then
+		QS.PayChartBack(player, p)
 	end
 	if p and tutorialCheck(player, p, s) then
 		return

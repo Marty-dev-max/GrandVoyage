@@ -213,6 +213,15 @@ Q.Main = {
 		at = { spawn = "MarineRifleman" }, reward = { beli = 1200, exp = 2200, job = 1100 },
 	},
 	{
+		-- G1 (0.1.477, Brief B): each island's own boss is the climax of its chapter (party damage counts: every
+		-- contributor gets the Kill event in MonsterService rewards()); it drops a Sea Chart Piece + a Sealed Order
+		id = "C06B", island = "ConchBay", title = "The Axe Comes Down",
+		dialog = { "That's the last of the riflemen. Only the Axe-Arm Captain is left, in the garrison yard. He answers to nobody. Let's change that." },
+		goal = { kind = "Kill", target = "AxeCaptain", count = 1 }, text = "Defeat the Axe-Arm Captain",
+		hint = "He swings slow and hard: dash out when the axe glows. Party damage counts. He comes back 8 min after he falls.",
+		at = { boss = "ConchBay" }, reward = { beli = 1200, exp = 2640, job = 1320, items = { { "SeaChartPiece", 1 } } },
+	},
+	{
 		id = "C07", island = "ConchBay", title = "Circus Lights",
 		dialog = { "Word is a circus gang took over Marmalade Town to the south-west. Go see what's happening." },
 		goal = { kind = "Reach", target = "Marmalade" }, text = "Reach Marmalade Town",
@@ -252,6 +261,13 @@ Q.Main = {
 		at = { spawn = "CircusLion" }, reward = { beli = 2500, exp = 8000, job = 4000, items = { { "TidecoreShard", 1 } } },
 	},
 	{
+		id = "M05B", island = "Marmalade", title = "Curtain Call",
+		dialog = { "The lions are back in their cages. Captain Confetti is still in the Big Top, taking bows nobody asked for. Bring the curtain down." },
+		goal = { kind = "Kill", target = "CaptainConfetti", count = 1 }, text = "Defeat Captain Confetti",
+		hint = "He splits apart and comes back together: hit the biggest piece. Party damage counts. He comes back 9 min after he falls.",
+		at = { boss = "Marmalade" }, reward = { beli = 2500, exp = 9600, job = 4800, items = { { "SeaChartPiece", 1 } } },
+	},
+	{
 		id = "M06", island = "Marmalade", title = "Up the Slope",
 		dialog = { "Thank you, sailor! North-west of here there's a quiet village on a hill. Too quiet, some say." },
 		goal = { kind = "Reach", target = "Honeyslope" }, text = "Reach Honeyslope Village",
@@ -282,6 +298,13 @@ Q.Main = {
 		dialog = { "The claw-cats guard the cliffs behind the manor. Be careful." },
 		goal = { kind = "Kill", target = "ClawCat", count = 8 }, text = "Defeat Claw Cats",
 		at = { spawn = "ClawCat" }, reward = { beli = 4000, exp = 20000, job = 10000, items = { { "TidecoreShard", 2 } } },
+	},
+	{
+		id = "H04B", island = "Honeyslope", title = "Quiet as Fog",
+		dialog = { "The claw-cats are gone, but their captain is not. Silent Claw Captain walks the manor cliffs at night. Please, stop him." },
+		goal = { kind = "Kill", target = "SilentClaw", count = 1 }, text = "Defeat Silent Claw Captain",
+		hint = "He strikes from behind: keep moving and watch for the glow. Party damage counts. He comes back 10 min after he falls.",
+		at = { boss = "Honeyslope" }, reward = { beli = 4000, exp = 24000, job = 12000, items = { { "SeaChartPiece", 1 } } },
 	},
 	{
 		id = "H05", island = "Honeyslope", title = "Smell of Dinner",
@@ -316,6 +339,14 @@ Q.Main = {
 		at = { sea = true }, reward = { beli = 9000, exp = 45000, job = 22000, items = { { "TreasureMap", 1 } } },
 	},
 	{
+		-- (B04 is a Sink step: the rewards follow B03, the last Kill step, as the brief says)
+		id = "B04B", island = "Barracuda", title = "Pride of the Armada",
+		dialog = { "Three ships down, and " .. BOSS.ArmadaAdmiral.full .. " himself is out there on his flagship, shouting at the sea. Sink his pride, sailor. The kitchen is counting on you." },
+		goal = { kind = "Kill", target = "ArmadaAdmiral", count = 1 }, text = "Defeat " .. BOSS.ArmadaAdmiral.full,
+		hint = "He fights at sea by the restaurant: fight from your deck. Party damage counts. He comes back 12 min after he falls.",
+		at = { boss = "Barracuda" }, reward = { beli = 6000, exp = 45600, job = 22800, items = { { "SeaChartPiece", 1 } } },
+	},
+	{
 		id = "B05", island = "Barracuda", title = "Tangerine Breeze",
 		dialog = { "You've a good appetite for trouble. The Mikan Isles are next. Watch out for the sharkfolk." },
 		goal = { kind = "Reach", target = "Mikan" }, text = "Reach the Mikan Isles",
@@ -346,6 +377,13 @@ Q.Main = {
 		dialog = { "The octopus brutes guard the park gate." },
 		goal = { kind = "Kill", target = "OctofolkBrute", count = 8 }, text = "Defeat Octofolk Brutes",
 		at = { spawn = "OctofolkBrute" }, reward = { beli = 12000, exp = 85000, job = 42000, items = { { "TidecoreShard", 3 } } },
+	},
+	{
+		id = "K04B", island = "Mikan", title = "The Last Tax",
+		dialog = { "The gate is open. Sawtooth sits in his palace counting our tangerines. Today he pays us back." },
+		goal = { kind = "Kill", target = "SawtoothOverlord", count = 1 }, text = "Defeat Sawtooth",
+		hint = "Stay out of his charge line, then hit him while he turns. Party damage counts. He comes back 13 min after he falls.",
+		at = { boss = "Mikan" }, reward = { beli = 12000, exp = 102000, job = 50400, items = { { "SeaChartPiece", 1 } } },
 	},
 	{
 		id = "K05", island = "Mikan", title = "Last Harbor",
@@ -387,6 +425,53 @@ Q.Main = {
 		hint = "Open Quests -> Story to see the trials board. Each trial pays a big EXP reward on its own.",
 		at = { island = "Epilogue" }, reward = { beli = 50000, items = { { "TreasureWood", 1 } } },
 	},
+}
+
+-- G1/G2 (0.1.477, Brief B, Story Bible sec 6): every island boss carried a Sealed Order: no signature, only a wax ring
+-- seal with three waves (never a crown). Keyed by the boss step that hands it over. Each one opens the next "Reach"
+-- step's dialog (SealedShow: boss step -> that step), then the island guide reacts (SealedReact), then the step's own
+-- lines. Phase 2 lists the same strings in Quests -> Story.
+Q.SealedOrders = {
+	C06B = "SEALED ORDER: Sell the outpost's spare powder to the bearer. Ask no names. Payment by gull.",
+	M05B = "SEALED ORDER: Keep the town in its tent and the Marines busy chasing clowns. No ship leaves Marmalade.",
+	H04B = "SEALED ORDER: Buy the hill, buy the harbor. Old charts found in the manor go to the bearer, unread.",
+	B04B = "SEALED ORDER: Powder for the Armada, paid in full. In return, sink any ship that carries tide-script charts.",
+	K04B = "SEALED ORDER: The grove tax goes to the bearer each month. The patrol has been paid to look the other way.",
+}
+Q.SealedOrderList = { "C06B", "M05B", "H04B", "B04B", "K04B" } -- (in story order; phase 2 adds the finale's)
+Q.SealedShow = { C06B = "C07", M05B = "M06", H04B = "H05", B04B = "B05", K04B = "K05" }
+Q.SealedReact = {
+	C06B = "No signature. Just a ring of wax with three waves in it. Whoever pays in that seal, it isn't the Marines. Keep it.",
+	M05B = "He was PAID to scare us? ...The same ring seal. Three waves. Take it, I never want to see it again.",
+	H04B = "I know that seal. I saw it on a ship long ago, before I kept house. ...Don't ask me more. Not yet.",
+	B04B = "Who pays a warlord to drown MAPS? Three waves again. Something stinks worse than my fish stock.",
+	K04B = "Five islands, one seal. Somebody big is buying this whole sea, one bully at a time.", -- (the pattern beat: last)
+}
+do
+	local byId = {}
+	for _, s in ipairs(Q.Main) do
+		byId[s.id] = s
+	end
+	for boss, show in pairs(Q.SealedShow) do
+		local s = byId[show]
+		local lines = { "(" .. Q.SealedOrders[boss] .. ")", Q.SealedReact[boss] }
+		for _, l in ipairs(s.dialog) do
+			table.insert(lines, l)
+		end
+		s.dialog = lines
+	end
+end
+
+-- 0.1.477 (v6 save migration, by step id): the chain as it was in SaveVersion 5, before the G1 boss steps went in.
+-- QuestService.questOf maps a v5 q.step to the same id in today's Q.Main. Never edit this list.
+Q.MainIdsV5 = {
+	"T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T09B", "T10", "T10S", "T13",
+	"C01", "C02", "C03", "C04", "C05", "C06", "C07",
+	"M01", "M02", "M03", "M04", "M05", "M06",
+	"H01", "H02", "H03", "H04", "H05",
+	"B01", "B02", "B03", "B04", "B05",
+	"K01", "K02", "K03", "K04", "K05",
+	"E01", "E02", "E03", "E04", "E05",
 }
 
 -- R5 (0.1.27): a short prologue on each Origin's home island (World/OriginIslands), played before the Daybreak
@@ -592,8 +677,10 @@ Q.ProOld = {
 Q.TutorialEnd = 12 -- steps 1..12 are the Daybreak tutorial (skippable; 0.1.394: +1 for "A Ship of Your Own";
 -- 0.1.430: -2, Set Sail + the Bay Serpent left the chain)
 -- quest save version: v2 inserted T12 (Bay Serpent) before "Next Port: Conch Bay" (QuestService migrates old saves)
-Q.SaveVersion = 5 -- v2: Bay Serpent step inserted at 12; v3: Boar Hunt inserted at 10; v4: Buy a ship at 12 (0.1.394);
+Q.SaveVersion = 6 -- v2: Bay Serpent step inserted at 12; v3: Boar Hunt inserted at 10; v4: Buy a ship at 12 (0.1.394);
 -- v5 (0.1.430): steps 13 (Set Sail) + 14 (Bay Serpent) removed: a save on either lands on "Reach Conch Bay" (13)
+-- v6 (0.1.477): 5 island boss steps (C06B M05B H04B B04B K04B) inserted; saves move by step id (Q.MainIdsV5), a
+-- finished chain stays finished, boss steps already passed are owed their Sea Chart Piece (quest.chartBack)
 
 -- 0.1.430 (owner): in-the-moment quests that pop up over the current step and give it back when they end. Not in
 -- Q.Main, not saved (QuestService keeps them per session). BaySerpent = the first-sail serpent (BossService

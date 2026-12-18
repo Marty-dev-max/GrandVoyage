@@ -411,6 +411,11 @@ add("RowanCompass", { name = "Rowan's Old Compass", kind = "Material", price = 0
 -- BASIC set: talk to one player at a time (filtered whispers) and order potions / ammo from anywhere (EchoConchService)
 add("EchoConch", { name = "Echo Conch", kind = "Material", price = 0, stack = true, rarity = "Epic", key = true,
 	desc = "A tiny hermit crab in a horn-shaped shell. Talk into it to reach one sailor anywhere on this sea, or call a shop for supplies. It rings when someone calls you." })
+-- G1 (0.1.477, Brief B): each island boss of the main chain (Config/Quests C06B M05B H04B B04B K04B) carried a torn
+-- chart piece with its Sealed Order. A collection only (never a gate); key = no sell, no stall (InventoryService
+-- ShopSell, MarketService checkItem). Phase 2 (E09) turns six of them into the First Sea Chart.
+add("SeaChartPiece", { name = "Sea Chart Piece", kind = "Material", price = 0, stack = true, rarity = "Rare", key = true,
+	desc = "A torn piece of an old sea chart, marked in tide-script. Six pieces make a chart of roads no one sails anymore." })
 
 -- ===== Cursed Fruits (uneaten: tradable items) =====
 local Fruits = require(script.Parent.Fruits)

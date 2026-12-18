@@ -7044,3 +7044,23 @@ New version notes go at the END of the remake section.
     - Baked names (OriginIslands NPC nameplates, WorldBuilder Commissary refuse line): WORLD_VERSION 79 -> 80.
     - Checks: test.luau (new "naming debt" block scans OriginChapters for Harrow Vane / Navy), selene 0 errors, ui_harness pc +
       phone clean, dumps have 0 "Azure East" / "Navy" / "Harrow Vane". Renders: story-gaps/0.1.476-A-*.png. Not tested in Studio.
+  * 0.1.477-remake (Brief B phase 1 = Story Bible gap G1, owner approved 19 Dec 2026): every arc gets a climax. Q.Main
+    gains 5 island boss steps right after each island's last kill step: C06B Axe-Arm Captain, M05B Captain Confetti,
+    H04B Silent Claw Captain, B04B Don Kriex (at sea; B04 is a Sink step, rewards follow B03), K04B Sawtooth. Goal
+    Kill <boss> x1 (MonsterService rewards() already sends the Kill to every damage contributor = party counts),
+    `at = { boss = <island> }` (client Quest.targetOf already had it: the island's boss offset, the sea spot for atSea),
+    hint names the tell + "Party damage counts. It comes back N min after it falls." Rewards: beli = the kill step
+    before, exp / job x1.2, + 1 `SeaChartPiece` (new key item, Config/Items; ItemModels "scroll" recipe with
+    `torn = true`; icon reuses the map icon). Sealed Orders (Story Bible sec 6, the WG's faceless mark = a wax ring seal
+    with three waves, never a crown): `Q.SealedOrders[bossStepId]` (one table, phase 2 lists them in Quests -> Story),
+    `Q.SealedShow` (boss step -> the next Reach step) and `Q.SealedReact` (the guide's line); a block after Q.Main
+    prepends "(<order>)" + reaction to C07 / M06 / H05 / B05 / K05 dialogs. Save v6: `Q.MainIdsV5` = the literal v5
+    chain (never edit); QuestService.questOf maps q.step by id (progress kept), a finished chain -> E05.index + 1 (= the
+    first finale step once phase 2 appends E06), and sets `quest.chartBack` = boss steps already passed;
+    `QS.PayChartBack` (called from QS.Check) grants that many pieces once, pieces only. Key items (`def.key`: Sea Compass,
+    Echo Conch, Rowan's Compass, Sea Chart Piece) can no longer be shop-sold (InventoryService ShopSell) or put in a
+    stall (MarketService checkItem); there is no other trade path for items. Index users re-checked: all read
+    `s.index` / `ById` (rebuilt from Q.Main at load) or iterate Q.Main, so the inserts move nothing else; TutorialEnd
+    (T10S) unchanged. test.luau: every v5 step 1..47 lands on the same id with progress, chartBack = bosses passed,
+    backfill pays once. Harness snapshot `quest_tracker_c06b` (render in story-gaps/G1-quest_tracker_c06b.png). No
+    Studio test (tests paused); 0.1.476 was left to the story-names lane (Brief A).

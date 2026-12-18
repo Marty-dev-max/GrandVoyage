@@ -89,7 +89,8 @@ Faction standing system: `Config/Factions` (Marine / Pirate / Town, -100..100, H
 ## 4. The East Blue Saga, arc by arc
 
 Current shape of every island chapter in `Config/Quests` Q.Main: **talk to the guide -> kill 2-4 grunt packs -> one
-system lesson -> "Reach the next island"**. The island boss is NOT a step of the chain (see gap G1). Each row below
+system lesson -> defeat the island boss -> "Reach the next island"**. The boss step came with G1 (0.1.477); it hands
+over a Sea Chart Piece and a Sealed Order (sec 6). Each row below
 gives what exists, then the dramatic beat the arc should carry (the "spine" column is the recommendation, sec 9).
 
 | # | Arc (island) | Bully / boss (Lv) | Grunts | What the chain does now | Arc beat it should land | Spine clue (proposed) |
@@ -157,6 +158,17 @@ The WG's mark in sea 1 (approved 19 Dec 2026): **Sealed Orders**. They carry no 
 three waves** inside. Every arc boss carries one; the sixth holds your mentor at Loguetown. Never a crown, because the
 Tidecrown Sovereign stays out of canon (R3).
 
+The five arc orders (in game since 0.1.477, `Config/Quests` Q.SealedOrders; each opens the next island's first
+dialog, then the guide reacts):
+
+| Boss step | Order | Guide reaction (who) |
+|---|---|---|
+| C06B Axe-Arm Captain | Sell the outpost's spare powder to the bearer. Ask no names. Payment by gull. | Pell: no signature, a ring of wax with three waves; not the Marines |
+| M05B Captain Confetti | Keep the town in its tent and the Marines busy chasing clowns. No ship leaves Marmalade. | Biscuit: he was PAID to scare us |
+| H04B Silent Claw Captain | Buy the hill, buy the harbor. Old charts found in the manor go to the bearer, unread. | Clove: saw that seal on a ship long ago ("not yet": a future hook) |
+| B04B Don Kriex | Powder for the Armada, paid in full. In return, sink any ship that carries tide-script charts. | Gusto: who pays a warlord to drown MAPS? |
+| K04B Sawtooth | The grove tax goes to the bearer each month. The patrol has been paid to look the other way. | Rind: five islands, one seal; somebody is buying this whole sea |
+
 Smaller canon facts already established:
 - Rowan pulled the Castaway out of the surf by the lighthouse rocks; 30 years at sea.
 - Branch 167 is honest at the top (Halyard); Shells Town's garrison is rogue (`Factions.Rogue`).
@@ -187,6 +199,9 @@ Smaller canon facts already established:
 | Commodore Smokar | MistCommodore | 72 | Loguetown | The honest wall: final boss of the saga |
 | Leviathan | Leviathan | 99 | Calm Belt | "Not yet" |
 | Origin secrets: Saltjaw, 'Gullet' Jim, Rook of the Red Ledger, Turnkey Brask, Moss-Backed Guardian (Lv 12-20); Captain Hollowmere, Commodore Brasswell, Old Varn, Quartermaster Silt, Ink Sentinel (Lv 50-60) | (secret on a base mob) | | chapter steps | Each Origin's personal villains |
+
+Since 0.1.477 (G1) the five arc bosses Axe-Arm Captain, Captain Confetti, Silent Claw Captain, Don Kriex and Sawtooth
+are main-chain steps ("Defeat <boss>", party damage counts) and each carries a Sealed Order (sec 6).
 
 Role rule for new bosses: every island boss must have (1) a petty want, (2) a victim the player met first, (3) one
 line that shows his link to the spine. Bosses who are walls, not villains (Hawk Eye, Smokar, Ironreed) speak with
@@ -230,7 +245,7 @@ to the build lanes. They live in `side-session-notes/local_25e1b22f-.../story-ga
 
 | # | Gap | Evidence | Size |
 |---|---|---|---|
-| **G1** | **No arc has a climax.** The island boss is never a step of the main chain; each chapter ends with "Reach <next island>". Bosses are optional farm targets. | `Config/Quests` Q.Main: C01-C07, M01-M06, H01-H05, B01-B05, K01-K05, E01-E05 have no boss kill | high |
+| **G1** (done in 0.1.477) | **No arc has a climax.** The island boss is never a step of the main chain; each chapter ends with "Reach <next island>". Bosses are optional farm targets. | `Config/Quests` Q.Main: C01-C07, M01-M06, H01-H05, B01-B05, K01-K05, E01-E05 have no boss kill | high |
 | **G2** | **No saga spine in the main chain.** The WG / tide-script / shell crest / ledger / powder threads live only in Origin chapters; a player who skips them sees no mystery. Loguetown's end is a level gate (Trials + Lv 70), not a story event. | sec 5, sec 6 | high |
 | **G3** | Villains are never introduced before you reach them (no posters, rumours, ambushes, cutaways). | guide dialogs name them once, in the first step | medium |
 | **G4** | **Done in 0.1.476** (Brief A: Chief Harrow Brine, East Blue via StoryNames, Marines everywhere). Naming debt: two "Vane"s (Harbor Master Vane on Loguetown, Chief Harrow Vane on Rumhold; Castaway Ch3 ends at the first); "Azure East" still in player text (Quests tab header, quest-complete toast, achievements, Rowan's T01) while the saga is "East Blue Saga"; "Navy" and "Marines" both used. | Quest.lua:249, Panels.lua:6157, Achievements.lua, Quests T01 | small |

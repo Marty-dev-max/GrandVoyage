@@ -560,7 +560,17 @@ end
 function R.scroll(V, o)
 	V:cyl("x", 0, 0, 0, 3, -7, 7, IM.Grad(P.paper, -3, 3))
 	V:cyl("x", 0, 0, 0, 1.6, -9, -8, P.woodD)
-	V:cyl("x", 0, 0, 0, 1.6, 8, 9, P.woodD)
+	if o.torn then
+		-- G1 (0.1.477): a torn chart piece: no right roller, a ragged paper edge, tide-script lines in ink
+		for i, y in ipairs({ -3, -1, 1, 3 }) do
+			V:box(8, y - 1, -1, 8 + (i % 2) * 2, y, 1, P.paperD)
+		end
+		V:box(-5, 3, -1, 5, 3, -1, function(x)
+			return x % 3 ~= 0 and C(60, 60, 90) or nil
+		end)
+	else
+		V:cyl("x", 0, 0, 0, 1.6, 8, 9, P.woodD)
+	end
 	V:cyl("x", 0, 0, 0, 3.2, -1, 1, o.ribbon or P.red)
 	V:cyl("z", 0, -1, -4, 1.8, -4, -3, C(170, 30, 36)) -- wax seal
 	V:box(-1, -5, -3, 0, -3, -3, o.ribbon or P.red)
@@ -1209,7 +1219,7 @@ local RECIPE = {
 	RepairKit = { "toolbox", {} }, PatchPlanks = { "planks", {} }, CarpenterHammer = { "hammerTool", {} },
 	RefineGuard = { "charm", { gem = C(255, 90, 120), glow = true } }, CaptainsLog = { "book", {} },
 	SeaBait = { "baitTin", {} }, PowderBomb = { "bomb", {} }, PowderKeg = { "barrel", { mark = true, fuse = true } },
-	CrewContract = { "scroll", {} }, TreasureMap = { "sheet", { map = true } }, WantedPoster = { "sheet", {} },
+	CrewContract = { "scroll", {} }, TreasureMap = { "sheet", { map = true } }, SeaChartPiece = { "scroll", { ribbon = C(60, 140, 165), torn = true } }, WantedPoster = { "sheet", {} },
 	MarineBadge = { "badge", {} }, SeaCompass = { "compass", {} }, RowanCompass = { "compass", { metal = C(112, 150, 120), face = C(214, 204, 170), cracked = true } },
 	EchoConch = { "conch", {} }, Gunpowder = { "sack", { powder = true, color = C(150, 140, 120) } }, CutPurse = { "sack", { coins = true, color = P.leather } },
 	Wood = { "log", {} }, TreasureWood = { "log", { gold = true } }, SailCloth = { "cloth", {} },

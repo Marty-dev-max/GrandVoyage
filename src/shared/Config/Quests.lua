@@ -425,7 +425,84 @@ Q.Main = {
 		hint = "Open Quests -> Story to see the trials board. Each trial pays a big EXP reward on its own.",
 		at = { island = "Epilogue" }, reward = { beli = 50000, items = { { "TreasureWood", 1 } } },
 	},
+	-- ===== G2 (0.1.478, Brief B phase 2): the saga's finale on Epilogue, after the Trials =====
+	-- Your Origin's mentor is held on the platform of the Mist Commodore's square on a sealed order (Q.Mentors). The
+	-- Commodore is the honest wall: he loses a fair fight, reads the order again and frees them himself. Kid-safe: the
+	-- mentor only stands there in Seastone cuffs (Controllers/FinaleMentor, client-local), the player is never on the
+	-- platform. E09 is a Talk to the mentor (FinaleTalk -> Cutscenes "Finale_<origin>" -> FinaleDone, QuestService).
+	{
+		id = "E06", island = "Epilogue", title = "A Name on the Platform",
+		dialog = { "Captain. The Mist Commodore posted a notice at dawn. Someone you know is held on the platform in the square, on a sealed order." },
+		goal = { kind = "Talk", target = "Guide" }, text = "Talk to Harbor Master Vane",
+		reward = { beli = 15000, exp = 60000, job = 30000 },
+	},
+	{
+		id = "E07", island = "Epilogue", title = "Clear the Square",
+		dialog = { "His mist soldiers ring the square. Thin them out, then face him. He won't run." },
+		goal = { kind = "Kill", target = "MistSoldier", count = 8 }, text = "Defeat Mist Soldiers",
+		hint = "Your compass marks their post. Party damage counts.",
+		at = { spawn = "MistSoldier" }, reward = { beli = 20000, exp = 150000, job = 75000 },
+	},
+	{
+		id = "E08", island = "Epilogue", title = "The Honest Wall", speaker = "Mist Commodore",
+		dialog = { "I don't like this order either. But an order stands until someone beats me. Try." },
+		goal = { kind = "Kill", target = "MistCommodore", count = 1 }, text = "Defeat the Mist Commodore",
+		hint = "Party damage counts. He comes back 15 min after he falls.",
+		at = { boss = "Epilogue" }, reward = { beli = 20000, exp = 216000, job = 108000 },
+	},
+	{
+		id = "E09", island = "Epilogue", title = "Climb, Then", speaker = "Mist Commodore",
+		dialog = {}, -- (filled per Origin below: the cutscene's lines, shown as a dialog if the cutscene cannot play)
+		goal = { kind = "Talk", target = "Mentor" }, text = "Talk to your mentor on the platform",
+		hint = "The platform stands at the north end of the Commodore's square.",
+		at = { npc = "Mentor" },
+		-- (E04 x1.5 for beli / exp / job; the 6th piece + the chart swap + the title are paid by QuestService.finale)
+		reward = { beli = 30000, exp = 270000, job = 135000, items = { { "SeaChartPiece", 1 } } },
+	},
 }
+
+-- G2 (0.1.478): who waits on the platform, by Origin (`teacher` of Config/Tutorial.Origins = the NPC's map name).
+-- `held` = why (Vane's second line in E06), `freed` = their line once the cuffs are off (E09 cutscene).
+Q.Mentors = {
+	Castaway = { name = "Rowan", held = "It's Rowan. Sailed all night from Daybreak to find you and walked straight into the Commodore's men.",
+		freed = "Told you I'd catch up. ...Fine. You caught up to me." },
+	MarineCadet = { name = "Instructor Halyard", held = "It's Instructor Halyard. Charged with asking too many questions about missing powder.",
+		freed = "Late again, cadet. ...This once, I'll allow it." },
+	BountyHunter = { name = "Old Gaff", held = "It's Old Gaff. Held for 'selling names to the wrong side.' Gaff says he never sold yours.",
+		freed = "Never sold your name, kid. Not for any price. Now let's go." },
+	Outlaw = { name = "Rattle Jack", held = "It's Rattle Jack. Caught on the docks with a Rumhold mark and no ship to run to.",
+		freed = "Knew you'd come. Rumhold looks after its own." },
+	RelicSeeker = { name = "Professor Quill", held = "It's Professor Quill. They want the tide-script pages he carries. He won't give them up.",
+		freed = "The pages are safe, and so am I. Thank you, my friend." },
+}
+Q.MentorDefault = "Castaway" -- (no Origin / an unknown one)
+function Q.MentorOf(origin)
+	return Q.Mentors[origin or ""] or Q.Mentors[Q.MentorDefault]
+end
+Q.FinaleLines = {
+	first = "You won fair. So I read the order again. No name. Only a ring seal, three waves.",
+	unlock = "I don't hold people for a wax seal. Unlock them.",
+	climb = "That order came from past the Crimson Wall. Climb, then. Find out who signs these.",
+	last = "The Wall is open to you, Captain. The rest of the sea is waiting.", -- (Vane, after the cutscene)
+}
+-- the platform, from the island boss spot in island-local studs (World/Epilogue bossSquare: z - 26)
+Q.FinalePlatform = Vector2.new(0, -26)
+Q.FinaleChart = "FirstSeaChart" -- the 6 Sea Chart Pieces turn into this once E09 is done
+Q.FinaleTitle = "BreakerOfSeals"
+do
+	local byId = {}
+	for _, s in ipairs(Q.Main) do
+		byId[s.id] = s
+	end
+	local e06, e09 = byId.E06, byId.E09
+	e06.originDialog, e09.originDialog = {}, {}
+	for origin, m in pairs(Q.Mentors) do
+		e06.originDialog[origin] = { e06.dialog[1], m.held }
+		e09.originDialog[origin] = { Q.FinaleLines.first, Q.FinaleLines.unlock, m.name .. ": \"" .. m.freed .. "\"", Q.FinaleLines.climb }
+	end
+	e06.dialog = e06.originDialog[Q.MentorDefault]
+	e09.dialog = e09.originDialog[Q.MentorDefault]
+end
 
 -- G1/G2 (0.1.477, Brief B, Story Bible sec 6): every island boss carried a Sealed Order: no signature, only a wax ring
 -- seal with three waves (never a crown). Keyed by the boss step that hands it over. Each one opens the next "Reach"
@@ -437,8 +514,11 @@ Q.SealedOrders = {
 	H04B = "SEALED ORDER: Buy the hill, buy the harbor. Old charts found in the manor go to the bearer, unread.",
 	B04B = "SEALED ORDER: Powder for the Armada, paid in full. In return, sink any ship that carries tide-script charts.",
 	K04B = "SEALED ORDER: The grove tax goes to the bearer each month. The patrol has been paid to look the other way.",
+	-- G2 (0.1.478): the sixth, read by the Mist Commodore after the fight (E09); it is not prepended to any dialog
+	E09 = "SEALED ORDER: Hold the bearer's friend on the platform until the chart they carry is surrendered.",
 }
-Q.SealedOrderList = { "C06B", "M05B", "H04B", "B04B", "K04B" } -- (in story order; phase 2 adds the finale's)
+Q.SealedOrderList = { "C06B", "M05B", "H04B", "B04B", "K04B", "E09" } -- (in story order; Quests -> Story lists each one once its step is done)
+Q.SealedPieces = { "C06B", "M05B", "H04B", "B04B", "K04B" } -- (the boss steps that pay a Sea Chart Piece before the finale)
 Q.SealedShow = { C06B = "C07", M05B = "M06", H04B = "H05", B04B = "B05", K04B = "K05" }
 Q.SealedReact = {
 	C06B = "No signature. Just a ring of wax with three waves in it. Whoever pays in that seal, it isn't the Marines. Keep it.",
@@ -471,6 +551,16 @@ Q.MainIdsV5 = {
 	"H01", "H02", "H03", "H04", "H05",
 	"B01", "B02", "B03", "B04", "B05",
 	"K01", "K02", "K03", "K04", "K05",
+	"E01", "E02", "E03", "E04", "E05",
+}
+-- 0.1.478 (v7): the chain in SaveVersion 6 (with the G1 boss steps), before the G2 finale E06-E09. Never edit.
+Q.MainIdsV6 = {
+	"T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T09B", "T10", "T10S", "T13",
+	"C01", "C02", "C03", "C04", "C05", "C06", "C06B", "C07",
+	"M01", "M02", "M03", "M04", "M05", "M05B", "M06",
+	"H01", "H02", "H03", "H04", "H04B", "H05",
+	"B01", "B02", "B03", "B04", "B04B", "B05",
+	"K01", "K02", "K03", "K04", "K04B", "K05",
 	"E01", "E02", "E03", "E04", "E05",
 }
 
@@ -677,10 +767,12 @@ Q.ProOld = {
 Q.TutorialEnd = 12 -- steps 1..12 are the Daybreak tutorial (skippable; 0.1.394: +1 for "A Ship of Your Own";
 -- 0.1.430: -2, Set Sail + the Bay Serpent left the chain)
 -- quest save version: v2 inserted T12 (Bay Serpent) before "Next Port: Conch Bay" (QuestService migrates old saves)
-Q.SaveVersion = 6 -- v2: Bay Serpent step inserted at 12; v3: Boar Hunt inserted at 10; v4: Buy a ship at 12 (0.1.394);
+Q.SaveVersion = 7 -- v2: Bay Serpent step inserted at 12; v3: Boar Hunt inserted at 10; v4: Buy a ship at 12 (0.1.394);
 -- v5 (0.1.430): steps 13 (Set Sail) + 14 (Bay Serpent) removed: a save on either lands on "Reach Conch Bay" (13)
 -- v6 (0.1.477): 5 island boss steps (C06B M05B H04B B04B K04B) inserted; saves move by step id (Q.MainIdsV5), a
 -- finished chain stays finished, boss steps already passed are owed their Sea Chart Piece (quest.chartBack)
+-- v7 (0.1.478): the finale E06-E09 appended after E05; a v6 save that had finished the chain goes to E06 (progress 0,
+-- quest.oldEnd = true keeps the "Story" achievement), everything else keeps its step by id (Q.MainIdsV6)
 
 -- 0.1.430 (owner): in-the-moment quests that pop up over the current step and give it back when they end. Not in
 -- Q.Main, not saved (QuestService keeps them per session). BaySerpent = the first-sail serpent (BossService

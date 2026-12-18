@@ -7064,3 +7064,29 @@ New version notes go at the END of the remake section.
     (T10S) unchanged. test.luau: every v5 step 1..47 lands on the same id with progress, chartBack = bosses passed,
     backfill pays once. Harness snapshot `quest_tracker_c06b` (render in story-gaps/G1-quest_tracker_c06b.png). No
     Studio test (tests paused); 0.1.476 was left to the story-names lane (Brief A).
+  * 0.1.478-remake (Brief B phase 2 = Story Bible gap G2, owner approved 19 Dec 2026): the East Blue Saga gets a finale
+    after the Trials (E05 unchanged). Q.Main + E06 "A Name on the Platform" (Talk to Vane; line 2 = why your mentor is
+    held, `originDialog` by Origin), E07 "Clear the Square" (8 MistSoldier), E08 "The Honest Wall" (MistCommodore, at
+    the island boss spot), E09 "Climb, Then" (Talk to "Mentor", at = { npc = "Mentor" }). Q.Mentors[origin] = { name
+    (= Tutorial teacher / Q.Guide), held, freed }, fallback Castaway / Rowan (Q.MentorOf). Q.FinaleLines = the
+    Commodore's 3 lines + Vane's last; E09's dialog = the same lines (fallback when the film cannot play).
+    Mentor: `Controllers/FinaleMentor` (client-local, steps E06-E09, within 650 studs): clones the mentor's map NPC
+    (tagged NPC, stashed copies count), Role "Mentor" / Island "Epilogue", pivots it onto the platform (QS.FinaleSpot /
+    FinaleMentor.Spot = island boss local offset + Q.FinalePlatform (0, -26), turned by isl.yaw; feet by raycast),
+    `Cuffs.Wear` (new: timerless Seastone cuffs, `Cuffs.Remove`), own Talk prompt only on E09. Talk -> `FinaleTalk`
+    (server: step E09, within 70 studs of the platform) -> `Cutscene.Play("Finale_<origin>")` (Config/Cutscenes: 4
+    shots on Epilogue, frame turned like the island, anchors island-local, extras `commodore` + `cadet`, props
+    envelope / shackle / keyring, card "BREAKER OF SEALS"; TTS until voiced) or the dialog -> `FinaleDone` (within
+    180 s) = QS.Event Talk Mentor -> complete -> `finale()`: the 6th SeaChartPiece (reward) then up to 6 pieces ->
+    1 FirstSeaChart (key item, scroll recipe without `torn`), TitleService.Grant BreakerOfSeals (Special,
+    Legendary), Vane's "The Wall is open to you" after 3 s. Rewards E06 15k/60k/30k, E07 20k/150k/75k, E08
+    20k/216k/108k, E09 30k/270k/135k (= E04 x1.5) beli / exp / job. Quests -> Story: "Sealed Orders n/6" cards
+    (Q.SealedOrderList incl. E09's order; listed once cur > that step's index, no save field). Save v7:
+    `Q.MainIdsV6` literal; v6 migration now lands in v6 numbering (MainIdsV6, chartBack from Q.SealedPieces), v7 maps
+    by id, a finished v6 chain -> E06 progress 0 + `quest.oldEnd` (ProgressService "story" and the client
+    achievement view, via the Quest push, count it). Backflow Peak: no quest gate existed (Lv GrandLineLevel +
+    GrandLineOpen only), so "the climb stays on E05" needed no change. test.luau: finale order, dialogs per Origin
+    (no kill / execute / blood / hang / Navy), cutscene per Origin, v7 for every v6 step, the chart swap + title.
+    Harness: `panel_Quests_Story_sealed`, `quest_dialog_e09` (renders in story-gaps/G2-*.png). NOT checked in
+    Studio (tests paused): the cutscene's cameras / actor spots on the platform and the mentor clone's height are
+    first guesses.

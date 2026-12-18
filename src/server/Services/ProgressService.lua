@@ -208,7 +208,7 @@ function PG.Check(player)
 		pets = #(p.pets or {}),
 		petStage = maxStage,
 		tutorial = qstep > Quests.TutorialEnd and 1 or 0,
-		story = qstep > #Quests.Main and 1 or 0,
+		story = (qstep > #Quests.Main or (type(p.quest) == "table" and p.quest.oldEnd)) and 1 or 0, -- (oldEnd: finished before the G2 finale, 0.1.478)
 		level = p.baseLevel,
 		beli = p.beli,
 	}

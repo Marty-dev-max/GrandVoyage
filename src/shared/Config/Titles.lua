@@ -98,6 +98,8 @@ add("SecondChances", "Second Chances", "Epic", "Special", { granted = true }, "H
 add("HawkAcknowledged", "Acknowledged by the Hawk", "Mythic", "Special", { granted = true }, "Beat the world's greatest swordsman in a duel. He let you live.")
 add("SurvivedHawk", "Survived the Hawk Eye", "Legendary", "Special", { granted = true }, "Lasted two minutes against the world's greatest swordsman.")
 add("OutlawsMentor", "Outlaw's Mentor", "Epic", "Special", { granted = true }, "Taught a runaway bandit to fight.")
+-- G2 (0.1.478, Brief B): the East Blue Saga finale (Config/Quests E09, QuestService.finale)
+add("BreakerOfSeals", "Breaker of Seals", "Legendary", "Special", { granted = true }, "Freed a friend from a sealed order on Epilogue's platform.")
 add("Boarbreaker", "Boarbreaker", "Epic", "Special", { granted = true }, "Parried the meadow herd into respect.")
 -- O4 / O6 (0.1.298) Origin chapters (Config/OriginChapters): chapter 2 = Epic, chapter 3 = Legendary
 -- 0.1.304 Origin chapter 1b "Homecoming" (Config/OriginChapters)

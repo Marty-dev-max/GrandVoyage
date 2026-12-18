@@ -5627,7 +5627,7 @@ local function achValue(p, a)
 	elseif a.state == "tutorial" then
 		return qstep > QuestsCfg.TutorialEnd and 1 or 0
 	elseif a.state == "story" then
-		return qstep > #QuestsCfg.Main and 1 or 0
+		return (qstep > #QuestsCfg.Main or (State.quest and State.quest.oldEnd)) and 1 or 0
 	elseif a.state == "level" then
 		return p.baseLevel
 	elseif a.state == "beli" then
@@ -6176,6 +6176,25 @@ function Panels.Quests(args)
 				bar:Set(doneN / total)
 				if state == "▶" and QuestsCfg.Main[cur] then
 					UI.Text(body, "   Now: " .. QuestsCfg.Main[cur].title .. "  —  " .. QuestsCfg.Main[cur].text, 15, T.Gold, "Bold")
+				end
+			end
+			-- G2 (0.1.478, Brief B): the Sealed Orders found so far, one per boss step done (from the quest step, no save
+			-- field); each carries the wax ring seal with three waves
+			local found = {}
+			for _, id in ipairs(QuestsCfg.SealedOrderList or {}) do
+				local s = QuestsCfg.ById[id]
+				if s and s.index and cur > s.index then
+					table.insert(found, id)
+				end
+			end
+			if #found > 0 then
+				UI.Section(body, "📜", "Sealed Orders", T.Gold, #found .. " / " .. #QuestsCfg.SealedOrderList)
+				UI.Text(body, "No signature. Only a wax ring seal with three waves.", 14, T.TextSoft, "Semi", { Size = UDim2.new(1, -12, 0, 20), TextWrapped = true })
+				for _, id in ipairs(found) do
+					local s = QuestsCfg.ById[id]
+					local card = UI.Card(body, UDim2.new(1, -12, 0, 64), T.Panel)
+					UI.Text(card, ChartsView.Name(Islands.ById[s.island] or s.island) .. "  ·  " .. s.title, 15, T.Gold, "Bold", { Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, -32, 0, 18), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+					UI.Text(card, QuestsCfg.SealedOrders[id], 14, T.Text, "Semi", { Position = UDim2.fromOffset(16, 26), Size = UDim2.new(1, -32, 0, 34), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
 				end
 			end
 		end

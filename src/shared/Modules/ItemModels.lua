@@ -1219,7 +1219,7 @@ local RECIPE = {
 	RepairKit = { "toolbox", {} }, PatchPlanks = { "planks", {} }, CarpenterHammer = { "hammerTool", {} },
 	RefineGuard = { "charm", { gem = C(255, 90, 120), glow = true } }, CaptainsLog = { "book", {} },
 	SeaBait = { "baitTin", {} }, PowderBomb = { "bomb", {} }, PowderKeg = { "barrel", { mark = true, fuse = true } },
-	CrewContract = { "scroll", {} }, TreasureMap = { "sheet", { map = true } }, SeaChartPiece = { "scroll", { ribbon = C(60, 140, 165), torn = true } }, WantedPoster = { "sheet", {} },
+	CrewContract = { "scroll", {} }, TreasureMap = { "sheet", { map = true } }, SeaChartPiece = { "scroll", { ribbon = C(60, 140, 165), torn = true } }, FirstSeaChart = { "scroll", { ribbon = C(60, 140, 165) } }, WantedPoster = { "sheet", {} },
 	MarineBadge = { "badge", {} }, SeaCompass = { "compass", {} }, RowanCompass = { "compass", { metal = C(112, 150, 120), face = C(214, 204, 170), cracked = true } },
 	EchoConch = { "conch", {} }, Gunpowder = { "sack", { powder = true, color = C(150, 140, 120) } }, CutPurse = { "sack", { coins = true, color = P.leather } },
 	Wood = { "log", {} }, TreasureWood = { "log", { gold = true } }, SailCloth = { "cloth", {} },

@@ -416,6 +416,9 @@ add("EchoConch", { name = "Echo Conch", kind = "Material", price = 0, stack = tr
 -- ShopSell, MarketService checkItem). Phase 2 (E09) turns six of them into the First Sea Chart.
 add("SeaChartPiece", { name = "Sea Chart Piece", kind = "Material", price = 0, stack = true, rarity = "Rare", key = true,
 	desc = "A torn piece of an old sea chart, marked in tide-script. Six pieces make a chart of roads no one sails anymore." })
+-- G2 (0.1.478): the six pieces put together when the saga ends (QuestService.finale, E09). A keepsake, never a gate
+add("FirstSeaChart", { name = "First Sea Chart", kind = "Material", price = 0, stack = true, rarity = "Legendary", key = true,
+	desc = "Six pieces, one chart. The tide-script roads run off the edge, past the Crimson Wall." })
 
 -- ===== Cursed Fruits (uneaten: tradable items) =====
 local Fruits = require(script.Parent.Fruits)

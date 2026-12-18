@@ -256,6 +256,15 @@ local function myStep()
 	end
 end
 
+-- G2 (0.1.478): a client-local figure in Seastone cuffs with no timer (Controllers/FinaleMentor: the mentor held on
+-- Epilogue's platform). Wear = on until Remove (or the model is gone).
+function Cuffs.Wear(model)
+	build(model, math.huge, true)
+end
+function Cuffs.Remove(model)
+	drop(model)
+end
+
 function Cuffs.Start()
 	Net.OnFX(function(kind, d)
 		if type(d) ~= "table" then

@@ -1028,6 +1028,98 @@ CS.List.RelicSeeker = {
 	},
 }
 
+-- ===== G2 (0.1.478, Brief B phase 2): the East Blue Saga finale, "Climb, Then" (Config/Quests E09) =====
+-- Played by Controllers/FinaleMentor when you talk to your Origin's mentor on the platform of the Mist Commodore's
+-- square (World/Epilogue bossSquare: the platform 26 studs north of the boss spot, deck 18 x 12, 8 up, stairs toward
+-- the square). Frame = Epilogue turned like the island (anchors are island-local studs, scale 1). Kid-safe: the
+-- Commodore gets up after a fair fight, the mentor only stands in cuffs, a Marine unlocks them, nobody kneels.
+-- One cutscene per Origin ("Finale_<origin>"): only the mentor and their line change. Lines come from Config/Quests
+-- (Q.FinaleLines, Q.Mentors), so the dialog fallback and the film say the same words. No voiced takes yet: TTS.
+CS.Extras.commodore = {
+	shirt = "Captain Coat", pants = "Long Pants", shoes = "Boots", hair = "Short", eyes = "Sharp", mouth = "Flat",
+	shirt1 = "F4F4F0", shirt2 = "D8D8D8", pants1 = "2A2A30", pants2 = "2A2A30", shoes1 = "1C1A22", shoes2 = "1C1A22",
+	hair1 = "D8D8DC", hair2 = "D8D8DC", skin = "D6A478",
+}
+do
+	local Quests = require(script.Parent.Quests)
+	local Islands = require(script.Parent.Islands)
+	local SNames = require(script.Parent.StoryNames)
+	local isl = Islands.ById.Epilogue
+	local boss = isl and isl.localOffsets and isl.localOffsets.boss
+	if boss then
+		local EPI = { x = isl.x, z = isl.z or 0, yaw = math.deg(isl.yaw or 0), scale = 1 }
+		local deck = boss + Quests.FinalePlatform
+		local DECK = { deck.X, deck.Y } -- the platform's middle (its deck is the ground there)
+		local SQ = { boss.X, boss.Y + 3 } -- the square in front of the stairs
+		local CMD = SNames.Text("Mist Commodore")
+		for origin, m in pairs(Quests.Mentors) do
+			CS.List["Finale_" .. origin] = {
+				title = "BREAKER OF SEALS",
+				line = "Six pieces, one chart. The roads run past the Crimson Wall.",
+				frames = 470,
+				frame = EPI,
+				island = "Epilogue",
+				card = { from = 404 },
+				whoColor = { [CMD] = Color3.fromRGB(200, 210, 230), [m.name] = Color3.fromRGB(255, 200, 90) },
+				voices = { [CMD] = { voice = "2", pitch = 0.8, speed = 0.9 }, [m.name] = { voice = "4", pitch = 1, speed = 1 } },
+				shots = {
+					{ -- 1: the square, after the fight: the Commodore gets up, the order in his hand
+						n = 1, from = 0, to = 110, pace = "twos", ones = {}, impact = {},
+						anchor = SQ, clock = 17.4,
+						who = CMD, line = Quests.FinaleLines.first, lineFrom = 40,
+						actors = {
+							{ id = "cmd", extra = "commodore", expr = { { 0, "Pain" }, { 48, "Grim" } }, at = { 0, 0, -3 }, face = { 0, 4 },
+								hold = { R = "envelope" }, clips = { { 0, "Cut_GetUp" }, { 48, "Loco_Idle" } } },
+							{ id = "hero", player = true, expr = { { 0, "Determined" } }, at = { 0.5, 0, 4 }, face = { 0, -3 }, clips = { { 0, "Loco_Idle" } } },
+						},
+						cam = { { 0, { 5, 4, 9 }, { 0, 3, -3 }, 45 }, { 110, { 4, 4.2, 7.5 }, { 0, 3.6, -3 }, 40 } },
+						beds = { { "CutBedGulls", 0.3 } },
+						sounds = { { 4, "StepStone", 0.5 }, { 30, "CutPaperFlutter", 0.4 } },
+					},
+					{ -- 2: the platform: "Unlock them." A Marine opens the Seastone cuffs
+						n = 2, from = 110, to = 220, pace = "twos", ones = {}, impact = {},
+						anchor = DECK, clock = 17.4,
+						who = CMD, line = Quests.FinaleLines.unlock, lineFrom = 118,
+						actors = {
+							{ id = "mentor", npc = m.name, expr = { { 110, "Neutral" } }, at = { 0, 0, 0 }, face = { 0, 10 },
+								hold = { L = "shackle", R = "shackle" }, clips = { { 110, "Loco_Idle" } } },
+							{ id = "marine", extra = "cadet", at = { 2.2, 0, 0.8 }, face = { 0, 0 }, hold = { R = "keyring" },
+								clips = { { 110, "Loco_Idle" }, { 150, "Cut_Unlock" } } },
+							{ id = "cmd", extra = "commodore", expr = { { 110, "Grim" } }, at = { -4, 0, 3.5 }, face = { 0, 0 },
+								clips = { { 110, "Loco_Idle" } } },
+						},
+						cam = { { 110, { 6, 5, 9 }, { 0, 4, 0 }, 42 }, { 220, { 4.5, 4.5, 7 }, { 0, 4, 0 }, 38 } },
+						beds = { { "CutBedGulls", 0.25 } },
+						sounds = { { 160, "CutRopePulley", 0.3, 1.4 }, { 176, "AnvilClang", 0.5, 1.5 } },
+					},
+					{ -- 3: free: the mentor's own line (by Origin)
+						n = 3, from = 220, to = 320, pace = "twos", ones = {}, impact = {},
+						anchor = DECK, clock = 17.4,
+						who = m.name, line = m.freed, lineFrom = 232,
+						actors = {
+							{ id = "mentor", npc = m.name, expr = { { 220, "Smile" } }, at = { 0, 0, 0 }, face = { 0, 10 }, clips = { { 220, "Cut_Grin" } } },
+						},
+						cam = { { 220, { 1.5, 4.5, 6 }, { 0, 4.3, 0 }, 36 }, { 320, { 1.2, 4.4, 5 }, { 0, 4.3, 0 }, 32 } },
+						beds = { { "CutBedGulls", 0.25 } },
+					},
+					{ -- 4: the Commodore points past the town, toward the Crimson Wall -> title card
+						n = 4, from = 320, to = 470, pace = "twos", ones = {}, impact = {},
+						anchor = SQ, clock = 17.4,
+						who = CMD, line = Quests.FinaleLines.climb, lineFrom = 330,
+						actors = {
+							{ id = "cmd", extra = "commodore", expr = { { 320, "Determined" } }, at = { 0, 0, -2 }, face = { -8, 0 },
+								clips = { { 320, "Cut_Point" } } },
+							{ id = "hero", player = true, expr = { { 320, "Focused" } }, at = { 2, 0, 3 }, face = { 0, -2 }, clips = { { 320, "Loco_Idle" } } },
+						},
+						cam = { { 320, { 6, 3.5, 6 }, { -1, 4, -2 }, 44 }, { 470, { 5, 4, 5 }, { -2, 4.5, -2 }, 40 } },
+						beds = { { "CutBedGulls", 0.3 } },
+					},
+				},
+			}
+		end
+	end
+end
+
 function CS.Get(origin)
 	return CS.List[origin or ""]
 end

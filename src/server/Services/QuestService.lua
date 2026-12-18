@@ -90,23 +90,40 @@ local function questOf(p)
 		-- v6 (0.1.477, Brief B G1): 5 island boss steps went in. Move by step id (Quests.MainIdsV5), keep progress; a
 		-- finished chain stays finished (the step after E05). Boss steps you are already past owe you their Sea Chart
 		-- Piece: quest.chartBack, paid once by QS.Check when the bag is ready
-		local old = Quests.MainIdsV5
+		-- (0.1.478: lands in the v6 numbering, Quests.MainIdsV6, so the v7 step below can move it on by id)
+		local old, v6 = Quests.MainIdsV5, Quests.MainIdsV6
+		local at6 = {}
+		for i, id in ipairs(v6) do
+			at6[id] = i
+		end
 		if q.step <= #old then
-			local s = Quests.ById[old[q.step]]
-			q.step = s and s.index or q.step
+			q.step = at6[old[q.step]] or q.step
 		else
-			q.step = Quests.ById.E05.index + 1
+			q.step = #v6 + 1
 			q.progress = 0
 		end
 		local owed = 0
-		for _, id in ipairs(Quests.SealedOrderList) do
-			local b = Quests.ById[id]
-			if b and b.index and b.index < q.step then
+		for _, id in ipairs(Quests.SealedPieces) do
+			if at6[id] and at6[id] < q.step then
 				owed += 1
 			end
 		end
 		q.chartBack = owed > 0 and owed or nil
 		q.v = 6
+	end
+	if q.v < 7 then
+		-- v7 (0.1.478, Brief B G2): the finale E06-E09 after E05. A chain finished in v6 goes on at E06 (the "Story"
+		-- achievement stays earned: quest.oldEnd); every other step keeps its id
+		local v6 = Quests.MainIdsV6
+		if q.step <= #v6 then
+			local s = Quests.ById[v6[q.step]]
+			q.step = s and s.index or q.step
+		else
+			q.step = Quests.ById.E06.index
+			q.progress = 0
+			q.oldEnd = true
+		end
+		q.v = 7
 	end
 	return q
 end
@@ -220,6 +237,7 @@ local function push(player, showDialog)
 		lines = lines, -- Replay talk (Origin-specific lines)
 		speaker = s and Quests.SpeakerOf(s) or nil,
 		tutorial = q.step <= Quests.TutorialEnd,
+		oldEnd = q.oldEnd, -- (0.1.478: finished before the finale: the Story achievement stays done)
 		pro = chain and { i = i, n = #chain } or nil,
 		trials = QS.TrialsOpen and QS.TrialsOpen(p) and QS.TrialsView(p) or nil, -- O1 board (Quests -> Story)
 	})
@@ -356,6 +374,44 @@ function QS.PayChartBack(player, p)
 	return true
 end
 
+-- ===== G2 (0.1.478, Brief B): the saga finale on Epilogue =====
+-- the platform at the north end of the Mist Commodore's square: World/Epilogue bossSquare builds it 26 studs north
+-- (local -Z) of the boss spot; Quests.FinalePlatform = that offset (local), turned with the island like every offset
+local FINALE_REACH, FINALE_WINDOW = 70, 180
+local finaleTalk = setmetatable({}, { __mode = "k" }) -- player -> os.clock() of FinaleTalk
+function QS.FinaleSpot()
+	local isl = Islands.ById.Epilogue
+	local base = isl and isl.localOffsets and isl.localOffsets.boss
+	if not base then
+		return nil
+	end
+	local v = base + Quests.FinalePlatform
+	local c, s = math.cos(isl.yaw or 0), math.sin(isl.yaw or 0)
+	return Vector3.new(isl.x + c * v.X + s * v.Y, 0, (isl.z or 0) - s * v.X + c * v.Y)
+end
+
+-- E09 done: the 6 Sea Chart Pieces (the step paid the 6th) become the First Sea Chart, the title, Vane's last line
+local function finale(player)
+	local Inv = R.InventoryService
+	local n = Inv.Count(player, "SeaChartPiece")
+	if n > 0 then
+		Inv.RemoveItem(player, "SeaChartPiece", math.min(n, 6))
+	end
+	if Inv.Count(player, Quests.FinaleChart) <= 0 then
+		Inv.AddItem(player, Quests.FinaleChart, 1)
+		Net.Push(player, "Loot", { items = { { id = Quests.FinaleChart, qty = 1 } } })
+	end
+	if R.TitleService then
+		R.TitleService.Grant(player, Quests.FinaleTitle)
+	end
+	task.delay(3, function()
+		if player.Parent then
+			Net.Push(player, "QuestDialog", { speaker = Quests.Guide.Epilogue, lines = { Quests.FinaleLines.last } })
+		end
+	end)
+end
+QS.Finale = finale
+
 -- the island's story is done: the Sea Compass points to the next port and its name shows from now on (Charts)
 local function chartNext(player, step)
 	local id = Charts.RevealedBy(step)
@@ -406,6 +462,9 @@ local function complete(player)
 	grant(player, s.reward)
 	if Quests.Main[q.step] == CONCH_FROM then
 		QS.GiveConch(player, p, false) -- 0.1.430: Daybreak done; the T13 dialog below is the conch's intro
+	end
+	if s.id == "E09" then
+		finale(player) -- G2 (0.1.478): the chart + the title + Vane's last line
 	end
 	tut("OnStepDone", player, s) -- C3: the Castaway's no-death ends after T05
 	pcall(R.AffinityService.OnQuestStep, player, s) -- U4 Island Affinity
@@ -783,6 +842,34 @@ function QS.Start()
 	Net.Handle("QuestState", function(player)
 		push(player, false)
 		QS.Check(player)
+		return true
+	end, 1)
+	-- G2 (0.1.478): E09 "Climb, Then". The mentor on the platform is client-local (Controllers/FinaleMentor), so its
+	-- prompt asks here: FinaleTalk (on E09, standing by the platform) -> the client plays Cutscenes "Finale_<origin>"
+	-- -> FinaleDone (within FINALE_WINDOW s of the talk) completes the step (QS.Event Talk Mentor -> complete -> finale)
+	Net.Handle("FinaleTalk", function(player)
+		local p = R.PlayerService.Profile(player)
+		local s = p and stepOf(p)
+		if not s or s.id ~= "E09" or events[player] then
+			return false, "Not now"
+		end
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local spot = QS.FinaleSpot()
+		if not root or not spot or Vector2.new(root.Position.X - spot.X, root.Position.Z - spot.Z).Magnitude > FINALE_REACH then
+			return false, "Come closer"
+		end
+		finaleTalk[player] = os.clock()
+		return true
+	end, 1)
+	Net.Handle("FinaleDone", function(player)
+		local p = R.PlayerService.Profile(player)
+		local s = p and stepOf(p)
+		local at = finaleTalk[player]
+		if not s or s.id ~= "E09" or not at or os.clock() - at > FINALE_WINDOW then
+			return false
+		end
+		finaleTalk[player] = nil
+		QS.Event(player, "Talk", "Mentor")
 		return true
 	end, 1)
 	Net.Handle("QuestSkipTutorial", function(player)

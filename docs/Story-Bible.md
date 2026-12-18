@@ -155,7 +155,8 @@ Rules for using it:
   also gives sea 2 gameplay (Tide Needle routes, hidden islands).
 
 The WG's mark in sea 1 (approved 19 Dec 2026): **Sealed Orders**. They carry no signature, only a wax **ring seal with
-three waves** inside. Every arc boss carries one; the sixth holds your mentor at Loguetown. Never a crown, because the
+three waves** inside. Every arc boss carries one; the sixth holds your mentor at Loguetown (in game since 0.1.478:
+E06-E09, the Commodore reads it after a fair fight and frees them himself; Quests -> Story lists all six). Never a crown, because the
 Tidecrown Sovereign stays out of canon (R3).
 
 The five arc orders (in game since 0.1.477, `Config/Quests` Q.SealedOrders; each opens the next island's first
@@ -203,6 +204,17 @@ Smaller canon facts already established:
 Since 0.1.477 (G1) the five arc bosses Axe-Arm Captain, Captain Confetti, Silent Claw Captain, Don Kriex and Sawtooth
 are main-chain steps ("Defeat <boss>", party damage counts) and each carries a Sealed Order (sec 6).
 
+The finale captives (0.1.478, Config/Quests Q.Mentors; each player sees only their own, in Seastone cuffs on the
+platform of the Commodore's square, freed in E09):
+
+| Origin | Mentor | Held for | Freed line |
+|---|---|---|---|
+| Castaway | Rowan | sailed all night to find you, walked into the Commodore's men | "Told you I'd catch up. ...Fine. You caught up to me." |
+| Marine Cadet | Instructor Halyard | asking too many questions about missing powder | "Late again, cadet. ...This once, I'll allow it." |
+| Bounty Hunter | Old Gaff | "selling names to the wrong side" (he never sold yours) | "Never sold your name, kid. Not for any price. Now let's go." |
+| Outlaw | Rattle Jack | caught on the docks with a Rumhold mark | "Knew you'd come. Rumhold looks after its own." |
+| Relic Seeker | Professor Quill | the tide-script pages he carries | "The pages are safe, and so am I. Thank you, my friend." |
+
 Role rule for new bosses: every island boss must have (1) a petty want, (2) a victim the player met first, (3) one
 line that shows his link to the spine. Bosses who are walls, not villains (Hawk Eye, Smokar, Ironreed) speak with
 respect.
@@ -246,7 +258,7 @@ to the build lanes. They live in `side-session-notes/local_25e1b22f-.../story-ga
 | # | Gap | Evidence | Size |
 |---|---|---|---|
 | **G1** (done in 0.1.477) | **No arc has a climax.** The island boss is never a step of the main chain; each chapter ends with "Reach <next island>". Bosses are optional farm targets. | `Config/Quests` Q.Main: C01-C07, M01-M06, H01-H05, B01-B05, K01-K05, E01-E05 have no boss kill | high |
-| **G2** | **No saga spine in the main chain.** The WG / tide-script / shell crest / ledger / powder threads live only in Origin chapters; a player who skips them sees no mystery. Loguetown's end is a level gate (Trials + Lv 70), not a story event. | sec 5, sec 6 | high |
+| **G2** (done in 0.1.478) | **No saga spine in the main chain.** The WG / tide-script / shell crest / ledger / powder threads live only in Origin chapters; a player who skips them sees no mystery. Loguetown's end is a level gate (Trials + Lv 70), not a story event. | sec 5, sec 6 | high |
 | **G3** | Villains are never introduced before you reach them (no posters, rumours, ambushes, cutaways). | guide dialogs name them once, in the first step | medium |
 | **G4** | **Done in 0.1.476** (Brief A: Chief Harrow Brine, East Blue via StoryNames, Marines everywhere). Naming debt: two "Vane"s (Harbor Master Vane on Loguetown, Chief Harrow Vane on Rumhold; Castaway Ch3 ends at the first); "Azure East" still in player text (Quests tab header, quest-complete toast, achievements, Rowan's T01) while the saga is "East Blue Saga"; "Navy" and "Marines" both used. | Quest.lua:249, Panels.lua:6157, Achievements.lua, Quests T01 | small |
 | **G5** | Origin threads are not paid off: Castaway's crew and crest, the Outlaw's Rumhold-vs-Marines war, Brasswell's "look up" all stop at ch 3. Notes also list no ghost ship model, no sea-2 chart, no secret sea-1 boss for these threads. | OriginChapters, Version-Notes (Legends batch notes) | medium |

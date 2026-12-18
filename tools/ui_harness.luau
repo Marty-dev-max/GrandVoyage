@@ -949,6 +949,44 @@ do
 	end) then
 		snapshot("quest_tracker_c06b")
 	end
+	-- 0.1.478 (G2): the saga done = all six Sealed Orders in Quests -> Story; the E09 card (the cutscene's lines as the
+	-- dialog the client shows when the film cannot play)
+	if step("Quest.SagaDone", function()
+		Quest.OnQuest({ step = #QC.Main + 1, total = #QC.Main, progress = 0, done = true })
+	end) then
+		step("CloseAll", UI.CloseAll)
+		if step("Panel Quests Story sealed", function()
+			Panels.Open("Quests", { tab = "Story" })
+			-- the Sealed Orders list sits at the bottom and the harness cannot scroll: hide what comes before it
+			for _, d in UI.Root:GetDescendants() do
+				if d:IsA("TextLabel") and string.upper(d.Text) == "SEALED ORDERS" then
+					local row = d
+					while row.Parent and not row.Parent:IsA("ScrollingFrame") do
+						row = row.Parent
+					end
+					local body = row.Parent
+					for _, c in (body and body:GetChildren() or {}) do
+						if c == row then
+							break
+						end
+						if c:IsA("GuiObject") then
+							c.Visible = false
+						end
+					end
+				end
+			end
+		end) then
+			snapshot("panel_Quests_Story_sealed")
+		end
+		step("CloseAll", UI.CloseAll)
+	end
+	local e09 = QC.ById.E09
+	if step("Quest.E09 card", function()
+		Quest.OnQuest({ step = e09.index, total = #QC.Main, progress = 0, id = "E09" })
+		Quest.Dialog(QC.SpeakerOf(e09), QC.DialogFor(e09, "Castaway"))
+	end) then
+		snapshot("quest_dialog_e09")
+	end
 end
 -- U7: the Informant window (no dig yet, then with an X marked)
 do

@@ -500,7 +500,7 @@ do
 			check(nx and nx.dialog[1] == "(" .. Quests.SealedOrders[id] .. ")" and nx.dialog[2] == Quests.SealedReact[id], id .. " Sealed Order lines not prepended")
 			check(not string.find(string.lower(Quests.SealedOrders[id]), "crown"), id .. " seal must never be a crown")
 		end
-		check(#Quests.SealedOrderList == 5, "5 Sealed Orders in phase 1")
+		check(#Quests.SealedOrderList == 6 and #Quests.SealedPieces == 5, "6 Sealed Orders, 5 boss chart pieces")
 		local piece = ItemDB.Get("SeaChartPiece")
 		check(piece and piece.key and piece.stack and (piece.price or 0) == 0, "SeaChartPiece should be a stackable key item")
 		local IM = req(Shared.Modules.ItemModels)
@@ -508,7 +508,7 @@ do
 		-- every v5 step (and v5 finished) lands on the same id, keeps progress, and owes one piece per boss step passed
 		for step = 1, #V5 + 1 do
 			local q = QS.QuestOf({ quest = { step = step, progress = 2, v = 5 } })
-			local want = V5[step] and Quests.ById[V5[step]].index or Quests.ById.E05.index + 1
+			local want = V5[step] and Quests.ById[V5[step]].index or Quests.ById.E06.index -- (v7: finished -> the finale)
 			check(q.step == want and q.v == Quests.SaveVersion, "v5 step " .. step .. " moved to " .. tostring(q.step) .. ", want " .. want)
 			check(q.progress == (V5[step] and 2 or 0), "v5 step " .. step .. " progress")
 			local owed = 0
@@ -533,6 +533,67 @@ do
 		check(QS.PayChartBack(pl, done5) and bag6.SeaChartPiece == 5 and done5.quest.chartBack == nil, "finished v5 save should get 5 pieces")
 		check(not QS.PayChartBack(pl, done5) and bag6.SeaChartPiece == 5, "chart backfill paid twice")
 		print("  quest v6 boss steps + sealed orders + migration:", errors == e6)
+
+		-- 0.1.478 (Brief B G2): the finale E06-E09 after E05, mentors by Origin, v7 migration, the finale reward
+		local e7 = errors
+		local V6 = Quests.MainIdsV6
+		check(Quests.SaveVersion >= 7, "quest SaveVersion should be 7 or later")
+		check(#V6 == #V5 + 5, "MainIdsV6 = v5 + the 5 boss steps")
+		local fin = { "E05", "E06", "E07", "E08", "E09" }
+		for i = 2, #fin do
+			check(Quests.ById[fin[i]] and Quests.ById[fin[i]].index == Quests.ById[fin[i - 1]].index + 1, fin[i] .. " should follow " .. fin[i - 1])
+		end
+		check(Quests.ById.E09.index == #Quests.Main, "E09 should end the chain")
+		check(Quests.ById.E07.goal.target == "MistSoldier" and Quests.ById.E07.goal.count == 8, "E07 = 8 Mist Soldiers")
+		check(Quests.ById.E08.goal.target == "MistCommodore" and Quests.ById.E08.at.boss == "Epilogue", "E08 = the Commodore at his spot")
+		check(Quests.ById.E09.goal.kind == "Talk" and Quests.ById.E09.goal.target == "Mentor" and Quests.ById.E09.at.npc == "Mentor", "E09 = talk to the mentor")
+		for _, o in ipairs({ "Castaway", "MarineCadet", "BountyHunter", "Outlaw", "RelicSeeker" }) do
+			local m = Quests.Mentors[o]
+			check(m and m.name and m.held and m.freed, "mentor missing for " .. o)
+			local d6 = Quests.DialogFor(Quests.ById.E06, o)
+			check(d6 and #d6 == 2 and d6[2] == m.held, "E06 dialog for " .. o)
+			local d9 = Quests.DialogFor(Quests.ById.E09, o)
+			check(d9 and #d9 == 4 and string.find(d9[3], m.freed, 1, true) ~= nil, "E09 dialog for " .. o)
+			check(req(Shared.Config.Cutscenes).Get("Finale_" .. o) ~= nil, "finale cutscene missing for " .. o)
+		end
+		check(Quests.MentorOf(nil).name == Quests.Mentors.Castaway.name and Quests.MentorOf("Nope").name == "Rowan", "mentor fallback should be Rowan")
+		for _, s in ipairs(fin) do
+			for _, l in ipairs(Quests.ById[s].dialog) do
+				local low = string.lower(l)
+				for _, bad in ipairs({ "kill", "execut", "blood", "hang", "navy" }) do
+					check(not string.find(low, bad, 1, true), s .. " dialog says " .. bad)
+				end
+			end
+		end
+		check(ItemDB.Get("FirstSeaChart") and ItemDB.Get("FirstSeaChart").key, "FirstSeaChart should be a key item")
+		check(IM.RECIPE.FirstSeaChart ~= nil, "FirstSeaChart has no ItemModels recipe")
+		local TitlesCfg = req(Shared.Config.Titles)
+		check(TitlesCfg.ById.BreakerOfSeals and TitlesCfg.ById.BreakerOfSeals.category == "Special", "title Breaker of Seals missing")
+		-- v7: every v6 step keeps its id; a finished v6 chain lands on E06 with oldEnd
+		for step = 1, #V6 + 1 do
+			local q = QS.QuestOf({ quest = { step = step, progress = 4, v = 6 } })
+			local want = V6[step] and Quests.ById[V6[step]].index or Quests.ById.E06.index
+			check(q.step == want and q.v == Quests.SaveVersion, "v6 step " .. step .. " moved to " .. tostring(q.step) .. ", want " .. want)
+			check(q.progress == (V6[step] and 4 or 0), "v6 step " .. step .. " progress")
+			check((q.oldEnd == true) == (V6[step] == nil), "v6 step " .. step .. " oldEnd")
+		end
+		-- the finale reward: 6 pieces -> the First Sea Chart, the title, once
+		local fp = { quest = { step = Quests.ById.E09.index, progress = 0, v = Quests.SaveVersion }, unlocked = {} }
+		local bag7, titles7 = { SeaChartPiece = 5 }, {}
+		QS.Init({
+			PlayerService = { Profile = function() return fp end, MarkDirty = function() end, GiveExp = function() end, AddBeli = function() return true end, Notify = function() end },
+			InventoryService = { AddItem = function(_, id, n) bag7[id] = (bag7[id] or 0) + n end, Count = function(_, id) return bag7[id] or 0 end,
+				RemoveItem = function(_, id, n) if (bag7[id] or 0) < n then return false end bag7[id] -= n return true end },
+			PearlService = { Earn = function() end },
+			AffinityService = { OnQuestStep = function() end, Event = function() end },
+			TitleService = { Grant = function(_, id) titles7[id] = true end },
+		})
+		QS.Event(pl, "Talk", "Mentor")
+		check(fp.quest.step == #Quests.Main + 1, "E09 did not complete on Talk Mentor")
+		check((bag7.SeaChartPiece or 0) == 0 and bag7.FirstSeaChart == 1, "6 pieces should become the First Sea Chart")
+		check(titles7.BreakerOfSeals, "E09 should grant Breaker of Seals")
+		check(typeof(QS.FinaleSpot()) == "Vector3", "FinaleSpot")
+		print("  quest v7 finale + mentors + migration:", errors == e7)
 	end
 end
 -- 9) U5 island events + Echo Conch: config items exist, raiders come from the island's own grounds, a saved
